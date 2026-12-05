@@ -1,0 +1,59 @@
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field,decode,first
+import upgrades,campaigns,arena,objectives,battles
+
+class ProgressionTests(unittest.TestCase):
+ def test_three_star_payload_and_persisted_campaign_verification(self):
+  self.assertEqual(first(decode(battles.win_payload(field(1,1),stars=3)),11),7)
+  ident=field(1,'C01L')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
+  class Session:
+   _initial={62:[field(1,ident)+field(2,3)]}
+   def account(self):return dict(energy=[dict(type=1,current=100)],currencies=[])
+  s=Session();row=dict(id='node',identifier=ident,squad=b'team',energyType=1,cost=6,progress=3,reason=None)
+  def options(session,profile):return [] if first(decode(session._initial[62][0]),2)==7 else [row]
+  def win(session,start,battle_type,stars):
+   self.assertEqual(stars,3);self.assertEqual(battle_type,1);session._initial[62]=[field(1,ident)+field(2,7)];return session.account(),{}
+  with patch.object(campaigns,'options',side_effect=options),patch.object(campaigns,'enter_and_report_win',side_effect=win):_,r=campaigns.run(s,{},lambda _:None)
+  self.assertEqual(r['results'][0]['status'],'three stars');self.assertIsNone(r['error'])
+ def test_campaign_rejects_unconfirmed_star_clear(self):
+  class Session:
+   _initial={62:[]}
+   def account(self):return dict(energy=[dict(type=1,current=100)],currencies=[])
+  s=Session();row=dict(id='node',identifier=b'id',squad=b'team',energyType=1,cost=6,progress=3,reason=None)
+  with patch.object(campaigns,'options',return_value=[row]),patch.object(campaigns,'enter_and_report_win',return_value=(s.account(),{})) as win:_,r=campaigns.run(s,{},lambda _:None)
+  self.assertEqual(win.call_count,1);self.assertTrue(r['error']);self.assertEqual(r['results'][0]['status'],'unverified')
+ def test_arena_uses_saved_team_and_only_confirms_rank_improvement(self):
+  class Session:
+   _initial={1:[b'self']}
+   def __init__(self):self.rank=100;self.profile=dict(energy=[dict(type=2,current=1)],currencies=[])
+   def account(self):return self.profile
+   def rpc(self,service,method,payload=b''):
+    if method=='GetPlayerArenaProfile':return {5:[field(1,1)+field(2,self.rank)+field(3,b'team')]}
+    if method=='FindPlayer':return {1:[field(1,'opponent')]}
+    raise AssertionError(method)
+  s=Session()
+  def win(session,start,battle_type):self.assertEqual(battle_type,2);session.rank=90;return session.profile,{}
+  with patch.object(arena,'enter_and_report_win',side_effect=win):_,r=arena.run(s,dict(maxBattles=1),lambda _:None)
+  self.assertEqual(r['results'][0]['status'],'rank improved');self.assertIsNone(r['error'])
+ def test_relic_upgrade_cost_and_target_are_verified_and_budgeted(self):
+  class Session:
+   def __init__(self):
+    self.raw=field(1,'unit')+field(2,'OLDBENKENOBI:SEVEN_STAR')+field(8,7)+field(9,85)+field(19,13)+field(22,field(1,6))
+    materials=b''.join(field(5,field(1,c['id'])+field(2,c['minQuantity'])) for c in upgrades.DATA['relicRecipes']['5'] if c['type']==7)
+    self._initial={5:[field(1,self.raw)+materials]};self.profile=dict(roster=[dict(definition='OLDBENKENOBI',relic=4,stars=7)],currencies=[dict(type=1,quantity=1000000),dict(type=2,quantity=100)])
+   def account(self):return self.profile
+   def rpc(self,service,method,payload):
+    self.asserted=decode(payload);self.method=method;self.profile['currencies'][0]['quantity']-=100000;self.profile['roster'][0]['relic']=5
+    unit=decode(self.raw);unit[22]=[field(1,7)];self._initial[5]=[field(1,b''.join(field(k,v) for k,values in unit.items() for v in values))];return {}
+  s=Session();_,r=upgrades.run(s,dict(legendGoal='GRANDMASTERLUKE',creditLimit=99999),lambda _:None);self.assertEqual(r['creditsSpent'],0)
+  s=Session();_,r=upgrades.run(s,dict(legendGoal='GRANDMASTERLUKE',creditLimit=100000),lambda _:None)
+  self.assertEqual(s.method,'PromoteRelic');self.assertEqual(first(s.asserted,2),7);self.assertEqual(r['creditsSpent'],100000);self.assertIsNone(r['error'])
+ def test_quest_checklist_includes_non_daily_achievements(self):
+  data={21:[field(1,'quest')+field(2,2)+field(3,5)]}
+  with patch.dict(objectives.DATA,{'quest':dict(type=3,nameKey='Quest name',descKey='Collect {0}',task=[])}):rows=objectives.overview(data,1)
+  self.assertEqual(len(rows),1);self.assertEqual(rows[0]['current'],2);self.assertFalse(rows[0]['ready'])
+
+if __name__=='__main__':unittest.main()

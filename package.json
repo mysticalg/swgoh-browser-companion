@@ -1,0 +1,22 @@
+{
+  "name": "swgoh-browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native JavaScript/WebGL opening-battle reconstruction",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base=./",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "vite": "^8.4.1"
+  }
+}

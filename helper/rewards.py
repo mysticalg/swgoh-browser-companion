@@ -1,0 +1,57 @@
+"""In-memory totals from purchase credits. Debits and conversions are not added twice."""
+import gzip,json
+from pathlib import Path
+from protocol import decode,first,text
+from inbox import localize,reward as bucket_reward
+with gzip.open(Path(__file__).with_name('reward-catalogue.json.gz'),'rt',encoding='utf8') as f:CATALOGUE=json.load(f)
+CURRENCIES={1:'Credits',2:'Crystals',4:'Ally points',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',19:'Ship building materials'}
+
+def item_name(kind,id):
+ if kind=='character':return CATALOGUE['units'].get(id.split(':')[0],id)
+ if kind=='currency':return {39:'Conquest credits',48:'Episode currency',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III'}.get(int(id),CURRENCIES.get(int(id),f'Currency {id}'))
+ definition=CATALOGUE.get(kind,{}).get(id,{})
+ return localize(definition.get('nameKey','')) or id
+
+class RewardTotals:
+ def __init__(self,owned=()):
+  self.rows={};self.conversions={};self.owned=set(owned);self.unknown=set();self.receipts=0
+ def restore(self,summary):
+  self.receipts=summary.get('rewardReceipts',0)
+  for r in summary.get('rewards',[]):self.add(r['category'],r['id'],r['name'],r['quantity'],r.get('bonus',0))
+  for c in summary.get('conversions',[]):
+   source=c['source'];converted=c['converted'];key=(source['type'],source['id'],tuple((i['type'],i['id'],i['minimum'],i['maximum']) for i in converted))
+   if key in self.conversions:self.conversions[key]['count']+=c['count']
+   else:self.conversions[key]=dict(c)
+  self.unknown.update(summary.get('unparsedRewardFields',[]))
+ def add(self,category,id,name,quantity,bonus=0):
+  if quantity<=0 and bonus<=0:return
+  key=(category,str(id));r=self.rows.setdefault(key,dict(category=category,id=str(id),name=name,quantity=0,bonus=0));r['quantity']+=quantity;r['bonus']+=bonus
+ def receive(self,response):
+  self.receipts+=1
+  for raw_delta in response.get(1,[]):
+   credit=decode(first(decode(raw_delta),1,b''))
+   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,18} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
+   for raw in credit.get(1,[]):
+    c=decode(raw);id=first(c,1,1);self.add('Currencies',id,item_name('currency',id),first(c,2),first(c,3))
+   for key,kind in ((4,'material'),(13,'equipment')):
+    for raw in credit.get(key,[]):
+     item=decode(raw);id=text(item,1);name=item_name(kind,id)
+     category='Gear' if kind=='equipment' else 'Character shards' if CATALOGUE[kind].get(id,{}).get('type')==3 or id.startswith('unitshard_') else 'Materials'
+     if category=='Character shards':name+=' shards'
+     self.add(category,id,name,first(item,2),first(item,3))
+   for raw in credit.get(2,[]):
+    unit=decode(raw);definition=text(unit,2);base=definition.split(':')[0];new=base not in self.owned;self.owned.add(base)
+    name=item_name('character',definition);stars=first(unit,8)
+    self.add('Characters unlocked' if new else 'Character updates',base,name+(f' ({stars}★)' if 1<=stars<=7 else ''),1)
+   for raw in credit.get(11,[]):
+    conversion=decode(raw);source=bucket_reward(first(conversion,2,b''));converted=[bucket_reward(x) for x in conversion.get(3,[])]
+    # Conversions describe credits already included above; retain explanatory counts only.
+    key=(source['type'],source['id'],tuple((c['type'],c['id'],c['minimum'],c['maximum']) for c in converted))
+    if key not in self.conversions:
+     source['name']=item_name('character',source['id']) if source['type']==2 else source['name']
+     for c in converted:
+      if c['type']==7:c['name']=item_name('material',c['id'])
+     self.conversions[key]=dict(source=source,converted=converted,count=0)
+    self.conversions[key]['count']+=1
+ def snapshot(self):
+  return dict(rewards=[dict(r) for r in sorted(self.rows.values(),key=lambda r:(r['category'],r['name']))],conversions=[dict(c) for c in self.conversions.values()],rewardReceipts=self.receipts,unparsedRewardFields=sorted(self.unknown))

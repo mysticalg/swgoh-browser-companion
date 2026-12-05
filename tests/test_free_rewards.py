@@ -1,0 +1,55 @@
+import unittest,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field,decode,first
+import free_rewards as f
+class FreeRewardsTest(unittest.TestCase):
+ def test_declined_claim_is_not_retried_on_next_batch(self):
+  class Fake:
+   def __init__(self):self.calls=0;self._initial={18:[field(1,field(1,'offer')+field(2,field(1,13)))]}
+   def account(self):return {'serverTime':100,'freeClaims':f.public_plan(self._initial,100)}
+   def rpc(self,*args):self.calls+=1;raise f.RpcError(9)
+  session=Fake();f.claim_all_free(session);f.claim_all_free(session);self.assertEqual(session.calls,1)
+  session._free_declined={};f.claim_all_free(session);self.assertEqual(session.calls,2)
+ def test_episode_claim_uses_point_threshold_not_array_position(self):
+  from unittest.mock import patch
+  definition={'id':'episode','regularImmediateRankRewardPreview':[{'rankStart':1000},{'rankStart':3000}]}
+  initial={83:[field(1,'episode')+field(2,4000)+field(3,1000)]}
+  with patch.dict(f.CATALOGUE,{'episodes':[definition]}):
+   plans=f.plan(initial,100)
+  self.assertEqual(len(plans),1);self.assertEqual(first(decode(plans[0]['payload']),1),3000)
+ def test_calendars_are_active_unclaimed_and_have_a_reward(self):
+  def calendar(id,start,end,claimed=0):return field(9,id)+field(3,start)+field(4,end)+field(8,claimed)+field(7,b'')
+  initial={20:[calendar('ready',0,200),calendar('future',101,200),calendar('expired',0,99),calendar('claimed',0,200,1)]}
+  self.assertEqual([a['key'] for a in f.plan(initial,100)],['calendar:ready:0'])
+ def test_store_requires_free_currency_and_no_dynamic_cost_or_real_product(self):
+  def item(id,currency=13,price=0,extra=b''):return field(1,id)+field(2,field(1,currency)+field(2,price)+extra)
+  initial={18:[b''.join(field(1,x) for x in [item('free'),item('crystals',2),item('priced',13,1),item('dynamic',extra=field(4,'dynamic-price')),item('iap',extra=field(7,'real-money-product'))])]}
+  plans=f.plan(initial,100);self.assertEqual([a['key'] for a in plans],['store:free']);request=decode(plans[0]['payload']);self.assertEqual(first(request,2),13);self.assertEqual(first(request,9),1)
+ def test_cooldown_excludes_free_pack(self):
+  offer=field(1,13)+field(5,'daily');item=field(1,'pack')+field(2,offer)
+  initial={18:[field(1,item)],31:[field(1,'daily')+field(2,200)]}
+  self.assertFalse(f.plan(initial,100))
+ def test_item_scoped_cooldown_and_daily_cap_hide_claimed_offers(self):
+  offer=field(1,13)+field(5,'DAILY_PACK_COOLDOWN')+field(6,'1_PACKS_ACTION_CAP');item=field(1,'pack')+field(2,offer)
+  initial={18:[field(1,item)],31:[field(1,'STORE:pack:FREE')+field(2,200000)]}
+  self.assertFalse(f.plan(initial,100))
+  initial[31]=[];initial[33]=[field(1,'STORE:pack:FREE')+field(2,1)+field(4,200)]
+  self.assertFalse(f.plan(initial,100))
+ def test_purchase_limit_uses_purchased_stats(self):
+  item=field(1,'pack')+field(2,field(1,13))+field(7,1)
+  initial={18:[field(1,item)],19:[field(1,field(1,'pack')+field(2,1))]}
+  self.assertFalse(f.plan(initial,100))
+ def test_batch_rechecks_and_counts_only_verified_changes(self):
+  class Fake:
+   def __init__(self):self._initial={20:[field(9,'calendar')+field(7,b'')]};self.calls=[]
+   def account(self):return {'serverTime':100,'freeClaims':f.public_plan(self._initial,100)}
+   def rpc(self,service,method,payload):self.calls.append(method);self._initial={};return {}
+  s=Fake();_,r=f.claim_all_free(s);self.assertEqual(s.calls,['ClaimDailyReward']);self.assertEqual(r['claimed'],1)
+ def test_uncertain_request_stops_batch_without_retry(self):
+  class Fake:
+   def __init__(self):self._initial={20:[field(9,'one')+field(7,b''),field(9,'two')+field(7,b'')]};self.calls=0
+   def account(self):return {'serverTime':100,'freeClaims':f.public_plan(self._initial,100)}
+   def rpc(self,*args):self.calls+=1;raise TimeoutError()
+  s=Fake();_,r=f.claim_all_free(s);self.assertEqual(s.calls,1);self.assertEqual(r['claimed'],0);self.assertTrue(r['error'])
+if __name__=='__main__':unittest.main()

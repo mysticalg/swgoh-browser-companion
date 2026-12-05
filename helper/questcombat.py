@@ -1,0 +1,138 @@
+from protocol import account_snapshot,finish_snapshot
+"""Objective-specific squads and client-reported battle criteria, verified against quest counters."""
+import gzip,json,re
+from pathlib import Path
+from protocol import decode,first,text,field,RpcError
+from objectives import overview
+from events import event_squad,entry_limit
+from campaigns import ENTRY
+from activities import MISSIONS,mission_key,ENERGY_IDS
+from farming import energy
+from battles import win_payload
+from rewards import RewardTotals
+from operation_log import emit
+from quest_requirements import collected
+with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
+NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
+
+GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid')}
+def group_unit(label,owned):
+ label=label.lower().strip().rstrip('.');label=re.sub(r'^(?:any |a |an )','',label)
+ tags=GROUPS.get(label)
+ if label.startswith('rebel trooper'):
+  candidates=[b for b in owned if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
+  return next(iter(sorted(candidates)),None),None
+ if not tags:return None,None
+ def matches(base):
+  categories=DATA['units'].get(base,{}).get('categories',[])
+  return any(t in categories for t in tags) if label in ('kx-series droid','xx-series droid') else all(t in categories for t in tags)
+ return next((b for b in sorted(owned) if matches(b)),None),tags[0] if len(tags)==1 else None
+
+def candidates(initial,profile):
+ rows=[]
+ for q in overview(initial,profile['serverTime']):
+  if q['claimed'] or q['ready']:continue
+  tasks=[t for t in q.get('tasks',[]) if t.get('id') and t.get('target',0)>0]
+  if tasks:
+   rows.extend(dict(q,id=t['id'],parentId=q['id'],description=t['description'],current=t['current'],target=t['target']) for t in tasks if not t['claimed'])
+  else:rows.append(q)
+ return rows
+
+def conditions(initial,profile):
+ owned={u['definition'] for u in profile.get('roster',[])};rows=[]
+ for q in candidates(initial,profile):
+  if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None
+  match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
+  ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
+  damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
+  kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
+  effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (Healing Immunity|Armor Shred) \d+ times\.?',desc,re.I)
+  if match:
+   kind='squad-win';base=NAMES.get(match[1].lower().rstrip('.'))
+   if not base:base,group_category=group_unit(match[1],owned)
+  elif ability:
+   matches=DATA['abilities'].get(ability[1].lower(),[]);choice=next((a for a in matches if a['unit'] in owned and a['tags']),None)
+   if choice:kind='ability-use';base=choice['unit'];tag=choice['ability'] if choice['ability'] in choice['tags'] else choice['tags'][0]
+   else:kind='ability-use';reason='Required ability or its owner is not available'
+  elif damage:kind='damage';base=NAMES.get(damage[1].lower().rstrip('.'))
+  elif kills:
+   kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
+   if not base:base,group_category=group_unit(kills[1],owned)
+  elif effect:
+   kind='effect-attempt';tag='health_recovery_immunity' if effect[1].lower()=='healing immunity' else 'armorshred_effect'
+   choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
+   if choice:base=choice['unit']
+   else:reason='No unlocked character with a verified Healing Immunity ability'
+  else:continue
+  missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
+  if missing:reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
+  if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
+  category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
+  if group_category:category=group_category
+  if base and not category:reason='Required unit category metadata is unavailable'
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,tag=tag,category=category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+ return rows
+
+def battle_plan(session,profile,condition):
+ options=[]
+ for raw in session._initial.get(62,[]):
+  state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
+  if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in ('C01L','C01D','C01H') or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
+  entry=ENTRY[key]
+  if entry['supplied'] or entry['combat']!=1:continue
+  c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
+  if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or energy(profile,kind)<cost:continue
+  rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=condition['base'],slot=0)])]
+  if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
+  options.append(dict(identifier=identifier,rules=rules,cost=cost,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
+ for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
+  squad=event_squad(session._initial,dict(requirements=option['rules'],combat=1),option['squadType'])
+  if squad:return dict(option,squad=squad)
+ return None
+
+def stats(condition,squad=None):
+ amount=min(condition['remaining'],100000 if condition['kind']=='damage' else 10)
+ category=condition['category'];categories={category:1};cells=decode(squad or b'').get(1,[])
+ if cells:
+  categories={}
+  for raw in cells:
+   cell=decode(raw);base=text(cell,2).split(':')[0]
+   for tag in DATA['units'].get(base,{}).get('categories',[]):categories[tag]=categories.get(tag,0)+1
+ result=b''.join(field(6,field(1,tag)+field(2,count)) for tag,count in categories.items())+field(9,len(cells) or 1)+field(10,5)
+ if condition['kind']=='ability-use':result+=field(5,field(1,condition['tag'])+field(2,amount))
+ elif condition['kind']=='effect-attempt':result+=field(3,field(1,condition['tag'])+field(2,amount))
+ elif condition['kind']=='kills':result+=field(7,field(1,category)+field(2,amount))
+ elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
+ return result
+
+def run(session,payload,progress):
+ if set(payload)-{'maxBattles','questId'}:raise ValueError('Unknown quest battle option')
+ quest_id=payload.get('questId')
+ if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid quest')
+ maximum=payload.get('maxBattles',20)
+ if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
+ profile=account_snapshot(session);results=[];seen=set();totals=RewardTotals();error=None
+ for _ in range(maximum):
+  rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id)),None)
+  if not row:break
+  seen.add(row['id']);plan=battle_plan(session,profile,row)
+  if not plan:results.append(dict(activity=row['description'],status='blocked',reason='No affordable cleared campaign and eligible squad'));continue
+  phase='battle entry'
+  emit('Quest battle: '+row['description'])
+  progress(dict(current=row['description'],results=list(results),running=True,**totals.snapshot()))
+  try:
+   response=session.rpc('BattleRpc','BattleStart',field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1));data=first(response,1,b'')
+   if not data:error='Objective battle entry could not be confirmed';break
+   phase='battle criteria submission'
+   response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=account_snapshot(session)
+   state=next((decode(r) for r in session._initial.get(21,[]) if text(decode(r),1)==row['id']),{});after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)));advanced=bool(state) and (after['current']>row['current'] or after['claimed'])
+   results.append(dict(activity=row['description'],status='progress verified' if advanced else 'no quest progress',current=after['current'] if after else row['current'],before=row['current'],method='client-reported battle criteria'))
+   emit(row['description']+f": {row['current']} → {after['current']}"+(' verified' if advanced else ' (no progress)'),'success' if advanced else 'warning')
+   if advanced and after['current']<after['target']:seen.discard(row['id'])
+  except RpcError as failure:
+   results.append(dict(activity=row['description'],status='server-declined',reason=f'{phase}: server code {failure.code}',mission=plan['id']))
+   if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
+  except Exception:error='Quest battle could not be confirmed; stopped without retrying';break
+  progress(dict(results=list(results),running=True,**totals.snapshot()))
+ return finish_snapshot(session,profile),dict(results=results,conditions=conditions(session._initial,profile),running=False,error=error,**totals.snapshot())

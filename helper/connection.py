@@ -1,0 +1,46 @@
+"""Saved-session-first connection; native client access is only a linking fallback."""
+from protocol import Session,RpcError,ALLOWED_HOSTS
+from urllib.parse import urlparse
+import session_store
+from session_reader import Reader
+
+def connect_account(force_native=False,saved_only=False,store=session_store,session_factory=Session,reader_factory=Reader):
+ expired=False
+ if not force_native:
+  record=store.load()
+  if record:
+   session=session_factory(record);session.connection_source='saved-game-session';session.saved_session=True
+   try:active=session.active()
+   except RpcError as failure:
+    if failure.code not in (4,5):raise RuntimeError('The saved session could not be checked. Try connecting again.') from None
+    active=False
+   except Exception:raise RuntimeError('The saved session could not be checked. Check the connection and retry.') from None
+   if active:
+    try:profile=session.account()
+    except RpcError as failure:
+     if failure.code not in (4,5):raise
+     active=False
+    if active:
+     if not profile.get('name'):raise RuntimeError('The saved session returned no account profile.')
+     profile.update(connection='saved-game-session',sessionSaved=True,requiresExe=False)
+     return session,profile
+   expired=True;store.forget()
+  if saved_only:raise RuntimeError('No valid saved session. Open the official game once, sign in, and link the account.')
+ try:reader=reader_factory()
+ except RuntimeError:
+  raise RuntimeError('The saved session expired. Open the official game once and link it again.' if expired else 'No saved session. Open the official game once, sign in, then link the account.') from None
+ try:candidates,_=reader.sessions()
+ finally:reader.close()
+ for candidate in candidates:
+  if urlparse(candidate.get('endpoint','')).hostname not in ALLOWED_HOSTS:continue
+  session=session_factory(candidate)
+  if not session.active():continue
+  profile=session.account()
+  if not profile.get('name'):continue
+  session.connection_source='linked-client-session';session.saved_session=False
+  try:store.save(candidate);session.saved_session=True
+  except session_store.StoreError:
+   profile['sessionWarning']='Connected in memory, but Windows could not save the session. Re-linking will be needed after a helper restart.'
+  profile.update(connection=session.connection_source,sessionSaved=session.saved_session,requiresExe=False)
+  return session,profile
+ raise RuntimeError('No active signed-in game session was found. Finish signing in, then link the account.')

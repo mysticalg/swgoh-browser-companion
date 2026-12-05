@@ -1,0 +1,43 @@
+import sys,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field
+from rewards import RewardTotals
+
+def response(credit,debit=b''):return {1:[field(1,credit)+field(2,debit)]}
+class RewardTest(unittest.TestCase):
+ def test_credits_are_aggregated_and_debits_excluded(self):
+  r=RewardTotals();credit=field(1,field(1,1)+field(2,500))+field(13,field(1,'gear')+field(2,2))
+  r.receive(response(credit,field(1,field(1,4)+field(2,250))));r.receive(response(credit))
+  rows=r.snapshot()['rewards'];self.assertEqual({x['name']:x['quantity'] for x in rows},{'Credits':1000,'gear':4})
+ def test_duplicate_conversion_is_explanatory_and_not_double_counted(self):
+  r=RewardTotals();shards=field(1,'unitshard_GREEDO')+field(2,15)
+  source=field(1,'GREEDO:SEVEN_STAR')+field(2,2)+field(4,1)+field(5,1)
+  converted=field(1,'unitshard_GREEDO')+field(2,7)+field(4,15)+field(5,15)
+  r.receive(response(field(4,shards)+field(11,field(2,source)+field(3,converted))))
+  self.assertEqual(r.snapshot()['rewards'][0]['quantity'],15);self.assertEqual(len(r.snapshot()['conversions']),1)
+ def test_new_unlock_is_distinguished_from_existing_unit_update(self):
+  r=RewardTotals(['GREEDO']);r.receive(response(field(2,field(2,'GREEDO:SEVEN_STAR')+field(8,7))+field(2,field(2,'K2SO:THREE_STAR')+field(8,3))))
+  self.assertEqual({x['category'] for x in r.snapshot()['rewards']},{'Characters unlocked','Character updates'})
+ def test_progress_snapshot_is_immutable_and_unknown_rewards_disclosed(self):
+  r=RewardTotals();r.receive(response(field(1,field(2,20))+field(16,field(1,'mod'))));before=r.snapshot();r.receive(response(field(1,field(2,30))))
+  self.assertEqual(before['rewards'][0]['quantity'],20);self.assertEqual(before['unparsedRewardFields'],[16])
+ def test_purchase_rewards_survive_failed_balance_refresh(self):
+  from activities import spend_ally_points
+  class Session:
+   def __init__(self):self.purchased=False;self._initial={18:[field(1,field(1,'premium-pack-silver')+field(2,field(1,4)+field(2,250)))]}
+   def account(self):
+    if self.purchased:raise OSError('refresh failed')
+    return dict(currencies=[dict(type=4,quantity=250)],roster=[])
+   def rpc(self,*args):self.purchased=True;return response(field(1,field(1,1)+field(2,500)))
+  _,result=spend_ally_points(Session());self.assertEqual(result['unverifiedCards'],1);self.assertEqual(result['rewards'][0]['quantity'],500);self.assertEqual(result['cards'],0)
+ def test_verified_debit_receipts_reduce_refreshes_and_preserve_previous_gains(self):
+  from activities import spend_ally_points
+  class Session:
+   def __init__(self):self.calls=0;self.refreshes=0;self._initial={18:[field(1,field(1,'premium-pack-silver')+field(2,field(1,4)+field(2,250)))]}
+   def account(self):self.refreshes+=1;return dict(currencies=[dict(type=4,quantity=6250-self.calls*250)],roster=[])
+   def rpc(self,*args):self.calls+=1;return {2:[0],1:[field(1,field(13,field(1,'gear')+field(2,1)))+field(2,field(1,field(1,4)+field(2,250)))]}
+  old=RewardTotals();old.receive(response(field(13,field(1,'gear')+field(2,10))));previous=dict(cards=10,spent=2500,budget=8750,**old.snapshot())
+  session=Session();_,result=spend_ally_points(session,previous=previous)
+  self.assertEqual((session.calls,session.refreshes),(25,3));self.assertEqual((result['cards'],result['spent']),(35,8750));self.assertEqual(result['rewards'][0]['quantity'],35);self.assertIsNone(result['error'])
+if __name__=='__main__':unittest.main()

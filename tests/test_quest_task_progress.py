@@ -1,0 +1,31 @@
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field
+import objectives,questcombat,free_rewards
+from quest_requirements import claim_block
+class TaskProgressTests(unittest.TestCase):
+ def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
+  parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
+  initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
+  rows=objectives.overview(initial,1)
+  self.assertEqual(len(rows),1);self.assertFalse(rows[0]['ready']);self.assertEqual(rows[0]['tasks'][0]['current'],7)
+  base=next(b for b,m in questcombat.DATA['units'].items() if 'affiliation_rogue_one' in m['categories'])
+  plan=questcombat.conditions(initial,dict(serverTime=1,roster=[dict(definition=base)]))
+  self.assertEqual(plan[0]['id'],task);self.assertEqual(plan[0]['remaining'],3);self.assertTrue(plan[0]['available'])
+ def test_premium_completion_is_not_ready_to_claim(self):
+  id=next(k for k,m in objectives.DATA.items() if any(i['type']==119 for i in (m.get('claimRequirement')or{}).get('requirementItem',[])))
+  row=objectives.overview({21:[field(1,id)+field(2,10)+field(3,10)]},1)[0]
+  self.assertFalse(row['ready']);self.assertTrue(row['progressComplete']);self.assertIn('Episode Pass',row['claimBlocked'])
+ def test_earned_shards_allow_free_claim_but_unmet_requirement_does_not(self):
+  meta=dict(claimRequirement=dict(evalType=1,requirementItem=[dict(type=115,id='MOROFF',value=75)]))
+  inventory=field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))
+  self.assertIsNone(claim_block({5:[inventory]},meta));self.assertIn('Requires 75',claim_block({5:[b'']},meta))
+ def test_rebel_fighter_kills_and_armor_shred_have_real_conditions(self):
+  base=next(b for b,m in questcombat.DATA['units'].items() if 'affiliation_rebelfighter' in m['categories'])
+  q=dict(id='q',claimed=False,ready=False,target=10,current=0,description='Defeat 10 enemies with Rebel Fighters',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base)]))[0]
+  self.assertEqual(row['category'],'affiliation_rebelfighter');self.assertTrue(row['available'])
+  self.assertTrue(any(a['effect']=='armorshred_effect' for a in questcombat.DATA['effectAbilities']))
+if __name__=='__main__':unittest.main()

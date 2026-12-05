@@ -1,0 +1,8 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {enrichRoster,filterRoster,rosterSummary} from '../roster-data.js';
+const units=enrichRoster([{definition:'A',level:85,stars:7,gear:13,relic:5},{definition:'B',level:50,stars:5,gear:8,relic:0},{definition:'SHIP',level:85,stars:7,gear:1,relic:0}],{A:{name:'Jedi Knight',type:1,alignment:2,categories:['affiliation_republic']},B:{name:'Dark Trooper',type:1,alignment:3,categories:['affiliation_empire']},SHIP:{name:'Republic Cruiser',type:2,alignment:2}});
+test('search matches names, identifiers and readable factions with AND semantics',()=>{assert.equal(filterRoster(units,{search:'jedi republic'}).length,1);assert.equal(filterRoster(units,{search:'b'})[0].name,'Dark Trooper');assert.equal(filterRoster(units,{search:'not a unit'}).length,0);});
+test('combined filters respect ship vs character gear and alignment',()=>{assert.equal(filterRoster(units,{type:'1',alignment:'2',stars:'7',gear:'12'})[0].definition,'A');assert.equal(filterRoster(units,{type:'2',gear:'12'}).length,0);assert.equal(filterRoster(units,{type:'2'})[0].definition,'SHIP');});
+test('sort ties are alphabetical and source roster is not mutated',()=>{const original=units.map(u=>u.definition);assert.deepEqual(filterRoster(units,{sort:'level'}).map(u=>u.definition),['A','SHIP','B']);assert.deepEqual(units.map(u=>u.definition),original);assert.equal(filterRoster(units,{sort:'relic'})[0].relic,5);});
+test('summary counts real units and missing metadata stays searchable',()=>{assert.deepEqual(rosterSummary(units),{characters:2,ships:1,sevenStar:2,relic:1});assert.equal(filterRoster(enrichRoster([{definition:'NEW_UNIT',level:1,stars:1,gear:1}],{}),{search:'new_unit'}).length,1);});

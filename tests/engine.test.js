@@ -1,0 +1,9 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Battle,MISSIONS} from '../engine.js';
+function clear(b){let turns=0;while(!b.result&&turns++<500){const a=b.next();if(!a)break;const opponents=b.alive(a.side==='ally'?'enemy':'ally');b.act(opponents[0].id,a.cooldown===0&&a.side==='ally');}return turns;}
+test('all three missions can be won through legal turns',()=>{for(let i=0;i<MISSIONS.length;i++){const b=new Battle(i);assert.ok(clear(b)<500);assert.equal(b.result,'victory',`mission ${i+1}`);assert.ok(b.stars()>=2);assert.equal(b.wave,2);}});
+test('turn order respects speed and specials cannot bypass cooldown',()=>{const b=new Battle();assert.equal(b.next().kind,'ahsoka');const target=b.enemies[0];b.act(target.id,true);while(b.next().kind!=='ahsoka'){b.act(b.alive(b.actor.side==='ally'?'enemy':'ally')[0].id);}assert.equal(b.actor.cooldown,2);assert.throws(()=>b.act(b.alive('enemy')[0].id,true),/cooldown/);});
+test('area attacks hit every living opponent and invalid targets preserve a turn',()=>{const b=new Battle();b.next();assert.throws(()=>b.act(-1),/living/);b.act(b.enemies[0].id);assert.equal(b.next().kind,'anakin');const result=b.act(b.enemies[0].id,true);assert.equal(result.hits.length,2);assert.equal(b.enemies[1].hp,29);});
+test('defeat resolves without another attack and dead units never receive turns',()=>{const b=new Battle();b.allies.forEach(u=>u.hp=0);assert.equal(b.next(),null);assert.equal(b.result,'defeat');assert.equal(b.stars(),0);assert.throws(()=>b.act(b.enemies[0].id),/No active turn/);});
+test('new waves preserve team damage, restore some health and reset opponents',()=>{const b=new Battle();b.allies[0].hp=500;b.enemies.forEach(u=>u.hp=0);const a=b.next();assert.equal(b.wave,1);assert.equal(b.enemies.length,3);assert.equal(b.allies[0].hp,658);assert.ok(a.hp>0);});

@@ -1,0 +1,41 @@
+import sys,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from connection import connect_account
+from protocol import RpcError
+RECORD=dict(endpoint='https://sw-live.cgswprod.com/rpc',authid='test-id',token='test-token')
+class Store:
+ def __init__(self,record):self.record=record;self.saved=None;self.forgot=False
+ def load(self):return self.record
+ def save(self,record):self.saved=record
+ def forget(self):self.forgot=True
+class Session:
+ def __init__(self,record):self.record=record
+ def active(self):return True
+ def account(self):return {'name':'Test'}
+def no_native():raise AssertionError('Native reader must not be called')
+class ConnectionTest(unittest.TestCase):
+ def test_saved_session_connects_without_native_access(self):
+  store=Store(RECORD);session,profile=connect_account(store=store,session_factory=Session,reader_factory=no_native)
+  self.assertEqual(profile['connection'],'saved-game-session');self.assertFalse(profile['requiresExe']);self.assertIsNone(store.saved)
+ def test_saved_only_rejects_missing_session_without_native_access(self):
+  with self.assertRaises(RuntimeError):connect_account(saved_only=True,store=Store(None),session_factory=Session,reader_factory=no_native)
+ def test_expired_session_is_removed_and_requires_relink(self):
+  class Expired(Session):
+   def active(self):return False
+  store=Store(RECORD)
+  with self.assertRaises(RuntimeError):connect_account(saved_only=True,store=store,session_factory=Expired,reader_factory=no_native)
+  self.assertTrue(store.forgot)
+ def test_network_failure_preserves_cache_and_does_not_reveal_secrets(self):
+  class Offline(Session):
+   def active(self):raise OSError('private-token-in-error')
+  store=Store(RECORD)
+  with self.assertRaises(RuntimeError) as raised:connect_account(store=store,session_factory=Offline,reader_factory=no_native)
+  self.assertNotIn('private-token',str(raised.exception));self.assertFalse(store.forgot)
+ def test_native_link_is_saved_after_account_validation(self):
+  class Reader:
+   def sessions(self):return [RECORD],0
+   def close(self):pass
+  store=Store(None);_,profile=connect_account(store=store,session_factory=Session,reader_factory=Reader)
+  self.assertEqual(store.saved,RECORD);self.assertTrue(profile['sessionSaved'])
+if __name__=='__main__':unittest.main()

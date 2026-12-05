@@ -1,0 +1,39 @@
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import smart
+class Session:
+ def __init__(self):self.profile=dict(currencies=[dict(type=2,quantity=1000)],dailies=[]);self._initial={}
+ def account(self):return self.profile
+
+class SmartTests(unittest.TestCase):
+ def test_crystal_allowance_is_shared_by_conquest_farming_and_shop(self):
+  session=Session();allowances=[]
+  def conquest(s,payload,*args):
+   allowances.append(('conquest',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=100
+   return s.profile,dict(results=[],crystalsSpent=100)
+  def farm(s,payload,*args):
+   allowances.append(('farm',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=150
+   return s.profile,dict(results=[],spent=150)
+  def shop(s,payload,*args):
+   allowances.append(('shop',payload['limits']['2']));s.profile['currencies'][0]['quantity']-=50
+   return s.profile,dict(results=[],spent={2:50})
+  with patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=shop),patch.object(smart.free_rewards,'claim_all_free',return_value=(session.profile,dict(results=[],claimed=0))):
+   _,r=smart.run(session,dict(steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
+  self.assertEqual(allowances,[('conquest',150),('farm',200),('shop',50)]);self.assertEqual(r['crystalsSpent'],300);self.assertIsNone(r['error'])
+ def test_unverified_stage_stops_later_actions(self):
+  s=Session()
+  with patch.object(smart.events,'run_events',return_value=(s.profile,dict(results=[dict(status='unverified')]),{})),patch.object(smart.conquest,'execute') as conquest:
+   _,r=smart.run(s,dict(steps=['events','conquest'],crystalLimit=0),lambda _:None)
+  conquest.assert_not_called();self.assertTrue(r['error'])
+ def test_defaults_do_not_spend_crystals_and_unsupported_raids_are_visible(self):
+  s=Session()
+  with patch.object(smart.guild,'claim_rewards',return_value=(s.profile,dict(results=[]))),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))):
+   _,r=smart.run(s,dict(steps=['raids']),lambda _:None)
+  self.assertEqual(r['crystalLimit'],0);self.assertTrue(any(x['status']=='manual review required' for x in r['results']))
+ def test_invalid_spend_settings_fail_before_any_action(self):
+  for payload in (dict(crystalLimit=True),dict(crystalLimit=-1),dict(shopLimits={'3':10}),dict(steps=['unknown'])):
+   with self.assertRaises(ValueError):smart.run(None,payload,lambda _:None)
+
+if __name__=='__main__':unittest.main()

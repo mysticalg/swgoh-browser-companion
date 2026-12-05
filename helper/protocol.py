@@ -1,0 +1,129 @@
+"""Bounded SWGoH account/inbox RPC client. Authentication never reaches browser JS."""
+import gzip,time,uuid,urllib.request,urllib.parse,math
+from operation_log import emit as log_operation
+ALLOWED_HOSTS={'sw-live.cgswprod.com','swgoh-api.akamaized.net'}
+ALLOWED_METHODS={('AuthRpc','IsSessionActive'),('PlayerRpc','GetInitialData'),('PlayerRpc','UpdateInbox')}
+ALLOWED_METHODS.update({('PlayerRpc','ClaimDailyReward'),('PlayerRpc','ClaimEnergyReward'),('ChallengeRpc','ClaimChallenge'),('SagaRpc','ClaimQuestsAndHeadlines'),('SagaRpc','ClaimEpisodeTrackReward'),('StoreRpc','BuyItem')})
+ALLOWED_METHODS.update({('StoreRpc','BuyShipmentItem'),('BattleRpc','RedeemGrindTicketsMulti'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard')})
+ALLOWED_METHODS.update({('BattleRpc','BattleStart'),('BattleRpc','BattleFinish')})
+ALLOWED_METHODS.add(('MatchMakingRpc','FindPlayer'))
+ALLOWED_METHODS.add(('GuildRpc','ClaimImmediateReward'))
+ALLOWED_METHODS.add(('CraftingRpc','Craft'))
+class RpcError(RuntimeError):
+ def __init__(self,code):self.code=code;super().__init__(f'Game server returned response code {code}')
+def varint(n):
+ b=bytearray()
+ while n>127:b.append((n&127)|128);n>>=7
+ b.append(n);return bytes(b)
+def field(n,v):
+ if isinstance(v,int):return varint(n*8)+varint(v)
+ if isinstance(v,str):v=v.encode()
+ return varint(n*8+2)+varint(len(v))+v
+def decode(b):
+ out={};pos=0
+ def vint():
+  nonlocal pos
+  n=0;shift=0
+  while pos<len(b):
+   v=b[pos];pos+=1;n|=(v&127)<<shift
+   if v<128:return n
+   shift+=7
+   if shift>70:raise ValueError('Invalid protobuf varint')
+  raise ValueError('Truncated protobuf varint')
+ while pos<len(b):
+  k=vint();wire=k&7;n=k>>3
+  if not n:raise ValueError('Invalid protobuf field')
+  if wire==0:v=vint()
+  elif wire==2:
+   length=vint()
+   if length>len(b)-pos:raise ValueError('Truncated protobuf field')
+   v=b[pos:pos+length];pos+=length
+  elif wire in (1,5):
+   length=8 if wire==1 else 4
+   if length>len(b)-pos:raise ValueError('Truncated fixed-width field')
+   v=b[pos:pos+length];pos+=length
+  else:raise ValueError('Unsupported protobuf wire type')
+  out.setdefault(n,[]).append(v)
+ return out
+def first(d,n,default=0):return d.get(n,[default])[0]
+def text(d,n):
+ value=first(d,n,b'');return value.decode('utf8','replace') if isinstance(value,bytes) else ''
+def energy_snapshot(raw,now):
+ e=decode(raw);maximum=first(e,3);overflow=first(e,6);full_at=first(e,2);rate=first(e,4)
+ missing=math.ceil(max(0,full_at-now)/rate) if rate>0 else 0
+ return dict(type=first(e,1,1),current=max(0,maximum+overflow-missing),maximum=maximum,overflow=overflow,fullAt=full_at,regenSeconds=rate)
+class Session:
+ def __init__(self,session):
+  endpoint=urllib.parse.urlparse(session['endpoint'])
+  if endpoint.scheme!='https' or endpoint.hostname not in ALLOWED_HOSTS or endpoint.username or endpoint.password or endpoint.port not in (None,443):raise ValueError('Unapproved game endpoint')
+  self.endpoint=endpoint.geturl();self._authid=session['authid'];self._token=session['token'];self._request_token=''
+  self.connection_source='linked-client-session';self.saved_session=False
+ def rpc(self,service,method,payload=b''):
+  if (service,method) not in ALLOWED_METHODS:raise ValueError('Helper does not allow this method')
+  log_operation(f'{service}.{method}: requesting')
+  now=int(time.time()*1000)
+  vals={4:service,5:method,6:payload,7:self._authid,8:self._token,9:5150,11:now,12:'StandaloneWindows64',13:'ROW',14:'0.41.1',15:'0.41.2125546',16:str(uuid.uuid4()),20:now,22:'Europe/London',37:'Heroes'}
+  if self._request_token:vals[36]=self._request_token
+  req=urllib.request.Request(self.endpoint,data=b''.join(field(k,v) for k,v in vals.items()),headers={'Content-Type':'application/x-protobuf','X-Rpc-Service-Name':service,'X-Rpc-Method-Name':method})
+  # Do not follow redirects with the authenticated request.
+  class NoRedirect(urllib.request.HTTPRedirectHandler):
+   def redirect_request(self,*args,**kwargs):return None
+  response=urllib.request.build_opener(NoRedirect).open(req,timeout=25)
+  data=response.read(32*1024*1024);envelope=decode(data);code=first(envelope,5)
+  self.server_time=first(envelope,2,int(time.time()))
+  if self.server_time>10**12:self.server_time/=1000
+  if code!=1:
+   log_operation(f'{service}.{method}: server code {code}','warning')
+   raise RpcError(code)
+  log_operation(f'{service}.{method}: response received')
+  for raw_message in envelope.get(9,[]):
+   message=decode(raw_message)
+   if not hasattr(self,'_dynamic_types'):self._dynamic_types=set()
+   self._dynamic_types.add(text(message,2))
+   if text(message,2).replace('_','').lower() not in ('13','conquestpreviewinfo','conquestdynamicpreview'):continue
+   previews=decode(first(message,3,b''))
+   if not hasattr(self,'_conquest_previews'):self._conquest_previews={}
+   for raw_node in previews.get(1,[]):
+    node=decode(raw_node);node_id=text(node,1)
+    if node_id:self._conquest_previews[node_id]=node
+   if len(self._conquest_previews)>2000:self._conquest_previews=dict(list(self._conquest_previews.items())[-2000:])
+  next_token=text(envelope,13)
+  if next_token:self._request_token=next_token
+  payload=first(envelope,4,b'')
+  if first(envelope,7)==1:payload=gzip.decompress(payload)
+  return decode(payload)
+ def active(self):return bool(first(self.rpc('AuthRpc','IsSessionActive'),1))
+ def account(self,compact=False):
+  initial=self.rpc('PlayerRpc','GetInitialData');self._initial=initial;player=decode(first(initial,2,b''));inventory=decode(first(initial,5,b''));roster=[]
+  for raw in inventory.get(1,[]):
+   u=decode(raw);relic=decode(first(u,22,b''));roster.append(dict(definition=text(u,2).split(':')[0],level=first(u,9),stars=min(7,first(u,8)),gear=first(u,19,1),relic=max(0,first(relic,1,1)-2),mods=len(u.get(21,[])),skills=len(u.get(16,[]))))
+  currencies=[]
+  for raw in inventory.get(9,[]):
+   c=decode(raw);currencies.append(dict(type=first(c,1,1),quantity=first(c,2),bonus=first(c,3)))
+  now=getattr(self,'server_time',int(time.time()));energies=[energy_snapshot(raw,now) for raw in player.get(4,[])]
+  guild=decode(first(initial,40,b''));guild_profile=decode(first(guild,1,b''))
+  from inbox import messages
+  from free_rewards import public_plan
+  from activities import daily_tasks,bronzium_quote
+  profile=dict(name=text(player,7),level=first(player,3),xp=first(player,2),allyCode=str(first(player,19)),guild=text(guild_profile,2),highestGalacticPower=first(initial,67),currencies=currencies,energy=energies,serverTime=now,syncedAt=int(time.time()),roster=roster,rosterCount=len(roster),inbox=messages(initial,now),freeClaims=public_plan(initial,now),dailies=daily_tasks(initial,now),connection='native-client-session',liveBattles=False)
+  if compact:return profile
+  return self.enrich_profile(profile)
+ def enrich_profile(self,profile):
+  initial=self._initial;now=profile['serverTime']
+  from activities import bronzium_quote
+  profile['bronzium']=bronzium_quote(initial,profile)
+  from unlocks import unlock_quote
+  profile['unlocks']=unlock_quote(initial,profile)
+  declined=[dict(v) for v in getattr(self,'_free_declined',{}).values() if v['until']>now]
+  profile['freeUnavailable']=declined
+  unavailable={v['key'] for v in declined};profile['freeClaims']=[p for p in profile['freeClaims'] if p['key'] not in unavailable]
+  from actions import enrich
+  enrich(initial,profile)
+  profile.update(connection=self.connection_source,sessionSaved=self.saved_session,requiresExe=False)
+  return profile
+
+
+def account_snapshot(session):
+ return session.account(compact=True) if isinstance(session,Session) else session.account()
+def finish_snapshot(session,profile):
+ return session.enrich_profile(profile) if isinstance(session,Session) else profile

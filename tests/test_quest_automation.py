@@ -1,0 +1,53 @@
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field,decode,first
+import traincraft,questcombat,questcomplete
+
+class QuestAutomationTests(unittest.TestCase):
+ def test_individual_complete_never_runs_a_different_quest(self):
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1,roster=[])
+  row=dict(id='other',available=True)
+  with patch.object(questcombat,'conditions',return_value=[row]),patch.object(questcombat,'battle_plan') as plan:
+   _,result=questcombat.run(Session(),dict(questId='selected',maxBattles=1),lambda _:None)
+  plan.assert_not_called();self.assertEqual(result['results'],[])
+ def test_healing_immunity_uses_verified_effect_tag_and_shard_gate(self):
+  owner=questcombat.DATA['effectAbilities'][0]['unit']
+  q=dict(id='effect',claimed=False,ready=False,target=10,current=2,description='Attempt to inflict Healing Immunity 10 times',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[q]):
+   row=questcombat.conditions({5:[b'']},dict(roster=[dict(definition=owner)],serverTime=1))[0]
+  self.assertTrue(row['available']);self.assertEqual(row['base'],owner)
+  encoded=decode(first(decode(questcombat.stats(row)),3));self.assertEqual(first(encoded,2),8)
+  self.assertEqual(encoded[1],[b'health_recovery_immunity'])
+ def test_training_uses_cumulative_xp_owned_droids_and_native_float_cost(self):
+  u=decode(field(9,1)+field(10,0));r=traincraft.training(u,'OLDBENKENOBI',85,{'xp-mat-one-star':1})
+  self.assertEqual(r['materials'],[dict(id='xp-mat-one-star',quantity=1)]);self.assertEqual(r['expectedXp'],30);self.assertEqual(r['credits'],107)
+ def test_promotions_only_use_verified_shard_costs_and_available_inventory(self):
+  base=next(iter(traincraft.DATA['promotion']));star=next(iter(traincraft.DATA['promotion'][base]));stars=next(k for k,v in traincraft.STARS.items() if v==star);costs=traincraft.DATA['promotion'][base][star]
+  inventory={c['id']:c['quantity'] for c in costs};r=traincraft.promotion(decode(field(8,stars)),base,7,inventory)
+  self.assertEqual(r['credits'],0);self.assertEqual(r['target'],stars+1);self.assertIsNone(traincraft.promotion(decode(field(8,stars)),base,7,{}))
+ def test_recursive_crafting_selects_owned_component_recipe_and_rejects_cycles(self):
+  recipes={'rA':dict(id='rA',result=dict(minQuantity=1,maxQuantity=1),ingredients=[dict(id='B',type=11,minQuantity=1,maxQuantity=1)]),'rB':dict(id='rB',result=dict(minQuantity=1,maxQuantity=1),ingredients=[dict(id='salvage',type=11,minQuantity=2,maxQuantity=2),dict(id='GRIND',type=3,minQuantity=50,maxQuantity=50)])}
+  with patch.dict(traincraft.DATA,{'recipes':recipes,'gearRecipes':{'A':'rA','B':'rB'}}):
+   r=traincraft.craft_step('A',{'salvage':2},{},85);self.assertEqual(r['recipe'],'rB');self.assertEqual(r['credits'],50)
+   self.assertIsNone(traincraft.craft_step('A',{}, {},85))
+ def test_special_ability_conditions_use_real_ability_tag_and_shard_lock(self):
+  quest=dict(id='q',claimed=False,ready=False,target=5,current=0,description='Use [c]Blastmill Burst[/c] 5 times',shardRequirements=[dict(base='MOROFF',quantity=75)])
+  initial={5:[field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))]};profile=dict(roster=[dict(definition='MOROFF')],serverTime=1)
+  with patch.object(questcombat,'overview',return_value=[quest]):row=questcombat.conditions(initial,profile)[0]
+  self.assertTrue(row['available']);self.assertEqual(row['tag'],'basicability_moroff');stats=decode(questcombat.stats(row));self.assertEqual(first(decode(first(stats,5)),2),5)
+  initial[5]=[b'']
+  with patch.object(questcombat,'overview',return_value=[quest]):self.assertFalse(questcombat.conditions(initial,profile)[0]['available'])
+ def test_quest_pass_stops_when_no_progress_and_never_recurses_into_quest_steps(self):
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1,currencies=[],roster=[])
+  s=Session();empty=(s.account(),dict(results=[]));calls=[]
+  def smart_run(session,payload,progress):calls.append(payload);return empty
+  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',return_value=empty),patch.object(questcomplete.smart,'run',side_effect=smart_run):_,r=questcomplete.run(s,{},lambda _:None)
+  self.assertEqual(len(calls),1);self.assertNotIn('quests',calls[0]['steps']);self.assertTrue(r['reason']);self.assertEqual(r['crystalsSpent'],0)
+
+if __name__=='__main__':unittest.main()

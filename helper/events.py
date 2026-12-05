@@ -1,0 +1,218 @@
+"""Event simulations and user-requested client-reported win submissions."""
+import gzip,json
+from pathlib import Path
+from protocol import decode,first,text,field,RpcError
+from activities import MISSIONS,mission_key,ENERGY_IDS
+from free_rewards import active,claim_all_free,seconds,CATALOGUE
+from inbox import localize
+from rewards import RewardTotals
+with gzip.open(Path(__file__).with_name('event-missions.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
+with gzip.open(Path(__file__).with_name('unit-entry-catalogue.json.gz'),'rt',encoding='utf8') as f:UNITS=json.load(f)
+CAPITAL_REINFORCEMENTS={1:1,2:1,3:2,4:2,5:3,6:3,7:4} # reinforcement-unlock-by-rarity
+
+def attempt_usage(initial,mission,now):
+ if not CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions'):return None
+ difficulty={4:'NORMAL_DIFF',5:'HARD_DIFF',6:'NIGHTMARE_DIFF',7:'SPECIAL_DIFF'}.get(mission['difficulty'])
+ scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
+ for raw in initial.get(33,[]):
+  status=decode(raw)
+  if text(status,1) in (scope,mission.get('cap')):
+   return first(status,2) if not first(status,5,1) or seconds(first(status,4))>now else 0
+ return 0
+
+def entry_limit(initial,mission,now):
+ difficulty={4:'NORMAL_DIFF',5:'HARD_DIFF',6:'NIGHTMARE_DIFF',7:'SPECIAL_DIFF'}.get(mission['difficulty'])
+ scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
+ for raw in initial.get(33,[]):
+  status=decode(raw)
+  if text(status,1) not in (scope,mission.get('cap')):continue
+  expiry=seconds(first(status,4))
+  if first(status,5,1) and expiry<=now:continue
+  maximum=CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions',0)
+  if maximum and first(status,2)>=maximum:return dict(reason='Daily attempts used; waiting for reset',resetAt=expiry,attemptsUsed=first(status,2),attemptsMax=maximum)
+ for raw in initial.get(31,[]):
+  status=decode(raw);expiry=seconds(first(status,2))
+  if text(status,1) in (scope,mission.get('cooldown')) and expiry>now:return dict(reason='Event is on cooldown',resetAt=expiry)
+ return None
+
+def eligible_unit(unit,rules,commander=False):
+ base=text(unit,2).split(':')[0];categories=set(UNITS.get(base,{}).get('categories',[]))
+ for r in rules:
+  wanted=set(r.get('commanderCategoryId' if commander else 'categoryId',[]));minimum=r.get('minimumUnitRarity',8);minimum=0 if minimum==8 else minimum
+  if wanted and (not wanted<=categories if r.get('matchType',2)==1 else not wanted&categories):return False
+  if set(r.get('excludeCategoryId',[]))&categories:return False
+  if first(unit,8)<minimum or first(unit,9)<r.get('minimumUnitLevel',0) or first(unit,19,1)<r.get('minimumUnitTier',0) or first(decode(first(unit,22,b'')),1,1)<r.get('minimumRelicTier',1):return False
+ return True
+
+def fleet_squad(initial,rules,squad_type):
+ roster=[decode(raw) for raw in decode(first(initial,5,b'')).get(1,[])];owned={text(u,2).split(':')[0] for u in roster};capitals=[];ships=[]
+ for unit in roster:
+  meta=UNITS.get(text(unit,2).split(':')[0],{})
+  if meta.get('type')!=2 or not set(meta.get('crew',[]))<=owned:continue
+  capital=meta.get('capital',False)
+  if eligible_unit(unit,rules,commander=capital):(capitals if capital else ships).append(unit)
+ sort_key=lambda u:(first(u,8),first(u,9))
+ capitals.sort(key=sort_key,reverse=True);ships.sort(key=sort_key,reverse=True)
+ if not capitals:return None
+ maximum=min([4]+[r['maximumAllowedUnitQuantity'] for r in rules if r.get('maximumAllowedUnitQuantity',0)>0]);minimum=max([1]+[r.get('minimumRequiredUnitQuantity',0) for r in rules])
+ required_capitals={required['id'].split(':')[0] for r in rules for required in r.get('mandatoryRosterUnit',[]) if UNITS.get(required['id'].split(':')[0],{}).get('capital')}
+ if len(required_capitals)>1:return None
+ if required_capitals:capitals=[u for u in capitals if text(u,2).split(':')[0] in required_capitals]
+ if not capitals:return None
+ max_reinforcement=min([CAPITAL_REINFORCEMENTS.get(first(capitals[0],8),0)]+[r['maximumReinforcement'] for r in rules if r.get('maximumReinforcement',-1)>=0]);min_reinforcement=max([0]+[r.get('minimumReinforcement',0) for r in rules])
+ selected={0:capitals[0]}
+ for r in rules:
+  for required in r.get('mandatoryRosterUnit',[]):
+   base=required['id'].split(':')[0];unit=next((u for u in capitals+ships if text(u,2).split(':')[0]==base),None)
+   if unit is None:return None
+   if UNITS.get(base,{}).get('capital'):
+    if required.get('slot',0) not in (-1,0):return None
+    selected[0]=unit;continue
+   slot=required.get('slot',-1)
+   if slot<0:slot=next((i for i in range(1,maximum+max_reinforcement) if i not in selected),maximum+max_reinforcement)
+   if slot==0 or slot>=maximum+max_reinforcement or slot in selected and text(selected[slot],1)!=text(unit,1):return None
+   selected[slot]=unit
+ for unit in ships:
+  if any(text(u,1)==text(unit,1) for u in selected.values()):continue
+  slot=next((i for i in range(1,maximum+max_reinforcement) if i not in selected),None)
+  if slot is None:break
+  selected[slot]=unit
+ if sum(slot<maximum for slot in selected)<minimum or sum(slot>=maximum for slot in selected)<min_reinforcement:return None
+ return b''.join(field(1,field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,3 if slot==0 else 1 if slot<maximum else 5)) for slot,u in sorted(selected.items()))+field(4,squad_type)
+
+def event_squad(initial,entry,squad_type):
+ if entry.get('supplied') or squad_type==7:return b''
+ rules=entry.get('requirements',[])
+ if any(r.get('eraExclusive') or r.get('mandatoryDatacron') or r.get('minimumGalacticPower',0)>0 or r.get('minimumAbilityLevelAvg',0)>0 or r.get('minimumAbilityLevelAll',0)>0 or r.get('minimumModRarity',8) not in (0,8) for r in rules):return None
+ if entry.get('combat')==2:return fleet_squad(initial,rules,squad_type)
+ if entry.get('combat')!=1:return None
+ candidates=[]
+ for raw in decode(first(initial,5,b'')).get(1,[]):
+  u=decode(raw);base=text(u,2).split(':')[0];meta=UNITS.get(base,{})
+  if meta.get('type')!=1:continue
+  if eligible_unit(u,rules):candidates.append(u)
+ candidates.sort(key=lambda u:(first(u,9),first(u,19),first(u,8)),reverse=True)
+ maximum=min([5]+[r['maximumAllowedUnitQuantity'] for r in rules if r.get('maximumAllowedUnitQuantity',0)>0]);minimum=max([1]+[r.get('minimumRequiredUnitQuantity',0) for r in rules])
+ selected={}
+ for r in rules:
+  for required in r.get('mandatoryRosterUnit',[]):
+   u=next((u for u in candidates if text(u,2).split(':')[0]==required['id'].split(':')[0]),None)
+   if u is None:return None
+   slot=required.get('slot',-1)
+   if slot<0:slot=next((i for i in range(maximum) if i not in selected),maximum)
+   if slot>=maximum or (slot in selected and selected[slot] is not u):return None
+   selected[slot]=u
+ for u in candidates:
+  if any(text(existing,1)==text(u,1) for existing in selected.values()):continue
+  slot=next((i for i in range(maximum) if i not in selected),None)
+  if slot is None:break
+  selected[slot]=u
+ if len(selected)<minimum:return None
+ return b''.join(field(1,field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,2 if slot==0 else 1)) for slot,u in sorted(selected.items()))+field(4,squad_type)
+
+def squad_shortfalls(initial,entry):
+ roster=[decode(r) for r in decode(first(initial,5,b'')).get(1,[])];out=[]
+ for rule in entry.get('requirements',[]):
+  count=sum(UNITS.get(text(u,2).split(':')[0],{}).get('type')==entry.get('combat') and eligible_unit(u,[rule]) for u in roster)
+  minimum=max(1,rule.get('minimumRequiredUnitQuantity',0));stars=rule.get('minimumUnitRarity',8)
+  if count<minimum:
+   tags=', '.join(t.replace('affiliation_','').replace('species_','').replace('selftag_','') for t in rule.get('categoryId',[])) or 'eligible units'
+   out.append(f"{count}/{minimum} {tags} units meet the requirements"+(f' at {stars} stars' if 0<stars<8 else ''))
+  for required in rule.get('mandatoryRosterUnit',[]):
+   base=required['id'].split(':')[0]
+   if not any(text(u,2).split(':')[0]==base and eligible_unit(u,[rule]) for u in roster):out.append(f'Required unit unavailable or below requirements: {base}')
+ return out
+
+def event_plan(initial,events,profile,excluded=()):
+ cleared=[];balances={e['type']:e['current'] for e in profile.get('energy',[])}
+ for raw in initial.get(62,[]):
+  status=decode(raw);identifier=decode(first(status,1,b''));mission=MISSIONS.get(mission_key(identifier))
+  if first(status,2)>=3 and mission:cleared.append((mission,first(status,1),first(status,2)))
+ rows=[]
+ for raw in events.get(1,[]):
+  event=decode(raw);id=text(event,1);name=localize(text(event,3)) or id
+  instances=[decode(r) for r in event.get(10,[]) if active(first(decode(r),2),first(decode(r),3),profile['serverTime'])]
+  if not instances:continue
+  if first(event,12)!=2:
+   rows.append(dict(event=id,name=name,reason='Locked by the game'));continue
+  options=[];reasons=set();limits=[];shortfalls=[]
+  for instance in instances:
+   parent=decode(first(instance,7,b''))
+   if text(parent,1) not in ('EVENTS','SHIP_EVENTS'):
+    reasons.add('This activity does not use the standard event battle API');continue
+   for m,identifier,progress in cleared:
+    if any((first(parent,n) if n==4 else text(parent,n))!=m[k] for n,k in ((1,'campaign'),(2,'map'),(3,'node'),(4,'difficulty'))):continue
+    limit=entry_limit(initial,m,profile['serverTime'])
+    if limit:reasons.add(limit['reason']);limits.append(limit);continue
+    challenge=(m['campaign'],m['map']) in {('EVENTS','CHALLENGES'),('SHIP_EVENTS','SHIP')}
+    if m['conditionalCost']:reasons.add('Entry cost cannot yet be quoted');continue
+    if progress>=4 and not m['grind'] and not challenge:reasons.add('All unlocked non-repeatable tiers are already complete');continue
+    mode='sim' if progress==7 and (m['grind'] or challenge) else 'win'
+    squad=None
+    if mode=='win':
+     entry=ENTRY.get(mission_key(decode(identifier)),{})
+     squad=event_squad(initial,entry,first(event,14,4))
+     if squad is None:
+      shortfalls.extend(dict(tier=localize(m['nameKey']),requirement=r) for r in squad_shortfalls(initial,entry))
+      reasons.add('No eligible fleet meets the ship, crew and reinforcement requirements' if entry.get('combat')==2 else 'No eligible squad meets the unlocked tier requirements');continue
+    costs=[];valid=True
+    for c in m['cost']:
+     kind=ENERGY_IDS.get(c.get('id'));quantity=c.get('minQuantity',0)
+     if c.get('type')!=8 or not kind or quantity<=0 or quantity!=c.get('maxQuantity'):reasons.add('Entry cost is not supported by this runner');valid=False;break
+     if balances.get(kind,0)<quantity:reasons.add('Not enough available energy');valid=False;break
+     costs.append(dict(type=kind,quantity=quantity))
+    if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress))
+  pending=[o for o in options if (o['event'],o['mission']) not in excluded]
+  if pending:
+   unfinished=[o for o in pending if o['progress']<4]
+   rows.append(min(unfinished,key=lambda o:o['mission']) if unfinished else max(pending,key=lambda o:o['mission']))
+  elif not options:
+   if limits:
+    rows.append(dict(event=id,name=name,**limits[0]));continue
+   priority=['No eligible fleet meets the ship, crew and reinforcement requirements','No eligible squad meets the unlocked tier requirements','Not enough available energy','Entry cost cannot yet be quoted','Entry cost is not supported by this runner','All unlocked non-repeatable tiers are already complete','This activity does not use the standard event battle API']
+   rows.append(dict(event=id,name=name,reason=next((r for r in priority if r in reasons),'No unlocked tier is available'),requirements=shortfalls))
+ return rows
+
+def public_events(rows):return [{k:v for k,v in row.items() if k not in ('identifier','squad')} for row in rows]
+
+def scan_events(session):
+ profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
+ return profile,dict(events=public_events(rows),eligible=sum('identifier' in r for r in rows),checkedAt=profile['serverTime'])
+
+def run_events(session,progress=lambda result:None):
+ profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
+ for _ in range(100):
+  rows=event_plan(session._initial,events,profile,seen);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined),None)
+  if not row:break
+  seen.add((row['event'],row['mission']))
+  mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
+  payload=field(1,field(1,row['identifier'])+field(2,1)+field(3,row['event'])+field(4,row['instance']))+field(2,1)
+  try:
+   if row['mode']=='sim':
+    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',payload);receipt={1:response.get(2,[])};profile=session.account()
+   else:
+    from battles import enter_and_report_win
+    start=field(1,row['identifier'])+field(5,row['event'])+field(6,row['instance'])+field(7,1)
+    if row['squad']:start+=field(4,row['squad'])
+    profile,response=enter_and_report_win(session,start);receipt=response
+   single=RewardTotals();single.receive(receipt);totals.receive(receipt)
+   after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
+   verified=bool(single.snapshot()['rewards']) or (row['progress']<4 and after>=4)
+   results.append(dict(name=row['name'],mission=row['missionName'],mode=row['mode'],status='completed' if verified else 'unverified'))
+   used_after=attempt_usage(session._initial,mission,profile['serverTime'])
+   if verified:events=session.rpc('BattleRpc','GetEvents')
+   # Repeat only when fresh server state confirms a consumed capped attempt.
+   if verified and used_before is not None and used_after is not None and used_after>used_before:
+    seen.discard((row['event'],row['mission']))
+  except RpcError as failure:
+   declined.add(row['event'])
+   results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'));profile=session.account()
+   if failure.code in (4,5,6,11,12,50,51):break
+  progress(dict(results=list(results),running=True,**totals.snapshot()))
+ remaining=[r for r in event_plan(session._initial,events,profile,seen) if 'identifier' not in r]
+ progress(dict(results=list(results),unavailable=public_events(remaining),phase='Claiming free rewards',running=True,**totals.snapshot()))
+ profile,claims=claim_all_free(session)
+ final_rows=event_plan(session._initial,events,profile)
+ preview=dict(events=public_events(final_rows),eligible=sum('identifier' in r and r['event'] not in declined for r in final_rows),checkedAt=profile['serverTime'])
+ return profile,dict(results=results,unavailable=public_events(remaining),preview=preview,running=False,**totals.snapshot()),claims
+
