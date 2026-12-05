@@ -98,11 +98,11 @@ def plan(initial,now):
   for node in w['claimableChests']:actions.append(action('war:'+w['id']+':'+node,'Galactic War chests','Galactic War chest','BattleRpc','ClaimWarChest',field(1,w['id'])))
  return actions
 def public_plan(initial,now):return [{k:a[k] for k in ('key','category','title')} for a in plan(initial,now)]
-def claim_all_free(session):
+def claim_all_free(session,categories=None,enrich_result=True):
  if not hasattr(session,'_free_declined'):session._free_declined={}
  results=[];seen=set();failure=None;profile=account_snapshot(session)
  for _ in range(100):
-  available=[a for a in plan(session._initial,profile['serverTime']) if a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
+  available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
   if not available:break
   a=available[0];seen.add(a['key'])
   emit('Claim: '+a['title'])
@@ -120,5 +120,5 @@ def claim_all_free(session):
    profile=account_snapshot(session)
   except Exception:
    failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.';break
- profile=finish_snapshot(session,profile)
+ if enrich_result:profile=finish_snapshot(session,profile)
  return profile,dict(claimed=sum(r['status']=='claimed' for r in results),results=results,error=failure,remaining=len(profile.get('freeClaims',[])))

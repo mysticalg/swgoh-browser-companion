@@ -47,7 +47,7 @@ def unlock_targets(initial,profile):
    if match:targets.add(match[1])
   targets.update(i['id'] for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]) if i['type']==115)
  return targets
-def run(session,payload,progress):
+def run(session,payload,progress,enrich_result=True):
  if payload:raise ValueError('Quest pickup does not accept options')
- profile,result=claim_all_free(session);rows=overview(session._initial,profile['serverTime']);result['objectives']=rows;result['pending']=sum(not r['claimed'] for r in rows)
+ profile,result=claim_all_free(session,categories={'Completed objectives','Quest headline rewards'},enrich_result=enrich_result);rows=overview(session._initial,profile['serverTime']);result['objectives']=rows;result['pending']=sum(not r['claimed'] for r in rows)
  return profile,result

@@ -74,7 +74,19 @@ def conditions(initial,profile):
   rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,tag=tag,category=category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
-def battle_plan(session,profile,condition):
+def shared_targets(condition,rows):
+ """Prefer different compatible units so one battle can advance several squad quests."""
+ selected=[condition];bases={condition['base']}
+ alignment={c for c in DATA['units'].get(condition['base'],{}).get('categories',[]) if c in ('alignment_light','alignment_dark')}
+ for row in rows:
+  if len(bases)>=5:break
+  if not row['available'] or row['kind']!='squad-win' or row['base'] in bases:continue
+  tags=set(DATA['units'].get(row['base'],{}).get('categories',[]))
+  if not alignment or not alignment&tags:continue
+  selected.append(row);bases.add(row['base'])
+ return selected
+
+def battle_plan(session,profile,condition,companions=()):
  options=[]
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
@@ -83,7 +95,8 @@ def battle_plan(session,profile,condition):
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or energy(profile,kind)<cost:continue
-  rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=condition['base'],slot=0)])]
+  bases=list(dict.fromkeys([condition['base']]+[r['base'] for r in companions]))[:5]
+  rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   options.append(dict(identifier=identifier,rules=rules,cost=cost,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
@@ -106,7 +119,7 @@ def stats(condition,squad=None):
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
  return result
 
-def run(session,payload,progress):
+def run(session,payload,progress,enrich_result=True):
  if set(payload)-{'maxBattles','questId'}:raise ValueError('Unknown quest battle option')
  quest_id=payload.get('questId')
  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid quest')
@@ -116,23 +129,28 @@ def run(session,payload,progress):
  for _ in range(maximum):
   rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id)),None)
   if not row:break
-  seen.add(row['id']);plan=battle_plan(session,profile,row)
+  seen.add(row['id']);targets=shared_targets(row,rows) if quest_id is None else [row]
+  plan=battle_plan(session,profile,row,targets[1:])
+  if not plan and len(targets)>1:targets=[row];plan=battle_plan(session,profile,row)
   if not plan:results.append(dict(activity=row['description'],status='blocked',reason='No affordable cleared campaign and eligible squad'));continue
   phase='battle entry'
-  emit('Quest battle: '+row['description'])
+  emit('Quest battle: '+row['description']+(f' · sharing squad with {len(targets)-1} other objectives' if len(targets)>1 else ''))
   progress(dict(current=row['description'],results=list(results),running=True,**totals.snapshot()))
   try:
    response=session.rpc('BattleRpc','BattleStart',field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1));data=first(response,1,b'')
    if not data:error='Objective battle entry could not be confirmed';break
    phase='battle criteria submission'
    response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=account_snapshot(session)
-   state=next((decode(r) for r in session._initial.get(21,[]) if text(decode(r),1)==row['id']),{});after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)));advanced=bool(state) and (after['current']>row['current'] or after['claimed'])
-   results.append(dict(activity=row['description'],status='progress verified' if advanced else 'no quest progress',current=after['current'] if after else row['current'],before=row['current'],method='client-reported battle criteria'))
-   emit(row['description']+f": {row['current']} → {after['current']}"+(' verified' if advanced else ' (no progress)'),'success' if advanced else 'warning')
-   if advanced and after['current']<after['target']:seen.discard(row['id'])
+   states={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}
+   for target in targets:
+    state=states.get(target['id'],{});after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)));advanced=bool(state) and (after['current']>target['current'] or after['claimed'])
+    results.append(dict(activity=target['description'],status='progress verified' if advanced else 'no quest progress',current=after['current'],before=target['current'],method='client-reported battle criteria',sharedBattle=len(targets)>1))
+    emit(target['description']+f": {target['current']} → {after['current']}"+(' verified' if advanced else ' (no progress)'),'success' if advanced else 'warning')
+    if advanced and after['current']<after['target']:seen.discard(target['id'])
+    elif not advanced:seen.add(target['id'])
   except RpcError as failure:
    results.append(dict(activity=row['description'],status='server-declined',reason=f'{phase}: server code {failure.code}',mission=plan['id']))
    if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
   except Exception:error='Quest battle could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),running=True,**totals.snapshot()))
- return finish_snapshot(session,profile),dict(results=results,conditions=conditions(session._initial,profile),running=False,error=error,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=conditions(session._initial,profile),running=False,error=error,**totals.snapshot())

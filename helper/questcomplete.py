@@ -1,5 +1,5 @@
 """Bounded repeated quest passes, fresh progress checks and shared spending limits."""
-from protocol import field
+from protocol import field,account_snapshot,finish_snapshot
 import objectives,upgrades,unlocks,smart,questcombat
 from farming import balance
 from operation_log import emit
@@ -9,7 +9,7 @@ def run(session,payload,progress):
  if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses'}:raise ValueError('Unknown quest completion option')
  crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);auto=payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
  if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
- profile=session.account();spent=0;credit_spent=0;results=[];details={};error=None;reason=None
+ profile=account_snapshot(session);spent=0;credit_spent=0;results=[];details={};error=None;reason=None
  def record(label,callback):
   nonlocal profile,spent,credit_spent,error
   emit(label)
@@ -23,7 +23,7 @@ def run(session,payload,progress):
  for iteration in range(passes):
   before=signature(session._initial,profile)
   try:
-   record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},lambda _:None))
+   record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},lambda _:None,enrich_result=False))
    if error:break
    if auto:
     required=objectives.unlock_targets(session._initial,profile)
@@ -35,13 +35,13 @@ def run(session,payload,progress):
     if error:break
     record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=max(0,credits-credit_spent)),lambda _:None))
    if error:break
-   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
+   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Dailies resource purchases use credits; keep them out of this separately budgeted quest action.
    record(f'Pass {iteration+1}: campaign, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena'],crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
    if error:break
-   record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},lambda _:None))
+   record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},lambda _:None,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break
   except Exception:error='A quest action could not be confirmed; stopped without retrying';break
  remaining=[q for q in objectives.overview(session._initial,profile['serverTime']) if not q['claimed']]
- return profile,dict(results=results,details=details,remaining=remaining,conditions=questcombat.conditions(session._initial,profile),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason)
+ return finish_snapshot(session,profile),dict(results=results,details=details,remaining=remaining,conditions=questcombat.conditions(session._initial,profile),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason)
