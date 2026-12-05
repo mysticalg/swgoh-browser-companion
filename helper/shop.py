@@ -36,12 +36,14 @@ def offers(initial,profile):
  return sorted(rows,key=lambda r:(r['currency'],r['price'],r['name']))
 
 def buy(session,payload,progress):
- if set(payload)!={'limits'} or not isinstance(payload['limits'],dict):raise ValueError('Set per-currency spending limits')
+ if set(payload)-{'limits','offerKeys'} or 'limits' not in payload or not isinstance(payload['limits'],dict):raise ValueError('Set per-currency spending limits')
+ allowed=payload.get('offerKeys')
+ if allowed is not None and (not isinstance(allowed,list) or len(allowed)>1000 or any(not isinstance(k,str) for k in allowed)):raise ValueError('Invalid shipment selection')
  limits={}
  for key,value in payload['limits'].items():
   if not str(key).isdigit() or int(key) not in CURRENCIES.values() or int(key) in (3,13) or type(value)!=int or not 0<=value<=10**12:raise ValueError('Invalid currency spending limit')
   limits[int(key)]=value
- profile=session.account();targets={r['key'] for r in offers(session._initial,profile)};seen=set();spent={};results=[];totals=RewardTotals();error=None
+ profile=session.account();targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
  for _ in range(500):
   row=next((r for r in offers(session._initial,profile) if r['key'] in targets-seen and r['price']<=min(limits.get(r['currency'],0)-spent.get(r['currency'],0),balance(profile,r['currency']))),None)
   if not row:break

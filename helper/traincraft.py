@@ -20,11 +20,12 @@ def training(unit,base,target,materials):
  if level>=target or str(target-1) not in table:return None
  needed=table[str(target-1)]-current_xp
  if needed<=0:return None
- candidates=[(id,m) for id,m in DATA['trainingMaterials'].items() if m['type']==2 and materials.get(id,0)>0]
+ ship=DATA['unitXpTables'].get(base) in ('standard-ship-xp-table','standard-capital-xp-table')
+ candidates=[(id,m) for id,m in DATA['trainingMaterials'].items() if m['type']==(7 if ship else 2) and materials.get(id,0)>0]
  if not candidates:return None
  below=[(id,m) for id,m in candidates if m['xp']<=needed]
  id,m=max(below,key=lambda pair:pair[1]['xp']) if below else min(candidates,key=lambda pair:pair[1]['xp'])
- qty=min(materials[id],max(1,needed//m['xp']));unit_cost=math.ceil(f32(f32(m['xp'])*DATA['trainingMultipliers']['character']))
+ qty=min(materials[id],max(1,needed//m['xp']));unit_cost=math.ceil(f32(f32(m['xp'])*DATA['trainingMultipliers']['ship' if ship else 'character']))
  gain=qty*m['xp'];expected_level=max(int(index)+1 for index,xp in table.items() if xp<=current_xp+gain)
  return dict(kind='training',target=min(target,expected_level),expectedXp=current_xp+gain,xpPerItem=m['xp'],costPerItem=unit_cost,credits=qty*unit_cost,materials=[dict(id=id,quantity=qty)],equipment=[])
 

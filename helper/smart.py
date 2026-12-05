@@ -5,9 +5,10 @@ from protocol import decode,first,text
 import activities,events,free_rewards,conquest,farming,shop,guild
 import legends
 import upgrades,campaigns,arena,objectives
+import fleet,coliseum
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum']
 
 def relic_plan(initial,profile):
  materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};nodes=farming.nodes(initial,profile);offers=shop.offers(initial,profile);rows=[]
@@ -17,7 +18,7 @@ def relic_plan(initial,profile):
  return rows
 
 def run(session,payload,progress):
- if set(payload)-{'steps','crystalLimit','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit'}:raise ValueError('Unknown Smart complete setting')
+ if set(payload)-{'steps','crystalLimit','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit'}:raise ValueError('Unknown Smart complete setting')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in legends.GOALS}:raise ValueError('Choose a supported Galactic Legend')
  auto=payload.get('autoUpgrades',False);upgrade_limit=payload.get('upgradeCreditLimit',0)
@@ -27,6 +28,8 @@ def run(session,payload,progress):
  if type(budget)!=int or not 0<=budget<=100000 or type(stock)!=int or not 1<=stock<=10000 or type(share)!=int or not 0<=share<=100:raise ValueError('Invalid crystal limit, Conquest share or relic stock target')
  limits=payload.get('shopLimits',{})
  if not isinstance(limits,dict) or any(not str(k).isdigit() or int(k) in (3,13) or int(k) not in shop.CURRENCIES.values() or type(v)!=int or not 0<=v<=10**12 for k,v in limits.items()):raise ValueError('Invalid shop currency limits')
+ ship_limit=payload.get('shipCreditLimit',0)
+ if type(ship_limit)!=int or not 0<=ship_limit<=10**12:raise ValueError('Invalid ship building material limit')
  profile=session.account();spent=0;results=[];details={};totals=RewardTotals();error=None
  def emit(current=None):progress(dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
  def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
@@ -57,6 +60,10 @@ def run(session,payload,progress):
  if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
  if not error and auto:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal,creditLimit=upgrade_limit),lambda _:None))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
+ if not error and 'ships' in steps:
+  fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
+  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_limit,shopLimits=fleet_limits),lambda _:None))
+ if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),lambda _:None))
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session))
  if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),lambda _:None))
  if not error and goal:
@@ -87,7 +94,8 @@ def run(session,payload,progress):
  if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.run(session,dict(crystalLimit=allowance(),maxBattles=1000),lambda _:None))
  if not error and 'dailies' in steps:stage('Remaining daily objectives',lambda:(lambda v:(v[0],dict(results=v[1])))(activities.run_resource_dailies(session)))
  if not error and 'shop' in steps:
-  shop_limits=dict(limits);shop_limits['2']=min(shop_limits.get('2',0),allowance())
+  fleet_spend=details.get('Ship blueprints and upgrades',{}).get('spent',{})
+  shop_limits={k:max(0,v-fleet_spend.get(int(k),fleet_spend.get(str(k),0))) for k,v in limits.items()};shop_limits['2']=min(shop_limits.get('2',0),allowance())
   stage('Shop purchases',lambda:shop.buy(session,dict(limits=shop_limits),lambda _:None))
  if not error and 'raids' in steps:
   stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},lambda _:None))

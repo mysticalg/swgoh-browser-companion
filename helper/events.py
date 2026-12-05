@@ -80,9 +80,40 @@ def fleet_squad(initial,rules,squad_type):
  if sum(slot<maximum for slot in selected)<minimum or sum(slot>=maximum for slot in selected)<min_reinforcement:return None
  return b''.join(field(1,field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,3 if slot==0 else 1 if slot<maximum else 5)) for slot,u in sorted(selected.items()))+field(4,squad_type)
 
+def era_squad(initial,entry,squad_type):
+ from activities import ERAS
+ status=decode(first(initial,84,b''));era=ERAS.get(text(status,1));rules=entry.get('requirements',[])
+ if not era:return None
+ from free_rewards import seconds
+ import time
+ now=time.time()
+ # Era-exclusive requirements constrain owned Era units; loaned allies fill remaining slots.
+ if any(r.get('mandatoryDatacron') or r.get('minimumGalacticPower',0)>0 or r.get('minimumAbilityLevelAvg',0)>0 or r.get('minimumAbilityLevelAll',0)>0 or r.get('minimumModRarity',8) not in (0,8) for r in rules):return None
+ levels={text(decode(r),1):first(decode(r),2) for r in status.get(3,[])}
+ owned=[decode(r) for r in decode(first(initial,5,b'')).get(1,[])]
+ owned=[u for u in owned if text(u,2).split(':')[0] in era.get('units',[]) and seconds(era.get('unitRelease',{}).get(text(u,2).split(':')[0],0))<=now and eligible_unit(u,rules) and all(levels.get(text(u,2).split(':')[0],0)>=r.get('minimumEraLevel',0) for r in rules)]
+ maximum=min([5]+[r['maximumAllowedUnitQuantity'] for r in rules if r.get('maximumAllowedUnitQuantity',0)>0]);minimum=max([1]+[r.get('minimumRequiredUnitQuantity',0) for r in rules]);minimum_owned=max([0]+[r.get('minimumOwnedUnitQuantity',0) for r in rules])
+ required=[b['id'].split(':')[0] for r in rules for b in r.get('mandatoryRosterUnit',[])]
+ if len(owned)<minimum_owned or any(not any(text(u,2).split(':')[0]==b for u in owned) for b in required):return None
+ owned.sort(key=lambda u:(text(u,2).split(':')[0] not in required,-first(u,9)))
+ cells=[(text(u,1),text(u,2)) for u in owned[:maximum]]
+ from free_rewards import seconds
+ import time
+ now=time.time()
+ for loan in era.get('loaned',[]):
+  if len(cells)>=maximum:break
+  if seconds(loan['expireTime'])<=now:continue
+  id=loan['id']+':LOANED';cells.append((id,id))
+ if len(cells)<minimum:return None
+ return b''.join(field(1,field(1,id)+field(2,definition)+field(3,index)+field(12,2 if index==0 else 1)) for index,(id,definition) in enumerate(cells))+field(4,squad_type)
+
 def event_squad(initial,entry,squad_type):
+ if entry.get('forcedSquad'):
+  cells=entry['forcedSquad']['cell']
+  return b''.join(field(1,field(1,c['unitId'])+field(2,c['unitDefId'])+field(3,c['cellIndex'])+field(12,c.get('squadUnitType',1))+field(11,int(c.get('progressItem',False)))+field(19,c.get('forcedUnitEraLevel',0))) for c in cells)+field(4,squad_type)
  if entry.get('supplied') or squad_type==7:return b''
  rules=entry.get('requirements',[])
+ if any(r.get('eraExclusive') for r in rules):return era_squad(initial,entry,squad_type)
  if any(r.get('eraExclusive') or r.get('mandatoryDatacron') or r.get('minimumGalacticPower',0)>0 or r.get('minimumAbilityLevelAvg',0)>0 or r.get('minimumAbilityLevelAll',0)>0 or r.get('minimumModRarity',8) not in (0,8) for r in rules):return None
  if entry.get('combat')==2:return fleet_squad(initial,rules,squad_type)
  if entry.get('combat')!=1:return None
@@ -179,10 +210,10 @@ def scan_events(session):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
  return profile,dict(events=public_events(rows),eligible=sum('identifier' in r for r in rows),checkedAt=profile['serverTime'])
 
-def run_events(session,progress=lambda result:None):
+def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
- for _ in range(100):
-  rows=event_plan(session._initial,events,profile,seen);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined),None)
+ for _ in range(max_battles):
+  rows=event_plan(session._initial,events,profile,seen);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
   if not row:break
   seen.add((row['event'],row['mission']))
   mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
@@ -194,11 +225,11 @@ def run_events(session,progress=lambda result:None):
     from battles import enter_and_report_win
     start=field(1,row['identifier'])+field(5,row['event'])+field(6,row['instance'])+field(7,1)
     if row['squad']:start+=field(4,row['squad'])
-    profile,response=enter_and_report_win(session,start);receipt=response
+    profile,response=enter_and_report_win(session,start,stars=3 if mission['campaign']=='SHIP_EVENTS' else 1);receipt=response
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
    verified=bool(single.snapshot()['rewards']) or (row['progress']<4 and after>=4)
-   results.append(dict(name=row['name'],mission=row['missionName'],mode=row['mode'],status='completed' if verified else 'unverified'))
+   results.append(dict(name=row['name'],mission=row['missionName'],mode=row['mode'],status='completed' if verified else 'unverified',simReady=after==7 and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
    used_after=attempt_usage(session._initial,mission,profile['serverTime'])
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.
@@ -216,3 +247,11 @@ def run_events(session,progress=lambda result:None):
  preview=dict(events=public_events(final_rows),eligible=sum('identifier' in r and r['event'] not in declined for r in final_rows),checkedAt=profile['serverTime'])
  return profile,dict(results=results,unavailable=public_events(remaining),preview=preview,running=False,**totals.snapshot()),claims
 
+
+
+def run_marquee(session,payload,progress):
+ maximum=payload.get('maxBattles',100)
+ if set(payload)-{'maxBattles'} or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 Marquee battles')
+ profile,result,_=run_events(session,progress,event_filter=lambda row:'MARQUEE' in row['event'].upper(),max_battles=maximum)
+ if result.get('results') and not any(r.get('status')=='completed' for r in result['results']):result['error']='Marquee entry was not confirmed; see the server response in the live log'
+ return profile,result

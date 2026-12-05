@@ -1,3 +1,4 @@
+import {renderFleet} from './fleet-ui.js';
 const nf=new Intl.NumberFormat('en-GB');
 
 import {renderWars} from './war-ui.js';
@@ -36,6 +37,7 @@ export function renderActivities(data,request){
  renderGuild(data,request);
  renderCommerce(data,request);
  renderSmart(data,request);
+ renderFleet(data,request);
  renderQuests(data,request);
  renderTerritories(data,request);
  renderConquest(data,request);

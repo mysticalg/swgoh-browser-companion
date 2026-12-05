@@ -8,6 +8,7 @@ import smart
 import legends
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete
+import fleet,coliseum
 import importlib
 importlib.reload(guild)
 importlib.reload(farming)
@@ -17,12 +18,15 @@ importlib.reload(territory)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
-for module in (traincraft,questcombat,questcomplete):importlib.reload(module)
+for module in (traincraft,questcombat,questcomplete,fleet,coliseum):importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
+ 'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
+ 'coliseum.run':dict(label='Coliseum daily and quest attempts',handler=coliseum.run),
  'quests.complete':dict(label='Systematically complete supported quests',handler=questcomplete.run),
  'quests.combat':dict(label='Run objective-specific combat conditions',handler=questcombat.run),
  'campaigns.run':dict(label='Clear unlocked campaign nodes at three stars',handler=campaigns.run),
@@ -42,6 +46,8 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items()]
 def enrich(initial,profile):
+ profile['fleet']=fleet.overview(initial,profile)
+ profile['shipBlueprintOffers']=fleet.blueprints(initial,profile)
  profile['wars']=war.war_quotes(initial,profile['serverTime'])
  profile['guildActivities']=guild.overview(initial)
  profile['farming']=farming.nodes(initial,profile)

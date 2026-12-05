@@ -94,3 +94,9 @@ Official references: [Google Play Games server-side access](https://developer.an
 ## Attribution
 
 STAR WARS, characters, game models, textures and animations belong to their respective rights holders, including Lucasfilm / Disney and Electronic Arts / Capital Games. This fan reconstruction is unaffiliated with those companies. No ownership of extracted game material or permission from its owners is claimed. The assets are not offered under an open-source asset licence. Three.js is MIT licensed; its notice is in `THIRD_PARTY_NOTICES.txt`.
+
+## Ships, Marquee and Coliseum
+
+The **Ships** shortcut contains ship management, a separate ship building materials upgrade limit, Marquee completion and Coliseum attempts. Smart complete includes ship blueprints/upgrades and Coliseum before eligible events. Blueprint shipments share the configured Shop currency limits; the later Shop stage subtracts blueprint spending from those same limits. Ship training uses enhancement droids and ship building materials. Star promotion is restricted to recipes whose costs were verified for this client build. Ship skills and pilot upgrades are not yet part of this ship routine.
+
+Fleet challenge clears request three stars; only refreshed server progress of three stars is labelled sim-ready. Sim eligibility, attempts, event schedules and roster requirements still apply. Marquee missions use their exact fixed player squad when supplied by campaign data; other Era missions use released Era characters and unexpired loaned allies. Coliseum includes unfinished Episode objectives even when the daily has already been claimed, and stops if no server quest counter advances. Server rejections stay visible and do not count as completions.

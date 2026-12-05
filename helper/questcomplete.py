@@ -38,7 +38,7 @@ def run(session,payload,progress):
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Dailies resource purchases use credits; keep them out of this separately budgeted quest action.
-   record(f'Pass {iteration+1}: campaign, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena'],crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
+   record(f'Pass {iteration+1}: campaign, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum'],crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
    if error:break
    record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},lambda _:None,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break
