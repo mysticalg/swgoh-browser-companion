@@ -5,6 +5,7 @@ from protocol import decode,first,text,field,account_snapshot,finish_snapshot
 import events
 import journey_rules
 import journey_state
+import journey_stats
 from activities import MISSIONS,mission_key
 from free_rewards import active
 from inbox import localize
@@ -92,10 +93,19 @@ def coverage(initial,server_events,profile):
   row['supportedRuleHandlers']=sum(r['supported'] for r in row['ruleComponents'])
  return out
 
+def input_examples(session):
+ examples={}
+ for id,state in list(getattr(session,'_journey_native_inputs',{}).items())[-3:]:
+  example=journey_state.example(state)
+  example['currentStatPreview']=journey_stats.resolve(state,session._initial)
+  example['currentStatPreview']['source']='Captured native input with current roster; preview only, no battle executed'
+  examples[id]=example
+ return examples
+
 def scan(session,payload,progress):
  if payload:raise ValueError('Journey coverage scan takes no spending settings')
  profile=account_snapshot(session);server_events=session.rpc('BattleRpc','GetEvents');rows=coverage(session._initial,server_events,profile)
- return finish_snapshot(session,profile),dict(tiers=rows,guideCount=len(DATA['guides']),tierCount=len(rows),simReady=sum(r['simReady'] and not r['accountLocks'] for r in rows),mechanicsImplemented=0,offlineRuleHandlers=sum(r['supportedRuleHandlers'] for r in rows),nativeDataVersion=DATA['version'],checkedAt=profile['serverTime'],entryProbes=getattr(session,'_journey_probes',{}),nativeInputExamples={id:journey_state.example(state) for id,state in list(getattr(session,'_journey_native_inputs',{}).items())[-3:]},crystalsSpent=0,running=False,error=None,results=[])
+ return finish_snapshot(session,profile),dict(tiers=rows,guideCount=len(DATA['guides']),tierCount=len(rows),simReady=sum(r['simReady'] and not r['accountLocks'] for r in rows),mechanicsImplemented=0,offlineRuleHandlers=sum(r['supportedRuleHandlers'] for r in rows),nativeDataVersion=DATA['version'],checkedAt=profile['serverTime'],entryProbes=getattr(session,'_journey_probes',{}),nativeInputExamples=input_examples(session),crystalsSpent=0,running=False,error=None,results=[])
 
 def sim_cleared(session,payload,progress):
  maximum=payload.get('maxBattles',100)
@@ -128,7 +138,7 @@ def probe_entry(session,payload,progress):
   try:session.rpc('BattleRpc','BattleFinish',retreat_payload(data,1));evidence['retreatConfirmed']=True
   except Exception:error='Journey entry accepted but retreat could not be confirmed; stopped without retrying';evidence['retreatConfirmed']=False
   try:
-   state=journey_state.adapt(data,squad or b'');session._journey_native_inputs=getattr(session,'_journey_native_inputs',{});session._journey_native_inputs[row['mission']]=state;evidence['nativeInput']=journey_state.summary(state)
+   state=journey_state.adapt(data,squad or b'');state['preCombat']=journey_stats.resolve(state,session._initial);session._journey_native_inputs=getattr(session,'_journey_native_inputs',{});session._journey_native_inputs[row['mission']]=state;evidence['nativeInput']=journey_state.summary(state);evidence['preCombat']=state['preCombat']
   except Exception:evidence['nativeInput']=dict(error='Native battle input adapter could not decode this response')
  profile=account_snapshot(session);after=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
  if after!=before:error='Unexpected crystal change during free Journey entry inspection; stopped'

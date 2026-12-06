@@ -1,0 +1,41 @@
+# Journey stats and initial survival state
+
+`helper/journey_stats.py` calculates character progression, current equipped gear, relic growth/mastery and mod/set contributions. The live input adapter resolves player cells against actual owned unit instance IDs and exact definition/rarity. It initializes health and protection before combat effects. Unknown inputs stay blocked; this component does not run battles or report wins.
+
+The table/formula reference is the MIT-licensed [swgoh-utils calculator](https://github.com/swgoh-utils/swgoh-stat-calc), revision `e42bf44898c92276143e766e7bb82be9790c4eec`, with attribution retained in `helper/third_party/swgoh-stat-calc.LICENSE`. Version-matched [compiled game data and progression tables](https://github.com/swgoh-utils/gamedata) are build inputs. `tools/build_journey_stat_catalogue.py` records both source SHA-256 hashes and rejects different game-data versions. The current catalogue is `0.41.1:e3_sd4ruRxmH3SwIiNsItA`: 351 character and 70 ship definitions; ships are retained as data but their crew-stat calculation is not implemented here.
+
+## Native checks
+
+Read-only inspection of installed build 0.41.1 confirmed stat fixed-point scale 8 and the core conversion constants: health/STR 18; physical damage/primary 1.4; special damage/INT 2.4; armor/STR 0.14 and /AGI 0.07; resistance/INT 0.1; physical critical rating/AGI 0.4. `journey_native_stats.py` reproduces float32 operations, native query aliases and per-stat rounding. The reference display baseline is retained separately; initial survival pools use `nativeStats`.
+
+| Native source | Established behavior |
+|---|---|
+| `UnitDO.GetProgressionStatContribution`, RVA `0x1073340` | Progression, relic/core contributions and per-stat rounding. |
+| `UnitStatEnumHelper.Round`, RVA `0x108C490` | Native integer-stat conversion truncates; percentage stats have separate handling. Protocol IDs differ from internal IDs. |
+| `BattleUnitController.ModifyInitialUnitStats`, RVA `0x1C42880`; `GetInitialUnitCalculatedStat`, `0x1C3EFB0` | The native pre-effect query array uses internal stat ID minus one. Read-only captures validate both aliases and ordinary stats. |
+| `BattleUnitStateDO.Factory.GetDisplayState`, RVA `0xF9BD60` | Fresh state starts with health/protection percentages100 and turn meter0. |
+| `BattleUnitStateDO.get_MaxHealth`, RVA `0xF9A430`; `get_MaxShield`, `0xF9A580` | Initial maxima come from computed stats. Protocol protection is stat28, internal protection is25. |
+| `UnitDO.ApplyUnitBattleStat`, RVA `0x1071520`, specifically `0x1071752–0x1071765` | A supplied event stat definition replaces the unit definition when skip-overwrite is false; it must not be added to the old base. |
+
+Resume health/protection values, including explicit zero, are preserved. A resume with missing pools/turn state is refused instead of silently healing. Separate encounter resume records take precedence over fresh defaults. Later-stage inputs without a verified resume state remain blocked.
+
+Character `stats` use the reference calculator's baseline domain, including display defaults for dodge, deflection, critical damage and tenacity. `nativeStats` instead exposes the native query domain, with explicit alias queries and without those display defaults. For example, displayed 150% critical damage corresponds to a native bonus of zero; the damage module adds its own base 1.5. `nativeQueriesVerified` remains false as a universal guarantee: captured configurations are validated below, while arbitrary future inputs, encounter effects and native ability execution are not.
+
+## Validation and live evidence
+
+- A read-only account calculation covered 186 owned characters and 3,091 reference stat values: zero differences above 0.000001 against the independently executed pinned JavaScript calculator. The remaining 31 roster entries were ships and were explicitly unsupported.
+- Official client display checks matched Zaalbar's 677 STR, 372 AGI, 351 TAC, 17,690 health, 14,589 protection and 114 speed, including mod contributions 3,014 health / 2,726 protection / 8 speed. Mission Vao matched 197 STR, 324 AGI, 165 TAC, 4,233 health, zero protection and 117 speed.
+- Original-client captures in cleared, zero-cost Grand Master's Training and BB-8 Tier I inspected **620 native query values across ten owned characters**, with no differences above 0.000001 after the native float32 path was added. This includes relic 5 Kylo Ren (Unmasked), relic 6 Kylo Ren, five Jedi and three other First Order units. Both original-client inspections retreated; they are not reconstructed-engine clears.
+- These runtime captures found two important reference discrepancies: Anakin's native STR is 976, not 977, because float32 growth is truncated; Bastila's protection is 57,193, not 57,192, because native percent compounding precedes truncation. Native initial pools now use the corrected path. The 3,091-value reference comparison alone was insufficient evidence for native battle correctness.
+- A further **372 native query values across six event enemies** matched the derived server inputs: Grand Master Yoda plus BB-8, Rey, Finn, Smuggler Chewbacca and Smuggler Han. Combined original-client comparison: **992 values across 16 units**, with no differences above 0.000001. New free entry probes were accepted and retreated; all currency, energy, material and gear debit checks were empty, and crystals stayed at 896. The updated read-only coverage preview derives all six enemy baselines from the captured inputs.
+- A free, previously cleared Jedi Knight Revan Tier I entry was accepted and immediately retreated. The live adapter resolved both player baselines and initialized their pools from account inputs. Every currency, energy, material and gear debit check was empty; crystals 896→896. This establishes input integration, not a clear or reward.
+- The captured Rancor definition uses `standard-stat-table`. Its version-matched progression is additive with no entries. Replay of its native replacement stats initializes 250,000 health, zero protection and 100 speed; the definition's old 100,000 health / 85 speed is replaced. Full pre-effect enemy query derivation is available for this restricted input shape when the native primary stat is known. Enemy abilities and encounter effects remain unimplemented.
+- Regression tests cover relic/mastery, mod/set calculation order, fixed-point mod decode, exact owned definitions, event scaling guards, resume pools, explicit zero, protocol protection IDs, empty progression and replacement semantics.
+
+## Native damage components
+
+`helper/journey_damage.py` implements two offline scalar operations from `BattleEffectControllerDamageModule`: mitigation (`0x13DB330`) and critical damage (`0x13DB210`). It uses explicit native query inputs and float32 arithmetic, without connection or outcome reporting.
+
+Mitigation uses **attacker** level, flat plus target-percent penetration, a nonnegative defense remainder and a90% reduction cap. Character defense uses multiplier7.5. Ships use multiplier5 and attacker level+60. These constants were read from `GameConstants` at offsets `0x239C`/`0x2590`, `0x1CD0`/`0x1D0C`, `0x1CDC` and `0x2530`. The critical scalar adds base1.5 and subtracts native critical-damage negate, with minimum1; negate is protocol62, not protocol17 (potency). Protocol damage types1/2/3 mean unmitigable/physical/special; the native internal enum starts at0.
+
+These components have offline branch/precision regression coverage. They are not yet connected to a full ability pipeline. Source-damage level adjustments, encounter-context modifiers, crit/evasion/resist rolls, seeded RNG, shields/health limits, buff processing, death-event timing, turn scheduling and stage transitions still require implementation and comparison with the original client. Nonempty event progression, Era/scaled stat tables, supplied event equipment/mod/relic overrides, loaned player unit derivation and fleet crew stats remain guarded. A displayed event gear tier alone does not add cumulative gear stats after an explicit native stat-definition replacement; this was verified against the six event enemies. No account lock is used to excuse these engine gaps, and no synthetic win is used to bypass them.
