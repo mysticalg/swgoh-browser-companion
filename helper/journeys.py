@@ -99,6 +99,8 @@ def input_examples(session):
   example=journey_state.example(state)
   example['currentStatPreview']=journey_stats.resolve(state,session._initial)
   example['currentStatPreview']['source']='Captured native input with current roster; preview only, no battle executed'
+  from journey_combat import input_preview
+  example['abilityComponentPreview']=input_preview(state,session._initial)
   examples[id]=example
  return examples
 
