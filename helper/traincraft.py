@@ -9,10 +9,22 @@ def counts(inventory,tag):return {text(decode(r),1):first(decode(r),2) for r in 
 
 def promotion(unit,base,target,materials):
  stars=first(unit,8)
- if stars>=target:return None
- ingredients=DATA['promotion'].get(base,{}).get(STARS.get(stars,''))
- if not ingredients or any(materials.get(c['id'],0)<c['quantity'] for c in ingredients):return None
- return dict(kind='star',target=stars+1,credits=0,materials=[dict(id=c['id'],quantity=c['quantity']) for c in ingredients],equipment=[])
+ if stars>=target or not 1<=stars<7:return None
+ # PromoteUnit now advances to the highest affordable rarity, with no target in
+ # its request. Quote the entire native chain, even when a quest asks for less.
+ chain=DATA.get('promotionChains',{}).get(base,{});remaining=dict(materials);spent={};next_star=stars
+ while next_star<7:
+  step=chain.get(str(next_star))
+  if not step:return None # an unknown later tier could invalidate the debit
+  ingredients=step['materials']
+  if not ingredients or any(type(c.get('quantity'))!=int or c['quantity']<=0 for c in ingredients):return None
+  quantities={}
+  for c in ingredients:quantities[c['id']]=quantities.get(c['id'],0)+c['quantity']
+  if any(remaining.get(id,0)<qty for id,qty in quantities.items()):break
+  for id,qty in quantities.items():remaining[id]=remaining.get(id,0)-qty;spent[id]=spent.get(id,0)+qty
+  next_star+=1
+ if next_star==stars:return None
+ return dict(kind='star',target=next_star,requestedTarget=target,credits=0,materials=[dict(id=id,quantity=qty) for id,qty in sorted(spent.items())],equipment=[])
 
 def training(unit,base,target,materials):
  level=first(unit,9);current_xp=first(unit,10);table=DATA['xpTables'].get(DATA['unitXpTables'].get(base,''),{})

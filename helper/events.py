@@ -16,7 +16,7 @@ def attempt_usage(initial,mission,now):
  scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
  for raw in initial.get(33,[]):
   status=decode(raw)
-  if text(status,1) in (scope,mission.get('cap')):
+  if text(status,1) in (scope,scope+':'+mission.get('mission',''),mission.get('cap')):
    return first(status,2) if not first(status,5,1) or seconds(first(status,4))>now else 0
  return 0
 
@@ -44,7 +44,8 @@ def eligible_unit(unit,rules,commander=False):
   if first(unit,8)<minimum or first(unit,9)<r.get('minimumUnitLevel',0) or first(unit,19,1)<r.get('minimumUnitTier',0) or first(decode(first(unit,22,b'')),1,1)<r.get('minimumRelicTier',1):return False
  return True
 
-def fleet_squad(initial,rules,squad_type):
+def fleet_squad(initial,rules,squad_type,forced_capital=None,forced_cells=None):
+ forced_cells=forced_cells or ([forced_capital] if forced_capital else []);fixed={c['cellIndex']:c for c in forced_cells};forced_capital=fixed.get(0,forced_capital)
  roster=[decode(raw) for raw in decode(first(initial,5,b'')).get(1,[])];owned={text(u,2).split(':')[0] for u in roster};capitals=[];ships=[]
  for unit in roster:
   meta=UNITS.get(text(unit,2).split(':')[0],{})
@@ -53,6 +54,10 @@ def fleet_squad(initial,rules,squad_type):
   if eligible_unit(unit,rules,commander=capital):(capitals if capital else ships).append(unit)
  sort_key=lambda u:(first(u,8),first(u,9))
  capitals.sort(key=sort_key,reverse=True);ships.sort(key=sort_key,reverse=True)
+ if forced_capital:
+  stars={'ONE_STAR':1,'TWO_STAR':2,'THREE_STAR':3,'FOUR_STAR':4,'FIVE_STAR':5,'SIX_STAR':6,'SEVEN_STAR':7}.get(forced_capital['unitDefId'].split(':')[-1])
+  if stars is None:return None
+  capitals=[decode(field(1,forced_capital['unitId'])+field(2,forced_capital['unitDefId'])+field(8,stars))]
  if not capitals:return None
  maximum=min([4]+[r['maximumAllowedUnitQuantity'] for r in rules if r.get('maximumAllowedUnitQuantity',0)>0]);minimum=max([1]+[r.get('minimumRequiredUnitQuantity',0) for r in rules])
  required_capitals={required['id'].split(':')[0] for r in rules for required in r.get('mandatoryRosterUnit',[]) if UNITS.get(required['id'].split(':')[0],{}).get('capital')}
@@ -61,9 +66,18 @@ def fleet_squad(initial,rules,squad_type):
  if not capitals:return None
  max_reinforcement=min([CAPITAL_REINFORCEMENTS.get(first(capitals[0],8),0)]+[r['maximumReinforcement'] for r in rules if r.get('maximumReinforcement',-1)>=0]);min_reinforcement=max([0]+[r.get('minimumReinforcement',0) for r in rules])
  selected={0:capitals[0]}
+ for slot,cell in fixed.items():
+  if slot==0:continue
+  if not 0<slot<maximum+max_reinforcement:return None
+  selected[slot]=decode(field(1,cell['unitId'])+field(2,cell['unitDefId']))
+ provided={c.get('inheritFromDefinitionId') or c['unitDefId'].split(':')[0] for c in fixed.values()}
  for r in rules:
   for required in r.get('mandatoryRosterUnit',[]):
-   base=required['id'].split(':')[0];unit=next((u for u in capitals+ships if text(u,2).split(':')[0]==base),None)
+   base=required['id'].split(':')[0]
+   if base in provided:
+    if required.get('slot',-1)>=0 and not any((c.get('inheritFromDefinitionId') or c['unitDefId'].split(':')[0])==base and c['cellIndex']==required['slot'] for c in fixed.values()):return None
+    continue
+   unit=next((u for u in capitals+ships if text(u,2).split(':')[0]==base),None)
    if unit is None:return None
    if UNITS.get(base,{}).get('capital'):
     if required.get('slot',0) not in (-1,0):return None
@@ -73,12 +87,13 @@ def fleet_squad(initial,rules,squad_type):
    if slot==0 or slot>=maximum+max_reinforcement or slot in selected and text(selected[slot],1)!=text(unit,1):return None
    selected[slot]=unit
  for unit in ships:
+  if text(unit,2).split(':')[0] in provided:continue
   if any(text(u,1)==text(unit,1) for u in selected.values()):continue
   slot=next((i for i in range(1,maximum+max_reinforcement) if i not in selected),None)
   if slot is None:break
   selected[slot]=unit
  if sum(slot<maximum for slot in selected)<minimum or sum(slot>=maximum for slot in selected)<min_reinforcement:return None
- return b''.join(field(1,field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,3 if slot==0 else 1 if slot<maximum else 5)) for slot,u in sorted(selected.items()))+field(4,squad_type)
+ return b''.join(field(1,forced_cell_payload(fixed[slot]) if slot in fixed else field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,3 if slot==0 else 1 if slot<maximum else 5)) for slot,u in sorted(selected.items()))+field(4,squad_type)
 
 def era_squad(initial,entry,squad_type):
  from activities import ERAS
@@ -107,10 +122,64 @@ def era_squad(initial,entry,squad_type):
  if len(cells)<minimum:return None
  return b''.join(field(1,field(1,id)+field(2,definition)+field(3,index)+field(12,2 if index==0 else 1)) for index,(id,definition) in enumerate(cells))+field(4,squad_type)
 
+def partial_character_squad(initial,entry,squad_type):
+ rules=entry.get('requirements',[]);cells=entry['forcedSquad']['cell'];fixed={c['cellIndex']:c for c in cells}
+ if any(r.get('minimumGalacticPower',0)>0 or r.get('minimumAbilityLevelAvg',0)>0 or r.get('minimumAbilityLevelAll',0)>0 or r.get('minimumModRarity',8) not in (0,8) or r.get('mandatoryDatacron') for r in rules):return None
+ maximum=min([5]+[r['maximumAllowedUnitQuantity'] for r in rules if r.get('maximumAllowedUnitQuantity',0)>0]);minimum=max([1]+[r.get('minimumRequiredUnitQuantity',0) for r in rules])
+ if any(not 0<=i<maximum for i in fixed):return None
+ provided={c.get('inheritFromDefinitionId') or c['unitDefId'].split(':')[0] for c in cells}
+ candidates=[decode(r) for r in decode(first(initial,5,b'')).get(1,[])];candidates=[u for u in candidates if UNITS.get(text(u,2).split(':')[0],{}).get('type')==1 and text(u,2).split(':')[0] not in provided and eligible_unit(u,rules)]
+ candidates.sort(key=lambda u:(first(u,9),first(u,19),first(u,8)),reverse=True);selected={}
+ for rule in rules:
+  for required in rule.get('mandatoryRosterUnit',[]):
+   base=required['id'].split(':')[0];slot=required.get('slot',-1)
+   if base in provided:
+    if slot>=0 and not any((c.get('inheritFromDefinitionId') or c['unitDefId'].split(':')[0])==base and c['cellIndex']==slot for c in cells):return None
+    continue
+   unit=next((u for u in candidates if text(u,2).split(':')[0]==base),None)
+   if unit is None:return None
+   if slot<0:slot=next((i for i in range(maximum) if i not in fixed and i not in selected),maximum)
+   if slot>=maximum or slot in fixed or slot in selected and text(selected[slot],1)!=text(unit,1):return None
+   selected[slot]=unit
+ for unit in candidates:
+  if any(text(u,1)==text(unit,1) for u in selected.values()):continue
+  slot=next((i for i in range(maximum) if i not in fixed and i not in selected),None)
+  if slot is None:break
+  selected[slot]=unit
+ if len(selected)+len(fixed)<minimum:return None
+ result={i:forced_cell_payload(c) for i,c in fixed.items()}
+ result.update({i:field(1,text(u,1))+field(2,text(u,2))+field(3,i)+field(12,2 if i==0 else 1) for i,u in selected.items()})
+ return b''.join(field(1,c) for i,c in sorted(result.items()))+field(4,squad_type)
+
+def forced_cell_payload(c):
+ return field(1,c['unitId'])+field(2,c['unitDefId'])+field(3,c['cellIndex'])+field(12,c.get('squadUnitType',1))+field(11,int(c.get('progressItem',False)))+field(16,int(c.get('selectable',True)))+field(17,int(c.get('overkillItem',False)))+field(18,c.get('inheritFromDefinitionId',''))+field(19,c.get('forcedUnitEraLevel',0))
+
+def forced_source_shortfalls(initial,entry):
+ roster={text(decode(r),2).split(':')[0]:decode(r) for r in decode(first(initial,5,b'')).get(1,[])};out=[]
+ for cell in entry.get('forcedSquad',{}).get('cell',[]):
+  source=cell.get('inheritFromDefinitionId','').split(':')[0]
+  if not source:continue
+  unit=roster.get(source)
+  if not unit:out.append('Event preset requires owned source unit: '+source);continue
+  for rule in entry.get('requirements',[]):
+   stars=rule.get('minimumUnitRarity',8)
+   if stars not in (0,8) and first(unit,8)<stars:out.append(f"{source} needs {stars} stars; has {first(unit,8)}")
+   if first(unit,9)<rule.get('minimumUnitLevel',0):out.append(f"{source} needs level {rule['minimumUnitLevel']}")
+   if first(unit,19,1)<rule.get('minimumUnitTier',1):out.append(f"{source} needs gear tier {rule['minimumUnitTier']}")
+   if first(decode(first(unit,22,b'')),1,1)<rule.get('minimumRelicTier',1):out.append(f"{source} needs relic tier {max(0,rule['minimumRelicTier']-2)}")
+   if any(rule.get(k,0)>0 for k in ('minimumGalacticPower','minimumAbilityLevelAvg','minimumAbilityLevelAll')) or rule.get('minimumModRarity',8) not in (0,8) or rule.get('mandatoryDatacron'):out.append('Additional source-unit power, ability, mod or datacron eligibility is not verified: '+source)
+ return list(dict.fromkeys(out))
+
 def event_squad(initial,entry,squad_type):
  if entry.get('forcedSquad'):
   cells=entry['forcedSquad']['cell']
-  return b''.join(field(1,field(1,c['unitId'])+field(2,c['unitDefId'])+field(3,c['cellIndex'])+field(12,c.get('squadUnitType',1))+field(11,int(c.get('progressItem',False)))+field(19,c.get('forcedUnitEraLevel',0))) for c in cells)+field(4,squad_type)
+  if forced_source_shortfalls(initial,entry):return None
+  minimum=max([0]+[r.get('minimumRequiredUnitQuantity',0) for r in entry.get('requirements',[])])
+  if len(cells)<minimum:
+   if entry.get('combat')==2 and any(c.get('squadUnitType')==3 and c['cellIndex']==0 for c in cells):return fleet_squad(initial,entry.get('requirements',[]),squad_type,forced_cells=cells)
+   if entry.get('combat')==1:return partial_character_squad(initial,entry,squad_type)
+   return None
+  return b''.join(field(1,forced_cell_payload(c)) for c in cells)+field(4,squad_type)
  if entry.get('supplied') or squad_type==7:return b''
  rules=entry.get('requirements',[])
  if any(r.get('eraExclusive') for r in rules):return era_squad(initial,entry,squad_type)
@@ -142,6 +211,22 @@ def event_squad(initial,entry,squad_type):
  return b''.join(field(1,field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,2 if slot==0 else 1)) for slot,u in sorted(selected.items()))+field(4,squad_type)
 
 def squad_shortfalls(initial,entry):
+ if entry.get('forcedSquad'):
+  out=forced_source_shortfalls(initial,entry)
+  if out:return out
+  cells=entry['forcedSquad']['cell'];rules=entry.get('requirements',[]);minimum=max([0]+[r.get('minimumRequiredUnitQuantity',0) for r in rules])
+  if len(cells)>=minimum:return []
+  roster=[decode(r) for r in decode(first(initial,5,b'')).get(1,[])];owned={text(u,2).split(':')[0] for u in roster};provided={c.get('inheritFromDefinitionId') or c['unitDefId'].split(':')[0] for c in cells}
+  candidates=[u for u in roster if UNITS.get(text(u,2).split(':')[0],{}).get('type')==entry.get('combat') and not UNITS.get(text(u,2).split(':')[0],{}).get('capital') and text(u,2).split(':')[0] not in provided and eligible_unit(u,rules)]
+  eligible=[u for u in candidates if set(UNITS.get(text(u,2).split(':')[0],{}).get('crew',[]))<=owned]
+  required=minimum-len(cells)
+  if entry.get('combat')==2:
+   maximum=min([4]+[r['maximumAllowedUnitQuantity'] for r in rules if r.get('maximumAllowedUnitQuantity',0)>0]);required=max(0,minimum-sum(c['cellIndex']<maximum for c in cells))+max(0,max([0]+[r.get('minimumReinforcement',0) for r in rules])-sum(c['cellIndex']>=maximum for c in cells))
+  if len(eligible)<required:out.append(f"Partial preset needs {required} eligible owned {'ships including reinforcements' if entry.get('combat')==2 else 'characters'}; {len(eligible)} available")
+  for u in candidates:
+   missing=set(UNITS.get(text(u,2).split(':')[0],{}).get('crew',[]))-owned
+   if missing:out.append(text(u,2).split(':')[0]+' needs unlocked crew: '+', '.join(sorted(missing)))
+  return out or ['Partial preset squad requirements could not be verified']
  roster=[decode(r) for r in decode(first(initial,5,b'')).get(1,[])];out=[]
  for rule in entry.get('requirements',[]):
   count=sum(UNITS.get(text(u,2).split(':')[0],{}).get('type')==entry.get('combat') and eligible_unit(u,[rule]) for u in roster)
@@ -210,12 +295,16 @@ def scan_events(session):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
  return profile,dict(events=public_events(rows),eligible=sum('identifier' in r for r in rows),checkedAt=profile['serverTime'])
 
-def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100):
+def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
  for _ in range(max_battles):
   rows=event_plan(session._initial,events,profile,seen);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
   if not row:break
   seen.add((row['event'],row['mission']))
+  if authentic_only and row['mode']!='sim':
+   from journeys import TIERS
+   if mission_key(decode(row['identifier'])) in TIERS:
+    declined.add(row['event']);results.append(dict(name=row['name'],mission=row['missionName'],status='unsupported encounter',reason='Native Journey turn/effect execution is not implemented; a reported win does not establish encounter mechanics'));continue
   mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
   payload=field(1,field(1,row['identifier'])+field(2,1)+field(3,row['event'])+field(4,row['instance']))+field(2,1)
   try:
@@ -229,7 +318,7 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
    verified=bool(single.snapshot()['rewards']) or (row['progress']<4 and after>=4)
-   results.append(dict(name=row['name'],mission=row['missionName'],mode=row['mode'],status='completed' if verified else 'unverified',simReady=after==7 and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
+   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified else 'unverified',mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=after==7 and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
    used_after=attempt_usage(session._initial,mission,profile['serverTime'])
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.

@@ -29,6 +29,10 @@ def overview(initial,now,include_daily=False):
 
 def upgrade_targets(initial,profile):
  targets={}
+ names={v.lower():k for k,v in __import__('rewards').CATALOGUE['units'].items()}
+ if 'ahsoka tano (fulcrum)' in names:names['ahsoka (fulcrum)']=names['ahsoka tano (fulcrum)']
+ romans={'I':1,'II':2,'III':3,'IV':4,'V':5,'VI':6,'VII':7,'VIII':8,'IX':9,'X':10,'XI':11,'XII':12,'XIII':13}
+
  for raw in initial.get(21,[]):
   p=decode(raw);meta=DATA.get(text(p,1),{})
   if first(p,4) or first(p,3)<=0 or not active(0,first(p,5),profile['serverTime']):continue
@@ -37,7 +41,28 @@ def upgrade_targets(initial,profile):
    if not unit or not threshold:continue
    base=unit[1];kind=threshold[1].lower();target=int(threshold[2]);key=(base,kind)
    if key not in targets or target>targets[key]['target']:targets[key]=dict(base=base,name=item_name('character',base),kind=kind,target=target)
- return list(targets.values())
+  # Native Journey/achievement gear tasks can have no UNIT_DETAILS link.
+  descriptions=[localize(meta.get('descKey',''))]+[localize(t.get('descKey','')) for t in meta.get('task',[])]
+  for description in descriptions:
+   match=re.fullmatch(r'Get (.+?) to Gear tier ([IVX]+|\d+)\.?',description,re.I)
+   if not match:continue
+   base=names.get(match[1].lower());value=match[2].upper();tier=int(value) if value.isdigit() else romans.get(value,0)
+   group=re.fullmatch(r'(\d+) Rebels characters',match[1],re.I)
+   if not base and group and 1<=tier<=13:
+    from events import UNITS as ENTRY_UNITS
+    candidates=[u for u in profile.get('roster',[]) if 'affiliation_rebel' in ENTRY_UNITS.get(u['definition'],{}).get('categories',[])]
+    candidates.sort(key=lambda u:(-u.get('gear',1),-u.get('level',1),-u.get('stars',0),u['definition']))
+    for u in candidates[:int(group[1])]:
+     key=(u['definition'],'gear')
+     if tier>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='gear',target=tier)
+   if not base or not 1<=tier<=13:continue
+   key=(base,'gear')
+   if key not in targets or tier>targets[key]['target']:targets[key]=dict(base=base,name=item_name('character',base),kind='gear',target=tier)
+ from journeys import prerequisite_targets
+ for r in prerequisite_targets(initial,profile):
+  key=(r['base'],r['kind'])
+  if r['target']>targets.get(key,{}).get('target',0):targets[key]=r
+ return [r for (base,kind),r in targets.items() if kind!='gear' or (base,'relic') not in targets]
 
 def unlock_targets(initial,profile):
  targets={r['base'] for r in upgrade_targets(initial,profile)}

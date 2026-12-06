@@ -59,7 +59,7 @@ def run(session,payload,progress):
     if row['kind']=='training':request+=b''.join(field(3,field(1,m['id'])+field(2,m['quantity'])) for m in row['materials'])
    session.rpc(service,method,request);profile=account_snapshot(session);debit=before.get(19,0)-balance(profile,19);spent+=max(0,debit)
    inv=decode(first(session._initial,5,b''));unit=next((decode(r) for r in inv.get(1,[]) if text(decode(r),2).split(':')[0]==row['base']),{})
-   verified=bool(unit) if row['kind']=='unlock' else first(unit,8)>=row['target'] if row['kind']=='star' else first(unit,10)>=row['expectedXp']
+   verified=bool(unit) if row['kind']=='unlock' else first(unit,8)==row['target'] if row['kind']=='star' else first(unit,10)>=row['expectedXp']
    after_materials=traincraft.counts(inv,5)
    costs_match=debit==row['credits'] and all(before_materials.get(m['id'],0)-after_materials.get(m['id'],0)==m['quantity'] for m in row['materials']) and all(balance(profile,k)==v for k,v in before.items() if k!=19)
    results.append(dict(activity=NAMES.get(row['base'],row['base'])+' '+row['kind'],status='upgraded' if verified and costs_match else 'unverified',shipCredits=max(0,debit)))

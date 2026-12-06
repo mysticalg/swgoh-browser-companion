@@ -11,6 +11,9 @@ import traincraft,questcombat,questcomplete
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests
+import journeys
+import journey_rules
+import journey_state
 import shipment_watcher
 import importlib
 importlib.reload(guild)
@@ -21,7 +24,7 @@ importlib.reload(territory)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
-for module in (traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,objective_resources,scavenger,modquests):importlib.reload(module)
+for module in (traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,objective_resources,scavenger,modquests,journey_rules,journey_state,journeys):importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
@@ -29,6 +32,10 @@ def war_handler(mode):
 ACTIONS={
  'resources.convert-one':dict(label='Convert one needed objective material',handler=objective_resources.convert_one),
  'resources.plan':dict(label='Explain per-energy objective farming routes',handler=objective_resources.preview),
+ 'journeys.scan':dict(label='Audit Journey tier coverage and prerequisites',handler=journeys.scan),
+ 'journeys.prepare':dict(label='Upgrade owned units for current Journey prerequisites',handler=journeys.prepare),
+ 'journeys.probe':dict(label='Inspect free Journey entry and retreat without claiming a win',handler=journeys.probe_entry),
+ 'journeys.sim':dict(label='Sim eligible cleared Journey tiers',handler=journeys.sim_cleared),
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),

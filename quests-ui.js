@@ -1,4 +1,5 @@
 import {iconForText} from './game-icons.js';
+import {renderJourneyCoverage} from './journey-ui.js';
 
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 
@@ -51,7 +52,7 @@ export function renderQuests(data,request){
 
  const add=(r,parent)=>{for(const row of r?.results||[])parent.append(el('p',`${row.activity||row.name}: ${row.status}${row.reason?' · '+row.reason:''}${row.before!==undefined?` · ${row.before} → ${row.current}`:''}`));for(const reward of r?.rewards||[])parent.append(el('p',`${reward.name} × ${reward.quantity}`));};
 
- add(result,log);for(const [label,r] of Object.entries(result?.details||{})){log.append(el('h4',label));add(r,log);}add(data.actionResults?.['quests.combat'],log);rows();
+ add(result,log);for(const [label,r] of Object.entries(result?.details||{})){log.append(el('h4',label));add(r,log);}add(data.actionResults?.['quests.combat'],log);rows();renderJourneyCoverage(data,request);
 
 }
 

@@ -16,8 +16,9 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
  def add(id,quantity):
   if quantity>0:needed[id]=needed.get(id,0)+quantity
  def equipment(id,quantity=1,seen=()):
+  before=max(0,needed.get(id,0)-gear.get(id,0))
   add(id,quantity)
-  missing=max(0,quantity-gear.get(id,0))
+  missing=max(0,needed.get(id,0)-gear.get(id,0))-before
   if not missing or id in seen:return
   recipe=traincraft.DATA['recipes'].get(traincraft.DATA['gearRecipes'].get(id,''))
   if not recipe or recipe.get('craftRequirement'):return
@@ -27,21 +28,24 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
    if c['type']==11:equipment(c['id'],q,seen+(id,))
    elif c['type']==7:add(c['id'],q)
  for req in requirements(initial,profile,goal):
-  if req['kind'] not in ('star','relic'):continue
-  base=req['base'];unit=units.get(base,{});stars=first(unit,8);target=7 if req['kind']=='relic' else req['target']
+  if req['kind'] not in ('star','relic','gear'):continue
+  base=req['base'];unit=units.get(base,{});stars=first(unit,8);target=7 if req['kind']=='relic' else upgrades.gear_stars(base,first(unit,19,1),req['target'],stars) if req['kind']=='gear' else req['target']
+  if req['kind']=='gear' and not unit:target=max(target,next((u['stars'] for u in unlocks.UNITS if u['base']==base),0))
   if stars<target:
    creation=next((u for u in unlocks.UNITS if u['base']==base),None)
    start=stars or (creation['stars'] if creation else 0)
    quantity=sum(legends.PROMOTION.get(str(i),0) for i in range(start,target))
    if not stars and creation:quantity+=sum(c.get('minQuantity',0) for c in creation['ingredients'] if c['type']==7)
-   add('unitshard_'+base,quantity)
-  if req['kind']!='relic' or not unit:continue
+   id='unitshard_'+base;needed[id]=max(needed.get(id,0),quantity)
+  if req['kind'] not in ('relic','gear'):continue
   tier=first(unit,19,1)
-  if tier<13:
+  goal_tier=13 if req['kind']=='relic' else req['target']
+  if tier<goal_tier:
    slots={first(decode(r),2) for r in unit.get(18,[])}
-   for future_tier in range(tier,13):
+   for future_tier in range(tier,goal_tier):
     for index,id in enumerate(upgrades.DATA['units'].get(base,{}).get(str(future_tier),[])):
      if future_tier!=tier or index not in slots:equipment(id)
+  if req['kind']!='relic':continue
   current=max(0,first(decode(first(unit,22,b'')),1,1)-2)
   if current<req['target']:
    for target_level in range(max(1,current+1),req['target']+1):

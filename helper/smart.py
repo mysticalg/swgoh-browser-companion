@@ -77,7 +77,7 @@ def run(session,payload,progress):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
   stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_limit,shopLimits=fleet_limits),lambda _:None))
  if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),lambda _:None))
- if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session))
+ if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session,authentic_only=True))
  if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),lambda _:None))
  if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),lambda _:None))
  if not error and goal:
