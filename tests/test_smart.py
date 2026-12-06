@@ -20,7 +20,7 @@ class SmartTests(unittest.TestCase):
    allowances.append(('shop',payload['limits']['2']));s.profile['currencies'][0]['quantity']-=50
    return s.profile,dict(results=[],spent={2:50})
   with patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=shop),patch.object(smart.free_rewards,'claim_all_free',return_value=(session.profile,dict(results=[],claimed=0))):
-   _,r=smart.run(session,dict(steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
+   _,r=smart.run(session,dict(autoResources=False,steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
   self.assertEqual(allowances,[('conquest',150),('farm',200),('shop',50)]);self.assertEqual(r['crystalsSpent'],300);self.assertIsNone(r['error'])
  def test_unverified_stage_stops_later_actions(self):
   s=Session()

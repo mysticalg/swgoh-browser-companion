@@ -12,6 +12,7 @@ from protocol import Session,ALLOWED_HOSTS
 from urllib.parse import urlparse
 import session_store
 import operation_log
+import shipment_watcher
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
 state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{}};lock=threading.Lock();ally_cancel=threading.Event()
@@ -57,7 +58,7 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,operationLog=operation_log.snapshot(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,operationLog=operation_log.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -269,6 +270,7 @@ if __name__=='__main__':
  if not ROOT.joinpath('index.html').exists():sys.exit('Build the browser game first with npm run build.')
  print(f'SWGoH local companion: {ORIGIN}\nConnect using the saved Windows game session. The official game is only needed for first linking or an expired session.\nAccount and activity functions use client calls. Live battle rendering is not connected.\nPress Ctrl+C to stop.')
  server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
+ shipment_watcher.start(state,lock)
  if session_store.available() and '--no-auto-connect' not in sys.argv:
   state['busy']=True;threading.Thread(target=connect,daemon=True).start()
  if '--no-browser' not in sys.argv:webbrowser.open(ORIGIN)

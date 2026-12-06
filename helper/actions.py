@@ -9,6 +9,8 @@ import legends
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete
 import fleet,coliseum
+import objective_resources,scavenger
+import shipment_watcher
 import importlib
 importlib.reload(guild)
 importlib.reload(farming)
@@ -18,12 +20,13 @@ importlib.reload(territory)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
-for module in (traincraft,questcombat,questcomplete,fleet,coliseum):importlib.reload(module)
+for module in (traincraft,questcombat,questcomplete,fleet,coliseum,objective_resources,scavenger):importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'shipments.watch.settings':dict(label='Configure shipment watcher',handler=shipment_watcher.configure),
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
  'coliseum.run':dict(label='Coliseum daily and quest attempts',handler=coliseum.run),
@@ -57,7 +60,7 @@ def enrich(initial,profile):
  profile['relicFarming']=smart.relic_plan(initial,profile)
  profile['legendGoals']=legends.plans(initial,profile)
  profile['legendUpgrades']={g['id']:upgrades.quotes(initial,profile,g['id']) for g in legends.GOALS}
- profile['objectives']=objectives.overview(initial,profile['serverTime'])
+ profile['objectives']=objectives.overview(initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=questcombat.conditions(initial,profile)
  profile['questUpgradePreview']=upgrades.quotes(initial,profile,'QUESTS')
 def execute(id,session,payload,progress):

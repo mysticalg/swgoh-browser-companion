@@ -2,7 +2,7 @@ import {iconForText} from './game-icons.js';
 
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 
-let latest,send,filter='pending',query='',visible=20;
+let latest,send,filter='pending',query='',category='all',visible=20;
 
 export function showQuests(open=true){
 
@@ -22,9 +22,9 @@ export function renderQuests(data,request){
 
  if(!box){box=el('section');box.id='questscontrols';box.className='activitycard';box.hidden=true;
 
- box.innerHTML='<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete">Complete all</button><button id="questsback">Back</button></div><p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p><details class="helperdrawer"><summary>Spending and upgrades</summary><label>Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label>Upgrade credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="0"></label><label><input id="questupgrades" type="checkbox"> Unlock and upgrade required characters using available resources</label><p>Default: no crystals or upgrade credits. Supported battles can use available energy.</p></details><details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>';
+ box.innerHTML='<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete">Complete all</button><button id="questsback">Back</button></div><p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p><details class="helperdrawer"><summary>Spending and upgrades</summary><label>Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label>Upgrade credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="0"></label><label><input id="questupgrades" type="checkbox"> Unlock and upgrade required characters using available resources</label><p>Uses available non-crystal resources for quest prerequisites automatically. Only the crystal limit caps crystal spending.</p></details><details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questcategories" role="tablist" aria-label="Quest types"></nav><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>';
 
- document.querySelector('#activities').append(box);
+ for(const id of ['questcredits','questupgrades'])box.querySelector('#'+id).closest('label').hidden=true;document.querySelector('#activities').append(box);
 
  box.querySelector('#questsback').onclick=()=>showQuests(false);
 
@@ -34,6 +34,7 @@ export function renderQuests(data,request){
 
  for(const [id,label] of [['pending','Unfinished'],['combat','Special combat'],['ready','Ready to claim'],['all','All']]){const b=el('button',label);b.dataset.filter=id;b.onclick=()=>{filter=id;visible=20;rows();};box.querySelector('#questfilters').append(b);}
 
+ for(const [id,label] of [['all','All types'],['daily','Daily quests'],['episode','Episode quests'],['character','Character quests'],['journey','Journey quests'],['journey-guide','Journey Guide'],['galactic-legends','Galactic Legends'],['achievements','Achievements'],['quests','Quests'],['feats','Feats'],['returning','Returning player']]){const b=el('button',label);b.setAttribute('role','tab');b.dataset.category=id;b.onclick=()=>{category=id;visible=20;rows();};box.querySelector('#questcategories').append(b);}
  box.querySelector('#questlistdrawer').ontoggle=()=>rows();box.querySelector('#questmore').onclick=()=>{visible+=20;rows();};
 
  box.querySelector('#questsearch').oninput=e=>{query=e.target.value;visible=20;rows();};
@@ -60,12 +61,13 @@ function rows(){
 
  const conditions=new Map();for(const c of latest.profile.questCombat||[]){const key=c.parentId||c.id;if(!conditions.has(key)||c.available)conditions.set(key,c);}
 
- const list=(latest.profile.objectives||[]).filter(q=>(filter==='all'||filter==='combat'&&conditions.has(q.id)||filter==='ready'&&q.ready||filter==='pending'&&!q.claimed)&&`${q.name} ${q.description}`.toLowerCase().includes(query.toLowerCase()));
+ const list=(latest.profile.objectives||[]).filter(q=>(category==='all'||q.category===category)&&(filter==='all'||filter==='combat'&&conditions.has(q.id)||filter==='ready'&&q.ready||filter==='pending'&&!q.claimed)&&`${q.name} ${q.description}`.toLowerCase().includes(query.toLowerCase()));
 
  box.querySelector('#questcount').textContent=`${list.length} quests · ${list.filter(q=>q.ready).length} ready to claim`;
 
  for(const b of box.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
 
+ for(const b of box.querySelectorAll('[data-category]')){const count=(latest.profile.objectives||[]).filter(q=>b.dataset.category==='all'||q.category===b.dataset.category).length;b.setAttribute('aria-selected',String(b.dataset.category===category));b.title=`${count} tracked objectives`;}
  const target=box.querySelector('#questrows');target.replaceChildren();box.querySelector('#questmore').hidden=list.length<=visible;if(!box.querySelector('#questlistdrawer').open)return;
 
  for(const q of list.slice(0,visible)){const c=conditions.get(q.id),card=el('article');card.className='questcard';const title=el('h4',q.name);const icon=c?.base?iconForText(latest.profile.roster?.find(u=>u.definition===c.base)?.name||''):null;if(icon)title.prepend(icon);card.append(title,el('p',q.description),el('strong',`${q.current} / ${q.target} · ${q.claimed?'Claimed':q.ready?'Ready to claim':c?.available?'Eligible combat objective':q.claimBlocked||c?.reason||'Requires further progress'}`));

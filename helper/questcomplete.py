@@ -1,15 +1,21 @@
 """Bounded repeated quest passes, fresh progress checks and shared spending limits."""
 from protocol import field,account_snapshot,finish_snapshot
 import objectives,upgrades,unlocks,smart,questcombat
+import objective_resources,scavenger,shop
 from farming import balance
 from operation_log import emit
 
 def signature(initial,profile):return tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime']))
 def run(session,payload,progress):
- if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses'}:raise ValueError('Unknown quest completion option')
- crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);auto=payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
+ if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources'}:raise ValueError('Unknown quest completion option')
+ crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=resources or payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
+ if type(resources)!=bool:raise ValueError('Invalid automatic resource option')
  if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
- profile=account_snapshot(session);spent=0;credit_spent=0;results=[];details={};error=None;reason=None
+ goal=payload.get('legendGoal','')
+ if goal and goal not in {g['id'] for g in smart.legends.GOALS}:raise ValueError('Choose a supported objective')
+ profile=account_snapshot(session)
+ if resources:credits=10**12
+ spent=0;credit_spent=0;results=[];details={};error=None;reason=None
  def record(label,callback):
   nonlocal profile,spent,credit_spent,error
   emit(label)
@@ -26,14 +32,19 @@ def run(session,payload,progress):
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},lambda _:None,enrich_result=False))
    if error:break
    if auto:
-    required=objectives.unlock_targets(session._initial,profile)
+    if resources:
+     needed=objective_resources.needs(session._initial,profile,goal)
+     record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,lambda _:None))
+     if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,max(0,crystals-spent))),lambda _:None,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True)))
+     if error:break
+    required={r['base'] for r in objective_resources.requirements(session._initial,profile,goal)} if goal else objectives.unlock_targets(session._initial,profile)
     for unit in unlocks.unlock_quote(session._initial,profile)['units']:
      cost=sum(c['quantity'] for c in unit['costs'] if c['currency']==1)
      if unit['base'] not in required or any(c['currency']!=1 for c in unit['costs']) or cost>credits-credit_spent:continue
      before_credits=balance(profile,1);session.rpc('CraftingRpc','Craft',field(1,unit['recipe']));profile=session.account();debit=before_credits-balance(profile,1);credit_spent+=max(0,debit)
      if debit!=cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
     if error:break
-    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=max(0,credits-credit_spent)),lambda _:None))
+    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,credits-credit_spent)),lambda _:None))
    if error:break
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
