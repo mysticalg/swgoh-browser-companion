@@ -2,10 +2,14 @@ import sys,unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from protocol import field
+from protocol import field,decode,first,text
 import objectives,questcombat,free_rewards
 from quest_requirements import claim_block
 class TaskProgressTests(unittest.TestCase):
+ def test_armor_shred_reports_single_native_feat_counter(self):
+  row=dict(kind='effect-attempt',tag='armorshred_effect',category='selftag_moffgideons1',remaining=50)
+  stats=decode(questcombat.stats(row));effects=[decode(r) for r in stats[3]]
+  self.assertEqual([(text(r,1),first(r,2)) for r in effects],[('featcounter_armorshred_effect',10)])
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}

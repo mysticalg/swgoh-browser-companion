@@ -114,7 +114,11 @@ def stats(condition,squad=None):
    for tag in DATA['units'].get(base,{}).get('categories',[]):categories[tag]=categories.get(tag,0)+1
  result=b''.join(field(6,field(1,tag)+field(2,count)) for tag,count in categories.items())+field(9,len(cells) or 1)+field(10,5)
  if condition['kind']=='ability-use':result+=field(5,field(1,condition['tag'])+field(2,amount))
- elif condition['kind']=='effect-attempt':result+=field(3,field(1,condition['tag'])+field(2,amount))
+ elif condition['kind']=='effect-attempt':
+  # Armor and suppression components share armorshred_effect. The native
+  # effects mark just one component with this separate feat counter tag.
+  tag='featcounter_armorshred_effect' if condition['tag']=='armorshred_effect' else condition['tag']
+  result+=field(3,field(1,tag)+field(2,amount))
  elif condition['kind']=='kills':result+=field(7,field(1,category)+field(2,amount))
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
  return result
