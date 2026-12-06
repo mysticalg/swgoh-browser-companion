@@ -2,7 +2,7 @@
 from protocol import decode,first,text
 import legends,objectives,upgrades,traincraft,unlocks,farming
 from rewards import item_name
-PREFERRED_NODES={'SCV_001':'C01L:M01:N03:4:','SCV_002':'C01L:M07:N02:4:','SCV_005':'C01D:M09:N03:4:','SCV_006':'C01SP:M03:N01:4:','SCV_007':'C01L:M09:N06:4:','SCV_009':'C01SP:M03:N05:4:'}
+PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02','SCV_005':'C01D:M09:N01:4:Mi03','SCV_006':'C01SP:M03:N01:4:Mi01','SCV_007':'C01L:M09:N01:4:Mi06','SCV_009':'C01SP:M03:N01:4:Mi05'}
 
 def requirements(initial,profile,goal):
  return next(g['requirements'] for g in legends.GOALS if g['id']==goal) if goal else objectives.upgrade_targets(initial,profile)
@@ -24,6 +24,7 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
    if c['type']==11:equipment(c['id'],q,seen+(id,))
    elif c['type']==7:add(c['id'],q)
  for req in requirements(initial,profile,goal):
+  if req['kind'] not in ('star','relic'):continue
   base=req['base'];unit=units.get(base,{});stars=first(unit,8);target=7 if req['kind']=='relic' else req['target']
   if stars<target:
    creation=next((u for u in unlocks.UNITS if u['base']==base),None)
@@ -43,12 +44,21 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
    for target_level in range(max(1,current+1),req['target']+1):
     for c in upgrades.DATA['relicRecipes'].get(str(target_level),[]):
      if c['type']==7:add(c['id'],c.get('minQuantity',0))
+ if not goal:
+  from quest_requirements import collected
+  for quest in objectives.overview(initial,profile['serverTime']):
+   if quest['claimed'] or quest['target']<=0 or quest['type']!=8:continue
+   for gate in quest['shardRequirements']:
+    id='unitshard_'+gate['base'];committed=collected(initial,gate['base'])-materials.get(id,0)
+    needed[id]=max(needed.get(id,0),max(0,gate['quantity']-committed))
  from relic_deals import deals
+ extra={}
  for offer in deals(initial,profile) if include_scrap_inputs else []:
   output=offer['output'];missing=max(0,needed.get(output,0)-materials.get(output,0))
   if missing:
    import math
-   needed[offer['iconId']]=max(needed.get(offer['iconId'],0),math.ceil(missing*offer['quantity']/offer['expectedYield']))
+   extra[offer['iconId']]=max(extra.get(offer['iconId'],0),math.ceil(missing*offer['quantity']/offer['expectedYield']))
+ for id,quantity in extra.items():needed[id]=needed.get(id,0)+quantity
  return needed
 
 def limits(profile,crystals):
@@ -82,9 +92,23 @@ def farm(session,goal,crystals,progress):
   # Actual drops are checked and dependencies rebuilt after each small batch.
   row=min(choices,key=lambda n:(farming.energy(profile,n['energyType'])<n['cost'],n['economicPriority'],-n['dependencyDropCoverage'],n['cost'],n['id']))
   before=farming.balance(profile,2)
-  profile,result=farming.run(session,dict(nodeId=row['id'],crystalLimit=max(0,crystals-spent),maxSims=5),progress)
+  profile,result=farming.run(session,dict(nodeId=row['id'],crystalLimit=max(0,crystals-spent),maxSims=10),progress,enrich_result=False)
   spent+=max(max(0,before-farming.balance(profile,2)),result.get('spent',0));results.extend(result.get('results',[]))
   if result.get('error'):error=result['error'];break
   if not result.get('sims'):excluded.add(row['id'])
   if spent>crystals:error='Crystal spending exceeded the objective allowance; stopped';break
  return finish_snapshot(session,profile),dict(results=results,crystalsSpent=spent,error=error,running=False)
+
+def convert_one(session,payload,progress):
+ """Bounded objective conversion, also useful for validating newly available inputs."""
+ from protocol import account_snapshot,finish_snapshot
+ import scavenger
+ if set(payload)-{'goal','material'}:raise ValueError('Unknown objective conversion option')
+ goal=payload.get('goal','');material=payload.get('material','SCV_001')
+ if goal and goal not in {g['id'] for g in legends.GOALS}:raise ValueError('Choose a supported goal')
+ if material not in {c['output']['item']['id'] for c in scavenger.DATA}:raise ValueError('No game conversion exists for that material')
+ profile=account_snapshot(session);required=needs(session._initial,profile,goal);held=traincraft.counts(decode(first(session._initial,5,b'')),5)
+ if required.get(material,0)<=held.get(material,0):return finish_snapshot(session,profile),dict(results=[dict(activity=item_name('material',material),status='not needed')],running=False)
+ # Retain all gear and lower signal-data reservations, but produce only one target output.
+ trial={k:v for k,v in required.items() if not k.startswith('SCV_') and k!='RM_004'};trial[material]=held.get(material,0)+1
+ return scavenger.run(session,trial,progress)

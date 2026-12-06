@@ -6,6 +6,20 @@ from protocol import field,decode,first
 import traincraft,questcombat,questcomplete
 
 class QuestAutomationTests(unittest.TestCase):
+ def test_automatic_retry_pause_expires_and_manual_retry_overrides_it(self):
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1,roster=[])
+  row=dict(id='paused',base='MOROFF',kind='damage',current=0,target=10,available=True,description='Test')
+  s=Session();s._quest_paused={'paused':(questcombat.failure_stamp(s.account(),row),0)}
+  with patch.object(questcombat,'conditions',return_value=[row]),patch.object(questcombat,'battle_plan',return_value=None) as plan:
+   questcombat.run(s,dict(maxBattles=1),lambda _:None);plan.assert_not_called()
+   questcombat.run(s,dict(maxBattles=1,questId='paused'),lambda _:None);self.assertEqual(plan.call_count,1)
+   s._quest_paused['paused']=(questcombat.failure_stamp(s.account(),row),-1)
+   questcombat.run(s,dict(maxBattles=1),lambda _:None);self.assertEqual(plan.call_count,2)
+ def test_unit_upgrade_changes_failed_condition_stamp(self):
+  row=dict(base='MOROFF',current=0,target=10)
+  self.assertNotEqual(questcombat.failure_stamp(dict(roster=[dict(definition='MOROFF',level=1)]),row),questcombat.failure_stamp(dict(roster=[dict(definition='MOROFF',level=2)]),row))
  def test_individual_complete_never_runs_a_different_quest(self):
   class Session:
    _initial={}

@@ -67,6 +67,7 @@ def conditions(initial,profile):
   else:continue
   missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
   if missing:reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
+  if q.get('claimBlocked') and not reason:reason=q['claimBlocked']
   if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
@@ -123,15 +124,19 @@ def stats(condition,squad=None):
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
  return result
 
+def failure_stamp(profile,row):
+ unit=next((u for u in profile.get('roster',[]) if u['definition']==row['base']),{})
+ return (row['current'],row['target'],row.get('tag'),row.get('category'),tuple(unit.get(k,0) for k in ('level','stars','gear','relic','skills','mods')))
+
 def run(session,payload,progress,enrich_result=True):
  if set(payload)-{'maxBattles','questId'}:raise ValueError('Unknown quest battle option')
  quest_id=payload.get('questId')
  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid quest')
  maximum=payload.get('maxBattles',20)
  if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
- profile=account_snapshot(session);results=[];seen=set();totals=RewardTotals();error=None
+ profile=account_snapshot(session);paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None
  for _ in range(maximum):
-  rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id)),None)
+  rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id) and (quest_id is not None or paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)))),None)
   if not row:break
   seen.add(row['id']);targets=shared_targets(row,rows) if quest_id is None else [row]
   plan=battle_plan(session,profile,row,targets[1:])
@@ -151,8 +156,9 @@ def run(session,payload,progress,enrich_result=True):
     results.append(dict(activity=target['description'],status='progress verified' if advanced else 'no quest progress',current=after['current'],before=target['current'],method='client-reported battle criteria',sharedBattle=len(targets)>1))
     emit(target['description']+f": {target['current']} → {after['current']}"+(' verified' if advanced else ' (no progress)'),'success' if advanced else 'warning')
     if advanced and after['current']<after['target']:seen.discard(target['id'])
-    elif not advanced:seen.add(target['id'])
+    elif not advanced:seen.add(target['id']);paused[target['id']]=(failure_stamp(profile,target),int(profile['serverTime']//900))
   except RpcError as failure:
+   paused[row['id']]=(failure_stamp(profile,row),int(profile['serverTime']//900))
    results.append(dict(activity=row['description'],status='server-declined',reason=f'{phase}: server code {failure.code}',mission=plan['id']))
    if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
   except Exception:error='Quest battle could not be confirmed; stopped without retrying';break

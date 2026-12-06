@@ -8,7 +8,7 @@ import smart
 import legends
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete
-import fleet,coliseum
+import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import shipment_watcher
 import importlib
@@ -20,12 +20,14 @@ importlib.reload(territory)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
-for module in (traincraft,questcombat,questcomplete,fleet,coliseum,objective_resources,scavenger):importlib.reload(module)
+for module in (traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,objective_resources,scavenger):importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'resources.convert-one':dict(label='Convert one needed objective material',handler=objective_resources.convert_one),
+ 'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),
  'shipments.watch.settings':dict(label='Configure shipment watcher',handler=shipment_watcher.configure),
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
@@ -49,6 +51,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items()]
 def enrich(initial,profile):
+ profile['eraArena']=era_arena.status(initial,profile['serverTime'])
  profile['fleet']=fleet.overview(initial,profile)
  profile['shipBlueprintOffers']=fleet.blueprints(initial,profile)
  profile['wars']=war.war_quotes(initial,profile['serverTime'])

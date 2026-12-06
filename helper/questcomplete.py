@@ -1,11 +1,17 @@
 """Bounded repeated quest passes, fresh progress checks and shared spending limits."""
-from protocol import field,account_snapshot,finish_snapshot
+import hashlib
+from protocol import field,decode,first,account_snapshot,finish_snapshot
+import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
 from farming import balance
 from operation_log import emit
 
-def signature(initial,profile):return tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime']))
+def signature(initial,profile):
+ quests=tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime'],include_daily=True))
+ inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
+ energy=tuple((e['type'],e['current']) for e in profile.get('energy',[]))
+ return quests,inventory,energy
 def run(session,payload,progress):
  if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources'}:raise ValueError('Unknown quest completion option')
  crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=resources or payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
@@ -31,25 +37,31 @@ def run(session,payload,progress):
   try:
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},lambda _:None,enrich_result=False))
    if error:break
+   record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
+   if error:break
    if auto:
     if resources:
      needed=objective_resources.needs(session._initial,profile,goal)
      record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,lambda _:None))
      if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,max(0,crystals-spent))),lambda _:None,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True)))
+     if not error:record(f'Pass {iteration+1}: required material farming',lambda:objective_resources.farm(session,goal,max(0,crystals-spent),lambda _:None))
+     if not error:record(f'Pass {iteration+1}: scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal),lambda _:None))
      if error:break
     required={r['base'] for r in objective_resources.requirements(session._initial,profile,goal)} if goal else objectives.unlock_targets(session._initial,profile)
-    for unit in unlocks.unlock_quote(session._initial,profile)['units']:
+    for unit in unlocks.unlock_quote(session._initial,profile,bases=required)['units']:
      cost=sum(c['quantity'] for c in unit['costs'] if c['currency']==1)
-     if unit['base'] not in required or any(c['currency']!=1 for c in unit['costs']) or cost>credits-credit_spent:continue
-     before_credits=balance(profile,1);session.rpc('CraftingRpc','Craft',field(1,unit['recipe']));profile=session.account();debit=before_credits-balance(profile,1);credit_spent+=max(0,debit)
-     if debit!=cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
+     if unit['base'] not in required or any(c['currency'] not in ((1,19) if resources else (1,)) for c in unit['costs']) or cost>credits-credit_spent:continue
+     before_credits=balance(profile,1);before_currency={c['type']:c['quantity'] for c in profile['currencies']};before_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);session.rpc('CraftingRpc','Craft',field(1,unit['recipe']));profile=session.account();debit=before_credits-balance(profile,1);credit_spent+=max(0,debit)
+     after_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);expected={c['currency']:c['quantity'] for c in unit['costs']}
+     valid_cost=all(v-balance(profile,k)==expected.get(k,0) for k,v in before_currency.items()) and all(before_materials.get(m['id'],0)-after_materials.get(m['id'],0)==m['quantity'] for m in unit['shards'])
+     if debit!=cost or not valid_cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
     if error:break
-    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,credits-credit_spent)),lambda _:None))
+    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(balance(profile,1),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),lambda _:None))
    if error:break
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
-   # Dailies resource purchases use credits; keep them out of this separately budgeted quest action.
-   record(f'Pass {iteration+1}: campaign, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum'],crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
+   # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
+   record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
    if error:break
    record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},lambda _:None,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break

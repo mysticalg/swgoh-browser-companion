@@ -1,5 +1,5 @@
 """Explicit node farming with a per-run crystal budget and fresh refill quotes."""
-from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS
+from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot
 from activities import MISSIONS,mission_key,ENERGY_IDS
 from free_rewards import CATALOGUE,seconds
 from inbox import localize
@@ -36,11 +36,11 @@ def nodes(initial,profile):
 def balance(profile,currency):return next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==currency),0)
 def energy(profile,kind):return next((e['current'] for e in profile.get('energy',[]) if e['type']==kind),0)
 
-def run(session,payload,progress):
+def run(session,payload,progress,enrich_result=True):
  if set(payload)-{'nodeId','crystalLimit','maxSims'}:raise ValueError('Unknown farming option')
  node_id=payload.get('nodeId');budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
- profile=session.account();spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached'
+ profile=account_snapshot(session);spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached'
  for _ in range(1100):
   row=next((r for r in nodes(session._initial,profile) if r['id']==node_id),None)
   if not row:raise ValueError('Choose a currently cleared farming node')
@@ -52,7 +52,7 @@ def run(session,payload,progress):
    if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else 'No verified refill price is available';break
    before=balance(profile,2)
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=session.account();debit=before-balance(profile,2)
+    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);debit=before-balance(profile,2)
     spent+=max(0,debit);refills+=1
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Refill cost or energy did not match the quote. Stopped without retrying.';break
     results.append(dict(activity='Energy refill',status='purchased',crystals=debit))
@@ -61,10 +61,10 @@ def run(session,payload,progress):
    m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else 20)
    identifier=next(first(decode(r),1) for r in session._initial[62] if mission_key(decode(first(decode(r),1)))==node_id)
    try:
-    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])});profile=session.account()
+    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])});profile=account_snapshot(session)
     if not row['cost']*count-1<=available-energy(profile,kind)<=row['cost']*count:error='Energy use could not be confirmed. Stopped without retrying.';break
     sims+=count;results.append(dict(activity='Farming',status='completed',sims=count,energy=count*row['cost']))
    except RpcError as failure:error=f'Farming rejected by the server (code {failure.code}).';break
    except Exception:error='Farming could not be confirmed. Stopped without retrying.';break
   progress(dict(results=list(results),sims=sims,spent=spent,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
- return profile,dict(results=results,sims=sims,spent=spent,crystalLimit=budget,refills=refills,running=False,error=error,reason=reason,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,spent=spent,crystalLimit=budget,refills=refills,running=False,error=error,reason=reason,**totals.snapshot())

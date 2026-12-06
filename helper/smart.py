@@ -4,12 +4,12 @@ from pathlib import Path
 from protocol import decode,first,text
 import activities,events,free_rewards,conquest,farming,shop,guild
 import legends
-import upgrades,campaigns,arena,objectives
-import fleet,coliseum
+import upgrades,campaigns,arena,objectives,questcombat
+import fleet,coliseum,era_arena
 import objective_resources,scavenger
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena']
 
 def relic_plan(initial,profile):
  materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};nodes=farming.nodes(initial,profile);offers=shop.offers(initial,profile);rows=[]
@@ -64,6 +64,7 @@ def run(session,payload,progress):
    if any(r.get('status')=='unverified' for r in extra):break
   return profile,dict(results=rows)
  if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
+ if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda _:None))
  if not error and auto and (goal or 'quests' in steps):
   if resources:
    needed=objective_resources.needs(session._initial,profile,goal)
@@ -76,6 +77,7 @@ def run(session,payload,progress):
   stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_limit,shopLimits=fleet_limits),lambda _:None))
  if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),lambda _:None))
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session))
+ if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),lambda _:None))
  if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),lambda _:None))
  if not error and goal:
   plan,candidates=legends.priorities(session._initial,profile,goal);details['Galactic Legend goal']=dict(results=[dict(activity=r['name'],status='complete' if r['met'] else r['next'],reason=f"{r['current']} / {r['target']} {r['kind']}") for r in plan['requirements']])

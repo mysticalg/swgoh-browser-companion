@@ -7,6 +7,12 @@ import objective_resources,scavenger,relic_deals,shipment_watcher
 import objectives
 import smart,shop
 class ResourcePolicyTests(unittest.TestCase):
+ def test_character_shard_gate_reserves_absolute_held_shards(self):
+  initial={5:[field(5,field(1,'unitshard_MOROFF')+field(2,25))]}
+  q=dict(claimed=False,target=1,type=8,shardRequirements=[dict(base='MOROFF',quantity=115)])
+  with patch.object(objective_resources,'requirements',return_value=[]),patch.object(objectives,'overview',return_value=[q]),patch('quest_requirements.collected',return_value=50):
+   self.assertEqual(objective_resources.needs(initial,dict(serverTime=1),None)['unitshard_MOROFF'],90)
+   self.assertEqual(objective_resources.needs(initial,dict(serverTime=1),'selected'),{})
  def inventory(self,gear=20,surplus=21):
   return {5:[field(10,field(1,'001')+field(2,gear))+field(5,field(1,'SCV_001_SURPLUS')+field(2,surplus))]}
  def test_non_crystal_limits_use_balance_but_crystals_use_remaining_cap(self):

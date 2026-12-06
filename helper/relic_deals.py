@@ -13,6 +13,6 @@ def deals(initial,profile):
    equivalent=[r['price']/r['quantity'] for r in offers if r.get('iconId')==out['id'] and r['currency']==offer['currency'] and r['quantity']>0]
    efficient=bool(equivalent) and offer['price']/yield_<min(equivalent)
    # Documented guild-store bargain; current quantity, currency and price must all agree.
-   classic=out['id']=='SCV_003' and 'Mk 7 BlasTech' in evidence['name'] and offer['currency']==17 and offer['price']/offer['quantity']<=15
+   classic=out['id']=='SCV_003' and 'mk 7 blastech' in evidence['name'].lower() and offer['currency']==17 and offer['price']/offer['quantity']<=15
    if efficient or classic:rows.append(dict(offer,output=out['id'],expectedYield=yield_,reason='Cheaper than the current direct material offer in this currency' if efficient else 'Verified guild-store Chromium input benchmark'))
  return sorted(rows,key=lambda r:(r['currency'],r['price']/r['expectedYield'],r['key']))
