@@ -7,6 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
+import modquests
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
 STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena']
@@ -70,7 +71,7 @@ def run(session,payload,progress):
    needed=objective_resources.needs(session._initial,profile,goal)
    stage('Objective scavenger materials',lambda:scavenger.run(session,needed,lambda _:None))
    if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),lambda _:None,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True)))
-  if not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=farming.balance(profile,1) if resources else upgrade_limit),lambda _:None))
+  if not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if not goal else 0)) if resources else upgrade_limit),lambda _:None))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
@@ -91,7 +92,8 @@ def run(session,payload,progress):
  if not error and resources and (goal or 'quests' in steps):
   stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),lambda _:None))
   if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal),lambda _:None))
-  if not error:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=farming.balance(profile,1)),lambda _:None))
+  if not error:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if not goal else 0))),lambda _:None))
+  if not error and not goal:stage('Mod slicing quest upgrades',lambda:modquests.run(session,{},lambda _:None))
  if not error and 'conquest' in steps:
   conquest_budget=min(allowance(),budget*share//100) if 'farming' in steps or 'relics' in steps else allowance()
   stage('Conquest',lambda:conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),lambda _:None,'run'))
@@ -107,7 +109,7 @@ def run(session,payload,progress):
  if not error and 'raids' in steps:
   stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},lambda _:None))
   results.append(dict(activity='Raid battles and guild deployments',status='manual review required',reason='Raid battles are not implemented. Territory deployments require a reviewed guild target and roster.'))
- if not error:stage('Final reward pickup',lambda:free_rewards.claim_all_free(session))
+ if not error and ('free' in steps or 'quests' in steps):stage('Final reward pickup',lambda:free_rewards.claim_all_free(session))
  if not error and 'quests' in steps:
   from questcomplete import run as complete_quests
   used_upgrade_credits=details.get('Legend prerequisite upgrades',{}).get('creditsSpent',0)

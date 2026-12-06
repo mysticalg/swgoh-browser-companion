@@ -4,14 +4,14 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
+import modquests
 from farming import balance
 from operation_log import emit
 
 def signature(initial,profile):
  quests=tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime'],include_daily=True))
  inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
- energy=tuple((e['type'],e['current']) for e in profile.get('energy',[]))
- return quests,inventory,energy
+ return quests,inventory
 def run(session,payload,progress):
  if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources'}:raise ValueError('Unknown quest completion option')
  crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=resources or payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
@@ -56,7 +56,8 @@ def run(session,payload,progress):
      valid_cost=all(v-balance(profile,k)==expected.get(k,0) for k,v in before_currency.items()) and all(before_materials.get(m['id'],0)-after_materials.get(m['id'],0)==m['quantity'] for m in unit['shards'])
      if debit!=cost or not valid_cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
     if error:break
-    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(balance(profile,1),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),lambda _:None))
+    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if not goal else 0)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),lambda _:None))
+    if resources and not goal and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,{},lambda _:None))
    if error:break
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break

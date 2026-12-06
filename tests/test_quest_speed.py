@@ -6,6 +6,9 @@ from protocol import field
 import questcombat,questcomplete,objectives
 
 class QuestSpeedTests(unittest.TestCase):
+ def test_passive_energy_regeneration_is_not_quest_progress(self):
+  with patch.object(questcomplete.objectives,'overview',return_value=[]):
+   self.assertEqual(questcomplete.signature({},dict(serverTime=1,energy=[dict(type=3,current=1)])),questcomplete.signature({},dict(serverTime=2,energy=[dict(type=3,current=2)])))
  def rows(self):
   units=[b for b,m in questcombat.DATA['units'].items() if 'alignment_light' in m['categories']][:2]
   return [dict(id=str(i),base=b,kind='squad-win',available=True,description='Win with '+b,current=0,target=1,remaining=1,category='selftag_'+b.lower()) for i,b in enumerate(units)]

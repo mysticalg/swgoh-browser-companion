@@ -7,6 +7,13 @@ import objective_resources,scavenger,relic_deals,shipment_watcher
 import objectives
 import smart,shop
 class ResourcePolicyTests(unittest.TestCase):
+ def test_activity_only_nested_run_does_not_repeat_unrelated_free_store_claims(self):
+  class Session:
+   _initial={}
+   def account(self):return dict(currencies=[],dailies=[])
+  with patch.object(smart.free_rewards,'claim_all_free') as claim:
+   _,result=smart.run(Session(),dict(steps=[],crystalLimit=0),lambda _:None)
+  claim.assert_not_called();self.assertIsNone(result['error'])
  def test_character_shard_gate_reserves_absolute_held_shards(self):
   initial={5:[field(5,field(1,'unitshard_MOROFF')+field(2,25))]}
   q=dict(claimed=False,target=1,type=8,shardRequirements=[dict(base='MOROFF',quantity=115)])

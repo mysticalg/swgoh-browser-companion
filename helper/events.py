@@ -25,7 +25,7 @@ def entry_limit(initial,mission,now):
  scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
  for raw in initial.get(33,[]):
   status=decode(raw)
-  if text(status,1) not in (scope,mission.get('cap')):continue
+  if text(status,1) not in (scope,scope+':'+mission.get('mission',''),mission.get('cap')):continue
   expiry=seconds(first(status,4))
   if first(status,5,1) and expiry<=now:continue
   maximum=CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions',0)

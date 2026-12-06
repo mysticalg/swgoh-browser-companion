@@ -1,11 +1,12 @@
 """One purchase per current offer, restricted by explicit per-currency budgets."""
 import json
 from pathlib import Path
-from protocol import decode,first,text,field,RpcError
+from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
 from free_rewards import active,seconds,CATALOGUE
 from inbox import localize,reward
 from rewards import RewardTotals,item_name
 from farming import balance
+from operation_log import emit
 with open(Path(__file__).with_name('currency-ids.json'),encoding='utf8') as f:CURRENCIES=json.load(f)
 def currency_id(value):return CURRENCIES.get(value.replace('_',''))
 
@@ -43,7 +44,7 @@ def buy(session,payload,progress,needs=None,price_ceilings=None):
  for key,value in payload['limits'].items():
   if not str(key).isdigit() or int(key) not in CURRENCIES.values() or int(key) in (3,13) or type(value)!=int or not 0<=value<=10**12:raise ValueError('Invalid currency spending limit')
   limits[int(key)]=value
- profile=session.account();targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
+ profile=account_snapshot(session);targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
  for _ in range(500):
   inventory=decode(first(session._initial,5,b''));owned={}
   for tag in (5,10):owned.update({text(decode(r),1):first(decode(r),2) for r in inventory.get(tag,[])})
@@ -53,15 +54,16 @@ def buy(session,payload,progress,needs=None,price_ceilings=None):
   try:
    if row['kind']=='shipment':response=session.rpc('StoreRpc','BuyShipmentItem',field(1,row['shipmentType'])+field(2,row['id']))
    else:response=session.rpc('StoreRpc','BuyItem',field(1,row['id'])+field(2,currency)+field(5,6)+field(9,1))
-   totals.receive(response);profile=session.account();debit=before-balance(profile,currency);spent[currency]=spent.get(currency,0)+max(0,debit)
+   totals.receive(response);profile=account_snapshot(session);debit=before-balance(profile,currency);spent[currency]=spent.get(currency,0)+max(0,debit)
    verified=debit==row['price']
    if row.get('iconType') in (7,11):
     after_inv=decode(first(session._initial,5,b''));tag=5 if row['iconType']==7 else 10
     after_count=sum(first(decode(r),2) for r in after_inv.get(tag,[]) if text(decode(r),1)==row['iconId'])
     verified=verified and after_count-owned.get(row['iconId'],0)>=row['quantity']
    results.append(dict(activity=row['name'],status='purchased' if verified else 'unverified',currency=currency,spent=max(0,debit)))
+   emit(f"Shipment {row['name']}: {'purchase verified' if verified else 'unverified'} · {max(0,debit)} currency {currency}",'success' if verified else 'warning')
    if not verified:error='Purchase cost did not match the preview. Stopped without retrying.';break
   except RpcError as failure:error=f'Shop purchase rejected by the server (code {failure.code}).';break
   except Exception:error='A shop purchase could not be confirmed. Stopped without retrying.';break
   progress(dict(results=list(results),spent=dict(spent),running=True,**totals.snapshot()))
- return profile,dict(results=results,spent=spent,running=False,error=error,**totals.snapshot())
+ return finish_snapshot(session,profile),dict(results=results,spent=spent,running=False,error=error,**totals.snapshot())

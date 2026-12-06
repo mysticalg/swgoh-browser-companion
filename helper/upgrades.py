@@ -1,10 +1,11 @@
 """Opt-in owned-gear and relic upgrades for the selected Legend's prerequisite units."""
 import gzip,json
 from pathlib import Path
-from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS
+from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot
 import legends
 import traincraft
 from farming import balance
+from operation_log import emit
 with gzip.open(Path(__file__).with_name('upgrade-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.update({('UnitRpc',m) for m in ('SlotEquipment','TierUpUnit','PromoteRelic','TrainUnit','PromoteUnit')})
 
@@ -58,7 +59,7 @@ def run(session,payload,progress):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
- profile=session.account();results=[];spent=0;error=None
+ profile=account_snapshot(session);results=[];spent=0;error=None
  for _ in range(500):
   candidates=quotes(session._initial,profile,payload['legendGoal'])
   for candidate in candidates:
@@ -78,15 +79,16 @@ def run(session,payload,progress):
   elif row['kind']=='gear-tier':method='TierUpUnit';request+=field(2,row['target'])
   else:method='SlotEquipment';request+=field(2,field(1,row['item'])+field(2,row['slot']))
   try:
-   session.rpc(service,method,request);profile=session.account();debit=before-balance(profile,1);spent+=max(0,debit)
+   session.rpc(service,method,request);profile=account_snapshot(session);debit=before-balance(profile,1);spent+=max(0,debit)
    raw=next((decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==row['unitId']),{})
    inventory=decode(first(session._initial,5,b''));after_materials=traincraft.counts(inventory,5);after_gear=traincraft.counts(inventory,10)
    verified=first(raw,10)>=row['expectedXp'] if row['kind']=='training' else first(raw,8)>=row['target'] if row['kind']=='star' else after_gear.get(row['item'],0)==before_gear.get(row['item'],0)+1 if row['kind']=='craft' else first(decode(first(raw,22,b'')),1)>=row['protoTier'] if row['kind']=='relic' else first(raw,19)>=row['target'] if row['kind']=='gear-tier' else any(first(decode(r),2)==row['slot'] and text(decode(r),1)==row['item'] for r in raw.get(18,[]))
    materials_match=all(before_materials.get(c['id'],0)-after_materials.get(c['id'],0)==c['quantity'] for c in row['materials'])
    equipment_match=all(before_gear.get(c['id'],0)-after_gear.get(c['id'],0)==c['quantity'] for c in row['equipment'])
    results.append(dict(activity=row['name']+' '+row['kind'],status='upgraded' if verified else 'unverified',credits=max(0,debit),target=row['target']))
+   emit(f"{row['name']} {row['kind']}: {'verified' if verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals else 'unverified'} · {max(0,debit)} credits")
    if not verified or not materials_match or not equipment_match or debit!=row['credits'] or balance(profile,2)!=before_crystals:error='Upgrade result or cost did not match the preview; stopped without retrying';break
   except RpcError as failure:error=f'Upgrade rejected by the server (code {failure.code}); stopped without retrying';break
   except Exception:error='Upgrade could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True))
- return profile,dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error)
+ return finish_snapshot(session,profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error)

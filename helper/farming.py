@@ -4,6 +4,7 @@ from activities import MISSIONS,mission_key,ENERGY_IDS
 from free_rewards import CATALOGUE,seconds
 from inbox import localize
 from rewards import RewardTotals
+from operation_log import emit
 import gzip,json
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('farming-targets.json.gz'),'rt',encoding='utf8') as f:DROPS=json.load(f)
@@ -63,7 +64,8 @@ def run(session,payload,progress,enrich_result=True):
    try:
     response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])});profile=account_snapshot(session)
     if not row['cost']*count-1<=available-energy(profile,kind)<=row['cost']*count:error='Energy use could not be confirmed. Stopped without retrying.';break
-    sims+=count;results.append(dict(activity='Farming',status='completed',sims=count,energy=count*row['cost']))
+    sims+=count;results.append(dict(activity='Farming',status='completed',nodeId=node_id,node=row.get('name',node_id),energyType=kind,sims=count,energy=count*row['cost']))
+    emit(f"Farming verified: {row.get('name',node_id)} · {count} sims · {count*row['cost']} energy type {kind}",'success')
    except RpcError as failure:error=f'Farming rejected by the server (code {failure.code}).';break
    except Exception:error='Farming could not be confirmed. Stopped without retrying.';break
   progress(dict(results=list(results),sims=sims,spent=spent,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))

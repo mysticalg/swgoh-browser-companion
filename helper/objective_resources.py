@@ -1,8 +1,11 @@
 """Resource dependencies for the selected objective; never a buy-everything policy."""
 from protocol import decode,first,text
 import legends,objectives,upgrades,traincraft,unlocks,farming
-from rewards import item_name
-PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02','SCV_005':'C01D:M09:N01:4:Mi03','SCV_006':'C01SP:M03:N01:4:Mi01','SCV_007':'C01L:M09:N01:4:Mi06','SCV_009':'C01SP:M03:N01:4:Mi05'}
+from rewards import item_name,CATALOGUE as REWARD_CATALOGUE
+import gzip,json,math
+from pathlib import Path
+with gzip.open(Path(__file__).with_name('mod-credit-rewards.json.gz'),'rt',encoding='utf8') as f:MOD_CREDITS=json.load(f)
+PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02','SCV_005':'C01D:M09:N01:4:Mi03','SCV_006':'C01SP:M03:SHP01:4:Mi01','SCV_007':'C01L:M09:N01:4:Mi06','SCV_009':'C01SP:M03:SHP01:4:Mi05'}
 
 def requirements(initial,profile,goal):
  return next(g['requirements'] for g in legends.GOALS if g['id']==goal) if goal else objectives.upgrade_targets(initial,profile)
@@ -45,6 +48,8 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
     for c in upgrades.DATA['relicRecipes'].get(str(target_level),[]):
      if c['type']==7:add(c['id'],c.get('minQuantity',0))
  if not goal:
+  import modquests
+  for id,quantity in modquests.needs(initial,profile).items():add(id,quantity)
   from quest_requirements import collected
   for quest in objectives.overview(initial,profile['serverTime']):
    if quest['claimed'] or quest['target']<=0 or quest['type']!=8:continue
@@ -73,9 +78,14 @@ def farm_targets(initial,profile,goal):
   if output['id'] not in missing:continue
   preferred=ECONOMICS['preferred'].get(output['id'],{})
   missing.update(id for id,v in preferred.items() if v['rank']<=2)
- names={item_name('material' if id.startswith(('unitshard_','SCV_','RM_')) else 'equipment',id) for id in missing}
+ names={item_name('material' if id in REWARD_CATALOGUE['material'] or id.startswith(('unitshard_','SCV_','RM_')) else 'equipment',id) for id in missing}
  rows=[]
+ import modquests
+ credit_shortfall=max(0,modquests.credit_reserve(initial,profile)-farming.balance(profile,1)) if not goal else 0
  for n in farming.nodes(initial,profile):
+  credits=MOD_CREDITS.get(n['id'],0)
+  if credit_shortfall and credits and not n['blocked']:
+   rows.append(dict(n,economicPriority=-1,dependencyDropCoverage=1,creditPerSim=credits,creditShortfall=credit_shortfall));continue
   coverage=names.intersection(farming.DROPS.get(n['id'],[]))
   if n['blocked'] or not coverage:continue
   preferred=any(id in missing and n['id'].startswith(prefix) for id,prefix in PREFERRED_NODES.items())
@@ -84,20 +94,51 @@ def farm_targets(initial,profile,goal):
 
 def farm(session,goal,crystals,progress):
  from protocol import account_snapshot,finish_snapshot
- profile=account_snapshot(session);spent=0;results=[];excluded=set();error=None
+ from rewards import RewardTotals
+ totals=RewardTotals();profile=account_snapshot(session);spent=0;results=[];excluded=set();error=None
  for _ in range(200):
   nodes=farm_targets(session._initial,profile,goal)
   choices=[n for n in nodes if n['id'] not in excluded and (farming.energy(profile,n['energyType'])>=n['cost'] or spent<crystals)]
   if not choices:break
   # Actual drops are checked and dependencies rebuilt after each small batch.
-  row=min(choices,key=lambda n:(farming.energy(profile,n['energyType'])<n['cost'],n['economicPriority'],-n['dependencyDropCoverage'],n['cost'],n['id']))
+  row=min(choices,key=lambda n:(farming.energy(profile,n['energyType'])<n['cost'],n['economicPriority'],-n.get('creditPerSim',0)/n['cost'],-n['dependencyDropCoverage'],n['cost'],n['id']))
   before=farming.balance(profile,2)
-  profile,result=farming.run(session,dict(nodeId=row['id'],crystalLimit=max(0,crystals-spent),maxSims=10),progress,enrich_result=False)
+  before_credits=farming.balance(profile,1)
+  maximum=min(10,math.ceil(row['creditShortfall']/row['creditPerSim'])) if row.get('creditPerSim') else 10
+  profile,result=farming.run(session,dict(nodeId=row['id'],crystalLimit=max(0,crystals-spent),maxSims=maximum),progress,enrich_result=False)
   spent+=max(max(0,before-farming.balance(profile,2)),result.get('spent',0));results.extend(result.get('results',[]))
-  if result.get('error'):error=result['error'];break
+  previous=totals.receipts;totals.restore(result);totals.receipts+=previous
+  if row.get('creditPerSim') and farming.balance(profile,1)-before_credits<result.get('sims',0)*row['creditPerSim']:error='Mod-node credit reward did not match the game preview; stopped without retrying';break
+  if result.get('error'):
+   if result['error'].startswith('Farming rejected by the server'):
+    excluded.add(row['id']);results.append(dict(activity=row['name'],nodeId=row['id'],energyType=row['energyType'],status='server-declined',reason=result['error']));continue
+   error=result['error'];break
   if not result.get('sims'):excluded.add(row['id'])
   if spent>crystals:error='Crystal spending exceeded the objective allowance; stopped';break
- return finish_snapshot(session,profile),dict(results=results,crystalsSpent=spent,error=error,running=False)
+ plan=energy_plan(session._initial,profile,goal)
+ results.extend(dict(activity=r['name']+' energy',status='available' if r['usefulNodes'] else 'no useful route',reason=f"{r['energy']} energy · {r['reason']}") for r in plan)
+ return finish_snapshot(session,profile),dict(results=results,crystalsSpent=spent,error=error,running=False,energyPlan=plan,**totals.snapshot())
+
+def energy_plan(initial,profile,goal):
+ all_nodes=farming.nodes(initial,profile);useful=farm_targets(initial,profile,goal);rows=[]
+ for kind,name in ((1,'Regular'),(3,'Fleet'),(5,'Cantina'),(6,'Mod')):
+  eligible=[n for n in useful if n['energyType']==kind];cleared=[n for n in all_nodes if n['energyType']==kind];available=farming.energy(profile,kind)
+  reason='Useful objective farming routes available' if eligible else 'No cleared simulation node has a matching outstanding objective drop' if cleared else 'No eligible three-star simulation nodes found'
+  if eligible and not any(n['cost']<=available for n in eligible):reason='Insufficient current energy; refill requires remaining crystal allowance'
+  rows.append(dict(energyType=kind,name=name,energy=available,clearedNodes=len(cleared),usefulNodes=len(eligible),reason=reason,targets=[dict(id=n['id'],name=n['name'],cost=n['cost']) for n in eligible[:5]]))
+ return rows
+
+def preview(session,payload,progress):
+ if payload:raise ValueError('Energy planning takes no options')
+ from protocol import account_snapshot,finish_snapshot
+ profile=account_snapshot(session)
+ import modquests
+ scopes=[dict(scope=text(decode(r),1),used=first(decode(r),2),purchases=first(decode(r),3)) for r in session._initial.get(33,[]) if 'PVE' in text(decode(r),1)]
+ return finish_snapshot(session,profile),dict(energyPlan=energy_plan(session._initial,profile,None),modQuests=modquests.plans(session._initial,profile),missionLimits=scopes,results=[],running=False)
+
+def farm_available(session,payload,progress):
+ if payload:raise ValueError('Available-energy farming never buys refills')
+ return farm(session,None,0,progress)
 
 def convert_one(session,payload,progress):
  """Bounded objective conversion, also useful for validating newly available inputs."""
