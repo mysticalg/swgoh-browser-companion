@@ -4,7 +4,7 @@ Native catalogue 0.41.1:e3_sd4ruRxmH3SwIiNsItA: 53 Guide entries and 287 tiers.
 
 Entry planning, fixed/owned squad composition and prerequisite resource planning have shared regression coverage. Native server simulations are permitted only when current server progress and metadata allow them. Full native Journey turn/effect execution, GL conditional ticket entry and some power/mod/ability gates remain unimplemented. Prior reported wins, metadata inspection and mocked tests are not proof of authentic battle mechanics. No new Journey clear or reward is claimed by this release.
 
-The in-app **Quests → Journey encounter coverage → Download coverage** export adds current account locks, entry costs, server progress and evidence to every tier. Public documentation contains no account data.
+The in-app **Quests → Journey encounter coverage → Download coverage** export adds current account locks, entry costs, server progress and evidence to every tier. This public matrix contains catalogue data only; account-specific exports stay local.
 
 An offline event/query/resolution interpreter supports 28 of 625 tier-handler occurrences. This is partial component coverage, not playable-tier coverage. [Implementation and evidence](journey-native-rules.md).
 
