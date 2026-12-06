@@ -9,6 +9,7 @@ from rewards import RewardTotals
 from farming import refill_quote,balance
 with gzip.open(Path(__file__).with_name('conquest-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('conquest-paths.json.gz'),'rt',encoding='utf8') as f:PATHS=json.load(f)
+with gzip.open(Path(__file__).with_name('conquest-feats.json.gz'),'rt',encoding='utf8') as f:FEATS=json.load(f)
 ALLOWED_METHODS.update({('ConquestRpc',method) for method in ('JoinConquest','GetConquestStatus','GetConquestDynamicPreview','SelectArtifact','SelectMerchantNode','ClaimImmediateReward')})
 DIFFICULTY={8:'I_DIFF',9:'II_DIFF',10:'III_DIFF',11:'IV_DIFF',12:'V_DIFF',13:'VI_DIFF'}
 TYPES={1:'Battle',2:'Data disk',3:'Merchant',4:'Start',5:'Boss',6:'Bonus battle'}
@@ -19,11 +20,43 @@ def number(id):
 def compiled(definition,difficulty,sector,node=None):return f'CONQUEST:{definition}:{DIFFICULTY[difficulty]}:{sector}'+(':'+node if node else '')
 def identifier(definition,difficulty,sector,node):return field(1,'CONQUEST')+field(2,definition)+field(3,sector)+field(4,difficulty)+field(5,node)
 
+def node_progress(initial,sector,node):
+ return max((first(decode(r),1,1) for r in status(initial).get(11,[]) if text(decode(r),3)==sector and text(decode(r),2)==node),default=1)
+
+def stars(progress):return min(3,max(0,progress-4))
+
+def node_row(definition,difficulty,sector,meta,progress=1):
+ mission=DATA['missions'].get(meta.get('conquestMissionId'),{});costs=mission.get('cost',[]);energy=None
+ if len(costs)==1:
+  cost=costs[0]
+  if cost.get('type')==8 and cost.get('id')=='CONQUEST' and cost.get('minQuantity',0)>0 and cost.get('minQuantity')==cost.get('maxQuantity'):energy=cost['minQuantity']
+ return dict(id=compiled(definition,difficulty,sector,meta['id']),sector=sector,node=meta['id'],type=meta['type'],label=TYPES.get(meta['type'],'Unknown node'),energy=energy,requirement=meta.get('unlockRequirementId',''),stars=stars(progress),replay=progress>=4)
+
+def feat_rows(initial):
+ c=status(initial);definition=text(c,8);difficulty=first(c,7);event=text(c,6)
+ if not event or difficulty not in DIFFICULTY:return []
+ root=f'CONQUEST:{definition}:{DIFFICULTY[difficulty]}'
+ d=DATA['definitions'].get(definition,{}).get('difficulties',{}).get(str(difficulty),{})
+ bosses={compiled(definition,difficulty,s['id'],n['id']) for s in d.get('sectors',[]) for n in s['nodes'] if n['type']==5};rows={}
+ for raw in initial.get(21,[]):
+  p=decode(raw);id=text(p,1);scope=text(p,7);meta=FEATS.get(id,{})
+  if not meta or text(p,6)!=event or not (scope==root or scope.startswith(root+':')):continue
+  rewards=[r for r in meta.get('reward',[]) if r.get('type')==22]
+  if not rewards or any(type(r.get('minQuantity'))!=int or r['minQuantity']<=0 or r['minQuantity']!=r.get('maxQuantity') for r in rewards):continue
+  claimed=bool(first(p,4));target=first(p,3);current=first(p,2);ready=target>0 and current>=target and not claimed
+  row=dict(id=id,name=localize(meta.get('nameKey','')) or id,description=localize(meta.get('descKey','')),scope=scope,kind='boss' if scope in bosses else 'global' if scope==root else 'sector' if len(scope.split(':'))==4 else 'node',keycards=sum(r['minQuantity'] for r in rewards),claimed=claimed,ready=ready,current=current,target=target)
+  if id not in rows or (claimed,current)>(rows[id]['claimed'],rows[id]['current']):rows[id]=row
+ return list(rows.values())
+
+def feat_actions(initial):
+ from quest_requirements import claim_block
+ return [action('objective:'+r['id'],'Conquest bonus feats',r['name'],'ChallengeRpc','ClaimChallenge',field(1,r['id'])) for r in feat_rows(initial) if r['ready'] and FEATS[r['id']].get('claimType')==1 and not claim_block(initial,FEATS[r['id']])]
+
 def free_actions(initial):
  c=status(initial);definition=text(c,8);difficulty=first(c,7);d=DATA['definitions'].get(definition,{}).get('difficulties',{}).get(str(difficulty),{})
  combat={(s['id'],n['id']) for s in d.get('sectors',[]) for n in s['nodes'] if n['type'] in (1,5)}
- # Battle stars are a proven lower bound; do not guess unverified feat points.
- points=sum(max(0,first(decode(r),1)-4) for r in c.get(11,[]) if (text(decode(r),3),text(decode(r),2)) in combat)
+ # Only claimed feats from this exact event instance/difficulty are credited.
+ points=sum(stars(first(decode(r),1)) for r in c.get(11,[]) if (text(decode(r),3),text(decode(r),2)) in combat)+sum(r['keycards'] for r in feat_rows(initial) if r['claimed'])
  claimed=set(numbers(c.get(18,[])));rows=[]
  for reward in d.get('rewards',[]):
   rank=int(reward['rankStart'])
@@ -34,6 +67,10 @@ def overview(initial):
  c=status(initial);definition=text(c,8);difficulty=first(c,7);metadata=DATA['definitions'].get(definition,{}).get('difficulties',{}).get(str(difficulty),{})
  completed={(text(decode(r),3),text(decode(r),2)):first(decode(r),1,1) for r in c.get(11,[])}
  sectors=sorted(metadata.get('sectors',[]),key=lambda s:number(s['id']));frontier=[];reason=None
+ combat=[(s,n,completed.get((s['id'],n['id']),1)) for s in sectors for n in s['nodes'] if n['type'] in (1,5)]
+ retries=[node_row(definition,difficulty,s['id'],n,p) for s,n,p in combat if 4<=p<7]
+ retries.sort(key=lambda r:(number(r['sector']),number(r['node']),r['node']))
+ feats=feat_rows(initial);bonus=sum(r['keycards'] for r in feats if r['claimed']);boss_bonus=sum(r['keycards'] for r in feats if r['claimed'] and r['kind']=='boss')
  current=next((s for s in reversed(sectors) if any(sec==s['id'] and progress>=4 for (sec,node),progress in completed.items())),None)
  if current:
   graph=PATHS.get(current.get('prefab'));known={n['id']:n for n in current['nodes']};done={node for (sec,node),p in completed.items() if sec==current['id'] and p>=4}
@@ -45,13 +82,9 @@ def overview(initial):
    for node in sorted(reachable):
     meta=known.get(node)
     if not meta or node in done or node in excluded or set(graph.get(node,{}).get('exclude',[]))&done:continue
-    mission=DATA['missions'].get(meta.get('conquestMissionId'),{});costs=mission.get('cost',[]);energy=None
-    if len(costs)==1:
-     cost=costs[0]
-     if cost.get('type')==8 and cost.get('id')=='CONQUEST' and cost.get('minQuantity',0)>0 and cost.get('minQuantity')==cost.get('maxQuantity'):energy=cost['minQuantity']
-    frontier.append(dict(id=compiled(definition,difficulty,current['id'],node),sector=current['id'],node=node,type=meta['type'],label=TYPES.get(meta['type'],'Unknown node'),energy=energy,requirement=meta.get('unlockRequirementId','')))
+    frontier.append(node_row(definition,difficulty,current['id'],meta))
    if not frontier:reason='No forward node is available in the supported map layout'
- return dict(joined=bool(text(c,6)),event=text(c,6),definition=definition,difficulty=difficulty,difficultyName={8:'Easy',9:'Normal',10:'Hard'}.get(difficulty,''),completedBattles=sum(p>=4 and n not in ('N0A',) and next((x.get('type') for s in sectors if s['id']==sec for x in s['nodes'] if x['id']==n),0) in (1,5,6) for (sec,n),p in completed.items()),completedNodes=sum(p>=4 for p in completed.values()),disks=len(c.get(9,[]))+len(c.get(10,[])),frontier=frontier,reason=reason)
+ return dict(joined=bool(text(c,6)),event=text(c,6),definition=definition,difficulty=difficulty,difficultyName={8:'Easy',9:'Normal',10:'Hard'}.get(difficulty,''),completedBattles=sum(p>=4 and n not in ('N0A',) and next((x.get('type') for s in sectors if s['id']==sec for x in s['nodes'] if x['id']==n),0) in (1,5,6) for (sec,n),p in completed.items()),completedNodes=sum(p>=4 for p in completed.values()),disks=len(c.get(9,[]))+len(c.get(10,[])),frontier=frontier,retries=retries,threeStarBattles=sum(p==7 for s,n,p in combat),keycardBattles=sum(p>=4 for s,n,p in combat),battleKeycards=sum(stars(p) for s,n,p in combat),bonusKeycards=bonus,bossBonusKeycards=boss_bonus,totalKeycards=sum(stars(p) for s,n,p in combat)+bonus,pendingBonusKeycards=sum(r['keycards'] for r in feats if r['ready']),feats=feats,missingBattleKeycards=sum(3-stars(p) for s,n,p in combat if p>=4),reason=reason)
 
 def entry_options(session,profile):
  events=session.rpc('BattleRpc','GetEvents');player=decode(first(session._initial,2,b''));rows=[]
@@ -119,10 +152,12 @@ def execute(session,payload,progress,mode):
   for _ in range(2000):
    q=overview(session._initial)
    if not q['joined']:raise ValueError('Join Conquest first')
-   row=next((r for r in q['frontier'] if r['id']==payload.get('nodeId')),None) if mode=='step' else next(iter(q['frontier']),None)
+   candidates=q.get('retries',[])+q['frontier']
+   row=next((r for r in candidates if r['id']==payload.get('nodeId')),None) if mode=='step' else next(iter(candidates),None)
    if not row:break
    if row['requirement']:error='This node has an entry requirement that is not supported yet';break
-   before=q['completedNodes'];activity=row['sector']+' '+row['node']
+   before=q['completedNodes'];prior=node_progress(session._initial,row['sector'],row['node']);activity=row['sector']+' '+row['node'];target=3 if row['type'] in (1,5) else None
+   progress(dict(results=list(results),current=activity+(' · target 3/3 battle keycards' if target else ''),crystalsSpent=spent,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
    try:
     if row['type'] in (1,5,6):
      if battles>=maximum:break
@@ -142,7 +177,7 @@ def execute(session,payload,progress,mode):
      from battles import enter_and_report_win
      event,instance=q['event'].split(':',1)
      start=field(1,identifier(q['definition'],q['difficulty'],row['sector'],row['node']))+field(4,team)+field(5,event)+field(6,instance)+field(7,10)
-     profile,response=enter_and_report_win(session,start,10);totals.receive(response);battles+=1
+     profile,response=enter_and_report_win(session,start,10,stars=3);totals.receive(response);battles+=1
     elif row['type']==2:
      refresh_previews(session,q);row=next(r for r in q['frontier'] if r['id']==row['id']);choices=row.get('choices',[]);index=payload.get('choice',0)
      if type(index)!=int or not any(c['index']==index for c in choices):error='No verified data-disk choice is available';break
@@ -150,9 +185,10 @@ def execute(session,payload,progress,mode):
     elif row['type']==3:
      session.rpc('ConquestRpc','SelectMerchantNode',field(1,row['id']));profile=session.account();activity+=' merchant visit'
     else:error='This node type is not supported yet';break
-    c=status(session._initial);verified=any(text(decode(n),3)==row['sector'] and text(decode(n),2)==row['node'] and first(decode(n),1)>=4 for n in c.get(11,[]))
-    results.append(dict(activity=activity,status='completed' if verified else 'unverified'))
-    if not verified or overview(session._initial)['completedNodes']<=before:error='Node progress was not confirmed; stopped without retrying';break
+    after=node_progress(session._initial,row['sector'],row['node']);verified=after>=4;rating=stars(after)
+    results.append(dict(activity=activity,status='completed' if verified and (target is None or rating==target) else 'partial' if verified else 'unverified',sector=row['sector'],node=row['node'],stars=rating if row['type'] in (1,5,6) else None,targetStars=target,keycardsGained=max(0,rating-stars(prior)) if target else 0,mechanicsEvidence='server-persisted rating after client outcome submission' if row['type'] in (1,5,6) else None))
+    if not verified or (after<=prior and overview(session._initial)['completedNodes']<=before):error='Node progress was not confirmed; stopped without retrying';break
+    if target and rating<target:error=f'Only {rating}/3 battle keycards were confirmed; stopped without repeating the battle';break
    except RpcError as failure:error=f'Conquest request rejected by the server (code {failure.code})';break
    except Exception:error='Conquest progress could not be confirmed; stopped without retrying';break
    progress(dict(results=list(results),crystalsSpent=spent,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
@@ -160,13 +196,13 @@ def execute(session,payload,progress,mode):
  else:raise ValueError('Unknown Conquest activity')
  if mode in ('run','step','claim') and (not error or error=='Not enough available Conquest energy'):
   for _ in range(30):
-   claims=free_actions(session._initial)
+   claims=feat_actions(session._initial)+free_actions(session._initial)
    if not claims:break
    claim=claims[0]
    try:
-    response=session.rpc(claim['service'],claim['method'],claim['payload']);totals.receive(response);profile=session.account()
-    verified=claim['key'] not in {a['key'] for a in free_actions(session._initial)}
-    results.append(dict(activity=claim['title'],status='claimed' if verified else 'unverified'))
+    points_before=overview(session._initial)['totalKeycards'];response=session.rpc(claim['service'],claim['method'],claim['payload']);totals.receive(response);profile=session.account()
+    verified=any(r['id']==text(decode(claim['payload']),1) and r['claimed'] for r in feat_rows(session._initial)) if claim['service']=='ChallengeRpc' else first(decode(claim['payload']),2) in set(numbers(status(session._initial).get(18,[])))
+    results.append(dict(activity=claim['title'],status='claimed' if verified else 'unverified',bonusKeycardsGained=max(0,overview(session._initial)['totalKeycards']-points_before)))
     if not verified:error='Conquest reward could not be confirmed';break
    except RpcError as failure:error=f'Conquest reward rejected by the server (code {failure.code})';break
    except Exception:error='Conquest reward could not be confirmed; stopped without retrying';break

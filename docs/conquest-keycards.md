@@ -1,0 +1,13 @@
+# Conquest keycards
+
+Complete conquests and the Conquest stage of Smart Complete now target three stars. The runner revisits previously cleared regular/boss nodes below 3/3 before moving forward. Locked, unvisited alternate paths and bonus nodes that award no points are excluded from the replay list. Every battle result is checked against the fresh server node rating. An unchanged or lower-than-target result stops the run without repeating that battle.
+
+The total includes regular/boss battle stars plus **claimed** boss, sector, node and global feats. Feats must match the current Conquest event instance and difficulty through their native campaign hierarchy. Rewards use the fixed `CONQUESTPOINT` quantities in the game challenge definitions. Completed but unclaimed feats are shown as pending; they are claimed before milestone eligibility is recalculated. Claimed feats can retain a reset progress counter, so the claimed flag is authoritative. Each feat is counted once, and boss bonuses are a subset of the bonus total, not added twice.
+
+The interface shows the battle/bonus breakdown, the number of cleared battles at 3/3, individual saved ratings and an expandable bonus-feat list. Bonus objectives are counted when earned; this change does not implement all boss-specific ability/squad/survival mechanics. The current battle path submits the requested client outcome and verifies its persisted rating; it is not evidence of a complete native combat simulation.
+
+All existing refill quotes, verified debits, stamina checks and the shared Smart Complete crystal allowance remain in effect. A zero limit cannot purchase refills. Replay battles still consume Conquest energy and stamina.
+
+Validation on 2026-12-06: live regular-node and boss replays each advanced from one to three stars, adding four battle keycards in total. The account's fourteen already-claimed bonus keycards (including four boss keycards) were included, and the newly recognized 120-keycard milestone was successfully claimed. The final verified total was 128 (114 battle + 14 bonus). Crystals remained 896 before and after both tests. Regression checks cover replay selection, rating improvement without a new completed node, stopping below three stars, event/difficulty isolation, duplicate feat protection, pending claims, bonus-aware milestone eligibility and crystal refill limits.
+
+Game reference: [SWGoH Wiki — Conquest](https://www.swgoh.wiki/wiki/Conquest) describes battle-star keycards and the separate boss/sector/global feats. Calculation uses native challenge rewards and server account flags, rather than assuming every boss awards all advertised bonuses on an ordinary win.

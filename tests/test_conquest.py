@@ -22,6 +22,33 @@ class Session:
   return {}
 
 class ConquestTests(unittest.TestCase):
+ def test_bonus_points_include_claimed_boss_sector_and_global_feats_only_for_this_event(self):
+  initial=snapshot();root='CONQUEST:CONQUEST_VOL25:I_DIFF';event='CONQUEST_VOL25:instance'
+  meta={'boss':dict(nameKey='Boss',reward=[dict(type=22,minQuantity=4,maxQuantity=4)],claimType=1),'sector':dict(nameKey='Sector',reward=[dict(type=22,minQuantity=3,maxQuantity=3)],claimType=1),'global':dict(nameKey='Global',reward=[dict(type=22,minQuantity=2,maxQuantity=2)],claimType=1)}
+  def progress(id,scope,claimed,event_id=event):return field(1,id)+field(2,0)+field(3,1)+field(4,int(claimed))+field(6,event_id)+field(7,scope)
+  initial[21]=[progress('boss',root+':S0:N29A',True),progress('boss',root+':S0:N29A',True),progress('sector',root+':S0',True),progress('global',root,True),progress('old',root,True,'old-event'),progress('hard','CONQUEST:CONQUEST_VOL25:III_DIFF',True)]
+  with patch.object(conquest,'FEATS',dict(meta,old=meta['boss'],hard=meta['boss'])):
+   q=conquest.overview(initial);claims=conquest.free_actions(initial)
+  self.assertEqual(q['bonusKeycards'],9);self.assertEqual(q['bossBonusKeycards'],4);self.assertEqual(q['totalKeycards'],10);self.assertEqual(len(q['feats']),3)
+  self.assertEqual(first(decode(claims[0]['payload']),2),10)
+ def test_unclaimed_complete_bonus_is_pending_until_claimed(self):
+  initial=snapshot();initial[21]=[field(1,'bonus')+field(2,1)+field(3,1)+field(6,'CONQUEST_VOL25:instance')+field(7,'CONQUEST:CONQUEST_VOL25:I_DIFF:S0:N29A')]
+  with patch.object(conquest,'FEATS',{'bonus':dict(nameKey='Boss bonus',reward=[dict(type=22,minQuantity=4,maxQuantity=4)],claimType=1)}):
+   q=conquest.overview(initial);claims=conquest.feat_actions(initial)
+  self.assertEqual(q['bonusKeycards'],0);self.assertEqual(q['pendingBonusKeycards'],4);self.assertEqual(q['totalKeycards'],1)
+  self.assertEqual(len(claims),1);self.assertEqual(claims[0]['method'],'ClaimChallenge');self.assertEqual(text(decode(claims[0]['payload']),1),'bonus')
+ def test_claiming_bonus_unlocks_milestone_and_requires_persisted_claim_flags(self):
+  s=Session();s._initial[21]=[field(1,'bonus')+field(2,1)+field(3,1)+field(6,'CONQUEST_VOL25:instance')+field(7,'CONQUEST:CONQUEST_VOL25:I_DIFF:S0:N29A')]
+  def rpc(service,method,payload=b''):
+   s.calls.append((service,method,decode(payload)))
+   if method=='ClaimChallenge':s._initial[21][0]+=field(4,1);return {1:[field(1,field(22,9))]}
+   if method=='ClaimImmediateReward':s._initial[71][0]+=field(18,first(decode(payload),2))
+   return {}
+  s.rpc=rpc
+  with patch.object(conquest,'FEATS',{'bonus':dict(nameKey='Boss bonus',reward=[dict(type=22,minQuantity=9,maxQuantity=9)],claimType=1)}):
+   _,r=conquest.execute(s,{},lambda _:None,'claim')
+  self.assertIsNone(r['error']);self.assertEqual([c[1] for c in s.calls],['ClaimChallenge','ClaimImmediateReward','GetConquestDynamicPreview'])
+  self.assertEqual(r['quote']['totalKeycards'],10);self.assertEqual(r['results'][0]['bonusKeycardsGained'],9);self.assertEqual(r['results'][1]['status'],'claimed')
  def test_refills_respect_budget_and_price_increase(self):
   for budget,expected in ((0,0),(49,0),(50,50),(150,150),(200,150)):
    session=Session();session.done=0;session.purchases=0;session.profile['energy'][0]['current']=14;session.profile['currencies']=[dict(type=2,quantity=1000)]
@@ -34,9 +61,9 @@ class ConquestTests(unittest.TestCase):
     session.profile['currencies'][0]['quantity']-=refill(None,7,0)['price'];session.profile['energy'][0]['current']+=120;session.purchases+=1
     return {}
    session.rpc=rpc
-   def win(s,start,battle_type):
+   def win(s,start,battle_type,stars=1):
     node=quote(None)['frontier'][0]['node'];s.done+=1;s.profile['energy'][0]['current']-=15
-    s._initial[71]=[field(11,field(1,5)+field(2,node)+field(3,'S0'))]
+    s._initial[71]=[field(11,field(1,7)+field(2,node)+field(3,'S0'))]
     return s.profile,{}
    with patch.object(conquest,'overview',side_effect=quote),patch.object(conquest,'squad',return_value=b'team'),patch.object(conquest,'refill_quote',side_effect=refill),patch.object(conquest,'refresh_previews',side_effect=lambda s,q:q),patch.object(conquest,'free_actions',return_value=[]),patch('battles.enter_and_report_win',side_effect=win):
     _,result=conquest.execute(session,dict(crystalLimit=budget),lambda _:None,'run')
@@ -53,6 +80,29 @@ class ConquestTests(unittest.TestCase):
   q=conquest.overview(snapshot());self.assertEqual(q['difficultyName'],'Easy');self.assertEqual(q['completedBattles'],1)
   self.assertEqual({r['node'] for r in q['frontier']},{'N3A','N3B'})
   self.assertTrue(all(r['energy']==15 for r in q['frontier']))
+ def test_replays_only_cleared_point_battles_below_three_stars(self):
+  initial=snapshot();initial[71][0]+=field(11,field(1,7)+field(2,'N3A')+field(3,'S0'))+field(11,field(1,3)+field(2,'N3B')+field(3,'S0'))
+  q=conquest.overview(initial)
+  self.assertEqual([r['node'] for r in q['retries']],['N2A']);self.assertTrue(q['retries'][0]['replay'])
+  self.assertEqual(q['retries'][0]['stars'],1);self.assertEqual(q['threeStarBattles'],1);self.assertEqual(q['battleKeycards'],4);self.assertEqual(q['missingBattleKeycards'],2)
+ def test_run_replays_old_battle_and_accepts_star_improvement_without_new_node(self):
+  s=Session();initial_count=conquest.overview(s._initial)['completedNodes']
+  def win(session,start,battle_type,stars):
+   self.assertEqual(text(decode(first(decode(start),1)),5),'N2A');self.assertEqual(stars,3)
+   session._initial[71][0]=session._initial[71][0].replace(field(1,5)+field(2,'N2A'),field(1,7)+field(2,'N2A'))
+   return session.profile,{}
+  with patch.object(conquest,'squad',return_value=b'team'),patch('battles.enter_and_report_win',side_effect=win) as call:
+   _,r=conquest.execute(s,dict(maxBattles=1,crystalLimit=0),lambda _:None,'run')
+  self.assertEqual(call.call_count,1);self.assertIsNone(r['error']);self.assertEqual(r['results'][0]['stars'],3);self.assertEqual(r['results'][0]['keycardsGained'],2)
+  self.assertEqual(r['quote']['completedNodes'],initial_count);self.assertEqual(r['crystalsSpent'],0)
+ def test_lower_rating_stops_instead_of_repeating_or_reporting_three(self):
+  s=Session();row=conquest.overview(s._initial)['retries'][0]
+  def win(session,*args,**kwargs):
+   session._initial[71][0]=session._initial[71][0].replace(field(1,5)+field(2,'N2A'),field(1,6)+field(2,'N2A'))
+   return session.profile,{}
+  with patch.object(conquest,'squad',return_value=b'team'),patch('battles.enter_and_report_win',side_effect=win) as call:
+   _,r=conquest.execute(s,dict(nodeId=row['id']),lambda _:None,'step')
+  self.assertEqual(call.call_count,1);self.assertEqual(r['results'][0]['status'],'partial');self.assertEqual(r['results'][0]['stars'],2);self.assertIn('Only 2/3',r['error'])
  def test_join_requires_current_entry_and_sends_combined_event_instance_id(self):
   session=Session();session._initial={}
   def rpc(service,method,payload=b''):
@@ -64,9 +114,10 @@ class ConquestTests(unittest.TestCase):
   self.assertEqual(text(session.request,2),'CONQUEST_VOL25:instance');self.assertEqual(first(session.request,1),8);self.assertEqual(result['results'][0]['status'],'completed')
  def test_battle_uses_conquest_type_and_checks_persisted_node(self):
   session=Session();q=conquest.overview(session._initial);row=q['frontier'][0]
-  def win(s,start,battle_type):
+  def win(s,start,battle_type,stars=1):
    request=decode(start);self.assertEqual(first(request,7),10);self.assertEqual(battle_type,10)
-   self.assertEqual(text(decode(first(request,1)),5),row['node']);s._initial=snapshot(('N0A','N1A','N2A',row['node']))
+   self.assertEqual(text(decode(first(request,1)),5),row['node']);s._initial=snapshot(('N0A','N1A','N2A',row['node']));s._initial[71][0]=s._initial[71][0].replace(field(1,4)+field(2,row['node']),field(1,7)+field(2,row['node']))
+   self.assertEqual(stars,3)
    return s.profile,{1:[field(1,field(1,field(1,39)+field(2,5)))]}
   with patch.object(conquest,'squad',return_value=b'team'),patch('battles.enter_and_report_win',side_effect=win):_,result=conquest.execute(session,dict(nodeId=row['id']),lambda _:None,'step')
   self.assertEqual(result['results'][0]['status'],'completed');self.assertEqual(result['rewards'][0]['quantity'],5)

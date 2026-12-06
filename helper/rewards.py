@@ -30,7 +30,9 @@ class RewardTotals:
   self.receipts+=1
   for raw_delta in response.get(1,[]):
    credit=decode(first(decode(raw_delta),1,b''))
-   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,18} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
+   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,18,22} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
+   from free_rewards import numbers
+   self.add('Conquest keycards','keycards','Conquest keycards',sum(n for n in numbers(credit.get(22,[])) if n>0))
    for raw in credit.get(1,[]):
     c=decode(raw);id=first(c,1,1);self.add('Currencies',id,item_name('currency',id),first(c,2),first(c,3))
    for key,kind in ((4,'material'),(13,'equipment')):

@@ -6,6 +6,9 @@ from rewards import RewardTotals
 
 def response(credit,debit=b''):return {1:[field(1,credit)+field(2,debit)]}
 class RewardTest(unittest.TestCase):
+ def test_conquest_keycards_are_parsed_from_native_credit_receipt(self):
+  r=RewardTotals();r.receive(response(field(22,2)+field(22,b'\x04\x03'),field(22,1)))
+  self.assertEqual(r.snapshot()['rewards'][0]['quantity'],9);self.assertEqual(r.snapshot()['rewards'][0]['name'],'Conquest keycards');self.assertEqual(r.snapshot()['unparsedRewardFields'],[])
  def test_credits_are_aggregated_and_debits_excluded(self):
   r=RewardTotals();credit=field(1,field(1,1)+field(2,500))+field(13,field(1,'gear')+field(2,2))
   r.receive(response(credit,field(1,field(1,4)+field(2,250))));r.receive(response(credit))
