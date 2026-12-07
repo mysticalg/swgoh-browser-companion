@@ -114,7 +114,8 @@ class Session:
   profile['bronzium']=bronzium_quote(initial,profile)
   from unlocks import unlock_quote
   profile['unlocks']=unlock_quote(initial,profile)
-  declined=[dict(v) for v in getattr(self,'_free_declined',{}).values() if v['until']>now]
+  free_candidates={a['key'] for a in profile.get('freeClaims',[])}
+  declined=[dict(v) for v in getattr(self,'_free_declined',{}).values() if v['until']>now and v['key'] in free_candidates]
   profile['freeUnavailable']=declined
   unavailable={v['key'] for v in declined};profile['freeClaims']=[p for p in profile['freeClaims'] if p['key'] not in unavailable]
   from actions import enrich

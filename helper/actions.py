@@ -2,6 +2,7 @@
 import war
 import guild
 import farming,shop
+import free_rewards
 import conquest,conquest_feats
 import territory
 import smart
@@ -83,6 +84,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items()]
 def enrich(initial,profile):
+ free_rewards.filter_unavailable(initial,profile)
  profile['eraArena']=era_arena.status(initial,profile['serverTime'])
  profile['fleet']=fleet.overview(initial,profile)
  profile['shipBlueprintOffers']=fleet.blueprints(initial,profile)

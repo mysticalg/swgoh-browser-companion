@@ -21,6 +21,49 @@ def numbers(values):
  return out
 def action(key,category,title,service,method,payload):return dict(key=key,category=category,title=title,service=service,method=method,payload=payload)
 
+def store_purchase_counts(initial,now):
+ purchased={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,19,b'')).get(1,[])}
+ pending={}
+ # The native count also includes pending EA App entitlement messages for the
+ # same store item. Generic receipts/gifts are not proof of this purchase.
+ for raw in decode(first(initial,16,b'')).get(1,[]):
+  m=decode(raw)
+  if first(m,8,1)!=26 or not active(first(m,11),first(m,6),now):continue
+  id=text(decode(first(m,35,b'')),1)
+  if id:pending[id]=pending.get(id,0)+1
+ return purchased,pending
+
+def store_purchase_count(initial,item,now,counts=None):
+ """StoreDC.GetPreviousPurchaseCountForItem1D541B0, without new purchases."""
+ if item is None:return 0
+ id=text(item,1);limit_id=text(item,63);purchased,pending=counts if counts is not None else store_purchase_counts(initial,now)
+ return max(purchased.get(id,0),purchased.get(limit_id,0) if limit_id else 0)+pending.get(id,0)
+
+def store_show_requirement_met(raw,initial):
+ if not raw:return True
+ requirement=decode(raw)
+ if first(requirement,1,1)!=1:return False # Unknown OR/other semantics stay excluded.
+ level=first(decode(first(initial,2,b'')),3)
+ for raw_item in requirement.get(2,[]):
+  item=decode(raw_item)
+  if first(item,1,28)!=20 or first(item,5) or text(item,2) or first(item,6) or first(item,7):return False
+  if level<first(item,3):return False
+ return True
+
+def blocked_cascading_items(initial,store,now,counts=None):
+ """Native cascading renderer1D625B0 selects the first count<1 item only.
+
+ Future FREE previews are locked behind prior paid steps. A missing item or
+ unverified chain gate never authorizes skipping to a later free preview.
+ """
+ items={text(decode(raw),1):decode(raw) for raw in store.get(1,[])};blocked=set();counts=counts if counts is not None else store_purchase_counts(initial,now)
+ for raw in store.get(21,[]):
+  chain=decode(raw);order=[value.decode('utf8') for value in chain.get(2,[])];current=None
+  if active(first(chain,6),first(chain,7),now) and store_show_requirement_met(first(chain,3,b''),initial):
+   current=next((id for id in order if store_purchase_count(initial,items.get(id),now,counts)<1),None)
+  blocked.update(id for id in order if id!=current)
+ return blocked
+
 def raid_actions(initial):
  actions=[];player_id=text(initial,1)
  if not player_id:return actions
@@ -75,12 +118,12 @@ def plan(initial,now):
    ids=[q['challengeId'] for q in block.get('questPreview',[])];complete=sum(bool(first(progress.get(id,{}),4)) for id in ids);needed=block.get('headlineQuestCompleteRequirement',0)
    if needed>0 and complete>=needed and block['id'] not in claimed_blocks:actions.append(action('headline:'+block['id'],'Quest headline rewards',localize(block.get('title','')),'SagaRpc','ClaimQuestsAndHeadlines',field(2,block['id'])))
  store=decode(first(initial,18,b''));cooldowns={text(decode(r),1):seconds(first(decode(r),2)) for r in initial.get(31,[])};caps={text(decode(r),1):decode(r) for r in initial.get(33,[])}
- purchased={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,19,b'')).get(1,[])}
+ purchase_counts=store_purchase_counts(initial,now);cascading_blocked=blocked_cascading_items(initial,store,now,purchase_counts)
  for raw in store.get(1,[]):
   item=decode(raw);id=text(item,1)
-  if not id or not active(first(item,11),first(item,12),now) or first(item,31,b'') or first(item,33,b'') or first(item,47,b''):continue
-  limit=first(item,7);purchase_key=text(item,63) or id
-  if limit>0 and purchased.get(purchase_key,0)>=limit:continue
+  if not id or id in cascading_blocked or not active(first(item,11),first(item,12),now) or first(item,31,b'') or first(item,33,b'') or first(item,47,b''):continue
+  limit=first(item,7);purchased=store_purchase_count(initial,item,now,purchase_counts)
+  if limit>0 and purchased>=limit:continue
   for raw_offer in item.get(2,[]):
    offer=decode(raw_offer);status_key=f'STORE:{id}:FREE';cap_key=text(offer,6);cap=caps.get(status_key,caps.get(cap_key,{}));used=first(cap,2) if seconds(first(cap,4))>now or not first(cap,5,1) else 0
    cap_def=CATALOGUE.get('dailyCaps',{}).get(cap_key,{})
@@ -88,7 +131,7 @@ def plan(initial,now):
    if first(offer,1,1)!=13 or first(offer,2)!=0 or any(text(offer,n) for n in (4,7,9,17)) or any(first(offer,n,0) not in (0,b'\0'*8) for n in (10,12)):continue
    if seconds(first(offer,8))>now or cooldowns.get(status_key,cooldowns.get(text(offer,5),0))>now:continue
    if used and not cap_def.get('unlimitedPurchases') and (not cap_def or used>=cap_def.get('maxActions',0)):continue
-   actions.append(action('store:'+id,'Free store offers',localize(text(item,15)) or id,'StoreRpc','BuyItem',field(1,id)+field(2,13)+field(5,6)+field(9,1)));break
+   actions.append(dict(action('store:'+id,'Free store offers',localize(text(item,15)) or id,'StoreRpc','BuyItem',field(1,id)+field(2,13)+field(5,6)+field(9,1)),purchaseCount=purchased,purchaseLimitId=text(item,63)));break
  actions.extend(raid_actions(initial))
  from conquest import free_actions
  actions.extend(free_actions(initial))
@@ -98,6 +141,14 @@ def plan(initial,now):
   for node in w['claimableChests']:actions.append(action('war:'+w['id']+':'+node,'Galactic War chests','Galactic War chest','BattleRpc','ClaimWarChest',field(1,w['id'])))
  return actions
 def public_plan(initial,now):return [{k:a[k] for k in ('key','category','title')} for a in plan(initial,now)]
+
+def filter_unavailable(initial,profile):
+ # Also used by actions.enrich after an idle reload: an already-linked Session
+ # retains its original class, so its older enrich_profile method can still
+ # supply declines for tiers that the current planner correctly excludes.
+ if profile.get('freeUnavailable'):
+  eligible={a['key'] for a in plan(initial,profile['serverTime'])}
+  profile['freeUnavailable']=[a for a in profile['freeUnavailable'] if a['key'] in eligible]
 def claim_all_free(session,categories=None,enrich_result=True):
  if not hasattr(session,'_free_declined'):session._free_declined={}
  results=[];seen=set();failure=None;profile=account_snapshot(session)
@@ -109,15 +160,25 @@ def claim_all_free(session,categories=None,enrich_result=True):
   try:
    response=session.rpc(a['service'],a['method'],a['payload']);profile=account_snapshot(session)
    granted=a['method']=='BuyItem' and any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
-   verified=granted or a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}
+   if a['method']=='BuyItem':
+    id=text(decode(a['payload']),1)
+    item=next((decode(r) for r in decode(first(session._initial,18,b'')).get(1,[]) if text(decode(r),1)==id),{1:[id.encode()],63:[a.get('purchaseLimitId','').encode()]})
+    verified=granted or store_purchase_count(session._initial,item,profile['serverTime'])>a.get('purchaseCount',0)
+   else:verified=a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}
    results.append(dict(title=a['title'],category=a['category'],status='claimed' if verified else 'unverified'))
    emit(a['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')
   except RpcError as e:
+   if e.code not in (4,5,6,11,12,50,51):
+    try:profile=account_snapshot(session)
+    except Exception:
+     failure='The declined claim could not be checked. Processing stopped without retrying.';break
+    if e.code==9 and a['method']=='BuyItem' and a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}:
+     results.append(dict(title=a['title'],category=a['category'],status='skipped',reason='Offer is no longer free or unlocked'))
+     emit(a['title']+': no longer a free, unlocked offer; skipped');continue
    emit(a['title']+f': server declined (code {e.code})','warning')
    results.append(dict(title=a['title'],category=a['category'],status='not-claimed',code=e.code))
    if e.code==9:session._free_declined[a['key']]=dict(key=a['key'],title=a['title'],category=a['category'],code=e.code,until=profile['serverTime']+900)
    if e.code in (4,5,6,11,12,50,51):failure='The game session needs attention. Refresh or reconnect before continuing.';break
-   profile=account_snapshot(session)
   except Exception:
    failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.';break
  if enrich_result:profile=finish_snapshot(session,profile)
