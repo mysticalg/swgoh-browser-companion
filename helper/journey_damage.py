@@ -6,6 +6,39 @@ Inputs are explicit native query values, not UI values with base chances added.
 """
 import math,struct
 
+def critical_chance(rating,resistance,percent_bonus,percent_avoidance,level_delta,*,rating_mod,level_min,level_max,per_level,base_chance):
+ """ProcessCritChance13DAF55..13DB17B with explicit native constants.
+
+ Caller selects physical/special stat and constant families. Native caps the
+ rating-plus-percent term at one BEFORE level/base additions, with no final
+ clamp. This is not a seeded draw or an inferred set of game constants.
+ """
+ if type(level_delta)!=int:raise ValueError('Native level delta must be an integer')
+ divisor=f32(rating_mod)
+ if divisor<=0:raise ValueError('Native critical rating divisor must be positive')
+ rating_term=f32(f32(f32(rating)-f32(resistance))/divisor)
+ percent_term=f32(f32(percent_bonus)-f32(percent_avoidance))
+ value=min(1.0,f32(rating_term+percent_term))
+ level=max(f32(level_min),f32(f32(level_delta)*f32(per_level)))
+ level=min(f32(level_max),level)
+ return f32(f32(value+level)+f32(base_chance))
+
+def critical_roll(chance,roll):
+ """Native nextInt(100) comparison13DB1C8..13DB1DF: strict greater-than."""
+ if type(roll)!=int or not 0<=roll<100:raise ValueError('Expected native nextInt(100) result')
+ return f32(f32(chance)*100.0)>roll
+
+def unit_critical_chance(attacker,target,damage_type,constants):
+ """Query current protocol stats, including persistent modifiers.
+
+ Constants must be the matching native physical/special family, supplied
+ explicitly. Unmitigable damage returns before any chance query or RNG draw.
+ """
+ if damage_type==1:return None
+ if damage_type not in (2,3):raise ValueError('Unknown protocol damage type')
+ rating,negate,bonus,avoid=(14,39,21,35) if damage_type==2 else (15,40,22,36)
+ return critical_chance(attacker.stat(rating),target.stat(negate),attacker.stat(bonus),target.stat(avoid),attacker.level-target.level,**constants)
+
 def contextual_source_damage(source_damage,target_max_health,multiplier,context_multiplier,context_value,percentage=False):
  """Native ApplyToTargets13DA35F..13DA3C2, before crit/mitigation.
 

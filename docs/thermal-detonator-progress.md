@@ -12,9 +12,9 @@ query_attackdamage_self_INSTANT and query_abilitypower_self_INSTANT. Other
 query parameters and chance/resistance variants remain guarded. Two focused
 regressions cover native definitions, numeric context and absent targets.
 
-Remaining blockers include activation/charge rules, thermal potency modifiers,
-detonation lifecycle and damage branches, complete combat decisions and server
-counter verification. The existing client-reported criteria shortcut has not
+Remaining blockers include complete battle initialization, activation/charge
+rules for other units, complete seeded combat decisions, automatic turn/death/
+stage scheduling and server counter verification. The existing client-reported criteria shortcut has not
 been enabled for Thermal Detonators. No account battle, resource spending,
 synthetic result or live quest advancement was performed for this update.
 
@@ -34,6 +34,44 @@ ProcessCritChance13DAE10. Percentage damage itself does not skip critical-hit
 processing: ProcessCritChance selects its chance stats by DamageType at
 13DAE73. Zam's bomb has physical damageType2 even though its parameters also
 contain ABILITY_POWER and DAMAGE_HEALTH_PERCENTAGE. Consequently it must not
-be enabled by simply removing the mixed-source guard or assuming all
-percentage effects are unmitigable/noncritical. That guard remains in place
-pending the complete native damage path. No live quest progress is claimed.
+be enabled by simply assuming all percentage effects are unmitigable/noncritical.
+The runtime now accepts one source-stat parameter together with percentage
+damage, applies physical/special critical and mitigation rules, and rejects
+unimplemented incoming/outgoing MODIFY_DAMAGE state. No live quest progress
+is claimed.
+
+## Connected Zam ability components
+
+All native tiers of Zam's detonator special and basic now pass graph validation.
+Controlled execution of the unmodified special applies both temporary potency
+modifiers, attempts the bomb against qualified enemies, and applies Speed Up.
+The native handler detonates at the second target STARTOFTURN before expiring.
+The unmodified basic's thermal_detonation damage tag triggers existing bombs
+early, and its nested Scoundrel-count recovery grants Zam the expected turn
+meter, overflow, RECENT_RECOVER_VALUE and intended/actual condition events.
+
+Fifteen integrated regressions cover attempts on resisted enemies, temporary
+potency used in native resistance calculations, explicit module bypasses,
+two-turn detonation, critical/protection/mitigation, normal/boss/resistant
+damage filters including overlapping filters, early basic detonation and
+turn-meter recovery, full-meter overflow with zero actual gain, Speed Up
+expiry, and rollback when required decisions are absent. Unknown damage or
+recovery modifiers, speed-recovery immunity and negative-recovery aggregates
+remain guarded. Full passives/encounter execution is not inferred from these
+isolated ability components.
+
+Native critical and resistance configurations accept captured constants and
+explicit recorded/test integer rolls. These are calculated outcomes, rather
+than supplied success booleans; they still do not establish a complete battle
+random stream. The native base prepares every target chance flag before
+resistance/application, and even a 100-percent effect consumes a chance draw.
+The explicit-outcome replay stages its nontrivial chance checks in that order;
+it does not invent those missing native draws or claim seeded readiness.
+
+Original-code comparisons passed 100,000 critical cases, 100,000 turn-meter
+recovery cases, 4,000 resistance cases and 1,200 effect-chance cases with
+controlled dependencies. See [critical verification](journey-critical-verification.md),
+[recovery evidence](journey-speed-recovery.md), and [graph audit](thermal-graph-audit.md).
+These are source/function comparisons, not a server-accepted quest completion.
+The quest planner remains blocked and full_encounter_ready remains false until
+the remaining battle path and live counter advancement are validated.

@@ -4,6 +4,21 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import journey_damage as damage
 
 class NativeDamageScalarTests(unittest.TestCase):
+ def test_captured_build_0411_critical_constants(self):
+  # Read-only GameConstants capture: physical and special families agree.
+  constants=dict(rating_mod=2400,level_min=0,level_max=damage.f32(.15),per_level=damage.f32(.01),base_chance=damage.f32(.1))
+  self.assertAlmostEqual(damage.critical_chance(240,0,0,0,0,**constants),.2,places=6)
+  self.assertAlmostEqual(damage.critical_chance(240,0,0,0,30,**constants),.35,places=6)
+  self.assertAlmostEqual(damage.critical_chance(240,0,0,0,-30,**constants),.2,places=6)
+ def test_critical_chance_caps_before_level_and_base_additions(self):
+  kw=dict(rating_mod=100,level_min=-.1,level_max=.1,per_level=.02,base_chance=.2)
+  self.assertAlmostEqual(damage.critical_chance(200,0,0,0,20,**kw),1.3,places=6)
+  self.assertAlmostEqual(damage.critical_chance(0,100,0,0,-20,**kw),-.9,places=6)
+  self.assertAlmostEqual(damage.critical_chance(50,10,.2,.1,0,**kw),.7,places=6)
+ def test_critical_roll_is_strict_and_validates_native_draw(self):
+  self.assertFalse(damage.critical_roll(.5,50));self.assertTrue(damage.critical_roll(.5,49))
+  self.assertFalse(damage.critical_roll(-.1,0));self.assertTrue(damage.critical_roll(1.1,99))
+  with self.assertRaises(ValueError):damage.critical_roll(.5,100)
  def test_percentage_branch_replaces_source_damage_and_truncates_health(self):
   self.assertEqual(damage.contextual_source_damage(999999,1000.75,.25,0,0,True),250)
   self.assertEqual(damage.contextual_source_damage(1,1000,.25,.5,.5,True),500)

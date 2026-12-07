@@ -13,7 +13,7 @@ from builtins import id as id_builtin
 from functools import lru_cache
 from pathlib import Path
 import gzip,json,math
-from journey_damage import f32,mitigation,critical_multiplier,contextual_source_damage
+from journey_damage import f32,mitigation,critical_multiplier,contextual_source_damage,unit_critical_chance,critical_roll
 import journey_rules as rules
 import journey_conditions as conditions
 import journey_persistent as persistent
@@ -23,6 +23,8 @@ import journey_criteria as criteria
 import journey_turns as turns
 import journey_clock as clock
 import journey_lifecycle as lifecycle
+import journey_recovery as recovery
+import journey_resistance as resistance
 
 class UnsupportedCombat(ValueError):pass
 
@@ -113,16 +115,16 @@ class DecisionTape:
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
-MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54}
+MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54}
 SUPPORTED={1,2,3,5,6,8,9,11,12,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
-PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:{'ATTACK_DAMAGE','ABILITY_POWER'},20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
+PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:{'ATTACK_DAMAGE','ABILITY_POWER'},20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 
 def validate_condition(row):
  try:state=conditions.Status(row)
  except conditions.UnsupportedCondition as error:raise UnsupportedCombat(str(error)) from error
  if state.kind==5:raise UnsupportedCombat('Automatic chance-condition RNG consumption is not verified')
- if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,32,35,36,37,48,49,50,51,58,59,60,62,63,64,67,70,71,83,84,85,86}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
+ if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,32,35,36,37,48,49,50,51,58,59,60,62,63,64,65,66,67,68,69,70,71,83,84,85,86}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
  return state
 
 def validate_effect(effects,id,path=()):
@@ -144,7 +146,7 @@ def validate_effect(effects,id,path=()):
   if e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible blackboard operation: '+id)
  elif e.get('blackboardName'):raise UnsupportedCombat('Unexpected native blackboard name: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
- if kind!=8 and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
+ if kind!=8 and not (kind==2 and 'SPEED_FILL' in params) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind==5:
   if e.get('applyType',1)!=1 or e.get('chance',100)!=100 or len(e.get('effectedTag',[]))!=1:raise UnsupportedCombat('Only unavoidable single-tag dispel is verified: '+id)
   quota=amount(e,'additiveAmountDecimal')
@@ -152,13 +154,15 @@ def validate_effect(effects,id,path=()):
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
  if kind not in (3,6,8,9,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
  if any(r.get('exclude') for r in e.get('descriptiveTag',[])+e.get('effectedTag',[])):raise UnsupportedCombat('Excluded persistent tag: '+id)
- if kind==1 and len(params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'})!=1:raise UnsupportedCombat('Ambiguous source damage: '+id)
- if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('damageType',1)!=1 or e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable unmitigable fixed percentage damage is verified: '+id)
+ if kind==1 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})>1 or not params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'}):raise UnsupportedCombat('Ambiguous source damage: '+id)
+ if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable fixed percentage damage is verified: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
  if kind not in (1,2,5,8,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==12 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})!=1 or e.get('applyType',1)!=1 or e.get('chance',100)!=100):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
- if kind==2 and len(params&{'HEALTH','SHIELD'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
+ if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
+ if kind==2 and 'CONTEXT_MAX_MULTIPLIER' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Recovery context multiplier requires the native speed path: '+id)
+ if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible speed-fill recovery is not connected: '+id)
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
  if kind==20 and ('MAX_HEALTH' not in params or len(params&{'MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'})!=1):raise UnsupportedCombat('Unsupported health limit: '+id)
  if kind==27 and len(params&{'VICTORY','DEFEAT','DRAW'})!=1:raise UnsupportedCombat('Ambiguous scripted resolution: '+id)
@@ -222,6 +226,8 @@ class CombatRuntime:
   self.round_state=turns.RoundState()
   self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
   self.turn_machine=None
+  self.native_critical_constants=None # Explicit captured GameConstants, not UI critical percentages.
+  self.native_resistance_config=None
   self.character_deaths={}
   self.character_death_waits={}
 
@@ -511,9 +517,15 @@ class CombatRuntime:
 
  def _damage(self,e,source,target,tape):
   dtype=e.get('damageType',1);params=set(e.get('param',[]));id=e['id']
+  if any(p.kind==29 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native incoming/outgoing damage modifier aggregation is not implemented')
   percent='DAMAGE_HEALTH_PERCENTAGE' in params
   if not percent and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return None
-  critical=False if percent else tape.boolean(id,target.id,'critical')
+  if dtype==1:critical=False
+  elif self.native_critical_constants is None:critical=tape.boolean(id,target.id,'critical')
+  else:
+   chance=unit_critical_chance(source,target,dtype,self.native_critical_constants['physical' if dtype==2 else 'special'])
+   roll=tape.integer(id,target.id,'criticalRoll',100);critical=critical_roll(chance,roll)
+   self.trace.append(dict(effect=id,action='native critical roll',target=target.id,chance=chance,roll=roll,critical=critical))
   if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
   effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
@@ -599,11 +611,31 @@ class CombatRuntime:
    outcome=next(p for p in params if p in ('VICTORY','DEFEAT','DRAW'))
    if self.outcome and self.outcome!=outcome:raise UnsupportedCombat('Conflicting native resolution signals')
    self.outcome=outcome;context.append({});return
+  # Native13DEBAC..13DECC7 prepares every target chance flag before the
+  # concrete module begins per-target resistance/application. DecisionTape
+  # still supplies observed outcomes; 100% native RNG draws are not inferred.
+  failed_chances={target_id for target_id in targets if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance')}
   result={}
   for target_id in targets:
    target=self.units[target_id]
-   if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance'):continue
-   if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params and tape.boolean(id,target_id,'resisted'):continue
+   if target_id in failed_chances:continue
+   if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
+    if self.native_resistance_config is None:resisted=tape.boolean(id,target_id,'resisted')
+    else:
+     config=self.native_resistance_config
+     if 'FORCE_BUFF' in params:is_buff=True
+     elif 'FORCE_DEBUFF' in params:is_buff=False
+     elif kind==8:
+      stat=MOD_STATS[next(p for p in params if p in MOD_STATS)]
+      is_buff,_=persistent.numeric_flags(stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),params,amount(e,'contextMultiplierDecimal'))
+     else:raise UnsupportedCombat('Native resistance buff classification is not implemented: '+id)
+     bypass=is_buff or not config['allowChanceMechanics'] or source.id in config['allies'][target_id]
+     if bypass:resisted=False
+     else:
+      chance=resistance.unit_resistance_chance(source,target,config['constants'])
+      roll=tape.integer(id,target_id,'resistanceRoll',100);resisted=resistance.resisted_roll(chance,roll)
+      self.trace.append(dict(effect=id,action='native resistance roll',target=target_id,chance=chance,roll=roll,resisted=resisted))
+    if resisted:continue
    if kind==12:
     stat=6 if 'ATTACK_DAMAGE' in params else 7;value=f32(target.stat(stat));result[target_id]=value
     self.trace.append(dict(effect=id,action='native stat queried',target=target_id,stat=stat,value=value))
@@ -631,6 +663,23 @@ class CombatRuntime:
     value=f32(target.blackboard.get(e['blackboardName'],0));result[target_id]=value
     self.trace.append(dict(effect=id,action='blackboard queried',target=target_id,name=e['blackboardName'],value=value))
    elif kind==2:
+    if 'SPEED_FILL' in params:
+     if any(p.kind==33 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native recovery modifier aggregation is not implemented')
+     if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Native speed-recovery immunity is not implemented')
+     values=recovery.speed_fill(target.speed_fill,target.speed_overflow,additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),context_value=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params)
+     if values.requested<0 or values.actual<0:raise UnsupportedCombat('Native negative speed-recovery aggregate bookkeeping is not connected')
+     target.speed_fill=values.after
+     # Native SetSpeedFill notifies IBattleView here, before writing overflow.
+     # This headless component records that boundary; it invents no combat event.
+     self.trace.append(dict(effect=id,action='native speed fill set',target=target_id,before=values.before,after=values.after,overflowAtViewNotification=target.speed_overflow,viewCallbackReplayed=False))
+     target.speed_overflow=values.after_overflow
+     args=dict(associated=source.id,event_tags=[r['tag'] for r in e.get('descriptiveTag',[])])
+     if values.intended_condition:self._emit(values.intended_condition,target_id,**args)
+     if values.actual:
+      target.blackboard['RECENT_RECOVER_VALUE']=values.actual;target.blackboard_sources['RECENT_RECOVER_VALUE']=id
+      self._emit(values.actual_condition,target_id,**args)
+     result[target_id]=values.actual
+     continue
     maximum=target.stat(1 if 'HEALTH' in params else 28);value=f32(f32(maximum*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
     if 'HEALTH' in params:actual=self._recover(target,value,tags(e),source.id)
     else:
@@ -947,6 +996,43 @@ class CombatRuntime:
  def configure_native_turn_state(self,state):
   if not isinstance(state,lifecycle.TurnMachine):raise UnsupportedCombat('Explicit native turn machine state is required')
   self.turn_machine=deepcopy(state)
+
+ def configure_native_critical_constants(self,constants):
+  """Use native stat-derived chances with explicit recorded/test integer draws.
+
+  Does not establish complete seeded battle draw order. Configure only with
+  the physical/special GameConstants from the applicable client build.
+  """
+  keys={'rating_mod','level_min','level_max','per_level','base_chance'}
+  if not isinstance(constants,dict) or set(constants)!={'physical','special'}:raise UnsupportedCombat('Both native critical constant families are required')
+  clean={}
+  try:
+   for family,row in constants.items():
+    if not isinstance(row,dict) or set(row)!=keys:raise ValueError('Incomplete critical constants')
+    clean[family]={key:f32(value) for key,value in row.items()}
+    if clean[family]['rating_mod']<=0 or clean[family]['level_min']>clean[family]['level_max']:raise ValueError('Invalid critical constants')
+  except (TypeError,ValueError,OverflowError) as error:raise UnsupportedCombat('Invalid native critical constants') from error
+  self.native_critical_constants=clean
+
+ def configure_native_resistance(self,constants,*,allow_chance_mechanics,allies_by_unit):
+  """Configure captured constants and actual module ally/reinforcement lists.
+
+  A recorded/test resistanceRoll is still required when no native bypass
+  applies. This does not infer full battle random-stream consumption order.
+  """
+  keys={'base_chance','level_min','level_max','per_level'}
+  if type(allow_chance_mechanics)!=bool:raise UnsupportedCombat('Native chance-mechanics setting is required')
+  if not isinstance(constants,dict) or set(constants)!=keys:raise UnsupportedCombat('Complete native resistance constants are required')
+  if not isinstance(allies_by_unit,dict) or set(allies_by_unit)!=set(self.units):raise UnsupportedCombat('Actual native ally lists are required for every unit')
+  allies={}
+  for unit,rows in allies_by_unit.items():
+   if not isinstance(rows,(list,tuple)) or any(type(id)!=str or id not in self.units for id in rows) or len(set(rows))!=len(rows):raise UnsupportedCombat('Invalid native ally membership')
+   allies[unit]=list(rows)
+  try:
+   clean={key:f32(value) for key,value in constants.items()}
+   if clean['level_min']>clean['level_max']:raise ValueError('Reversed native level bounds')
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Invalid native resistance constants') from error
+  self.native_resistance_config=dict(constants=clean,allowChanceMechanics=allow_chance_mechanics,allies=allies)
 
  def replay_turn_evaluation(self,*,views,module,time_ran_out,portrait_animating,encounter_over,is_pvp,prevent_before_move,check_queues,shutdown=False,decisions=()):
   """Replay EvaluateTurnConditions against committed combat/action state.
