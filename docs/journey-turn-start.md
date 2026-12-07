@@ -56,8 +56,9 @@ registers; no block calls the native runtime, opens the game process or sends
 account requests. Queue clearing, event order, RNG scheduling and complete
 turns are outside that isolated arithmetic/write comparison.
 
-Automatic next-owner selection and its priority/bonus queues, complete speed
-processing and speed-based cooldown callbacks, seeded RNG stream initialization
+The [speed continuation](journey-speed.md) now connects normal next-owner
+selection and speed cooldown/fill processing. Priority/bonus queues, remaining
+speed-stage hooks and speed-cooldown activation/modifiers, seeded RNG stream initialization
 and draw ordering, battle-stat turn-streak tracking, target/ability selection,
 multi-action turns, timed/view callbacks, death/revive completion and stage
 transitions remain required. A native local resolution signal is not a verified

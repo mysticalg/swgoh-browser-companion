@@ -21,6 +21,7 @@ import journey_reactions as reactions
 import journey_targeting as targeting
 import journey_criteria as criteria
 import journey_turns as turns
+import journey_clock as clock
 
 class UnsupportedCombat(ValueError):pass
 
@@ -211,6 +212,7 @@ class CombatRuntime:
   self._counter_frame=None;self.native_targeting=None;self.criteria=criteria.Criteria();self.deaths={}
   self.action_states={u.id:turns.ActionState(u.id) for u in units}
   self.round_state=turns.RoundState()
+  self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -596,6 +598,7 @@ class CombatRuntime:
   state=self.round_state
   if not state.started:raise UnsupportedCombat('Replay native round-start conditions before beginning the unit turn')
   if state.turn_owner is not None or state.move_started:raise UnsupportedCombat('A native unit turn is already in progress')
+  if state.selected_owner is not None and state.selected_owner!=owner:raise UnsupportedCombat('Native speed selection belongs to a different unit')
   if owner not in self.units or not self.units[owner].alive or not self.units[owner].deployed or self.units[owner].fled or self.units[owner].squad_role==5:raise UnsupportedCombat('Native turn owner is unavailable')
   if self.outcome or self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Turn-start death/resolution ordering is not implemented')
   if any(row.move_state==1 for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves prevent unit turn start')
@@ -626,6 +629,61 @@ class CombatRuntime:
   shadow._begin_turn(owner,action_offset)
   shadow._active_tape=None;shadow._counter_frame=None
   self.__dict__.update(shadow.__dict__);return self.trace
+
+ def _advance_time(self,ticks):
+  # AdvanceUnitSpeedFill loops ALL controllers, advancing living/nonfled
+  # fills, then special and unique SPEED_BASED contexts regardless of HP.
+  # GetModifyCooldownAmount only reads MODIFY_COOLDOWN37 trackers. That
+  # effect family is not supported yet; reject injected unknown instances
+  # instead of pretending an unimplemented modifier contributes zero.
+  try:ticks=clock.time_value(ticks)
+  except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
+  for u in self.units.values():
+   if any(p.kind not in (3,6,8,9,20) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
+   try:u.speed_fill,u.speed_overflow=clock.advance_fill(u,ticks)
+   except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
+   for kind in ('special','unique'):
+    for id,row in u.abilities.items():
+     if row.get('kind')!=kind:continue
+     definition=self.data['ability'].get(id)
+     if definition is None:raise UnsupportedCombat('Native cooldown ability definition is absent')
+     try:
+      maximum,cooldown_type=turns.cooldown_definition(definition,row['tier'])
+      if cooldown_type!=2:continue
+      maximum,rate=turns.speed_cooldown_definition(definition,row['tier'])
+      before=u.cooldowns.get(id,0);u.cooldowns[id]=turns.speed_cooldown(before,maximum,rate,ticks)
+     except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+     self.trace.append(dict(action='native speed cooldown advanced',unit=u.id,ability=id,before=before,after=u.cooldowns[id],rate=rate,ticks=ticks))
+   # OnUnitCooldownsChanged1C4A2A0 dispatches module slot6. Verified PvE
+   # player is a no-op; opponent updates selected-unit ability UI only.
+   self.trace.append(dict(action='native cooldown update boundary replayed',unit=u.id,viewUpdated=False,combatConditionFired=False))
+
+ def advance_time(self,ticks):
+  """Explicit native time component; not a full FSM/clock owner decision."""
+  self._require_round_finished()
+  if self.round_state.turn_owner is not None or self.round_state.move_started or self.round_state.clock_advanced:raise UnsupportedCombat('Native time already advanced or a unit turn is in progress')
+  if self.deaths or self.outcome:raise UnsupportedCombat('Native death/resolution speed progression is not implemented')
+  shadow=self._copy();shadow._advance_time(ticks);shadow.round_state.clock_advanced=True
+  self.__dict__.update(shadow.__dict__);return self.trace
+
+ def select_turn(self,tie_index=None):
+  """Native normal speed selection plus fill/cooldown advancement.
+
+  Ties remain explicit observed/test draws. Priority/bonus queues, reserves,
+  complete native view/timer/status orchestration and seeded RNG are guarded.
+  """
+  self._require_round_finished();state=self.round_state
+  if not state.started:raise UnsupportedCombat('Replay native round-start conditions before selecting a unit')
+  if state.clock_advanced or state.turn_owner is not None or state.move_started:raise UnsupportedCombat('Native time already advanced or a unit turn is in progress')
+  if self.deaths or self.outcome or any(not u.alive or not u.deployed or u.squad_role==5 for u in self.units.values()):raise UnsupportedCombat('Native death/reinforcement speed selection is not implemented')
+  if any(row.move_state==1 or row.queued for row in self.action_states.values()):raise UnsupportedCombat('Pending native moves/queues prevent speed selection')
+  shadow=self._copy()
+  try:selection=clock.choose_next(list(shadow.units.values()),tie_index,priority=shadow.turn_priority)
+  except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
+  shadow._advance_time(selection['ticks'])
+  shadow.round_state.clock_advanced=True;shadow.round_state.selected_owner=selection['unit']
+  shadow.trace.append(dict(action='native normal-speed unit selected',unit=selection['unit'],ticks=selection['ticks'],tieCandidates=selection['tieCandidates'],seededDecision=False,fullTurnExecution=False))
+  self.__dict__.update(shadow.__dict__);return selection
 
  def _prepare_counter_actions(self,frame):
   # PrepareForCounterAttacks resets move/action state, except for recently
@@ -699,7 +757,7 @@ class CombatRuntime:
    self._emit(event)
    if self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Round-end death ordering is not implemented')
   self._round_cleanup_guard()
-  state.move_started=False;state.started=False;state.pending_owner=None;state.turn_owner=None
+  state.move_started=False;state.started=False;state.pending_owner=None;state.turn_owner=None;state.selected_owner=None;state.clock_advanced=False
   self.trace.append(dict(action='native round end replayed',unit=owner,turnCount=state.turn_count,playerTurnCount=state.player_turn_count,opponentTurnCount=state.opponent_turn_count,roundStartConditionsExecuted=started,roundEndExecuted=True,recordingSupported=False))
 
  def finish_turn(self,decisions=()):
@@ -733,7 +791,7 @@ class CombatRuntime:
   # Component replay keeps unknown counter phases guarded. Complete mutable
   # state and script unit identities commit together only after success.
   self._require_round_finished()
-  if self.round_state.turn_owner is not None:raise UnsupportedCombat('Replay the active native turn through its attack phase')
+  if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:raise UnsupportedCombat('Replay the active native turn through its attack phase')
   shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
   try:
    shadow._execute_move(owner,id,tier,selected,tape)
@@ -779,6 +837,7 @@ class CombatRuntime:
 
  def _replay_phase(self,owner,id,tier,selected,decisions,frame,*,end_turn=False,end_round=False):
   self._require_round_finished()
+  if self.round_state.selected_owner is not None and self.round_state.turn_owner is None:raise UnsupportedCombat('Begin the selected native unit turn before its attack phase')
   if self.round_state.turn_owner is not None and self.round_state.turn_owner!=owner:raise UnsupportedCombat('Attack phase does not belong to the active native turn owner')
   if self.round_state.turn_owner is not None and not turns.single_action(self.units[owner].action_count_min,self.units[owner].action_count_max):raise UnsupportedCombat('Native multi-action/zero-action opening execution is not implemented')
   if type(end_turn)!=bool or type(end_round)!=bool:raise UnsupportedCombat('Turn/round replay options must be boolean')
@@ -848,7 +907,7 @@ class CombatRuntime:
 
  def dispatch_lifecycle(self,event,recipient=None,decisions=()):
   self._require_round_finished()
-  if event==25 and self.round_state.turn_owner is not None:raise UnsupportedCombat('Native start-of-turn conditions have already been replayed')
+  if event==25 and (self.round_state.turn_owner is not None or self.round_state.selected_owner is not None):raise UnsupportedCombat('Use native begin_turn for the selected/active unit start conditions')
   if event not in (2,3,7,24,25,32,49):raise UnsupportedCombat('Automatic/death lifecycle order is unverified')
   if recipient is not None and recipient not in self.units:raise UnsupportedCombat('Unknown lifecycle recipient')
   shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096

@@ -6,6 +6,8 @@ SetReadyToMove1C46C30 uses a supplied native/test action draw, not seeded RNG.
 No AI, stage transitions or account operations.
 """
 from dataclasses import dataclass,replace
+import math,struct
+from journey_damage import f32
 
 class UnsupportedTurn(ValueError):pass
 
@@ -44,11 +46,40 @@ def set_cooldown(value,maximum,previous,*,actual_type,requested_type=255):
 def cooldown_definition(definition,tier):
  if type(tier)!=int or tier< -1 or tier>=len(definition.get('tier',[])):raise UnsupportedTurn('Native cooldown skill tier is unavailable')
  selected=definition['tier'][tier] if tier>=0 else definition
- maximum=selected.get('cooldownMaxOverride') or definition.get('cooldown',0)
- cooldown(0,maximum)
  kind=definition.get('cooldownType',1)
  if type(kind)!=int or kind not in (1,2):raise UnsupportedTurn('Unknown protocol cooldown type')
+ if kind==2:
+  # AbilityDefinition.Factory1053C05..2F: protocol Cooldown is the signed
+  # short RATE, while its max is UnitSpeedFillMax (verified1000).
+  if selected.get('cooldownMaxOverride'):raise UnsupportedTurn('Native speed-cooldown tier override is not verified')
+  maximum=1000
+ else:maximum=selected.get('cooldownMaxOverride') or definition.get('cooldown',0)
+ cooldown(0,maximum)
  return maximum,kind
+
+def speed_cooldown_definition(definition,tier):
+ maximum,kind=cooldown_definition(definition,tier)
+ if kind!=2:raise UnsupportedTurn('Native speed cooldown requires its speed-based definition')
+ rate=definition.get('cooldown',0)
+ if type(rate)!=int or not -(1<<31)<=rate<(1<<31):raise UnsupportedTurn('Native cooldown-rate source is not a protocol integer')
+ rate=(rate+(1<<15))%(1<<16)-(1<<15)
+ return maximum,rate
+
+def speed_cooldown(value,maximum,rate,ticks,modifier=0):
+ """AdvanceUnitSpeedFill1D8414D..19F: float32 then CVTTSS2SI/int32."""
+ cooldown(value,maximum)
+ if type(rate)!=int or not -32768<=rate<=32767:raise UnsupportedTurn('Native speed cooldown rate must be a signed short')
+ try:
+  ticks=f32(ticks);modifier=f32(modifier)
+  if ticks<0:raise ValueError()
+  effective=f32(f32(rate)+modifier)
+ except (ValueError,OverflowError,TypeError):raise UnsupportedTurn('Native speed cooldown inputs must be finite; time must be nonnegative') from None
+ product=effective*ticks
+ try:product=struct.unpack('<f',struct.pack('<f',product))[0]
+ except OverflowError:product=math.copysign(math.inf,product)
+ # CVTTSS2SI returns INT_MIN for an out-of-range/invalid conversion.
+ delta=int(product) if math.isfinite(product) and -(1<<31)<=product<(1<<31) else -(1<<31)
+ return cooldown(int32(value-delta),maximum)
 
 @dataclass(frozen=True)
 class ActionState:
@@ -79,6 +110,8 @@ class RoundState:
  end_reached:bool=False
  pending_owner:str|None=None
  turn_owner:str|None=None
+ selected_owner:str|None=None
+ clock_advanced:bool=False
 
  def increment(self,side):
   if side not in ('player','opponent'):raise UnsupportedTurn('Native round actor side is unavailable')
