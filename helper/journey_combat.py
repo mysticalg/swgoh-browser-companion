@@ -254,7 +254,7 @@ class CombatRuntime:
   """Offline condition portion of an observed death-finished checkpoint.
 
   Not an animation/FSM scheduler or complete UnitDeathFinished callback: view,
-  module, marker, summon and UnitReady processing still need validation. The
+  module, marker, summon and turn-condition evaluation still need validation. The
   caller supplies the checkpoint; attack-phase automation remains guarded.
   """
   if unit not in self.deaths:raise UnsupportedCombat('No native damage-path death latch')
