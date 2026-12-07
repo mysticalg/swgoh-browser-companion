@@ -1,0 +1,103 @@
+"""Actual recovery effects and ApplyHeal callbacks connected to battle state."""
+import sys,unittest
+from pathlib import Path
+from copy import deepcopy
+from dataclasses import replace
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import journey_combat as j
+import journey_encounter_recovery as e
+import journey_death_callbacks as d
+import journey_results as results
+from test_journey_combat import unit,allow,hit
+
+BASIC='basicability_zaalbar';DAMAGE='basicability_zaalbar_damage_u06'
+
+class NativeHealingRuntimeTests(unittest.TestCase):
+ def runtime(self,kind=j.CombatRuntime,*,maximum=10000,health=1000,ally=False):
+  units=[unit('a',health=health,protection=50,**{'1':maximum,'28':1000}),unit('b','player' if ally else 'opponent')]
+  if ally:units.append(unit('c','opponent'))
+  for u in units:u.combat_type=1
+  r=kind(units);r.configure_native_targeting({side:[dict(id=u.id,slot=n,role=1) for n,u in enumerate(units) if u.side==side] for side in ('player','opponent')},dict(player=4,opponent=0))
+  r.configure_native_headless_death_callbacks(d.CallbackMode(1,'BattleUnitControllerPvePlayerModule','BattleUnitControllerPveOpponentModule',1,'NoOpBattleView','HeadlessUnitComponent','GameObjectHeadless'),{id:dict(summoned=False,transformed=False,active=True) for id in r.units})
+  r.configure_native_battle_statistics({id:results.StatisticsUnit(id,'native-'+id,0 if u.side=='player' else 1,()) for id,u in r.units.items()})
+  r.configure_native_healing(e.HealMode(1,'BattleUnitControllerPvePlayerModule','BattleUnitControllerPveOpponentModule','NoOpBattleView',1,'RECENT_RECOVER_VALUE'),{id:e.UnitAdmission(0 if u.side=='player' else 1,0,(),(),id) for id,u in r.units.items()},{id:(None,None) for id in r.units})
+  return r
+ def damage_only(self,r):
+  r.data=dict(r.data,ability=dict(r.data['ability'],**{'health-steal-native-shape':dict(abilityType=7,effectReference=[dict(id=DAMAGE)])}))
+  allow(r.units['a'],'health-steal-native-shape')
+ def snapshot(self,r):return deepcopy((r.units,r.trace,r.criteria,r.deaths,r.battle_statistics,r.native_rng))
+ def fixture(self,r,*,shield=False,additive=0,multiplier=5000,follow=False):
+  data=dict(r.data,effect=dict(r.data['effect']),ability=dict(r.data['ability']))
+  target=[dict(unitSelect=4,battleSide=2,healthState=2,battleDeploymentState=2)]
+  data['effect']['native-shape-recovery']=dict(id='native-shape-recovery',type=2,param=['SHIELD' if shield else 'HEALTH'],target=target,additiveAmountDecimal=additive,multiplierAmountDecimal=multiplier,descriptiveTag=[dict(tag='health_recovery')])
+  refs=[dict(id='native-shape-recovery')]
+  if follow:
+   data['effect']['after-positive-context']=dict(id='after-positive-context',type=21,param=['BLACKBOARD_OVERRIDE','CONTEXTUAL_EXECUTE'],target=target,blackboardName='native-context-observed',additiveAmountDecimal=10000)
+   refs.append(dict(id='after-positive-context'))
+  data['ability']['recovery-fixture']=dict(abilityType=7,effectReference=refs)
+  r.data=data;r.scripts.effects=data['effect'];allow(r.units['a'],'recovery-fixture')
+ def test_normal_effect_truncates_maximum_then_rounds_request_nearest_even_and_keeps_raw_context(self):
+  r=self.runtime(maximum=101.9,health=1);self.fixture(r)
+  r.execute('a','recovery-fixture')
+  self.assertEqual(r.units['a'].health,51)
+  observed=next(x for x in r.trace if x.get('action')=='native recovery effect')
+  self.assertEqual((observed['contextResult'],observed['requested'],observed['actualHealth']),(50.5,50,50))
+  self.assertEqual(r.battle_statistics.unit_stats['a'].healing_dealt,50)
+  self.assertEqual(r.units['a'].blackboard_sources['RECENT_RECOVER_VALUE'],'native-shape-recovery')
+ def test_full_health_has_positive_native_module_context_without_fabricated_healing(self):
+  r=self.runtime(maximum=101.9,health=101);self.fixture(r,follow=True)
+  r.execute('a','recovery-fixture')
+  self.assertEqual(r.units['a'].health,101)
+  self.assertEqual(r.units['a'].blackboard['native-context-observed'],1)
+  self.assertEqual(r.battle_statistics.unit_stats,{})
+  self.assertNotIn('RECENT_RECOVER_VALUE',r.units['a'].blackboard)
+ def test_protection_intended_actual_and_statistics_precede_source_tagged_conditions(self):
+  class Observe(j.CombatRuntime):
+   def _emit(self,event,recipient=None,*args,**kwargs):
+    if event in (64,67):self.trace.append(dict(healObserved=event,associated=kwargs.get('associated'),tags=tuple(kwargs.get('event_tags') or ()),tracked=self.battle_statistics.unit_stats['a'].healing_dealt))
+    return super()._emit(event,recipient,*args,**kwargs)
+  r=self.runtime(Observe);r.apply_native_heal('a','a',0,200,source_effect=DAMAGE,track_healing_stat=True,resolve_heal_triggers=False)
+  self.assertEqual(r.units['a'].protection,250)
+  rows=[x for x in r.trace if 'healObserved' in x]
+  tags=tuple(x['tag'] for x in r.data['effect'][DAMAGE]['descriptiveTag'])
+  self.assertEqual([(x['healObserved'],x['associated'],x['tags'],x['tracked']) for x in rows],[(64,'a',tags,200),(67,'a',tags,200)])
+ def test_health_steal_uses_actual_damage_tags_and_does_not_count_normal_healing(self):
+  r=self.runtime();r.units['a'].stats['27']=.25;self.damage_only(r)
+  r.execute('a','health-steal-native-shape',-1,'b',[hit(DAMAGE,'b')])
+  self.assertEqual(r.units['a'].health,1400)
+  self.assertEqual(r.units['a'].blackboard_sources['RECENT_RECOVER_VALUE'],DAMAGE)
+  self.assertEqual(r.battle_statistics.unit_stats['a'].healing_dealt,0)
+  self.assertEqual(r.battle_statistics.unit_stats['a'].damage_dealt,1600)
+ def test_health_steal_respects_source_proven_health_recovery_immunity_tag(self):
+  r=self.runtime();r.units['a'].stats['27']=.25;self.damage_only(r)
+  r.units['a'].effects.append(j.Persistent('observed-immunity',set(),affected={'health_recovery'},kind=6))
+  r.execute('a','health-steal-native-shape',-1,'b',[hit(DAMAGE,'b')])
+  self.assertEqual(r.units['a'].health,1000)
+  self.assertTrue(any(x.get('action')=='native health steal immune' for x in r.trace))
+ def test_dead_target_heal_is_noop_while_dead_healer_can_heal_living_ally(self):
+  r=self.runtime();r.units['b'].health=0;r.units['b'].alive=False
+  r.deaths['b']=j.DeathLatch('a',DAMAGE,())
+  before=deepcopy(r.units['b']);r.apply_native_heal('b','a',50,0,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(r.units['b'],before);self.assertEqual(r.battle_statistics.unit_stats,{})
+  r=self.runtime(ally=True);r.units['a'].health=0;r.units['a'].alive=False;r.deaths['a']=j.DeathLatch('c',DAMAGE,())
+  r.units['b'].health=1000;r.apply_native_heal('b','a',50,0,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(r.units['b'].health,1050);self.assertEqual(r.units['a'].health,0)
+  self.assertEqual(r.battle_statistics.unit_stats['a'].healing_dealt,50)
+ def test_player_healing_opponent_is_not_counted_and_late_failure_rolls_back_stats(self):
+  r=self.runtime();r.units['b'].health=1000
+  r.apply_native_heal('b','a',100,0,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(r.units['b'].health,1100);self.assertEqual(r.battle_statistics.unit_stats,{})
+  class Fail(j.CombatRuntime):
+   def _emit(self,event,recipient=None,*args,**kwargs):
+    if event==70:raise j.UnsupportedCombat('unsupported actual-heal reaction')
+    return super()._emit(event,recipient,*args,**kwargs)
+  r=self.runtime(Fail);before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'actual-heal reaction'):r.apply_native_heal('a','a',100,0,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(self.snapshot(r),before)
+ def test_unknown_recovery_modifier_is_not_silently_ignored(self):
+  r=self.runtime();self.fixture(r)
+  r.units['b'].effects.append(j.Persistent('unknown-modifier',set(),kind=33));before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'recovery modifier'):r.execute('a','recovery-fixture')
+  self.assertEqual(self.snapshot(r),before)
+
+if __name__=='__main__':unittest.main()

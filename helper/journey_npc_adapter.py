@@ -1,0 +1,194 @@
+"""Bind actual catalogue/current runtime inputs to native ordinary PvE AI.
+
+No account operations, inferred ability unlocks or invented win conditions.
+AbilityContext construction/grant flags are explicit: a missing mapped skill
+can fail UnitDO.IsAbilityUnlocked even though constructed contexts default0.
+"""
+from dataclasses import dataclass
+from journey_damage import f32
+from journey_final_state import health_percent
+from journey_target_selection import valid_targets, calculate_and_set, TargetHooks
+from journey_targeting_data import catalogue as targeting_catalogue
+import journey_npc_moves as npc
+
+
+@dataclass(frozen=True)
+class ContextSnapshot:
+    context_id: str
+    definition_id: str
+    skill_tier: int
+    cooldown: int
+    has_been_granted: bool
+    ultimate_charge: float
+
+
+def _bool(value):
+    if type(value) is not bool:
+        raise npc.UnsupportedNpcMove('Explicit native current ability flag is required')
+    return value
+
+
+def _active_effects(unit, data):
+    """Actual installed runtime effects with known definition/type identity."""
+    rows = []
+    for effect in unit.effects:
+        definition = data.get('effect', {}).get(effect.id)
+        if not definition or type(effect.kind) is not int or effect.kind != definition.get('type'):
+            raise npc.UnsupportedNpcMove('Installed native effect identity/type is not established')
+        rows.append(effect)
+    return tuple(rows)
+
+
+def ability_snapshot(data, snapshot, *, active_effects):
+    """Actual AbilityDO/AIParams plus explicit current AbilityContext state.
+
+    AIParamsFactory104C690 consumes ONLY modern preferred-rule lists and
+    boolean fields, preserving list order/interned string contents; obsolete
+    singleton fields are not alternate fallbacks. Blocking ID comes from the
+    selected tier when it exists, even when that override is empty.
+    """
+    if data.get('version') != npc.DATA_VERSION or not isinstance(snapshot, ContextSnapshot):
+        raise npc.UnsupportedNpcMove('Version-matched native ability/context metadata is required')
+    definition = data.get('ability', {}).get(snapshot.definition_id)
+    if not definition or not snapshot.context_id:
+        raise npc.UnsupportedNpcMove('Actual constructed AbilityContext identity/definition is absent')
+    if type(snapshot.skill_tier) is not int or snapshot.skill_tier < -1:
+        raise npc.UnsupportedNpcMove('Actual native context skill tier is required')
+    tiers = definition.get('tier', [])
+    if tiers and snapshot.skill_tier >= len(tiers):
+        raise npc.UnsupportedNpcMove('Native context tier is outside its definition')
+    selected = tiers[snapshot.skill_tier] if tiers and snapshot.skill_tier >= 0 else definition
+    blocking = selected.get('blockingEffectId')
+    if blocking is not None and not isinstance(blocking, str):
+        raise npc.UnsupportedNpcMove('Native blocking-effect identifier is invalid')
+    ai = definition.get('aiParams')
+    if ai is None:
+        ally_rules = (); enemy_rules = (); require_ally = False; require_enemy = False
+    elif isinstance(ai, dict):
+        ally_rows = ai.get('preferredAllyTargetingRuleIdList')
+        enemy_rows = ai.get('preferredEnemyTargetingRuleIdList')
+        if not isinstance(ally_rows, list) or not isinstance(enemy_rows, list):
+            raise npc.UnsupportedNpcMove('Native modern preferred-target rule lists are absent')
+        ally_rules = tuple(ally_rows); enemy_rules = tuple(enemy_rows)
+        if any(not isinstance(id, str) for id in ally_rules + enemy_rules):
+            raise npc.UnsupportedNpcMove('Native preferred-target rule identifier is invalid')
+        require_ally = _bool(ai.get('requireAllyTargets'))
+        require_enemy = _bool(ai.get('requireEnemyPreferredTargets'))
+    else:
+        raise npc.UnsupportedNpcMove('Native ability AI parameters are invalid')
+    tags = definition.get('descriptiveTag', [])
+    if any(not isinstance(row.get('tag'), str) or row.get('exclude') for row in tags):
+        raise npc.UnsupportedNpcMove('Unsupported native ability descriptive-tag metadata')
+    thresholds = tuple(definition.get('ultimateChargeRequired', []))
+    result = npc.Ability(snapshot.context_id, snapshot.definition_id,
+        tuple(row['tag'] for row in tags), snapshot.cooldown, snapshot.has_been_granted,
+        thresholds, snapshot.ultimate_charge, bool(thresholds),
+        bool(blocking) and any(effect.id == blocking for effect in active_effects),
+        definition.get('allyTargetingRuleId'), ally_rules, require_ally,
+        enemy_rules, require_enemy)
+    result.validate()
+    return result
+
+
+def runtime_context(runtime, owner, *, primary, specials, battle_type):
+    """Build genuine AI context from current actor/pools and explicit contexts.
+
+    ``specials`` is the actual native ordered special AbilityContext list,
+    not dictionary enumeration or all known roster skills. Call only at the
+    native opponent-input checkpoint after ready-state/action budget setup.
+    An empty FORCE_ABILITY tracker query is genuinely refreshed here; a live
+    force tracker requires its separate unimplemented refresh path and guards.
+    """
+    if type(battle_type) is not int or battle_type != 1:
+        raise npc.UnsupportedNpcMove('Only ordinary native PvE opponent input is admitted')
+    if runtime.data.get('version') != npc.DATA_VERSION or runtime.native_targeting is None:
+        raise npc.UnsupportedNpcMove('Version-matched native runtime/main pools are required')
+    members = runtime.native_targeting.members
+    if owner not in members.get('opponent', ()) or owner not in runtime.units:
+        raise npc.UnsupportedNpcMove('Actual native opponent main controller is required')
+    unit = runtime.units[owner]
+    if unit.combat_type != 1 or unit.side != 'opponent':
+        raise npc.UnsupportedNpcMove('Only ordinary opponent character input is admitted')
+    if not isinstance(primary, ContextSnapshot) or type(specials) is not tuple or any(not isinstance(row, ContextSnapshot) for row in specials):
+        raise npc.UnsupportedNpcMove('Actual primary/ordered special context snapshots are required')
+    if len({row.context_id for row in (primary,) + specials}) != len(specials) + 1:
+        raise npc.UnsupportedNpcMove('Native context identities are ambiguous')
+    snapshots = (primary,) + specials
+    for snapshot in snapshots:
+        row = unit.abilities.get(snapshot.definition_id)
+        expected_kind = 'basic' if snapshot is primary else 'special'
+        if not row or row.get('kind') != expected_kind or row.get('nativeSkillTier',row.get('tier')) != snapshot.skill_tier:
+            raise npc.UnsupportedNpcMove('Constructed runtime ability/context metadata disagrees')
+        if snapshot.definition_id in unit.cooldowns and unit.cooldowns[snapshot.definition_id] != snapshot.cooldown:
+            raise npc.UnsupportedNpcMove('Native context cooldown snapshot is stale')
+    if {id for id, row in unit.abilities.items() if row['kind'] == 'special'} != {row.definition_id for row in specials}:
+        raise npc.UnsupportedNpcMove('Native special context membership is incomplete')
+    active = _active_effects(unit, runtime.data)
+    if any(effect.kind == 30 for effect in active):
+        raise npc.UnsupportedNpcMove('Active native FORCE_ABILITY refresh is not implemented')
+    if any(effect.kind == 19 for effect in active):
+        raise npc.UnsupportedNpcMove('Native granted-ability context mutation requires current identity handling')
+    action = runtime.action_states.get(owner)
+    if action is None:
+        raise npc.UnsupportedNpcMove('Actual native ready/action state is absent')
+    actor = npc.ActorEligibility(unit.health, unit.fled,
+        any(effect.kind == 3 for effect in active), any(effect.kind == 4 for effect in active),
+        action.actions, action.maximum)
+    if not actor.common():
+        raise npc.UnsupportedNpcMove('Actor cannot perform a native move at this checkpoint')
+    main_enemies = tuple(runtime.units[id] for id in members['player'])
+    main_allies = tuple(runtime.units[id] for id in members['opponent'])
+    tactic = runtime.native_targeting.tactics['opponent']
+    options = tuple(valid_targets(main_enemies, tactic=tactic,
+        stat=lambda target, stat: target.stat(stat)))
+    return npc.build_context(self_unit=unit, actor=actor,
+        primary=ability_snapshot(runtime.data, primary, active_effects=active),
+        specials=tuple(ability_snapshot(runtime.data, row, active_effects=active) for row in specials),
+        enemy_options=options, enemies=main_enemies, allies=main_allies,
+        forced_ability_ids=(), forced_refresh_completed=True,
+        chance=npc.pve_opponent_node_chance(npc.DATA_VERSION, reduce_coliseum_random=False, coliseum_module=False))
+
+
+def select_runtime_move(runtime, owner, *, primary, specials, battle_type,
+                        target_hooks, tree=None, evaluate_rule=None, other_module=None,
+                        weight_set=None, weight_queries=None):
+    """Offline authentic NPC move selection, without executing/submitting it.
+
+    Uses actual runtime.native_random_streams owner ability/target generators.
+    The default profile supports the proven no-eligible-special provider path;
+    a supplied full tree must be the reconstructed actual native default graph.
+    Needed but unsupported targeting rules raise, never return invented pools.
+    """
+    context = runtime_context(runtime, owner, primary=primary, specials=specials, battle_type=battle_type)
+    streams = getattr(runtime, 'native_random_streams', None)
+    if streams is None:
+        raise npc.UnsupportedNpcMove('Actual source-initialized native random streams are absent')
+    if not isinstance(target_hooks, TargetHooks):
+        raise npc.UnsupportedNpcMove('Functional native target-module callbacks are required')
+    data = targeting_catalogue()
+    if data['version'] != runtime.data['version']:
+        raise npc.UnsupportedNpcMove('Runtime and native targeting data versions disagree')
+    def rule_executor(id, potential, current, seed):
+        if not callable(evaluate_rule):
+            raise npc.UnsupportedNpcMove('Native targeting-rule execution is not implemented: ' + id)
+        return evaluate_rule(id, data['battleTargetingRule'][id], potential, current, seed)
+    def hp_percent(unit):
+        raw = unit.health
+        return health_percent(raw, unit.stat(1), unit.stat(1))
+    def equal(a, b):
+        # SINGLE_HEALTH equality uses CB0ED0, the same absolute comparator as
+        # controller taunt priority, not relative Mathf.Approximately.
+        return abs(f32(f32(a) - f32(b))) < f32(.000001)
+    hooks = npc.Hooks(lambda id: id in data['battleTargetingRule'], rule_executor,
+        lambda unit: min(max(0, unit.health), int(f32(unit.stat(1)))), hp_percent,
+        approximately=equal, other_module=other_module)
+    ai = npc.NativeAI(streams.opponent_ability, hooks)
+    choice = ai.evaluate(context, npc.basic_only_provider_tree(runtime.data['version']) if tree is None else tree)
+    if choice.ability is None:
+        raise npc.UnsupportedNpcMove('Native null-ability input/failure handling is not implemented')
+    all_enemies = tuple(runtime.units[id] for id in runtime.native_targeting.members['player'])
+    move = ai.select_move_targets(choice, context, select_enemy=lambda targets:
+        calculate_and_set(all_enemies, tactic=runtime.native_targeting.tactics['opponent'],
+            hooks=target_hooks, targeting_rng=streams.opponent_target,
+            targets=targets, weight_set=weight_set, weight_queries=weight_queries))
+    return move, tuple(ai.trace)

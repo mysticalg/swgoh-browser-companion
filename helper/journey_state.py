@@ -50,11 +50,19 @@ def targeting(raw):
  # from the native battle-type module; do not apply this squad field to them.
  return dict(tactic=first(squad,3,1),weightSet=text(squad,5),squadType=first(squad,4,1))
 
+def ability_reference(raw,kind):
+ r=decode(raw)
+ return dict(kind=kind,id=text(r,1),requiredTier=signed32(first(r,2,1)),requiredRarity=signed32(first(r,3,1)),requiredSkillTier=signed32(first(r,4)),requiredRelicTier=signed32(first(r,5,1)),unlockRecipeId=text(r,11),inheritMappingId=text(r,12))
+
+def skill_reference(raw):
+ r=decode(raw)
+ return dict(id=text(r,1),requiredTier=signed32(first(r,3,1)),requiredRarity=signed32(first(r,4,8)),requiredRelicTier=signed32(first(r,5,1)))
+
 def adapt(battle_data,player_squad=b'',*,battle_type=None):
  data=decode(battle_data);definitions=[];encounters=[]
  for raw in data.get(11,[]):
   d=decode(raw)
-  definitions.append(dict(id=text(d,1),base=text(d,26),combatType=first(d,19,1),squadPositionPriority=signed32(first(d,79)),actionCountMin=signed64(first(d,17)),actionCountMax=signed64(first(d,18)),rarity=first(d,11,8),primaryStat=first(d,65,1),progression=text(d,33),categories=[v.decode('utf8') for v in d.get(34,[])],baseStats=stat_rows(first(d,50,b'')),tierStats=[dict(tier=first(decode(r),1,1),stats=stat_rows(first(decode(r),3,b''))) for r in d.get(52,[])],abilityReferences=[dict(kind=kind,id=text(decode(r),1),requiredSkillTier=signed64(first(decode(r),4))) for tag,kind in ((59,'basic'),(60,'leader'),(61,'special'),(62,'unique')) for r in d.get(tag,[])]))
+  definitions.append(dict(id=text(d,1),base=text(d,26),combatType=first(d,19,1),unitClass=first(d,70,6),squadPositionPriority=signed32(first(d,79)),actionCountMin=signed64(first(d,17)),actionCountMax=signed64(first(d,18)),rarity=first(d,11,8),primaryStat=first(d,65,1),progression=text(d,33),categories=[v.decode('utf8') for v in d.get(34,[])],baseStats=stat_rows(first(d,50,b'')),tierStats=[dict(tier=first(decode(r),1,1),stats=stat_rows(first(decode(r),3,b''))) for r in d.get(52,[])],skillReferences=[skill_reference(r) for r in d.get(42,[])],abilityReferences=[ability_reference(r,kind) for tag,kind in ((59,'basic'),(60,'leader'),(61,'special'),(62,'unique')) for r in d.get(tag,[])]))
  for raw in data.get(4,[]):
   e=decode(raw);squad=decode(first(e,1,b''))
   encounters.append(dict(id=text(e,3),cells=[cell(r) for r in squad.get(1,[])],targeting=targeting(first(e,1,b'')),unitStates=[dict(id=text(decode(r),1),state=unit_state(r)) for r in e.get(2,[])]))

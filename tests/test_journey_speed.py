@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import journey_combat as j
 import journey_turns as t
 import journey_clock as c
+from journey_rng import JavaRandom
 from test_journey_combat import unit,allow,hit
 
 BASIC='basicability_zaalbar';DAMAGE='basicability_zaalbar_damage_u06'
@@ -18,6 +19,19 @@ class NativeSpeedTests(unittest.TestCase):
   r=j.CombatRuntime([a,b]);r.configure_native_targeting(dict(player=[dict(id='a',slot=0,role=1)],opponent=[dict(id='b',slot=0,role=1)]),dict(player=4,opponent=0))
   return r
  def snapshot(self,r):return deepcopy((r.units,r.action_states,r.round_state,r.trace,r.criteria,r.deaths,r.outcome))
+ def test_seeded_speed_tie_uses_battle_stream_only_when_multiple_final_candidates_remain(self):
+  r=self.runtime();r.configure_native_random_state(JavaRandom(0).seed);r.start_round();seed=r.native_rng.seed
+  self.assertEqual(r.select_turn(native_rolls=True)['unit'],'a')
+  self.assertEqual(r.native_rng.seed,seed)
+  self.assertFalse(any(x.get('kind')=='turnTieIndex' for x in r.trace))
+  r=self.runtime();r.units['b'].stats['5']=200;r.configure_native_random_state(JavaRandom(0).seed);r.start_round()
+  self.assertEqual(r.select_turn(native_rolls=True)['unit'],'b')
+  self.assertEqual([(x['bound'],x['roll']) for x in r.trace if x.get('kind')=='turnTieIndex'],[(2,1)])
+ def test_late_clock_failure_rolls_back_the_consumed_native_tie_draw(self):
+  r=self.runtime();r.units['b'].stats['5']=200;r.units['b'].effects.append(j.Persistent('unknown',set(),kind=37))
+  r.configure_native_random_state(JavaRandom(0).seed);r.start_round();before=(self.snapshot(r),r.native_rng.seed)
+  with self.assertRaises(j.UnsupportedCombat):r.select_turn(native_rolls=True)
+  self.assertEqual((self.snapshot(r),r.native_rng.seed),before)
  def phase(self,r,owner):
   target='b' if owner=='a' else 'a'
   r.replay_native_attack_phase(owner,BASIC,5,target,[hit(DAMAGE,target,counterRoll=99)],end_turn=True,end_round=True)

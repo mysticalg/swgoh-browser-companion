@@ -2,6 +2,18 @@
 
 Goal: **Full Journey completion: passives, reactions, buffs/debuffs/aoe, abilities, and automatic turn/stage handling and combat rules/conditions automatically done so we can complete each objective/quest automatically. Whole battle death, turn and stage handling. A stripped down version of combat sufficient to complete each quest correctly on the live server.** The goal is active and is not complete. Coverage includes all53 native Journey Guide entries and287 tiers, including Galactic Legends, Starkiller, fleet and other Journeys. Passing a representative fixture does not establish that broader coverage.
 
+The immediate priority is the first working Thermal Detonator quest, followed
+by a few straightforward buff/debuff quests. [Split attack phases](journey-split-attack-phases.md)
+now retain actual counters and scheduled deaths through the native evaluator;
+[opening states31–34](journey-opening-runtime.md) connect real RNG, statistics,
+target selection and move execution. [Fresh random streams](journey-random-streams.md),
+[healing](journey-healing.md), [turn statistics](journey-turn-statistics.md)
+and [final unit state](journey-final-state.md) have additional source-backed
+implementations. None establishes a new live quest increment. Thermal's
+remaining admission includes Zam's complete active opening set and the
+authenticated battle/result path. A legitimate ability-then-retreat route is
+being investigated because this quest requires attempts, not victories.
+
 Latest combat continuation: [seeded character abilities](journey-seeded-abilities.md)
 now execute Zam's original special and basic without supplied success outcomes
 from actual configured character pools and a known internal random state,

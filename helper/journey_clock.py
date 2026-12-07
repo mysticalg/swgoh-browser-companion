@@ -29,13 +29,14 @@ def _highest(rows,value):
   elif approximately(v,highest):output.append(row)
  return output
 
-def choose_next(units,tie_index=None,priority=()):
+def choose_next(units,tie_index=None,priority=(),*,next_int=None):
  """Predict a candidate from explicit current fills and post-effect speeds.
 
  Native ties use JavaRandom.nextInt only after overflow and speed comparisons.
  The caller supplies that observed/test tie index; no battle seed is invented.
  Priority/bonus turns and lifecycle transitions still require their FSM logic.
  """
+ if next_int is not None and (not callable(next_int) or tie_index is not None):raise UnsupportedClock('Supply a native tie stream or an observed tie, not both')
  if priority:raise UnsupportedClock('Native priority/bonus-turn queue is not implemented')
  rows=[]
  for u in units:
@@ -51,6 +52,7 @@ def choose_next(units,tie_index=None,priority=()):
  projected=lambda r:f32(r['overflow']+f32(r['speed']*ticks))
  candidates=_highest(candidates,projected);candidates=_highest(candidates,lambda r:r['speed'])
  if len(candidates)>1:
+  if next_int is not None:tie_index=next_int(len(candidates))
   if type(tie_index)!=int or not 0<=tie_index<len(candidates):raise UnsupportedClock('An explicit native/test turn tie decision is required')
   chosen=candidates[tie_index]
  else:

@@ -11,6 +11,8 @@ from dataclasses import dataclass
 import math
 from journey_damage import f32
 
+BUILD_0411_HEALTH_RECOVERY_IMMUNITY_TAG = 'health_recovery'
+
 
 class UnsupportedEncounterRecovery(ValueError):
     pass
@@ -75,8 +77,8 @@ class UnitAdmission:
     child_prefabs: tuple
     shield_owner_id: str
 
-    def validate(self, unit):
-        if type(self.owner) is not int or self.owner != 0:
+    def validate(self, unit, *, allow_opponent=False):
+        if type(self.owner) is not int or self.owner not in ((0, 1) if allow_opponent else (0,)):
             raise UnsupportedEncounterRecovery('Player-list recovery requires the native player module')
         if type(self.health_state) is not int or self.health_state != 0:
             raise UnsupportedEncounterRecovery('Positive-HP native DEAD latch requires revival handling')
@@ -117,11 +119,25 @@ class RecoveryHooks:
             raise UnsupportedEncounterRecovery('A functional recovery query/callback is missing')
 
 
-def _admit(unit, hooks):
+def _admit(unit, hooks, *, allow_opponent=False):
     admission = hooks.admit(unit)
     if not isinstance(admission, UnitAdmission):
         raise UnsupportedEncounterRecovery('Explicit current native unit admission is required')
-    admission.validate(unit)
+    admission.validate(unit, allow_opponent=allow_opponent)
+    return admission
+
+
+def _healer_owner(unit, hooks):
+    """ApplyHeal reads the healer's Owner; it never updates healer health.
+
+    Native 1C4A943..1C4A966 only queries actor owner for statistics. A dead
+    healer, bonus shields or child prefabs on the healer do not enter the
+    target UpdateHealth/revival branch and therefore do not block this call.
+    """
+    admission = hooks.admit(unit)
+    if not isinstance(admission, UnitAdmission) or type(admission.owner) is not int or admission.owner not in (0, 1):
+        raise UnsupportedEncounterRecovery('Explicit current native healer owner is required')
+    return admission.owner
 
 
 def _health(unit, hooks):
@@ -134,7 +150,7 @@ def _limit(unit, hooks, maximum):
     return None if value is None else cvttss2si(value)
 
 
-def update_health_no_ui(unit, health_delta, shield_delta, *, hooks, trace=None, point_burst=0):
+def update_health_no_ui(unit, health_delta, shield_delta, *, hooks, trace=None, point_burst=0, allow_opponent=False):
     """Functional UpdateHealth1C4ABB0 for the admitted empty-bonus profile.
 
     The original module OnHealthUpdated and NoOpBattleView health update
@@ -143,7 +159,7 @@ def update_health_no_ui(unit, health_delta, shield_delta, *, hooks, trace=None, 
     conditions: ProcessEncounterRecovery calls UpdateHealth directly.
     """
     hooks.validate()
-    _admit(unit, hooks)
+    _admit(unit, hooks, allow_opponent=allow_opponent)
     if any(type(x) is not int or not -(1 << 31) <= x < 1 << 31 for x in (health_delta, shield_delta)):
         raise UnsupportedEncounterRecovery('Native recovery deltas must be signed int32')
     before = _health(unit, hooks)
@@ -183,7 +199,7 @@ def update_health_no_ui(unit, health_delta, shield_delta, *, hooks, trace=None, 
                         maximum=cvttss2si(hooks.stat(unit, 1)))
     # The native method then updates child prefabs. Re-check admission after
     # the synchronous health-change reaction instead of assuming emptiness.
-    _admit(unit, hooks)
+    _admit(unit, hooks, allow_opponent=allow_opponent)
     return unit.health - before
 
 
@@ -263,3 +279,186 @@ def process_encounter_recovery(player_units, *, mode, hooks, trace=None):
         results.append(dict(unit=unit.id, healthRequested=amount, healthActual=healed,
                             shieldRequested=shield_amount))
     return results
+
+
+@dataclass(frozen=True)
+class HealMode:
+    """Explicit native noUI character-PvE admission, both owner modules."""
+    factory_flags: int
+    player_module: str
+    opponent_module: str
+    view_type: str
+    combat_type: int
+    recent_recovery_key: str
+    health_recovery_immunity_tag: str = BUILD_0411_HEALTH_RECOVERY_IMMUNITY_TAG
+
+    def validate(self):
+        RecoveryMode(self.factory_flags, self.player_module, self.view_type,
+                     self.combat_type, 0, 0, self.recent_recovery_key).validate()
+        if self.opponent_module != 'BattleUnitControllerPveOpponentModule':
+            raise UnsupportedEncounterRecovery('Verified native PvE opponent module is required')
+        if self.health_recovery_immunity_tag != BUILD_0411_HEALTH_RECOVERY_IMMUNITY_TAG:
+            raise UnsupportedEncounterRecovery('Native health-recovery immunity constant differs')
+
+
+@dataclass(frozen=True)
+class HealSource:
+    """Actual source-effect identity and native descriptive tags, or None."""
+    id: str
+    tags: tuple
+
+    def validate(self):
+        if not isinstance(self.id, str) or not self.id or type(self.tags) is not tuple:
+            raise UnsupportedEncounterRecovery('Actual healing source-effect metadata is absent')
+        if any(not isinstance(tag, str) or not tag for tag in self.tags):
+            raise UnsupportedEncounterRecovery('Native source-effect descriptive tags are absent')
+
+
+@dataclass(frozen=True)
+class HealHooks(RecoveryHooks):
+    """Generic noUI healing callbacks.
+
+    set_blackboard(unit,key,value,source) preserves the actual HealSource or
+    None; the native setter clamps storage but emits no change conditions.
+    record_healing(healer,health_actual,shield_actual) is the actual native
+    statistics callback, invoked only with track=true/player target/player
+    healer/positive
+    lower-clamped combined gain. No generic effect immunity or recovery
+    modifier evaluation occurs inside Unit.ApplyHeal.
+    """
+    record_healing: object
+
+
+@dataclass(frozen=True)
+class HealResult:
+    requested_health: int
+    requested_shield: int
+    before_health: int
+    before_shield: int
+    immediately_after_health: int
+    immediately_after_shield: int
+    final_health: int
+    final_shield: int
+    actual_health: int
+    actual_shield: int
+    statistics_recorded: bool
+
+
+def recovery_value(maximum, *, additive, multiplier, modifier,
+                   context=0, context_multiplier=0, context_max_multiplier=False):
+    """Native health/shield RECOVER amount BEFORE nearest-even conversion.
+
+    Health uses float32(CVTTSS2SI(max-health)); the admitted empty-bonus
+    protection path uses the same conversion for max permanent protection.
+    Native modifier aggregation must have run or its absence be verified;
+    ``modifier`` is deliberately required. This arithmetic does not bypass
+    module immunity or implement unknown MODIFY_RECOVER trackers.
+    """
+    if type(context_max_multiplier) is not bool:
+        raise UnsupportedEncounterRecovery('Native recovery context-max flag is absent')
+    maximum = f32(cvttss2si(maximum))
+    contribution = f32(f32(context) * f32(context_multiplier))
+    if context_max_multiplier:
+        contribution = f32(contribution * maximum)
+    amount = f32(f32(f32(additive) + contribution) + f32(maximum * f32(multiplier)))
+    return f32(f32(modifier) * amount)
+
+
+def recovery_request(value, *, health, definition_multiplier):
+    """RECOVER module's final float->requested-int boundary.
+
+    Native C9A0 rounds float32-as-double to nearest/even before CVTTSD2SI.
+    Health's negative result with nonnegative definition multiplier logs an
+    overflow/error and passes INT32_MAX (13E8012..13E8068); shield has no such
+    fallback. This is not the health-steal truncation boundary. Caller must
+    supply the actual already-modified native recovery amount, after module
+    immunity, context and MODIFY_RECOVER processing or verified absence.
+    """
+    if type(health) is not bool:
+        raise UnsupportedEncounterRecovery('Native recovery kind is absent')
+    value = f32(value)
+    multiplier = f32(definition_multiplier)
+    rounded = round(float(value))
+    requested = rounded if -(1 << 31) <= rounded < 1 << 31 else -(1 << 31)
+    return (1 << 31) - 1 if health and requested < 0 and multiplier >= 0 else requested
+
+
+def apply_heal_no_ui(unit, healer, health_amount, shield_amount, *, source,
+                     mode, hooks, track_healing_stat, resolve_heal_triggers,
+                     trace=None):
+    """Authentic Unit.ApplyHeal for admitted noUI/noVFX character units.
+
+    The normal RECOVER module supplies track=true/resolve=true; native health
+    steal and stage recovery supply track=false/resolve=true. Explicit amounts
+    are signed int32 at ApplyHeal entry. Resolve applies to health conditions;
+    protection-heal conditions are outside that gate in the original method.
+    Synchronous reactions can mutate state, so each native snapshot boundary
+    is preserved. Caller owns transactional rollback on unsupported reactions.
+    """
+    if not isinstance(mode, HealMode) or not isinstance(hooks, HealHooks):
+        raise UnsupportedEncounterRecovery('Explicit generic native healing admission is required')
+    mode.validate(); hooks.validate()
+    if any(type(flag) is not bool for flag in (track_healing_stat, resolve_heal_triggers)):
+        raise UnsupportedEncounterRecovery('Native healing tracking/trigger flags are absent')
+    for value in (health_amount, shield_amount):
+        if type(value) is not int or not -(1 << 31) <= value < 1 << 31:
+            raise UnsupportedEncounterRecovery('Native ApplyHeal amounts must be signed int32')
+    if source is not None:
+        if not isinstance(source, HealSource):
+            raise UnsupportedEncounterRecovery('Actual healing source-effect metadata is required')
+        source.validate()
+    # ApplyHeal snapshots clamped HP/permanent shield before its raw-HP guard
+    # (1C4A3A0..1C4A3FB). The DEAD-latch/revival branch is later, at 1C4A401.
+    # In particular a genuinely dead target with nonpositive raw HP returns
+    # without querying owners, dispatching events, or resetting its death state.
+    for value in (unit.health, unit.protection):
+        if type(value) is not int or not -(1 << 31) <= value < 1 << 31:
+            raise UnsupportedEncounterRecovery('Native health/protection integers are absent')
+    before_health = _health(unit, hooks)
+    before_shield = max(0, unit.protection)
+    if unit.health <= 0:
+        return HealResult(health_amount, shield_amount, before_health, before_shield,
+                          before_health, before_shield, before_health, before_shield, 0, 0, False)
+    target_admission = _admit(unit, hooks, allow_opponent=True)
+    update_health_no_ui(unit, health_amount, shield_amount, hooks=hooks,
+                        trace=trace, point_burst=1, allow_opponent=True)
+    immediate_health = _health(unit, hooks)
+    immediate_shield = max(0, unit.protection)
+    maximum = _limit(unit, hooks, True)
+    if maximum is not None and before_health < maximum and _health(unit, hooks) == maximum:
+        hooks.condition(unit, 62)
+    # showHealVfx=false; no optional VFX callback occurs here.
+    final_health = _health(unit, hooks)
+    final_shield = max(0, unit.protection)
+    actual_health = i32(final_health - before_health)
+    actual_shield = i32(final_shield - before_shield)
+    target_admission = _admit(unit, hooks, allow_opponent=True)
+    if trace is not None:
+        trace.append(dict(action='native no-op game event', unit=unit.id,
+                          event=107 if target_admission.owner == 1 else 108, amount=1))
+    statistics_recorded = False
+    if target_admission.owner == 0 and track_healing_stat and healer is not None and _healer_owner(healer, hooks) == 0:
+        if f32(max(0, f32(actual_health)) + max(0, f32(actual_shield))) > 0:
+            if not callable(hooks.record_healing):
+                raise UnsupportedEncounterRecovery('Native healing-statistics callback is missing')
+            hooks.record_healing(healer, f32(actual_health), f32(actual_shield))
+            statistics_recorded = True
+    associated = None if healer is None else healer.id
+    event_tags = None if source is None or not source.tags else source.tags
+    directed = dict(associated=associated, event_tags=event_tags)
+    # Protection conditions intentionally do not depend on resolve-heal flag.
+    if shield_amount > 0:
+        hooks.condition(unit, 64, **directed)
+        if immediate_shield > before_shield:
+            hooks.set_blackboard(unit, mode.recent_recovery_key, f32(actual_shield), source)
+            hooks.condition(unit, 67, **directed)
+    if resolve_heal_triggers and healer is not None:
+        if health_amount > 0:
+            hooks.condition(unit, 14, **directed)
+        if immediate_health > before_health:
+            hooks.set_blackboard(unit, mode.recent_recovery_key, f32(actual_health), source)
+            hooks.condition(unit, 70, **directed)
+    _admit(unit, hooks, allow_opponent=True)
+    return HealResult(health_amount, shield_amount, before_health, before_shield,
+                      immediate_health, immediate_shield, final_health, final_shield,
+                      actual_health, actual_shield, statistics_recorded)

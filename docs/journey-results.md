@@ -89,8 +89,11 @@ rules.
 ApplyHeal inlines HealingApplied's functional bookkeeping at
 **1C4A883–1C4AA57**. This occurs after UpdateHealth, max-health-limit reactions,
 optional VFX and the final HP/permanent-protection snapshots, and after native
-game-event108/107. It uses actual final deltas, lower-clamped separately to
-zero, attributed to the actual player healer. It precedes intended/actual
+game-event108/107. The opponent-target branch **1C4A85D→1C4AA59** skips this
+bookkeeping entirely: ApplyHeal tracks only a player target and player healer,
+even though standalone HealingApplied only checks the healer. It uses actual
+final deltas, lower-clamped separately to zero, attributed to the actual player
+healer. It precedes intended/actual
 protection conditions64/67 and then intended/actual health conditions14/70 and
 their recent-recovery blackboard writes.
 
