@@ -82,13 +82,46 @@ class ThermalCombatTests(unittest.TestCase):
   self.assertFalse(any(x.get('action')=='native critical roll' for x in r.trace))
  def test_predamage_reaction_changes_stats_before_native_critical_query(self):
   original=j.catalogue();data=dict(original,effect=dict(original['effect']))
-  data['effect']['predamage-avoidance']=dict(id='predamage-avoidance',type=8,param=['CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE'],additiveAmountDecimal=5000,target=[dict(unitSelect=1,battleSide=3)])
+  data['effect']['predamage-avoidance']=dict(id='predamage-avoidance',type=8,param=['CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE'],additiveAmountDecimal=5000,target=[dict(unitSelect=4,battleSide=2)])
   data['effect']['predamage-handler']=dict(id='predamage-handler',type=9,target=[dict(unitSelect=4,battleSide=2)],triggerCondition=[dict(conditionType=71,conditionValue='')],effectReference=[dict(id='predamage-avoidance')])
-  r=self.runtime(data=data);self.apply(r);r.install_script(dict(effectRefs=['predamage-handler']),'zam')
+  r=self.runtime(data=data);self.apply(r);r.install_script(dict(effectRefs=['predamage-handler']),'foe')
   r.dispatch_lifecycle(25,'foe');r.dispatch_lifecycle(25,'foe',decisions=[dict(effect=DAMAGE,target='foe',criticalRoll=0)])
   row=next(x for x in r.trace if x.get('action')=='native critical roll')
   self.assertAlmostEqual(row['chance'],-.4,places=6);self.assertFalse(row['critical'])
   self.assertEqual(r.units['foe'].health,8500)
+ def test_unflagged_detonation_uses_holder_stats_not_original_applier(self):
+  r=self.runtime();r.units['zam'].stats['14']=2400;self.apply(r)
+  r.dispatch_lifecycle(25,'foe');r.dispatch_lifecycle(25,'foe',decisions=[dict(effect=DAMAGE,target='foe',criticalRoll=50)])
+  row=next(x for x in r.trace if x.get('action')=='damage')
+  self.assertEqual((row['source'],row['statAttacker']),('foe','foe'))
+  self.assertFalse(row['critical']);self.assertEqual(r.units['foe'].health,8500)
+ def test_critical_callback_runs_after_source_amount_is_captured(self):
+  original=j.catalogue();data=dict(original,effect=dict(original['effect']))
+  data['effect']['on-crit-offense']=dict(id='on-crit-offense',type=8,param=['OFFENSE_PERCENT_ADDITIVE'],additiveAmountDecimal=10000,target=[dict(unitSelect=4,battleSide=2)])
+  data['effect']['on-crit-handler']=dict(id='on-crit-handler',type=9,target=[dict(unitSelect=4,battleSide=2)],triggerCondition=[dict(conditionType=8,conditionValue='')],effectReference=[dict(id='on-crit-offense')])
+  r=self.runtime(data=data);allow(r.units['zam'],'basicability_zamwesell')
+  r.install_script(dict(effectRefs=['on-crit-handler']),'zam')
+  r.execute('zam','basicability_zamwesell',selected='foe',decisions=[dict(effect='basicability_zamwesell_damage_BASE',target='foe',hit=True,criticalRoll=0,variance=0)])
+  damage=next(x for x in r.trace if x.get('action')=='damage')
+  self.assertEqual(r.units['zam'].stat(6),2000)
+  self.assertEqual(damage['damage'],1848);self.assertTrue(damage['critical'])
+ def test_recent_damage_and_received_critical_conditions_follow_native_order(self):
+  original=j.catalogue();data=dict(original,effect=dict(original['effect']))
+  target=[dict(unitSelect=4,battleSide=2)]
+  data['effect']['read-recent']=dict(id='read-recent',type=22,blackboardName='RECENT_DAMAGE_VALUE',target=target)
+  data['effect']['capture-recent']=dict(id='capture-recent',type=8,param=['ACCURACY'],contextMultiplierDecimal=10000,target=target)
+  for name,event in [('source-watch',58),('crit-watch',9),('receive-watch',13)]:
+   data['effect'][name]=dict(id=name,type=9,target=target,triggerCondition=[dict(conditionType=event,conditionValue='')],effectReference=[dict(id='read-recent'),dict(id='capture-recent')])
+  r=self.runtime(data=data);allow(r.units['zam'],'basicability_zamwesell')
+  r.units['foe'].blackboard['RECENT_DAMAGE_VALUE']=-1
+  r.install_script(dict(effectRefs=['source-watch']),'zam')
+  r.install_script(dict(effectRefs=['crit-watch','receive-watch']),'foe')
+  r.execute('zam','basicability_zamwesell',selected='foe',decisions=[dict(effect='basicability_zamwesell_damage_BASE',target='foe',hit=True,criticalRoll=0,variance=0)])
+  self.assertEqual([p.numeric_amount for p in r.units['zam'].effects if p.id=='capture-recent'],[1848])
+  self.assertEqual([p.numeric_amount for p in r.units['foe'].effects if p.id=='capture-recent'],[-1,1848])
+  self.assertEqual(r.units['foe'].blackboard['RECENT_DAMAGE_VALUE'],1848)
+  events=[x['event'] for x in r.trace if not x.get('action') and x.get('event') in (8,9,13,58)]
+  self.assertEqual(events,[8,58,9,13])
  def test_original_raid_and_resistant_damage_branches_follow_target_filters(self):
   for mode,damage,suffix in [('normal',1500,''),('raid',3,'_raidboss'),('resistant',30,'_percenthealthresistant')]:
    with self.subTest(mode=mode):
@@ -133,7 +166,7 @@ class ThermalCombatTests(unittest.TestCase):
   r.units['zam'].speed_fill=1000;r.units['zam'].speed_overflow=1250
   r.units['zam'].blackboard['RECENT_RECOVER_VALUE']=7
   context=[{'observedScoundrelCount':2}]
-  r._effect('basicability_zamwesell_quicken_BASE','foe',None,context,[],j.DecisionTape(),source_id='zam')
+  r._effect('basicability_zamwesell_quicken_BASE','foe',None,context,[],j.DecisionTape())
   self.assertEqual((r.units['zam'].speed_fill,r.units['zam'].speed_overflow),(1000,1450))
   self.assertEqual(context[-1],{'zam':0})
   self.assertEqual(r.units['zam'].blackboard['RECENT_RECOVER_VALUE'],7)

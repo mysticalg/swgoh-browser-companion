@@ -54,12 +54,29 @@ def module_selection_rolls(module_ids,rng):
 @dataclass
 class TargetingResult:
  affected:list=field(default_factory=list)
- by_type:dict=field(default_factory=lambda:{1:[],2:[],3:[]})
+ by_type:dict=field(default_factory=dict)
+ type_order:list=field(default_factory=list)
+ def __post_init__(self):
+  if not self.type_order:self.type_order=list(self.by_type)
  def add(self,targets,apply_type):
-  if apply_type not in self.by_type:raise ValueError('Unknown application type in native targeting result')
+  if apply_type not in (1,2,3):raise ValueError('Unknown application type in native targeting result')
+  if apply_type not in self.by_type:
+   self.by_type[apply_type]=[];self.type_order.append(apply_type)
   for target in targets:
    if target not in self.affected:self.affected.append(target)
    if target not in self.by_type[apply_type]:self.by_type[apply_type].append(target)
+ @classmethod
+ def combine(cls,first,second):
+  """CombineResultsF99E50 visits first result's typed lists, then second's.
+
+  Reconstructs the union from typed lists, not from either input's global
+  affected order. Empty apply-type keys retain their insertion position.
+  """
+  result=cls()
+  for source in (first,second):
+   if set(source.type_order)!=set(source.by_type) or len(source.type_order)!=len(source.by_type):raise ValueError('Native apply-type key order is unknown')
+   for kind in source.type_order:result.add(source.by_type[kind],kind)
+  return result
 
 
 @dataclass
@@ -90,7 +107,7 @@ def evasion_prepass(owner,result,module_types,*,check,allow_chance_mechanics,emi
   emit(45,target,owner,tuple(ability_tags))
  evading={1:[],2:[],3:[]};reported=set()
  for kind in module_types:
-  for target in result.by_type[kind]:
+  for target in result.by_type.get(kind,()):
    if passed[target]&(1<<(kind-1)):continue
    if target not in evading[kind]:evading[kind].append(target)
    if target not in reported:

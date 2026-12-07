@@ -37,7 +37,7 @@ class SeededCheckpointTests(unittest.TestCase):
   self.assertEqual(r.native_rng.seed,before)
  def test_percentage_damage_checkpoint_draws_chance_then_critical_and_returns_float_damage(self):
   r=self.runtime();expected=raw_rng(r.native_rng.seed);expected.next_int(100);roll=expected.next_int(100)
-  result=r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'],source='zam')
+  result=r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'])
   critical=j.critical_roll(.1,roll);damage=2250 if critical else 1500
   self.assertEqual(result,[{'foe':damage}]);self.assertEqual(r.units['foe'].health,10000-damage)
   self.assertEqual(r.native_rng.seed,expected.seed)
@@ -45,7 +45,7 @@ class SeededCheckpointTests(unittest.TestCase):
  def test_battle_mode_disabled_skips_critical_draw_after_effect_chance(self):
   r=self.runtime();r.configure_native_critical_constants(CONSTANTS,allow_chance_mechanics=False)
   expected=raw_rng(r.native_rng.seed);expected.next_int(100)
-  self.assertEqual(r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'],source='zam'),[{'foe':1500}])
+  self.assertEqual(r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe']),[{'foe':1500}])
   self.assertEqual(r.native_rng.seed,expected.seed)
  def test_original_bomb_application_draws_chance_then_stat_derived_resistance(self):
   r=self.runtime();r.units['zam'].stats['17']=.4
@@ -79,7 +79,7 @@ class SeededCheckpointTests(unittest.TestCase):
   r._effect('basicability_zamwesell_quicken_handler_BASE','zam','foe',[],[],j.DecisionTape())
   before=dict(units=deepcopy(r.units),trace=deepcopy(r.trace),seed=r.native_rng.seed)
   with self.assertRaisesRegex(j.UnsupportedCombat,'Triggered-effect selection/evasion'):
-   r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'],source='zam')
+   r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'])
   self.assertEqual(r.units,before['units']);self.assertEqual(r.trace,before['trace']);self.assertEqual(r.native_rng.seed,before['seed'])
  def test_whole_ability_and_lifecycle_cannot_bypass_missing_prepasses(self):
   r=self.runtime();allow(r.units['zam'],ABILITY,-1,'special');before=r.native_rng.seed
@@ -93,7 +93,7 @@ class SeededCheckpointTests(unittest.TestCase):
    self.assertEqual(r.native_rng.seed,before)
  def test_damage_context_is_float_damage_even_when_protection_absorbs_it(self):
   r=self.runtime();r.units['foe'].stats['28']=5000;r.units['foe'].protection=5000
-  result=r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'],source='zam')
+  result=r.replay_seeded_effect_checkpoint(DAMAGE,'foe',qualified_targets=['foe'])
   self.assertGreater(result[0]['foe'],0);self.assertEqual(r.units['foe'].health,10000)
   self.assertEqual(r.units['foe'].protection,5000-int(result[0]['foe']))
 

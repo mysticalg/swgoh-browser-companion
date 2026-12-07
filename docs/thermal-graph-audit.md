@@ -38,8 +38,13 @@ or on DEATH21/ENDOFENCOUNTER24. Native condition initialization registers the
 trigger tracker before the expiry tracker, so equal-priority evaluation must
 execute the detonation before removing its marker.
 
-The persistent owner is the victim. Child SELF targets refer to that victim;
-the original applier remains the source for attack stats and kill attribution.
+The persistent owner is the victim. Child SELF targets refer to that victim.
+The earlier audit's assumption that the original applier always remains the
+child damage source was incorrect: the native triggered-child path passes the
+holder as owner. Creator preserves the original applier separately; only
+SOURCE_OVERRIDE_CREATOR/STAT_OVERRIDE_CREATOR redirect the corresponding
+source/stat attacker. The unflagged Thermal Detonator children therefore use
+their holder. See journey-triggered-effects.md for the exact original routing.
 These damage references have no CONDITIONAL_FILTER, so ordinary STARTOFTURN
 needs no directed-event associate. Their context multiplier is zero; no prior
 application context needs to be invented for these damage coefficients.

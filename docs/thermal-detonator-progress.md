@@ -54,7 +54,7 @@ The unmodified basic's thermal_detonation damage tag triggers existing bombs
 early, and its nested Scoundrel-count recovery grants Zam the expected turn
 meter, overflow, RECENT_RECOVER_VALUE and intended/actual condition events.
 
-Seventeen integrated regressions cover attempts on resisted enemies, temporary
+Integrated regressions cover attempts on resisted enemies, temporary
 potency used in native resistance calculations, explicit module bypasses,
 two-turn detonation, critical/protection/mitigation, normal/boss/resistant
 damage filters including overlapping filters, early basic detonation and
@@ -92,10 +92,11 @@ stats, counters and trace. Query/recovery/damage failures return numeric zero;
 damage success returns final floating damage, including damage absorbed by
 protection (not HP loss), matching native13DA925..13DA974.
 
-Twelve checkpoint regressions cover these paths and prevent missing inputs,
-unknown target priorities, evasion exclusions and triggered child work from being
-silently bypassed. Full ability/lifecycle seeded execution deliberately raises
-until the prepasses are implemented. Each top-level ability module consumes
+Checkpoint regressions cover these paths and prevent missing inputs,
+unknown target priorities, evasion exclusions and unconfigured triggered child
+work from being silently bypassed. The generic native-roll dispatch remains
+guarded; dedicated configured character ability/lifecycle paths now connect
+the admitted prepasses and triggered children. Each top-level ability module consumes
 an earlier next(32) selection draw, and Zam's bomb handler also participates
 in physical evasion. Chance flags are prepared before a separate target sort
 by native SquadPositionPriority (Proto UnitDef field79). The existing whole
@@ -116,7 +117,18 @@ The separate evasion helper implements ordered module-selection next(32)
 draws, physical/special chance and bypasses, all-three-apply-type evaluation,
 pre/post callbacks and per-type evasion caches. The original complete
 CheckTargetEvasion body matched6,000 controlled cases, including3,649 without
-a draw. Its prepass still requires native target qualification and synchronous
-runtime callbacks; it is not yet connected as a complete ability execution
-phase. Whole-ability seeded replay therefore stays guarded. See
+a draw. The configured character ability path now derives admitted qualification
+from actual native module-side pools and connects synchronous runtime callbacks.
+The full original RollTargetEvasion phase/cache verifier additionally matched
+20,000 controlled cases and51,428 ordered draws. Open counter windows, lethal
+death continuation, selected-ally targets, immunity/removal and other unsupported
+paths stay guarded. See [seeded ability continuation](journey-seeded-abilities.md),
 [target-order evidence](journey-effect-order.md) and [evasion evidence](journey-evasion.md).
+
+Triggered damage routing is corrected: the holder is the child owner and the
+original applier remains Creator. Without explicit override flags, Zam's
+detonation uses holder source/stat-attacker values. Each child consumes its
+own selection draw and then directly enters the base effect path, without a
+new ability evasion pass. Source/critical-reaction/recent-damage/received-critical
+ordering now follows the original call sites. This still does not establish
+automatic full battle execution or a live quest clear.

@@ -32,7 +32,7 @@ class NativeRoundTests(unittest.TestCase):
   for id in ('eor','count'):r.install_script(dict(effectRefs=[id]),'a')
   self.phase(r,end_round=True)
   self.assertEqual([x['effect'] for x in r.trace if x.get('action')=='triggered'],['eor','count'])
-  self.assertEqual(r.units['a'].blackboard,dict(eor=1,count=1))
+  self.assertEqual(r.units['a'].blackboard,dict(RECENT_DAMAGE_VALUE=1600,eor=1,count=1))
   self.assertEqual(r.round_state.turn_count,1);self.assertEqual(r.round_state.player_turn_count,1)
   self.assertTrue(r.trace[-1]['roundEndExecuted']);self.assertFalse(r.trace[-1]['recordingSupported'])
  def test_handler_installed_by_end_of_round_participates_in_same_round_count_pass(self):

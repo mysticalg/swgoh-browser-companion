@@ -2,12 +2,15 @@
 
 Goal: **Full Journey completion: passives, reactions, buffs/debuffs/aoe, abilities, and automatic turn/stage handling and combat rules/conditions automatically done so we can complete each objective/quest. Add each working update that will increase the number of completed quests as you go.** The goal is active and is not complete. Coverage includes all53 native Journey Guide entries and287 tiers, including Galactic Legends, Starkiller, fleet and other Journeys. Passing a representative fixture does not establish that broader coverage.
 
-Latest combat continuation: [Thermal Detonator components](thermal-detonator-progress.md)
-now execute Zam's original special and basic with controlled decisions,
+Latest combat continuation: [seeded character abilities](journey-seeded-abilities.md)
+now execute Zam's original special and basic without supplied success outcomes
+from actual configured character pools and a known internal random state,
 including potency, resistance, Speed Up, critical/mitigated detonations,
 early detonation, turn-meter recovery and local attempt metrics. Critical,
 resistance/chance and recovery leaves have original-code comparison evidence.
-This does not complete seeded graph decisions, all passives, death/stage
+Triggered child selection/source routing, critical/received-critical reactions
+and recent-damage context are connected for admitted paths. This does not
+complete general seeded battle decisions, all passives, counter/death/stage
 scheduling, battle serialization or live quest validation; automatic first
 clears and the Thermal Detonator quest remain guarded.
 
