@@ -27,6 +27,8 @@ The native `UnitFSMHeadlessController.OnDeathFinished` `1048BD0` and real `UnitF
 
 The [encounter predicate continuation](journey-encounters.md) now retains native required-for-progress flags and connects the status/readiness leaves without removing this guard. Native ApplyAttackDamage calls FSM PlayDeath at `1C49B3E`, after kill callbacks but before received-damage/health-steal processing. The scheduler must preserve that checkpoint, including the suppressed-sequence branch; an end-of-ability death sweep has not been asserted equivalent.
 
+The [turn evaluator continuation](journey-turn-evaluation.md) now implements the non-quit EvaluateTurnConditions branches against committed state and explicit view/module inputs, including atomic end conditions and status/counter/state requests. This supplies the evaluator component needed by UnitSetToIdleState; the actual original CharacterFsm callbacks, complete subscriber order and state handlers remain to be connected. The automatic lethal-phase guard stays in force.
+
 ## Recovered original character state machine
 
 The installed `resources.assets` (SHA256 `83f0811ad9222b45c80dcdbd022dbea468d106127a62a68efea34fe3ebb121b2`) contains the original `CharacterFsm` template, pathID21123, Unity6000.3.27f2. Its13100-byte object has SHA256 `8e2f280b0c196de7340a08c948bf2c6d71e79f936cc7e217bbb90febee3ec0b5`. A read-only decoder consumed the complete object, verified its MonoScript header and17 unique states, and checked every transition destination. This establishes an asset decode, not an executed encounter.

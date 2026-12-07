@@ -17,6 +17,21 @@ class EncounterStatus(IntEnum):
  DRAW=4
  RETREAT=5
 
+@dataclass
+class TurnMachine:
+ # Fresh native fields unless explicitly supplied from an observed fixture.
+ # immediate_state records a requested ChangeState, whose handler is not yet
+ # implemented. It blocks another evaluation instead of claiming a stage ran.
+ current_unit:str|None
+ status:int=0
+ override:int=0
+ core_status:int=0
+ last_unit:str|None=None
+ unit_timer:float=0
+ next_state:int=0
+ immediate_state:int|None=None
+ has_quit:bool=False
+
 def status(value):
  if not isinstance(value,EncounterStatus) and type(value)!=int:raise UnsupportedLifecycle('Native encounter status is absent')
  try:return EncounterStatus(value)

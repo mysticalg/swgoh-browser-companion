@@ -79,6 +79,7 @@ class CombatUnit(rules.UnitState):
  summoned:bool|None=None
  transformed:bool|None=None
  unit_class:int|None=None
+ transformed_unit:str|None=None
  action_count_min:int|None=None
  action_count_max:int|None=None
  recently_summoned:bool=False
@@ -218,6 +219,7 @@ class CombatRuntime:
   self.action_states={u.id:turns.ActionState(u.id) for u in units}
   self.round_state=turns.RoundState()
   self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
+  self.turn_machine=None
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -588,16 +590,26 @@ class CombatRuntime:
   self._emit(32,owner)
   if self.outcome or self.deaths or any(not x.alive for x in self.units.values()):raise UnsupportedCombat('End-of-turn death/resolution ordering is not implemented')
   state.end_reached=True
-  for id,available in u.abilities.items():
-   if available['kind']!='special':continue
-   try:
-    maximum,kind=turns.cooldown_definition(self.data['ability'][id],available['tier'])
-    if kind==1:
-     before=u.cooldowns.get(id,0);u.cooldowns[id]=turns.cooldown(before,maximum,decrement=True)
-     self.trace.append(dict(action='turn cooldown processed',unit=owner,ability=id,before=before,after=u.cooldowns[id]))
-   except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+  self._process_turn_cooldowns(owner)
   state.pending_owner=owner
   self.trace.append(dict(action='native turn tail replayed',unit=owner,state=38,nextState=39,roundEndExecuted=False))
+
+ def _process_turn_cooldowns(self,owner):
+  # ProcessCooldowns19B2430: specials first, then uniques carrying the exact
+  # uniqueability_cooldown tag (metadata literal58EA720). Neither collection
+  # tests current HP. Basic, leader, granted and ultimate contexts are absent.
+  u=self.units[owner]
+  for family in ('special','unique'):
+   for id,available in u.abilities.items():
+    if available['kind']!=family:continue
+    definition=self.data['ability'][id]
+    if family=='unique' and 'uniqueability_cooldown' not in {r['tag'] for r in definition.get('descriptiveTag',[])}:continue
+    try:
+     maximum,kind=turns.cooldown_definition(definition,available['tier'])
+     if kind==1:
+      before=u.cooldowns.get(id,0);u.cooldowns[id]=turns.cooldown(before,maximum,decrement=True)
+      self.trace.append(dict(action='turn cooldown processed',unit=owner,ability=id,before=before,after=u.cooldowns[id]))
+    except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
 
  def _begin_turn(self,owner,action_offset):
   state=self.round_state
@@ -826,6 +838,63 @@ class CombatRuntime:
   try:layout=targeting.TargetingLayout.build(self.units,cells_by_side,tactics)
   except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
   self.native_targeting=layout
+
+ def configure_native_turn_state(self,state):
+  if not isinstance(state,lifecycle.TurnMachine):raise UnsupportedCombat('Explicit native turn machine state is required')
+  self.turn_machine=deepcopy(state)
+
+ def replay_turn_evaluation(self,*,views,module,time_ran_out,portrait_animating,encounter_over,is_pvp,prevent_before_move,check_queues,shutdown=False,decisions=()):
+  """Replay EvaluateTurnConditions against committed combat/action state.
+
+  View observations and native settings are explicit. Conditional END_OF_TURN,
+  cooldown mutations and state requests commit atomically. Requested immediate
+  encounter-end handlers remain pending, not executed/submitted as a win.
+  """
+  if self.turn_machine is None:raise UnsupportedCombat('Native turn machine is not configured')
+  shadow=self._copy();machine=shadow.turn_machine
+  if machine.immediate_state is not None:raise UnsupportedCombat('Native immediate state handler is pending')
+  if machine.has_quit:raise UnsupportedCombat('Native quit-state filtering is not implemented')
+  if shadow.outcome:raise UnsupportedCombat('Native scripted status override adapter is not implemented')
+  if shadow.native_targeting is None:raise UnsupportedCombat('Native main-squad configuration is incomplete')
+  if machine.current_unit is not None and machine.current_unit not in shadow.units:raise UnsupportedCombat('Native current unit is unknown')
+  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  try:
+   player=[shadow.units[id] for id in shadow.native_targeting.members['player']]
+   opponent=[shadow.units[id] for id in shadow.native_targeting.members['opponent']]
+   if not lifecycle.encounter_may_proceed(player,opponent,views,shutdown=shutdown,current_status=machine.status,current_unit=machine.current_unit,portrait_animating=portrait_animating):return self.trace
+   was_terminal=lifecycle.status(machine.status) in (2,3,4)
+   checkpoint=shadow.encounter_checkpoint(current_status=machine.status,module=module,time_ran_out=time_ran_out)
+   machine.status=checkpoint['status'];override=lifecycle.status(machine.override)
+   terminal=machine.status not in (0,1) or override not in (0,1)
+   if terminal:
+    if not was_terminal and (machine.status in (2,3,4) or override in (2,3,4)):
+     if type(machine.core_status)!=int or machine.core_status not in (0,1,2,3):raise lifecycle.UnsupportedLifecycle('Native core battle status is absent')
+     if machine.core_status==0 and not lifecycle.boolean(encounter_over,'encounter-over flag'):
+      if not lifecycle.boolean(is_pvp,'PvP flag'):shadow._process_turn_cooldowns(machine.current_unit)
+      machine.immediate_state=42
+      shadow.trace.append(dict(action='native immediate state requested',state=42,handlerExecuted=False))
+    machine.last_unit=None;machine.unit_timer=0.0
+   elif not lifecycle.boolean(prevent_before_move,'prevent-before-move setting') or shadow.round_state.move_started:
+    # The native optional diagnostic pass only logs stalled units. Its later
+    # decision pass examines ALL registered units, not merely the main lists.
+    rows=[replace(shadow.action_states[u.id],health=u.health,stunned=reactions.stunned(u),fled=u.fled) for u in shadow.units.values()]
+    if not turns.pending_actions(rows,check_queues=check_queues):
+     state=shadow.round_state
+     if state.counter_pending:machine.next_state=35
+     elif not state.end_reached:
+      owner=machine.current_unit;u=shadow.units[owner]
+      if lifecycle.boolean(u.remove_on_turn_end,'remove-on-turn-end flag'):
+       owner=u.transformed_unit
+       if owner not in shadow.units:raise lifecycle.UnsupportedLifecycle('Native transformed-unit controller is absent')
+      before=deepcopy(shadow.deaths)
+      shadow._emit(32,owner)
+      if shadow.deaths!=before or shadow.outcome or any(id in shadow.deaths and u.health>0 for id,u in shadow.units.items()):raise UnsupportedCombat('End-of-turn death/revive/status callbacks need the complete native scheduler')
+      state.end_reached=True;machine.next_state=38
+      shadow.trace.append(dict(action='native end-of-turn evaluation',unit=owner,nextState=38,cooldownsProcessed=False))
+     else:shadow.trace.append(dict(action='native end-of-turn already reached'))
+   shadow.trace.append(dict(action='native turn conditions evaluated',status=machine.status,override=int(override),nextState=machine.next_state,immediateState=machine.immediate_state,fullCombatReady=False))
+  except (lifecycle.UnsupportedLifecycle,turns.UnsupportedTurn) as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
  def encounter_checkpoint(self,*,current_status,module_status=None,time_ran_out=None,module=None,views=None,shutdown=False,current_unit=None,portrait_animating=None):
   """Read-only native status/readiness component using committed unit state.
