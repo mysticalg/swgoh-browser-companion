@@ -89,9 +89,44 @@ class NativePersistentTests(unittest.TestCase):
   before=deepcopy(r.units);r.initialize_passives();self.assertEqual(r.units,before)
  def test_opening_preflights_every_unique_before_applying_any(self):
   r=self.runtime([]);allow(r.units['caster'],'uniqueability_missionvao01',3,'unique')
-  allow(r.units['caster'],'uniqueability_zaalbar02',0,'unique');before=deepcopy(r.units)
+  data=dict(r.data,ability=dict(r.data['ability']),effect=dict(r.data['effect']))
+  data['ability']['unsupported']=dict(abilityType=8,effectReference=[dict(id='unknown_opcode')]);data['effect']['unknown_opcode']=dict(id='unknown_opcode',type=999)
+  r.data=data;r.scripts.effects=data['effect'];allow(r.units['caster'],'unsupported',-1,'unique');before=deepcopy(r.units)
   with self.assertRaises(j.UnsupportedCombat):r.initialize_passives()
   self.assertEqual(r.units,before);self.assertFalse(r.opening_applied)
+ def test_complete_native_zaalbar_second_unique_uses_ally_health_crossing_and_full_turn_expiry(self):
+  a=unit('zaalbar');a.categories={'selftag_zaalbar'};allow(a,'uniqueability_zaalbar02',4,'unique')
+  mission=unit('mission');mission.categories={'selftag_missionvao'}
+  r=j.CombatRuntime([a,mission,unit('foe','opponent')],self.data);r.initialize_passives()
+  self.assertAlmostEqual(r.units['zaalbar'].stat(54),.22,places=6);self.assertAlmostEqual(r.units['mission'].stat(35),.22,places=6);self.assertAlmostEqual(r.units['mission'].stat(36),.22,places=6)
+  self.assertEqual(r.units['foe'].stat(54),0);self.assertEqual(r.units['zaalbar'].stat(59),0)
+  r.update_health(r.units['zaalbar'],-2);self.assertEqual(r.units['zaalbar'].stat(59),0) # excludes owner
+  r.update_health(r.units['mission'],-1);self.assertEqual(r.units['zaalbar'].stat(59),0) # equality is not a crossing
+  r.update_health(r.units['mission'],1)
+  r.update_health(r.units['mission'],-2);self.assertEqual(r.units['zaalbar'].stat(59),1);self.assertEqual(r.units['zaalbar'].stat(58),1)
+  self.assertIn('featcounter_retribution',r.units['zaalbar'].tags)
+  r.dispatch_lifecycle(32,'zaalbar');self.assertEqual(r.units['zaalbar'].stat(58),1)
+  for _ in range(2):r.dispatch_lifecycle(25,'zaalbar');r.dispatch_lifecycle(32,'zaalbar')
+  self.assertEqual(r.units['zaalbar'].stat(58),0);self.assertEqual(r.units['zaalbar'].stat(59),0)
+  # An already injured ally does not cross the near-full-health threshold again.
+  r.update_health(r.units['mission'],-100);self.assertEqual(r.units['zaalbar'].stat(58),0)
+  r.update_health(r.units['mission'],10000);r.update_health(r.units['mission'],-2);self.assertEqual(r.units['zaalbar'].stat(58),1)
+  self.assertFalse(r.full_encounter_ready)
+ def test_all_four_unique_graphs_combine_with_explicit_native_counter_phase_inputs(self):
+  a=unit('mission');a.categories={'selftag_missionvao'};allow(a,'uniqueability_missionvao01',3,'unique');allow(a,'uniqueability_missionvao02',3,'unique')
+  b=unit('zaalbar');b.categories={'selftag_zaalbar'};allow(b,'uniqueability_zaalbar01',4,'unique');allow(b,'uniqueability_zaalbar02',4,'unique')
+  allow(b,'basicability_zaalbar',5)
+  foe=unit('foe','opponent');allow(foe,'basicability_zaalbar',5)
+  r=j.CombatRuntime([a,b,foe],self.data);r.initialize_passives();self.assertEqual(len(r.opening_applied),4)
+  r.execute('foe','basicability_zaalbar',5,'mission',[hit('basicability_zaalbar_damage_u06','mission')])
+  self.assertEqual(r.units['zaalbar'].stat(58),1);self.assertEqual(r.units['zaalbar'].stat(59),1)
+  before=deepcopy(r.units);trace=deepcopy(r.trace)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'Counterattack'):r.execute('foe','basicability_zaalbar',5,'zaalbar',[hit('basicability_zaalbar_damage_u06','zaalbar')])
+  self.assertEqual(r.units,before);self.assertEqual(r.trace,trace);self.assertFalse(r.full_encounter_ready)
+  r.replay_attack_phase('foe','basicability_zaalbar',5,'zaalbar',[hit('basicability_zaalbar_damage_u06','zaalbar',counterRoll=0,counterTargetIndex=0),hit('basicability_zaalbar_damage_u06','foe')],target_pools={'mission':['foe'],'zaalbar':['foe'],'foe':['mission','zaalbar']},enemy_order=['mission','zaalbar'])
+  self.assertEqual((r.units['foe'].health,r.units['zaalbar'].health),(7760,9400))
+  self.assertEqual([t['unit'] for t in r.trace if t.get('action')=='counter executed'],['zaalbar'])
+  self.assertEqual(r.units['mission'].stat(6),1500);self.assertFalse(r.full_encounter_ready)
  def test_complete_native_mission_second_unique_changes_damage_heals_and_expires_stacks(self):
   mission=unit('mission');mission.categories={'selftag_missionvao'}
   zaalbar=unit('zaalbar',health=5000);zaalbar.categories={'selftag_zaalbar'}

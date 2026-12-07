@@ -3,6 +3,7 @@
 DecisionTape supplies observed/test hit, resistance, critical and variance results.
 The verified Java RNG arithmetic does not establish complete native draw order.
 Restricted opening uniques and persistent triggers are available offline.
+Normal/counter phase replay requires supplied tactic pools and observed draws.
 Complete opening passes, automatic turns/stages and death reactions are guarded.
 """
 from dataclasses import dataclass,field
@@ -15,6 +16,7 @@ from journey_damage import f32,mitigation,critical_multiplier
 import journey_rules as rules
 import journey_conditions as conditions
 import journey_persistent as persistent
+import journey_reactions as reactions
 
 class UnsupportedCombat(ValueError):pass
 
@@ -57,6 +59,7 @@ class CombatUnit(rules.UnitState):
  blackboard:dict=field(default_factory=dict)
  blackboard_sources:dict=field(default_factory=dict)
  squad_role:int=1 # Protos SquadUnitType; never infer a leader from list/slot order.
+ fled:bool=False
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
   return persistent.query(self.stats,self.effects,id)
@@ -64,19 +67,26 @@ class CombatUnit(rules.UnitState):
 
 class DecisionTape:
  """Explicit external decisions; never treated as verified seeded-battle replay."""
- def __init__(self,rows=()):self.rows=list(rows);self.used=set()
+ def __init__(self,rows=()):self.rows=list(rows);self.used=set();self.reads={}
  def get(self,effect,target,key):
   matches=[(i,r) for i,r in enumerate(self.rows) if r.get('effect')==effect and r.get('target')==target and key in r and (i,key) not in self.used]
+  ordinal=self.reads.get((effect,target,key),0)
+  if matches and all('occurrence' in r for _,r in matches):
+   matches=[(i,r) for i,r in matches if type(r['occurrence'])==int and r['occurrence']==ordinal]
   if len(matches)!=1:raise UnsupportedCombat(f'Missing or ambiguous {key} decision: {effect} / {target}')
-  i,row=matches[0];self.used.add((i,key));return row[key]
+  i,row=matches[0];self.used.add((i,key));self.reads[(effect,target,key)]=ordinal+1;return row[key]
  def boolean(self,effect,target,key):
   value=self.get(effect,target,key)
   if type(value)!=bool:raise UnsupportedCombat('Expected an explicit boolean '+key+' decision')
   return value
+ def integer(self,effect,target,key,bound):
+  value=self.get(effect,target,key)
+  if type(value)!=int or not 0<=value<bound:raise UnsupportedCombat('Expected an explicit bounded integer '+key+' decision')
+  return value
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
-MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48}
+MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54}
 SUPPORTED={1,2,3,5,6,8,9,11,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
@@ -177,6 +187,7 @@ class CombatRuntime:
   self.scripts=rules.RuleRuntime(self.data['effect'],units)
   self.full_encounter_ready=False;self.native_draw_order_verified=False
   self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
+  self._counter_frame=None
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -334,7 +345,7 @@ class CombatRuntime:
   percent='DAMAGE_HEALTH_PERCENTAGE' in params
   if not percent and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return None
   critical=False if percent else tape.boolean(id,target.id,'critical')
-  if target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack reaction is not implemented')
+  if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
   effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
   base=target.stat(1) if percent else source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
@@ -353,13 +364,29 @@ class CombatRuntime:
   self._emit(48,target.id,associated=source.id,event_tags=effect_tags)
   old=target.health;minimum,_=self._limits(target)
   actual=self.update_health(target,-int(hp),-int(shield))
+  if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
   self._emit(58,source.id,associated=target.id,event_tags=effect_tags)
   if minimum is not None and old>minimum and target.health==minimum:self._emit(63,target.id)
   self.trace.append(dict(effect=id,action='damage',target=target.id,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
+  if self._counter_frame is not None:self._counter_hit(e,source,target,tape)
   if not target.alive:self.trace.append(dict(action='death reactions unavailable',unit=target.id))
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
   if 'NO_HEALTH_STEAL' not in params and source.stat(27)>0:self._recover(source,int(f32(value*source.stat(27))),{'health_steal_recovery'})
   return None # Native damage-result contexts are not verified; never invent them.
+
+ def _counter_hit(self,e,source,target,tape):
+  frame=self._counter_frame
+  if not reactions.eligible(window=frame.window,can_counter='NO_COUNTER_ATTACK' not in e.get('param',[]),actor=frame.actor,source=source,target=target):return
+  # Native consumes nextInt(100) even when counter rating is zero. Do not
+  # infer a missing decision or silently change the later RNG draw order.
+  roll=tape.integer(e['id'],target.id,'counterRoll',100);chance=target.stat(58)
+  self.trace.append(dict(action='counter roll',unit=target.id,roll=roll,chance=chance))
+  if not reactions.passed(chance,roll):return
+  pool=reactions.targets(self.units,frame.pools[target.id],source.id)
+  if not pool:return
+  index=tape.integer(e['id'],target.id,'counterTargetIndex',len(pool));chosen=pool[index]
+  frame.queued.setdefault(target.id,[]).append(chosen)
+  self.trace.append(dict(action='counter queued',unit=target.id,target=chosen))
 
  def _effect(self,id,owner,selected,context,indices,tape,source_id=None,condition_target=None):
   e=self.data['effect'][id];params=set(e.get('param',[]));indices=indices or e.get('contextIndex',[])
@@ -433,26 +460,68 @@ class CombatRuntime:
     self._add_persistent(target,p);result[target_id]=1
   context.append(result)
 
- def execute(self,owner,id,tier=-1,selected=None,decisions=()):
+ def _execute_move(self,owner,id,tier,selected,tape):
   if self.outcome:raise UnsupportedCombat('Offline encounter already has a resolution signal')
   plan=ability_plan(id,tier,self.data)
-  if owner not in self.units or not self.units[owner].alive:raise UnsupportedCombat('Ability owner is unavailable')
+  if owner not in self.units or not self.units[owner].alive or self.units[owner].fled:raise UnsupportedCombat('Ability owner is unavailable')
   available=self.units[owner].abilities.get(id)
   if not available or available.get('tier')!=tier or available.get('kind') not in ('basic','special'):raise UnsupportedCombat('Ability/tier is not available to this unit')
-  if 'paralysis_debuff' in self.units[owner].tags:raise UnsupportedCombat('Owner is stunned')
+  if reactions.stunned(self.units[owner]):raise UnsupportedCombat('Owner is stunned')
   if self.units[owner].cooldowns.get(id,0)>0:raise UnsupportedCombat('Ability is on cooldown')
-  # Catalogue definitions are immutable during replay; do not copy 100 MB of
-  # static tables for each action. Mutable unit/script state still shares one
-  # deepcopy memo, so scripts observe the same unit objects as the executor.
-  shadow=self._copy();tape=DecisionTape(decisions);context=[];shadow._active_tape=tape;shadow._event_budget=4096
+  context=[]
   start_event,end_event=(36,11) if available['kind']=='basic' else (37,12)
+  self._emit(start_event,owner,id,selected=selected);self._emit(35,owner,id,selected=selected)
+  for ref in plan['references']:self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
+  self.units[owner].cooldowns[id]=plan['cooldown'];self._emit(end_event,owner,id,selected=selected);self._emit(10,owner,id,selected=selected)
+
+ def execute(self,owner,id,tier=-1,selected=None,decisions=()):
+  # Component replay keeps unknown counter phases guarded. Complete mutable
+  # state and script unit identities commit together only after success.
+  shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
   try:
-   shadow._emit(start_event,owner,id,selected=selected);shadow._emit(35,owner,id,selected=selected)
-   for ref in plan['references']:shadow._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
-   shadow.units[owner].cooldowns[id]=plan['cooldown'];shadow._emit(end_event,owner,id,selected=selected);shadow._emit(10,owner,id,selected=selected)
+   shadow._execute_move(owner,id,tier,selected,tape)
   except (IndexError,KeyError) as error:raise UnsupportedCombat('Unresolved native execution input') from error
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
   return self.trace
+
+ def replay_attack_phase(self,owner,id,tier=-1,selected=None,decisions=(),*,target_pools,enemy_order):
+  """Offline normal move then native deferred counter phase, atomically.
+
+  Tactic-filtered pools and enemy iteration order are explicit observed/test
+  inputs, not guessed AI or a verified seeded battle. Automatic turns, death,
+  stages and battle submission are deliberately absent.
+  """
+  if owner not in self.units:raise UnsupportedCombat('Attack-phase owner is unavailable')
+  if not isinstance(target_pools,dict) or set(target_pools)!=set(self.units):raise UnsupportedCombat('Every native tactic target pool is required')
+  for unit,pool in target_pools.items():
+   if not isinstance(pool,(list,tuple)) or any(type(t)!=str or t not in self.units or self.units[t].side==self.units[unit].side for t in pool):raise UnsupportedCombat('Invalid native enemy tactic pool')
+   if len(set(pool))!=len(pool):raise UnsupportedCombat('Duplicate native enemy tactic target')
+  expected={u.id for u in self.units.values() if u.side!=self.units[owner].side}
+  if not isinstance(enemy_order,(list,tuple)) or any(type(t)!=str for t in enemy_order):raise UnsupportedCombat('Explicit native enemy iteration order is required')
+  if len(set(enemy_order))!=len(enemy_order) or set(enemy_order)!=expected:raise UnsupportedCombat('Explicit native enemy iteration order is required')
+  shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
+  shadow._counter_frame=reactions.CounterFrame(owner,{k:list(v) for k,v in target_pools.items()},list(enemy_order))
+  def guard_boundary():
+   if shadow.outcome or any(not u.alive for u in shadow.units.values()):raise UnsupportedCombat('Attack-phase death/resolution ordering is not implemented')
+  try:
+   shadow._execute_move(owner,id,tier,selected,tape);guard_boundary()
+   # FSM19B1FEA closes the window before resetting action counters and
+   # iterating CurrentUnit.EnemyUnits. Bonus basics cannot chain counters.
+   shadow._counter_frame.window=False;shadow.trace.append(dict(action='counter phase started'))
+   for defender in shadow._counter_frame.order:
+    for target in list(shadow._counter_frame.queued.get(defender,[])):
+     unit=shadow.units[defender]
+     if not unit.alive or unit.fled or reactions.stunned(unit):
+      shadow.trace.append(dict(action='counter skipped',unit=defender,target=target));continue
+     basic=[(key,row) for key,row in unit.abilities.items() if row['kind']=='basic']
+     if len(basic)!=1:raise UnsupportedCombat('Counter basic ability is missing or ambiguous')
+     ability,row=basic[0]
+     if shadow.data['ability'][ability].get('allyTargetingRuleId'):raise UnsupportedCombat('Counter ally-target state is not implemented')
+     shadow.trace.append(dict(action='counter executed',unit=defender,target=target,ability=ability))
+     shadow._execute_move(defender,ability,row['tier'],target,tape);guard_boundary()
+   shadow._counter_frame=None;shadow._active_tape=None
+  except (IndexError,KeyError) as error:raise UnsupportedCombat('Unresolved native counter-phase input') from error
+  self.__dict__.update(shadow.__dict__);return self.trace
 
  def initialize_passives(self,decisions=()):
   """Offline opening unique graphs, atomically; unknown graphs block the set.

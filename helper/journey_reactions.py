@@ -1,0 +1,39 @@
+"""Native counter gating/target priority; supplied tactic pools and decisions.
+
+ApplyAttackDamage1C497D6..1C499D8, GetValidTargets1C32BF0, counter FSM19B1F70.
+No network or RNG ownership. A supplied target pool is not inferred native AI.
+"""
+from dataclasses import dataclass,field
+from journey_damage import f32
+from journey_clock import approximately
+
+def stunned(unit):return any(p.kind==3 for p in unit.effects) or 'paralysis_debuff' in unit.tags
+
+def eligible(*,window,can_counter,actor,source,target):
+ return bool(window and can_counter and source.id==actor and target.alive and not target.fled and not stunned(target) and not (source.stat(59)<0 and not approximately(source.stat(59),0)))
+
+def passed(chance,roll):
+ if type(roll)!=int or not 0<=roll<100:raise ValueError('Counter roll must be a native integer from0 to99')
+ return f32(f32(chance)*f32(100))>roll
+
+def targets(units,pool,preferred):
+ # The input is already filtered by the native targeting tactic. Preserve its
+ # order and approximately-equal highest taunt values, including negative
+ # stealth values when every eligible target is stealthed.
+ output=[];highest=0.0
+ for id in pool:
+  u=units[id]
+  if not u.alive or u.fled or not u.deployed:continue
+  value=u.stat(59)
+  if output and approximately(value,highest):output.append(id);continue
+  if output and value<=highest:continue
+  output=[id];highest=value
+ return [preferred] if preferred in output else output
+
+@dataclass
+class CounterFrame:
+ actor:str
+ pools:dict
+ order:list
+ window:bool=True
+ queued:dict=field(default_factory=dict)
