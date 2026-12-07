@@ -6,8 +6,33 @@ These leaves neither finish death animations nor advance/submit an encounter.
 """
 from dataclasses import dataclass
 from enum import IntEnum
+from journey_damage import f32
 
 class UnsupportedLifecycle(ValueError):pass
+
+@dataclass
+class NativeWait:
+ """PlayMaker Wait E33790/E33850; supplied clock values, no wall-clock guess."""
+ real_time:bool=False
+ start:float=0
+ timer:float=0
+ finished:bool=False
+
+ def enter(self,duration,now,on_finish,on_event):
+  duration=f32(duration)
+  if duration<=0:
+   # OnEnter sends its configured event BEFORE Finish; OnUpdate reverses it.
+   if on_event is not None:on_event()
+   on_finish();self.finished=True
+  else:self.start=f32(now);self.timer=0.0;self.finished=False
+
+ def update(self,duration,now,delta,on_finish,on_event):
+  if self.finished:raise UnsupportedLifecycle('Native wait already finished')
+  boolean(self.real_time,'real-time wait flag')
+  self.timer=f32(f32(now)-self.start) if self.real_time else f32(self.timer+f32(delta))
+  if self.timer>=f32(duration):
+   on_finish();self.finished=True
+   if on_event is not None:on_event()
 
 class EncounterStatus(IntEnum):
  NOT_STARTED=0
