@@ -5,6 +5,7 @@ import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
 import modquests
+import verified_quest_battles
 from farming import balance
 from operation_log import emit
 import operation_progress as op
@@ -25,7 +26,8 @@ def run(session,payload,progress):
  spent=0;credit_spent=0;results=[];details={};error=None;reason=None
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
- stages_per_pass=5+(1+int(resources)+4*resources if auto else 0);stage_index=0;current_label='Load quest state'
+ executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
+ stages_per_pass=5+(1+int(resources)+4*resources if auto else 0)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -38,7 +40,7 @@ def run(session,payload,progress):
   before=balance(profile,2);before_credits=balance(profile,1)
   value=callback();profile,result=value[:2];spent+=max(max(0,before-balance(profile,2)),result.get('crystalsSpent',0));credit_spent+=max(0,before_credits-balance(profile,1))
   details[label]=result;results.append(dict(activity=label,status='needs attention' if result.get('error') else 'finished',reason=result.get('error')))
-  if result.get('error') and any(t in result['error'].lower() for t in ('could not be confirmed','did not match','session','without retrying')):error=result['error']
+  if result.get('error') and ('verified quest battles' in label or any(t in result['error'].lower() for t in ('could not be confirmed','did not match','session','without retrying'))):error=result['error']
   if spent>crystals or credit_spent>credits:error='Observed spending exceeded the configured limit; stopped for review'
   progress(dict(results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=True))
  for iteration in range(passes):
@@ -46,6 +48,9 @@ def run(session,payload,progress):
   try:
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
    if error:break
+   if executor is not None:
+    record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,op.observe))
+    if error:break
    record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
    if auto:
