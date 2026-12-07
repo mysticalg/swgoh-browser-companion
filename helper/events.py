@@ -286,7 +286,7 @@ def event_plan(initial,events,profile,excluded=()):
     if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress))
   pending=[o for o in options if (o['event'],o['mission']) not in excluded]
   if pending:
-   unfinished=[o for o in pending if o['progress']<4]
+   unfinished=[o for o in pending if o['progress']<7]
    rows.append(min(unfinished,key=lambda o:o['mission']) if unfinished else max(pending,key=lambda o:o['mission']))
   elif not options:
    if limits:
@@ -320,15 +320,19 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
     from battles import enter_and_report_win
     start=field(1,row['identifier'])+field(5,row['event'])+field(6,row['instance'])+field(7,1)
     if row['squad']:start+=field(4,row['squad'])
-    profile,response=enter_and_report_win(session,start,stars=3 if mission['campaign']=='SHIP_EVENTS' else 1);receipt=response
+    profile,response=enter_and_report_win(session,start,stars=3);receipt=response
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
-   verified=bool(single.snapshot()['rewards']) or (row['progress']<4 and after>=4)
-   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified else 'unverified',mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=after==7 and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
+   rewards_verified=bool(single.snapshot()['rewards'])
+   verified=rewards_verified or after>row['progress']
+   three_star=after==7
+   saved_stars=after-4 if after in (5,6,7) else 0
+   reason='Server confirmed 3/3 stars' if three_star else f'Server saved {saved_stars}/3 stars; three-star target not confirmed'
+   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified and three_star else 'partial' if verified else 'unverified',reason=reason,targetStars=3,stars=saved_stars,threeStarComplete=three_star,rewardsVerified=rewards_verified,mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=three_star and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
    used_after=attempt_usage(session._initial,mission,profile['serverTime'])
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.
-   if verified and used_before is not None and used_after is not None and used_after>used_before:
+   if verified and three_star and used_before is not None and used_after is not None and used_after>used_before:
     seen.discard((row['event'],row['mission']))
   except RpcError as failure:
    declined.add(row['event'])

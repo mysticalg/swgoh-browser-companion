@@ -48,6 +48,8 @@ The inbox reader shows active messages, senders, expiry times and reward attachm
 
 **Update helper features** reloads fixed project feature modules while idle, refreshes the account and preserves in-memory reward summaries. It accepts no browser-provided code or paths. The helper still needs a restart for changes to its HTTP server or protocol transport.
 
+Event runs target three stars for both character and fleet battles. A result is marked completed only when refreshed server state confirms three stars together with progress or a reward receipt. Lower-star clears retain their rewards but are marked partial and are not automatically repeated against the same tier in that run. Eligible repeatable tiers below three stars take priority over already three-starred tiers. This target does not establish native combat execution or bypass locked and unsupported encounters.
+
 ## Controller controls
 
 Connect a standard-mapping controller, focus the game and press a button. Browsers normally reveal a controller only after a button press.

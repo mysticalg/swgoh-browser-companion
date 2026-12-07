@@ -56,7 +56,7 @@ class EventTest(unittest.TestCase):
   request=decode(win_payload(data));state=decode(first(request,2));minimal=decode(first(state,4))
   self.assertEqual(first(state,3),2);self.assertEqual(first(minimal,10),3);self.assertEqual(first(minimal,1),123)
   self.assertEqual(first(request,11),5);self.assertNotIn(4,minimal)
- def test_explicit_win_uses_start_finish_and_checks_server_progress(self):
+ def battle_session(self,saved_progress=7,rewards=False):
   class Session:
    def __init__(self):
     self._initial,self.event,self.profile=fixture(progress=3);self.calls=[]
@@ -68,10 +68,35 @@ class EventTest(unittest.TestCase):
     if method=='GetEvents':return self.event
     if method=='BattleStart':return {1:[field(1,123)+field(10,0)]}
     if method=='BattleFinish':
-     self.assertOutcome=first(decode(payload),3);self._initial[62]=[field(1,PARENT+field(5,'DIFF02'))+field(2,4)];return {}
+     self.assertOutcome=first(decode(payload),3);self.requestedRating=first(decode(payload),11)
+     self._initial[62]=[field(1,PARENT+field(5,'DIFF02'))+field(2,saved_progress)]
+     self._initial[33]=[field(1,'PVE:EVENTS:CHALLENGES:NORMAL_DIFF:CREDIT')+field(2,1)+field(4,1700001000000)]
+     return {1:[field(1,field(1,field(1,1)+field(2,50)))]} if rewards else {}
     raise AssertionError(method)
-  session=Session();_,result,_=events.run_events(session)
-  self.assertEqual(session.assertOutcome,1);self.assertEqual(session.calls,['GetEvents','BattleStart','BattleFinish','GetEvents']);self.assertEqual(result['results'][0]['status'],'completed')
+  return Session()
+ def test_explicit_win_targets_three_stars_and_checks_server_progress(self):
+  session=self.battle_session();_,result,_=events.run_events(session,max_battles=1)
+  self.assertEqual(session.assertOutcome,1);self.assertEqual(session.requestedRating,7)
+  self.assertEqual(session.calls,['GetEvents','BattleStart','BattleFinish','GetEvents'])
+  row=result['results'][0]
+  self.assertEqual(row['status'],'completed');self.assertTrue(row['threeStarComplete']);self.assertEqual(row['stars'],3)
+ def test_reward_receipt_with_one_star_is_partial_and_does_not_repeat(self):
+  session=self.battle_session(saved_progress=5,rewards=True);_,result,_=events.run_events(session)
+  row=result['results'][0]
+  self.assertEqual(row['status'],'partial');self.assertTrue(row['rewardsVerified'])
+  self.assertFalse(row['threeStarComplete']);self.assertFalse(row['simReady']);self.assertEqual(row['targetStars'],3)
+  self.assertIn('1/3 stars',row['reason']);self.assertEqual(session.calls.count('BattleStart'),1)
+ def test_two_star_server_result_is_not_complete(self):
+  session=self.battle_session(saved_progress=6);_,result,_=events.run_events(session)
+  row=result['results'][0]
+  self.assertEqual(row['status'],'partial');self.assertEqual(row['stars'],2)
+  self.assertFalse(row['threeStarComplete']);self.assertEqual(session.calls.count('BattleStart'),1)
+ def test_planner_prioritizes_two_star_tier_before_already_three_star_tier(self):
+  initial,event,profile=fixture(progress=6)
+  initial[62].append(field(1,PARENT+field(5,'DIFF03'))+field(2,7))
+  with patch.object(events,'event_squad',return_value=b''):
+   row=events.event_plan(initial,event,profile)[0]
+  self.assertEqual(row['progress'],6);self.assertEqual(row['mode'],'win')
  def test_only_active_three_star_events_are_selected(self):
   initial,event,profile=fixture();self.assertIn('identifier',events.event_plan(initial,event,profile)[0])
   initial,event,profile=fixture(progress=6);self.assertNotIn('identifier',events.event_plan(initial,event,profile)[0])
