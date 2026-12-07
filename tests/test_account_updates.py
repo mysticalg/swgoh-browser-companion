@@ -1,0 +1,64 @@
+import copy,sys,threading,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import account_updates as updates
+
+class AccountUpdateTests(unittest.TestCase):
+ def setUp(self):
+  class Session:
+   def __init__(self):self.reads=0;self.balance=100;self.fail=False
+   def rpc(self,service,method):
+    if self.fail:raise RuntimeError('Uncertain response')
+   def account(self,compact=False):
+    self.rpc('PlayerRpc','GetInitialData');self.reads+=1
+    p=dict(allyCode='123',currencies=[dict(type=2,quantity=self.balance)],energy=[dict(type=1,current=50)],syncedAt=100,serverTime=100,roster=[])
+    return p if compact else self.enrich_profile(p)
+   def enrich_profile(self,p):
+    self.observed=copy.deepcopy(state['profile']);p['quests']=['enriched'];return p
+  self.session=Session();self.state=state=dict(connected=True,session=self.session,profile=dict(allyCode='123',quests=['keep'],snapshotRevision='old'))
+  updates.install(Session);updates.bind(state,threading.Lock())
+  self.scope='run1';self.now=10
+  self.scope_patch=patch.object(updates,'operation_scope',lambda:self.scope);self.scope_patch.start()
+  self.clock_patch=patch.object(updates.time,'monotonic',lambda:self.now);self.clock_patch.start()
+ def tearDown(self):
+  self.scope_patch.stop();self.clock_patch.stop();updates.bind(None,None)
+ def test_resources_are_published_before_enrichment_without_replacing_quest_state(self):
+  self.session.balance=87;profile=self.session.account()
+  self.assertEqual(self.session.observed['currencies'][0]['quantity'],87)
+  self.assertEqual(self.session.observed['quests'],['keep'])
+  self.assertEqual(self.session.observed['snapshotRevision'],'old')
+  self.assertEqual(profile['balanceRevision'],profile['snapshotRevision'])
+  self.assertEqual(self.session.reads,1)
+ def test_adjacent_compact_reads_reuse_a_copy_only_within_short_same_run(self):
+  a=self.session.account(compact=True);a['currencies'][0]['quantity']=999
+  self.assertEqual(self.session.account(compact=True)['currencies'][0]['quantity'],100)
+  self.assertEqual(self.session.reads,1)
+  self.now+=1.5;self.session.account(compact=True);self.assertEqual(self.session.reads,2)
+  self.scope='run2';self.session.account(compact=True);self.assertEqual(self.session.reads,3)
+ def test_no_cache_outside_run_and_full_refresh_is_always_fresh(self):
+  self.scope=None
+  self.session.account(compact=True);self.session.account(compact=True)
+  self.assertEqual(self.session.reads,2)
+  self.scope='run';self.session.account();self.session.account()
+  self.assertEqual(self.session.reads,4)
+ def test_successful_and_uncertain_writes_force_fresh_verification(self):
+  self.session.account(compact=True)
+  self.session.rpc('StoreRpc','BuyItem');self.session.balance=70
+  self.assertEqual(self.session.account(compact=True)['currencies'][0]['quantity'],70)
+  self.session.fail=True
+  with self.assertRaises(RuntimeError):self.session.rpc('StoreRpc','BuyItem')
+  self.session.fail=False;self.session.account(compact=True)
+  self.assertEqual(self.session.reads,3)
+ def test_different_session_or_account_cannot_update_displayed_wallet(self):
+  self.state['session']=object();self.session.account(compact=True)
+  self.assertNotIn('currencies',self.state['profile'])
+  self.state['session']=self.session;self.state['profile']['allyCode']='other'
+  self.scope='other';self.session.account(compact=True)
+  self.assertNotIn('currencies',self.state['profile'])
+ def test_install_is_idempotent_for_existing_class_and_instance(self):
+  method=self.session.__class__.account;updates.install(self.session.__class__)
+  self.assertIs(self.session.__class__.account,method)
+  self.session.account(compact=True);self.assertEqual(self.session.reads,1)
+
+if __name__=='__main__':unittest.main()

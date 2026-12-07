@@ -17,6 +17,8 @@ import shipment_watcher
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
 state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{}};lock=threading.Lock();ally_cancel=threading.Event()
+import account_updates
+account_updates.install();account_updates.bind(state,lock)
 @op.tracked('Connect account',error=lambda:state['error'])
 def connect(force_native=False):
  try:
