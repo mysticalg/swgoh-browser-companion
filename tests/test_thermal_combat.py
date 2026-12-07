@@ -15,7 +15,7 @@ CONSTANTS={family:dict(rating_mod=2400.,level_min=0.,level_max=f32(.15),per_leve
 class ThermalCombatTests(unittest.TestCase):
  def runtime(self,foes=None,data=None):
   r=j.CombatRuntime([unit('zam'),*(foes or [unit('foe','opponent')])],data=data)
-  allow(r.units['zam'],ABILITY,-1,'special');r.configure_native_critical_constants(CONSTANTS)
+  allow(r.units['zam'],ABILITY,-1,'special');r.configure_native_critical_constants(CONSTANTS,allow_chance_mechanics=True)
   return r
  def apply(self,r,resisted=(),speed=True):
   decisions=[dict(effect=HANDLER,target=u.id,resisted=u.id in resisted) for u in r.units.values() if u.side=='opponent']
@@ -74,6 +74,12 @@ class ThermalCombatTests(unittest.TestCase):
   self.assertEqual((r.units['foe'].health,r.units['foe'].protection),(10000,875))
   row=next(x for x in r.trace if x.get('action')=='native critical roll')
   self.assertTrue(row['critical']);self.assertEqual(row['roll'],0)
+ def test_battle_mode_without_chance_mechanics_consumes_no_critical_roll(self):
+  r=self.runtime();self.apply(r)
+  r.configure_native_critical_constants(CONSTANTS,allow_chance_mechanics=False)
+  r.dispatch_lifecycle(25,'foe');r.dispatch_lifecycle(25,'foe')
+  self.assertEqual(r.units['foe'].health,8500)
+  self.assertFalse(any(x.get('action')=='native critical roll' for x in r.trace))
  def test_predamage_reaction_changes_stats_before_native_critical_query(self):
   original=j.catalogue();data=dict(original,effect=dict(original['effect']))
   data['effect']['predamage-avoidance']=dict(id='predamage-avoidance',type=8,param=['CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE'],additiveAmountDecimal=5000,target=[dict(unitSelect=1,battleSide=3)])
@@ -145,7 +151,7 @@ class ThermalCombatTests(unittest.TestCase):
  def test_incomplete_or_invalid_critical_constants_cannot_replace_valid_config(self):
   r=self.runtime();before=deepcopy(r.native_critical_constants)
   for value in ({},dict(physical=CONSTANTS['physical']),dict(physical={**CONSTANTS['physical'],'rating_mod':0},special=CONSTANTS['special'])):
-   with self.assertRaises(j.UnsupportedCombat):r.configure_native_critical_constants(value)
+   with self.assertRaises(j.UnsupportedCombat):r.configure_native_critical_constants(value,allow_chance_mechanics=True)
    self.assertEqual(r.native_critical_constants,before)
 
 if __name__=='__main__':unittest.main()

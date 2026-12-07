@@ -25,6 +25,7 @@ import journey_clock as clock
 import journey_lifecycle as lifecycle
 import journey_recovery as recovery
 import journey_resistance as resistance
+from journey_rng import JavaRandom
 
 class UnsupportedCombat(ValueError):pass
 
@@ -113,6 +114,17 @@ class DecisionTape:
   if type(value)!=int or not 0<=value<bound:raise UnsupportedCombat('Expected an explicit bounded integer '+key+' decision')
   return value
 
+class SeededDecisions:
+ """Restricted original component draws; never a full battle RNG claim."""
+ def __init__(self,rng,trace,target_checkpoint):self.rng=rng;self.trace=trace;self.target_checkpoint=target_checkpoint
+ def integer(self,effect,target,key,bound):
+  if key not in ('chanceRoll','resistanceRoll','criticalRoll') or bound!=100:raise UnsupportedCombat('Native draw scheduling is not implemented: '+key)
+  before=self.rng.seed;roll=self.rng.next_int(bound)
+  self.trace.append(dict(action='native random draw',effect=effect,target=target,kind=key,bound=bound,roll=roll,stateBefore=before,stateAfter=self.rng.seed))
+  return roll
+ def boolean(self,effect,target,key):raise UnsupportedCombat('Native decision/configuration is not implemented: '+key)
+ def get(self,effect,target,key):raise UnsupportedCombat('Native draw scheduling is not implemented: '+key)
+
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
 MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54}
@@ -159,7 +171,7 @@ def validate_effect(effects,id,path=()):
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
  if kind not in (1,2,5,8,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
- if kind==12 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})!=1 or e.get('applyType',1)!=1 or e.get('chance',100)!=100):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
+ if kind==12 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
  if kind==2 and 'CONTEXT_MAX_MULTIPLIER' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Recovery context multiplier requires the native speed path: '+id)
  if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible speed-fill recovery is not connected: '+id)
@@ -227,7 +239,9 @@ class CombatRuntime:
   self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
   self.turn_machine=None
   self.native_critical_constants=None # Explicit captured GameConstants, not UI critical percentages.
+  self.native_allow_chance_mechanics=None
   self.native_resistance_config=None
+  self.native_rng=None
   self.character_deaths={}
   self.character_death_waits={}
 
@@ -278,6 +292,7 @@ class CombatRuntime:
     else:
      e=self.data['effect'][p.id];self.trace.append(dict(effect=p.id,action='triggered',target=u.id,event=event))
      context=[];tape=self._active_tape or DecisionTape()
+     if isinstance(tape,SeededDecisions):raise UnsupportedCombat('Triggered-effect selection/evasion random checkpoint is not verified')
      # Native SortAndFireConditions1730598..17305BE forwards the directed
      # event's associate. It is independent of the UI-selected target.
      for ref in e.get('effectReference',[]):self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,source_id=p.source or u.id,condition_target=associated)
@@ -519,12 +534,12 @@ class CombatRuntime:
   dtype=e.get('damageType',1);params=set(e.get('param',[]));id=e['id']
   if any(p.kind==29 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native incoming/outgoing damage modifier aggregation is not implemented')
   percent='DAMAGE_HEALTH_PERCENTAGE' in params
-  if not percent and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return None
+  if not percent and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return 0.0
   if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
   effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
   # Native13DA32F dispatches PRE_DAMAGE before querying damage and crit stats.
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
-  if dtype==1:critical=False
+  if dtype==1 or self.native_allow_chance_mechanics is False:critical=False
   elif self.native_critical_constants is None:critical=tape.boolean(id,target.id,'critical')
   else:
    chance=unit_critical_chance(source,target,dtype,self.native_critical_constants['physical' if dtype==2 else 'special'])
@@ -563,7 +578,8 @@ class CombatRuntime:
    self.trace.append(dict(action='death completion pending',unit=target.id))
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
   if 'NO_HEALTH_STEAL' not in params and source.stat(27)>0:self._recover(source,int(f32(value*source.stat(27))),{'health_steal_recovery'})
-  return None # Native damage-result contexts are not verified; never invent them.
+  # Native13DA925..13DA937 stores final floating damage, not actual HP loss.
+  return value
 
  def _counter_hit(self,e,source,target,tape):
   frame=self._counter_frame
@@ -596,6 +612,16 @@ class CombatRuntime:
   # than conditionTarget, including all candidates when it is null. Keep
   # side/alive/deployment/category predicates; never replace them with it.
   if 'CONDITIONAL_FILTER' in params:targets=[t for t in targets if t==condition_target]
+  failed_chances=None
+  if isinstance(tape,SeededDecisions):
+   if kind not in (1,2,8,9,11,12) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   checkpoint=tape.target_checkpoint
+   if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
+   targets=list(checkpoint['targets'])
+   if len(targets)>1:raise UnsupportedCombat('Native post-chance target sorting order is not configured')
+   # All target rolls precede metrics and concrete-module processing. Native
+   # FailedChanceRoll consumes a draw even at chance0/100.
+   failed_chances={target_id for target_id in targets if tape.integer(id,target_id,'chanceRoll',100)>=e.get('chance',100)}
   # Native base module records its qualified target count before invoking
   # ApplyToTargets. Chance-failure flags/resistance do not turn this into a
   # successful-buff count. Keep these local metrics out of account requests.
@@ -607,7 +633,7 @@ class CombatRuntime:
    if targets!=[owner]:raise UnsupportedCombat('ApplyEffect ownership routing needs verification')
    for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id,condition_target)
    return
-  if kind==11:context.append({t:1 for t in targets});return
+  if kind==11:context.append({t:0 if failed_chances and t in failed_chances else 1 for t in targets});return
   if kind==27:
    outcome=next(p for p in params if p in ('VICTORY','DEFEAT','DRAW'))
    if self.outcome and self.outcome!=outcome:raise UnsupportedCombat('Conflicting native resolution signals')
@@ -615,11 +641,13 @@ class CombatRuntime:
   # Native13DEBAC..13DECC7 prepares every target chance flag before the
   # concrete module begins per-target resistance/application. DecisionTape
   # still supplies observed outcomes; 100% native RNG draws are not inferred.
-  failed_chances={target_id for target_id in targets if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance')}
+  if failed_chances is None:failed_chances={target_id for target_id in targets if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance')}
   result={}
   for target_id in targets:
    target=self.units[target_id]
-   if target_id in failed_chances:continue
+   if target_id in failed_chances:
+    if kind in (1,2,12):result[target_id]=0
+    continue
    if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     if self.native_resistance_config is None:resisted=tape.boolean(id,target_id,'resisted')
     else:
@@ -630,7 +658,7 @@ class CombatRuntime:
       stat=MOD_STATS[next(p for p in params if p in MOD_STATS)]
       is_buff,_=persistent.numeric_flags(stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),params,amount(e,'contextMultiplierDecimal'))
      else:raise UnsupportedCombat('Native resistance buff classification is not implemented: '+id)
-     bypass=is_buff or not config['allowChanceMechanics'] or source.id in config['allies'][target_id]
+     bypass=is_buff or not self.native_allow_chance_mechanics or source.id in config['allies'][target_id]
      if bypass:resisted=False
      else:
       chance=resistance.unit_resistance_chance(source,target,config['constants'])
@@ -640,7 +668,7 @@ class CombatRuntime:
    if kind==12:
     stat=6 if 'ATTACK_DAMAGE' in params else 7;value=f32(target.stat(stat));result[target_id]=value
     self.trace.append(dict(effect=id,action='native stat queried',target=target_id,stat=stat,value=value))
-   elif kind==1:self._damage(e,source,target,tape);result=None
+   elif kind==1:result[target_id]=self._damage(e,source,target,tape)
    elif kind==5:
     candidates=[p for p in target.effects if p.tags&tags(e,'effectedTag')]
     limit=2147483647 if 'DISPELL_ALL' in params else int(amount(e,'additiveAmountDecimal'))
@@ -959,12 +987,12 @@ class CombatRuntime:
   shadow._active_tape=None;shadow._counter_frame=None
   self.__dict__.update(shadow.__dict__);return self.trace
 
- def execute(self,owner,id,tier=-1,selected=None,decisions=()):
+ def execute(self,owner,id,tier=-1,selected=None,decisions=(),*,native_rolls=False):
   # Component replay keeps unknown counter phases guarded. Complete mutable
   # state and script unit identities commit together only after success.
   self._require_round_finished()
   if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:raise UnsupportedCombat('Replay the active native turn through its attack phase')
-  shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
+  shadow=self._copy();tape=shadow._decision_source(decisions,native_rolls);shadow._active_tape=tape;shadow._event_budget=4096
   try:
    shadow._execute_move(owner,id,tier,selected,tape)
   except (IndexError,KeyError) as error:raise UnsupportedCombat('Unresolved native execution input') from error
@@ -998,13 +1026,14 @@ class CombatRuntime:
   if not isinstance(state,lifecycle.TurnMachine):raise UnsupportedCombat('Explicit native turn machine state is required')
   self.turn_machine=deepcopy(state)
 
- def configure_native_critical_constants(self,constants):
+ def configure_native_critical_constants(self,constants,*,allow_chance_mechanics):
   """Use native stat-derived chances with explicit recorded/test integer draws.
 
   Does not establish complete seeded battle draw order. Configure only with
   the physical/special GameConstants from the applicable client build.
   """
   keys={'rating_mod','level_min','level_max','per_level','base_chance'}
+  if type(allow_chance_mechanics)!=bool:raise UnsupportedCombat('Native critical chance-mechanics setting is required')
   if not isinstance(constants,dict) or set(constants)!={'physical','special'}:raise UnsupportedCombat('Both native critical constant families are required')
   clean={}
   try:
@@ -1014,6 +1043,43 @@ class CombatRuntime:
     if clean[family]['rating_mod']<=0 or clean[family]['level_min']>clean[family]['level_max']:raise ValueError('Invalid critical constants')
   except (TypeError,ValueError,OverflowError) as error:raise UnsupportedCombat('Invalid native critical constants') from error
   self.native_critical_constants=clean
+  self.native_allow_chance_mechanics=allow_chance_mechanics
+
+ def configure_native_random_state(self,state):
+  """Resume an explicit internal48-bit JavaRandom state, without seed XOR."""
+  if type(state)!=int or not 0<=state<=JavaRandom.MASK:raise UnsupportedCombat('An explicit internal48-bit random state is required')
+  rng=JavaRandom(0);rng.seed=state;self.native_rng=rng
+
+ def _decision_source(self,decisions,native_rolls,*,module_checkpoint=None):
+  if type(native_rolls)!=bool:raise UnsupportedCombat('Native-roll mode must be explicit')
+  if not native_rolls:return DecisionTape(decisions)
+  if decisions:raise UnsupportedCombat('Native random draws cannot be mixed with supplied outcomes')
+  if module_checkpoint is None:raise UnsupportedCombat('Ability selection/evasion random prepass is not implemented')
+  if self.native_rng is None:raise UnsupportedCombat('Native random state is not configured')
+  return SeededDecisions(self.native_rng,self.trace,module_checkpoint)
+
+ def replay_seeded_effect_checkpoint(self,effect,owner,selected=None,*,qualified_targets,source=None):
+  """Resume one effect at its native ApplyToValidTargets random checkpoint.
+
+  Caller must provide the captured internal random state AFTER ability module
+  selection/evasion and the actual qualified target list (including exclusions
+  from native evasion/immunity). Only single-target modules without triggered child work
+  are accepted. This is an offline component, not a complete seeded ability.
+  """
+  self._require_round_finished()
+  if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:raise UnsupportedCombat('Active native turn random checkpoint is not supported')
+  if owner not in self.units or selected is not None and selected not in self.units:raise UnsupportedCombat('Unknown effect checkpoint unit')
+  if source is not None and source not in self.units:raise UnsupportedCombat('Unknown native effect source')
+  if not isinstance(qualified_targets,(list,tuple)) or len(qualified_targets)>1 or any(type(t)!=str or t not in self.units for t in qualified_targets):raise UnsupportedCombat('An explicit single-target native qualification checkpoint is required')
+  validate_effect(self.data['effect'],effect)
+  shadow=self._copy();shadow._event_budget=4096
+  checkpoint=dict(effect=effect,owner=owner,targets=list(qualified_targets))
+  tape=shadow._decision_source((),True,module_checkpoint=checkpoint);shadow._active_tape=tape
+  context=[];shadow._effect(effect,owner,selected,context,[],tape,source_id=source)
+  shadow._active_tape=None
+  shadow.trace.append(dict(action='native seeded effect checkpoint',effect=effect,componentOnly=True,fullBattleDrawOrderVerified=False))
+  self.__dict__.update(shadow.__dict__)
+  return context
 
  def configure_native_resistance(self,constants,*,allow_chance_mechanics,allies_by_unit):
   """Configure captured constants and actual module ally/reinforcement lists.
@@ -1033,7 +1099,8 @@ class CombatRuntime:
    clean={key:f32(value) for key,value in constants.items()}
    if clean['level_min']>clean['level_max']:raise ValueError('Reversed native level bounds')
   except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Invalid native resistance constants') from error
-  self.native_resistance_config=dict(constants=clean,allowChanceMechanics=allow_chance_mechanics,allies=allies)
+  self.native_resistance_config=dict(constants=clean,allies=allies)
+  self.native_allow_chance_mechanics=allow_chance_mechanics
 
  def replay_turn_evaluation(self,*,views,module,time_ran_out,portrait_animating,encounter_over,is_pvp,prevent_before_move,check_queues,shutdown=False,decisions=()):
   """Replay EvaluateTurnConditions against committed combat/action state.
@@ -1195,12 +1262,12 @@ class CombatRuntime:
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
   return self.trace
 
- def dispatch_lifecycle(self,event,recipient=None,decisions=()):
+ def dispatch_lifecycle(self,event,recipient=None,decisions=(),*,native_rolls=False):
   self._require_round_finished()
   if event==25 and (self.round_state.turn_owner is not None or self.round_state.selected_owner is not None):raise UnsupportedCombat('Use native begin_turn for the selected/active unit start conditions')
   if event not in (2,3,7,24,25,32,49):raise UnsupportedCombat('Automatic/death lifecycle order is unverified')
   if recipient is not None and recipient not in self.units:raise UnsupportedCombat('Unknown lifecycle recipient')
-  shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  shadow=self._copy();shadow._active_tape=shadow._decision_source(decisions,native_rolls);shadow._event_budget=4096
   shadow._emit(event,recipient);shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
 
 def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_targeting_tactic=None):

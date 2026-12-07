@@ -9,7 +9,8 @@ Native QueryStat module13E53A0 reads the selected stat from each target at
 ATTACK_DAMAGE and ABILITY_POWER query effects are now connected to current
 combat stats6/7 and effect context, including the original thermal graph
 query_attackdamage_self_INSTANT and query_abilitypower_self_INSTANT. Other
-query parameters and chance/resistance variants remain guarded. Two focused
+query stat parameters and resistible variants remain guarded; chance failures
+now return native zero-valued context. Two focused
 regressions cover native definitions, numeric context and absent targets.
 
 Remaining blockers include complete battle initialization, activation/charge
@@ -29,8 +30,11 @@ This arithmetic is implemented in journey_damage.contextual_source_damage;
 the existing restricted percentage-damage runtime now uses it. Scalar tests
 and a runtime regression cover the truncation and replacement behavior.
 
-The original call at13DA3E6 tests EffectParamEnum19 SUPPRESS_VISUALS before
-ProcessCritChance13DAE10. Percentage damage itself does not skip critical-hit
+The original call at13DA3E6 dispatches slot19 on the battle-type module,
+get_AllowChanceMechanics, before ProcessCritChance13DAE10. An earlier audit
+misidentified the integer19 as an effect-parameter enum; it is an interface
+slot, and that interpretation is corrected here and in the runtime. With
+chance mechanics disabled, no critical roll is consumed. Percentage damage itself does not skip critical-hit
 processing: ProcessCritChance selects its chance stats by DamageType at
 13DAE73. Zam's bomb has physical damageType2 even though its parameters also
 contain ABILITY_POWER and DAMAGE_HEALTH_PERCENTAGE. Consequently it must not
@@ -50,7 +54,7 @@ The unmodified basic's thermal_detonation damage tag triggers existing bombs
 early, and its nested Scoundrel-count recovery grants Zam the expected turn
 meter, overflow, RECENT_RECOVER_VALUE and intended/actual condition events.
 
-Sixteen integrated regressions cover attempts on resisted enemies, temporary
+Seventeen integrated regressions cover attempts on resisted enemies, temporary
 potency used in native resistance calculations, explicit module bypasses,
 two-turn detonation, critical/protection/mitigation, normal/boss/resistant
 damage filters including overlapping filters, early basic detonation and
@@ -76,3 +80,25 @@ controlled dependencies. See [critical verification](journey-critical-verificati
 These are source/function comparisons, not a server-accepted quest completion.
 The quest planner remains blocked and full_encounter_ready remains false until
 the remaining battle path and live counter advancement are validated.
+
+## Restricted random-state continuation
+
+`replay_seeded_effect_checkpoint` now resumes one module from an explicitly
+captured internal48-bit random state after ability selection/evasion and an
+explicit native qualified-target checkpoint. It consumes chance draws at100%
+as well as chance failures, computes resistance and critical rolls from the
+same stream, and commits state atomically. Failed modules roll back RNG,
+stats, counters and trace. Query/recovery/damage failures return numeric zero;
+damage success returns final floating damage, including damage absorbed by
+protection (not HP loss), matching native13DA925..13DA974.
+
+Eleven checkpoint regressions cover these paths and prevent missing inputs,
+multitarget sorting, evasion exclusions and triggered child work from being
+silently bypassed. Full ability/lifecycle seeded execution deliberately raises
+until the prepasses are implemented. Each top-level ability module consumes
+an earlier next(32) selection draw, and Zam's bomb handler also participates
+in physical evasion. Chance flags are prepared before a separate target sort
+by native SquadPositionPriority (Proto UnitDef field79). The existing whole
+ability observed-decision replay is retained as an explicitly limited test
+path. See [draw-order plan](journey-random-stream-plan.md) and
+[damage RNG evidence](journey-damage-rng.md). No live battle was entered.

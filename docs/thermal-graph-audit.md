@@ -63,8 +63,9 @@ does not change the final percentage base into special damage. The percentage
 coefficient includes contextual contribution and multiplies integer-truncated
 target maximum health. Physical critical and mitigation processing still follow.
 ProcessCritChance13DAE10 selects its stats using DamageType, not the source-stat
-parameter. SUPPRESS_VISUALS (internal effect param19) skips its call; the
-percentage flag alone does not skip it.
+parameter. The battle-type module's AllowChanceMechanics setting gates its
+call (interface slot19, not the effect-parameter enum19). The percentage flag
+alone does not skip it.
 
 ApplyToTargets13DA487 calls
 BattleUnitController.GetModifyEffectAmount1C530F0 with internal effect type28
