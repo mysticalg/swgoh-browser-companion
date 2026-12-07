@@ -38,6 +38,12 @@ def candidates(initial,profile):
   else:rows.append(q)
  return rows
 
+OFFICIAL_BATTLE_ROUTES={
+ 'ANNIVERSARY_QUEST_4B_1':'Light Side Normal 1-A with Jedi Knight Anakin. Use Overpowering Assault with a full squad.',
+ 'ANNIVERSARY_QUEST_4F_1':'Light Side Normal 4-L with Cal Kestis. Use rank 4 Overhead Slash on a healthy enemy, and use Bastila Shan’s Rally to call Cal to assist.',
+ 'ANNIVERSARY_QUEST_5B_1':'Dark Side Normal 1-A with Zam Wesell, Greedo and Dengar. Use their Thermal Detonator abilities before finishing the battle.',
+}
+
 def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
@@ -75,8 +81,12 @@ def conditions(initial,profile):
   elif re.fullmatch(r'Win with a full squad of .+?\.?',desc,re.I):
    kind='full-squad';reason='Automatic full-faction squad combat objectives are not implemented; no battle progress has been verified for this objective'
   else:continue
+  route=OFFICIAL_BATTLE_ROUTES.get(q.get('parentId',q['id']))
+  if route:kind='manual-effect';reason='Play '+route+' Refresh your account after the battle.'
   missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
-  if missing:reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
+  if missing:
+   if kind=='manual-effect':kind='unsupported-effect'
+   reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
   if q.get('claimBlocked') and not reason:reason=q['claimBlocked']
   if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
@@ -176,6 +186,7 @@ def run(session,payload,progress,enrich_result=True):
  remaining=conditions(session._initial,profile)
  for row in remaining:
   if not row['available'] and (quest_id is None or quest_id==row['id']):
-   results.append(dict(activity=row['description'],questId=row['id'],status='blocked',reason=row['reason'],before=row['current'],current=row['current']))
-   emit(row['description']+': blocked — '+row['reason'],'warning')
+   status='official battle required' if row['kind']=='manual-effect' else 'blocked'
+   results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=row['reason'],before=row['current'],current=row['current']))
+   emit(row['description']+': '+status+' — '+row['reason'],'info' if status=='official battle required' else 'warning')
  return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,running=False,error=error,**totals.snapshot())

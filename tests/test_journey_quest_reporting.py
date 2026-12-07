@@ -49,6 +49,10 @@ class JourneyQuestReportingTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=quests()):_,result=questcombat.run(s,dict(maxBattles=1),lambda _:None,enrich_result=False)
   s.rpc.assert_not_called();self.assertEqual(len(result['results']),6)
   self.assertTrue(all(r['status']=='blocked' and r['current']==0 for r in result['results']))
+  guided=[dict(q,id=id,current=progress) for q,id,progress in zip(quests(),('ANNIVERSARY_QUEST_4B_1','ANNIVERSARY_QUEST_4F_1','ANNIVERSARY_QUEST_5B_1'),(29,2,9))]
+  with patch.object(questcombat,'overview',return_value=guided):_,result=questcombat.run(s,dict(maxBattles=1),lambda _:None,enrich_result=False)
+  s.rpc.assert_not_called()
+  self.assertEqual([(r['status'],r['current']) for r in result['results']],[('official battle required',29),('official battle required',2),('official battle required',9)])
  def test_nested_active_mod_slicing_task_is_planned_using_native_recipe(self):
   definition=next(k for k,v in modquests.DATA.items() if v['rarity']==5 and '3' in v['tiers'])
   initial={5:[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,3))]}

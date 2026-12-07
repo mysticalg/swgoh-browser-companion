@@ -14,3 +14,14 @@ test('legacy transport rows explain the actual account snapshot without changing
  assert.match(readableMessage('PlayerRpc.GetInitialData: requesting'),/quest\/reward state, roster, inventory/);
  assert.equal(readableMessage('BattleRpc.BattleStart: requesting'),'BattleRpc.BattleStart: requesting');
 });
+test('old Thermal Detonator logs point to the verified official battle',()=>{
+ const reason='Automatic combat execution for this effect is not implemented; this objective was previously skipped';
+ assert.match(readableMessage(`Attempt to inflict Thermal Detonators 100 times: blocked — ${reason}`),/Official battle required.*Dark Side Normal 1-A/);
+ assert.match(readableMessage(`Quest run: Attempt to inflict 100 Thermal Detonators · blocked · ${reason}`),/^Quest run: .*Official battle required/);
+ const shardLock='Attempt to inflict Thermal Detonators 100 times: blocked — Requires shards';
+ assert.equal(readableMessage(shardLock),shardLock);
+ assert.match(readableMessage(`Attempt to inflict Defense Down 100 times: blocked — ${reason}`),/Official battle required.*Light Side Normal 4-L/);
+ assert.match(readableMessage('Gain Offense Up 100 times: blocked — Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'),/Official battle required.*Light Side Normal 1-A/);
+ const targetLock=`Attempt to inflict Target Lock 100 times: blocked — ${reason}`;
+ assert.equal(readableMessage(targetLock),targetLock);
+});
