@@ -10,6 +10,7 @@ from campaigns import ENTRY
 from events import event_squad
 from battles import retreat_payload
 from farming import energy,balance
+from copy import deepcopy
 import journey_state,journey_stats
 
 ROUTES={
@@ -43,7 +44,7 @@ def capture(session,payload,progress):
  # Preserve a recoverable input before the retreat boundary. No desired
  # counters or terminal result is supplied to this adapter.
  session._quest_battle_packets=getattr(session,'_quest_battle_packets',{})
- session._quest_battle_packets[identifier]=dict(data=data,squad=option['squad'],mission=option['key'])
+ session._quest_battle_packets[identifier]=dict(data=data,squad=option['squad'],mission=option['key'],initial=deepcopy(session._initial))
  state=None;adapt_error=None
  try:
   state=journey_state.adapt(data,option['squad'],battle_type=1)
@@ -68,3 +69,26 @@ def capture(session,payload,progress):
  if balance(profile,2)!=before_crystals:errors.append('Unexpected crystal change during zero-crystal inspection')
  if before_energy-energy(profile,1)>option['cost']:errors.append('Observed energy debit exceeded the quote')
  return profile,dict(results=[row],crystalsSpent=before_debit,energyUsed=option['cost'],running=False,error='; '.join(errors) or None)
+
+def inspect_cached(session,payload,progress):
+ """Inspect actual registered graphs without entering or finishing a battle."""
+ if set(payload)!={'questId'} or payload['questId'] not in ROUTES:raise ValueError('Choose a supported captured combat quest')
+ profile=account_snapshot(session);packet=getattr(session,'_quest_battle_packets',{}).get(payload['questId'])
+ if not packet:return profile,dict(results=[],error='Capture a native quest battle input first',running=False,crystalsSpent=0)
+ from journey_combat import from_native_inputs,ability_plan,UnsupportedCombat
+ state=journey_state.adapt(packet['data'],packet['squad'],battle_type=1)
+ original=packet.get('initial',session._initial)
+ runtime=from_native_inputs(state,original)
+ definitions={c['id']:c['definition'] for c in state['playerCells']+state['encounters'][state.get('encounterIndex',0)]['cells']}
+ rows=[]
+ for unit in runtime.units.values():
+  for id,available in unit.abilities.items():
+   row=dict(activity=definitions[unit.id]+' · '+id,unit=definitions[unit.id],ability=id,kind=available['kind'],tier=available['tier'],graphSupported=False,executionVerified=False)
+   try:
+    plan=ability_plan(id,available['tier'],runtime.data,passive=available['kind'] in ('unique','leader'))
+    row.update(graphSupported=True,status='graph supported',references=[r['id'] for r in plan['references']])
+   except UnsupportedCombat as failure:row.update(status='unsupported graph',reason=str(failure))
+   rows.append(row)
+ result=dict(results=rows,initializationBlockers=list(runtime.initialization_blockers),inputSnapshot='captured entry inventory' if 'initial' in packet else 'captured definitions with current inventory; original inventory was not retained',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
+ progress(dict(result,running=True,current=f"Checked {len(rows)} native graphs; {sum(not r['graphSupported'] for r in rows)} unsupported"))
+ return profile,result

@@ -16,9 +16,10 @@ import journeys
 import journey_rules
 import journey_state
 import journey_stats
+import quest_battle_inputs
 import journey_native_stats
 import journey_damage
-import journey_recovery,journey_resistance,journey_effect_order,journey_evasion,journey_ability_targets,journey_death_turns,journey_death_callbacks,journey_encounter_recovery,journey_death_scheduler,journey_health_limits,journey_character_death_profile,journey_attack_registrations,journey_results,journey_final_state
+import journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,journey_evasion,journey_ability_targets,journey_death_turns,journey_death_callbacks,journey_encounter_recovery,journey_death_scheduler,journey_health_limits,journey_character_death_profile,journey_attack_registrations,journey_results,journey_final_state
 import journey_turns
 import journey_lifecycle
 import journey_ability_unlocks,journey_ability_grants,journey_targeting_data,journey_npc_moves,journey_npc_adapter
@@ -50,8 +51,8 @@ importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,
- objective_resources,scavenger,modquests,journey_rules,journey_state,
- journey_damage,journey_recovery,journey_resistance,journey_effect_order,
+ objective_resources,scavenger,modquests,journey_rules,journey_state,quest_battle_inputs,
+ journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
  journey_rng,journey_clock,journey_conditions,journey_persistent,
  journey_targeting,journey_target_selection,journey_targeting_data,
@@ -75,6 +76,7 @@ ACTIONS={
  'journeys.prepare':dict(label='Upgrade owned units for current Journey prerequisites',handler=journeys.prepare),
  'journeys.probe':dict(label='Inspect free Journey entry and retreat without claiming a win',handler=journeys.probe_entry),
  'quests.captureBattleInputs':dict(label='Inspect live Journey combat inputs',handler=__import__('quest_battle_inputs').capture,internal=True),
+ 'quests.inspectBattleInputs':dict(label='Check captured Journey combat graphs',handler=__import__('quest_battle_inputs').inspect_cached,internal=True),
  'journeys.sim':dict(label='Sim eligible cleared Journey tiers',handler=journeys.sim_cleared),
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),

@@ -100,6 +100,46 @@ class NativeHealingRuntimeTests(unittest.TestCase):
   with self.assertRaisesRegex(j.UnsupportedCombat,'recovery modifier'):r.execute('a','recovery-fixture')
   self.assertEqual(self.snapshot(r),before)
 
+ def consular_fixture(self,r,recovery):
+  # Original effects in their original query->recovery order. This deliberately
+  # isolates the healing subgraph; it does not admit the full assist ability.
+  r.data=dict(r.data,ability=dict(r.data['ability'],**{'consular-healing-subgraph':dict(abilityType=7,effectReference=[dict(id='query_health_self_INSTANT'),dict(id=recovery,contextIndex=[0])])}))
+  allow(r.units['a'],'consular-healing-subgraph')
+
+ def test_original_consular_self_max_health_query_heals_all_allies_from_source_maximum(self):
+  r=self.runtime(maximum=101.9,health=1,ally=True);r.units['b'].health=100
+  recovery='specialability_jediknightconsular01_recover_health_all'
+  self.consular_fixture(r,recovery);r.execute('a','consular-healing-subgraph')
+  queried=next(x for x in r.trace if x.get('action')=='native stat queried')
+  self.assertEqual((queried['target'],queried['stat']),('a',1))
+  self.assertAlmostEqual(queried['value'],101.9,places=4)
+  # 25% of the healer's queried maximum, not either recipient's maximum.
+  self.assertEqual((r.units['a'].health,r.units['b'].health),(26,125))
+  self.assertEqual(r.battle_statistics.unit_stats['a'].healing_dealt,50)
+  rows=[x for x in r.trace if x.get('action')=='native recovery effect']
+  self.assertEqual([x['requested'] for x in rows],[25,25])
+  self.assertFalse(r.full_encounter_ready)
+
+ def test_contextual_recovery_requires_native_healing_and_rolls_back_query_on_failure(self):
+  r=self.runtime();self.consular_fixture(r,'specialability_jediknightconsular01_recover_health_all')
+  r.native_heal_mode=None;before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'requires native healing'):r.execute('a','consular-healing-subgraph')
+  self.assertEqual(self.snapshot(r),before)
+
+ def test_health_context_max_multiplier_uses_each_recipient_truncated_maximum(self):
+  r=self.runtime(maximum=101.9,health=1,ally=True);r.units['b'].health=1;r.units['b'].stats['1']=50.9
+  self.fixture(r,additive=20000,multiplier=2500)
+  effect=r.data['effect']['native-shape-recovery']
+  effect.update(param=['HEALTH','CONTEXT_MAX_MULTIPLIER'],contextMultiplierDecimal=1000,target=[dict(unitSelect=1,battleSide=2)])
+  query='query_health_self_INSTANT'
+  r.data['ability']['recovery-fixture']['effectReference'].insert(0,dict(id=query))
+  r.execute('a','recovery-fixture')
+  rows=[x for x in r.trace if x.get('action')=='native recovery effect']
+  for row,maximum in zip(rows,(101,50)):
+   value=e.recovery_value(maximum,additive=2,multiplier=.25,modifier=1,context=j.f32(101.9),context_multiplier=.1,context_max_multiplier=True)
+   self.assertEqual(row['contextResult'],value)
+   self.assertEqual(row['requested'],e.recovery_request(value,health=True,definition_multiplier=.25))
+
  def bonus_runtime(self,kind=j.CombatRuntime):
   from test_seeded_thermal_ability import configure
   r=configure(self.runtime(kind,ally=True))

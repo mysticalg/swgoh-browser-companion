@@ -30,6 +30,9 @@ class QuestBattleInputsTests(unittest.TestCase):
   self.assertEqual(result['crystalsSpent'],0);self.assertEqual(result['energyUsed'],6)
   self.assertTrue(result['results'][0]['retreatConfirmed']);self.assertFalse(result['results'][0]['questProgressVerified'])
   self.assertIn('ANNIVERSARY_QUEST_5B_1',s._quest_battle_packets)
+  original=s._quest_battle_packets['ANNIVERSARY_QUEST_5B_1']['initial']
+  s._initial[62].append(b'new-account-state')
+  self.assertEqual(len(original[62]),1)
  def test_no_implicit_energy_authorization_or_refill(self):
   s=Session();_,result=self.run_capture(s,limit=0)
   self.assertEqual(s.calls,[]);self.assertEqual(result['results'][0]['status'],'blocked')
@@ -49,5 +52,25 @@ class QuestBattleInputsTests(unittest.TestCase):
    _,result=capture.capture(s,dict(questId='ANNIVERSARY_QUEST_5B_1',energyLimit=6),lambda value:None)
   self.assertIn('stat derivation',result['error']);self.assertEqual(result['energyUsed'],6)
   self.assertTrue(result['results'][0]['retreatConfirmed']);self.assertFalse(result['results'][0]['playerStatsReady'])
+
+ def test_cached_inspection_reports_graph_support_without_execution_or_resource_calls(self):
+  import journey_combat as j
+  from types import SimpleNamespace
+  s=Session();s._quest_battle_packets={'ANNIVERSARY_QUEST_5B_1':dict(data=b'cached',squad=b'squad',initial={'captured':True})}
+  runtime=SimpleNamespace(units={'zam':SimpleNamespace(id='zam',abilities={'basic':dict(kind='basic',tier=0),'unknown':dict(kind='unique',tier=0)})},data={},initialization_blockers=['opening not executed'])
+  state=dict(playerCells=[dict(id='zam',definition='ZAMWESELL:TWO_STAR')],encounters=[dict(cells=[])])
+  def plan(id,*args,**kw):
+   if id=='unknown':raise j.UnsupportedCombat('unknown native graph')
+   return dict(references=[dict(id='real-reference')])
+  with patch.object(capture.journey_state,'adapt',return_value=state),patch.object(j,'from_native_inputs',return_value=runtime) as build,patch.object(j,'ability_plan',side_effect=plan):
+   _,result=capture.inspect_cached(s,dict(questId='ANNIVERSARY_QUEST_5B_1'),lambda value:None)
+  self.assertEqual(s.calls,[]);self.assertEqual(build.call_args.args[1],{'captured':True})
+  self.assertEqual([r['graphSupported'] for r in result['results']],[True,False])
+  self.assertTrue(all(not r['executionVerified'] for r in result['results']))
+  self.assertFalse(result['combatExecutionReady']);self.assertEqual((result['energyUsed'],result['crystalsSpent']),(0,0))
+
+ def test_missing_cache_does_not_enter_another_battle(self):
+  s=Session();_,result=capture.inspect_cached(s,dict(questId='ANNIVERSARY_QUEST_5B_1'),lambda value:None)
+  self.assertEqual(s.calls,[]);self.assertIn('Capture',result['error'])
 
 if __name__=='__main__':unittest.main()
