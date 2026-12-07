@@ -33,6 +33,8 @@ import journey_death_callbacks as death_callbacks
 import journey_encounter_recovery as encounter_recovery
 import journey_death_scheduler as death_scheduler
 import journey_health_limits as health_limits
+import journey_attack_registrations as attack_registrations
+import journey_results as results
 from journey_rng import JavaRandom
 
 class UnsupportedCombat(ValueError):pass
@@ -128,7 +130,7 @@ class SeededDecisions:
  """Restricted original component draws; never a full battle RNG claim."""
  def __init__(self,rng,trace,target_checkpoint):self.rng=rng;self.trace=trace;self.target_checkpoint=target_checkpoint
  def integer(self,effect,target,key,bound):
-  if not ((key in ('chanceRoll','resistanceRoll','criticalRoll','evasionRoll') and bound==100) or (key=='varianceRoll' and type(bound)==int and 1<=bound<1<<31)):raise UnsupportedCombat('Native draw scheduling is not implemented: '+key)
+  if not ((key in ('chanceRoll','resistanceRoll','criticalRoll','evasionRoll','counterRoll') and bound==100) or (key in ('varianceRoll','counterTargetIndex') and type(bound)==int and 1<=bound<1<<31)):raise UnsupportedCombat('Native draw scheduling is not implemented: '+key)
   before=self.rng.seed;roll=self.rng.next_int(bound)
   self.trace.append(dict(action='native random draw',effect=effect,target=target,kind=key,bound=bound,roll=roll,stateBefore=before,stateAfter=self.rng.seed))
   return roll
@@ -153,7 +155,7 @@ def validate_condition(row):
  try:state=conditions.Status(row)
  except conditions.UnsupportedCondition as error:raise UnsupportedCombat(str(error)) from error
  if state.kind==5:raise UnsupportedCombat('Automatic chance-condition RNG consumption is not verified')
- if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,32,35,36,37,42,43,44,45,48,49,50,51,58,59,60,61,62,63,64,65,66,67,68,69,70,71,83,84,85,86}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
+ if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,35,36,37,38,39,40,41,42,43,44,45,48,49,50,51,58,59,60,61,62,63,64,65,66,67,68,69,70,71,83,84,85,86}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
  return state
 
 def validate_effect(effects,id,path=()):
@@ -270,6 +272,10 @@ class CombatRuntime:
   self.character_death_waits={}
   self.native_death_wait_profiles={};self.native_character_schedulers={}
   self.native_death_frame_time=None;self.native_attacking_units=None
+  self.attack_registrations=attack_registrations.AttackRegistrations({id:[] for id in self.units},{id:[] for id in self.units})
+  self.native_attacking_units=self.attack_registrations.attacking_units
+  self.native_player_successful_evasions=0
+  self.native_statistics_units={};self.battle_statistics=None
   self.native_health_limit_epsilon=None
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
@@ -386,7 +392,10 @@ class CombatRuntime:
  def _native_death_started(self,unit):
   if self.native_death_mode is None:return self._death_started_conditions(unit)
   self._death_checkpoint_guard(unit)
-  try:death_callbacks.death_started(self.native_death_mode,self.native_death_units[unit],record_statistics=self.death_statistics.unit_died,grouped_conditions=lambda state:self._death_started_conditions(state.id))
+  def record_statistics(state):
+   self.death_statistics.unit_died(state)
+   if self.battle_statistics is not None:self.battle_statistics.unit_died(self._statistics_unit(state.id))
+  try:death_callbacks.death_started(self.native_death_mode,self.native_death_units[unit],record_statistics=record_statistics,grouped_conditions=lambda state:self._death_started_conditions(state.id))
   except death_callbacks.UnsupportedDeathCallbacks as error:raise UnsupportedCombat(str(error)) from error
   self._death_checkpoint_guard(unit)
   self.trace.append(dict(action='native headless death-start callbacks executed',unit=unit,enemyDeathsThisTurn=self.death_statistics.current_enemy_deaths_per_turn))
@@ -407,6 +416,24 @@ class CombatRuntime:
     if u.health>0 or not latch.started_conditions_replayed or not latch.conditions_replayed or not death_callbacks.callbacks_complete(self.native_death_units.get(id)):return True
    elif not u.alive or u.health<=0:return True
   return False
+
+ def configure_native_battle_statistics(self,units):
+  """Provide actual native unit IDs and ordered categories before callbacks."""
+  if self.native_death_mode is None:raise UnsupportedCombat('Native functional death/owner profile is required for statistics')
+  if self.trace or self.deaths or self.criteria.abilities or self.criteria.effects:raise UnsupportedCombat('Configure native statistics before executing combat checkpoints')
+  if not isinstance(units,dict) or set(units)!=set(self.units):raise UnsupportedCombat('Native statistics identity is required for every current controller')
+  for id,description in units.items():
+   if not isinstance(description,results.StatisticsUnit) or description.key!=id:raise UnsupportedCombat('Explicit native statistics unit is required')
+   try:description.validate()
+   except results.UnsupportedResult as error:raise UnsupportedCombat(str(error)) from error
+   owner=0 if id in self.native_targeting.members['player'] else 1
+   if description.owner!=owner or set(description.categories)!=self.units[id].categories:raise UnsupportedCombat('Native statistics categories/owner disagree with the controller')
+  self.native_statistics_units=deepcopy(units);self.battle_statistics=results.BattleStatistics()
+
+ def _statistics_unit(self,id):
+  description=self.native_statistics_units.get(id)
+  if description is None or set(description.categories)!=self.units[id].categories:raise UnsupportedCombat('Current native statistics identity/category order is unavailable')
+  return description
 
  def _all_pending_deaths_scheduled(self):
   """Permit committed timed deaths without pretending their finish ran."""
@@ -555,19 +582,23 @@ class CombatRuntime:
    if profile.play_sequence is not True:raise UnsupportedCombat('Native HeadlessUnitComponent does not suppress the death sequence')
   self.native_death_wait_profiles=deepcopy(profiles)
 
- def configure_native_death_frame(self,*,now,attacking_units):
-  """Supply actual frame time and native per-victim attacking-unit lists.
+ def configure_native_death_frame(self,*,now,attacking_units=None):
+  """Supply frame time, optionally restoring observed native attacker lists.
 
-  These are explicit boundary inputs until the move-registration lifecycle is
-  connected. A list count greater than one needs the native assist window.
+  Fresh runtimes own initially empty registrations. Seeded native selection
+  updates them before evasion; optional lists restore explicit observations.
+  A count greater than one still needs the native assist-window path.
   """
   if type(now) not in (int,float) or not math.isfinite(now):raise UnsupportedCombat('Native death frame time is absent')
   try:now=f32(now)
   except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Native death frame time is invalid') from error
-  if not isinstance(attacking_units,dict) or set(attacking_units)!=set(self.units):raise UnsupportedCombat('Actual native attacking-unit lists are required for every unit')
-  for rows in attacking_units.values():
-   if not isinstance(rows,(list,tuple)) or any(id not in self.units for id in rows):raise UnsupportedCombat('Native attacking-unit list contains an unknown controller')
-  self.native_death_frame_time=now;self.native_attacking_units={id:list(rows) for id,rows in attacking_units.items()}
+  if attacking_units is not None:
+   if not isinstance(attacking_units,dict) or set(attacking_units)!=set(self.units):raise UnsupportedCombat('Actual native attacking-unit lists are required for every unit')
+   for rows in attacking_units.values():
+    if not isinstance(rows,(list,tuple)) or any(id not in self.units for id in rows):raise UnsupportedCombat('Native attacking-unit list contains an unknown controller')
+   self.attack_registrations.attacking_units={id:list(rows) for id,rows in attacking_units.items()}
+   self.native_attacking_units=self.attack_registrations.attacking_units
+  self.native_death_frame_time=now
 
  def _start_native_character_death(self,unit,now,evaluation):
   self._death_checkpoint_guard(unit)
@@ -871,17 +902,21 @@ class CombatRuntime:
   if target.health<=0:
    self._emit(17,source.id,associated=target.id,event_tags=effect_tags)
    self.criteria.kill(source)
+   if self.battle_statistics is not None:self.battle_statistics.unit_killed(self._statistics_unit(source.id))
    self.trace.append(dict(action='kill callback',unit=source.id,victim=target.id,effect=id))
    self.trace.append(dict(action='death completion pending',unit=target.id))
    if self.native_death_wait_profiles:
-    if self.native_death_frame_time is None or self.native_attacking_units is None:raise UnsupportedCombat('Native death frame and attacking-unit lists are required')
-    if len(self.native_attacking_units[target.id])>1:raise UnsupportedCombat('Native multi-attacker death-assist window is not implemented')
+    if self.native_death_frame_time is None:raise UnsupportedCombat('Native death frame and attacking-unit lists are required')
+    if not self.attack_registrations.inline_death_request_allowed(target.id):raise UnsupportedCombat('Native multi-attacker death-assist window is not implemented')
     #ApplyAttackDamage1C49B3E: PlayDeath after KILL/OnUnitKilled,
     #before RECEIVE_CRIT, victim recent-damage and RECEIVE_DAMAGE.
     self._start_native_character_death(target.id,self.native_death_frame_time,None)
   if critical:self._emit(9,target.id,associated=source.id,event_tags=effect_tags)
   target.blackboard['RECENT_DAMAGE_VALUE']=recent_damage;target.blackboard_sources['RECENT_DAMAGE_VALUE']=id
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
+  #DamageApplied13DA838 receives final float damage BEFORE split/truncation,
+  #caps/overkill, after ApplyAttackDamage callbacks and before health steal.
+  if self.battle_statistics is not None:self.battle_statistics.damage_applied(self._statistics_unit(source.id),self._statistics_unit(target.id),value,critical)
   if 'NO_HEALTH_STEAL' not in params and source.stat(27)>0:self._recover(source,int(f32(value*source.stat(27))),{'health_steal_recovery'})
   # Native13DA925..13DA937 stores final floating damage, not actual HP loss.
   return value
@@ -1072,11 +1107,46 @@ class CombatRuntime:
   # latch belongs to StartPlayerUnitMove19B1C1E, before this ability graph.
   try:self.criteria.ability(self.units[owner],self.data['ability'][id])
   except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
+  if isinstance(tape,SeededAbilityDecisions):
+   #ApplyEffects18D20E3 counts first. Native39/40 translate to protocol38/39,
+   #not the evasion events42..45. Owner38 is untagged and undirected.
+   self._emit(38,owner)
+   affected=self.attack_registrations.affected_targets[owner];snapshot=tuple(affected)
+   for target in snapshot:
+    self._emit(39,target,associated=owner,event_tags=ability_tags)
+    if self.attack_registrations.affected_targets.get(owner) is not affected or tuple(affected)!=snapshot:raise UnsupportedCombat('Native pre-effect target enumeration reentry is not implemented')
+   self._native_cached_evasion_notifications(owner,ability_tags,tape)
   for ref in plan['references']:
    if isinstance(tape,SeededAbilityDecisions):tape.root_effect=(owner,ref['id'])
    self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
+  if isinstance(tape,SeededAbilityDecisions):self._finish_native_ability(owner,ability_tags)
   self._emit(end_event,owner,**event_args);self._emit(10,owner,**event_args)
   self.action_states[owner]=replace(self.action_states[owner],move_state=2)
+
+ def _finish_native_ability(self,owner,ability_tags):
+  """Functional ApplyEffects completion before AttackFinished callbacks."""
+  def receive(actor,target):self._emit(41,target,associated=actor,event_tags=ability_tags)
+  def death(target):
+   if self.native_death_frame_time is None:raise UnsupportedCombat('Native death frame time is required for ability completion')
+   self._start_native_character_death(target,self.native_death_frame_time,None)
+  try:self.attack_registrations.finish_targets(owner,receive_post_effect=receive,current_hp=lambda target:self.units[target].health,request_death=death)
+  except attack_registrations.UnsupportedAttackRegistration as error:raise UnsupportedCombat(str(error)) from error
+  self._emit(40,owner,event_tags=ability_tags)
+  self.trace.append(dict(action='native ability affected targets resolved',unit=owner,affectedTargets=list(self.attack_registrations.affected_targets[owner])))
+
+ def _native_cached_evasion_notifications(self,owner,ability_tags,tape):
+  #ApplyEffects18D2383 walks cached native types0/1/2, then each evading set.
+  #No current HP, target predicate or passed-mask test runs again here.
+  cache=tape.evasion_cache
+  if cache is None:raise UnsupportedCombat('Native evasion cache is absent before effects')
+  for kind in (1,2,3):
+   rows=cache.evading[kind];snapshot=tuple(rows)
+   for target in snapshot:
+    self.trace.append(dict(action='native cached evasion view boundary',unit=target,applyType=kind))
+    self._emit(30,target,associated=owner,event_tags=ability_tags)
+    self._emit(31,owner,associated=target,event_tags=ability_tags)
+    if self.units[target].side=='player':self.native_player_successful_evasions=turns.int32(self.native_player_successful_evasions+1)
+    if tape.evasion_cache is not cache or cache.evading.get(kind) is not rows or tuple(rows)!=snapshot:raise UnsupportedCombat('Native evading-set mutation/reentry is not implemented')
 
  def _turn_tail(self,owner):
   # This entry is reached only after the synchronous normal/deferred-counter
@@ -1131,6 +1201,8 @@ class CombatRuntime:
   state.end_reached=False;state.counter_pending=True
   for unit in self.units.values():unit.bonus_moves_given.clear()
   if self.native_death_mode is not None:self.death_statistics.turn_started()
+  if self.battle_statistics is not None:
+   self.battle_statistics.turn_started(self._statistics_unit(owner));self.battle_statistics.finalize_enemy_deaths()
   self.action_states[owner]=ready
   state.turn_owner=owner
   # StartUnitTurn19B1788: owner-scoped START_OF_TURN, after ready-state
@@ -1457,6 +1529,9 @@ class CombatRuntime:
   modules=[(ref['id'],self.data['effect'][ref['id']].get('applyType',1)) for ref in plan['references']]
   for effect,_ in modules:tape.selection(effect,owner,'ability')
   targets=ability_targets.character_targets(modules,config['allies'][owner],config['enemies'][owner],lambda effect,pool:self._native_qualify(effect,owner,pool,selected))
+  try:self.attack_registrations.select(owner,targets.ally.affected,targets.enemy.affected)
+  except attack_registrations.UnsupportedAttackRegistration as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native ability attacker registrations selected',unit=owner,affectedTargets=list(self.attack_registrations.affected_targets[owner]),enemyTargets=list(targets.enemy.affected)))
   runtime=self
   class EvasionRng:
    def __init__(self,target,kind):self.target=target;self.kind=kind
@@ -1671,7 +1746,20 @@ class CombatRuntime:
   frame=reactions.CounterFrame(owner,{},order,targeting=self.native_targeting)
   return self._replay_phase(owner,id,tier,selected,decisions,frame,end_turn=end_turn,end_round=end_round)
 
- def _replay_phase(self,owner,id,tier,selected,decisions,frame,*,end_turn=False,end_round=False):
+ def execute_seeded_native_attack_phase(self,owner,id,tier=-1,selected=None,*,end_turn=False,end_round=False):
+  """Connect native selection/evasion/effect draws to the real counter phase.
+
+  Move/target choices remain explicit. Deferred lethal continuations, bonus
+  move queues and whole-battle readiness are not inferred by this phase.
+  """
+  if self.native_targeting is None or self.native_ability_context is None or self.native_rng is None:raise UnsupportedCombat('Native seeded attack configuration is incomplete')
+  if self._pending_death_lifecycle():raise UnsupportedCombat('Native death callbacks must finish before another attack phase')
+  try:order=self.native_targeting.enemy_order(self.units,owner)
+  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
+  frame=reactions.CounterFrame(owner,{},order,targeting=self.native_targeting)
+  return self._replay_phase(owner,id,tier,selected,(),frame,end_turn=end_turn,end_round=end_round,native_rolls=True)
+
+ def _replay_phase(self,owner,id,tier,selected,decisions,frame,*,end_turn=False,end_round=False,native_rolls=False):
   self._require_round_finished()
   if self.round_state.selected_owner is not None and self.round_state.turn_owner is None:raise UnsupportedCombat('Begin the selected native unit turn before its attack phase')
   if self.round_state.turn_owner is not None and self.round_state.turn_owner!=owner:raise UnsupportedCombat('Attack phase does not belong to the active native turn owner')
@@ -1680,7 +1768,8 @@ class CombatRuntime:
   if end_round and not end_turn:raise UnsupportedCombat('Round completion requires the native turn tail')
   if end_turn and not turns.single_action(self.units[owner].action_count_min,self.units[owner].action_count_max):raise UnsupportedCombat('Native single-action turn budget is not established')
   if end_turn and any(row.move_state==1 or row.queued for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves/queues prevent turn-tail replay')
-  shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
+  if native_rolls and (decisions or self.native_rng is None):raise UnsupportedCombat('Native phase draws require configured RNG without supplied outcomes')
+  shadow=self._copy();tape=SeededAbilityDecisions(shadow.native_rng,shadow.trace) if native_rolls else DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
   shadow._counter_frame=frame
   shadow.round_state.counter_pending=True;shadow.round_state.end_reached=False
   if end_turn and shadow.round_state.turn_owner is None:shadow.action_states[owner]=replace(shadow.action_states[owner],actions=0,maximum=1,move_state=0,queued=0)
@@ -1694,7 +1783,7 @@ class CombatRuntime:
    shadow.action_states[owner]=replace(action,awaiting_opening=False)
   shadow.round_state.move_started=True # StartPlayerUnitMove19B1C1E.
   def guard_boundary():
-   if shadow.outcome or any(not u.alive for u in shadow.units.values()):raise UnsupportedCombat('Attack-phase death/resolution ordering is not implemented')
+   if shadow.outcome or shadow._pending_death_lifecycle():raise UnsupportedCombat('Attack-phase death/resolution ordering is not implemented')
   try:
    shadow._execute_move(owner,id,tier,selected,tape);guard_boundary()
    # FSM19B1FEA closes the window before resetting action counters and

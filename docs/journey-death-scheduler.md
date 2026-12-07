@@ -7,7 +7,10 @@ fact. It does not accept invented FINISHED/MaterializeFinished events.
 
 This is the zero-tween fallback path, not a general PlayMaker runtime. It does
 not prove that any particular original headless battle creates no tween jobs.
-Renderer discovery and completion races remain guarded when that fact is absent.
+An intentional renderer-free engine can supply an absent/native-unloaded owner
+and absent prior visual states through `renderer_free_wait_profile`; the original
+Materialize branch then establishes zero jobs directly. Renderer discovery and
+completion races remain guarded for loaded visual owners.
 
 ## Source-backed frame sequence
 
@@ -43,6 +46,11 @@ afterward. Immediate zero-duration transitions can chain during that drain.
 The caller supplies the native functional start/finish adapters and clock inputs;
 the scheduler owns the timing transitions, rather than supplied finish events.
 
+`request` applies the original unit-FSM IsPlayingDeath predicate before `start`.
+It ignores repeated PlayDeath while already in a native dying/dead-idle state.
+This preserves damage-inline followed by remove-last completion requests without
+replaying death conditions; see [attacker ownership](journey-attack-registrations.md).
+
 Actual cached Zam/Wampa prefab timing evidence is documented separately in
 [the asset timing audit](journey-death-asset-timing.md). Generic template defaults
 must not replace uninspected actor variables or unknown prefab revisions.
@@ -72,6 +80,26 @@ PlayDeathSequence to its inverse. No no-UI/headless bypass of these waits has
 been established. Headless.PlayDeath1048AF0 only forwards the original event;
 its standalone OnDeathFinished is not evidence of automatic immediate completion.
 
+## Intentional renderer-free Materialize configuration
+
+An absent actual FSM visual owner is a genuine native path, not an invented
+completion. Materialize.OnEnter1392C40 restores previous VFX at1392DA7, resets
+rendererCountA0=0, and resolves its target. At1392E6E..1392E91 a null owner or
+owner.cachedPtr10=null branches directly to1393848 and FsmStateAction.Finish.
+No renderer is discovered, no tween is launched and no MaterializeFinished event
+is sent. The enabled separate fade Wait remains active and supplies that event.
+
+Fresh prior VFX/line-state fields must be absent/empty. The helper refuses prior
+visual entries requiring restoration. This is a deliberate empty visual-owner
+configuration for the new stripped engine, not a claim that the original actor
+or GameObjectHeadless proxy uses that owner in a running battle.
+
+`tools/verify_journey_materialize_empty_native.py` executes complete original
+Materialize.OnEnter and ReEnableVFX with controlled null/native-unloaded owners
+and absent prior visual state: 10,000 randomized initial renderer counts, zero
+mismatches. Original code always resets count0, finishes the action once and
+emits no finish-event callback or renderer job. No game process is accessed.
+
 ## Post-turn presentation continuation
 
 State40 ResolvePendingEffectCutscenes19B2C80 queries the cinematic controller's
@@ -95,8 +123,9 @@ invokes RoundStarted(E0) and requests30; State30 runs ProcessUnitSpeed19B0A10.
 
 ## Validation and exact limits
 
-Five unit tests cover callback-visible state, float32 scaled time and pausing,
-overshoot, immediate-duration chaining, suppression and unsupported tween guards.
+Seven unit tests cover callback-visible state, float32 scaled time and pausing,
+overshoot, immediate-duration chaining, suppression, repeated native requests,
+renderer-free admission and unsupported tween guards.
 
 `tools/verify_journey_death_scheduler_native.py` checks the original source hash,
 then runs original Wait.OnEnter/OnUpdate and Fsm.UpdateState/UpdateStateChanges in

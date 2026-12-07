@@ -21,6 +21,36 @@ typed recombination, while effect execution starts from the ally-first affected
 union and re-evaluates current predicates after excluding that apply type's
 cached evaders. See [target construction](journey-ability-targets.md).
 
+## Connected ability and counter phases
+
+`execute_seeded_native_attack_phase` now connects the native move prepass to
+the deferred counter phase with real RNG draws. Rating0 consumes nextInt100;
+a successful one-target counter consumes nextInt1. Counter basics use their
+own selection/evasion/effect prepasses and cannot create counter chains after
+the window closes. This is admitted nonlethal phase execution with explicit
+move/target choices; deferred lethal phase scheduling and the full automatic
+controller remain separate.
+
+Native attacker registration is owned by the runtime: allied-result targets
+precede enemy targets, and only enemy-result targets register an attacker.
+Registration precedes evasion. Pre-effect38/39 follows ability statistics and
+cached evasion rolls, with untagged actor38 and tagged, actor-associated target39.
+Cached DODGED30/WASDODGED31 notifications then use the existing per-type evading
+sets without rolling again; repeated targets in distinct apply types remain
+separate notifications. The evading player's successful-evasion counter updates
+after each pair.
+
+After root effects, target41 precedes attacker removal/death requests, actor40
+and AttackFinished11/12/10. These are protocol identifiers; native enums have
+different values. All102 protocol enum entries were checked against the actual
+native translation routine; no universal offset is assumed. See
+[pre-effects](journey-pre-effect-order.md), [finish order](journey-ability-finish-order.md)
+and [attacker lifetime](journey-attack-registrations.md).
+
+The current integration does not manufacture an account outcome or fill a
+quest target. Full battle readiness and full battle draw-order verification
+remain false.
+
 ## Triggered effects
 
 `replay_seeded_lifecycle_checkpoint` can execute an explicit admitted boundary

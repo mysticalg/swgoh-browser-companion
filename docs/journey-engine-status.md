@@ -34,6 +34,18 @@ rules and battle result records still need completion before a whole battle
 or live quest completion is claimed. The Thermal Detonator planner reports this
 specific distinction and still does not submit invented progress.
 
+Further integration now owns [attacker registration](journey-attack-registrations.md),
+pre-effect38/39 and post-effect40/41 callbacks, cached dodge notifications and
+seeded normal/deferred-counter execution for admitted nonlethal phases. Native
+enum translation was independently checked for all102 protocol entries after a
+test caught an incorrect post-effect mapping. Genuine damage, kill, death and
+turn statistics now update at their source checkpoints from explicit native
+unit identities/category order; healing/stat-tracking and complete result state
+still have additional integration work. A lethal early-detonation fixture
+preserves the first killer latch while emitting the outer basic's native kill
+callback and ignoring repeated death requests. None of these offline cases
+establishes a server quest-counter change.
+
 | Requirement | Current authoritative implementation | Still required for completion |
 | --- | --- | --- |
 | Native battle inputs and initialized stats | Owned character inputs, restricted NPC replacement stats, explicit resume guards;992 original-client pre-effect query comparisons from the previous stat work | Scaled/progression overrides, loaned units, complete resume state, fleet crew derivation and comparisons for all used input shapes |

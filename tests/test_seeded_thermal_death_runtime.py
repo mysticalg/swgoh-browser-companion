@@ -67,5 +67,18 @@ class SeededThermalDeathRuntimeTests(unittest.TestCase):
   with self.assertRaises(j.UnsupportedCombat):r.advance_native_character_death('foe',now=2,scaled_delta=1,evaluation={},native_rolls=True)
   self.assertEqual(self.snapshot(r),before)
   with self.assertRaisesRegex(j.UnsupportedCombat,'frame driver'):r.replay_character_death_event('foe','MaterializeFinished',evaluation=self.frame)
+ def test_lethal_early_detonation_keeps_first_killer_but_outer_basic_gets_native_kill_callback(self):
+  r=self.runtime();allow(r.units['zam'],'basicability_zamwesell')
+  r.configure_native_death_frame(now=0,attacking_units={id:[] for id in r.units})
+  r.execute_seeded_character_ability('zam','basicability_zamwesell',selected='foe')
+  self.assertEqual(r.units['foe'].health,0)
+  self.assertEqual(r.deaths['foe'].killer,'foe')
+  self.assertEqual(r.criteria.unit_kills,{'zam':1})
+  self.assertEqual(r.death_statistics.unit_deaths,{'foe':1})
+  kills=[x['unit'] for x in r.trace if x.get('action')=='kill callback']
+  self.assertEqual(kills,['foe','zam'])
+  self.assertEqual(sum(x.get('action')=='native character death scheduler started' for x in r.trace),1)
+  self.assertEqual(sum(x.get('action')=='native repeated PlayDeath ignored' for x in r.trace),2)
+  self.assertEqual(r.attack_registrations.attacking_units,{'zam':[],'foe':[],'survivor':[]})
 
 if __name__=='__main__':unittest.main()
