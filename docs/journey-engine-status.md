@@ -1,6 +1,6 @@
 # Full Journey engine status
 
-Goal: **Full Journey completion: passives, reactions, buffs/debuffs/aoe, abilities, and automatic turn/stage handling and combat rules/conditions automatically done so we can complete each objective/quest. Add each working update that will increase the number of completed quests as you go.** The goal is active and is not complete. Coverage includes all53 native Journey Guide entries and287 tiers, including Galactic Legends, Starkiller, fleet and other Journeys. Passing a representative fixture does not establish that broader coverage.
+Goal: **Full Journey completion: passives, reactions, buffs/debuffs/aoe, abilities, and automatic turn/stage handling and combat rules/conditions automatically done so we can complete each objective/quest automatically. Whole battle death, turn and stage handling. A stripped down version of combat sufficient to complete each quest correctly on the live server.** The goal is active and is not complete. Coverage includes all53 native Journey Guide entries and287 tiers, including Galactic Legends, Starkiller, fleet and other Journeys. Passing a representative fixture does not establish that broader coverage.
 
 Latest combat continuation: [seeded character abilities](journey-seeded-abilities.md)
 now execute Zam's original special and basic without supplied success outcomes
@@ -13,6 +13,14 @@ and recent-damage context are connected for admitted paths. This does not
 complete general seeded battle decisions, all passives, counter/death/stage
 scheduling, battle serialization or live quest validation; automatic first
 clears and the Thermal Detonator quest remain guarded.
+
+Whole-battle lifecycle continuation now executes [death-turn state37](journey-death-turn-continuation.md)
+through the real turn evaluator, rather than stopping at its state request.
+[Stage routing and carryover](journey-stages.md) implement native42→44,
+encounter-end decisions and guarded asynchronous operation sequencing.
+Required death callbacks, downstream turn scheduling, recovery, next-stage
+loading/opening rules and battle result records still need their actual
+implementations before a full battle or live quest completion is claimed.
 
 | Requirement | Current authoritative implementation | Still required for completion |
 | --- | --- | --- |

@@ -28,6 +28,7 @@ import journey_resistance as resistance
 import journey_effect_order as effect_order
 import journey_evasion as evasion
 import journey_ability_targets as ability_targets
+import journey_death_turns as death_turns
 from journey_rng import JavaRandom
 
 class UnsupportedCombat(ValueError):pass
@@ -437,6 +438,28 @@ class CombatRuntime:
    if shadow.turn_machine.has_quit:raise UnsupportedCombat('Native quit-state filtering is not implemented')
    shadow.turn_machine.next_state=decision
   shadow.trace.append(dict(action='death-finished turn subscriber replayed',unit=unit,nextState=decision,handlerExecuted=False))
+  self.__dict__.update(shadow.__dict__);return self.trace
+
+ def continue_death_finished_turn(self,*,evaluation,decisions=()):
+  """Execute requested native State37 through its real turn evaluator.
+
+  View/module observations remain explicit. Native UI boundaries are recorded
+  by the headless adapter; no guessed next state or completed battle is used.
+  """
+  machine=self.turn_machine
+  if machine is None or machine.next_state!=37 or machine.current_unit not in self.units:raise UnsupportedCombat('Native dead-opening State37 is not pending')
+  if machine.immediate_state is not None or machine.has_quit:raise UnsupportedCombat('Native immediate/quit state must resolve before State37')
+  unit=machine.current_unit
+  if unit not in self.deaths or not self.deaths[unit].conditions_replayed:raise UnsupportedCombat('Native death-finish conditions must precede State37')
+  if not isinstance(evaluation,dict) or 'decisions' in evaluation:raise UnsupportedCombat('Explicit native turn-evaluation observations are required')
+  shadow=self._copy();shadow.turn_machine.next_state=0
+  def notify_speed(u):shadow.trace.append(dict(action='native speed reset view notification',unit=u.id,fill=u.speed_fill,overflow=u.speed_overflow))
+  def hide():shadow.trace.append(dict(action='native current-unit messaging hidden',unit=unit))
+  def start_view():shadow.trace.append(dict(action='native ability-start view notification',unit=unit))
+  def evaluate():return shadow.replay_turn_evaluation(**evaluation,decisions=decisions)
+  try:death_turns.continue_dead_opening(shadow.turn_machine,shadow.units[unit],shadow.round_state,shadow.action_states,notify_speed=notify_speed,hide_messaging=hide,start_ability_view=start_view,evaluate=evaluate)
+  except death_turns.UnsupportedDeathTurn as error:raise UnsupportedCombat(str(error)) from error
+  shadow.trace.append(dict(action='native dead-opening State37 executed',unit=unit,nextState=shadow.turn_machine.next_state,immediateState=shadow.turn_machine.immediate_state,wholeBattleComplete=False))
   self.__dict__.update(shadow.__dict__);return self.trace
 
  def replay_death_condition_checkpoint(self,unit,decisions=()):
@@ -1230,8 +1253,8 @@ class CombatRuntime:
   Caller must provide the captured internal random state AFTER ability module
   selection/evasion and the actual qualified target list (including exclusions
   from native evasion/immunity). Up to16 targets with known native priorities
-  are supported; triggered child work
-  are accepted. This is an offline component, not a complete seeded ability.
+  are supported. Triggered children additionally require character context.
+  This is an offline component, not a complete seeded ability.
   """
   self._require_round_finished()
   if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:raise UnsupportedCombat('Active native turn random checkpoint is not supported')
