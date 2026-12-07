@@ -155,10 +155,10 @@ def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
 MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'ARMOR':8,'SUPPRESSION':9,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54,'MAX_HEALTH':1,'MAX_SHIELD':28,'ATTACK_DAMAGE':6,'ABILITY_POWER':7,'ATTACK_CRITICAL_PERCENT_ADDITIVE':21,'ABILITY_CRITICAL_PERCENT_ADDITIVE':22,'DODGE_PERCENT_ADDITIVE':19,'SHIELD_PENETRATION':29}
 MOD_STATS['DEFLECTION_PERCENT_ADDITIVE']=20
-SUPPORTED={1,2,3,5,6,8,9,11,12,18,20,21,22,27}
+SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,27}
 QUERY_STATS={'MAX_HEALTH':1,'MAX_SHIELD':28,'ATTACK_DAMAGE':6,'ABILITY_POWER':7}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
-PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
+PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 PARAMS[8].add('CONTEXTUAL_FILTER')
 
 def validate_condition(row):
@@ -194,7 +194,7 @@ def validate_effect(effects,id,path=()):
   quota=amount(e,'additiveAmountDecimal')
   if amount(e,'multiplierAmountDecimal') or quota<0 or quota!=int(quota) or quota>2147483647:raise UnsupportedCombat('Dispel quota/ordering needs verification: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
- if kind not in (3,6,8,9,18,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
+ if kind not in (3,4,6,8,9,18,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
  if any(r.get('exclude') for r in e.get('descriptiveTag',[])+e.get('effectedTag',[])):raise UnsupportedCombat('Excluded persistent tag: '+id)
  if kind==1 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})>1 or not params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'}):raise UnsupportedCombat('Ambiguous source damage: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable fixed percentage damage is verified: '+id)
@@ -540,7 +540,7 @@ class CombatRuntime:
    u.alive=u.health>0
    if u.id in self.deaths and u.health>0:raise UnsupportedCombat('Native encounter recovery cannot clear a death latch or revive a unit')
    if any(p.kind==20 for p in u.effects) and self.native_health_limit_epsilon is None:raise UnsupportedCombat('Native health-limit aggregation requires explicit Mathf.Epsilon')
-   if any(p.kind not in (3,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
+   if any(p.kind not in (3,4,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
    return self.native_recovery_admissions[u.id]
   def condition(u,event,**payload):
    u.alive=u.health>0;self._emit(event,u.id,**payload)
@@ -1165,7 +1165,7 @@ class CombatRuntime:
   if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:tape.target_checkpoint['targets']=list(targets)
   failed_chances=None
   if isinstance(tape,SeededDecisions):
-   if kind not in (1,2,5,8,9,11,12,18) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   if kind not in (1,2,4,5,8,9,11,12,18) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1205,7 +1205,7 @@ class CombatRuntime:
    if target_id in failed_chances:
     if kind in (1,2,5,12):result[target_id]=0
     continue
-   if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
+   if kind in (3,4,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     if self.native_resistance_config is None:resisted=tape.boolean(id,target_id,'resisted')
     else:
      config=self.native_resistance_config
@@ -1327,6 +1327,7 @@ class CombatRuntime:
   available=self.units[owner].abilities.get(id)
   if not available or available.get('tier')!=tier or available.get('kind') not in ('basic','special'):raise UnsupportedCombat('Ability/tier is not available to this unit')
   if reactions.stunned(self.units[owner]):raise UnsupportedCombat('Owner is stunned')
+  if available['kind']=='special' and any(p.kind==4 for p in self.units[owner].effects):raise UnsupportedCombat('Owner has native CURSE/Ability Block; a normal special is unavailable')
   if self.units[owner].cooldowns.get(id,0)>0:raise UnsupportedCombat('Ability is on cooldown')
   action=self.action_states[owner]
   if action.move_state==1:raise UnsupportedCombat('Native unit is already performing a move')
@@ -1489,7 +1490,7 @@ class CombatRuntime:
   try:ticks=clock.time_value(ticks)
   except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
   for u in self.units.values():
-   if any(p.kind not in (3,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
+   if any(p.kind not in (3,4,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
    try:u.speed_fill,u.speed_overflow=clock.advance_fill(u,ticks)
    except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
    for kind in ('special','unique'):

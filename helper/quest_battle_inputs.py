@@ -4,7 +4,7 @@ This internal diagnostic never purchases energy, invents effects or reports a
 win. Inputs remain in the existing in-memory Journey cache, not in a public
 account snapshot or on disk. Live counter advancement is not inferred.
 """
-from protocol import account_snapshot,decode,first,text,field
+from protocol import account_snapshot,finish_snapshot,decode,first,text,field
 from activities import MISSIONS,mission_key,ENERGY_IDS
 from campaigns import ENTRY
 from events import event_squad
@@ -68,7 +68,7 @@ def capture(session,payload,progress):
  errors=[adapt_error] if adapt_error else []
  if balance(profile,2)!=before_crystals:errors.append('Unexpected crystal change during zero-crystal inspection')
  if before_energy-energy(profile,1)>option['cost']:errors.append('Observed energy debit exceeded the quote')
- return profile,dict(results=[row],crystalsSpent=before_debit,energyUsed=option['cost'],running=False,error='; '.join(errors) or None)
+ return finish_snapshot(session,profile),dict(results=[row],crystalsSpent=before_debit,energyUsed=option['cost'],running=False,error='; '.join(errors) or None)
 
 def inspect_cached(session,payload,progress):
  """Inspect actual registered graphs without entering or finishing a battle."""
@@ -90,5 +90,7 @@ def inspect_cached(session,payload,progress):
    except UnsupportedCombat as failure:row.update(status='unsupported graph',reason=str(failure))
    rows.append(row)
  result=dict(results=rows,initializationBlockers=list(runtime.initialization_blockers),inputSnapshot='captured entry inventory' if 'initial' in packet else 'captured definitions with current inventory; original inventory was not retained',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
+ from objectives import overview
+ result['questProgress']=[dict(id=task['id'],current=task['current'],target=task['target'],rewardClaimed=quest['claimed']) for quest in overview(session._initial,profile['serverTime']) for task in quest['tasks'] if task['id'] in ROUTES]
  progress(dict(result,running=True,current=f"Checked {len(rows)} native graphs; {sum(not r['graphSupported'] for r in rows)} unsupported"))
- return profile,result
+ return finish_snapshot(session,profile),result

@@ -61,6 +61,23 @@ with passed/failed draws. Single-tag, integral quota and cross-type ordering
 guards remain. Full Zam contract initialization still rejects unsupported
 condition74 rather than pretending it has executed.
 
+## Ability Block
+
+The native CURSE family1 is protocol effect4. It now uses the persistent
+application, chance/resistance and expiration machinery; the source-backed
+NPC eligibility adapter already excludes ordinary specials while this family
+is active (see journey-npc-moves.md). Direct runtime special execution now
+enforces the same restriction, without consuming actions, cooldowns or RNG.
+Basic attacks remain available. Ultimate activation remains unsupported.
+
+Four component tests use Guardian's unmodified Ability Block effect with an
+explicit observed/test critical marker, not an invented critical outcome.
+They verify marker qualification, end-of-turn expiration, rejection of a
+blocked special and a permitted basic attack. Guardian's complete move still
+rejects its unsupported inline/application-enabled armor buff. Its triggered
+critical-marker path is also not admitted by the seeded execution pipeline.
+These tests do not establish a complete Guardian move or account progress.
+
 ## Account evidence
 
 The earlier bounded capture used6 normal energy and0 crystals, then retreated.
