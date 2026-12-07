@@ -113,6 +113,41 @@ class CharacterDeathState:
   elif self.state=='Play Death Fade' and event=='MaterializeFinished':self._dead_idle(on_finished)
   else:raise UnsupportedLifecycle('Unexpected character death event/state')
 
+@dataclass
+class CharacterDeathWaits:
+ """Connect the template's two scaled Wait actions to character events.
+
+ Durations are explicit per-unit inputs. One active action updates per call;
+ newly entered waits do not inherit an earlier state's accumulated delta.
+ Renderer/tween completion and full callback scheduling remain separate.
+ """
+ character:CharacterDeathState
+ wait_duration:float
+ fade_duration:float
+ wait:NativeWait|None=None
+
+ def enter(self,now,on_finished):
+  if self.wait is not None:raise UnsupportedLifecycle('Character wait already entered')
+  self._enter(now,on_finished)
+
+ def _enter(self,now,on_finished):
+  state=self.character.state
+  if state not in ('Play Death','Play Death Fade'):raise UnsupportedLifecycle('Character state has no death wait')
+  self.wait=NativeWait()
+  duration=self.wait_duration if state=='Play Death' else self.fade_duration
+  self.wait.enter(duration,now,lambda:None,lambda:self._completed(state,now,on_finished))
+
+ def _completed(self,state,now,on_finished):
+  self.character.event('FINISHED' if state=='Play Death' else 'MaterializeFinished',on_finished)
+  self.wait=None
+  if self.character.state=='Play Death Fade':self._enter(now,on_finished)
+
+ def update(self,now,delta,on_finished):
+  if self.wait is None:raise UnsupportedLifecycle('No active character death wait')
+  state=self.character.state
+  duration=self.wait_duration if state=='Play Death' else self.fade_duration
+  self.wait.update(duration,now,delta,lambda:None,lambda:self._completed(state,now,on_finished))
+
 def status(value):
  if not isinstance(value,EncounterStatus) and type(value)!=int:raise UnsupportedLifecycle('Native encounter status is absent')
  try:return EncounterStatus(value)
