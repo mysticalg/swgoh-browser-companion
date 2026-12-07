@@ -21,6 +21,11 @@ import journey_conditions,journey_persistent,journey_combat,journey_clock,journe
 import shipment_watcher
 import importlib
 import operation_progress,operation_log,protocol
+# The stable facade pins the old minute worker off, then upgrades the daily
+# worker through the existing idle-only feature reload without a process kill.
+shipment_watcher.enabled=False
+importlib.reload(shipment_watcher)
+shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
 # Existing linked Session instances retain their class across feature reloads;
@@ -51,6 +56,7 @@ ACTIONS={
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),
  'shipments.watch.settings':dict(label='Configure shipment watcher',handler=shipment_watcher.configure),
+ 'shipments.watch.check':dict(label='Check shipment bargains now',handler=shipment_watcher.check_now),
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
  'coliseum.run':dict(label='Coliseum daily and quest attempts',handler=coliseum.run),

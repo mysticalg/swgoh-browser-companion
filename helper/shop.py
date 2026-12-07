@@ -36,7 +36,7 @@ def offers(initial,profile):
    rows.append(dict(key=f'store:{id}:{currency}',name=localize(text(item,15)) or id,quantity=1,currency=currency,price=price,id=id,kind='store',icon=text(item,8).removeprefix('tex.')))
  return sorted(rows,key=lambda r:(r['currency'],r['price'],r['name']))
 
-def buy(session,payload,progress,needs=None,price_ceilings=None):
+def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profile=None):
  if set(payload)-{'limits','offerKeys'} or 'limits' not in payload or not isinstance(payload['limits'],dict):raise ValueError('Set per-currency spending limits')
  allowed=payload.get('offerKeys')
  if allowed is not None and (not isinstance(allowed,list) or len(allowed)>1000 or any(not isinstance(k,str) for k in allowed)):raise ValueError('Invalid shipment selection')
@@ -44,7 +44,9 @@ def buy(session,payload,progress,needs=None,price_ceilings=None):
  for key,value in payload['limits'].items():
   if not str(key).isdigit() or int(key) not in CURRENCIES.values() or int(key) in (3,13) or type(value)!=int or not 0<=value<=10**12:raise ValueError('Invalid currency spending limit')
   limits[int(key)]=value
- profile=account_snapshot(session);targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
+ # A serialized watcher may pass the snapshot it just fetched. Purchases
+ # still require a fresh post-receipt snapshot for cost/inventory verification.
+ profile=initial_profile if initial_profile is not None else account_snapshot(session);targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
  for _ in range(500):
   inventory=decode(first(session._initial,5,b''));owned={}
   for tag in (5,10):owned.update({text(decode(r),1):first(decode(r),2) for r in inventory.get(tag,[])})
@@ -60,7 +62,7 @@ def buy(session,payload,progress,needs=None,price_ceilings=None):
     after_inv=decode(first(session._initial,5,b''));tag=5 if row['iconType']==7 else 10
     after_count=sum(first(decode(r),2) for r in after_inv.get(tag,[]) if text(decode(r),1)==row['iconId'])
     verified=verified and after_count-owned.get(row['iconId'],0)>=row['quantity']
-   results.append(dict(activity=row['name'],status='purchased' if verified else 'unverified',currency=currency,spent=max(0,debit)))
+   results.append(dict(activity=row['name'],offerKey=row['key'],status='purchased' if verified else 'unverified',currency=currency,spent=max(0,debit)))
    emit(f"Shipment {row['name']}: {'purchase verified' if verified else 'unverified'} · {max(0,debit)} currency {currency}",'success' if verified else 'warning')
    if not verified:error='Purchase cost did not match the preview. Stopped without retrying.';break
   except RpcError as failure:error=f'Shop purchase rejected by the server (code {failure.code}).';break
