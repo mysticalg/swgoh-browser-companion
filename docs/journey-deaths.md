@@ -53,3 +53,11 @@ Seventeen offline regressions cover lethal/nonlethal/no-kill/missed damage, kill
 `tools/verify_journey_death_dispatch_native.py` checks three native subscription sites and their method references/event backing fields. It executes the original started field20 and finished own-DEATH/field18 callback tails in local dummy objects with controlled subscribers: eight cases matched. This confirms the phase split and dispatch order, not the complete native death lifecycle or scheduler.
 
 No new live quest counter, feat keycard, tier unlock or reward was claimed as evidence for these tests.
+
+The recovered CharacterFsm death event path is now connected offline through
+`replay_character_death_event`. PlayDeath runs start conditions; a suppressed
+sequence enters Dead Idle and runs finish conditions in that dispatch. An
+animated sequence waits for FINISHED, enters Play Death Fade, then waits for
+MaterializeFinished before entering Dead Idle. Events/configuration are explicit
+and transactional. This does not infer elapsed animation time, execute the full
+native callback/view lifecycle, advance turns/stages or establish live clears.

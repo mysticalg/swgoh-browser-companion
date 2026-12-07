@@ -32,6 +32,35 @@ class TurnMachine:
  immediate_state:int|None=None
  has_quit:bool=False
 
+@dataclass
+class CharacterDeathState:
+ """Recovered CharacterFsm event path; timing/completions remain external.
+
+ Calls are made at state entry. Suppressed sequences enter Dead Idle in the
+ same event dispatch; animated sequences require their actual finish events.
+ This does not implement the complete UnitDeathStarted/Finished callbacks.
+ """
+ state:str='Idle-Battle'
+ started:bool=False
+ finished:bool=False
+
+ def play_death(self,play_sequence,on_started,on_finished):
+  boolean(play_sequence,'death-sequence flag')
+  if self.started:raise UnsupportedLifecycle('Character death sequence already started')
+  self.state='Start Death';self.started=True;on_started()
+  self.state='Check Play Death'
+  if play_sequence:self.state='Play Death'
+  else:self._dead_idle(on_finished)
+
+ def _dead_idle(self,on_finished):
+  # Active state changes before UnitFsmAction(actionType1) calls back.
+  self.state='Dead Idle';on_finished();self.finished=True
+
+ def event(self,event,on_finished):
+  if self.state=='Play Death' and event=='FINISHED':self.state='Play Death Fade'
+  elif self.state=='Play Death Fade' and event=='MaterializeFinished':self._dead_idle(on_finished)
+  else:raise UnsupportedLifecycle('Unexpected character death event/state')
+
 def status(value):
  if not isinstance(value,EncounterStatus) and type(value)!=int:raise UnsupportedLifecycle('Native encounter status is absent')
  try:return EncounterStatus(value)

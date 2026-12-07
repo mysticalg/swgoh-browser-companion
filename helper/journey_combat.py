@@ -221,6 +221,7 @@ class CombatRuntime:
   self.round_state=turns.RoundState()
   self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
   self.turn_machine=None
+  self.character_deaths={}
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -314,6 +315,29 @@ class CombatRuntime:
  def replay_death_started_checkpoint(self,unit,decisions=()):
   """Observed death-start condition portion; not a complete FSM callback."""
   return self._replay_death_checkpoints(unit,('start',),decisions)
+
+ def replay_character_death_event(self,unit,event,*,play_sequence=None,decisions=()):
+  """Connect the original character-state event path to death conditions.
+
+  FINISHED/MaterializeFinished are observed completion events. No guessed
+  timer, full native callback, turn transition or account outcome is implied.
+  """
+  self._require_round_finished();shadow=self._copy()
+  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  try:
+   shadow._death_checkpoint_guard(unit)
+   if event=='PlayDeath':
+    if unit in shadow.character_deaths:raise lifecycle.UnsupportedLifecycle('Character death sequence already exists')
+    state=lifecycle.CharacterDeathState();shadow.character_deaths[unit]=state
+    state.play_death(play_sequence,lambda:shadow._death_started_conditions(unit),lambda:shadow._death_finished_conditions(unit))
+   else:
+    if play_sequence is not None:raise lifecycle.UnsupportedLifecycle('Death-sequence configuration belongs to PlayDeath')
+    state=shadow.character_deaths.get(unit)
+    if state is None:raise lifecycle.UnsupportedLifecycle('Character death sequence has not started')
+    state.event(event,lambda:shadow._death_finished_conditions(unit))
+   shadow.trace.append(dict(action='native character death state',unit=unit,state=state.state,completeCallback=False))
+  except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
  def replay_death_finished_checkpoint(self,unit,decisions=()):
   """Observed death-finish condition portion; death-start must precede it."""
