@@ -4,6 +4,16 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import journey_lifecycle as l
 
 class MaterializeCompletionTests(unittest.TestCase):
+ def test_stopped_renderer_restores_without_a_finish_event(self):
+  state=l.MaterializeCompletion(2);events=[]
+  state.renderer_stopped(lambda:events.append('restore'));self.assertEqual(events,[])
+  state.renderer_stopped(lambda:events.append('restore'));self.assertEqual(events,['restore'])
+  self.assertEqual(state.remaining,0)
+ def test_mixed_finish_and_stop_callbacks_keep_distinct_event_semantics(self):
+  state=l.MaterializeCompletion(2);events=[]
+  state.renderer_finished(lambda:events.append('restore'),lambda:events.append('finished'))
+  state.renderer_stopped(lambda:events.append('restore'))
+  self.assertEqual(events,['restore'])
  def test_entry_restores_prior_state_then_counts_only_successful_launches(self):
   state=l.MaterializeCompletion(7);observed=[]
   state.begin(lambda:observed.append(state.remaining));self.assertEqual(observed,[7]);self.assertEqual(state.remaining,0)

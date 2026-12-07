@@ -31,6 +31,12 @@ class MaterializeCompletion:
    restore_vfx()
    if emit_event is not None:emit_event()
 
+ def renderer_stopped(self,restore_vfx):
+  # OnStopped13940E0 decrements/restores but never emits OnFinishedEvent.
+  if type(self.remaining)!=int or not -(1<<31)<=self.remaining<(1<<31):raise UnsupportedLifecycle('Native renderer count is absent')
+  self.remaining=(self.remaining-1+(1<<31))%(1<<32)-(1<<31)
+  if self.remaining<=0:restore_vfx()
+
 @dataclass
 class NativeWait:
  """PlayMaker Wait E33790/E33850; supplied clock values, no wall-clock guess."""
