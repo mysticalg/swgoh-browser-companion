@@ -2,7 +2,8 @@
 
 DecisionTape supplies observed/test hit, resistance, critical and variance results.
 The verified Java RNG arithmetic does not establish complete native draw order.
-Opening passives, automatic turns/stages and death reactions remain guarded.
+Restricted opening uniques and persistent triggers are available offline.
+Complete opening passes, automatic turns/stages and death reactions are guarded.
 """
 from dataclasses import dataclass,field
 from copy import deepcopy
@@ -12,6 +13,8 @@ from pathlib import Path
 import gzip,json,math
 from journey_damage import f32,mitigation,critical_multiplier
 import journey_rules as rules
+import journey_conditions as conditions
+import journey_persistent as persistent
 
 class UnsupportedCombat(ValueError):pass
 
@@ -30,6 +33,13 @@ class Persistent:
  expiry:list=field(default_factory=list)
  counts:dict=field(default_factory=dict)
  kind:int=0
+ source:str=''
+ trigger_states:list|None=None
+ expiry_states:list|None=None
+ stacking_line:str=''
+ numeric_amount:float|None=None
+ is_buff:bool|None=None
+ is_debuff:bool|None=None
 
 @dataclass
 class CombatUnit(rules.UnitState):
@@ -45,10 +55,10 @@ class CombatUnit(rules.UnitState):
  speed_overflow:float=0
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
-  base=f32(self.stats.get(str(id),0));value=base
-  for effect in self.effects:
-   if effect.kind==8 and effect.stat==id:value=f32(f32(base*effect.multiplier)+f32(value+effect.add))
-  return value
+  # Only the three direct decimal query stats accepted by MOD_STATS can be
+  # modified. Aliases, percent/core dependencies and rounding need expansion
+  # before adding other modifier parameters to that allowlist.
+  return f32(f32(self.stats.get(str(id),0))+persistent.contribution(self.effects,id))
  def refresh_tags(self):self.tags=self.base_tags|{tag for e in self.effects for tag in e.tags}
 
 class DecisionTape:
@@ -65,10 +75,17 @@ class DecisionTape:
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
-MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58}
+MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17}
 SUPPORTED={1,2,3,6,8,9,11,20,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
-PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},9:set(),11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},27:{'VICTORY','DEFEAT','DRAW'}}
+PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},27:{'VICTORY','DEFEAT','DRAW'}}
+
+def validate_condition(row):
+ try:state=conditions.Status(row)
+ except conditions.UnsupportedCondition as error:raise UnsupportedCombat(str(error)) from error
+ if state.kind==5:raise UnsupportedCombat('Automatic chance-condition RNG consumption is not verified')
+ if state.kind not in ({2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,32,35,36,37,48,49,50,51,58,59,60,62,63,64,67,70,71}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
+ return state
 
 def validate_effect(effects,id,path=()):
  if id in path or len(path)>64:raise UnsupportedCombat('Cyclic/deep effect graph: '+id)
@@ -80,17 +97,18 @@ def validate_effect(effects,id,path=()):
  if GATES<=params:raise UnsupportedCombat('Conflicting context gates: '+id)
  if e.get('applyType',1) not in (1,2,3):raise UnsupportedCombat('Unknown application type: '+id)
  if not 0<=e.get('chance',100)<=100:raise UnsupportedCombat('Invalid chance: '+id)
- if e.get('triggerCondition') or e.get('triggerOnApplication') or e.get('expireOnApplication'):raise UnsupportedCombat('Triggered effect lifecycle: '+id)
+ if e.get('triggerOnApplication') or e.get('expireOnApplication'):raise UnsupportedCombat('Application-triggered lifecycle: '+id)
+ if e.get('triggerCondition') and kind!=9:raise UnsupportedCombat('Only native ApplyEffect trigger handlers are implemented: '+id)
+ for row in e.get('triggerCondition',[])+e.get('expirationCondition',[]):validate_condition(row)
  if any(e.get(k) for k in ('effectDefinition','summonEffect','infiniteCycleEffect','replaceTableId','blackboardName','blackboardCompareName','applyEffectEnabled')):raise UnsupportedCombat('Inline/summoned/replacement graph: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
  if amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
- if kind not in (3,6,8,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
- for c in e.get('expirationCondition',[]):
-  event=c['conditionType'];value=c.get('conditionValue','')
-  if event not in (21,24,49) or event in (21,24) and value not in ('','1') or event==49 and (not value.isdigit() or int(value)<1):raise UnsupportedCombat('Unsupported expiration event: '+id)
+ if kind not in (3,6,8,9,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
  if any(r.get('exclude') for r in e.get('descriptiveTag',[])+e.get('effectedTag',[])):raise UnsupportedCombat('Excluded persistent tag: '+id)
- if kind==1 and len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})!=1:raise UnsupportedCombat('Ambiguous source damage: '+id)
+ if kind==1 and len(params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'})!=1:raise UnsupportedCombat('Ambiguous source damage: '+id)
+ if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('damageType',1)!=1 or e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable unmitigable fixed percentage damage is verified: '+id)
+ if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
  if kind not in (1,2,8,20) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
@@ -98,11 +116,16 @@ def validate_effect(effects,id,path=()):
  if kind==20 and ('MAX_HEALTH' not in params or len(params&{'MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'})!=1):raise UnsupportedCombat('Unsupported health limit: '+id)
  if kind==27 and len(params&{'VICTORY','DEFEAT','DRAW'})!=1:raise UnsupportedCombat('Ambiguous scripted resolution: '+id)
  if kind!=9 and e.get('effectReference'):raise UnsupportedCombat('Leaf effect has children: '+id)
+ if kind==9 and not e.get('triggerCondition') and (e.get('descriptiveTag') or e.get('expirationCondition')):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
  for target in e.get('target',[]):
   copy=deepcopy(target);copy['statValue']=[]
   for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria'):
-   if sum(not r.get('exclude') for r in target.get(key,[]))>1:raise UnsupportedCombat('Compound positive buff predicate: '+id)
    copy[key]=[]
+  # Native category lists use OR for positive categories, with exclusions
+  # filtering that union. RequiredCategory remains a separate predicate.
+  for key in ('category','requiredCategory'):
+   category=copy.get(key)
+   if category and not category.get('exclude') and not category.get('categoryId'):category['category']=[]
   try:rules.validate_target(copy)
   except rules.UnsupportedRule as error:raise UnsupportedCombat(str(error))
   for constraint in target.get('statValue',[]):
@@ -113,12 +136,12 @@ def validate_effect(effects,id,path=()):
   if any(type(i)!=int or i<0 for i in ref.get('contextIndex',[])):raise UnsupportedCombat('Invalid reference context: '+id)
   validate_effect(effects,ref['id'],path+(id,))
 
-def ability_plan(id,tier=-1,data=None):
+def ability_plan(id,tier=-1,data=None,passive=False):
  data=data or catalogue();ability=data['ability'].get(id)
  if not ability:raise UnsupportedCombat('Unknown native ability: '+id)
  if type(tier)!=int or tier< -1 or tier>=len(ability.get('tier',[])):raise UnsupportedCombat('Unknown native ability tier')
  if ability.get('triggerCondition') or ability.get('ultimateChargeRequired') or ability.get('blockingEffectId'):raise UnsupportedCombat('Ability activation/charge handler: '+id)
- if ability.get('abilityType',7) not in (7,10) or ability.get('cooldownType',1)!=1:raise UnsupportedCombat('Passive/reinforcement/speed cooldown activation: '+id)
+ if ability.get('abilityType',7) not in ((8,) if passive else (7,10)) or ability.get('cooldownType',1)!=1:raise UnsupportedCombat('Passive/reinforcement/speed cooldown activation: '+id)
  selected=ability['tier'][tier] if tier>=0 else ability
  if selected.get('blockingEffectId'):raise UnsupportedCombat('Tier blocking effect: '+id)
  refs=selected.get('effectReference',[])
@@ -142,31 +165,96 @@ class CombatRuntime:
     if not math.isfinite(value) or value!=int(value) or not 0<=value<=maximum:raise UnsupportedCombat('Native survival pool is invalid')
   self.scripts=rules.RuleRuntime(self.data['effect'],units)
   self.full_encounter_ready=False;self.native_draw_order_verified=False
+  self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
+
+ def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
  def install_script(self,handler,owner):
-  pending=[r['id'] for r in handler.get('effectReferences',[])] or list(handler.get('effectRefs',[]));seen=set()
-  while pending:
-   id=pending.pop()
-   if id in seen:continue
-   seen.add(id)
-   e=self.data['effect'].get(id,{})
-   if any(c.get('conditionValue') and c['conditionType'] not in rules.MOVE_EVENTS for c in e.get('triggerCondition',[])+e.get('expirationCondition',[])):raise UnsupportedCombat('Script occurrence counter needs native verification: '+id)
-   pending.extend(r['id'] for r in e.get('effectReference',[]))
-  shadow=deepcopy(self.scripts,{id_builtin(self.data['effect']):self.data['effect'],id_builtin(self.scripts.units):self.scripts.units})
-  shadow.install(handler,owner);self.scripts=shadow
+  refs=handler.get('effectReferences') or [dict(id=id) for id in handler.get('effectRefs',[])]
+  if not refs or owner not in self.units:raise UnsupportedCombat('Missing script effects or owner')
+  for ref in refs:validate_effect(self.data['effect'],ref['id'])
+  shadow=self._copy();context=[];tape=DecisionTape()
+  for ref in refs:shadow._effect(ref['id'],owner,None,context,ref.get('contextIndex',[]),tape)
+  self.__dict__.update(shadow.__dict__)
 
- def _emit(self,event,recipient=None,value=''):
+ def _emit(self,event,recipient=None,value='',*,before=None,after=None,maximum=None,selected=None,associated=None,event_tags=None):
+  self._event_budget-=1
+  if self._event_budget<0 or self._event_depth>=64:raise UnsupportedCombat('Native event recursion/budget limit')
   self.trace.append(dict(event=event,recipient=recipient,value=value))
-  self.scripts.dispatch(event,recipient,value)
-  if self.scripts.outcome:self.outcome=self.scripts.outcome
+  pending=[]
+  for u in self.units.values():
+   if recipient is not None and recipient!=u.id:continue
+   if associated is not None and associated not in self.units:raise UnsupportedCombat('Unknown directed-event associate')
+   category_source=self.units[associated] if associated is not None else u
+   payload=tuple(event_tags) if event_tags else (value,) if value else None
+   signal=conditions.Event(event,payload,frozenset(category_source.categories),before,after,maximum,associated is not None)
+   snapshot=list(u.effects)
+   # Native Initialize registers each owner's trigger tracker before expiration
+   # (1AE8864/1AE8885). Stable descending priority preserves that tie order.
+   for expire in (False,True):
+    for p in snapshot:
+     self._prepare_conditions(p)
+     for status in (p.expiry_states if expire else p.trigger_states):
+      if status.consume(signal):pending.append((status.priority,u,p,status,expire))
+  self._event_depth+=1
+  try:
+   for _,u,p,status,expire in sorted(pending,key=lambda row:-row[0]):
+    if not any(x is p for x in u.effects):continue
+    if expire:self._remove_persistent(u,p)
+    else:
+     e=self.data['effect'][p.id];self.trace.append(dict(effect=p.id,action='triggered',target=u.id,event=event))
+     context=[];tape=self._active_tape or DecisionTape()
+     for ref in e.get('effectReference',[]):self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,source_id=p.source or u.id)
+     status.reset()
+  finally:self._event_depth-=1
+
+ def _prepare_conditions(self,p):
+  if p.expiry_states is None:p.expiry_states=[validate_condition(row) for row in p.expiry]
+  if p.trigger_states is None:p.trigger_states=[validate_condition(row) for row in self.data['effect'].get(p.id,{}).get('triggerCondition',[])]
+
+ def _remove_persistent(self,u,p):
+  old=set(u.tags);u.effects[:]=[x for x in u.effects if x is not p];u.refresh_tags()
+  self.trace.append(dict(effect=p.id,action='expired',target=u.id))
+  definition=self.data['effect'].get(p.id,{})
+  order=[r['tag'] for r in definition.get('descriptiveTag',[])] or sorted(p.tags)
+  for tag in order:
+   if tag in old and tag not in u.tags:self._emit(29,u.id,tag)
+
+ def _add_persistent(self,target,p):
+  # GetStackingLine1AEF760: the current validated 0.41.1 constants have
+  # UseUniqueAbilityStackingLine=false. Leaders are still rejected at input.
+  # GUID overrides create independent lines without consuming battle RNG.
+  if p.stacking_line.lower()==persistent.DISTINCT_LINE:
+   self._distinct_line+=1;p.stacking_line=('distinct',self._distinct_line)
+  elif not p.stacking_line:p.stacking_line=persistent.DEFAULT_LINE
+  if p.kind==8:
+   params=set(self.data['effect'][p.id].get('param',[]))
+   p.numeric_amount=persistent.numeric_amount(target.stats[str(p.stat)],p.add,p.multiplier)
+   p.is_buff,p.is_debuff=persistent.numeric_flags(p.stat,p.add,p.multiplier,params)
+  self._prepare_conditions(p);old=set(target.tags);target.effects.append(p);target.refresh_tags()
+  self.trace.append(dict(effect=p.id,action='persistent applied',target=target.id))
+  for tag in [r['tag'] for r in self.data['effect'].get(p.id,{}).get('descriptiveTag',[])]:
+   if tag not in old:self._emit(28,target.id,tag)
 
  def _targets(self,e,owner,selected):
   out=[]
   for t in e.get('target',[]):
    simple=deepcopy(t);simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
+   for key in ('category','requiredCategory'):
+    if simple.get(key):simple[key]['category']=[]
    for id in self.scripts._targets({'target':[simple]},owner,selected):
     u=self.units[id]
-    if any((r['tag'] in u.tags)==bool(r.get('exclude')) for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria') for r in t.get(key,[])):continue
+    valid=True
+    for key in ('category','requiredCategory'):
+     rows=(t.get(key) or {}).get('category',[]);positive=[r['categoryId'] for r in rows if not r.get('exclude')]
+     missing=(not set(positive)<=u.categories) if key=='requiredCategory' else (bool(positive) and not set(positive)&u.categories)
+     if missing or any(r['categoryId'] in u.categories for r in rows if r.get('exclude')):valid=False
+    if not valid:continue
+    for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria'):
+     rows=t.get(key,[]);positive={r['tag'] for r in rows if not r.get('exclude')}
+     missing=(not positive<=u.tags) if key=='requiredActiveEffectTagCriteria' else (bool(positive) and not positive&u.tags)
+     if missing or any(r['tag'] in u.tags for r in rows if r.get('exclude')):valid=False
+    if not valid:continue
     percent=f32(f32(u.health/max(1,u.stat(1)))*100)
     valid=True
     for constraint in t.get('statValue',[]):
@@ -196,24 +284,27 @@ class CombatRuntime:
    if old<maximum and new>maximum:new=maximum
    elif old>=maximum and new>=maximum:new=old
   u.health=new;u.alive=new>0
-  if new>0 and old!=new:self._emit(26 if new<old else 27,u.id)
+  if new>0 and old!=new:self._emit(26 if new<old else 27,u.id,before=old,after=new,maximum=int(u.stat(1)))
   return new-old
 
- def _recover(self,u,value,effect_tags):
+ def _recover(self,u,value,effect_tags,associated=None):
   if any(p.kind==6 and p.affected&effect_tags for p in u.effects):
    self.trace.append(dict(action='recovery immune',unit=u.id));return 0
   old=u.health;_,maximum=self._limits(u);actual=self.update_health(u,max(0,int(value)))
   if maximum is not None and old<maximum and u.health==maximum:self._emit(62,u.id)
-  if int(value)>0:self._emit(14,u.id)
+  if int(value)>0:self._emit(14,u.id,associated=associated,event_tags=effect_tags)
   return actual
 
  def _damage(self,e,source,target,tape):
   dtype=e.get('damageType',1);params=set(e.get('param',[]));id=e['id']
-  if not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return None
-  critical=tape.boolean(id,target.id,'critical')
+  percent='DAMAGE_HEALTH_PERCENTAGE' in params
+  if not percent and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return None
+  critical=False if percent else tape.boolean(id,target.id,'critical')
   if target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack reaction is not implemented')
-  self._emit(71,source.id)
-  value=f32(f32(source.stat(6 if 'ATTACK_DAMAGE' in params else 7)*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
+  effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
+  self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
+  base=target.stat(1) if percent else source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
+  value=f32(f32(base*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
   if critical:value=f32(value*critical_multiplier(source.stat(16),target.stat(62)))
   defense=target.stat(8 if dtype==2 else 9);pen=source.stat(10 if dtype==2 else 11)
   value=f32(value*mitigation(dtype,source.level,defense,pen,source.stat(60)))
@@ -225,17 +316,18 @@ class CombatRuntime:
   value=max(1.0,value);bypass=f32(value*max(0,min(1,source.stat(29))))
   shield=min(float(target.protection),f32(value-bypass));hp=f32(value-shield)
   if 'NO_KILL' in params:hp=max(0,min(hp,target.health-1))
+  self._emit(48,target.id,associated=source.id,event_tags=effect_tags)
   old=target.health;minimum,_=self._limits(target)
   actual=self.update_health(target,-int(hp),-int(shield))
-  self._emit(58,source.id)
+  self._emit(58,source.id,associated=target.id,event_tags=effect_tags)
   if minimum is not None and old>minimum and target.health==minimum:self._emit(63,target.id)
   self.trace.append(dict(effect=id,action='damage',target=target.id,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
   if not target.alive:self.trace.append(dict(action='death reactions unavailable',unit=target.id))
-  self._emit(13,target.id)
+  self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
   if 'NO_HEALTH_STEAL' not in params and source.stat(27)>0:self._recover(source,int(f32(value*source.stat(27))),{'health_steal_recovery'})
   return None # Native damage-result contexts are not verified; never invent them.
 
- def _effect(self,id,owner,selected,context,indices,tape):
+ def _effect(self,id,owner,selected,context,indices,tape,source_id=None):
   e=self.data['effect'][id];params=set(e.get('param',[]));indices=indices or e.get('contextIndex',[])
   if any(type(i)!=int or i<0 or i>=len(context) for i in indices):raise UnsupportedCombat('Native result context index is unavailable')
   contexts=[context[i] for i in indices] if indices else context[-1:]
@@ -243,38 +335,41 @@ class CombatRuntime:
    if any(c is None for c in contexts):raise UnsupportedCombat('Native result context unavailable')
    value=sum(sum(c.values()) for c in contexts)
    if 'CONTEXTUAL_EXECUTE' in params and value==0 or 'CONTEXTUAL_SKIP' in params and value>0:context.append({});return
-  targets=self._targets(e,owner,selected);kind=e['type'];source=self.units[owner]
-  if kind==9:
+  targets=self._targets(e,owner,selected);kind=e['type'];source=self.units[source_id or owner]
+  if kind==9 and not e.get('triggerCondition'):
+   if e.get('descriptiveTag') or e.get('expirationCondition'):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
    if not targets:context.append({});return
    if targets!=[owner]:raise UnsupportedCombat('ApplyEffect ownership routing needs verification')
-   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
+   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id)
    return
   if kind==11:context.append({t:1 for t in targets});return
   if kind==27:
-   self.outcome=next(p for p in params if p in ('VICTORY','DEFEAT','DRAW'));context.append({});return
+   outcome=next(p for p in params if p in ('VICTORY','DEFEAT','DRAW'))
+   if self.outcome and self.outcome!=outcome:raise UnsupportedCombat('Conflicting native resolution signals')
+   self.outcome=outcome;context.append({});return
   result={}
   for target_id in targets:
    target=self.units[target_id]
    if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance'):continue
-   if kind in (3,6,8,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params and tape.boolean(id,target_id,'resisted'):continue
+   if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params and tape.boolean(id,target_id,'resisted'):continue
    if kind==1:self._damage(e,source,target,tape);result=None
    elif kind==2:
     maximum=target.stat(1 if 'HEALTH' in params else 28);value=f32(f32(maximum*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
-    if 'HEALTH' in params:actual=self._recover(target,value,tags(e))
+    if 'HEALTH' in params:actual=self._recover(target,value,tags(e),source.id)
     else:
      old=target.protection
      if not any(p.kind==6 and p.affected&tags(e) for p in target.effects):self.update_health(target,0,max(0,int(value)))
      actual=target.protection-old
     result[target_id]=actual
    else:
-    if any(p.id==id for p in target.effects):raise UnsupportedCombat('Persistent refresh/stacking is not verified: '+id)
     if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Persistent immunity interaction is not verified: '+id)
     stat=MOD_STATS[next(p for p in params if p in MOD_STATS)] if kind==8 else 1 if 'MIN_HEALTH_LIMIT' in params else 2 if kind==20 else 0
-    p=Persistent(id,tags(e),tags(e,'effectedTag'),stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),deepcopy(e.get('expirationCondition',[])),kind=kind)
-    target.effects.append(p);target.refresh_tags();self.trace.append(dict(effect=id,action='persistent applied',target=target_id));result[target_id]=1
+    p=Persistent(id,tags(e),tags(e,'effectedTag'),stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),deepcopy(e.get('expirationCondition',[])),kind=kind,source=source.id,stacking_line=e.get('stackingLineOverride',''))
+    self._add_persistent(target,p);result[target_id]=1
   context.append(result)
 
  def execute(self,owner,id,tier=-1,selected=None,decisions=()):
+  if self.outcome:raise UnsupportedCombat('Offline encounter already has a resolution signal')
   plan=ability_plan(id,tier,self.data)
   if owner not in self.units or not self.units[owner].alive:raise UnsupportedCombat('Ability owner is unavailable')
   available=self.units[owner].abilities.get(id)
@@ -284,28 +379,40 @@ class CombatRuntime:
   # Catalogue definitions are immutable during replay; do not copy 100 MB of
   # static tables for each action. Mutable unit/script state still shares one
   # deepcopy memo, so scripts observe the same unit objects as the executor.
-  shadow=deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']});tape=DecisionTape(decisions);context=[]
+  shadow=self._copy();tape=DecisionTape(decisions);context=[];shadow._active_tape=tape;shadow._event_budget=4096
   start_event,end_event=(36,11) if available['kind']=='basic' else (37,12)
   try:
-   shadow._emit(start_event,owner,id);shadow._emit(35,owner,id)
+   shadow._emit(start_event,owner,id,selected=selected);shadow._emit(35,owner,id,selected=selected)
    for ref in plan['references']:shadow._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
-   shadow.units[owner].cooldowns[id]=plan['cooldown'];shadow._emit(end_event,owner,id);shadow._emit(10,owner,id)
+   shadow.units[owner].cooldowns[id]=plan['cooldown'];shadow._emit(end_event,owner,id,selected=selected);shadow._emit(10,owner,id,selected=selected)
   except (IndexError,KeyError) as error:raise UnsupportedCombat('Unresolved native execution input') from error
-  self.__dict__.update(shadow.__dict__)
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
   return self.trace
 
- def dispatch_lifecycle(self,event,recipient=None):
-  if event not in (2,3,7,24,25,32,49):raise UnsupportedCombat('Automatic/death lifecycle order is unverified')
-  self._emit(event,recipient)
+ def initialize_passives(self,decisions=()):
+  """Offline opening unique graphs, atomically; unknown graphs block the set.
+
+  Native battle-start/encounter events and leader order are separate. This
+  method never marks an encounter ready or infers that a skipped unique is safe.
+  """
+  pending=[]
   for u in self.units.values():
-   if recipient is not None and recipient!=u.id:continue
-   for p in list(u.effects):
-    expire=False
-    for c in p.expiry:
-     if c['conditionType']!=event:continue
-     p.counts[event]=p.counts.get(event,0)+1
-     if not c.get('conditionValue') or p.counts[event]>=int(c['conditionValue']):expire=True
-    if expire:u.effects.remove(p);u.refresh_tags();self.trace.append(dict(effect=p.id,action='expired',target=u.id))
+   for id,row in u.abilities.items():
+    if row['kind']!='unique' or (u.id,id) in self.opening_applied:continue
+    pending.append((u.id,ability_plan(id,row['tier'],self.data,passive=True)))
+  shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  for owner,plan in pending:
+   context=[]
+   for ref in plan['references']:shadow._effect(ref['id'],owner,None,context,ref.get('contextIndex',[]),shadow._active_tape)
+   shadow.opening_applied.add((owner,plan['id']));shadow.trace.append(dict(action='opening unique applied',owner=owner,ability=plan['id']))
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
+  return self.trace
+
+ def dispatch_lifecycle(self,event,recipient=None,decisions=()):
+  if event not in (2,3,7,24,25,32,49):raise UnsupportedCombat('Automatic/death lifecycle order is unverified')
+  if recipient is not None and recipient not in self.units:raise UnsupportedCombat('Unknown lifecycle recipient')
+  shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  shadow._emit(event,recipient);shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
 
 def from_native_inputs(state,initial,data=None,encounter_index=0):
  """Connect decoded BattleStart/stat previews to offline replay, without entry.
@@ -341,9 +448,13 @@ def from_native_inputs(state,initial,data=None,encounter_index=0):
   for ref in definition.get('abilityReferences',[]):
    id=ref['id'];ability=data['ability'].get(id)
    if not ability:raise UnsupportedCombat('Native ability definition is absent: '+id)
-   if ref['kind'] not in ('basic','special'):
-    blockers.append(cell['definition']+' opening '+ref['kind']+': '+id);continue
-   if id not in tiers and ability.get('tier') and side=='player':raise UnsupportedCombat('Native active skill tier is absent: '+id)
+   if ref['kind'] not in ('basic','special','unique'):
+    blockers.append(cell['definition']+' unverified leader selection: '+id);continue
+   if ref['kind']=='unique':blockers.append(cell['definition']+' pending opening unique: '+id)
+   if id not in tiers and ability.get('tier') and side=='player':
+    if ref['kind']=='unique':
+     blockers.append('Native unique skill tier is absent: '+id);active[id]=dict(tier=None,kind='unique',tierSource='missing native skill');continue
+    raise UnsupportedCombat('Native active skill tier is absent: '+id)
    # AbilityContext.ctor0x1717450 leaves its zero-initialized SkillTier at0
    # unless a matching UnitDO skill exists. It selects tier[0] when present,
    # otherwise the baseline graph (0x1717947..0x17179DC). A retained native
@@ -366,7 +477,7 @@ def input_preview(state,initial):
    abilities=[]
    for id,row in u.abilities.items():
     try:
-     ability_plan(id,row['tier'],runtime.data);support=dict(componentSupported=True,reason='Offline component replay requires explicit observed/test decisions')
+     ability_plan(id,row['tier'],runtime.data,passive=row['kind']=='unique');support=dict(componentSupported=True,reason='Offline component replay requires explicit observed/test decisions')
     except UnsupportedCombat as error:support=dict(componentSupported=False,reason=str(error))
     abilities.append(dict(id=id,**row,**support))
    units.append(dict(side=u.side,abilities=abilities))
