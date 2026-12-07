@@ -245,8 +245,14 @@ def squad_shortfalls(initial,entry):
    if not any(text(u,2).split(':')[0]==base and eligible_unit(u,[rule]) for u in roster):out.append(f'Required unit unavailable or below requirements: {base}')
  return out
 
+def marquee_quests(initial,profile):
+ from objectives import overview
+ import re
+ return {q['id']:q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q.get('claimBlocked') and re.fullmatch(r'Complete \d+ Marquee battles\.?',q['description'],re.I) and q['target']>0}
+
 def event_plan(initial,events,profile,excluded=()):
  cleared=[];balances={e['type']:e['current'] for e in profile.get('energy',[])}
+ marquee_needed=any(q['current']<q['target'] for q in marquee_quests(initial,profile).values())
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=decode(first(status,1,b''));mission=MISSIONS.get(mission_key(identifier))
   if first(status,2)>=3 and mission:cleared.append((mission,first(status,1),first(status,2)))
@@ -268,7 +274,9 @@ def event_plan(initial,events,profile,excluded=()):
     if limit:reasons.add(limit['reason']);limits.append(limit);continue
     challenge=(m['campaign'],m['map']) in {('EVENTS','CHALLENGES'),('SHIP_EVENTS','SHIP')}
     if m['conditionalCost']:reasons.add('Entry cost cannot yet be quoted');continue
-    if progress>=4 and not m['grind'] and not challenge:reasons.add('All unlocked non-repeatable tiers are already complete');continue
+    marquee=m['campaign']=='EVENTS' and m['map']=='MARQUEE'
+    replay_marquee=marquee and (progress<7 or marquee_needed)
+    if progress>=4 and not m['grind'] and not challenge and not replay_marquee:reasons.add('All unlocked non-repeatable tiers are already complete');continue
     mode='sim' if progress==7 and (m['grind'] or challenge) else 'win'
     squad=None
     if mode=='win':
@@ -283,7 +291,7 @@ def event_plan(initial,events,profile,excluded=()):
      if c.get('type')!=8 or not kind or quantity<=0 or quantity!=c.get('maxQuantity'):reasons.add('Entry cost is not supported by this runner');valid=False;break
      if balances.get(kind,0)<quantity:reasons.add('Not enough available energy');valid=False;break
      costs.append(dict(type=kind,quantity=quantity))
-    if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress))
+    if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress,isMarquee=marquee))
   pending=[o for o in options if (o['event'],o['mission']) not in excluded]
   if pending:
    unfinished=[o for o in pending if o['progress']<7]
@@ -312,6 +320,7 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    if mission_key(decode(row['identifier'])) in TIERS:
     declined.add(row['event']);results.append(dict(name=row['name'],mission=row['missionName'],status='unsupported encounter',reason='Native Journey turn/effect execution is not implemented; a reported win does not establish encounter mechanics'));continue
   mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
+  quests_before=marquee_quests(session._initial,profile) if row.get('isMarquee') else {}
   payload=field(1,field(1,row['identifier'])+field(2,1)+field(3,row['event'])+field(4,row['instance']))+field(2,1)
   try:
    if row['mode']=='sim':
@@ -324,15 +333,23 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
    rewards_verified=bool(single.snapshot()['rewards'])
-   verified=rewards_verified or after>row['progress']
+   quests_after=marquee_quests(session._initial,profile) if quests_before else {}
+   quest_progress=[dict(id=id,before=q['current'],current=quests_after[id]['current'],target=q['target']) for id,q in quests_before.items() if q['current']<q['target'] and id in quests_after and quests_after[id]['current']>q['current']]
+   verified=rewards_verified or after>row['progress'] or bool(quest_progress)
    three_star=after==7
    saved_stars=after-4 if after in (5,6,7) else 0
    reason='Server confirmed 3/3 stars' if three_star else f'Server saved {saved_stars}/3 stars; three-star target not confirmed'
+   if three_star and not verified:reason='Server still shows 3/3 stars; no new reward or quest progress confirmed'
+   if quests_before and not quest_progress and any(q['current']<q['target'] for q in quests_before.values()):reason+='; Marquee quest did not advance; not repeating this tier'
    results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified and three_star else 'partial' if verified else 'unverified',reason=reason,targetStars=3,stars=saved_stars,threeStarComplete=three_star,rewardsVerified=rewards_verified,mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=three_star and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
+   if quest_progress:
+    results[-1]['questProgress']=quest_progress
+    results[-1]['reason']+='; Marquee quest '+', '.join(f"{q['before']}→{q['current']}/{q['target']}" for q in quest_progress)
    used_after=attempt_usage(session._initial,mission,profile['serverTime'])
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.
-   if verified and three_star and used_before is not None and used_after is not None and used_after>used_before:
+   repeat_for_quest=bool(quest_progress) and any(q['current']<q['target'] for q in quests_after.values())
+   if repeat_for_quest or verified and three_star and used_before is not None and used_after is not None and used_after>used_before:
     seen.discard((row['event'],row['mission']))
   except RpcError as failure:
    declined.add(row['event'])
@@ -351,6 +368,6 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
 def run_marquee(session,payload,progress):
  maximum=payload.get('maxBattles',100)
  if set(payload)-{'maxBattles'} or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 Marquee battles')
- profile,result,_=run_events(session,progress,event_filter=lambda row:'MARQUEE' in row['event'].upper(),max_battles=maximum)
- if result.get('results') and not any(r.get('status')=='completed' for r in result['results']):result['error']='Marquee entry was not confirmed; see the server response in the live log'
+ profile,result,_=run_events(session,progress,event_filter=lambda row:row.get('isMarquee',False),max_battles=maximum)
+ if result.get('results') and not any(r.get('status')=='completed' or r.get('questProgress') for r in result['results']):result['error']='Marquee entry was not confirmed; see the server response in the live log'
  return profile,result

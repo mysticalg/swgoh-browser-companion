@@ -50,6 +50,8 @@ The inbox reader shows active messages, senders, expiry times and reward attachm
 
 Event runs target three stars for both character and fleet battles. A result is marked completed only when refreshed server state confirms three stars together with progress or a reward receipt. Lower-star clears retain their rewards but are marked partial and are not automatically repeated against the same tier in that run. Eligible repeatable tiers below three stars take priority over already three-starred tiers. This target does not establish native combat execution or bypass locked and unsupported encounters.
 
+Marquee tiers below three stars remain eligible for replay even when their native catalogue disables grinding. An active “Complete N Marquee battles” quest also permits replay of eligible three-star tiers. Further quest repetitions require a freshly increased server quest counter after each battle; they stop at the target, the shared battle limit, a rejected entry, or no saved progress. Native entry limits, squad locks and the end-of-run reward claim path still apply. Marquee detection uses the native event map rather than the displayed event name.
+
 ## Controller controls
 
 Connect a standard-mapping controller, focus the game and press a button. Browsers normally reveal a controller only after a button press.
