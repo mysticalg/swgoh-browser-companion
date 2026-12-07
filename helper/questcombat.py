@@ -66,6 +66,8 @@ def conditions(initial,profile):
    else:reason=f'No unlocked character with a verified {effect[1]} ability'
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
+  elif re.fullmatch(r'(?:Attempt to inflict|Inflict) (?:Thermal Detonators \d+ times|\d+ Thermal Detonators)\.?',desc,re.I):
+   kind='unsupported-effect';reason='Native Zam Thermal Detonator ability execution is verified offline; complete automatic battles and server quest advancement remain unverified'
   elif re.fullmatch(r'(?:Attempt to inflict|Inflict) (?:.+? \d+ times|\d+ .+?)\.?',desc,re.I) or re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I):
    kind='unsupported-effect';reason='Automatic combat execution for this effect is not implemented; this objective was previously skipped'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):

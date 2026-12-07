@@ -83,6 +83,7 @@ class TurnMachine:
  next_state:int=0
  immediate_state:int|None=None
  has_quit:bool=False
+ skip_frame_on_next_update:bool=False
 
 @dataclass
 class CharacterDeathState:

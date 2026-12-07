@@ -17,6 +17,13 @@ class JourneyQuestReportingTests(unittest.TestCase):
   rows=quests()[:2];rows[0]['description']='Attempt to inflict 100 Thermal Detonators';rows[1]['description']='Win with a full squad of Imperial Remnants'
   with patch.object(questcombat,'overview',return_value=rows):result=questcombat.conditions({},dict(serverTime=1,roster=[]))
   self.assertEqual([r['kind'] for r in result],['unsupported-effect','full-squad']);self.assertTrue(all(not r['available'] for r in result))
+ def test_thermal_blocker_distinguishes_existing_native_ability_from_missing_full_battle(self):
+  for description in ('Attempt to inflict Thermal Detonators 100 times','Attempt to inflict 100 Thermal Detonators'):
+   row=dict(quests()[2],description=description)
+   with patch.object(questcombat,'overview',return_value=[row]):result=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ZAMWESELL')]))
+   self.assertEqual(len(result),1);self.assertFalse(result[0]['available'])
+   self.assertIn('verified offline',result[0]['reason']);self.assertIn('server quest advancement remain unverified',result[0]['reason'])
+   self.assertNotIn('previously skipped',result[0]['reason'])
  def test_nested_mod_receipt_uses_the_specific_task_counter_not_other_progress(self):
   for count in (0,1):
    with self.subTest(slice_count=count):

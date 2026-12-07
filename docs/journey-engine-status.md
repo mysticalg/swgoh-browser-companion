@@ -18,9 +18,21 @@ Whole-battle lifecycle continuation now executes [death-turn state37](journey-de
 through the real turn evaluator, rather than stopping at its state request.
 [Stage routing and carryover](journey-stages.md) implement native42→44,
 encounter-end decisions and guarded asynchronous operation sequencing.
-Required death callbacks, downstream turn scheduling, recovery, next-stage
-loading/opening rules and battle result records still need their actual
-implementations before a full battle or live quest completion is claimed.
+The [ordinary headless death callback adapter](journey-death-callbacks.md) is
+now connected to actual combat state: statistics precede grouped reactions,
+own DEATH precedes finished/idle evaluation, and completed death latches remain
+while cooldown/round state38/39 advances. Explicit cinematic/layout profiles
+also execute synchronous40/41 and preserve the headless skip-frame flag.
+[Encounter recovery](journey-encounter-recovery.md) is connected transactionally
+to health/protection, regeneration and actual heal reactions under its explicit
+profile, including source-verified noncontext health-limit trackers when the
+native Mathf.Epsilon profile is explicit. [The death wait scheduler](journey-death-scheduler.md)
+is connected to inline lethal damage and real death callbacks, using actual
+per-unit timing and admitted zero-tween-job inputs; it preserves native frame
+transition order. Automatic attacking-unit registration, remaining turn/AI/counter decisions, next-stage loading/opening
+rules and battle result records still need completion before a whole battle
+or live quest completion is claimed. The Thermal Detonator planner reports this
+specific distinction and still does not submit invented progress.
 
 | Requirement | Current authoritative implementation | Still required for completion |
 | --- | --- | --- |

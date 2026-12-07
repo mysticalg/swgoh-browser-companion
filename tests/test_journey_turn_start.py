@@ -6,11 +6,22 @@ from dataclasses import replace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import journey_combat as j
 import journey_turns as t
+import journey_reactions as reactions
 from test_journey_combat import unit,allow,hit
 
 BASIC='basicability_zaalbar';DAMAGE='basicability_zaalbar_damage_u06'
 
 class NativeTurnStartTests(unittest.TestCase):
+ def test_counter_preparation_resets_bonus_counts_except_recent_summons_without_clearing_queues(self):
+  r=self.runtime();r.units['b'].recently_summoned=True
+  for id in ('a','b'):
+   r.units[id].bonus_moves_given['native-effect']=2
+   r.action_states[id]=replace(r.action_states[id],actions=3,maximum=5,move_state=2,queued=2,awaiting_opening=True)
+  summon_before=r.action_states['b']
+  r._prepare_counter_actions(reactions.CounterFrame('a',{},[],targeting=r.native_targeting))
+  actor=r.action_states['a'];self.assertEqual((actor.actions,actor.maximum,actor.move_state,actor.queued,actor.awaiting_opening),(0,0,0,2,True))
+  self.assertEqual(r.units['a'].bonus_moves_given,{})
+  self.assertEqual(r.action_states['b'],summon_before);self.assertEqual(r.units['b'].bonus_moves_given,{'native-effect':2})
  def runtime(self,kind=j.CombatRuntime):
   a=unit('a');b=unit('b','opponent')
   for u in (a,b):allow(u,BASIC,5);u.action_count_min=u.action_count_max=1

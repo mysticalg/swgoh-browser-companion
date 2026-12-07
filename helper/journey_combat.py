@@ -29,6 +29,10 @@ import journey_effect_order as effect_order
 import journey_evasion as evasion
 import journey_ability_targets as ability_targets
 import journey_death_turns as death_turns
+import journey_death_callbacks as death_callbacks
+import journey_encounter_recovery as encounter_recovery
+import journey_death_scheduler as death_scheduler
+import journey_health_limits as health_limits
 from journey_rng import JavaRandom
 
 class UnsupportedCombat(ValueError):pass
@@ -259,8 +263,14 @@ class CombatRuntime:
   self.native_rng=None
   self.native_ability_context=None
   self._seeded_trigger_keys=[]
+  self.native_death_mode=None;self.native_death_units={}
+  self.death_statistics=death_callbacks.DeathStatistics()
+  self.native_recovery_mode=None;self.native_recovery_admissions={};self.native_recovery_blackboard_bounds={}
   self.character_deaths={}
   self.character_death_waits={}
+  self.native_death_wait_profiles={};self.native_character_schedulers={}
+  self.native_death_frame_time=None;self.native_attacking_units=None
+  self.native_health_limit_epsilon=None
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -353,6 +363,116 @@ class CombatRuntime:
   latch.conditions_replayed=True
   self.trace.append(dict(action='native death-finish conditions replayed',unit=unit))
 
+ def configure_native_headless_death_callbacks(self,mode,unit_flags):
+  """Admit an explicit native no-op-view PvE profile, not an inferred renderer."""
+  if not isinstance(mode,death_callbacks.CallbackMode):raise UnsupportedCombat('Explicit native death-callback profile is required')
+  try:mode.validate()
+  except (death_callbacks.UnsupportedDeathCallbacks,AttributeError) as error:raise UnsupportedCombat(str(error)) from error
+  if self.native_targeting is None:raise UnsupportedCombat('Native main-controller membership is required for death callbacks')
+  main=set(self.native_targeting.members['player'])|set(self.native_targeting.members['opponent'])
+  if main!=set(self.units) or any(u.squad_role==5 or u.combat_type!=1 for u in self.units.values()):raise UnsupportedCombat('Only captured main character death callbacks are admitted')
+  if not isinstance(unit_flags,dict) or set(unit_flags)!=main:raise UnsupportedCombat('Explicit native lifecycle flags are required for every unit')
+  if self.deaths:raise UnsupportedCombat('Configure native death callbacks before any damage-path death')
+  states={}
+  for id,flags in unit_flags.items():
+   if not isinstance(flags,dict) or set(flags)!={'summoned','transformed','active'}:raise UnsupportedCombat('Complete native lifecycle flags are required')
+   state=death_callbacks.UnitCallbacks(id,0 if id in self.native_targeting.members['player'] else 1,**flags)
+   try:state.validate()
+   except death_callbacks.UnsupportedDeathCallbacks as error:raise UnsupportedCombat(str(error)) from error
+   states[id]=state
+  self.native_death_mode=deepcopy(mode);self.native_death_units=states
+  for id,state in states.items():self.units[id].summoned=state.summoned;self.units[id].transformed=state.transformed
+
+ def _native_death_started(self,unit):
+  if self.native_death_mode is None:return self._death_started_conditions(unit)
+  self._death_checkpoint_guard(unit)
+  try:death_callbacks.death_started(self.native_death_mode,self.native_death_units[unit],record_statistics=self.death_statistics.unit_died,grouped_conditions=lambda state:self._death_started_conditions(state.id))
+  except death_callbacks.UnsupportedDeathCallbacks as error:raise UnsupportedCombat(str(error)) from error
+  self._death_checkpoint_guard(unit)
+  self.trace.append(dict(action='native headless death-start callbacks executed',unit=unit,enemyDeathsThisTurn=self.death_statistics.current_enemy_deaths_per_turn))
+
+ def _native_death_finished(self,unit,evaluation):
+  if self.native_death_mode is None:return self._death_finished_conditions(unit)
+  required={'views','module','time_ran_out','portrait_animating','encounter_over','is_pvp','prevent_before_move','check_queues'}
+  if not isinstance(evaluation,dict) or not required<=evaluation.keys() or evaluation.keys()-required-{'shutdown'}:raise UnsupportedCombat('Actual idle-evaluation observations are required at native death finish')
+  if self.units[unit].summoned is not False or self.units[unit].transformed is not False:raise UnsupportedCombat('Native summon/transformation death callbacks are not implemented')
+  try:death_callbacks.death_finished(self.native_death_mode,self.native_death_units[unit],own_death=lambda state:self._death_finished_conditions(state.id),fsm_finished=lambda state:self._death_finished_turn_subscriber(state.id),evaluate_idle=lambda state:self._evaluate_turn_conditions(**evaluation))
+  except death_callbacks.UnsupportedDeathCallbacks as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native headless death-finish and idle callbacks executed',unit=unit,active=self.native_death_units[unit].active,nextState=self.turn_machine.next_state,immediateState=self.turn_machine.immediate_state))
+
+ def _pending_death_lifecycle(self):
+  for id,u in self.units.items():
+   if id in self.deaths:
+    latch=self.deaths[id]
+    if u.health>0 or not latch.started_conditions_replayed or not latch.conditions_replayed or not death_callbacks.callbacks_complete(self.native_death_units.get(id)):return True
+   elif not u.alive or u.health<=0:return True
+  return False
+
+ def _all_pending_deaths_scheduled(self):
+  """Permit committed timed deaths without pretending their finish ran."""
+  if not self.native_death_wait_profiles:return False
+  for id,u in self.units.items():
+   if id in self.deaths:
+    if u.health>0:return False
+    if death_callbacks.callbacks_complete(self.native_death_units.get(id)):continue
+    state=self.native_character_schedulers.get(id);callbacks=self.native_death_units.get(id)
+    if state is None or not state.started or callbacks is None or not callbacks.started_complete:return False
+   elif not u.alive or u.health<=0:return False
+  return True
+
+ def configure_native_encounter_recovery(self,mode,admissions,blackboard_bounds):
+  """Admit captured recovery constants, lifecycle fields and key bounds."""
+  if not isinstance(mode,encounter_recovery.RecoveryMode):raise UnsupportedCombat('Explicit native encounter-recovery mode is required')
+  try:mode.validate()
+  except (encounter_recovery.UnsupportedEncounterRecovery,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  if self.native_targeting is None:raise UnsupportedCombat('Native player-list membership is required for encounter recovery')
+  players=set(self.native_targeting.members['player'])
+  if not isinstance(admissions,dict) or set(admissions)!=players or not isinstance(blackboard_bounds,dict) or set(blackboard_bounds)!=players:raise UnsupportedCombat('Current lifecycle fields and recent-recovery key bounds are required for every native player')
+  for id in players:
+   if self.units[id].combat_type!=mode.combat_type or not isinstance(admissions[id],encounter_recovery.UnitAdmission):raise UnsupportedCombat('Native recovery character profile is incomplete')
+   if self.units[id].health>0:
+    try:admissions[id].validate(self.units[id])
+    except encounter_recovery.UnsupportedEncounterRecovery as error:raise UnsupportedCombat(str(error)) from error
+   bounds=blackboard_bounds[id]
+   if not isinstance(bounds,tuple) or len(bounds)!=2:raise UnsupportedCombat('Explicit current native blackboard bounds are required')
+   try:
+    if any(value is not None and not math.isfinite(f32(value)) for value in bounds) or all(value is not None for value in bounds) and bounds[0]>bounds[1]:raise ValueError()
+   except (ValueError,TypeError,OverflowError):raise UnsupportedCombat('Invalid native blackboard bounds') from None
+  self.native_recovery_mode=deepcopy(mode);self.native_recovery_admissions=deepcopy(admissions);self.native_recovery_blackboard_bounds=deepcopy(blackboard_bounds)
+
+ def _process_native_encounter_recovery(self):
+  mode=self.native_recovery_mode
+  if mode is None:raise UnsupportedCombat('Native encounter-recovery profile is not configured')
+  def admit(u):
+   u.alive=u.health>0
+   if u.id in self.deaths and u.health>0:raise UnsupportedCombat('Native encounter recovery cannot clear a death latch or revive a unit')
+   if any(p.kind==20 for p in u.effects) and self.native_health_limit_epsilon is None:raise UnsupportedCombat('Native health-limit aggregation requires explicit Mathf.Epsilon')
+   if any(p.kind not in (3,6,8,9,20) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
+   return self.native_recovery_admissions[u.id]
+  def condition(u,event,**payload):
+   u.alive=u.health>0;self._emit(event,u.id,**payload)
+  def set_blackboard(u,key,value):
+   old=u.blackboard.get(key);value=f32(value)
+   if key in u.blackboard:
+    minimum,maximum=self.native_recovery_blackboard_bounds[u.id]
+    if minimum is not None:value=max(f32(minimum),value)
+    if maximum is not None:value=min(f32(maximum),value)
+   u.blackboard[key]=value;u.blackboard_sources[key]=None
+   self.trace.append(dict(action='native encounter recovery blackboard set',unit=u.id,name=key,before=old,after=value,sourceEffect=None))
+  hooks=encounter_recovery.RecoveryHooks(lambda u,stat:u.stat(stat),lambda u,maximum,upper:self._native_health_limit(u,maximum,upper),condition,set_blackboard,admit)
+  players=[self.units[id] for id in self.native_targeting.members['player']]
+  try:results=encounter_recovery.process_encounter_recovery(players,mode=mode,hooks=hooks,trace=self.trace)
+  except encounter_recovery.UnsupportedEncounterRecovery as error:raise UnsupportedCombat(str(error)) from error
+  for u in players:u.alive=u.health>0
+  self.trace.append(dict(action='native encounter recovery executed',results=results,wholeBattleComplete=False))
+  return results
+
+ def process_native_encounter_recovery(self,*,decisions=(),native_rolls=False):
+  """Run real recovery/reactions atomically at an explicit stage boundary."""
+  shadow=self._copy();shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
+  shadow._process_native_encounter_recovery()
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+
  def _replay_death_checkpoints(self,unit,phases,decisions):
   self._require_round_finished()
   shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
@@ -367,44 +487,48 @@ class CombatRuntime:
   """Observed death-start condition portion; not a complete FSM callback."""
   return self._replay_death_checkpoints(unit,('start',),decisions)
 
- def replay_character_death_event(self,unit,event,*,play_sequence=None,decisions=()):
+ def replay_character_death_event(self,unit,event,*,play_sequence=None,decisions=(),evaluation=None,native_rolls=False):
   """Connect the original character-state event path to death conditions.
 
   FINISHED/MaterializeFinished are observed completion events. No guessed
   timer, full native callback, turn transition or account outcome is implied.
   """
   self._require_round_finished()
+  if unit in self.native_character_schedulers:raise UnsupportedCombat('Native scheduled death must advance through its frame driver')
   if unit in self.character_death_waits:raise UnsupportedCombat('Timed character death must advance through its wait driver')
   shadow=self._copy()
-  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
   try:
    shadow._death_checkpoint_guard(unit)
    if event=='PlayDeath':
+    if shadow.native_death_mode is not None and play_sequence is not True:raise UnsupportedCombat('Native HeadlessUnitComponent does not suppress the death sequence')
     if unit in shadow.character_deaths:raise lifecycle.UnsupportedLifecycle('Character death sequence already exists')
     state=lifecycle.CharacterDeathState();shadow.character_deaths[unit]=state
-    state.play_death(play_sequence,lambda:shadow._death_started_conditions(unit),lambda:shadow._death_finished_conditions(unit))
+    state.play_death(play_sequence,lambda:shadow._native_death_started(unit),lambda:shadow._native_death_finished(unit,evaluation))
    else:
     if play_sequence is not None:raise lifecycle.UnsupportedLifecycle('Death-sequence configuration belongs to PlayDeath')
     state=shadow.character_deaths.get(unit)
     if state is None:raise lifecycle.UnsupportedLifecycle('Character death sequence has not started')
-    state.event(event,lambda:shadow._death_finished_conditions(unit))
-   shadow.trace.append(dict(action='native character death state',unit=unit,state=state.state,completeCallback=False))
+    state.event(event,lambda:shadow._native_death_finished(unit,evaluation))
+   shadow.trace.append(dict(action='native character death state',unit=unit,state=state.state,completeCallback=death_callbacks.callbacks_complete(shadow.native_death_units.get(unit))))
   except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
- def advance_character_death_wait(self,unit,*,now,delta=None,wait_duration=None,fade_duration=None,decisions=()):
+ def advance_character_death_wait(self,unit,*,now,delta=None,wait_duration=None,fade_duration=None,decisions=(),evaluation=None,native_rolls=False):
   """Drive recovered death conditions from explicit native frame/config inputs.
 
   This is the Wait fallback component. It does not execute full module/view
   callbacks, resolve native tween races or advance/submit an encounter.
   """
-  self._require_round_finished();shadow=self._copy()
-  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  self._require_round_finished()
+  if unit in self.native_character_schedulers:raise UnsupportedCombat('Native scheduled death must advance through its frame driver')
+  shadow=self._copy()
+  shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
   try:
    shadow._death_checkpoint_guard(unit)
    state=shadow.character_deaths.get(unit)
    if state is None:raise lifecycle.UnsupportedLifecycle('Character death sequence has not started')
-   finish=lambda:shadow._death_finished_conditions(unit)
+   finish=lambda:shadow._native_death_finished(unit,evaluation)
    if delta is None:
     if unit in shadow.character_death_waits:raise lifecycle.UnsupportedLifecycle('Character death wait already configured')
     if wait_duration is None or fade_duration is None:raise lifecycle.UnsupportedLifecycle('Native per-unit death durations are required')
@@ -415,8 +539,72 @@ class CombatRuntime:
     timing=shadow.character_death_waits.get(unit)
     if timing is None:raise lifecycle.UnsupportedLifecycle('Character death wait is not configured')
     timing.update(now,delta,finish)
-   shadow.trace.append(dict(action='character death wait advanced',unit=unit,state=state.state,completeCallback=False))
+   shadow.trace.append(dict(action='character death wait advanced',unit=unit,state=state.state,completeCallback=death_callbacks.callbacks_complete(shadow.native_death_units.get(unit))))
   except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+
+ def configure_native_death_wait_profiles(self,profiles):
+  """Supply resolved native bindings and verified zero successful tween jobs."""
+  if self.native_death_mode is None:raise UnsupportedCombat('Native functional death callbacks must be configured first')
+  if not isinstance(profiles,dict) or not profiles or not set(profiles)<=self.units.keys():raise UnsupportedCombat('Resolved native per-unit death profiles are required')
+  if self.deaths or self.native_character_schedulers or self.character_deaths:raise UnsupportedCombat('Configure death timing before any death sequence')
+  for profile in profiles.values():
+   if not isinstance(profile,death_scheduler.WaitProfile):raise UnsupportedCombat('Native death wait profile is absent')
+   try:profile.validate()
+   except (death_scheduler.UnsupportedDeathScheduler,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+   if profile.play_sequence is not True:raise UnsupportedCombat('Native HeadlessUnitComponent does not suppress the death sequence')
+  self.native_death_wait_profiles=deepcopy(profiles)
+
+ def configure_native_death_frame(self,*,now,attacking_units):
+  """Supply actual frame time and native per-victim attacking-unit lists.
+
+  These are explicit boundary inputs until the move-registration lifecycle is
+  connected. A list count greater than one needs the native assist window.
+  """
+  if type(now) not in (int,float) or not math.isfinite(now):raise UnsupportedCombat('Native death frame time is absent')
+  try:now=f32(now)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Native death frame time is invalid') from error
+  if not isinstance(attacking_units,dict) or set(attacking_units)!=set(self.units):raise UnsupportedCombat('Actual native attacking-unit lists are required for every unit')
+  for rows in attacking_units.values():
+   if not isinstance(rows,(list,tuple)) or any(id not in self.units for id in rows):raise UnsupportedCombat('Native attacking-unit list contains an unknown controller')
+  self.native_death_frame_time=now;self.native_attacking_units={id:list(rows) for id,rows in attacking_units.items()}
+
+ def _start_native_character_death(self,unit,now,evaluation):
+  self._death_checkpoint_guard(unit)
+  if unit in self.character_deaths:raise UnsupportedCombat('A different character death driver is already active')
+  state=self.native_character_schedulers.get(unit)
+  if state is not None:
+   try:started=state.request(now,on_started=lambda:self._native_death_started(unit),on_finished=lambda:self._native_death_finished(unit,evaluation))
+   except (death_scheduler.UnsupportedDeathScheduler,lifecycle.UnsupportedLifecycle,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+   if not started:self.trace.append(dict(action='native repeated PlayDeath ignored',unit=unit,state=state.state))
+   return
+  profile=self.native_death_wait_profiles.get(unit)
+  if profile is None:raise UnsupportedCombat('Native per-unit death timing/tween profile is not configured')
+  state=death_scheduler.CharacterWaitScheduler(profile);self.native_character_schedulers[unit]=state
+  try:state.start(now,on_started=lambda:self._native_death_started(unit),on_finished=lambda:self._native_death_finished(unit,evaluation))
+  except (death_scheduler.UnsupportedDeathScheduler,lifecycle.UnsupportedLifecycle,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native character death scheduler started',unit=unit,state=state.state,finished=state.finished))
+
+ def start_native_character_death(self,unit,*,now,evaluation=None,decisions=(),native_rolls=False):
+  """Execute the actual death start with timed native fallback, atomically."""
+  self._require_round_finished();shadow=self._copy()
+  shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
+  shadow._start_native_character_death(unit,now,evaluation)
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+
+ def advance_native_character_death(self,unit,*,now,scaled_delta,evaluation,decisions=(),native_rolls=False):
+  """Drive native wait/update/transition drain and real finish callbacks.
+
+  No FINISHED or MaterializeFinished event is supplied by the caller. A new
+  state's wait does not reuse the preceding state's frame delta.
+  """
+  self._require_round_finished();shadow=self._copy()
+  shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
+  shadow._death_checkpoint_guard(unit);state=shadow.native_character_schedulers.get(unit)
+  if state is None:raise UnsupportedCombat('Native character death scheduler has not started')
+  try:state.frame(now,scaled_delta,on_finished=lambda:shadow._native_death_finished(unit,evaluation))
+  except (death_scheduler.UnsupportedDeathScheduler,lifecycle.UnsupportedLifecycle,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  shadow.trace.append(dict(action='native character death frame executed',unit=unit,state=state.state,finished=state.finished,completeCallback=death_callbacks.callbacks_complete(shadow.native_death_units.get(unit))))
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
  def replay_death_finished_checkpoint(self,unit,decisions=()):
@@ -424,13 +612,24 @@ class CombatRuntime:
   return self._replay_death_checkpoints(unit,('finish',),decisions)
 
  def replay_death_finished_turn_callback(self,unit):
+  """Atomically replay the native death-finish turn subscriber."""
+  shadow=self._copy();shadow._death_finished_turn_subscriber(unit)
+  self.__dict__.update(shadow.__dict__);return self.trace
+
+ def _death_decisions(self,decisions,native_rolls):
+  if type(native_rolls)!=bool:raise UnsupportedCombat('Native death-roll mode must be explicit')
+  if not native_rolls:return DecisionTape(decisions)
+  if decisions or self.native_rng is None or self.native_death_mode is None:raise UnsupportedCombat('Native death draws require configured callbacks/RNG and no supplied outcomes')
+  return SeededDecisions(self.native_rng,self.trace,None)
+
+ def _death_finished_turn_subscriber(self,unit):
   """Explicit subscriber checkpoint after own DEATH, before idle evaluation.
 
   State37 is requested, not executed. Revival/turn restart remains guarded.
   """
   if unit not in self.deaths or not self.deaths[unit].conditions_replayed:raise UnsupportedCombat('Death-finish conditions must precede the turn subscriber')
   if self.turn_machine is None:raise UnsupportedCombat('Native turn machine is not configured')
-  shadow=self._copy()
+  shadow=self
   try:decision=lifecycle.death_finished_turn_decision(shadow.turn_machine,unit,shadow.units[unit].health,shadow.action_states[unit].awaiting_opening)
   except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
   if decision=='trigger_turn_started':raise UnsupportedCombat('Native revived turn restart is not implemented')
@@ -438,7 +637,7 @@ class CombatRuntime:
    if shadow.turn_machine.has_quit:raise UnsupportedCombat('Native quit-state filtering is not implemented')
    shadow.turn_machine.next_state=decision
   shadow.trace.append(dict(action='death-finished turn subscriber replayed',unit=unit,nextState=decision,handlerExecuted=False))
-  self.__dict__.update(shadow.__dict__);return self.trace
+  return self.trace
 
  def continue_death_finished_turn(self,*,evaluation,decisions=()):
   """Execute requested native State37 through its real turn evaluator.
@@ -456,9 +655,11 @@ class CombatRuntime:
   def notify_speed(u):shadow.trace.append(dict(action='native speed reset view notification',unit=u.id,fill=u.speed_fill,overflow=u.speed_overflow))
   def hide():shadow.trace.append(dict(action='native current-unit messaging hidden',unit=unit))
   def start_view():shadow.trace.append(dict(action='native ability-start view notification',unit=unit))
-  def evaluate():return shadow.replay_turn_evaluation(**evaluation,decisions=decisions)
+  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  def evaluate():return shadow._evaluate_turn_conditions(**evaluation)
   try:death_turns.continue_dead_opening(shadow.turn_machine,shadow.units[unit],shadow.round_state,shadow.action_states,notify_speed=notify_speed,hide_messaging=hide,start_ability_view=start_view,evaluate=evaluate)
   except death_turns.UnsupportedDeathTurn as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None
   shadow.trace.append(dict(action='native dead-opening State37 executed',unit=unit,nextState=shadow.turn_machine.next_state,immediateState=shadow.turn_machine.immediate_state,wholeBattleComplete=False))
   self.__dict__.update(shadow.__dict__);return self.trace
 
@@ -505,6 +706,12 @@ class CombatRuntime:
    cm=amount(self.data['effect'][p.id],'contextMultiplierDecimal')
    p.numeric_amount=persistent.contextual_amount(target.stats[str(p.stat)],p.add,p.multiplier,p.context,cm,'CONTEXT_MAX_MULTIPLIER' in params)
    p.is_buff,p.is_debuff=persistent.numeric_flags(p.stat,p.add,p.multiplier,params,cm)
+  elif p.kind==20:
+   if self.native_health_limit_epsilon is not None:
+    if p.context:raise UnsupportedCombat('Native health-limit context resolution is not implemented')
+    try:p.numeric_amount=health_limits.encode_amount(p.add,p.multiplier,epsilon=self.native_health_limit_epsilon)
+    except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+   elif self.native_death_mode is not None or self.native_recovery_mode is not None:raise UnsupportedCombat('Native health-limit application requires explicit Mathf.Epsilon')
   self._prepare_conditions(p);old=set(target.tags);target.effects.append(p);target.refresh_tags();new_tags=target.tags-old
   self.trace.append(dict(effect=p.id,action='persistent applied',target=target.id))
   for tag in [r['tag'] for r in self.data['effect'].get(p.id,{}).get('descriptiveTag',[])]:
@@ -552,12 +759,42 @@ class CombatRuntime:
   return out
 
  def _limits(self,u):
+  if self.native_health_limit_epsilon is not None:
+   maximum=encounter_recovery.cvttss2si(u.stat(1))
+   values=[self._native_health_limit(u,maximum,upper) for upper in (False,True)]
+   return tuple(encounter_recovery.cvttss2si(value) if value is not None else None for value in values)
+  if self.native_death_mode is not None and any(p.kind==20 for p in u.effects):raise UnsupportedCombat('Native health-limit aggregation requires explicit Mathf.Epsilon')
   minimum=[];maximum=[]
   for p in u.effects:
    if p.kind==20:
     value=int(f32(f32(u.stat(1)*p.multiplier)+p.add))
     (minimum if p.stat==1 else maximum).append(value)
   return max(minimum) if minimum else None,min(maximum) if maximum else None
+
+ def configure_native_health_limit_epsilon(self,epsilon):
+  """Capture the applicable native Mathf.Epsilon/FTZ profile explicitly."""
+  try:health_limits.query(1,[],upper=True,epsilon=epsilon)
+  except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  self.native_health_limit_epsilon=f32(epsilon)
+
+ def _native_health_limit(self,u,maximum,upper):
+  trackers=[]
+  for p in u.effects:
+   if p.kind!=20:continue
+   if self.native_health_limit_epsilon is None:raise UnsupportedCombat('Native health-limit aggregation requires explicit Mathf.Epsilon')
+   definition=self.data['effect'].get(p.id)
+   if definition is None or definition.get('type')!=20 or p.stat not in (1,2):raise UnsupportedCombat('Native health-limit tracker definition is unavailable')
+   validate_effect(self.data['effect'],p.id)
+   if p.context or amount(definition,'contextMultiplierDecimal'):raise UnsupportedCombat('Native health-limit context resolution is not implemented')
+   try:
+    if p.numeric_amount is None:raise UnsupportedCombat('Native health-limit tracker Amount was not captured at application')
+    #Amount is stored at application. Do not reinterpret live max health or
+    #rebuild the encoded value from definition coefficients on each query.
+    trackers.append(health_limits.LimitTracker(p.numeric_amount,1<<(24 if p.stat==1 else 25)))
+   except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  if not trackers:return None
+  try:return health_limits.health_limit(f32(maximum),trackers,upper=upper,epsilon=self.native_health_limit_epsilon)
+  except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
 
  def update_health(self,u,delta,protection_delta=0):
   old=max(0,min(u.health,int(u.stat(1))));u.protection=max(0,min(int(u.stat(28)),u.protection+protection_delta))
@@ -636,6 +873,12 @@ class CombatRuntime:
    self.criteria.kill(source)
    self.trace.append(dict(action='kill callback',unit=source.id,victim=target.id,effect=id))
    self.trace.append(dict(action='death completion pending',unit=target.id))
+   if self.native_death_wait_profiles:
+    if self.native_death_frame_time is None or self.native_attacking_units is None:raise UnsupportedCombat('Native death frame and attacking-unit lists are required')
+    if len(self.native_attacking_units[target.id])>1:raise UnsupportedCombat('Native multi-attacker death-assist window is not implemented')
+    #ApplyAttackDamage1C49B3E: PlayDeath after KILL/OnUnitKilled,
+    #before RECEIVE_CRIT, victim recent-damage and RECEIVE_DAMAGE.
+    self._start_native_character_death(target.id,self.native_death_frame_time,None)
   if critical:self._emit(9,target.id,associated=source.id,event_tags=effect_tags)
   target.blackboard['RECENT_DAMAGE_VALUE']=recent_damage;target.blackboard_sources['RECENT_DAMAGE_VALUE']=id
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
@@ -840,7 +1083,7 @@ class CombatRuntime:
   # component phase. Bonus/assist graphs and lethal phases remain guarded.
   u=self.units[owner]
   if not turns.single_action(u.action_count_min,u.action_count_max):raise UnsupportedCombat('Native single-action turn budget is not established')
-  if self.outcome or self.deaths or any(not x.alive or x.squad_role==5 for x in self.units.values()):raise UnsupportedCombat('Native encounter/death/reinforcement turn completion is not implemented')
+  if self.outcome or self._pending_death_lifecycle() or any(x.squad_role==5 for x in self.units.values()):raise UnsupportedCombat('Native encounter/death/reinforcement turn completion is not implemented')
   rows=[replace(self.action_states[x.id],health=x.health,stunned=reactions.stunned(x),fled=x.fled) for x in self.units.values()]
   # Both actual GameConstants branches yield the same result here: no extra
   # actions, no queued moves, all component callbacks complete, move started.
@@ -849,7 +1092,7 @@ class CombatRuntime:
   states={turns.tail_state(rows,counter_pending=state.counter_pending,end_reached=state.end_reached,move_started=state.move_started,prevent_before_move=p,check_queues=q) for p in (False,True) for q in (False,True)}
   if states!={38}:raise UnsupportedCombat('Native turn-tail decision is not established')
   self._emit(32,owner)
-  if self.outcome or self.deaths or any(not x.alive for x in self.units.values()):raise UnsupportedCombat('End-of-turn death/resolution ordering is not implemented')
+  if self.outcome or self._pending_death_lifecycle():raise UnsupportedCombat('End-of-turn death/resolution ordering is not implemented')
   state.end_reached=True
   self._process_turn_cooldowns(owner)
   state.pending_owner=owner
@@ -878,7 +1121,7 @@ class CombatRuntime:
   if state.turn_owner is not None or state.move_started:raise UnsupportedCombat('A native unit turn is already in progress')
   if state.selected_owner is not None and state.selected_owner!=owner:raise UnsupportedCombat('Native speed selection belongs to a different unit')
   if owner not in self.units or not self.units[owner].alive or not self.units[owner].deployed or self.units[owner].fled or self.units[owner].squad_role==5:raise UnsupportedCombat('Native turn owner is unavailable')
-  if self.outcome or self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Turn-start death/resolution ordering is not implemented')
+  if self.outcome or self._pending_death_lifecycle():raise UnsupportedCombat('Turn-start death/resolution ordering is not implemented')
   if any(row.move_state==1 for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves prevent unit turn start')
   u=self.units[owner]
   try:ready=turns.ready_state(self.action_states[owner],u.action_count_min,u.action_count_max,action_offset)
@@ -887,13 +1130,14 @@ class CombatRuntime:
   # bonus-move counters reset for ALL registered units, not just the actor.
   state.end_reached=False;state.counter_pending=True
   for unit in self.units.values():unit.bonus_moves_given.clear()
+  if self.native_death_mode is not None:self.death_statistics.turn_started()
   self.action_states[owner]=ready
   state.turn_owner=owner
   # StartUnitTurn19B1788: owner-scoped START_OF_TURN, after ready-state
   # initialization and its action-budget draw, before move selection.
   self._emit(25,owner)
-  if self.deaths or any(not unit.alive for unit in self.units.values()):raise UnsupportedCombat('Turn-start death ordering is not implemented')
-  self.trace.append(dict(action='native turn-start conditions replayed',unit=owner,actionCount=ready.maximum,actionDraw=action_offset,actionDrawBound=turns.action_span(u.action_count_min,u.action_count_max),targetSelectionSupported=False,statTrackingSupported=False))
+  if self._pending_death_lifecycle() and not self._all_pending_deaths_scheduled():raise UnsupportedCombat('Turn-start death ordering is not implemented')
+  self.trace.append(dict(action='native turn-start conditions replayed',unit=owner,actionCount=ready.maximum,actionDraw=action_offset,actionDrawBound=turns.action_span(u.action_count_min,u.action_count_max),targetSelectionSupported=False,statTrackingSupported=self.native_death_mode is not None))
 
  def begin_turn(self,owner,action_offset,decisions=()):
   """Replay source-backed ready state and START_OF_TURN atomically.
@@ -940,7 +1184,7 @@ class CombatRuntime:
   """Explicit native time component; not a full FSM/clock owner decision."""
   self._require_round_finished()
   if self.round_state.turn_owner is not None or self.round_state.move_started or self.round_state.clock_advanced:raise UnsupportedCombat('Native time already advanced or a unit turn is in progress')
-  if self.deaths or self.outcome:raise UnsupportedCombat('Native death/resolution speed progression is not implemented')
+  if self.outcome or self.deaths and self._pending_death_lifecycle():raise UnsupportedCombat('Native death/resolution speed progression is not implemented')
   shadow=self._copy();shadow._advance_time(ticks);shadow.round_state.clock_advanced=True
   self.__dict__.update(shadow.__dict__);return self.trace
 
@@ -953,7 +1197,7 @@ class CombatRuntime:
   self._require_round_finished();state=self.round_state
   if not state.started:raise UnsupportedCombat('Replay native round-start conditions before selecting a unit')
   if state.clock_advanced or state.turn_owner is not None or state.move_started:raise UnsupportedCombat('Native time already advanced or a unit turn is in progress')
-  if self.deaths or self.outcome or any(not u.alive or not u.deployed or u.squad_role==5 for u in self.units.values()):raise UnsupportedCombat('Native death/reinforcement speed selection is not implemented')
+  if self._pending_death_lifecycle() or self.outcome or any(not u.deployed or u.squad_role==5 for u in self.units.values()):raise UnsupportedCombat('Native death/reinforcement speed selection is not implemented')
   if any(row.move_state==1 or row.queued for row in self.action_states.values()):raise UnsupportedCombat('Pending native moves/queues prevent speed selection')
   shadow=self._copy()
   try:selection=clock.choose_next(list(shadow.units.values()),tie_index,priority=shadow.turn_priority)
@@ -965,11 +1209,13 @@ class CombatRuntime:
 
  def _prepare_counter_actions(self,frame):
   # PrepareForCounterAttacks resets move/action state, except for recently
-  # summoned units. Bonus-move counters are a different collection, reset at
-  # the beginning of the unit turn, not here.
+  # summoned units. It ALSO resets each admitted unit's bonus-move counters;
+  # StartUnitTurn separately resets that collection for all registered units.
   members=[id for side in ('player','opponent') for id in frame.targeting.members[side]] if frame.targeting else list(self.units)
   for id in members:
-   if not self.units[id].recently_summoned:self.action_states[id]=replace(self.action_states[id],actions=0,maximum=0,move_state=0)
+   if not self.units[id].recently_summoned:
+    self.action_states[id]=replace(self.action_states[id],actions=0,maximum=0,move_state=0)
+    self.units[id].bonus_moves_given.clear()
 
  def skip_stunned_turn(self,decisions=(),*,end_round=False):
   """Native unable-to-move branch for a living, already-stunned actor.
@@ -981,7 +1227,7 @@ class CombatRuntime:
   if type(end_round)!=bool:raise UnsupportedCombat('Round replay option must be boolean')
   if owner is None or not self.action_states[owner].awaiting_opening:raise UnsupportedCombat('No native opening turn is awaiting a move')
   if self.native_targeting is None:raise UnsupportedCombat('Native targeting configuration is incomplete')
-  if self.outcome or self.deaths or any(not u.alive or u.fled for u in self.units.values()):raise UnsupportedCombat('Stunned-turn death/flee ordering is not implemented')
+  if self.outcome or self._pending_death_lifecycle() or any(u.fled for u in self.units.values()):raise UnsupportedCombat('Stunned-turn death/flee ordering is not implemented')
   if not reactions.stunned(self.units[owner]):raise UnsupportedCombat('Native turn owner is not stunned')
   if any(row.move_state==1 or row.queued for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves/queues prevent stunned-turn replay')
   shadow=self._copy();shadow._event_budget=4096;shadow._active_tape=DecisionTape(decisions)
@@ -1008,16 +1254,23 @@ class CombatRuntime:
   """
   self._require_round_finished()
   if self.round_state.started or self.round_state.move_started:raise UnsupportedCombat('A native round is already in progress')
-  if self.outcome or self.deaths:raise UnsupportedCombat('Native encounter/death round progression is not implemented')
+  if self.outcome or self._pending_death_lifecycle():raise UnsupportedCombat('Native encounter/death round progression is not implemented')
   shadow=self._copy();shadow._event_budget=4096;shadow._active_tape=DecisionTape(decisions)
   shadow._counter_frame=reactions.CounterFrame('',{},[],window=False)
   shadow._emit(3)
-  if shadow.deaths or any(not u.alive for u in shadow.units.values()):raise UnsupportedCombat('Round-start death ordering is not implemented')
+  if shadow._pending_death_lifecycle():raise UnsupportedCombat('Round-start death ordering is not implemented')
   shadow.round_state.started=True;shadow._active_tape=None;shadow._counter_frame=None
   shadow.trace.append(dict(action='native round-start conditions replayed',turnCount=shadow.round_state.turn_count,timerExecuted=False))
   self.__dict__.update(shadow.__dict__);return self.trace
 
  def _round_cleanup_guard(self):
+  if self.native_death_mode is not None:
+   main=[self.units[id] for side in ('player','opponent') for id in self.native_targeting.members[side]]
+   current=self.units.get(self.turn_machine.current_unit) if self.turn_machine is not None else self.units.get(self.round_state.pending_owner)
+   try:operations=death_turns.round_cleanup_operations(self.native_death_mode.combat_type,main,current)
+   except death_turns.UnsupportedDeathTurn as error:raise UnsupportedCombat(str(error)) from error
+   if operations['unload'] or operations['remove'] is not None:raise UnsupportedCombat('Native round-end unit unloading/removal is not implemented')
+   return
   flags=[flag for u in self.units.values() for flag in (u.unload_on_turn_end,u.remove_on_turn_end)]
   if any(type(flag)!=bool for flag in flags):raise UnsupportedCombat('Native round cleanup flags are unknown')
   if any(flags):raise UnsupportedCombat('Native round-end unit unloading/removal is not implemented')
@@ -1025,7 +1278,7 @@ class CombatRuntime:
  def _round_end(self,owner):
   if self.round_state.pending_owner!=owner:raise UnsupportedCombat('No completed native turn tail is pending for this owner')
   self._round_cleanup_guard()
-  if self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Round-end death ordering is not implemented')
+  if self._pending_death_lifecycle():raise UnsupportedCombat('Round-end death ordering is not implemented')
   state=self.round_state;started=state.started
   # EndRound19B27A4/19B2823..2833: counters precede RoundEnded subscribers.
   state.increment(self.units[owner].side)
@@ -1033,7 +1286,7 @@ class CombatRuntime:
   # installed by ENDOFROUND2 must participate in the later ROUNDCOUNT1 pass.
   for event in (2,1):
    self._emit(event)
-   if self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Round-end death ordering is not implemented')
+   if self._pending_death_lifecycle():raise UnsupportedCombat('Round-end death ordering is not implemented')
   self._round_cleanup_guard()
   state.move_started=False;state.started=False;state.pending_owner=None;state.turn_owner=None;state.selected_owner=None;state.clock_advanced=False
   self.trace.append(dict(action='native round end replayed',unit=owner,turnCount=state.turn_count,playerTurnCount=state.player_turn_count,opponentTurnCount=state.opponent_turn_count,roundStartConditionsExecuted=started,roundEndExecuted=True,recordingSupported=False))
@@ -1064,6 +1317,34 @@ class CombatRuntime:
   except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
   shadow._active_tape=None;shadow._counter_frame=None
   self.__dict__.update(shadow.__dict__);return self.trace
+
+ def advance_native_turn_tail(self,*,decisions=(),native_rolls=False,boundary=None):
+  """Execute native cooldown/round-end and admitted synchronous State40/41.
+
+  Encounter-end immediate requests take precedence. Later cutscene/camera
+  callbacks require explicit native controller/layout inputs. Asynchronous
+  callbacks remain guarded; this method does not manufacture their completion.
+  """
+  machine=self.turn_machine
+  if machine is None or machine.current_unit not in self.units:raise UnsupportedCombat('Native current-unit turn state is absent')
+  if machine.has_quit or machine.immediate_state is not None:raise UnsupportedCombat('Native immediate/quit state must run before the turn tail')
+  phase=machine.next_state;owner=machine.current_unit
+  if phase not in (38,39,40,41):raise UnsupportedCombat('Native cooldown/round-end state is not pending')
+  if self._pending_death_lifecycle():raise UnsupportedCombat('Complete native death callbacks before the turn tail')
+  if phase==38 and (not self.round_state.end_reached or self.round_state.pending_owner is not None):raise UnsupportedCombat('Native end-of-turn boundary has not completed')
+  shadow=self._copy();shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
+  if phase==38:
+   shadow.turn_machine.next_state=0
+   shadow._process_turn_cooldowns(owner);shadow.round_state.pending_owner=owner
+   shadow.turn_machine.next_state=39
+  elif phase==39:
+   shadow.turn_machine.next_state=0
+   shadow._round_end(owner);shadow.turn_machine.next_state=40
+  else:
+   try:death_turns.finish_turn_boundary(shadow.turn_machine,boundary)
+   except death_turns.UnsupportedDeathTurn as error:raise UnsupportedCombat(str(error)) from error
+  shadow.trace.append(dict(action='native turn-tail state executed',unit=owner,state=phase,nextState=shadow.turn_machine.next_state,wholeBattleComplete=False))
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
  def execute(self,owner,id,tier=-1,selected=None,decisions=(),*,native_rolls=False):
   # Component replay keeps unknown counter phases guarded. Complete mutable
@@ -1199,10 +1480,10 @@ class CombatRuntime:
   self._require_round_finished()
   if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:raise UnsupportedCombat('Use the native active-turn attack phase')
   if self.native_rng is None:raise UnsupportedCombat('Native random state is not configured')
-  if self.deaths:raise UnsupportedCombat('Native death lifecycle continuation is pending')
+  if self._pending_death_lifecycle():raise UnsupportedCombat('Native death lifecycle continuation is pending')
   shadow=self._copy();tape=SeededAbilityDecisions(shadow.native_rng,shadow.trace);shadow._active_tape=tape;shadow._event_budget=4096
   shadow._execute_move(owner,id,tier,selected,tape)
-  if shadow.deaths:raise UnsupportedCombat('Seeded lethal ability/death lifecycle continuation is not implemented')
+  if shadow._pending_death_lifecycle() and not shadow._all_pending_deaths_scheduled():raise UnsupportedCombat('Seeded lethal ability/death lifecycle continuation is not implemented')
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
   return self.trace
 
@@ -1218,9 +1499,10 @@ class CombatRuntime:
   tape.target_checkpoint=dict(effect=id,owner=holder.id,targets=targets)
   if isinstance(tape,SeededAbilityDecisions):tape.in_triggered=True
   self.trace.append(dict(action='native triggered module initialized',effect=id,owner=holder.id,creator=persistent_effect.source,moveType=5,abilityEvasionReplayed=False))
+  deaths_before=set(self.deaths)
   try:
    self._effect(id,holder.id,None,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line)
-   if self.deaths:raise UnsupportedCombat('Seeded triggered death lifecycle continuation is not implemented')
+   if (set(self.deaths)!=deaths_before or any(self.units[unit].health>0 for unit in self.deaths)) and not self._all_pending_deaths_scheduled():raise UnsupportedCombat('Seeded triggered death lifecycle continuation is not implemented')
   finally:
    tape.target_checkpoint=previous
    if isinstance(tape,SeededAbilityDecisions):tape.in_triggered=was_triggered
@@ -1233,7 +1515,7 @@ class CombatRuntime:
   if recipient is not None and recipient not in self.units:raise UnsupportedCombat('Unknown lifecycle recipient')
   if self.native_rng is None:raise UnsupportedCombat('Native random state is not configured')
   if self.native_ability_context is None:raise UnsupportedCombat('Native character lifecycle configuration is absent')
-  if self.deaths:raise UnsupportedCombat('Native death lifecycle continuation is pending')
+  if self._pending_death_lifecycle():raise UnsupportedCombat('Native death lifecycle continuation is pending')
   shadow=self._copy();shadow._active_tape=SeededDecisions(shadow.native_rng,shadow.trace,None);shadow._event_budget=4096
   shadow._emit(event,recipient);shadow._active_tape=None
   self.__dict__.update(shadow.__dict__)
@@ -1294,24 +1576,30 @@ class CombatRuntime:
   self.native_allow_chance_mechanics=allow_chance_mechanics
 
  def replay_turn_evaluation(self,*,views,module,time_ran_out,portrait_animating,encounter_over,is_pvp,prevent_before_move,check_queues,shutdown=False,decisions=()):
-  """Replay EvaluateTurnConditions against committed combat/action state.
+  """Atomically replay the native evaluator with explicit observations."""
+  shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  changed=shadow._evaluate_turn_conditions(views=views,module=module,time_ran_out=time_ran_out,portrait_animating=portrait_animating,encounter_over=encounter_over,is_pvp=is_pvp,prevent_before_move=prevent_before_move,check_queues=check_queues,shutdown=shutdown)
+  if not changed:return self.trace
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+
+ def _evaluate_turn_conditions(self,*,views,module,time_ran_out,portrait_animating,encounter_over,is_pvp,prevent_before_move,check_queues,shutdown=False):
+  """Apply EvaluateTurnConditions inside an existing runtime transaction.
 
   View observations and native settings are explicit. Conditional END_OF_TURN,
   cooldown mutations and state requests commit atomically. Requested immediate
   encounter-end handlers remain pending, not executed/submitted as a win.
   """
   if self.turn_machine is None:raise UnsupportedCombat('Native turn machine is not configured')
-  shadow=self._copy();machine=shadow.turn_machine
+  shadow=self;machine=self.turn_machine
   if machine.immediate_state is not None:raise UnsupportedCombat('Native immediate state handler is pending')
   if machine.has_quit:raise UnsupportedCombat('Native quit-state filtering is not implemented')
   if shadow.outcome:raise UnsupportedCombat('Native scripted status override adapter is not implemented')
   if shadow.native_targeting is None:raise UnsupportedCombat('Native main-squad configuration is incomplete')
   if machine.current_unit is not None and machine.current_unit not in shadow.units:raise UnsupportedCombat('Native current unit is unknown')
-  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
   try:
    player=[shadow.units[id] for id in shadow.native_targeting.members['player']]
    opponent=[shadow.units[id] for id in shadow.native_targeting.members['opponent']]
-   if not lifecycle.encounter_may_proceed(player,opponent,views,shutdown=shutdown,current_status=machine.status,current_unit=machine.current_unit,portrait_animating=portrait_animating):return self.trace
+   if not lifecycle.encounter_may_proceed(player,opponent,views,shutdown=shutdown,current_status=machine.status,current_unit=machine.current_unit,portrait_animating=portrait_animating):return False
    was_terminal=lifecycle.status(machine.status) in (2,3,4)
    checkpoint=shadow.encounter_checkpoint(current_status=machine.status,module=module,time_ran_out=time_ran_out)
    machine.status=checkpoint['status'];override=lifecycle.status(machine.override)
@@ -1344,7 +1632,7 @@ class CombatRuntime:
      else:shadow.trace.append(dict(action='native end-of-turn already reached'))
    shadow.trace.append(dict(action='native turn conditions evaluated',status=machine.status,override=int(override),nextState=machine.next_state,immediateState=machine.immediate_state,fullCombatReady=False))
   except (lifecycle.UnsupportedLifecycle,turns.UnsupportedTurn) as error:raise UnsupportedCombat(str(error)) from error
-  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+  return True
 
  def encounter_checkpoint(self,*,current_status,module_status=None,time_ran_out=None,module=None,views=None,shutdown=False,current_unit=None,portrait_animating=None):
   """Read-only native status/readiness component using committed unit state.
