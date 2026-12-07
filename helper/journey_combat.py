@@ -57,6 +57,7 @@ class DeathLatch:
  killer:str
  effect:str
  tags:tuple
+ started_conditions_replayed:bool=False
  conditions_replayed:bool=False
 
 @dataclass
@@ -274,31 +275,59 @@ class CombatRuntime:
      status.reset()
   finally:self._event_depth-=1
 
- def replay_death_condition_checkpoint(self,unit,decisions=()):
-  """Offline condition portion of an observed death-finished checkpoint.
-
-  Not an animation/FSM scheduler or complete UnitDeathFinished callback: view,
-  module, marker, summon and turn-condition evaluation still need validation. The
-  caller supplies the checkpoint; attack-phase automation remains guarded.
-  """
-  self._require_round_finished()
+ def _death_checkpoint_guard(self,unit):
   if unit not in self.deaths:raise UnsupportedCombat('No native damage-path death latch')
-  # IsAlliedUnits1D7FED0 compares membership in the current player main list,
-  # not unit.Owner. Reserve activation/list mutation has no replay yet.
-  if any(u.squad_role==5 for u in self.units.values()):raise UnsupportedCombat('Death grouping with reinforcement membership is not implemented')
-  latch=self.deaths[unit]
-  if latch.conditions_replayed:raise UnsupportedCombat('Death conditions already replayed')
   if self.units[unit].health>0:raise UnsupportedCombat('Death/revive health-state interaction is not implemented')
+
+ def _death_started_conditions(self,unit):
+  self._death_checkpoint_guard(unit);latch=self.deaths[unit]
+  if latch.started_conditions_replayed:raise UnsupportedCombat('Death-start conditions already replayed')
+  # AssignSquad1D7F02B binds Units.OnUnitDied to OnUnitDeathStarted,
+  # NOT OnUnitDeathFinished. It broadcasts grouped death conditions through
+  # Priority.OnUnitDied before Dead Idle later fires the victim's own DEATH.
+  if self.native_targeting is not None:player_main=set(self.native_targeting.members['player'])
+  elif any(u.squad_role==5 for u in self.units.values()):raise UnsupportedCombat('Native reinforcement membership is unavailable')
+  else:player_main={u.id for u in self.units.values() if u.side=='player'}
+  victim_player=unit in player_main
+  self._emit_batch([(20 if (u.id in player_main)==victim_player else 19,u.id) for u in self.units.values() if u.id!=unit],associated=unit)
+  latch.started_conditions_replayed=True
+  self.trace.append(dict(action='native death-start conditions replayed',unit=unit))
+
+ def _death_finished_conditions(self,unit):
+  self._death_checkpoint_guard(unit);latch=self.deaths[unit]
+  if not latch.started_conditions_replayed:raise UnsupportedCombat('Replay native death-start conditions before death finish')
+  if latch.conditions_replayed:raise UnsupportedCombat('Death conditions already replayed')
+  self._emit(21,unit,associated=latch.killer,event_tags=latch.tags)
+  latch.conditions_replayed=True
+  self.trace.append(dict(action='native death-finish conditions replayed',unit=unit))
+
+ def _replay_death_checkpoints(self,unit,phases,decisions):
+  self._require_round_finished()
   shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
-  latch=shadow.deaths[unit]
-  # UnitDeathFinished1C5042F: own DEATH first, with killer/effect tags.
-  shadow._emit(21,unit,associated=latch.killer,event_tags=latch.tags)
-  # OnUnitDied172F630 -> directed grouped ALLY_KILLED / ENEMY_KILLED.
-  # The victim is excluded; no alive/deployed filter is added to trackers.
-  shadow._emit_batch([(20 if u.side==shadow.units[unit].side else 19,u.id) for u in shadow.units.values() if u.id!=unit],associated=unit)
-  latch.conditions_replayed=True;shadow._active_tape=None
-  shadow.trace.append(dict(action='death condition checkpoint replayed',unit=unit,automatic=False))
+  for phase in phases:
+   if phase=='start':shadow._death_started_conditions(unit)
+   else:shadow._death_finished_conditions(unit)
+  shadow._active_tape=None
+  shadow.trace.append(dict(action='death condition checkpoints replayed',unit=unit,phases=list(phases),automatic=False))
   self.__dict__.update(shadow.__dict__);return self.trace
+
+ def replay_death_started_checkpoint(self,unit,decisions=()):
+  """Observed death-start condition portion; not a complete FSM callback."""
+  return self._replay_death_checkpoints(unit,('start',),decisions)
+
+ def replay_death_finished_checkpoint(self,unit,decisions=()):
+  """Observed death-finish condition portion; death-start must precede it."""
+  return self._replay_death_checkpoints(unit,('finish',),decisions)
+
+ def replay_death_condition_checkpoint(self,unit,decisions=()):
+  """Compatibility helper for an observed start/finish pair, in native order.
+
+  The earlier own-DEATH-then-grouped order was incorrect. These are separate
+  native callbacks, potentially separated by an animation. This helper does
+  not infer their timing or mark the complete death lifecycle executed.
+  """
+  phases=('finish',) if unit in self.deaths and self.deaths[unit].started_conditions_replayed else ('start','finish')
+  return self._replay_death_checkpoints(unit,phases,decisions)
 
  def _prepare_conditions(self,p):
   if p.expiry_states is None:p.expiry_states=[validate_condition(row) for row in p.expiry]

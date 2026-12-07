@@ -66,13 +66,13 @@ class NativeDeathTests(unittest.TestCase):
   self.assertEqual(r.criteria.unit_kills,{'a':1}) # No second kill callback at death finish.
   self.assertTrue(r.deaths['b'].conditions_replayed)
   with self.assertRaisesRegex(j.UnsupportedCombat,'already replayed'):r.replay_death_condition_checkpoint('b')
- def test_own_death_precedes_global_priority_batch_and_uses_correct_associates(self):
+ def test_death_start_global_priority_batch_precedes_own_death_and_uses_correct_associates(self):
   r=self.runtime();r.units['a'].categories={'killer'};r.units['b'].categories={'victim'}
   c=unit('c','opponent');d=unit('d');r=j.CombatRuntime([*r.units.values(),c,d])
   self.handlers(r,[('b','own-death',21,'killer',1),('c','ally-low',20,'victim',100),('d','enemy-high',19,'victim',200),('b','exclude-victim',20,'victim',900),('c','wrong-associate',20,'killer',900)])
   self.lethal(r);start=len(r.trace);r.replay_death_condition_checkpoint('b')
   triggered=[t['effect'] for t in r.trace[start:] if t.get('action')=='triggered']
-  self.assertEqual(triggered,['own-death','enemy-high','ally-low'])
+  self.assertEqual(triggered,['enemy-high','ally-low','own-death'])
  def test_death_effect_tags_are_retained_but_not_broadcast_as_grouped_tags(self):
   r=self.runtime();self.handlers(r,[('b','own-tag',21,'physical_damage',0),('a','group-tag',19,'physical_damage',0),('a','kill-tag',17,'physical_damage',0)])
   self.lethal(r);r.replay_death_condition_checkpoint('b')
@@ -100,5 +100,53 @@ class NativeDeathTests(unittest.TestCase):
   before=deepcopy((r.trace,r.deaths))
   with self.assertRaisesRegex(j.UnsupportedCombat,'reinforcement membership'):r.replay_death_condition_checkpoint('b')
   self.assertEqual((r.trace,r.deaths),before)
+ def test_separate_start_and_finish_callbacks_do_not_fire_own_death_early(self):
+  r=self.runtime();r.units['a'].health=1000
+  r.install_script(dict(effectRefs=[SIDIOUS]),'a');self.handlers(r,[('b','own',21,'',0)])
+  self.lethal(r);before=r.units['a'].health;r.replay_death_started_checkpoint('b')
+  self.assertEqual(r.units['a'].health,before+1000)
+  self.assertTrue(r.deaths['b'].started_conditions_replayed);self.assertFalse(r.deaths['b'].conditions_replayed)
+  self.assertNotIn(21,[x.get('event') for x in r.trace])
+  r.replay_death_finished_checkpoint('b')
+  self.assertTrue(r.deaths['b'].conditions_replayed);self.assertEqual(r.units['a'].health,before+1000)
+  self.assertEqual(len([x for x in r.trace if x.get('effect')=='own' and x.get('action')=='triggered']),1)
+ def test_finish_before_start_and_duplicate_start_are_guarded(self):
+  r=self.runtime();self.lethal(r);before=deepcopy((r.trace,r.deaths,r.criteria))
+  with self.assertRaisesRegex(j.UnsupportedCombat,'death-start'):r.replay_death_finished_checkpoint('b')
+  self.assertEqual((r.trace,r.deaths,r.criteria),before)
+  r.replay_death_started_checkpoint('b');before=deepcopy((r.trace,r.deaths,r.criteria))
+  with self.assertRaisesRegex(j.UnsupportedCombat,'already replayed'):r.replay_death_started_checkpoint('b')
+  self.assertEqual((r.trace,r.deaths,r.criteria),before)
+ def test_finished_checkpoint_failure_retains_the_previously_committed_start(self):
+  r=self.runtime();self.handlers(r,[('b','own',21,'',0)]);self.lethal(r);r.replay_death_started_checkpoint('b')
+  effect=r.data['effect']['observe'];effect.update(type=1,param=['ATTACK_DAMAGE'],multiplierAmountDecimal=1000,target=[dict(unitSelect=4,battleSide=2,healthState=1,battleDeploymentState=1)])
+  before=deepcopy((r.units,r.trace,r.deaths,r.criteria))
+  with self.assertRaises(j.UnsupportedCombat):r.replay_death_finished_checkpoint('b')
+  self.assertEqual((r.units,r.trace,r.deaths,r.criteria),before)
+  self.assertTrue(r.deaths['b'].started_conditions_replayed);self.assertFalse(r.deaths['b'].conditions_replayed)
+ def test_pair_failure_rolls_back_earlier_start_healing_as_well_as_finish(self):
+  r=self.runtime();r.units['a'].health=1000;r.install_script(dict(effectRefs=[SIDIOUS]),'a')
+  self.handlers(r,[('b','own',21,'',0)]);self.lethal(r)
+  r.data['effect']['observe'].update(type=1,param=['ATTACK_DAMAGE'],multiplierAmountDecimal=1000,target=[dict(unitSelect=4,battleSide=2,healthState=1,battleDeploymentState=1)])
+  before=deepcopy((r.units,r.trace,r.deaths,r.criteria))
+  with self.assertRaises(j.UnsupportedCombat):r.replay_death_condition_checkpoint('b')
+  self.assertEqual((r.units,r.trace,r.deaths,r.criteria),before)
+  self.assertFalse(r.deaths['b'].started_conditions_replayed)
+ def test_known_native_membership_groups_a_player_reserve_with_nonplayer_main_units(self):
+  r=self.runtime();reserve=unit('reserve');reserve.squad_role=5
+  r=j.CombatRuntime([*r.units.values(),reserve])
+  r.configure_native_targeting(dict(player=[dict(id='a',slot=0,role=1),dict(id='reserve',slot=1,role=5)],opponent=[dict(id='b',slot=0,role=1)]),dict(player=4,opponent=0))
+  self.handlers(r,[('reserve','native-ally',20,'',0),('reserve','wrong-owner-group',19,'',0)])
+  self.lethal(r);r.replay_death_started_checkpoint('b')
+  triggered=[x['effect'] for x in r.trace if x.get('action')=='triggered']
+  self.assertIn('native-ally',triggered);self.assertNotIn('wrong-owner-group',triggered)
+ def test_start_batch_has_no_extra_alive_or_deployed_filter(self):
+  r=self.runtime();observer=unit('observer',health=0);observer.alive=False;observer.deployed=False
+  r=j.CombatRuntime([*r.units.values(),observer])
+  self.handlers(r,[('observer','dead-observer',19,'',0)])
+  # Installation's native target predicate is ANY in this isolated fixture;
+  # the grouped tracker dispatch itself does not add an alive/view filter.
+  self.lethal(r);r.replay_death_started_checkpoint('b')
+  self.assertTrue(any(x.get('effect')=='dead-observer' and x.get('action')=='triggered' for x in r.trace))
 
 if __name__=='__main__':unittest.main()
