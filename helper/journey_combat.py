@@ -19,6 +19,7 @@ import journey_conditions as conditions
 import journey_persistent as persistent
 import journey_reactions as reactions
 import journey_targeting as targeting
+import journey_criteria as criteria
 
 class UnsupportedCombat(ValueError):pass
 
@@ -189,7 +190,7 @@ class CombatRuntime:
   self.scripts=rules.RuleRuntime(self.data['effect'],units)
   self.full_encounter_ready=False;self.native_draw_order_verified=False
   self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
-  self._counter_frame=None;self.native_targeting=None
+  self._counter_frame=None;self.native_targeting=None;self.criteria=criteria.Criteria()
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -407,6 +408,11 @@ class CombatRuntime:
   # than conditionTarget, including all candidates when it is null. Keep
   # side/alive/deployment/category predicates; never replace them with it.
   if 'CONDITIONAL_FILTER' in params:targets=[t for t in targets if t==condition_target]
+  # Native base module records its qualified target count before invoking
+  # ApplyToTargets. Chance-failure flags/resistance do not turn this into a
+  # successful-buff count. Keep these local metrics out of account requests.
+  try:self.criteria.effect(self.units[owner],e,len(targets))
+  except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   if kind==9 and not e.get('triggerCondition'):
    if e.get('descriptiveTag') or e.get('expirationCondition'):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
    if not targets:context.append({});return
@@ -474,6 +480,8 @@ class CombatRuntime:
   context=[]
   start_event,end_event=(36,11) if available['kind']=='basic' else (37,12)
   self._emit(start_event,owner,id,selected=selected);self._emit(35,owner,id,selected=selected)
+  try:self.criteria.ability(self.units[owner],self.data['ability'][id])
+  except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   for ref in plan['references']:self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
   self.units[owner].cooldowns[id]=plan['cooldown'];self._emit(end_event,owner,id,selected=selected);self._emit(10,owner,id,selected=selected)
 
