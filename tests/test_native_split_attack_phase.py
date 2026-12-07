@@ -9,6 +9,7 @@ import journey_move_finish as finish
 import journey_death_callbacks as death
 import journey_death_scheduler as scheduler
 import journey_results as results
+import journey_update_runtime as update
 import test_seeded_counter_phase as counter_fixture
 from test_seeded_thermal_ability import configure
 from test_thermal_combat import ABILITY
@@ -81,5 +82,37 @@ class SplitNativeAttackTests(unittest.TestCase):
   r=self.runtime();self.opening(r);r.execute_seeded_native_opening_move('a',BASIC,5,'b',evaluation=frame);before=self.snapshot(r)
   with self.assertRaises(j.UnsupportedCombat):r.execute_seeded_native_opening_move('a',BASIC,5,'b',evaluation=frame)
   self.assertEqual(self.snapshot(r),before)
+
+ def test_functional_death_evaluator_reads_dead_idle_inside_real_finish_callback(self):
+  r=self.runtime();r.units['b'].health=1000
+  r.configure_native_headless_death_callbacks(death.CallbackMode(1,'BattleUnitControllerPvePlayerModule','BattleUnitControllerPveOpponentModule',1,'NoOpBattleView','HeadlessUnitComponent','GameObjectHeadless'),{id:dict(summoned=False,transformed=False,active=True) for id in r.units})
+  r.configure_native_death_wait_profiles({'b':scheduler.WaitProfile(.15,.7,True,0)})
+  r.configure_native_death_frame(now=0)
+  observed=[]
+  def actual_frame(runtime):
+   value=frame(runtime)
+   value['views']={id:lifecycle.view_from_fsm_state(fsm_present=True,state_name=runtime.native_character_schedulers[id].state if id in runtime.native_character_schedulers else 'Idle-Battle',destroyed=False,playing_hit=False) for id in runtime.units}
+   if 'b' in runtime.native_character_schedulers:
+    state=runtime.native_character_schedulers['b'];observed.append((state.state,state.finished))
+   return value
+  self.opening(r);r.execute_seeded_native_opening_move('a',BASIC,5,'b',evaluation=actual_frame)
+  r.advance_native_character_death('b',now=1,scaled_delta=1,evaluation=actual_frame,native_rolls=True)
+  self.assertEqual(r.turn_machine.status,1)
+  r.advance_native_character_death('b',now=2,scaled_delta=1,evaluation=actual_frame,native_rolls=True)
+  self.assertIn(('Dead Idle',False),observed)
+  self.assertEqual(r.turn_machine.status,2)
+  self.assertEqual(r.turn_machine.immediate_state,42)
+  self.assertFalse(r._pending_death_lifecycle())
+  previous=r.turn_machine.current_state
+  update.enter_encounter_end(r)
+  self.assertEqual(r.turn_machine.next_state,44)
+  self.assertIsNone(r.turn_machine.immediate_state)
+  self.assertEqual(r.turn_machine.current_state,previous)
+
+ def test_idle_projection_preserves_playing_hit_gate_and_native_exact_names(self):
+  for name in ('Idle-Battle','Dead Idle','Flee Idle'):
+   self.assertTrue(lifecycle.view_from_fsm_state(fsm_present=True,state_name=name,destroyed=False,playing_hit=False).idle)
+   self.assertFalse(lifecycle.view_from_fsm_state(fsm_present=True,state_name=name,destroyed=False,playing_hit=True).idle)
+  self.assertFalse(lifecycle.view_from_fsm_state(fsm_present=True,state_name='dead idle',destroyed=False,playing_hit=False).idle)
 
 if __name__=='__main__':unittest.main()

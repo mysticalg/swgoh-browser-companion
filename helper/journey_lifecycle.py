@@ -231,6 +231,15 @@ class ViewState:
  idle:bool|None=None
  destroyed:bool|None=None
 
+def view_from_fsm_state(*,fsm_present,state_name,destroyed,playing_hit):
+ """Original IsIdle1046DC0 uses state names, not callback-completion flags."""
+ if type(fsm_present)!=bool:raise UnsupportedLifecycle('Actual underlying FSM presence is required')
+ if not fsm_present:return ViewState(False)
+ if not isinstance(state_name,str) or not state_name:raise UnsupportedLifecycle('Actual current underlying FSM state name is required')
+ if type(destroyed)!=bool:raise UnsupportedLifecycle('Actual native destroyed state is required')
+ if type(playing_hit)!=bool:raise UnsupportedLifecycle('Actual native playing-hit latch is required')
+ return ViewState(True,not playing_hit and state_name in ('Idle-Battle','Dead Idle','Flee Idle'),destroyed)
+
 def all_idle_or_destroyed(player,opponent,views):
  for unit in (*player,*opponent):
   view=views.get(unit.id)

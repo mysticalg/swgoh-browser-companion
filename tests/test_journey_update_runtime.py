@@ -63,5 +63,9 @@ class UpdateRuntimeTests(unittest.TestCase):
   with self.assertRaisesRegex(update.UnsupportedUpdate,'dispatch limit'):
    update.advance_update(r,loop_suspended=False,diagnostics_enabled=False,process_state=lambda shadow,state:setattr(shadow.turn_machine,'next_state',state),max_states=3)
   self.assertEqual(self.snapshot(r),before)
+ def test_immediate_end_cannot_turn_an_in_progress_encounter_into_victory(self):
+  r=self.fixture();r.turn_machine.immediate_state=42;before=self.snapshot(r)
+  with self.assertRaisesRegex(update.UnsupportedUpdate,'real terminal status'):update.enter_encounter_end(r)
+  self.assertEqual(self.snapshot(r),before)
 
 if __name__=='__main__':unittest.main()

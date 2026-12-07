@@ -426,9 +426,13 @@ class CombatRuntime:
  def _native_death_finished(self,unit,evaluation):
   if self.native_death_mode is None:return self._death_finished_conditions(unit)
   required={'views','module','time_ran_out','portrait_animating','encounter_over','is_pvp','prevent_before_move','check_queues'}
-  if not isinstance(evaluation,dict) or not required<=evaluation.keys() or evaluation.keys()-required-{'shutdown'}:raise UnsupportedCombat('Actual idle-evaluation observations are required at native death finish')
+  def current_evaluation():
+   value=evaluation(self) if callable(evaluation) else evaluation
+   if not isinstance(value,dict) or not required<=value.keys() or value.keys()-required-{'shutdown'}:raise UnsupportedCombat('Actual idle-evaluation observations are required at native death finish')
+   return value
+  if not callable(evaluation):current_evaluation()
   if self.units[unit].summoned is not False or self.units[unit].transformed is not False:raise UnsupportedCombat('Native summon/transformation death callbacks are not implemented')
-  try:death_callbacks.death_finished(self.native_death_mode,self.native_death_units[unit],own_death=lambda state:self._death_finished_conditions(state.id),fsm_finished=lambda state:self._death_finished_turn_subscriber(state.id),evaluate_idle=lambda state:self._evaluate_turn_conditions(**evaluation))
+  try:death_callbacks.death_finished(self.native_death_mode,self.native_death_units[unit],own_death=lambda state:self._death_finished_conditions(state.id),fsm_finished=lambda state:self._death_finished_turn_subscriber(state.id),evaluate_idle=lambda state:self._evaluate_turn_conditions(**current_evaluation()))
   except death_callbacks.UnsupportedDeathCallbacks as error:raise UnsupportedCombat(str(error)) from error
   self.trace.append(dict(action='native headless death-finish and idle callbacks executed',unit=unit,active=self.native_death_units[unit].active,nextState=self.turn_machine.next_state,immediateState=self.turn_machine.immediate_state))
 

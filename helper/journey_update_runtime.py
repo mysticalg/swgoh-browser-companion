@@ -6,6 +6,23 @@ No real game/account transport or fabricated callback completion lives here.
 """
 class UnsupportedUpdate(ValueError):pass
 
+def enter_encounter_end(runtime):
+ """Execute the real pending immediate State42 handler19AB050 -> queue44.
+
+ Direct ChangeState does not perform the queued loop's current-state104
+ write. Do not zero meters, bypass death callbacks or run State44 here.
+ """
+ machine=runtime.turn_machine
+ if machine is None or machine.immediate_state!=42 or machine.processing_state is not None or machine.has_quit:
+  raise UnsupportedUpdate('Actual pending ordinary encounter-end State42 is required')
+ if machine.status not in (2,3,4) and machine.override not in (2,3,4):
+  raise UnsupportedUpdate('Encounter end requires a real terminal status')
+ if runtime._pending_death_lifecycle():raise UnsupportedUpdate('Finish actual native death callbacks before encounter end')
+ shadow=runtime._copy();shadow.turn_machine.immediate_state=None;shadow.turn_machine.next_state=44
+ shadow.trace.append(dict(action='native immediate encounter-end State42 executed',nextState=44,wholeBattleComplete=False))
+ runtime.__dict__.update(shadow.__dict__)
+ return dict(state=42,nextState=44)
+
 def advance_update(runtime,*,loop_suspended,diagnostics_enabled,process_state,max_states=1024):
  if type(loop_suspended)!=bool or type(diagnostics_enabled)!=bool:
   raise UnsupportedUpdate('Actual native loop gate and diagnostic configuration are required')
