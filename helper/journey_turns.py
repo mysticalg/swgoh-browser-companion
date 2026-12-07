@@ -1,10 +1,11 @@
-"""Native0.41.1 turn-tail predicates and turn-based cooldown arithmetic.
+"""Native0.41.1 ready-state, turn-tail and cooldown arithmetic.
 
 EvaluateTurnConditions19B8340; CanPerformAdditionalActions1C46D50;
 ProcessCooldowns19B2430 and AbilityContext.SetCooldown1717F70.
-No RNG, AI, stage transitions or account operations.
+SetReadyToMove1C46C30 uses a supplied native/test action draw, not seeded RNG.
+No AI, stage transitions or account operations.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 
 class UnsupportedTurn(ValueError):pass
 
@@ -12,6 +13,20 @@ def int32(value):return (value+(1<<31))%(1<<32)-(1<<31)
 
 def single_action(minimum,maximum):
  return type(minimum)==int and type(maximum)==int and minimum==maximum==1
+
+def action_span(minimum,maximum):
+ """Original signed32 SetReadyToMove bound passed to JavaRandom.nextInt."""
+ if any(type(v)!=int or not -(1<<31)<=v<(1<<31) for v in (minimum,maximum)):raise UnsupportedTurn('Native action range is unavailable')
+ span=int32(maximum-minimum+1)
+ if span<=0:raise UnsupportedTurn('Native action random bound is not positive')
+ return span
+
+def action_count(minimum,maximum,offset):
+ span=action_span(minimum,maximum)
+ # A fixed action range still consumes nextInt(1). Require its observed/test
+ # result instead of silently bypassing that native draw.
+ if type(offset)!=int or not 0<=offset<span:raise UnsupportedTurn('An explicit bounded native action draw is required')
+ return int32(minimum+offset)
 
 def cooldown(value,maximum,*,decrement=False):
  if type(value)!=int or not -(1<<31)<=value<(1<<31):raise UnsupportedTurn('Native cooldown counter must be a signed32 integer')
@@ -45,9 +60,13 @@ class ActionState:
  fled:bool=False
  move_state:int=0
  queued:int=0
+ awaiting_opening:bool=False
 
  def additional(self):
   return self.actions<self.maximum and self.health>0 and not self.stunned and not self.fled
+
+def ready_state(row,minimum,maximum,offset):
+ return replace(row,actions=0,maximum=action_count(minimum,maximum,offset),move_state=0,queued=0,awaiting_opening=True)
 
 @dataclass
 class RoundState:
@@ -59,6 +78,7 @@ class RoundState:
  counter_pending:bool=False
  end_reached:bool=False
  pending_owner:str|None=None
+ turn_owner:str|None=None
 
  def increment(self,side):
   if side not in ('player','opponent'):raise UnsupportedTurn('Native round actor side is unavailable')

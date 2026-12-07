@@ -78,6 +78,7 @@ class CombatUnit(rules.UnitState):
  recently_summoned:bool=False
  unload_on_turn_end:bool=False
  remove_on_turn_end:bool=False
+ bonus_moves_given:dict=field(default_factory=dict)
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
   return persistent.query(self.stats,self.effects,id)
@@ -556,7 +557,8 @@ class CombatRuntime:
   # PerformMove1C4863B..1C48672 sets only special cooldowns, after start
   # callbacks and before target/effect execution, not after the ability heals.
   if available['kind']=='special':self.units[owner].cooldowns[id]=turns.set_cooldown(plan['cooldown'],plan['cooldown'],self.units[owner].cooldowns.get(id,0),actual_type=0)
-  self.round_state.move_started=True # OnAbilityStarted -> UnitMoveStart19BAB70.
+  # UnitMoveStart19BAB70 only resets the native turn timer. The FSM move
+  # latch belongs to StartPlayerUnitMove19B1C1E, before this ability graph.
   try:self.criteria.ability(self.units[owner],self.data['ability'][id])
   except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   for ref in plan['references']:self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
@@ -589,6 +591,78 @@ class CombatRuntime:
    except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
   state.pending_owner=owner
   self.trace.append(dict(action='native turn tail replayed',unit=owner,state=38,nextState=39,roundEndExecuted=False))
+
+ def _begin_turn(self,owner,action_offset):
+  state=self.round_state
+  if not state.started:raise UnsupportedCombat('Replay native round-start conditions before beginning the unit turn')
+  if state.turn_owner is not None or state.move_started:raise UnsupportedCombat('A native unit turn is already in progress')
+  if owner not in self.units or not self.units[owner].alive or not self.units[owner].deployed or self.units[owner].fled or self.units[owner].squad_role==5:raise UnsupportedCombat('Native turn owner is unavailable')
+  if self.outcome or self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Turn-start death/resolution ordering is not implemented')
+  if any(row.move_state==1 for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves prevent unit turn start')
+  u=self.units[owner]
+  try:ready=turns.ready_state(self.action_states[owner],u.action_count_min,u.action_count_max,action_offset)
+  except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+  # StartUnitTurn19B12A4/12AB,19B1420..1477,19B16A9..171D. The
+  # bonus-move counters reset for ALL registered units, not just the actor.
+  state.end_reached=False;state.counter_pending=True
+  for unit in self.units.values():unit.bonus_moves_given.clear()
+  self.action_states[owner]=ready
+  state.turn_owner=owner
+  # StartUnitTurn19B1788: owner-scoped START_OF_TURN, after ready-state
+  # initialization and its action-budget draw, before move selection.
+  self._emit(25,owner)
+  if self.deaths or any(not unit.alive for unit in self.units.values()):raise UnsupportedCombat('Turn-start death ordering is not implemented')
+  self.trace.append(dict(action='native turn-start conditions replayed',unit=owner,actionCount=ready.maximum,actionDraw=action_offset,actionDrawBound=turns.action_span(u.action_count_min,u.action_count_max),targetSelectionSupported=False,statTrackingSupported=False))
+
+ def begin_turn(self,owner,action_offset,decisions=()):
+  """Replay source-backed ready state and START_OF_TURN atomically.
+
+  Owner/action draw are explicit inputs; no RNG seed, owner selection, AI,
+  battle-stat streak tracking or timed/view callbacks are invented.
+  """
+  self._require_round_finished()
+  shadow=self._copy();shadow._event_budget=4096;shadow._active_tape=DecisionTape(decisions)
+  shadow._counter_frame=reactions.CounterFrame('',{},[],window=False)
+  shadow._begin_turn(owner,action_offset)
+  shadow._active_tape=None;shadow._counter_frame=None
+  self.__dict__.update(shadow.__dict__);return self.trace
+
+ def _prepare_counter_actions(self,frame):
+  # PrepareForCounterAttacks resets move/action state, except for recently
+  # summoned units. Bonus-move counters are a different collection, reset at
+  # the beginning of the unit turn, not here.
+  members=[id for side in ('player','opponent') for id in frame.targeting.members[side]] if frame.targeting else list(self.units)
+  for id in members:
+   if not self.units[id].recently_summoned:self.action_states[id]=replace(self.action_states[id],actions=0,maximum=0,move_state=0)
+
+ def skip_stunned_turn(self,decisions=(),*,end_round=False):
+  """Native unable-to-move branch for a living, already-stunned actor.
+
+  Death, flee, queued bonus moves, automatic target/action choice and full
+  status/view evaluation are not inferred from a successful stun skip.
+  """
+  self._require_round_finished();owner=self.round_state.turn_owner
+  if type(end_round)!=bool:raise UnsupportedCombat('Round replay option must be boolean')
+  if owner is None or not self.action_states[owner].awaiting_opening:raise UnsupportedCombat('No native opening turn is awaiting a move')
+  if self.native_targeting is None:raise UnsupportedCombat('Native targeting configuration is incomplete')
+  if self.outcome or self.deaths or any(not u.alive or u.fled for u in self.units.values()):raise UnsupportedCombat('Stunned-turn death/flee ordering is not implemented')
+  if not reactions.stunned(self.units[owner]):raise UnsupportedCombat('Native turn owner is not stunned')
+  if any(row.move_state==1 or row.queued for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves/queues prevent stunned-turn replay')
+  shadow=self._copy();shadow._event_budget=4096;shadow._active_tape=DecisionTape(decisions)
+  frame=reactions.CounterFrame(owner,{},[],window=False,targeting=shadow.native_targeting);shadow._counter_frame=frame
+  # TriggerTurnStarted19BAD30 resets fills. StartPlayerUnitMove sets the move
+  # latch BEFORE testing paralysis, then clears AwaitingOpeningMove1E75 and
+  # evaluates the normal no-action -> counters -> end-of-turn path.
+  shadow.units[owner].speed_fill=0.0;shadow.units[owner].speed_overflow=0.0
+  shadow.round_state.move_started=True;shadow.action_states[owner]=replace(shadow.action_states[owner],awaiting_opening=False)
+  shadow.trace.append(dict(action='native stunned opening move skipped',unit=owner))
+  shadow._prepare_counter_actions(frame);shadow.round_state.counter_pending=False
+  try:
+   shadow._turn_tail(owner)
+   if end_round:shadow._round_end(owner)
+  except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None;shadow._counter_frame=None
+  self.__dict__.update(shadow.__dict__);return self.trace
 
  def start_round(self,decisions=()):
   """Replay the native priority controller's round-start notification.
@@ -625,8 +699,20 @@ class CombatRuntime:
    self._emit(event)
    if self.deaths or any(not u.alive for u in self.units.values()):raise UnsupportedCombat('Round-end death ordering is not implemented')
   self._round_cleanup_guard()
-  state.move_started=False;state.started=False;state.pending_owner=None
+  state.move_started=False;state.started=False;state.pending_owner=None;state.turn_owner=None
   self.trace.append(dict(action='native round end replayed',unit=owner,turnCount=state.turn_count,playerTurnCount=state.player_turn_count,opponentTurnCount=state.opponent_turn_count,roundStartConditionsExecuted=started,roundEndExecuted=True,recordingSupported=False))
+
+ def finish_turn(self,decisions=()):
+  """Finish a begun turn whose normal/counter phase was replayed separately."""
+  self._require_round_finished()
+  owner=self.round_state.turn_owner
+  if owner is None or not self.round_state.move_started or self.round_state.counter_pending:raise UnsupportedCombat('No completed native attack phase is pending for this turn')
+  shadow=self._copy();shadow._event_budget=4096;shadow._active_tape=DecisionTape(decisions)
+  shadow._counter_frame=reactions.CounterFrame(owner,{},[],window=False)
+  try:shadow._turn_tail(owner)
+  except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None;shadow._counter_frame=None
+  self.__dict__.update(shadow.__dict__);return self.trace
 
  def finish_round(self,decisions=()):
   """Continue a committed native turn tail through round notifications.
@@ -647,6 +733,7 @@ class CombatRuntime:
   # Component replay keeps unknown counter phases guarded. Complete mutable
   # state and script unit identities commit together only after success.
   self._require_round_finished()
+  if self.round_state.turn_owner is not None:raise UnsupportedCombat('Replay the active native turn through its attack phase')
   shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
   try:
    shadow._execute_move(owner,id,tier,selected,tape)
@@ -692,6 +779,8 @@ class CombatRuntime:
 
  def _replay_phase(self,owner,id,tier,selected,decisions,frame,*,end_turn=False,end_round=False):
   self._require_round_finished()
+  if self.round_state.turn_owner is not None and self.round_state.turn_owner!=owner:raise UnsupportedCombat('Attack phase does not belong to the active native turn owner')
+  if self.round_state.turn_owner is not None and not turns.single_action(self.units[owner].action_count_min,self.units[owner].action_count_max):raise UnsupportedCombat('Native multi-action/zero-action opening execution is not implemented')
   if type(end_turn)!=bool or type(end_round)!=bool:raise UnsupportedCombat('Turn/round replay options must be boolean')
   if end_round and not end_turn:raise UnsupportedCombat('Round completion requires the native turn tail')
   if end_turn and not turns.single_action(self.units[owner].action_count_min,self.units[owner].action_count_max):raise UnsupportedCombat('Native single-action turn budget is not established')
@@ -699,7 +788,16 @@ class CombatRuntime:
   shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
   shadow._counter_frame=frame
   shadow.round_state.counter_pending=True;shadow.round_state.end_reached=False
-  if end_turn:shadow.action_states[owner]=replace(shadow.action_states[owner],actions=0,maximum=1,move_state=0,queued=0)
+  if end_turn and shadow.round_state.turn_owner is None:shadow.action_states[owner]=replace(shadow.action_states[owner],actions=0,maximum=1,move_state=0,queued=0)
+  if shadow.round_state.turn_owner is not None:
+   action=shadow.action_states[owner]
+   if not action.awaiting_opening:raise UnsupportedCombat('Native opening move has already been replayed')
+   # Both TriggerTurnStarted's nonmanual branch and confirmed manual choices
+   # reset the current actor's fill/overflow before StartPlayerUnitMove.
+   shadow.units[owner].speed_fill=0.0;shadow.units[owner].speed_overflow=0.0
+   # PerformOpeningMove1C47F36 clears this flag before its normal move.
+   shadow.action_states[owner]=replace(action,awaiting_opening=False)
+  shadow.round_state.move_started=True # StartPlayerUnitMove19B1C1E.
   def guard_boundary():
    if shadow.outcome or any(not u.alive for u in shadow.units.values()):raise UnsupportedCombat('Attack-phase death/resolution ordering is not implemented')
   try:
@@ -708,10 +806,7 @@ class CombatRuntime:
    # iterating CurrentUnit.EnemyUnits. Bonus basics cannot chain counters.
    shadow._counter_frame.window=False;shadow.trace.append(dict(action='counter phase started'))
    shadow.round_state.counter_pending=False
-   members=[id for side in ('player','opponent') for id in frame.targeting.members[side]] if frame.targeting else list(shadow.units)
-   for id in members:
-    if not shadow.units[id].recently_summoned:
-     shadow.action_states[id]=replace(shadow.action_states[id],actions=0,maximum=0,move_state=0)
+   shadow._prepare_counter_actions(frame)
    for defender in shadow._counter_frame.order:
     for target in list(shadow._counter_frame.queued.get(defender,[])):
      unit=shadow.units[defender]
@@ -753,6 +848,7 @@ class CombatRuntime:
 
  def dispatch_lifecycle(self,event,recipient=None,decisions=()):
   self._require_round_finished()
+  if event==25 and self.round_state.turn_owner is not None:raise UnsupportedCombat('Native start-of-turn conditions have already been replayed')
   if event not in (2,3,7,24,25,32,49):raise UnsupportedCombat('Automatic/death lifecycle order is unverified')
   if recipient is not None and recipient not in self.units:raise UnsupportedCombat('Unknown lifecycle recipient')
   shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
