@@ -84,6 +84,20 @@ class TurnMachine:
  immediate_state:int|None=None
  has_quit:bool=False
  skip_frame_on_next_update:bool=False
+ current_state:int=0
+ processing_state:int|None=None # Python callback scope, not an extra native field.
+ loop_suspended:bool=False
+
+def pending_state(machine):
+ if machine.processing_state is not None:
+  if machine.current_state!=machine.processing_state:raise UnsupportedLifecycle('Native dispatch scope does not match the current state')
+  return machine.processing_state
+ return machine.next_state
+
+def consume_state(machine):
+ # The source update loop writes WAIT1 before ChangeState; direct component
+ # calls have no surrounding loop and retain their previous idle sentinel.
+ if machine.processing_state is None:machine.next_state=0
 
 @dataclass
 class CharacterDeathState:

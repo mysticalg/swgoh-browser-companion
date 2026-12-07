@@ -59,9 +59,9 @@ def contribution(effects,stat):
 def query(initial,effects,stat):
  """Cached pre-effect query plus current contributions (native103D310).
 
- The accepted effect stats are5,17,58,59,48,49,54 only. None has an active core/mastery
- contribution. Broader stat modifiers must stay blocked until those paths are
- implemented. Initial aliases/percent modifiers are already in the cache;
+ Armor8 and suppression9 use the cached defensive rating plus their active
+ direct/alias/percentage contributions. Active core/mastery modifiers remain
+ outside the admitted effect parameters. Initial aliases/percent modifiers are already in the cache;
  adding their initial values again would double-count roster modifiers.
  """
  direct=contribution(effects,stat);alias=contribution(effects,ALIASES[stat]) if stat in ALIASES else 0.0

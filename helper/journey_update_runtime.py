@@ -1,0 +1,40 @@
+"""Native queued-state pump19A9B30, with explicit functional state handlers.
+
+Byte80 is an observed loop-suspension gate, not inferred from renderer state.
+The diagnostic tail19B7440 is admitted only with config byte1CD disabled.
+No real game/account transport or fabricated callback completion lives here.
+"""
+class UnsupportedUpdate(ValueError):pass
+
+def advance_update(runtime,*,loop_suspended,diagnostics_enabled,process_state,max_states=1024):
+ if type(loop_suspended)!=bool or type(diagnostics_enabled)!=bool:
+  raise UnsupportedUpdate('Actual native loop gate and diagnostic configuration are required')
+ if diagnostics_enabled:raise UnsupportedUpdate('Native enabled diagnostic tail is not implemented')
+ if not callable(process_state):raise UnsupportedUpdate('Functional native state dispatcher is required')
+ if type(max_states)!=int or not 1<=max_states<=100000:
+  raise UnsupportedUpdate('A bounded native state-dispatch limit is required')
+ machine=runtime.turn_machine
+ if machine is None or machine.immediate_state is not None or machine.processing_state is not None:
+  raise UnsupportedUpdate('An ordinary nonrecursive native queued update is required')
+ shadow=runtime._copy();shadow.turn_machine.loop_suspended=loop_suspended;executed=[];yielded=False
+ while True:
+  machine=shadow.turn_machine
+  if type(machine.next_state)!=int or not -(1<<31)<=machine.next_state<1<<31:
+   raise UnsupportedUpdate('Native queued state is not signed int32')
+  if type(machine.loop_suspended)!=bool:raise UnsupportedUpdate('Native live loop-suspension flag is absent')
+  if machine.loop_suspended or machine.next_state in (0,1):break
+  if len(executed)>=max_states:raise UnsupportedUpdate('Native state update did not settle within the dispatch limit')
+  state=machine.next_state;machine.current_state=state;machine.next_state=1;machine.processing_state=state
+  process_state(shadow,state)
+  machine=shadow.turn_machine
+  if machine.current_state!=state or machine.processing_state!=state:
+   raise UnsupportedUpdate('State handler replaced the current native dispatch scope')
+  machine.processing_state=None;executed.append(state)
+  if machine.immediate_state is not None:
+   # Leave genuine immediate ChangeState work visible for its own executor.
+   break
+  if machine.skip_frame_on_next_update:
+   machine.skip_frame_on_next_update=False;yielded=True;break
+ shadow.trace.append(dict(action='native queued update completed',states=executed,yieldedFrame=yielded,nextState=shadow.turn_machine.next_state,wholeBattleComplete=False))
+ runtime.__dict__.update(shadow.__dict__)
+ return dict(states=executed,yieldedFrame=yielded,nextState=shadow.turn_machine.next_state)

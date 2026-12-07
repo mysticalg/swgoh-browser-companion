@@ -25,7 +25,7 @@ class NativeHealingRuntimeTests(unittest.TestCase):
  def damage_only(self,r):
   r.data=dict(r.data,ability=dict(r.data['ability'],**{'health-steal-native-shape':dict(abilityType=7,effectReference=[dict(id=DAMAGE)])}))
   allow(r.units['a'],'health-steal-native-shape')
- def snapshot(self,r):return deepcopy((r.units,r.trace,r.criteria,r.deaths,r.battle_statistics,r.native_rng))
+ def snapshot(self,r):return deepcopy((r.units,r.trace,r.criteria,r.deaths,r.battle_statistics,None if r.native_rng is None else r.native_rng.seed))
  def fixture(self,r,*,shield=False,additive=0,multiplier=5000,follow=False):
   data=dict(r.data,effect=dict(r.data['effect']),ability=dict(r.data['ability']))
   target=[dict(unitSelect=4,battleSide=2,healthState=2,battleDeploymentState=2)]
@@ -98,6 +98,65 @@ class NativeHealingRuntimeTests(unittest.TestCase):
   r=self.runtime();self.fixture(r)
   r.units['b'].effects.append(j.Persistent('unknown-modifier',set(),kind=33));before=self.snapshot(r)
   with self.assertRaisesRegex(j.UnsupportedCombat,'recovery modifier'):r.execute('a','recovery-fixture')
+  self.assertEqual(self.snapshot(r),before)
+
+ def bonus_runtime(self,kind=j.CombatRuntime):
+  from test_seeded_thermal_ability import configure
+  r=configure(self.runtime(kind,ally=True))
+  for id in ('a','b'):r.units[id].categories.add('affiliation_republic')
+  r.units['a'].categories.add('selftag_anakinknight');r.units['a'].stats['21']=1.0
+  r.configure_native_battle_statistics({id:results.StatisticsUnit(id,'native-'+id,0 if u.side=='player' else 1,tuple(sorted(u.categories))) for id,u in r.units.items()})
+  r.units['c'].health=1000000;r.units['c'].stats['1']=1000000
+  ability='specialability_anakinknight01';allow(r.units['a'],ability,6,'special')
+  r.execute_seeded_character_ability('a',ability,6,'c')
+  self.assertEqual(j.shields.UnitShieldPool(r.units['a']).bonus,1000)
+  return r
+
+ def test_heal_fills_permanent_then_generated_bonus_but_statistics_use_permanent(self):
+  r=self.bonus_runtime();r.update_health(r.units['a'],0,-400)
+  r.apply_native_heal('a','a',0,1200,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(r.units['a'].protection,1000)
+  self.assertEqual(j.shields.UnitShieldPool(r.units['a']).bonus,850)
+  checkpoint=next(row for row in reversed(r.trace) if row.get('action')=='native healing executed')
+  self.assertEqual(checkpoint['actualShield'],950)
+  self.assertEqual(r.battle_statistics.unit_stats['a'].healing_dealt,950)
+
+ def test_bonus_only_heal_does_not_invent_permanent_shield_healing_statistics(self):
+  r=self.bonus_runtime();r.units['a'].protection=1000
+  r.update_health(r.units['a'],0,-400)
+  before=r.battle_statistics.unit_stats.get('a')
+  before_healing=0 if before is None else before.healing_dealt
+  r.apply_native_heal('a','a',0,200,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(j.shields.UnitShieldPool(r.units['a']).bonus,800)
+  self.assertEqual(r.units['a'].protection,1000)
+  after=r.battle_statistics.unit_stats.get('a')
+  self.assertEqual(0 if after is None else after.healing_dealt,before_healing)
+  self.assertEqual(r.trace[-1]['actualShield'],0)
+
+ def test_generated_bonus_is_removed_by_negative_heal_before_permanent_loss(self):
+  r=self.bonus_runtime();r.units['a'].protection=500
+  r.apply_native_heal('a','a',0,-1200,track_healing_stat=False,resolve_heal_triggers=False)
+  self.assertEqual(r.units['a'].bonus_shields,[])
+  self.assertNotIn('shield_buff',r.units['a'].tags)
+  self.assertIn('attack_buff',r.units['a'].tags)
+  self.assertEqual(r.units['a'].protection,300)
+  self.assertEqual(j.shields.UnitShieldPool(r.units['b']).bonus,1000)
+
+ def test_late_heal_reaction_rolls_back_generated_pool_and_tracker_together(self):
+  class Fail(j.CombatRuntime):
+   def _emit(self,event,recipient=None,*args,**kwargs):
+    if event==67:raise j.UnsupportedCombat('unsupported protection-heal reaction')
+    return super()._emit(event,recipient,*args,**kwargs)
+  r=self.bonus_runtime(Fail);r.update_health(r.units['a'],0,-400);before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'protection-heal reaction'):
+   r.apply_native_heal('a','a',0,1200,track_healing_stat=True,resolve_heal_triggers=True)
+  self.assertEqual(self.snapshot(r),before)
+
+ def test_unowned_bonus_tracker_is_still_rejected(self):
+  r=self.runtime();r.units['a'].bonus_shields.append(j.shields.Shield(j.Persistent('unowned',set(),kind=18),100,100))
+  before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'tracker is absent'):
+   r.apply_native_heal('a','a',0,50,track_healing_stat=True,resolve_heal_triggers=True)
   self.assertEqual(self.snapshot(r),before)
 
 if __name__=='__main__':unittest.main()

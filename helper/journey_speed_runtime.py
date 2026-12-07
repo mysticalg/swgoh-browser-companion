@@ -6,6 +6,7 @@ Priority queues, asynchronous views and resumed state keep their own guards.
 """
 from copy import deepcopy
 import journey_speed_stage as stage
+from journey_lifecycle import pending_state,consume_state
 
 class UnsupportedSpeedRuntime(ValueError):pass
 
@@ -20,7 +21,7 @@ def advance_round_start_state(runtime,profile,*,subscribers):
  if subscribers!=('BattleConditionPriorityController.OnRoundStarted',):
   raise UnsupportedSpeedRuntime('The actual RoundStarted subscriber set is not supported')
  machine=runtime.turn_machine
- if machine is None or machine.next_state!=29 or machine.immediate_state is not None or machine.has_quit:
+ if machine is None or pending_state(machine)!=29 or machine.immediate_state is not None or machine.has_quit:
   raise UnsupportedSpeedRuntime('Actual pending native round-start State29 is required')
  if machine.skip_frame_on_next_update:
   raise UnsupportedSpeedRuntime('Native next-update frame skip must finish before State29')
@@ -30,7 +31,7 @@ def advance_round_start_state(runtime,profile,*,subscribers):
  from journey_combat import SeededAbilityDecisions,UnsupportedCombat
  if shadow.native_rng is None:raise UnsupportedSpeedRuntime('Native battle RNG is required')
  shadow._active_tape=SeededAbilityDecisions(shadow.native_rng,shadow.trace)
- shadow.turn_machine.next_state=0
+ consume_state(shadow.turn_machine)
  shadow._emit(3)
  if shadow._pending_death_lifecycle():raise UnsupportedCombat('Round-start death ordering is not implemented')
  shadow.round_state.started=True;shadow.turn_machine.next_state=30;shadow._active_tape=None
@@ -48,7 +49,7 @@ def advance_speed_state(runtime,profile,*,evaluation):
  if not profile.turn_order_feature_locked:
   raise UnsupportedSpeedRuntime('Native displayed turn-order forecast is not implemented')
  machine=runtime.turn_machine
- if machine is None or machine.next_state!=30 or machine.immediate_state is not None or machine.has_quit:
+ if machine is None or pending_state(machine)!=30 or machine.immediate_state is not None or machine.has_quit:
   raise UnsupportedSpeedRuntime('Actual pending native speed State30 is required')
  if not isinstance(getattr(runtime,'native_speed_turn_order',None),stage.NativeTurnOrder):
   raise UnsupportedSpeedRuntime('Configure actual fresh speed-stage fields first')
@@ -56,7 +57,7 @@ def advance_speed_state(runtime,profile,*,evaluation):
   raise UnsupportedSpeedRuntime('Native main-unit membership and RNG are required')
  if not runtime.round_state.started:
   raise UnsupportedSpeedRuntime('Native round-start conditions must run before State30')
- shadow=runtime._copy();machine=shadow.turn_machine;machine.next_state=0
+ shadow=runtime._copy();machine=shadow.turn_machine;consume_state(machine)
  order=shadow.native_speed_turn_order
  shadow._event_budget=4096
  from journey_combat import SeededAbilityDecisions

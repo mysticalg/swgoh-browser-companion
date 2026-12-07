@@ -33,7 +33,12 @@ uses no headless frame skip and no active leader; those facts are not inferred
 for account battles. Other tests cover a real seeded tie, unsupported forecast,
 priority-queue rollback, timer observers and pending frame-skip rejection.
 
-This is not yet Smart Complete battle execution. Headless update scheduling,
-lethal/death continuations, full encounter transitions, live input admission
+This is not yet Smart Complete battle execution. Complete lethal/death
+continuations, full encounter transitions, live input admission
 and end-to-end battle result verification remain required. No live quest
 counter advancement, reward claim or crystal spending is claimed here.
+
+The subsequent [queued-update adapter](journey-update-runtime.md) now connects
+this flow through the real headless frame-yield boundary. Its separate test
+executes two headless turns; lethal/stage/result and live-account limitations
+still apply.

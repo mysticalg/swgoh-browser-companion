@@ -10,6 +10,7 @@ from copy import deepcopy
 import journey_opening_stage as stage
 import journey_reactions as reactions
 import journey_turns as turns
+from journey_lifecycle import pending_state,consume_state
 from journey_rng import JavaRandom
 
 
@@ -75,7 +76,7 @@ def advance_opening_state(runtime, profile, *, auto_status,
     machine = runtime.turn_machine
     if machine is None or machine.immediate_state is not None or machine.has_quit:
         raise UnsupportedOpeningRuntime('An ordinary pending native opening state is required')
-    source = machine.next_state
+    source = pending_state(machine)
     if source not in (31, 32, 33, 34) or machine.current_unit not in runtime.units:
         raise UnsupportedOpeningRuntime('Native State31..34/current controller is not pending')
     for name in ('native_opening_targets', 'native_opening_queues', 'native_opening_all_version'):
@@ -85,7 +86,7 @@ def advance_opening_state(runtime, profile, *, auto_status,
     shadow = runtime._copy()
     machine, round_state, actions = shadow.turn_machine, shadow.round_state, shadow.action_states
     members = tuple(shadow.units)
-    machine.next_state = 0  # Consume this pending handler before requesting another.
+    consume_state(machine)
     shadow._event_budget = 4096
     if source == 34:
         if not isinstance(shadow.native_rng, JavaRandom):

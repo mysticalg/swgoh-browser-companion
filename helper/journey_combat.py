@@ -36,8 +36,10 @@ import journey_health_limits as health_limits
 import journey_attack_registrations as attack_registrations
 import journey_results as results
 import journey_final_state as final_state
+import journey_pool_modifiers as pool_modifiers
 import journey_turn_statistics as turn_statistics
 import journey_move_finish as move_finish
+import journey_shields as shields
 from journey_rng import JavaRandom,BattleRandomStreams
 
 class UnsupportedCombat(ValueError):pass
@@ -81,6 +83,7 @@ class CombatUnit(rules.UnitState):
  stats:dict=field(default_factory=dict)
  health:int=1
  protection:int=0
+ bonus_shields:list=field(default_factory=list)
  level:int=1
  effects:list=field(default_factory=list)
  abilities:dict=field(default_factory=dict)
@@ -149,8 +152,8 @@ class SeededAbilityDecisions(SeededDecisions):
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
-MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54}
-SUPPORTED={1,2,3,5,6,8,9,11,12,20,21,22,27}
+MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'ARMOR':8,'SUPPRESSION':9,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54,'MAX_HEALTH':1,'MAX_SHIELD':28,'ATTACK_DAMAGE':6,'ABILITY_POWER':7,'ATTACK_CRITICAL_PERCENT_ADDITIVE':21,'ABILITY_CRITICAL_PERCENT_ADDITIVE':22}
+SUPPORTED={1,2,3,5,6,8,9,11,12,18,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:{'ATTACK_DAMAGE','ABILITY_POWER'},20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 
@@ -167,7 +170,8 @@ def validate_effect(effects,id,path=()):
  if not e:raise UnsupportedCombat('Missing native effect: '+id)
  kind=e['type'];params=set(e.get('param',[]))
  if kind not in SUPPORTED:raise UnsupportedCombat(f'Effect type {kind}: {id}')
- if params-PARAMS[kind]-GATES:raise UnsupportedCombat('Effect parameters: '+id)
+ supported_params={'MAX_HEALTH','MAX_SHIELD','UNRESISTABLE'} if kind==18 else PARAMS[kind]
+ if params-supported_params-GATES:raise UnsupportedCombat('Effect parameters: '+id)
  if GATES<=params:raise UnsupportedCombat('Conflicting context gates: '+id)
  if e.get('applyType',1) not in (1,2,3):raise UnsupportedCombat('Unknown application type: '+id)
  if not 0<=e.get('chance',100)<=100:raise UnsupportedCombat('Invalid chance: '+id)
@@ -186,13 +190,14 @@ def validate_effect(effects,id,path=()):
   quota=amount(e,'additiveAmountDecimal')
   if amount(e,'multiplierAmountDecimal') or quota<0 or quota!=int(quota) or quota>2147483647:raise UnsupportedCombat('Dispel quota/ordering needs verification: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
- if kind not in (3,6,8,9,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
+ if kind not in (3,6,8,9,18,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
  if any(r.get('exclude') for r in e.get('descriptiveTag',[])+e.get('effectedTag',[])):raise UnsupportedCombat('Excluded persistent tag: '+id)
  if kind==1 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})>1 or not params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'}):raise UnsupportedCombat('Ambiguous source damage: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable fixed percentage damage is verified: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
- if kind not in (1,2,5,8,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
+ if kind not in (1,2,5,8,18,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
+ if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
  if kind==12 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
  if kind==2 and 'CONTEXT_MAX_MULTIPLIER' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Recovery context multiplier requires the native speed path: '+id)
@@ -226,7 +231,11 @@ def ability_plan(id,tier=-1,data=None,passive=False):
  data=data or catalogue();ability=data['ability'].get(id)
  if not ability:raise UnsupportedCombat('Unknown native ability: '+id)
  if type(tier)!=int or tier< -1 or tier>=len(ability.get('tier',[])):raise UnsupportedCombat('Unknown native ability tier')
- if ability.get('triggerCondition') or ability.get('ultimateChargeRequired') or ability.get('blockingEffectId'):raise UnsupportedCombat('Ability activation/charge handler: '+id)
+ # Active PerformMove -> ActivateAbility -> ApplyAbilityImmediately ->
+ # ApplyEffects does not evaluate AbilityDO.Triggers. Those definitions
+ # belong to triggered/passive registration, not an active-move chance gate.
+ # Source build0.41.1: 1C481B0,18D18C0,18D1AD0,18D1F20.
+ if (passive and ability.get('triggerCondition')) or ability.get('ultimateChargeRequired') or ability.get('blockingEffectId'):raise UnsupportedCombat('Ability activation/charge handler: '+id)
  # ApplyUniqueAbilities1C434D0 dispatches every actual unique context using
  # moveType6, without an AbilityType filter. Some real contract references
  # use protocol REINFORCEMENT9 here. This phase is distinct from activated
@@ -506,7 +515,7 @@ class CombatRuntime:
   for id in players:
    if self.units[id].combat_type!=mode.combat_type or not isinstance(admissions[id],encounter_recovery.UnitAdmission):raise UnsupportedCombat('Native recovery character profile is incomplete')
    if self.units[id].health>0:
-    try:admissions[id].validate(self.units[id])
+    try:admissions[id].validate(self.units[id],allow_generated_bonus_shields=True)
     except encounter_recovery.UnsupportedEncounterRecovery as error:raise UnsupportedCombat(str(error)) from error
    bounds=blackboard_bounds[id]
    if not isinstance(bounds,tuple) or len(bounds)!=2:raise UnsupportedCombat('Explicit current native blackboard bounds are required')
@@ -522,7 +531,7 @@ class CombatRuntime:
    u.alive=u.health>0
    if u.id in self.deaths and u.health>0:raise UnsupportedCombat('Native encounter recovery cannot clear a death latch or revive a unit')
    if any(p.kind==20 for p in u.effects) and self.native_health_limit_epsilon is None:raise UnsupportedCombat('Native health-limit aggregation requires explicit Mathf.Epsilon')
-   if any(p.kind not in (3,6,8,9,20) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
+   if any(p.kind not in (3,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
    return self.native_recovery_admissions[u.id]
   def condition(u,event,**payload):
    u.alive=u.health>0;self._emit(event,u.id,**payload)
@@ -534,7 +543,7 @@ class CombatRuntime:
     if maximum is not None:value=min(f32(maximum),value)
    u.blackboard[key]=value;u.blackboard_sources[key]=None
    self.trace.append(dict(action='native encounter recovery blackboard set',unit=u.id,name=key,before=old,after=value,sourceEffect=None))
-  hooks=encounter_recovery.RecoveryHooks(lambda u,stat:u.stat(stat),lambda u,maximum,upper:self._native_health_limit(u,maximum,upper),condition,set_blackboard,admit)
+  hooks=encounter_recovery.RecoveryHooks(lambda u,stat:u.stat(stat),lambda u,maximum,upper:self._native_health_limit(u,maximum,upper),condition,set_blackboard,admit,shield_depleted=lambda u,tracker:self._remove_persistent(u,tracker))
   players=[self.units[id] for id in self.native_targeting.members['player']]
   try:results=encounter_recovery.process_encounter_recovery(players,mode=mode,hooks=hooks,trace=self.trace)
   except encounter_recovery.UnsupportedEncounterRecovery as error:raise UnsupportedCombat(str(error)) from error
@@ -588,7 +597,7 @@ class CombatRuntime:
   def record_healing(actor,health,shield):
    if self.battle_statistics is not None:self.battle_statistics.healing_applied(self._statistics_unit(actor.id),health,shield)
    self.trace.append(dict(action='native healing-stat checkpoint',unit=actor.id,health=health,shield=shield,statisticsTracked=self.battle_statistics is not None))
-  hooks=encounter_recovery.HealHooks(lambda u,stat:u.stat(stat),lambda u,maximum,upper:self._native_health_limit(u,maximum,upper),condition,set_blackboard,admit,record_healing)
+  hooks=encounter_recovery.HealHooks(lambda u,stat:u.stat(stat),lambda u,maximum,upper:self._native_health_limit(u,maximum,upper),condition,set_blackboard,admit,record_healing,shield_depleted=lambda u,tracker:self._remove_persistent(u,tracker))
   try:result=encounter_recovery.apply_heal_no_ui(self.units[target],None if healer is None else self.units[healer],health_amount,shield_amount,source=source,mode=self.native_heal_mode,hooks=hooks,track_healing_stat=track_healing_stat,resolve_heal_triggers=resolve_heal_triggers,trace=self.trace)
   except (encounter_recovery.UnsupportedEncounterRecovery,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
   self.units[target].alive=self.units[target].health>0
@@ -815,7 +824,49 @@ class CombatRuntime:
   if p.expiry_states is None:p.expiry_states=[validate_condition(row) for row in p.expiry]
   if p.trigger_states is None:p.trigger_states=[validate_condition(row) for row in self.data['effect'].get(p.id,{}).get('triggerCondition',[])]
 
+ def _native_pool_admission(self,u):
+  if self.native_heal_mode is None:raise UnsupportedCombat('Native healing profile is required for maximum-pool modification')
+  admission=self.native_heal_admissions.get(u.id)
+  if not isinstance(admission,encounter_recovery.UnitAdmission):raise UnsupportedCombat('Current native pool lifecycle metadata is required')
+  if u.health>0 and (u.id in self.deaths or admission.health_state!=0):raise UnsupportedCombat('Positive-HP native DEAD latch requires revival handling')
+  try:
+   # Reading/changing a pool maximum never revives a dead unit. Preserve its
+   # real latch; validate the independent empty-bonus/child/owner fields here.
+   replace(admission,health_state=0).validate(u,allow_opponent=True,allow_generated_bonus_shields=True)
+  except encounter_recovery.UnsupportedEncounterRecovery as error:raise UnsupportedCombat(str(error)) from error
+  return admission
+
+ def _native_pool_hooks(self,u):
+  self._native_pool_admission(u)
+  def health_percent(target):return final_state.health_percent(target.health,target.stat(1),target.stat(1))
+  def max_bonus(target):
+   self._native_pool_admission(target);return shields.UnitShieldPool(target).maximum_bonus
+  def heal(target,tracker,request):
+   if not tracker.source or tracker.source not in self.units:raise UnsupportedCombat('Native stat-pool heal source controller is unavailable')
+   return self._apply_native_heal(target.id,tracker.source,request,0,source_effect=tracker.id,track_healing_stat=False,resolve_heal_triggers=False)
+  def update(target,tracker,delta):
+   def condition(unit,event,**payload):
+    unit.alive=unit.health>0;self._emit(event,unit.id,**payload)
+   hooks=encounter_recovery.RecoveryHooks(lambda unit,stat:unit.stat(stat),lambda unit,maximum,upper:self._native_health_limit(unit,maximum,upper),condition,lambda *args:None,self._native_pool_admission,shield_depleted=lambda unit,tracker:self._remove_persistent(unit,tracker))
+   try:encounter_recovery.update_health_no_ui(target,0,delta,hooks=hooks,trace=self.trace,allow_opponent=True)
+   except encounter_recovery.UnsupportedEncounterRecovery as error:raise UnsupportedCombat(str(error)) from error
+   target.alive=target.health>0
+  return pool_modifiers.PoolHooks(health_percent,lambda target,stat:target.stat(stat),max_bonus,lambda target,maximum:self._native_health_limit(target,maximum,True),heal,update)
+
+ def _snapshot_native_pool(self,u,p):
+  if p.kind!=8 or p.stat not in (1,28,61):return None
+  if p.stat==61:raise UnsupportedCombat('Native mastery pool contribution must be queried explicitly')
+  try:return pool_modifiers.snapshot(u,self._native_pool_hooks(u))
+  except (pool_modifiers.UnsupportedPoolModifier,final_state.UnsupportedResult,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+
+ def _resolve_native_pool(self,u,p,before):
+  if before is None:return
+  try:request=pool_modifiers.resolve_modified_pool(u,p,before,hooks=self._native_pool_hooks(u))
+  except (pool_modifiers.UnsupportedPoolModifier,final_state.UnsupportedResult,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native stat pool adjusted',target=u.id,effect=p.id,stat=p.stat,requested=request,health=u.health,protection=u.protection,healingStatisticsTracked=False))
+
  def _remove_persistent(self,u,p,dispel_source=None):
+  pool_before=self._snapshot_native_pool(u,p)
   old=set(u.tags);u.effects[:]=[x for x in u.effects if x is not p];u.refresh_tags()
   last_tags=old-u.tags
   self.trace.append(dict(effect=p.id,action='dispelled' if dispel_source else 'expired',target=u.id))
@@ -831,8 +882,11 @@ class CombatRuntime:
     if dispel_source:
      self._emit(86,u.id,tag,associated=dispel_source);self._emit(83,dispel_source,tag,associated=u.id)
     self._emit(29,u.id,tag)
+  if p.kind==18:shields.UnitShieldPool(u).remove(p)
+  self._resolve_native_pool(u,p,pool_before)
 
  def _add_persistent(self,target,p):
+  pool_before=self._snapshot_native_pool(target,p)
   # GetStackingLine1AEF760: the current validated 0.41.1 constants have
   # UseUniqueAbilityStackingLine=false. Leaders are still rejected at input.
   # GUID overrides create independent lines without consuming battle RNG.
@@ -844,13 +898,21 @@ class CombatRuntime:
    cm=amount(self.data['effect'][p.id],'contextMultiplierDecimal')
    p.numeric_amount=persistent.contextual_amount(target.stats[str(p.stat)],p.add,p.multiplier,p.context,cm,'CONTEXT_MAX_MULTIPLIER' in params)
    p.is_buff,p.is_debuff=persistent.numeric_flags(p.stat,p.add,p.multiplier,params,cm)
+  elif p.kind==18:
+   params=set(self.data['effect'][p.id].get('param',[]))
+   p.numeric_amount=persistent.numeric_amount(target.stat(1 if 'MAX_HEALTH' in params else 28),p.add,p.multiplier)
+   p.is_buff=True;p.is_debuff=False
   elif p.kind==20:
    if self.native_health_limit_epsilon is not None:
     if p.context:raise UnsupportedCombat('Native health-limit context resolution is not implemented')
     try:p.numeric_amount=health_limits.encode_amount(p.add,p.multiplier,epsilon=self.native_health_limit_epsilon)
     except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
    elif self.native_death_mode is not None or self.native_recovery_mode is not None or self.native_heal_mode is not None:raise UnsupportedCombat('Native health-limit application requires explicit Mathf.Epsilon')
-  self._prepare_conditions(p);old=set(target.tags);target.effects.append(p);target.refresh_tags();new_tags=target.tags-old
+  self._prepare_conditions(p);old=set(target.tags);target.effects.append(p)
+  if p.kind==18:
+   try:shields.UnitShieldPool(target).add(p,encounter_recovery.cvttss2si(p.numeric_amount))
+   except shields.UnsupportedShield as error:raise UnsupportedCombat(str(error)) from error
+  target.refresh_tags();new_tags=target.tags-old
   self.trace.append(dict(effect=p.id,action='persistent applied',target=target.id))
   for tag in [r['tag'] for r in self.data['effect'].get(p.id,{}).get('descriptiveTag',[])]:
    # 1AE9C32: instance callbacks precede first-tag callbacks. Each callback
@@ -860,6 +922,7 @@ class CombatRuntime:
    if tag in new_tags:
     self._emit(28,target.id,tag,associated=p.source or target.id)
     self._emit(59,p.source or target.id,tag,associated=target.id)
+  self._resolve_native_pool(target,p,pool_before)
 
  def _targets(self,e,owner,selected):
   out=[]
@@ -935,7 +998,11 @@ class CombatRuntime:
   except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
 
  def update_health(self,u,delta,protection_delta=0):
-  old=max(0,min(u.health,int(u.stat(1))));u.protection=max(0,min(int(u.stat(28)),u.protection+protection_delta))
+  old=max(0,min(u.health,int(u.stat(1))))
+  if u.bonus_shields:
+   try:shields.UnitShieldPool(u).update(protection_delta,int(u.stat(28)),on_depleted=lambda tracker:self._remove_persistent(u,tracker))
+   except shields.UnsupportedShield as error:raise UnsupportedCombat(str(error)) from error
+  else:u.protection=max(0,min(int(u.stat(28)),u.protection+protection_delta))
   new=max(0,min(int(u.stat(1)),old+delta));minimum,maximum=self._limits(u)
   if delta<0 and minimum is not None:
    if old>minimum and new<minimum:new=minimum
@@ -992,7 +1059,8 @@ class CombatRuntime:
    if type(offset)!=int or not -spread<=offset<=spread:raise UnsupportedCombat('Variance decision is outside native bounds')
    value=f32(value+offset)
   value=max(1.0,value);bypass=f32(value*max(0,min(1,source.stat(29))))
-  shield=min(float(target.protection),f32(value-bypass));hp=f32(value-shield)
+  current_shield=turns.int32(target.protection+shields.UnitShieldPool(target).bonus)
+  shield=min(float(current_shield),f32(value-bypass));hp=f32(value-shield)
   if 'NO_KILL' in params:hp=max(0,min(hp,target.health-1))
   self._emit(48,target.id,associated=source.id,event_tags=effect_tags)
   #Native Initialize sets1E9=true; ApplyAttackDamage1C494B2 clears it AFTER
@@ -1080,7 +1148,7 @@ class CombatRuntime:
   if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:tape.target_checkpoint['targets']=list(targets)
   failed_chances=None
   if isinstance(tape,SeededDecisions):
-   if kind not in (1,2,8,9,11,12) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   if kind not in (1,2,8,9,11,12,18) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1201,9 +1269,9 @@ class CombatRuntime:
     value=f32(f32(maximum*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
     if 'HEALTH' in params:actual=self._recover(target,value,tags(e),source.id)
     else:
-     old=target.protection
+     old=turns.int32(target.protection+shields.UnitShieldPool(target).bonus)
      if not any(p.kind==6 and p.affected&tags(e) for p in target.effects):self.update_health(target,0,max(0,int(value)))
-     actual=target.protection-old
+     actual=turns.int32(target.protection+shields.UnitShieldPool(target).bonus)-old
     result[target_id]=actual
    else:
     if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Persistent immunity interaction is not verified: '+id)
@@ -1385,7 +1453,7 @@ class CombatRuntime:
   try:ticks=clock.time_value(ticks)
   except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
   for u in self.units.values():
-   if any(p.kind not in (3,6,8,9,20) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
+   if any(p.kind not in (3,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
    try:u.speed_fill,u.speed_overflow=clock.advance_fill(u,ticks)
    except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
    for kind in ('special','unique'):
@@ -1557,17 +1625,17 @@ class CombatRuntime:
   machine=self.turn_machine
   if machine is None or machine.current_unit not in self.units:raise UnsupportedCombat('Native current-unit turn state is absent')
   if machine.has_quit or machine.immediate_state is not None:raise UnsupportedCombat('Native immediate/quit state must run before the turn tail')
-  phase=machine.next_state;owner=machine.current_unit
+  phase=lifecycle.pending_state(machine);owner=machine.current_unit
   if phase not in (38,39,40,41):raise UnsupportedCombat('Native cooldown/round-end state is not pending')
   if self._pending_death_lifecycle():raise UnsupportedCombat('Complete native death callbacks before the turn tail')
   if phase==38 and (not self.round_state.end_reached or self.round_state.pending_owner is not None):raise UnsupportedCombat('Native end-of-turn boundary has not completed')
   shadow=self._copy();shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
   if phase==38:
-   shadow.turn_machine.next_state=0
+   lifecycle.consume_state(shadow.turn_machine)
    shadow._process_turn_cooldowns(owner);shadow.round_state.pending_owner=owner
    shadow.turn_machine.next_state=39
   elif phase==39:
-   shadow.turn_machine.next_state=0
+   lifecycle.consume_state(shadow.turn_machine)
    shadow._round_end(owner);shadow.turn_machine.next_state=40
   else:
    try:death_turns.finish_turn_boundary(shadow.turn_machine,boundary)
@@ -1939,11 +2007,11 @@ class CombatRuntime:
   after that owner's enumeration, and timed deaths stay pending.
   """
   self._require_round_finished();machine=self.turn_machine;frame=self._counter_frame
-  if machine is None or machine.next_state!=35 or machine.immediate_state is not None or machine.has_quit:raise UnsupportedCombat('Native counter State35 is not pending')
+  if machine is None or lifecycle.pending_state(machine)!=35 or machine.immediate_state is not None or machine.has_quit:raise UnsupportedCombat('Native counter State35 is not pending')
   if frame is None or not frame.window or frame.actor!=machine.current_unit or not self.round_state.counter_pending:raise UnsupportedCombat('Native normal attack/counter frame is absent')
   if self._pending_death_lifecycle():raise UnsupportedCombat('Complete native death waits before entering counter State35')
   shadow=self._copy();frame=shadow._counter_frame;shadow._event_budget=4096
-  shadow.turn_machine.next_state=0;frame.window=False;shadow.round_state.counter_pending=False
+  lifecycle.consume_state(shadow.turn_machine);frame.window=False;shadow.round_state.counter_pending=False
   shadow.native_ability_context['counterWindowOpen']=False
   shadow._prepare_counter_actions(frame);shadow._active_tape=SeededAbilityDecisions(shadow.native_rng,shadow.trace)
   for defender in frame.order:

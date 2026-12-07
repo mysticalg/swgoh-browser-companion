@@ -5,6 +5,7 @@ StartPlayerUnitMove19B1B60 dead branch19B1E6A -> EvaluateTurnConditions.
 The caller owns death completion, pending-state consumption and transaction.
 """
 from dataclasses import dataclass,replace
+from journey_lifecycle import pending_state
 
 class UnsupportedDeathTurn(ValueError):pass
 
@@ -30,11 +31,11 @@ def finish_turn_boundary(machine,profile):
  """Actual synchronous State40/41 branches, not a guessed frame shortcut."""
  if not isinstance(profile,TurnBoundaryProfile):raise UnsupportedDeathTurn('Native turn-boundary profile is absent')
  profile.validate()
- if machine.next_state==40:
+ if pending_state(machine)==40:
   #19B2C80 queries BattleCinematicNoOpController.slot8 -> C4F200=false;
   #19B2E23 invokes1ADAFE0, which requests currentState+1 (41).
   machine.next_state=41;return
- if machine.next_state!=41:raise UnsupportedDeathTurn('Native cutscene/camera boundary is not pending')
+ if pending_state(machine)!=41:raise UnsupportedDeathTurn('Native cutscene/camera boundary is not pending')
  #BattleLayout.ResetCameraPan1235B90 synchronously invokes its callback only
  #for null pivot, null Unity native pointer or cameraPanned=false.
  if profile.pivot_assigned and profile.pivot_native_alive and profile.camera_panned:raise UnsupportedDeathTurn('Native panned-camera asynchronous completion is required')

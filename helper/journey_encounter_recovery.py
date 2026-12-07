@@ -4,12 +4,14 @@ Build0.41.1 ProcessEncounterRecovery1D84720 and its restricted
 ApplyHeal1C4A300(self, null, NONE8, amount, 0, false, false, false, true).
 Functional health/condition/blackboard changes are performed here. Explicit
 admission makes the original no-op module/view/game-event calls removable;
-bonus shields, child prefabs and inconsistent dead latches are guarded.
+unknown restored bonus shields, child prefabs and inconsistent dead latches
+are guarded. Executed bonus grants use real tracker-depletion callbacks.
 The integrator owns transactional rollback when a reaction is unsupported.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass,field
 import math
 from journey_damage import f32
+import journey_shields as shields
 
 BUILD_0411_HEALTH_RECOVERY_IMMUNITY_TAG = 'health_recovery'
 
@@ -77,7 +79,7 @@ class UnitAdmission:
     child_prefabs: tuple
     shield_owner_id: str
 
-    def validate(self, unit, *, allow_opponent=False):
+    def validate(self, unit, *, allow_opponent=False, allow_generated_bonus_shields=False):
         if type(self.owner) is not int or self.owner not in ((0, 1) if allow_opponent else (0,)):
             raise UnsupportedEncounterRecovery('Player-list recovery requires the native player module')
         if type(self.health_state) is not int or self.health_state != 0:
@@ -86,6 +88,11 @@ class UnitAdmission:
             raise UnsupportedEncounterRecovery('Explicit current bonus-shield/child-prefab collections are required')
         if self.bonus_shields or self.child_prefabs:
             raise UnsupportedEncounterRecovery('Bonus shields/child-prefab health callbacks are not implemented')
+        if getattr(unit,'bonus_shields',[]):
+            if not allow_generated_bonus_shields:
+                raise UnsupportedEncounterRecovery('Generated bonus shields require real depletion callbacks')
+            try:shields.validate_generated_pools(unit)
+            except shields.UnsupportedShield as error:raise UnsupportedEncounterRecovery(str(error)) from error
         if self.shield_owner_id != unit.id:
             raise UnsupportedEncounterRecovery('Copied shield-controller owner is not implemented')
         for value in (unit.health, unit.protection):
@@ -113,17 +120,20 @@ class RecoveryHooks:
     condition: object
     set_blackboard: object
     admit: object
+    shield_depleted: object=field(default=None,kw_only=True)
 
     def validate(self):
         if any(not callable(x) for x in (self.stat, self.limit, self.condition, self.set_blackboard, self.admit)):
             raise UnsupportedEncounterRecovery('A functional recovery query/callback is missing')
+        if self.shield_depleted is not None and not callable(self.shield_depleted):
+            raise UnsupportedEncounterRecovery('A functional bonus-shield depletion callback is required')
 
 
 def _admit(unit, hooks, *, allow_opponent=False):
     admission = hooks.admit(unit)
     if not isinstance(admission, UnitAdmission):
         raise UnsupportedEncounterRecovery('Explicit current native unit admission is required')
-    admission.validate(unit, allow_opponent=allow_opponent)
+    admission.validate(unit, allow_opponent=allow_opponent,allow_generated_bonus_shields=callable(hooks.shield_depleted))
     return admission
 
 
@@ -151,7 +161,7 @@ def _limit(unit, hooks, maximum):
 
 
 def update_health_no_ui(unit, health_delta, shield_delta, *, hooks, trace=None, point_burst=0, allow_opponent=False):
-    """Functional UpdateHealth1C4ABB0 for the admitted empty-bonus profile.
+    """Functional UpdateHealth1C4ABB0 for admitted native shield state.
 
     The original module OnHealthUpdated and NoOpBattleView health update
     really are no-ops (BBB6A0). An admitted empty child-prefab collection has
@@ -163,7 +173,12 @@ def update_health_no_ui(unit, health_delta, shield_delta, *, hooks, trace=None, 
     if any(type(x) is not int or not -(1 << 31) <= x < 1 << 31 for x in (health_delta, shield_delta)):
         raise UnsupportedEncounterRecovery('Native recovery deltas must be signed int32')
     before = _health(unit, hooks)
-    if shield_delta > 0:
+    if callable(hooks.shield_depleted) and shield_delta:
+        try:
+            maximum=cvttss2si(hooks.stat(unit,28)) if shield_delta>0 else 0
+            shields.UnitShieldPool(unit).update(shield_delta,maximum,on_depleted=lambda tracker:hooks.shield_depleted(unit,tracker))
+        except shields.UnsupportedShield as error:raise UnsupportedEncounterRecovery(str(error)) from error
+    elif shield_delta > 0:
         unit.protection = min(max(0, i32(unit.protection + shield_delta)), cvttss2si(hooks.stat(unit, 28)))
         # Native offers the remainder to UpdateBonusShields. The admitted
         # empty bonus-shield collection leaves it unused.

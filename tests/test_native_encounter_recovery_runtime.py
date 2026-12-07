@@ -77,4 +77,13 @@ class NativeEncounterRecoveryRuntimeTests(unittest.TestCase):
   self.assertIn(62,events)
   self.assertLess(events.index(27),events.index(62));self.assertLess(events.index(62),events.index(14))
 
+ def test_stage_recovery_with_executed_bonus_grant_recovers_permanent_shield_only(self):
+  from test_native_healing_runtime import NativeHealingRuntimeTests
+  r=NativeHealingRuntimeTests().bonus_runtime();r.update_health(r.units['a'],0,-400)
+  r.configure_native_encounter_recovery(e.RecoveryMode(1,'BattleUnitControllerPvePlayerModule','NoOpBattleView',1,.1,.2,'RECENT_RECOVER_VALUE'),{id:e.UnitAdmission(0,0,(),(),id) for id in ('a','b')},{id:(None,None) for id in ('a','b')})
+  r.process_native_encounter_recovery()
+  self.assertEqual((r.units['a'].health,r.units['a'].protection),(2000,250))
+  self.assertEqual(j.shields.UnitShieldPool(r.units['a']).bonus,600)
+  self.assertEqual(r.units['a'].blackboard['RECENT_RECOVER_VALUE'],1000)
+
 if __name__=='__main__':unittest.main()
