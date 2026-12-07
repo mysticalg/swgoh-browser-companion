@@ -81,12 +81,19 @@ def tick(state,lock,now=None):
   account=key(state.get('profile'));last=attempts.get(account,0)
   if not enabled or state['busy'] or not state['connected'] or not account or last and now<last+INTERVAL:return False
   session=state['session'];state['busy']=True
- try:
-  profile,result=check(session,lambda _:None,account=account,now=now)
-  with lock:state.update(profile=profile);state['actionResults']['shipments.watch']=result
- except Exception:emit(errors.get(account) or 'Shipment watcher check failed; automatic checks remain daily','warning')
- finally:
-  with lock:state['busy']=False
+ import job_control
+ with job_control.scope(job_control.begin()):
+  try:
+   profile,result=check(session,lambda _:None,account=account,now=now)
+   with lock:state.update(profile=profile);state['actionResults']['shipments.watch']=result
+  except job_control.JobCancelled as failure:
+   with lock:
+    state['actionResults']['shipments.watch']=dict(running=False,cancelled=True,error=str(failure))
+    state['error']=str(failure)
+   emit(str(failure),'warning')
+  except Exception:emit(errors.get(account) or 'Shipment watcher check failed; automatic checks remain daily','warning')
+  finally:
+   with lock:state['busy']=False
  return True
 
 def start(state,lock):

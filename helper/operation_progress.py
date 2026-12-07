@@ -1,5 +1,6 @@
 """Public names, timings and planned work only. Never inspects RPC payloads."""
 import threading,time,sys,re,uuid,functools
+from job_control import JobCancelled
 from contextlib import contextmanager
 
 _lock=threading.RLock();_local=globals().get('_local') or threading.local();_run=globals().get('_run')
@@ -71,6 +72,8 @@ def tracked(label,result_error=None,error=None):
    problem=None;_emit('Run started: '+title)
    try:
     result=fn(*args,**kwargs);problem=result_error(result) if result_error else error() if error else None;return result
+   except JobCancelled as failure:
+    problem=str(failure);raise
    except Exception:
     problem='Operation failed; see the action error';raise
    finally:

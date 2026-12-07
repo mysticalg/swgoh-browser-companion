@@ -122,4 +122,10 @@ def enrich(initial,profile):
 def execute(id,session,payload,progress):
  if id not in ACTIONS:raise ValueError('Unknown activity')
  def report(value):operation_progress.observe(value);progress(value)
- return ACTIONS[id]['handler'](session,payload,report)
+ from connection import auth_recovery_message
+ from protocol import RpcError
+ try:return ACTIONS[id]['handler'](session,payload,report)
+ except RpcError as failure:
+  message=auth_recovery_message(failure)
+  if message:raise RuntimeError(message) from None
+  raise

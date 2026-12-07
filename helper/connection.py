@@ -4,6 +4,11 @@ from urllib.parse import urlparse
 import session_store
 from session_reader import Reader
 
+def auth_recovery_message(failure):
+ if not isinstance(failure,RpcError) or failure.code not in (4,5):return None
+ problem='Game session expired' if failure.code==4 else 'Game server rejected session authentication'
+ return f'{problem} (code {failure.code}). Try Refresh account. If it still fails, sign in to the official game and choose Link running game.'
+
 def connect_account(force_native=False,saved_only=False,store=session_store,session_factory=Session,reader_factory=Reader):
  expired=False
  if not force_native:

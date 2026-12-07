@@ -1,5 +1,5 @@
 import {progressView,readableMessage} from './operation-progress.js';
-const entries=[],seen=new Set();let sequence=0,lastData=null,observedAt=0,observedKey='';
+const entries=[],seen=new Set();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
 function paintProgress(){
  const box=document.querySelector('#operationdock');if(!box||!lastData)return;
  let frame=lastData.operationProgress||[...(lastData.operationLog||[])].reverse().find(r=>r.progress)?.progress;
@@ -15,7 +15,8 @@ function paintProgress(){
 }
 setInterval(paintProgress,1000);
 export function logLocal(message,level='info'){entries.push({id:`local-${++sequence}`,time:Date.now()/1000,message,level});if(entries.length>400)entries.shift();paint();}
-export function renderOperationLog(data){
+export function renderOperationLog(data,request){
+ sendCancel=request;
  let box=document.querySelector('#operationdock');
  if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';document.querySelector('#accountdialog').append(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
  for(const row of data.operationLog||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,id:key});}
@@ -25,6 +26,22 @@ export function renderOperationLog(data){
  for(const key of ['dailyResult','eventResult','freeResult','claimResult','allyResult','unlockResult'])collect(data[key],key.replace('Result',''));
  if(entries.length>400)entries.splice(0,entries.length-400);if(seen.size>4000){seen.clear();for(const r of entries)seen.add(r.id);}
  const active=Object.entries(data.actionResults||{}).find(([,v])=>v?.running),current=active?.[1]?.current;
+ let cancel=box.querySelector('#operationcancel');
+ if(!cancel){
+  cancel=document.createElement('button');cancel.id='operationcancel';cancel.textContent='Cancel';
+  box.querySelector('#operationtoggle').before(cancel);
+  cancel.onclick=async()=>{
+   const job=lastData?.jobControl;
+   if(!lastData?.busy||!job?.id||!sendCancel)return;
+   cancelPending=job.id;cancel.disabled=true;cancel.textContent='Cancelling…';
+   try{await sendCancel('/api/cancel',{jobId:job.id});}
+   finally{cancelPending=null;}
+  };
+ }
+ const cancelling=data.jobControl?.cancelRequested||Boolean(data.jobControl?.id&&cancelPending===data.jobControl.id);
+ cancel.disabled=!data.busy||!data.jobControl?.id||cancelling;
+ cancel.textContent=cancelling?'Cancelling…':'Cancel';
+ cancel.title=data.jobControl?.supported?'Stops before the next game request after the current request finishes':'Restart the local companion to enable cancellation';
  const key=active?.[0]||'account activity';if(data.busy&&(!observedAt||key!==observedKey)){observedAt=Date.now();observedKey=key;}if(!data.busy)observedAt=0;lastData=data;
  box.querySelector('#operationcurrent').textContent=data.busy?`Running · ${current||active?.[0]||'account activity'}`:data.error?data.error:data.connected?'Connected · idle':'Disconnected';
  // Keep the single dock as the output destination; source controls stay in place.

@@ -14,11 +14,30 @@ import session_store
 import operation_log
 import operation_progress as op
 import shipment_watcher
+import job_control
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
 state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{}};lock=threading.Lock();ally_cancel=threading.Event()
 import account_updates
 account_updates.install();account_updates.bind(state,lock)
+job_control.install()
+
+def launch_worker(target,args=()):
+ token=job_control.begin()
+ def work():
+  with job_control.scope(token):
+   try:
+    job_control.checkpoint()
+    target(*args)
+   except job_control.JobCancelled as failure:
+    message=str(failure)
+    with lock:
+     for result in [*state['actionResults'].values(),*(state.get(k) for k in ('claimResult','freeResult','dailyResult','allyResult','unlockResult','eventResult'))]:
+      if isinstance(result,dict) and result.get('running'):result.update(running=False,cancelled=True,error=message)
+     state.update(busy=False,error=message)
+    operation_log.emit(message,'warning')
+ threading.Thread(target=work,daemon=True).start()
+
 @op.tracked('Connect account',error=lambda:state['error'])
 def connect(force_native=False):
  try:
@@ -38,8 +57,10 @@ def refresh():
   if not session:raise RuntimeError('Connect the account first.')
   profile=session.account()
   with lock:state.update(profile=profile,busy=False,error=None)
- except Exception:
-  with lock:state.update(busy=False,error='Could not refresh account data. Reconnect if the game session has expired.')
+ except Exception as failure:
+  from connection import auth_recovery_message
+  message=auth_recovery_message(failure) or 'Could not refresh account data. Reconnect if the game session has expired.'
+  with lock:state.update(busy=False,error=message)
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
  def log_message(self,*args):pass
@@ -63,7 +84,7 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -73,7 +94,15 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
   size=int(self.headers.get('Content-Length','0'))
   if size>(1048576 if self.path=='/api/results/restore' else 262144 if self.path=='/api/bronzium/resume' else 1024):return self.reply({'error':'Request too large'},413)
-  if self.path=='/api/results/restore':
+  if self.path=='/api/cancel':
+   try:
+    payload=json.loads(self.rfile.read(size) or b'{}')
+    if not isinstance(payload,dict) or set(payload)!={'jobId'} or not isinstance(payload['jobId'],str):raise ValueError()
+   except (ValueError,TypeError):return self.reply({'error':'Choose the running job'},400)
+   if not job_control.cancel(payload['jobId']):return self.reply({'error':'That job has already finished. Refresh the status.'},409)
+   operation_log.emit('Cancel requested; waiting for the current game request to finish','warning')
+   self.reply({'cancelRequested':True},202)
+  elif self.path=='/api/results/restore':
    try:
     saved=json.loads(self.rfile.read(size));results=saved['results'];allowed={'allyResult','eventResult','eventPreview','dailyResult','freeResult','claimResult','unlockResult','actionResults'}
     if not isinstance(results,dict) or any(k not in allowed or v is not None and not isinstance(v,dict) for k,v in results.items()):raise ValueError()
@@ -96,11 +125,11 @@ class Handler(SimpleHTTPRequestHandler):
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
-    state.update(busy=True,error=None);state['actionResults'][id]={'running':True,'results':[]};threading.Thread(target=action_worker,args=(id,payload),daemon=True).start()
+    state.update(busy=True,error=None);state['actionResults'][id]={'running':True,'results':[]};launch_worker(action_worker,(id,payload))
    self.reply({'running':True},202)
   elif self.path in ('/api/connect','/api/session/link'):
    with lock:
-    if not state['busy']:state.update(busy=True,error=None);threading.Thread(target=connect,args=(self.path=='/api/session/link',),daemon=True).start()
+    if not state['busy']:state.update(busy=True,error=None);launch_worker(connect,(self.path=='/api/session/link',))
    self.reply({'connecting':True},202)
   elif self.path=='/api/session/forget':
    with lock:
@@ -112,33 +141,33 @@ class Handler(SimpleHTTPRequestHandler):
   elif self.path=='/api/refresh':
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
-    if not state['busy']:state.update(busy=True,error=None);threading.Thread(target=refresh,daemon=True).start()
+    if not state['busy']:state.update(busy=True,error=None);launch_worker(refresh)
    self.reply({'refreshing':True},202)
   elif self.path=='/api/inbox/claim-all':
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
-    state.update(busy=True,error=None,claimResult=None);threading.Thread(target=claim_inbox,daemon=True).start()
+    state.update(busy=True,error=None,claimResult=None);launch_worker(claim_inbox)
    self.reply({'claiming':True},202)
   elif self.path in ('/api/free/claim-all','/api/free/retry-declined'):
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
     if self.path=='/api/free/retry-declined':state['session']._free_declined={}
-    state.update(busy=True,error=None,freeResult=None);threading.Thread(target=claim_free,daemon=True).start()
+    state.update(busy=True,error=None,freeResult=None);launch_worker(claim_free)
    self.reply({'claiming':True},202)
   elif self.path=='/api/bronzium/stop':
    ally_cancel.set();self.reply({'stopping':True})
   elif self.path=='/api/helper/reload':
    with lock:
     if state['busy']:return self.reply({'error':'Wait for the current operation to finish'},409)
-    state.update(busy=True,error=None);threading.Thread(target=reload_features,daemon=True).start()
+    state.update(busy=True,error=None);launch_worker(reload_features)
    self.reply({'reloading':True},202)
   elif self.path in ('/api/events/scan','/api/events/run'):
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
-    state.update(busy=True,error=None);threading.Thread(target=event_worker,args=(self.path,),daemon=True).start()
+    state.update(busy=True,error=None);launch_worker(event_worker,(self.path,))
    self.reply({'running':True},202)
   elif self.path in ('/api/dailies/run','/api/bronzium/spend-all','/api/bronzium/resume','/api/units/unlock-all'):
    previous=None
@@ -156,7 +185,7 @@ class Handler(SimpleHTTPRequestHandler):
      ally_cancel.clear();state['allyResult']=dict(previous or {'cards':0,'spent':0},running=True)
     elif self.path=='/api/units/unlock-all':state['unlockResult']={'results':[],'running':True}
     else:state['dailyResult']={'results':[],'running':True}
-    threading.Thread(target=run_activities,args=(self.path,previous),daemon=True).start()
+    launch_worker(run_activities,(self.path,previous))
    self.reply({'running':True},202)
   elif self.path=='/api/disconnect':
    with lock:
@@ -281,7 +310,7 @@ if __name__=='__main__':
  server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
  shipment_watcher.start(state,lock)
  if session_store.available() and '--no-auto-connect' not in sys.argv:
-  state['busy']=True;threading.Thread(target=connect,daemon=True).start()
+  state['busy']=True;launch_worker(connect)
  if '--no-browser' not in sys.argv:webbrowser.open(ORIGIN)
  try:server.serve_forever()
  except KeyboardInterrupt:server.server_close()

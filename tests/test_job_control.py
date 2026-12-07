@@ -1,0 +1,53 @@
+import sys,threading,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import job_control as jobs
+import operation_progress as progress
+
+class JobControlTests(unittest.TestCase):
+ def test_cancel_waits_for_inflight_request_and_prevents_next_request(self):
+  entered=threading.Event();release=threading.Event();calls=[];stopped=[]
+  class Session:
+   def rpc(self,service,method):
+    calls.append(method);entered.set();release.wait(2);return 'confirmed response'
+  jobs.install(Session);jobs.install(Session)
+  token=jobs.begin()
+  def work():
+   with jobs.scope(token):
+    try:
+     session=Session()
+     self.assertEqual(session.rpc('TestRpc','First'),'confirmed response')
+     session.rpc('TestRpc','Second')
+    except jobs.JobCancelled:stopped.append(True)
+  thread=threading.Thread(target=work);thread.start()
+  try:
+   self.assertTrue(entered.wait(2));self.assertTrue(jobs.cancel(token['id']))
+   self.assertTrue(thread.is_alive());self.assertTrue(jobs.public()['cancelRequested'])
+  finally:release.set();thread.join(2)
+  self.assertFalse(thread.is_alive());self.assertEqual(calls,['First']);self.assertEqual(stopped,[True])
+  self.assertIsNone(jobs.public()['id'])
+
+ def test_late_cancel_does_not_cancel_new_job(self):
+  old=jobs.begin()
+  with jobs.scope(old):pass
+  new=jobs.begin()
+  with jobs.scope(new):
+   self.assertFalse(jobs.cancel(old['id']));jobs.checkpoint()
+   self.assertTrue(jobs.cancel(new['id']))
+   with self.assertRaises(jobs.JobCancelled):jobs.checkpoint()
+  next_job=jobs.begin()
+  with jobs.scope(next_job):jobs.checkpoint()
+
+ def test_cancellation_unwinds_broad_exception_handlers_and_marks_progress_stopped(self):
+  token=jobs.begin();continued=[]
+  @progress.tracked('Cancellation test')
+  def run():
+   try:jobs.checkpoint()
+   except Exception:continued.append(True)
+  with jobs.scope(token):
+   jobs.cancel(token['id'])
+   with self.assertRaises(jobs.JobCancelled):run()
+  self.assertEqual(continued,[])
+  frame=progress.snapshot();self.assertFalse(frame['running']);self.assertIn('Cancelled by user',frame['error'])
+
+if __name__=='__main__':unittest.main()

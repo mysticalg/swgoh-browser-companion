@@ -1,7 +1,7 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from connection import connect_account
+from connection import auth_recovery_message,connect_account
 from protocol import RpcError
 RECORD=dict(endpoint='https://sw-live.cgswprod.com/rpc',authid='test-id',token='test-token')
 class Store:
@@ -15,6 +15,12 @@ class Session:
  def account(self):return {'name':'Test'}
 def no_native():raise AssertionError('Native reader must not be called')
 class ConnectionTest(unittest.TestCase):
+ def test_auth_rejection_explains_refresh_and_relink(self):
+  error=RpcError(5)
+  self.assertEqual(error.code,5)
+  self.assertIn('rejected session authentication (code 5)',auth_recovery_message(error))
+  self.assertIn('Link running game',auth_recovery_message(error))
+  self.assertIsNone(auth_recovery_message(RpcError(9)))
  def test_saved_session_connects_without_native_access(self):
   store=Store(RECORD);session,profile=connect_account(store=store,session_factory=Session,reader_factory=no_native)
   self.assertEqual(profile['connection'],'saved-game-session');self.assertFalse(profile['requiresExe']);self.assertIsNone(store.saved)
