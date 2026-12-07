@@ -25,6 +25,7 @@ import journey_clock as clock
 import journey_lifecycle as lifecycle
 import journey_recovery as recovery
 import journey_resistance as resistance
+import journey_effect_order as effect_order
 from journey_rng import JavaRandom
 
 class UnsupportedCombat(ValueError):pass
@@ -78,6 +79,7 @@ class CombatUnit(rules.UnitState):
  blackboard:dict=field(default_factory=dict)
  blackboard_sources:dict=field(default_factory=dict)
  squad_role:int=1 # Protos SquadUnitType; never infer a leader from list/slot order.
+ squad_position_priority:int|None=None
  fled:bool=False
  death_required_for_encounter:bool|None=None
  summoned:bool|None=None
@@ -224,6 +226,7 @@ class CombatRuntime:
   if len(self.units)!=len(units):raise ValueError('Duplicate combat unit IDs')
   for u in units:
    if type(u.squad_role)!=int or u.squad_role not in (1,2,3,4,5):raise UnsupportedCombat('Native squad role is unknown')
+   if u.squad_position_priority is not None and (type(u.squad_position_priority)!=int or not -(1<<31)<=u.squad_position_priority<1<<31):raise UnsupportedCombat('Native squad position priority is invalid')
    if not set(map(str,range(1,63)))<=set(u.stats):raise UnsupportedCombat('Complete native query values are required')
    for value in u.stats.values():f32(value)
    if u.stat(1)<=0 or u.stat(28)<0 or u.alive!=(u.health>0):raise UnsupportedCombat('Native health/protection state is inconsistent')
@@ -618,13 +621,19 @@ class CombatRuntime:
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
-   if len(targets)>1:raise UnsupportedCombat('Native post-chance target sorting order is not configured')
    # All target rolls precede metrics and concrete-module processing. Native
    # FailedChanceRoll consumes a draw even at chance0/100.
    failed_chances={target_id for target_id in targets if tape.integer(id,target_id,'chanceRoll',100)>=e.get('chance',100)}
+  elif kind not in (11,27) and not (kind==9 and not e.get('triggerCondition')):
+   failed_chances={target_id for target_id in targets if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance')}
   # Native base module records its qualified target count before invoking
   # ApplyToTargets. Chance-failure flags/resistance do not turn this into a
   # successful-buff count. Keep these local metrics out of account requests.
+  if len(targets)>1 and (isinstance(tape,SeededDecisions) or all(self.units[id].squad_position_priority is not None for id in targets)):
+   before=list(targets)
+   try:targets=effect_order.sort_targets(targets,{id:self.units[id].squad_position_priority for id in targets})
+   except effect_order.UnsupportedEffectOrder as error:raise UnsupportedCombat(str(error)) from error
+   self.trace.append(dict(effect=id,action='native effect targets sorted',chanceOrder=before,applicationOrder=list(targets)))
   try:self.criteria.effect(self.units[owner],e,len(targets))
   except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   if kind==9 and not e.get('triggerCondition'):
@@ -1063,14 +1072,15 @@ class CombatRuntime:
 
   Caller must provide the captured internal random state AFTER ability module
   selection/evasion and the actual qualified target list (including exclusions
-  from native evasion/immunity). Only single-target modules without triggered child work
+  from native evasion/immunity). Up to16 targets with known native priorities
+  are supported; triggered child work
   are accepted. This is an offline component, not a complete seeded ability.
   """
   self._require_round_finished()
   if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:raise UnsupportedCombat('Active native turn random checkpoint is not supported')
   if owner not in self.units or selected is not None and selected not in self.units:raise UnsupportedCombat('Unknown effect checkpoint unit')
   if source is not None and source not in self.units:raise UnsupportedCombat('Unknown native effect source')
-  if not isinstance(qualified_targets,(list,tuple)) or len(qualified_targets)>1 or any(type(t)!=str or t not in self.units for t in qualified_targets):raise UnsupportedCombat('An explicit single-target native qualification checkpoint is required')
+  if not isinstance(qualified_targets,(list,tuple)) or len(qualified_targets)>16 or len(qualified_targets)!=len(set(qualified_targets)) or any(type(t)!=str or t not in self.units for t in qualified_targets):raise UnsupportedCombat('An explicit native qualification checkpoint of at most16 targets is required')
   validate_effect(self.data['effect'],effect)
   shadow=self._copy();shadow._event_budget=4096
   checkpoint=dict(effect=effect,owner=owner,targets=list(qualified_targets))
@@ -1319,7 +1329,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    if type(tier)!=int or tier< -1:raise UnsupportedCombat('Invalid native skill tier: '+id)
    if tier<ref.get('requiredSkillTier',-1):continue
    active[id]=dict(tier=tier,kind=ref['kind'],tierSource='explicit native skill' if id in tiers else 'native AbilityContext default')
-  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1),death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
+  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   units.append(u)
  # Keep cell/stat correspondence above, then retain native controller creation

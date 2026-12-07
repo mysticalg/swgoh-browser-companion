@@ -5,6 +5,12 @@ from protocol import field
 import journey_state
 
 class NativeBattleInputTests(unittest.TestCase):
+ def test_squad_position_priority_preserves_proto_default_and_signed_int32(self):
+  for raw,expected in [(b'',0),(field(79,0),0),(field(79,7),7),(field(79,2147483647),2147483647),(field(79,(1<<64)-1),-1),(field(79,(1<<64)-2147483648),-2147483648)]:
+   definition=field(1,'HERO:SEVEN_STAR')+raw
+   parsed=journey_state.adapt(field(11,definition))
+   self.assertEqual(parsed['definitions'][0]['squadPositionPriority'],expected)
+   self.assertEqual(journey_state.example(parsed)['definitions'][0]['squadPositionPriority'],expected)
  def test_progress_and_overkill_flags_keep_protocol_defaults_and_are_separate(self):
   missing=journey_state.cell(field(1,'missing'))
   required=journey_state.cell(field(1,'required')+field(11,1)+field(17,0))

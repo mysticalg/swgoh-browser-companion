@@ -161,7 +161,7 @@ class NativeAbilityTests(unittest.TestCase):
   replacement=stat(1,250000)+stat(5,100)+stat(6,825)
   enemy=field(1,'enemy')+field(2,'PVE_RANCOR:JOURNEY_REVAN')+field(11,1)+field(6,field(7,replacement)+field(8,50)+field(9,4))
   refs=field(59,field(1,'basicability_rancor'))
-  definition=field(1,'PVE_RANCOR:JOURNEY_REVAN')+field(19,1)+field(33,'standard-stat-table')+field(65,2)+refs
+  definition=field(1,'PVE_RANCOR:JOURNEY_REVAN')+field(19,1)+field(33,'standard-stat-table')+field(65,2)+field(79,7)+refs
   raw=field(1,'owned')+field(2,'ZAALBAR:FOUR_STAR')+field(8,4)+field(9,70)+field(19,8)+field(16,field(1,'basicskill_ZAALBAR')+field(2,5))+field(16,field(1,'specialskill_ZAALBAR01')+field(2,4))
   state=journey_state.adapt(field(11,definition)+field(4,field(3,'stage')+field(1,field(1,enemy))),field(1,field(1,'owned')+field(2,'ZAALBAR:FOUR_STAR')+field(12,2)))
   r=combat.from_native_inputs(state,{5:[field(1,raw)]},self.data)
@@ -169,6 +169,9 @@ class NativeAbilityTests(unittest.TestCase):
   self.assertIn('species_wookiee',r.units['owned'].categories);self.assertEqual(r.units['enemy'].health,250000)
   self.assertEqual(r.units['enemy'].stat(6),825);self.assertTrue(r.native_input_connected)
   self.assertEqual((r.units['owned'].squad_role,r.units['enemy'].squad_role),(2,1))
+  self.assertEqual((r.units['owned'].squad_position_priority,r.units['enemy'].squad_position_priority),(0,7))
+  old_priority=deepcopy(state);del old_priority['definitions'][0]['squadPositionPriority']
+  self.assertIsNone(combat.from_native_inputs(old_priority,{5:[field(1,raw)]},self.data).units['enemy'].squad_position_priority)
   self.assertEqual((r.units['owned'].death_required_for_encounter,r.units['enemy'].death_required_for_encounter),(False,True))
   legacy=deepcopy(state);del legacy['playerCells'][0]['deathRequiredForEncounter']
   self.assertIsNone(combat.from_native_inputs(legacy,{5:[field(1,raw)]},self.data).units['owned'].death_required_for_encounter)

@@ -56,7 +56,10 @@ After that prepass, List.Sort occurs at13DEDCA. The comparator13E0C20 compares
 `UnitDefinitionDO.SquadPositionPriority` (field170) ascending. This originates
 from Proto UnitDef field79 `squad_position_priority`, an int32 value. Concrete
 damage then uses the sorted order. Creation/cell order is not this comparator.
-Equal-priority ordering is not proven stable. A seeded adapter needs both the
+Equal-priority ordering is not universally stable. The later original-code
+verification documented in journey-effect-order.md establishes the native
+small-list branches through16 targets, including three-element tie reversal.
+A seeded adapter needs both the
 prepass order and concrete order, a validated native sort implementation, or
 a single-target restriction; assigning each draw to an arbitrary Python
 dictionary order is insufficient.

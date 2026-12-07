@@ -57,6 +57,18 @@ class SeededCheckpointTests(unittest.TestCase):
   self.assertEqual('bomb_debuff' in r.units['foe'].tags,not resisted)
   self.assertEqual(r.criteria.effects['featcounter_bomb_debuff'],1)
   self.assertEqual(r.native_rng.seed,expected.seed)
+ def test_multitarget_chance_order_precedes_native_tie_reversing_application_sort(self):
+  r=j.CombatRuntime([unit('zam'),unit('a','opponent'),unit('b','opponent'),unit('c','opponent')])
+  for id,priority in [('a',1),('b',1),('c',0)]:r.units[id].squad_position_priority=priority
+  r.configure_native_random_state(12345678)
+  r.configure_native_resistance(resistance.BUILD_0411,allow_chance_mechanics=True,allies_by_unit={id:[] for id in r.units})
+  expected=raw_rng(r.native_rng.seed)
+  for _ in range(6):expected.next_int(100)
+  r.replay_seeded_effect_checkpoint(HANDLER,'zam',qualified_targets=['a','b','c'])
+  draws=[(x['target'],x['kind']) for x in r.trace if x.get('action')=='native random draw']
+  self.assertEqual(draws,[('a','chanceRoll'),('b','chanceRoll'),('c','chanceRoll'),('c','resistanceRoll'),('b','resistanceRoll'),('a','resistanceRoll')])
+  self.assertEqual(r.criteria.effects['featcounter_bomb_debuff'],3)
+  self.assertEqual(r.native_rng.seed,expected.seed)
  def test_missing_configuration_rolls_back_rng_stats_and_trace(self):
   r=self.runtime();before=dict(units=deepcopy(r.units),trace=deepcopy(r.trace),seed=r.native_rng.seed)
   with self.assertRaisesRegex(j.UnsupportedCombat,'resisted'):

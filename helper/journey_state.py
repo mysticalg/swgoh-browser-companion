@@ -5,6 +5,12 @@ import struct
 
 def signed64(value):return value-(1<<64) if value>=1<<63 else value
 
+def signed32(value):
+ # Proto UnitDef79 is an int32 (TwosComplement), including negative values
+ # encoded in ten-byte varints. Match the native 32-bit destination width.
+ value&=(1<<32)-1
+ return value-(1<<32) if value>=1<<31 else value
+
 def normalized_stat(row):
  # Read-only GameConstants inspection in build 0.41.1: DecimalScale=4,
  # StatDecimalScale=8. Do not treat an unknown scalar override as this default.
@@ -48,7 +54,7 @@ def adapt(battle_data,player_squad=b'',*,battle_type=None):
  data=decode(battle_data);definitions=[];encounters=[]
  for raw in data.get(11,[]):
   d=decode(raw)
-  definitions.append(dict(id=text(d,1),base=text(d,26),combatType=first(d,19,1),actionCountMin=signed64(first(d,17)),actionCountMax=signed64(first(d,18)),rarity=first(d,11,8),primaryStat=first(d,65,1),progression=text(d,33),categories=[v.decode('utf8') for v in d.get(34,[])],baseStats=stat_rows(first(d,50,b'')),tierStats=[dict(tier=first(decode(r),1,1),stats=stat_rows(first(decode(r),3,b''))) for r in d.get(52,[])],abilityReferences=[dict(kind=kind,id=text(decode(r),1),requiredSkillTier=signed64(first(decode(r),4))) for tag,kind in ((59,'basic'),(60,'leader'),(61,'special'),(62,'unique')) for r in d.get(tag,[])]))
+  definitions.append(dict(id=text(d,1),base=text(d,26),combatType=first(d,19,1),squadPositionPriority=signed32(first(d,79)),actionCountMin=signed64(first(d,17)),actionCountMax=signed64(first(d,18)),rarity=first(d,11,8),primaryStat=first(d,65,1),progression=text(d,33),categories=[v.decode('utf8') for v in d.get(34,[])],baseStats=stat_rows(first(d,50,b'')),tierStats=[dict(tier=first(decode(r),1,1),stats=stat_rows(first(decode(r),3,b''))) for r in d.get(52,[])],abilityReferences=[dict(kind=kind,id=text(decode(r),1),requiredSkillTier=signed64(first(decode(r),4))) for tag,kind in ((59,'basic'),(60,'leader'),(61,'special'),(62,'unique')) for r in d.get(tag,[])]))
  for raw in data.get(4,[]):
   e=decode(raw);squad=decode(first(e,1,b''))
   encounters.append(dict(id=text(e,3),cells=[cell(r) for r in squad.get(1,[])],targeting=targeting(first(e,1,b'')),unitStates=[dict(id=text(decode(r),1),state=unit_state(r)) for r in e.get(2,[])]))

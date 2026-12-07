@@ -92,8 +92,8 @@ stats, counters and trace. Query/recovery/damage failures return numeric zero;
 damage success returns final floating damage, including damage absorbed by
 protection (not HP loss), matching native13DA925..13DA974.
 
-Eleven checkpoint regressions cover these paths and prevent missing inputs,
-multitarget sorting, evasion exclusions and triggered child work from being
+Twelve checkpoint regressions cover these paths and prevent missing inputs,
+unknown target priorities, evasion exclusions and triggered child work from being
 silently bypassed. Full ability/lifecycle seeded execution deliberately raises
 until the prepasses are implemented. Each top-level ability module consumes
 an earlier next(32) selection draw, and Zam's bomb handler also participates
@@ -102,3 +102,21 @@ by native SquadPositionPriority (Proto UnitDef field79). The existing whole
 ability observed-decision replay is retained as an explicitly limited test
 path. See [draw-order plan](journey-random-stream-plan.md) and
 [damage RNG evidence](journey-damage-rng.md). No live battle was entered.
+
+## Native target order and evasion prepass leaves
+
+Captured battle definitions now preserve signed squadPositionPriority, and the
+version-matched public catalogue carries the actual field for all2933 units.
+The combat adapter retains unknown priority for legacy definitions without it.
+After chance rolls, checkpoint replay now uses the native <=16-target sort,
+including its three-target tie reversal. Original native sorting/comparator
+execution matched21,093 cases,16,567 with ties. Larger lists remain guarded.
+
+The separate evasion helper implements ordered module-selection next(32)
+draws, physical/special chance and bypasses, all-three-apply-type evaluation,
+pre/post callbacks and per-type evasion caches. The original complete
+CheckTargetEvasion body matched6,000 controlled cases, including3,649 without
+a draw. Its prepass still requires native target qualification and synchronous
+runtime callbacks; it is not yet connected as a complete ability execution
+phase. Whole-ability seeded replay therefore stays guarded. See
+[target-order evidence](journey-effect-order.md) and [evasion evidence](journey-evasion.md).
