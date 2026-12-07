@@ -6,6 +6,7 @@ import objectives,traincraft,farming
 from operation_log import emit
 with gzip.open(Path(__file__).with_name('mod-quest-recipes.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('StatModRpc','TierMod'))
+SLICE=re.compile(r'Slice a Rarity (\d) Tier ([A-E]) mod to Tier ([A-E])',re.I)
 def mods(initial):
  inventory=decode(first(initial,5,b''))
  return [decode(r) for r in inventory.get(13,[])]+[decode(r) for u in inventory.get(1,[]) for r in decode(u).get(21,[])]
@@ -13,7 +14,9 @@ def plans(initial,profile):
  rows=[];owned=traincraft.counts(decode(first(initial,5,b'')),5)
  candidates=[]
  for parent in objectives.overview(initial,profile['serverTime']):
-  candidates.append(parent)
+  # The headline can repeat its child's text. Execute/verify the native task
+  # once, rather than treating headline and child as two separate slices.
+  if not any(SLICE.search(t.get('description','')) for t in parent.get('tasks',[])):candidates.append(parent)
   for task in parent.get('tasks',[]):
    if task.get('target',0)>0:
     candidates.append(dict(parent,taskId=task.get('id'),description=task.get('description',''),claimed=parent['claimed'] or task.get('claimed',False),ready=task.get('current',0)>=task['target'],target=task['target'],tasks=[]))
@@ -22,14 +25,14 @@ def plans(initial,profile):
   if q.get('target',1)<=0 and not q.get('tasks'):continue
   tasks=q.get('tasks',[])
   if tasks and all(t.get('claimed') or t.get('target',0)>0 and t.get('current',0)>=t['target'] for t in tasks):continue
-  match=re.search(r'Slice a Rarity (\d) Tier ([A-E]) mod to Tier ([A-E])',q.get('description',''),re.I)
+  match=SLICE.search(q.get('description',''))
   if not match:continue
   rarity=int(match[1]);tier=ord('F')-ord(match[2].upper());target=ord('F')-ord(match[3].upper())
   if target!=tier+1:continue
   eligible=[m for m in mods(initial) if DATA.get(text(m,2),{}).get('rarity')==rarity and first(m,5,1)==tier and first(m,4)>=15 and not first(m,11)]
   eligible.sort(key=lambda m:text(m,1))
   mod=next((m for m in eligible if str(tier) in DATA[text(m,2)]['tiers']),None)
-  if not mod:rows.append(dict(id=q['id'],activity=q['description'],blocked='No unlocked level-15 owned mod of the required rarity and tier'));continue
+  if not mod:rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],blocked='No unlocked level-15 owned mod of the required rarity and tier'));continue
   recipe=DATA[text(mod,2)]['tiers'][str(tier)];materials=[];credits=0;valid=True
   for c in recipe['ingredients']:
    qty=c['minQuantity']

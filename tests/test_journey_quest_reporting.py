@@ -48,6 +48,11 @@ class JourneyQuestReportingTests(unittest.TestCase):
   q=dict(id='parent',claimed=False,ready=False,description='Journey Quest: Mods',current=0,target=1,tasks=[dict(id='slice',description='Slice a Rarity 5 Tier C mod to Tier B',current=0,target=1,claimed=False)])
   with patch.object(modquests.objectives,'overview',return_value=[q]):rows=modquests.plans(initial,dict(serverTime=1))
   self.assertEqual(len(rows),1);self.assertEqual((rows[0]['id'],rows[0]['taskId'],rows[0]['target']),('parent','slice',4))
+  q['description']=q['tasks'][0]['description']
+  with patch.object(modquests.objectives,'overview',return_value=[q]):rows=modquests.plans(initial,dict(serverTime=1))
+  self.assertEqual(len(rows),1);self.assertEqual(rows[0]['taskId'],'slice')
+  q['tasks'][0]['target']=0
+  with patch.object(modquests.objectives,'overview',return_value=[q]):self.assertEqual(modquests.plans(initial,dict(serverTime=1)),[])
  def test_legend_only_resource_plans_stay_scoped_but_quest_runs_include_mod_materials(self):
   with patch.object(objective_resources,'requirements',return_value=[]),patch.object(modquests,'needs',return_value={'MOD_SLICING_TEST':20}):
    self.assertNotIn('MOD_SLICING_TEST',objective_resources.needs({5:[b'']},{},'GL'))
