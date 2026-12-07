@@ -1,6 +1,44 @@
 const nf=new Intl.NumberFormat('en-GB');
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 let latest,send;
+const journeyCombatGuides = new Map([
+ ['ANNIVERSARY_QUEST_5B_1', {
+  name:'Thermal Detonators',
+  route:'Dark Side Normal 1-A. Lead with Zam Wesell and bring Greedo and Dengar. The verified squad also used IG-88, Embo and a borrowed Tusken Shaman.',
+  steps:'Use Dengar’s right special and Greedo’s and Zam’s middle specials before turning on Auto to finish the battle.'
+ }],
+ ['ANNIVERSARY_QUEST_4B_1', {
+  name:'Offense Up',
+  route:'Light Side Normal 1-A. Bring Jedi Knight Anakin, a full squad and a borrowed ally.',
+  steps:'Use Anakin’s Overpowering Assault while the squad is still alive, then finish the battle. Bastila Shan’s Rally on an ally can add progress too.'
+ }],
+ ['ANNIVERSARY_QUEST_4F_1', {
+  name:'Defense Down',
+  route:'Light Side Normal 4-L (Mustafar). Bring Cal Kestis with Overhead Slash at rank 4 or higher and Bastila Shan.',
+  steps:'Use single-target attacks to leave enemies alive for Cal. Call Cal to assist with Bastila’s Rally, then use Overhead Slash on a healthy enemy on Cal’s turn. Finish the battle and check Journey Quests.'
+ }]
+]);
+
+function renderJourneyCombatGuides(box, objectives){
+ let guides=box.querySelector('#smartjourneyguides');
+ if(!guides){
+  guides=el('section');
+  guides.id='smartjourneyguides';
+  guides.className='helperdrawer';
+  box.querySelector('#smartstatus').after(guides);
+ }
+ guides.replaceChildren();
+ const active=objectives.filter(q=>journeyCombatGuides.has(q.id)&&!q.claimed&&!q.ready&&q.current<q.target);
+ guides.hidden=!active.length;
+ if(!active.length)return;
+ guides.append(el('h4','Journey battles · official client'),el('p','Play these battles in the official game. Smart Complete can claim the rewards when the account shows the objectives are ready.'));
+ for(const objective of active){
+  const guide=journeyCombatGuides.get(objective.id);
+  const route=el('article');
+  route.append(el('h5',`${guide.name} · ${nf.format(objective.current)} / ${nf.format(objective.target)}`),el('p',guide.route),el('p',guide.steps));
+  guides.append(route);
+ }
+}
 export function shipmentWatcherStatus(watcher){
  if(watcher?.intervalSeconds!==86400)return 'Update local companion features for once-daily shipment checks.';
  if(!watcher.enabled)return 'Daily automatic checks are off. Check shipments now can still run a single check.';
@@ -15,9 +53,10 @@ export function renderSmart(data,request){latest=data;send=request;let box=docum
  box.querySelector('#smartrun').onclick=()=>{const shopLimits=Object.fromEntries([...document.querySelectorAll('#shopbudgets input')].map(n=>[n.dataset.currency,Number(n.value)]));send('/api/action/smart.run',{autoResources:true,steps:[...box.querySelectorAll('.smartstep:checked')].map(n=>n.value),crystalLimit:Number(box.querySelector('#smartbudget').value),conquestShare:Number(box.querySelector('#smartshare').value),relicStock:Number(box.querySelector('#smartstock').value),shopLimits,farmNode:document.querySelector('#farmnode')?.value||'',legendGoal:box.querySelector('#smartlegend').value,autoUpgrades:box.querySelector('#smartautoupgrades').checked,shipCreditLimit:Number(document.querySelector('#shipcredits')?.value||0),upgradeCreditLimit:Number(box.querySelector('#smartupgradecredits').value)});};
  }
  const legendSelect=box.querySelector('#smartlegend');const old=legendSelect.value;let saved='';try{saved=localStorage.getItem('swgohLegendGoal')||'';}catch{}if(legendSelect.options.length!==(data.profile.legendGoals||[]).length+1){legendSelect.replaceChildren();const none=el('option','No Galactic Legend goal');none.value='';legendSelect.append(none);for(const goal of data.profile.legendGoals||[]){const option=el('option',goal.name);option.value=goal.id;legendSelect.append(option);}legendSelect.value=old||saved;}renderLegend();
+ renderJourneyCombatGuides(box,data.profile.objectives||[]);
  box.querySelector('#smartrun').disabled=data.busy;box.querySelector('#completeallquests').disabled=data.busy;box.querySelector('#shipmentwatch').checked=data.shipmentWatcher?.enabled??true;box.querySelector('#shipmentwatch').disabled=data.busy;box.querySelector('#shipmentchecknow').disabled=data.busy||data.shipmentWatcher?.intervalSeconds!==86400;box.querySelector('#shipmentwatchstatus').textContent=shipmentWatcherStatus(data.shipmentWatcher);const questResult=data.actionResults?.['quests.complete'];box.querySelector('#questcompletestatus').textContent=questResult?`${questResult.running?'Completing quests…':questResult.error?'Stopped for review':'Quest passes finished'} · ${questResult.crystalsSpent||0} crystals · ${nf.format(questResult.creditsSpent||0)} credits${questResult.reason?` · ${questResult.reason}`:''}${questResult.error?` · ${questResult.error}`:''}`:'Complete all quests repeats supported actions and verified reward claims. Special battles submit objective-specific client reports and verify server progress.';const r=data.actionResults?.['smart.run'];box.querySelector('#smartstatus').textContent=r?`${r.running?`Running: ${r.current||'preparing'}`:r.error?'Stopped for review':'Run finished'} · ${nf.format(r.crystalsSpent||0)} / ${nf.format(r.crystalLimit||0)} crystals${r.error?` · ${r.error}`:''}`:'Set optional spending limits, then start. The default crystal limit is 0.';
  box.querySelector('#questpickup').disabled=data.busy;const objectives=box.querySelector('#smartobjectives');const openObjectives=new Set([...objectives.querySelectorAll('details[open]')].map(d=>d.dataset.objective));objectives.replaceChildren();for(const o of data.profile.objectives||[]){const d=el('details');d.dataset.objective=o.id||o.name;d.open=openObjectives.has(d.dataset.objective);d.append(el('summary',`${o.name}: ${o.claimed?'Claimed':`${o.current} / ${o.target}${o.ready?' · Ready to claim':''}`}`));d.append(el('p',o.description));for(const t of o.tasks||[])d.append(el('p',`${t.name}: ${t.description}`));objectives.append(d);}
- let combat=box.querySelector('#questcombatconditions');if(!combat){combat=el('details');combat.id='questcombatconditions';combat.className='helperdrawer';combat.append(el('summary','Special combat conditions'));combat.append(el('div'));box.querySelector('#smartobjectives').before(combat);}const conditionList=combat.querySelector('div');conditionList.replaceChildren();for(const c of data.profile.questCombat||[]){const name=data.profile.roster?.find(u=>u.definition===c.base)?.name||c.base||'Required character';conditionList.append(el('p',`${c.description} · ${c.remaining} remaining · ${c.available?`Eligible: ${name}`:c.reason}`));}
+ let combat=box.querySelector('#questcombatconditions');if(!combat){combat=el('details');combat.id='questcombatconditions';combat.className='helperdrawer';combat.append(el('summary','Special combat conditions'));combat.append(el('div'));box.querySelector('#smartobjectives').before(combat);}const conditionList=combat.querySelector('div');conditionList.replaceChildren();for(const c of data.profile.questCombat||[]){if(journeyCombatGuides.has(c.parentId||c.id))continue;const name=data.profile.roster?.find(u=>u.definition===c.base)?.name||c.base||'Required character';conditionList.append(el('p',`${c.description} · ${c.remaining} remaining · ${c.available?`Eligible: ${name}`:c.reason}`));}
   const relics=box.querySelector('#smartrelics');relics.replaceChildren();for(const target of data.profile.relicFarming||[])relics.append(el('p',`${target.name}: ${nf.format(target.owned)} owned · ${target.nodes.length?`${target.nodes.length} cleared nodes`:target.source}${target.shopOffers?` · ${target.shopOffers} current shop offers`:''}`));
  const log=box.querySelector('#smartlog');const opened=new Set([...log.querySelectorAll('details[open]')].map(d=>d.dataset.stage));log.replaceChildren();const shown=questResult||r;if(shown){for(const item of shown.results||[])log.append(el('p',`${item.activity}: ${item.status}${item.reason?` · ${item.reason}`:''}`));for(const item of shown.rewards||[])log.append(el('p',`${item.name} × ${nf.format(item.quantity)}`));for(const [label,value] of Object.entries(shown.details||{})){if(Array.isArray(value))continue;const d=el('details');d.dataset.stage=label;d.open=opened.has(label);d.append(el('summary',label));for(const item of value.results||[])d.append(el('p',`${item.activity||item.name||item.title}: ${item.status}${item.reason?` · ${item.reason}`:''}`));log.append(d);}}
 }
