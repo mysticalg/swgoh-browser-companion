@@ -2,7 +2,7 @@
 import war
 import guild
 import farming,shop
-import conquest
+import conquest,conquest_feats
 import territory
 import smart
 import legends
@@ -29,6 +29,7 @@ protocol.log_operation=operation_log.emit
 importlib.reload(guild)
 importlib.reload(farming)
 importlib.reload(shop)
+importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
 importlib.reload(smart)
