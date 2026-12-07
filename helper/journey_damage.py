@@ -6,6 +6,21 @@ Inputs are explicit native query values, not UI values with base chances added.
 """
 import math,struct
 
+def contextual_source_damage(source_damage,target_max_health,multiplier,context_multiplier,context_value,percentage=False):
+ """Native ApplyToTargets13DA35F..13DA3C2, before crit/mitigation.
+
+ Percentage mode replaces the source-damage result even when a source stat
+ parameter is also present. Context modifies the percentage coefficient;
+ ordinary damage instead multiplies source damage by (1 + context term).
+ This scalar alone does not establish hit/critical or detonation timing.
+ """
+ context=f32(f32(context_value)*f32(context_multiplier))
+ if percentage:
+  health=f32(target_max_health)
+  if not -2147483648<=health<2147483648:raise ValueError('Native maximum health exceeds signed integer range')
+  return f32(f32(context+f32(multiplier))*f32(int(health)))
+ return f32(f32(context+1.0)*f32(source_damage))
+
 def f32(value):
  value=float(value)
  if not math.isfinite(value):raise ValueError('A finite native damage input is required')

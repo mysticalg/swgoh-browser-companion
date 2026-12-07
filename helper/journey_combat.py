@@ -13,7 +13,7 @@ from builtins import id as id_builtin
 from functools import lru_cache
 from pathlib import Path
 import gzip,json,math
-from journey_damage import f32,mitigation,critical_multiplier
+from journey_damage import f32,mitigation,critical_multiplier,contextual_source_damage
 import journey_rules as rules
 import journey_conditions as conditions
 import journey_persistent as persistent
@@ -517,8 +517,9 @@ class CombatRuntime:
   if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
   effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
-  base=target.stat(1) if percent else source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
-  value=f32(f32(base*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
+  base=source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
+  source_value=f32(f32(base*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
+  value=contextual_source_damage(source_value,target.stat(1),amount(e,'multiplierAmountDecimal'),0,0,percent)
   if critical:value=f32(value*critical_multiplier(source.stat(16),target.stat(62)))
   defense=target.stat(8 if dtype==2 else 9);pen=source.stat(10 if dtype==2 else 11)
   value=f32(value*mitigation(dtype,source.level,defense,pen,source.stat(60)))

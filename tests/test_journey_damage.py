@@ -4,6 +4,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import journey_damage as damage
 
 class NativeDamageScalarTests(unittest.TestCase):
+ def test_percentage_branch_replaces_source_damage_and_truncates_health(self):
+  self.assertEqual(damage.contextual_source_damage(999999,1000.75,.25,0,0,True),250)
+  self.assertEqual(damage.contextual_source_damage(1,1000,.25,.5,.5,True),500)
+ def test_ordinary_context_multiplies_source_damage(self):
+  self.assertEqual(damage.contextual_source_damage(200,1000,.25,.5,.5),250)
+  self.assertEqual(damage.contextual_source_damage(200,1000,.25,0,0),200)
  def test_native_character_mitigation_uses_attacker_level(self):
   # Read native instruction order: armor / (armor + attackerLevel*7.5).
   self.assertAlmostEqual(damage.mitigation(2,60,53),450/503,places=7)

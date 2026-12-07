@@ -17,3 +17,23 @@ detonation lifecycle and damage branches, complete combat decisions and server
 counter verification. The existing client-reported criteria shortcut has not
 been enabled for Thermal Detonators. No account battle, resource spending,
 synthetic result or live quest advancement was performed for this update.
+
+## Percentage-damage arithmetic and critical-hit gate
+
+ApplyToTargets13DA35F..13DA3C2 first calculates source damage, then replaces
+that result when DAMAGE_HEALTH_PERCENTAGE is present. The replacement is
+float32((context * contextMultiplier + multiplier) * int32(maxHealth)); the
+conversion of maximum health to an integer precedes multiplication. The
+ordinary branch instead multiplies source damage by (1 + context term).
+This arithmetic is implemented in journey_damage.contextual_source_damage;
+the existing restricted percentage-damage runtime now uses it. Scalar tests
+and a runtime regression cover the truncation and replacement behavior.
+
+The original call at13DA3E6 tests EffectParamEnum19 SUPPRESS_VISUALS before
+ProcessCritChance13DAE10. Percentage damage itself does not skip critical-hit
+processing: ProcessCritChance selects its chance stats by DamageType at
+13DAE73. Zam's bomb has physical damageType2 even though its parameters also
+contain ABILITY_POWER and DAMAGE_HEALTH_PERCENTAGE. Consequently it must not
+be enabled by simply removing the mixed-source guard or assuming all
+percentage effects are unmitigable/noncritical. That guard remains in place
+pending the complete native damage path. No live quest progress is claimed.
