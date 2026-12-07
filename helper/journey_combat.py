@@ -373,6 +373,23 @@ class CombatRuntime:
   """Observed death-finish condition portion; death-start must precede it."""
   return self._replay_death_checkpoints(unit,('finish',),decisions)
 
+ def replay_death_finished_turn_callback(self,unit):
+  """Explicit subscriber checkpoint after own DEATH, before idle evaluation.
+
+  State37 is requested, not executed. Revival/turn restart remains guarded.
+  """
+  if unit not in self.deaths or not self.deaths[unit].conditions_replayed:raise UnsupportedCombat('Death-finish conditions must precede the turn subscriber')
+  if self.turn_machine is None:raise UnsupportedCombat('Native turn machine is not configured')
+  shadow=self._copy()
+  try:decision=lifecycle.death_finished_turn_decision(shadow.turn_machine,unit,shadow.units[unit].health,shadow.action_states[unit].awaiting_opening)
+  except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
+  if decision=='trigger_turn_started':raise UnsupportedCombat('Native revived turn restart is not implemented')
+  if decision is not None:
+   if shadow.turn_machine.has_quit:raise UnsupportedCombat('Native quit-state filtering is not implemented')
+   shadow.turn_machine.next_state=decision
+  shadow.trace.append(dict(action='death-finished turn subscriber replayed',unit=unit,nextState=decision,handlerExecuted=False))
+  self.__dict__.update(shadow.__dict__);return self.trace
+
  def replay_death_condition_checkpoint(self,unit,decisions=()):
   """Compatibility helper for an observed start/finish pair, in native order.
 

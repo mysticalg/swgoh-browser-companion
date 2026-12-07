@@ -153,6 +153,14 @@ def status(value):
  try:return EncounterStatus(value)
  except ValueError as error:raise UnsupportedLifecycle('Unknown native encounter status') from error
 
+def death_finished_turn_decision(machine,unit,unit_health,awaiting_opening):
+ """BattleFsmController.UnitDeathFinished19BAB80 before idle evaluation."""
+ if unit is None or machine is None or unit!=machine.current_unit:return None
+ if status(machine.status) in (2,3,4) or status(machine.override) in (2,3,4):return None
+ if not boolean(awaiting_opening,'awaiting-opening flag'):return None
+ if type(unit_health)!=int:raise UnsupportedLifecycle('Native unit health is absent')
+ return 'trigger_turn_started' if unit_health>0 else 37
+
 def boolean(value,name):
  if type(value)!=bool:raise UnsupportedLifecycle('Native '+name+' is absent')
  return value
