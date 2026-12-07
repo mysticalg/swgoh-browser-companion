@@ -61,6 +61,23 @@ class NativeAbilityTests(unittest.TestCase):
   r.install_script(dict(effectRefs=['outer']),'mission')
   r._emit(71,'mission',associated='foe',selected='zaalbar')
   self.assertEqual(r.units['zaalbar'].health,2000)
+ def test_native_role_targets_preserve_side_state_categories_and_selection_exclusions(self):
+  owner=unit('first');leader=unit('last');leader.squad_role=2;leader.categories={'required'}
+  enemy=unit('enemy','opponent');enemy.squad_role=2
+  support=unit('support');support.squad_role=4
+  r=combat.CombatRuntime([owner,enemy,support,leader],self.data)
+  target=dict(unitSelect=9,battleSide=2,healthState=2,battleDeploymentState=2,category=dict(category=[dict(categoryId='required')]))
+  effect=dict(id='query',type=11,target=[target]);combat.validate_effect({'query':effect},'query')
+  self.assertEqual(r._targets(effect,'first',None),['last'])
+  target['excludeSelectedTarget']=True;self.assertEqual(r._targets(effect,'first','last'),[])
+  target['excludeSelectedTarget']=False;r.units['last'].deployed=False;self.assertEqual(r._targets(effect,'first',None),[])
+  r.units['last'].deployed=True;r.units['last'].alive=False;self.assertEqual(r._targets(effect,'first',None),[])
+  target.update(unitSelect=10,category=None);self.assertEqual(r._targets(effect,'first',None),['support'])
+  self.assertFalse(r.full_encounter_ready)
+ def test_invalid_native_roles_are_not_reinterpreted_as_default_or_leader(self):
+  for role in (0,6,True,None):
+   u=unit('unit');u.squad_role=role
+   with self.subTest(role=role),self.assertRaises(combat.UnsupportedCombat):combat.CombatRuntime([u],self.data)
  def test_real_captured_tier_damage_lifesteal_and_self_recovery(self):
   r=self.zaalbar();r.execute('zaalbar','basicability_zaalbar',5,'rancor',[hit('basicability_zaalbar_damage_u06','rancor')])
   self.assertEqual(r.units['rancor'].protection,0);self.assertEqual(r.units['rancor'].health,8900)
@@ -146,11 +163,12 @@ class NativeAbilityTests(unittest.TestCase):
   refs=field(59,field(1,'basicability_rancor'))
   definition=field(1,'PVE_RANCOR:JOURNEY_REVAN')+field(19,1)+field(33,'standard-stat-table')+field(65,2)+refs
   raw=field(1,'owned')+field(2,'ZAALBAR:FOUR_STAR')+field(8,4)+field(9,70)+field(19,8)+field(16,field(1,'basicskill_ZAALBAR')+field(2,5))+field(16,field(1,'specialskill_ZAALBAR01')+field(2,4))
-  state=journey_state.adapt(field(11,definition)+field(4,field(3,'stage')+field(1,field(1,enemy))),field(1,field(1,'owned')+field(2,'ZAALBAR:FOUR_STAR')))
+  state=journey_state.adapt(field(11,definition)+field(4,field(3,'stage')+field(1,field(1,enemy))),field(1,field(1,'owned')+field(2,'ZAALBAR:FOUR_STAR')+field(12,2)))
   r=combat.from_native_inputs(state,{5:[field(1,raw)]},self.data)
   self.assertEqual(r.units['owned'].abilities['basicability_zaalbar']['tier'],5)
   self.assertIn('species_wookiee',r.units['owned'].categories);self.assertEqual(r.units['enemy'].health,250000)
   self.assertEqual(r.units['enemy'].stat(6),825);self.assertTrue(r.native_input_connected)
+  self.assertEqual((r.units['owned'].squad_role,r.units['enemy'].squad_role),(2,1))
   self.assertTrue(any('uniqueability_zaalbar' in b for b in r.initialization_blockers));self.assertFalse(r.full_encounter_ready)
   r.execute('owned','basicability_zaalbar',5,'enemy',[hit('basicability_zaalbar_damage_u06','enemy')])
   self.assertLess(r.units['enemy'].health,250000)

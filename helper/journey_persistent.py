@@ -59,7 +59,7 @@ def contribution(effects,stat):
 def query(initial,effects,stat):
  """Cached pre-effect query plus current contributions (native103D310).
 
- The accepted effect stats are17,58,59,49 only. None has an active core/mastery
+ The accepted effect stats are17,58,59,48,49 only. None has an active core/mastery
  contribution. Broader stat modifiers must stay blocked until those paths are
  implemented. Initial aliases/percent modifiers are already in the cache;
  adding their initial values again would double-count roster modifiers.
@@ -73,4 +73,8 @@ def query(initial,effects,stat):
  if not (direct or alias or percent):return base
  value=f32(f32(base+direct)+alias)
  value=f32(value*f32(f32(1)+percent))
+ # Native103DD1E..103DD90 clamps health/offense to1 and protection to0
+ # after contributions and compounding, before integer/decimal rounding.
+ if stat in (1,6,7):value=max(1.0,value)
+ if stat==28:value=max(0.0,value)
  return _round(stat,value)

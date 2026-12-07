@@ -56,6 +56,7 @@ class CombatUnit(rules.UnitState):
  speed_overflow:float=0
  blackboard:dict=field(default_factory=dict)
  blackboard_sources:dict=field(default_factory=dict)
+ squad_role:int=1 # Protos SquadUnitType; never infer a leader from list/slot order.
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
   return persistent.query(self.stats,self.effects,id)
@@ -75,7 +76,7 @@ class DecisionTape:
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
-MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49}
+MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48}
 SUPPORTED={1,2,3,5,6,8,9,11,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
@@ -127,6 +128,7 @@ def validate_effect(effects,id,path=()):
  if kind==9 and not e.get('triggerCondition') and (e.get('descriptiveTag') or e.get('expirationCondition')):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
  for target in e.get('target',[]):
   copy=deepcopy(target);copy['statValue']=[]
+  if copy.get('unitSelect') in (9,10):copy['unitSelect']=1
   for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria'):
    copy[key]=[]
   # Native category lists use OR for positive categories, with exclusions
@@ -165,6 +167,7 @@ class CombatRuntime:
   self.data=data or catalogue();self.units={u.id:u for u in units};self.trace=[];self.outcome=None
   if len(self.units)!=len(units):raise ValueError('Duplicate combat unit IDs')
   for u in units:
+   if type(u.squad_role)!=int or u.squad_role not in (1,2,3,4,5):raise UnsupportedCombat('Native squad role is unknown')
    if not set(map(str,range(1,63)))<=set(u.stats):raise UnsupportedCombat('Complete native query values are required')
    for value in u.stats.values():f32(value)
    if u.stat(1)<=0 or u.stat(28)<0 or u.alive!=(u.health>0):raise UnsupportedCombat('Native health/protection state is inconsistent')
@@ -266,10 +269,15 @@ class CombatRuntime:
   out=[]
   for t in e.get('target',[]):
    simple=deepcopy(t);simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
+   role={9:2,10:4}.get(simple.get('unitSelect'))
+   if role is not None:simple['unitSelect']=1
    for key in ('category','requiredCategory'):
     if simple.get(key):simple[key]['category']=[]
    for id in self.scripts._targets({'target':[simple]},owner,selected):
     u=self.units[id]
+    # EvaluatePotentialTarget1C34D8D/1C34DA7 checks the stored squad role,
+    # after the ordinary pool/side filters. Leader ability activation is separate.
+    if role is not None and u.squad_role!=role:continue
     valid=True
     for key in ('category','requiredCategory'):
      rows=(t.get(key) or {}).get('category',[]);positive=[r['categoryId'] for r in rows if not r.get('exclude')]
@@ -520,7 +528,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0):
    if type(tier)!=int or tier< -1:raise UnsupportedCombat('Invalid native skill tier: '+id)
    if tier<ref.get('requiredSkillTier',-1):continue
    active[id]=dict(tier=tier,kind=ref['kind'],tierSource='explicit native skill' if id in tiers else 'native AbilityContext default')
-  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active)
+  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   units.append(u)
  runtime=CombatRuntime(units,data);runtime.initialization_blockers=blockers;runtime.native_input_connected=True

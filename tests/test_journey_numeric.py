@@ -10,6 +10,13 @@ def modifier(id,add=0,multiplier=0,line='',param='ACCURACY',extra=(),turns=None)
  return dict(id=id,type=8,param=[param,*extra],target=[dict(unitSelect=4,battleSide=2)],additiveAmountDecimal=str(add),multiplierAmountDecimal=str(multiplier),stackingLineOverride=line,expirationCondition=[] if turns is None else [dict(conditionType=49,conditionValue=str(turns))])
 
 class NumericPersistentTests(unittest.TestCase):
+ def test_offense_percentage_alias_affects_both_damage_stats_and_clamps_after_expiry(self):
+  r=self.runtime(modifier('up',4000,param='OFFENSE_PERCENT_ADDITIVE',turns=1),modifier('down',-20000,param='OFFENSE_PERCENT_ADDITIVE',turns=2))
+  r.units['owner'].stats.update({'6':1001,'7':2003,'48':.2}) # cached queries already contain initial modifiers
+  r.execute('owner','up');self.assertEqual((r.units['owner'].stat(6),r.units['owner'].stat(7)),(1401,2804))
+  r.execute('owner','down');self.assertEqual((r.units['owner'].stat(6),r.units['owner'].stat(7)),(1,1))
+  r.dispatch_lifecycle(25,'owner');r.dispatch_lifecycle(32,'owner');self.assertEqual(r.units['owner'].stat(6),1)
+  r.dispatch_lifecycle(25,'owner');r.dispatch_lifecycle(32,'owner');self.assertEqual((r.units['owner'].stat(6),r.units['owner'].stat(7)),(1001,2003))
  def runtime(self,*effects):
   data=dict(j.catalogue(),effect={e['id']:e for e in effects},ability={})
   a=unit('owner',**{'17':.1})

@@ -89,9 +89,56 @@ class NativePersistentTests(unittest.TestCase):
   before=deepcopy(r.units);r.initialize_passives();self.assertEqual(r.units,before)
  def test_opening_preflights_every_unique_before_applying_any(self):
   r=self.runtime([]);allow(r.units['caster'],'uniqueability_missionvao01',3,'unique')
-  allow(r.units['caster'],'uniqueability_missionvao02',0,'unique');before=deepcopy(r.units)
+  allow(r.units['caster'],'uniqueability_zaalbar02',0,'unique');before=deepcopy(r.units)
   with self.assertRaises(j.UnsupportedCombat):r.initialize_passives()
   self.assertEqual(r.units,before);self.assertFalse(r.opening_applied)
+ def test_complete_native_mission_second_unique_changes_damage_heals_and_expires_stacks(self):
+  mission=unit('mission');mission.categories={'selftag_missionvao'}
+  zaalbar=unit('zaalbar',health=5000);zaalbar.categories={'selftag_zaalbar'}
+  leader=unit('leader',health=5000);leader.squad_role=2
+  foe=unit('foe','opponent');allow(foe,'basicability_zaalbar',5)
+  allow(mission,'uniqueability_missionvao02',3,'unique');allow(mission,'basicability_missionvao',3)
+  r=j.CombatRuntime([mission,zaalbar,leader,foe],self.data);r.initialize_passives()
+  self.assertEqual(r.opening_applied,{('mission','uniqueability_missionvao02')})
+  self.assertEqual((r.units['mission'].stat(6),r.units['mission'].stat(7),r.units['zaalbar'].stat(6),r.units['leader'].stat(6)),(1400,1400,1400,1000))
+  # Zaalbar taking physical damage creates independent two-full-turn stacks
+  # on Mission. This uses the native incoming-hit event from execute().
+  for _ in range(2):r.execute('foe','basicability_zaalbar',5,'zaalbar',[hit('basicability_zaalbar_damage_u06','zaalbar')])
+  self.assertEqual(r.units['zaalbar'].health,1800);self.assertEqual(r.units['mission'].stat(6),1600)
+  stacks=[p for p in r.units['mission'].effects if p.id=='uniqueability_missionvao02_offense_stacking']
+  self.assertEqual(len(stacks),2);self.assertEqual(len({p.stacking_line for p in stacks}),2)
+  r.execute('mission','basicability_missionvao',3,'foe',[dict(effect='basicability_missionvao_daze_part1',target='foe',chance=False),hit('basicability_missionvao_damage_u04','foe')])
+  self.assertEqual(r.units['zaalbar'].health,2800);self.assertEqual(r.units['leader'].health,5000)
+  damage=next(t['damage'] for t in reversed(r.trace) if t.get('effect')=='basicability_missionvao_damage_u04' and t.get('action')=='damage')
+  self.assertEqual(damage,j.f32(j.f32(1600)*j.f32(1.846)))
+  r.dispatch_lifecycle(32,'mission');self.assertEqual(r.units['mission'].stat(6),1600) # no start: not a full turn
+  for _ in range(2):r.dispatch_lifecycle(25,'mission');r.dispatch_lifecycle(32,'mission')
+  self.assertEqual(r.units['mission'].stat(6),1400);self.assertFalse(any(p.id=='uniqueability_missionvao02_offense_stacking' for p in r.units['mission'].effects))
+  before=deepcopy(r.units);r.initialize_passives();self.assertEqual(r.units,before)
+  self.assertFalse(r.full_encounter_ready)
+ def test_native_mission_marked_healing_and_explicit_role_bonuses_are_distinct(self):
+  markers={'uniqueability_missionvao02_battle_is_TW_Marker','uniqueability_missionvao02_consider_leader_as_zaalbar_marker'}
+  for role,marked,expected in [(1,markers,1000),(2,set(),1000),(2,{next(iter(markers))},1000),(2,markers,1400),(4,markers,1000)]:
+   with self.subTest(role=role,markers=len(marked)):
+    a=unit('mission');a.categories={'selftag_missionvao'};allow(a,'uniqueability_missionvao02',3,'unique')
+    leader=unit('leader',health=5000);leader.squad_role=role;leader.base_tags=set(marked);leader.refresh_tags()
+    r=j.CombatRuntime([a,leader,unit('foe','opponent')],self.data);r.initialize_passives()
+    self.assertEqual(r.units['leader'].stat(6),expected)
+    r._emit(71,'mission',associated='foe')
+    # The native heal uses SELECT_ALL plus both markers. Its name says leader,
+    # but unlike the offense definition it does not impose SELECT_LEADER.
+    self.assertEqual(r.units['leader'].health,6000 if marked==markers else 5000)
+    r._emit(48,'leader','physical_damage',associated='foe')
+    self.assertEqual(r.units['mission'].stat(6),1500 if role==2 and marked==markers else 1400)
+ def test_native_mission_cleanup_and_reapply_graphs_follow_controlled_notifications(self):
+  a=unit('mission');a.categories={'selftag_missionvao'};allow(a,'uniqueability_missionvao02',3,'unique')
+  b=unit('zaalbar');b.categories={'selftag_zaalbar'}
+  r=j.CombatRuntime([a,b],self.data);r.initialize_passives();self.assertEqual(r.units['zaalbar'].stat(6),1400)
+  r._emit(21,'mission');self.assertEqual(r.units['zaalbar'].stat(6),1000)
+  r._emit(18,'mission');self.assertEqual(r.units['zaalbar'].stat(6),1400)
+  # These graphs are verified under explicit notifications; the automatic
+  # death/revive order remains blocked and cannot be replaced with these calls.
+  self.assertFalse(r.full_encounter_ready)
  def test_native_category_any_required_all_and_tag_filters(self):
   r=self.runtime([]);u=r.units['target'];u.categories={'role_tank','species_wookiee'};u.base_tags={'a','b'};u.refresh_tags()
   target=dict(unitSelect=1,battleSide=3,category=dict(category=[dict(categoryId='role_tank'),dict(categoryId='role_attacker')]),requiredCategory=dict(category=[dict(categoryId='role_tank'),dict(categoryId='species_wookiee')]),activeEffectTagCriteria=[dict(tag='missing'),dict(tag='a')],requiredActiveEffectTagCriteria=[dict(tag='a'),dict(tag='b')])
