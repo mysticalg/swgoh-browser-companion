@@ -222,6 +222,7 @@ class CombatRuntime:
   self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
   self.turn_machine=None
   self.character_deaths={}
+  self.character_death_waits={}
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -322,7 +323,9 @@ class CombatRuntime:
   FINISHED/MaterializeFinished are observed completion events. No guessed
   timer, full native callback, turn transition or account outcome is implied.
   """
-  self._require_round_finished();shadow=self._copy()
+  self._require_round_finished()
+  if unit in self.character_death_waits:raise UnsupportedCombat('Timed character death must advance through its wait driver')
+  shadow=self._copy()
   shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
   try:
    shadow._death_checkpoint_guard(unit)
@@ -336,6 +339,33 @@ class CombatRuntime:
     if state is None:raise lifecycle.UnsupportedLifecycle('Character death sequence has not started')
     state.event(event,lambda:shadow._death_finished_conditions(unit))
    shadow.trace.append(dict(action='native character death state',unit=unit,state=state.state,completeCallback=False))
+  except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
+  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+
+ def advance_character_death_wait(self,unit,*,now,delta=None,wait_duration=None,fade_duration=None,decisions=()):
+  """Drive recovered death conditions from explicit native frame/config inputs.
+
+  This is the Wait fallback component. It does not execute full module/view
+  callbacks, resolve native tween races or advance/submit an encounter.
+  """
+  self._require_round_finished();shadow=self._copy()
+  shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  try:
+   shadow._death_checkpoint_guard(unit)
+   state=shadow.character_deaths.get(unit)
+   if state is None:raise lifecycle.UnsupportedLifecycle('Character death sequence has not started')
+   finish=lambda:shadow._death_finished_conditions(unit)
+   if delta is None:
+    if unit in shadow.character_death_waits:raise lifecycle.UnsupportedLifecycle('Character death wait already configured')
+    if wait_duration is None or fade_duration is None:raise lifecycle.UnsupportedLifecycle('Native per-unit death durations are required')
+    timing=lifecycle.CharacterDeathWaits(state,f32(wait_duration),f32(fade_duration));shadow.character_death_waits[unit]=timing
+    timing.enter(now,finish)
+   else:
+    if wait_duration is not None or fade_duration is not None:raise lifecycle.UnsupportedLifecycle('Configure death durations before frame updates')
+    timing=shadow.character_death_waits.get(unit)
+    if timing is None:raise lifecycle.UnsupportedLifecycle('Character death wait is not configured')
+    timing.update(now,delta,finish)
+   shadow.trace.append(dict(action='character death wait advanced',unit=unit,state=state.state,completeCallback=False))
   except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
