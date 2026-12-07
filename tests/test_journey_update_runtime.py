@@ -6,6 +6,8 @@ import test_journey_opening_runtime as opening
 import journey_speed_runtime as speed
 import journey_update_runtime as update
 import journey_death_turns as tail
+import journey_encounter_end_runtime as round_end
+import journey_round_end_stage as round_stage
 
 class UpdateRuntimeTests(unittest.TestCase):
  def fixture(self):
@@ -19,7 +21,9 @@ class UpdateRuntimeTests(unittest.TestCase):
   elif state==30:speed.advance_speed_state(r,profile,evaluation=fixture.evaluation)
   elif state in (31,32,33,34):fixture.advance(r)
   elif state==35:r.continue_seeded_native_counter_phase(evaluation=fixture.evaluation)
-  elif state in (38,39,40,41):
+  elif state==39:
+   round_end.advance_character_round_end(r,round_stage.RoundEndProfile(False,True,1,('BattleConditionPriorityController.OnRoundEnded',)),record_index=getattr(r,'native_round_record_index',0),recording=False)
+  elif state in (38,40,41):
    r.advance_native_turn_tail(native_rolls=True,boundary=tail.TurnBoundaryProfile('BattleCinematicNoOpController','BattleLayout',False,False,False,True))
   else:raise update.UnsupportedUpdate('Actual native state is not implemented')
  def snapshot(self,r):
@@ -34,6 +38,8 @@ class UpdateRuntimeTests(unittest.TestCase):
    self.assertIsNone(r.turn_machine.processing_state)
    self.assertEqual(r.turn_machine.current_state,41)
   self.assertEqual(r.round_state.turn_count,2)
+  self.assertEqual(r.native_round_record_index,2)
+  self.assertFalse(any(row.get('action')=='native PvE OnEncounterFinish executed' for row in r.trace))
   self.assertLess(r.units['a'].health,10000);self.assertLess(r.units['b'].health,10000)
   self.assertFalse(r.full_encounter_ready)
  def test_source_wait_sentinel_is_visible_during_handler_and_async_request_stays_idle(self):

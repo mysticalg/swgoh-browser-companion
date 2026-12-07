@@ -40,8 +40,10 @@ Original source at `1991E6B` checks `_timeRanOut` (offset48 hex). If false and
 `_battleTimer` (40 hex), then view interface slot89 through `_battleContext`
 (38 hex). Other combinations return. Encounter-finish implementation must
 preserve this branch; it cannot simply omit both module callbacks at States44
-and47. Precise timer/view interface behavior and configured timer admission
-remain the next integration requirement.
+and47. The subsequent [encounter-cleanup binding](journey-encounter-end-runtime.md)
+implements this source branch alongside real EndRound and the admitted
+presentation boundaries. Timed configurations still require actual timer
+operations; enabled timers are not silently discarded.
 
 These changes do not yet execute a complete account battle, serialize/submit
 its result or advance the three live Journey quest counters. Full encounter
