@@ -15,6 +15,15 @@ class MaterializeCompletion:
  """MaterializeTweenAction.OnFinished1394100 renderer callback reducer."""
  remaining:int
 
+ def begin(self,restore_vfx):
+  # OnEnter1392DA7 restores previous VFX first, then resets the counter.
+  restore_vfx();self.remaining=0
+
+ def registered(self,started):
+  # Materialize launch1209040 returns bool; failed launches do not count.
+  boolean(started,'renderer launch result')
+  if started:self.remaining=(self.remaining+1+(1<<31))%(1<<32)-(1<<31)
+
  def renderer_finished(self,restore_vfx,emit_event=None):
   if type(self.remaining)!=int or not -(1<<31)<=self.remaining<(1<<31):raise UnsupportedLifecycle('Native renderer count is absent')
   self.remaining=(self.remaining-1+(1<<31))%(1<<32)-(1<<31)
