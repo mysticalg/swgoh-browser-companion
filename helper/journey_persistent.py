@@ -4,25 +4,31 @@ Native GetAffectedAmount 1AEBD30/callback1AF1D90 and taunt reducer1AEC1C0.
 Amounts are captured on application; instances retain separate lifetimes.
 """
 from journey_damage import f32
+from journey_native_stats import ALIASES,PERCENT,_round
 
 DEFAULT_LINE='ability-stacking-line'
 UNIQUE_LINE='unique-stacking-line'
 DISTINCT_LINE='distinct-stacking-line'
 
-def numeric_flags(stat,add,multiplier,params):
+def numeric_flags(stat,add,multiplier,params,context_multiplier=0):
  """Factory1057150/10572D0, restricted to supported MODIFY_STAT inputs.
 
  Definition amounts are decimal integers scaled by1e4: a nonzero amount is
- outside native Approximately(value,0)'s tiny zero neighborhood. Contextual
- modifiers are not accepted by the combat preflight yet.
+ outside native Approximately(value,0)'s tiny zero neighborhood. Classification
+ uses definition coefficients in order, not the resulting contextual amount.
  """
  if 'FORCE_BUFF' in params:return True,False
  if 'FORCE_DEBUFF' in params:return False,True
- positive=stat==59 or (multiplier if multiplier else add)>0
+ positive=stat==59 or (multiplier if multiplier else context_multiplier if context_multiplier else add)>0
  return positive,not positive
 
 def numeric_amount(base,add,multiplier):
  return f32(f32(f32(base)*f32(multiplier))+f32(add))
+
+def contextual_amount(base,add,multiplier,context,context_multiplier,scale_initial=False):
+ value=f32(f32(context)*f32(context_multiplier))
+ if scale_initial:value=f32(value*f32(base))
+ return f32(numeric_amount(base,add,multiplier)+value)
 
 def _taunt(current,value):
  # A positive taunt wins over negative suppression; otherwise keep the most
@@ -49,3 +55,22 @@ def contribution(effects,stat):
  value=0.0
  for v in (*buffs.values(),*debuffs.values()):value=f32(value+v)
  return value
+
+def query(initial,effects,stat):
+ """Cached pre-effect query plus current contributions (native103D310).
+
+ The accepted effect stats are17,58,59,49 only. None has an active core/mastery
+ contribution. Broader stat modifiers must stay blocked until those paths are
+ implemented. Initial aliases/percent modifiers are already in the cache;
+ adding their initial values again would double-count roster modifiers.
+ """
+ direct=contribution(effects,stat);alias=contribution(effects,ALIASES[stat]) if stat in ALIASES else 0.0
+ percent=0.0
+ if stat in PERCENT:
+  key=PERCENT[stat];percent=contribution(effects,key)
+  if key in ALIASES:percent=f32(percent+contribution(effects,ALIASES[key]))
+ base=f32(initial.get(str(stat),0))
+ if not (direct or alias or percent):return base
+ value=f32(f32(base+direct)+alias)
+ value=f32(value*f32(f32(1)+percent))
+ return _round(stat,value)

@@ -40,6 +40,7 @@ class Persistent:
  numeric_amount:float|None=None
  is_buff:bool|None=None
  is_debuff:bool|None=None
+ context:float=0
 
 @dataclass
 class CombatUnit(rules.UnitState):
@@ -57,10 +58,7 @@ class CombatUnit(rules.UnitState):
  blackboard_sources:dict=field(default_factory=dict)
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
-  # Only the three direct decimal query stats accepted by MOD_STATS can be
-  # modified. Aliases, percent/core dependencies and rounding need expansion
-  # before adding other modifier parameters to that allowlist.
-  return f32(f32(self.stats.get(str(id),0))+persistent.contribution(self.effects,id))
+  return persistent.query(self.stats,self.effects,id)
  def refresh_tags(self):self.tags=self.base_tags|{tag for e in self.effects for tag in e.tags}
 
 class DecisionTape:
@@ -77,16 +75,16 @@ class DecisionTape:
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
-MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17}
-SUPPORTED={1,2,3,6,8,9,11,20,21,22,27}
+MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49}
+SUPPORTED={1,2,3,5,6,8,9,11,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
-PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
+PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 
 def validate_condition(row):
  try:state=conditions.Status(row)
  except conditions.UnsupportedCondition as error:raise UnsupportedCombat(str(error)) from error
  if state.kind==5:raise UnsupportedCombat('Automatic chance-condition RNG consumption is not verified')
- if state.kind not in ({2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,32,35,36,37,48,49,50,51,58,59,60,62,63,64,67,70,71}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
+ if state.kind not in ({2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,32,35,36,37,48,49,50,51,58,59,60,62,63,64,67,70,71,83,84,85,86}):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
  return state
 
 def validate_effect(effects,id,path=()):
@@ -108,7 +106,11 @@ def validate_effect(effects,id,path=()):
   if e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible blackboard operation: '+id)
  elif e.get('blackboardName'):raise UnsupportedCombat('Unexpected native blackboard name: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
- if amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
+ if kind!=8 and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
+ if kind==5:
+  if e.get('applyType',1)!=1 or e.get('chance',100)!=100 or len(e.get('effectedTag',[]))!=1:raise UnsupportedCombat('Only unavoidable single-tag dispel is verified: '+id)
+  quota=amount(e,'additiveAmountDecimal')
+  if amount(e,'multiplierAmountDecimal') or quota<0 or quota!=int(quota) or quota>2147483647:raise UnsupportedCombat('Dispel quota/ordering needs verification: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
  if kind not in (3,6,8,9,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
  if any(r.get('exclude') for r in e.get('descriptiveTag',[])+e.get('effectedTag',[])):raise UnsupportedCombat('Excluded persistent tag: '+id)
@@ -116,7 +118,7 @@ def validate_effect(effects,id,path=()):
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('damageType',1)!=1 or e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable unmitigable fixed percentage damage is verified: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
- if kind not in (1,2,8,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
+ if kind not in (1,2,5,8,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
  if kind==20 and ('MAX_HEALTH' not in params or len(params&{'MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'})!=1):raise UnsupportedCombat('Unsupported health limit: '+id)
@@ -218,13 +220,22 @@ class CombatRuntime:
   if p.expiry_states is None:p.expiry_states=[validate_condition(row) for row in p.expiry]
   if p.trigger_states is None:p.trigger_states=[validate_condition(row) for row in self.data['effect'].get(p.id,{}).get('triggerCondition',[])]
 
- def _remove_persistent(self,u,p):
+ def _remove_persistent(self,u,p,dispel_source=None):
   old=set(u.tags);u.effects[:]=[x for x in u.effects if x is not p];u.refresh_tags()
-  self.trace.append(dict(effect=p.id,action='expired',target=u.id))
+  last_tags=old-u.tags
+  self.trace.append(dict(effect=p.id,action='dispelled' if dispel_source else 'expired',target=u.id))
   definition=self.data['effect'].get(p.id,{})
   order=[r['tag'] for r in definition.get('descriptiveTag',[])] or sorted(p.tags)
   for tag in order:
-   if tag in old and tag not in u.tags:self._emit(29,u.id,tag)
+   # Native HandleEffectRemoved1AEED8D..1AEEE42 dispatches per-instance
+   # dispel, removal, final-tag dispel, then final-tag removal, in that order.
+   if dispel_source:
+    self._emit(85,u.id,tag,associated=dispel_source);self._emit(84,dispel_source,tag,associated=u.id)
+   self._emit(51,u.id,tag)
+   if tag in last_tags:
+    if dispel_source:
+     self._emit(86,u.id,tag,associated=dispel_source);self._emit(83,dispel_source,tag,associated=u.id)
+    self._emit(29,u.id,tag)
 
  def _add_persistent(self,target,p):
   # GetStackingLine1AEF760: the current validated 0.41.1 constants have
@@ -235,12 +246,19 @@ class CombatRuntime:
   elif not p.stacking_line:p.stacking_line=persistent.DEFAULT_LINE
   if p.kind==8:
    params=set(self.data['effect'][p.id].get('param',[]))
-   p.numeric_amount=persistent.numeric_amount(target.stats[str(p.stat)],p.add,p.multiplier)
-   p.is_buff,p.is_debuff=persistent.numeric_flags(p.stat,p.add,p.multiplier,params)
-  self._prepare_conditions(p);old=set(target.tags);target.effects.append(p);target.refresh_tags()
+   cm=amount(self.data['effect'][p.id],'contextMultiplierDecimal')
+   p.numeric_amount=persistent.contextual_amount(target.stats[str(p.stat)],p.add,p.multiplier,p.context,cm,'CONTEXT_MAX_MULTIPLIER' in params)
+   p.is_buff,p.is_debuff=persistent.numeric_flags(p.stat,p.add,p.multiplier,params,cm)
+  self._prepare_conditions(p);old=set(target.tags);target.effects.append(p);target.refresh_tags();new_tags=target.tags-old
   self.trace.append(dict(effect=p.id,action='persistent applied',target=target.id))
   for tag in [r['tag'] for r in self.data['effect'].get(p.id,{}).get('descriptiveTag',[])]:
-   if tag not in old:self._emit(28,target.id,tag)
+   # 1AE9C32: instance callbacks precede first-tag callbacks. Each callback
+   # reports to recipient first, then the applying source (1C4DD80/1C4D590).
+   self._emit(50,target.id,tag,associated=p.source or target.id)
+   self._emit(60,p.source or target.id,tag,associated=target.id)
+   if tag in new_tags:
+    self._emit(28,target.id,tag,associated=p.source or target.id)
+    self._emit(59,p.source or target.id,tag,associated=target.id)
 
  def _targets(self,e,owner,selected):
   out=[]
@@ -337,10 +355,13 @@ class CombatRuntime:
   e=self.data['effect'][id];params=set(e.get('param',[]));indices=indices or e.get('contextIndex',[])
   if any(type(i)!=int or i<0 or i>=len(context) for i in indices):raise UnsupportedCombat('Native result context index is unavailable')
   contexts=[context[i] for i in indices] if indices else context[-1:]
-  if GATES&params:
+  scalar=0.0
+  if amount(e,'contextMultiplierDecimal') or GATES&params:
    if any(c is None for c in contexts):raise UnsupportedCombat('Native result context unavailable')
-   value=sum(sum(c.values()) for c in contexts)
-   if 'CONTEXTUAL_EXECUTE' in params and value==0 or 'CONTEXTUAL_SKIP' in params and value>0:context.append({});return
+   for c in contexts:
+    for value in c.values():scalar=f32(scalar+value)
+  if GATES&params:
+   if 'CONTEXTUAL_EXECUTE' in params and scalar==0 or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
   targets=self._targets(e,owner,selected);kind=e['type'];source=self.units[source_id or owner]
   if kind==9 and not e.get('triggerCondition'):
    if e.get('descriptiveTag') or e.get('expirationCondition'):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
@@ -359,6 +380,14 @@ class CombatRuntime:
    if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance'):continue
    if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params and tape.boolean(id,target_id,'resisted'):continue
    if kind==1:self._damage(e,source,target,tape);result=None
+   elif kind==5:
+    candidates=[p for p in target.effects if p.tags&tags(e,'effectedTag')]
+    limit=2147483647 if 'DISPELL_ALL' in params else int(amount(e,'additiveAmountDecimal'))
+    if limit and len({(p.kind,p.stat) for p in candidates})>1:raise UnsupportedCombat('Cross-type dispel ordering is not verified')
+    candidates=candidates[:limit]
+    for p in candidates:
+     if any(x is p for x in target.effects):self._remove_persistent(target,p,source.id)
+    result[target_id]=len(candidates)
    elif kind==21:
     # Native13D78C7: amount=old*multiplier+additive(+context, guarded).
     # AddValue1C4F520 adds that amount; BLACKBOARD_OVERRIDE replaces instead.
@@ -384,7 +413,9 @@ class CombatRuntime:
    else:
     if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Persistent immunity interaction is not verified: '+id)
     stat=MOD_STATS[next(p for p in params if p in MOD_STATS)] if kind==8 else 1 if 'MIN_HEALTH_LIMIT' in params else 2 if kind==20 else 0
-    p=Persistent(id,tags(e),tags(e,'effectedTag'),stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),deepcopy(e.get('expirationCondition',[])),kind=kind,source=source.id,stacking_line=e.get('stackingLineOverride',''))
+    p=Persistent(id,tags(e),tags(e,'effectedTag'),stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),deepcopy(e.get('expirationCondition',[])),kind=kind,source=source.id,stacking_line=e.get('stackingLineOverride',''),context=scalar)
+    if kind==8 and not p.add and not p.multiplier and not persistent.contextual_amount(target.stats[str(stat)],0,0,scalar,amount(e,'contextMultiplierDecimal'),'CONTEXT_MAX_MULTIPLIER' in params):
+     result[target_id]=0;continue
     self._add_persistent(target,p);result[target_id]=1
   context.append(result)
 

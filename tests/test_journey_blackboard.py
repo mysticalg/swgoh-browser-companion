@@ -43,8 +43,9 @@ class NativeBlackboardTests(unittest.TestCase):
   r.execute('owner','fixture',-1,'enemy',[hit('basicability_rancor_damage_nontaunt_BASE','enemy')])
   self.assertEqual(r.units['enemy'].blackboard[NAME],2)
   r.dispatch_lifecycle(25,'enemy');self.assertEqual(r.units['enemy'].blackboard[NAME],0)
-  # Full defense handler still needs dispel/contextual percent-stat execution.
-  with self.assertRaises(j.UnsupportedCombat):r.install_script(dict(effectRefs=['uniqueability_zaalbar01_defense_handler_u05']),'enemy')
+  # The defense handler now preflights; its complete unique is exercised in
+  # test_journey_defense. Other passives and whole encounters remain guarded.
+  r.install_script(dict(effectRefs=['uniqueability_zaalbar01_defense_handler_u05']),'enemy')
  def test_later_failure_rolls_back_blackboard_and_most_recent_source(self):
   r=self.runtime([INCREASE,'basicability_rancor_damage_nontaunt_BASE']);before=deepcopy(r.units)
   with self.assertRaises(j.UnsupportedCombat):r.execute('owner','fixture',-1,'enemy')

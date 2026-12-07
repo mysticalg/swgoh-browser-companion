@@ -89,7 +89,7 @@ class NativePersistentTests(unittest.TestCase):
   before=deepcopy(r.units);r.initialize_passives();self.assertEqual(r.units,before)
  def test_opening_preflights_every_unique_before_applying_any(self):
   r=self.runtime([]);allow(r.units['caster'],'uniqueability_missionvao01',3,'unique')
-  allow(r.units['caster'],'uniqueability_zaalbar01',4,'unique');before=deepcopy(r.units)
+  allow(r.units['caster'],'uniqueability_missionvao02',0,'unique');before=deepcopy(r.units)
   with self.assertRaises(j.UnsupportedCombat):r.initialize_passives()
   self.assertEqual(r.units,before);self.assertFalse(r.opening_applied)
  def test_native_category_any_required_all_and_tag_filters(self):
