@@ -11,6 +11,18 @@ from journey_damage import f32
 class UnsupportedLifecycle(ValueError):pass
 
 @dataclass
+class MaterializeCompletion:
+ """MaterializeTweenAction.OnFinished1394100 renderer callback reducer."""
+ remaining:int
+
+ def renderer_finished(self,restore_vfx,emit_event=None):
+  if type(self.remaining)!=int or not -(1<<31)<=self.remaining<(1<<31):raise UnsupportedLifecycle('Native renderer count is absent')
+  self.remaining=(self.remaining-1+(1<<31))%(1<<32)-(1<<31)
+  if self.remaining<=0:
+   restore_vfx()
+   if emit_event is not None:emit_event()
+
+@dataclass
 class NativeWait:
  """PlayMaker Wait E33790/E33850; supplied clock values, no wall-clock guess."""
  real_time:bool=False

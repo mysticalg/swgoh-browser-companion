@@ -63,3 +63,5 @@ and transactional. This does not infer elapsed animation time, execute the full
 native callback/view lifecycle, advance turns/stages or establish live clears.
 
 NativeWait now reproduces PlayMaker Wait OnEnter E33790 and OnUpdate E33850: scaled float32 delta accumulation versus real-time subtraction, current-duration queries, and the distinct event/Finish ordering at entry versus update. Three focused regressions passed. Clock inputs remain explicit; this timer is not yet connected to automatic CharacterFsm updates or native tween completion.
+
+MaterializeCompletion now reproduces MaterializeTweenAction.OnFinished1394100: signed32 renderer-count decrement, restoration of VFX before the configured event when the count is nonpositive, and native overflow behavior. Three focused regressions cover this reducer. Renderer discovery, tween timing and real callback delivery remain unconnected; it is not a full fade or automatic death scheduler.
