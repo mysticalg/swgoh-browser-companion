@@ -35,6 +35,32 @@ class NativeAbilityTests(unittest.TestCase):
   a=unit('zaalbar',health=health,**{'27':.2});b=unit('rancor','opponent',protection=protection)
   allow(a,'basicability_zaalbar',5);allow(a,'specialability_zaalbar01',4,'special')
   return combat.CombatRuntime([a,b],self.data)
+ def test_native_mission_heal_requires_the_directed_enemy_not_selected_target(self):
+  handler='uniqueability_missionvao02_missionvao_recover_zaalbar_handler'
+  for associated,selected,alive,deployed,expected in [
+   ('foe','friend',True,True,2000),('friend','foe',True,True,1000),
+   (None,'foe',True,True,1000),('foe','other-foe',False,True,1000),
+   ('foe','other-foe',True,False,1000)]:
+   with self.subTest(associated=associated,selected=selected,alive=alive,deployed=deployed):
+    mission=unit('mission');zaalbar=unit('zaalbar',health=1000);friend=unit('friend')
+    zaalbar.categories={'selftag_zaalbar'};foe=unit('foe','opponent',health=10000 if alive else 0);foe.alive=alive;foe.deployed=deployed
+    r=combat.CombatRuntime([mission,zaalbar,friend,foe,unit('other-foe','opponent')],self.data)
+    r.install_script(dict(effectRefs=[handler]),'mission')
+    r._emit(71,'mission',associated=associated,selected=selected)
+    self.assertEqual(r.units['zaalbar'].health,expected);self.assertFalse(r.full_encounter_ready)
+    # This is one unmodified native handler, not Mission's full unique/opening set.
+    self.assertEqual(r.opening_applied,set())
+ def test_directed_associate_survives_nested_untriggered_effect_references(self):
+  data=dict(self.data,effect=dict(self.data['effect']))
+  original='uniqueability_missionvao02_missionvao_recover_zaalbar_handler'
+  nested=deepcopy(data['effect'][original]);nested.update(id='nested',triggerCondition=[])
+  outer=deepcopy(data['effect'][original]);outer.update(id='outer',effectReference=[dict(id='nested')])
+  data['effect'].update(nested=nested,outer=outer)
+  a=unit('mission');b=unit('zaalbar',health=1000);b.categories={'selftag_zaalbar'}
+  r=combat.CombatRuntime([a,b,unit('foe','opponent')],data)
+  r.install_script(dict(effectRefs=['outer']),'mission')
+  r._emit(71,'mission',associated='foe',selected='zaalbar')
+  self.assertEqual(r.units['zaalbar'].health,2000)
  def test_real_captured_tier_damage_lifesteal_and_self_recovery(self):
   r=self.zaalbar();r.execute('zaalbar','basicability_zaalbar',5,'rancor',[hit('basicability_zaalbar_damage_u06','rancor')])
   self.assertEqual(r.units['rancor'].protection,0);self.assertEqual(r.units['rancor'].health,8900)

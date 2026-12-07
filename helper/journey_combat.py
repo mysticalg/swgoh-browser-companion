@@ -78,7 +78,7 @@ def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not 
 MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'DEFENSE_PERCENT_ADDITIVE':49}
 SUPPORTED={1,2,3,5,6,8,9,11,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
-PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
+PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 
 def validate_condition(row):
  try:state=conditions.Status(row)
@@ -212,7 +212,9 @@ class CombatRuntime:
     else:
      e=self.data['effect'][p.id];self.trace.append(dict(effect=p.id,action='triggered',target=u.id,event=event))
      context=[];tape=self._active_tape or DecisionTape()
-     for ref in e.get('effectReference',[]):self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,source_id=p.source or u.id)
+     # Native SortAndFireConditions1730598..17305BE forwards the directed
+     # event's associate. It is independent of the UI-selected target.
+     for ref in e.get('effectReference',[]):self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,source_id=p.source or u.id,condition_target=associated)
      status.reset()
   finally:self._event_depth-=1
 
@@ -351,7 +353,7 @@ class CombatRuntime:
   if 'NO_HEALTH_STEAL' not in params and source.stat(27)>0:self._recover(source,int(f32(value*source.stat(27))),{'health_steal_recovery'})
   return None # Native damage-result contexts are not verified; never invent them.
 
- def _effect(self,id,owner,selected,context,indices,tape,source_id=None):
+ def _effect(self,id,owner,selected,context,indices,tape,source_id=None,condition_target=None):
   e=self.data['effect'][id];params=set(e.get('param',[]));indices=indices or e.get('contextIndex',[])
   if any(type(i)!=int or i<0 or i>=len(context) for i in indices):raise UnsupportedCombat('Native result context index is unavailable')
   contexts=[context[i] for i in indices] if indices else context[-1:]
@@ -363,11 +365,15 @@ class CombatRuntime:
   if GATES&params:
    if 'CONTEXTUAL_EXECUTE' in params and scalar==0 or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
   targets=self._targets(e,owner,selected);kind=e['type'];source=self.units[source_id or owner]
+  # ApplyToValidTargets13DE744..13DE7D6 removes every candidate other
+  # than conditionTarget, including all candidates when it is null. Keep
+  # side/alive/deployment/category predicates; never replace them with it.
+  if 'CONDITIONAL_FILTER' in params:targets=[t for t in targets if t==condition_target]
   if kind==9 and not e.get('triggerCondition'):
    if e.get('descriptiveTag') or e.get('expirationCondition'):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
    if not targets:context.append({});return
    if targets!=[owner]:raise UnsupportedCombat('ApplyEffect ownership routing needs verification')
-   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id)
+   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id,condition_target)
    return
   if kind==11:context.append({t:1 for t in targets});return
   if kind==27:
