@@ -53,6 +53,8 @@ class CombatUnit(rules.UnitState):
  base_tags:set=field(default_factory=set)
  speed_fill:float=0
  speed_overflow:float=0
+ blackboard:dict=field(default_factory=dict)
+ blackboard_sources:dict=field(default_factory=dict)
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
   # Only the three direct decimal query stats accepted by MOD_STATS can be
@@ -76,9 +78,9 @@ class DecisionTape:
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
 MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17}
-SUPPORTED={1,2,3,6,8,9,11,20,27}
+SUPPORTED={1,2,3,6,8,9,11,20,21,22,27}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
-PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},27:{'VICTORY','DEFEAT','DRAW'}}
+PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD'},3:{'FORCE_DEBUFF','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:set(),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 
 def validate_condition(row):
  try:state=conditions.Status(row)
@@ -100,7 +102,11 @@ def validate_effect(effects,id,path=()):
  if e.get('triggerOnApplication') or e.get('expireOnApplication'):raise UnsupportedCombat('Application-triggered lifecycle: '+id)
  if e.get('triggerCondition') and kind!=9:raise UnsupportedCombat('Only native ApplyEffect trigger handlers are implemented: '+id)
  for row in e.get('triggerCondition',[])+e.get('expirationCondition',[]):validate_condition(row)
- if any(e.get(k) for k in ('effectDefinition','summonEffect','infiniteCycleEffect','replaceTableId','blackboardName','blackboardCompareName','applyEffectEnabled')):raise UnsupportedCombat('Inline/summoned/replacement graph: '+id)
+ if any(e.get(k) for k in ('effectDefinition','summonEffect','infiniteCycleEffect','replaceTableId','blackboardCompareName','applyEffectEnabled')):raise UnsupportedCombat('Inline/summoned/replacement graph: '+id)
+ if kind in (21,22):
+  if not isinstance(e.get('blackboardName'),str) or not e['blackboardName']:raise UnsupportedCombat('Missing native blackboard name: '+id)
+  if e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible blackboard operation: '+id)
+ elif e.get('blackboardName'):raise UnsupportedCombat('Unexpected native blackboard name: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
  if amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
@@ -110,7 +116,7 @@ def validate_effect(effects,id,path=()):
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('damageType',1)!=1 or e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable unmitigable fixed percentage damage is verified: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
- if kind not in (1,2,8,20) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
+ if kind not in (1,2,8,20,21) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
  if kind==20 and ('MAX_HEALTH' not in params or len(params&{'MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'})!=1):raise UnsupportedCombat('Unsupported health limit: '+id)
@@ -353,6 +359,20 @@ class CombatRuntime:
    if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance'):continue
    if kind in (3,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params and tape.boolean(id,target_id,'resisted'):continue
    if kind==1:self._damage(e,source,target,tape);result=None
+   elif kind==21:
+    # Native13D78C7: amount=old*multiplier+additive(+context, guarded).
+    # AddValue1C4F520 adds that amount; BLACKBOARD_OVERRIDE replaces instead.
+    # No blackboard-limit operation or resumed blackboard is accepted yet.
+    name=e['blackboardName'];old=f32(target.blackboard.get(name,0))
+    delta=persistent.numeric_amount(old,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'))
+    value=delta if 'BLACKBOARD_OVERRIDE' in params else f32(old+delta)
+    target.blackboard[name]=value;target.blackboard_sources[name]=id
+    self.trace.append(dict(effect=id,action='blackboard modified',target=target_id,name=name,before=old,after=value))
+    result[target_id]=1
+   elif kind==22:
+    # No comparison flags:13D8004/0D returns the stored float, not a count.
+    value=f32(target.blackboard.get(e['blackboardName'],0));result[target_id]=value
+    self.trace.append(dict(effect=id,action='blackboard queried',target=target_id,name=e['blackboardName'],value=value))
    elif kind==2:
     maximum=target.stat(1 if 'HEALTH' in params else 28);value=f32(f32(maximum*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
     if 'HEALTH' in params:actual=self._recover(target,value,tags(e),source.id)
