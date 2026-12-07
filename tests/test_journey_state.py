@@ -5,6 +5,13 @@ from protocol import field
 import journey_state
 
 class NativeBattleInputTests(unittest.TestCase):
+ def test_progress_and_overkill_flags_keep_protocol_defaults_and_are_separate(self):
+  missing=journey_state.cell(field(1,'missing'))
+  required=journey_state.cell(field(1,'required')+field(11,1)+field(17,0))
+  overkill=journey_state.cell(field(1,'overkill')+field(11,0)+field(17,1))
+  self.assertFalse(missing['deathRequiredForEncounter']);self.assertFalse(missing['overkillItem'])
+  self.assertTrue(required['deathRequiredForEncounter']);self.assertFalse(required['overkillItem'])
+  self.assertFalse(overkill['deathRequiredForEncounter']);self.assertTrue(overkill['overkillItem'])
  def test_explicit_fields_are_decoded_without_guessing_missing_stats(self):
   stats=field(7,field(19,field(3,1)+field(6,12345)+field(8,2)))+field(8,85)
   state=field(8,100)+field(11,200)+field(15,1)

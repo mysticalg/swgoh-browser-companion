@@ -25,6 +25,8 @@ Source is the installed0.41.1 `GameAssembly.dll`, SHA256 `be3cbbec7621fce0902795
 
 The native `UnitFSMHeadlessController.OnDeathFinished` `1048BD0` and real `UnitFSMController` callback `1047E30` invoke UnitDeathFinished, UnitSetToIdleState and UnloadSummonIfApplicable in that order. UnitSetToIdleState calls **`BattleFsmController.EvaluateTurnConditions` `19B8340`, length `7E8`**; it is not merely an idle flag or a method named UnitReady. Its complete state evaluation is required before automatic lethal phases can continue. The PvE OnDie module callbacks access the battle view; they have not been silently treated as empty implementations.
 
+The [encounter predicate continuation](journey-encounters.md) now retains native required-for-progress flags and connects the status/readiness leaves without removing this guard. Native ApplyAttackDamage calls FSM PlayDeath at `1C49B3E`, after kill callbacks but before received-damage/health-steal processing. The scheduler must preserve that checkpoint, including the suppressed-sequence branch; an end-of-ability death sweep has not been asserted equivalent.
+
 ## Recovered original character state machine
 
 The installed `resources.assets` (SHA256 `83f0811ad9222b45c80dcdbd022dbea468d106127a62a68efea34fe3ebb121b2`) contains the original `CharacterFsm` template, pathID21123, Unity6000.3.27f2. Its13100-byte object has SHA256 `8e2f280b0c196de7340a08c948bf2c6d71e79f936cc7e217bbb90febee3ec0b5`. A read-only decoder consumed the complete object, verified its MonoScript header and17 unique states, and checked every transition destination. This establishes an asset decode, not an executed encounter.

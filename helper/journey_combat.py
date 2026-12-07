@@ -22,6 +22,7 @@ import journey_targeting as targeting
 import journey_criteria as criteria
 import journey_turns as turns
 import journey_clock as clock
+import journey_lifecycle as lifecycle
 
 class UnsupportedCombat(ValueError):pass
 
@@ -74,6 +75,10 @@ class CombatUnit(rules.UnitState):
  blackboard_sources:dict=field(default_factory=dict)
  squad_role:int=1 # Protos SquadUnitType; never infer a leader from list/slot order.
  fled:bool=False
+ death_required_for_encounter:bool|None=None
+ summoned:bool|None=None
+ transformed:bool|None=None
+ unit_class:int|None=None
  action_count_min:int|None=None
  action_count_max:int|None=None
  recently_summoned:bool=False
@@ -822,6 +827,30 @@ class CombatRuntime:
   except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
   self.native_targeting=layout
 
+ def encounter_checkpoint(self,*,current_status,module_status=None,time_ran_out=None,module=None,views=None,shutdown=False,current_unit=None,portrait_animating=None):
+  """Read-only native status/readiness component using committed unit state.
+
+  A terminal result here does not run death/turn/stage callbacks, mark an
+  account win, or remove the lethal attack-phase guard. View readiness is
+  available only when observed FSM states are supplied explicitly.
+  """
+  if self.native_targeting is None:raise UnsupportedCombat('Native main-squad configuration is incomplete')
+  try:
+   members={side:[self.units[id] for id in self.native_targeting.members[side]] for side in ('player','opponent')}
+   current=lifecycle.status(current_status)
+   if current==lifecycle.EncounterStatus.IN_PROGRESS:
+    if module in ('pve','conquest'):
+     if module_status is not None:raise lifecycle.UnsupportedLifecycle('Ambiguous module status inputs')
+     module_status=lifecycle.pve_timeout_status(current,members['opponent'],time_ran_out=time_ran_out)
+    elif module is not None:raise lifecycle.UnsupportedLifecycle('Native battle-type status module is not implemented')
+   result=lifecycle.update_status(current,module_status,members['player'],members['opponent'])
+   ready=None
+   if views is not None:
+    if current_unit is not None and current_unit not in self.units:raise lifecycle.UnsupportedLifecycle('Native current unit is unknown')
+    ready=lifecycle.encounter_may_proceed(members['player'],members['opponent'],views,shutdown=shutdown,current_status=result,current_unit=current_unit,portrait_animating=portrait_animating)
+   return dict(status=int(result),name=result.name,mayProceed=ready,fullCombatReady=False,stageAdvanced=False)
+  except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
+
  def replay_native_attack_phase(self,owner,id,tier=-1,selected=None,decisions=(),*,end_turn=False,end_round=False):
   """Derive counter pools/order; optionally replay END_OF_TURN/cooldowns.
 
@@ -962,7 +991,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    if type(tier)!=int or tier< -1:raise UnsupportedCombat('Invalid native skill tier: '+id)
    if tier<ref.get('requiredSkillTier',-1):continue
    active[id]=dict(tier=tier,kind=ref['kind'],tierSource='explicit native skill' if id in tiers else 'native AbilityContext default')
-  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
+  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1),death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   units.append(u)
  # Keep cell/stat correspondence above, then retain native controller creation

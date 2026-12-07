@@ -159,7 +159,7 @@ class NativeAbilityTests(unittest.TestCase):
  def test_native_adapter_connects_owned_skills_categories_and_enemy_stats(self):
   stat=lambda id,value:field(19,field(3,id)+field(6,value*100000000))
   replacement=stat(1,250000)+stat(5,100)+stat(6,825)
-  enemy=field(1,'enemy')+field(2,'PVE_RANCOR:JOURNEY_REVAN')+field(6,field(7,replacement)+field(8,50)+field(9,4))
+  enemy=field(1,'enemy')+field(2,'PVE_RANCOR:JOURNEY_REVAN')+field(11,1)+field(6,field(7,replacement)+field(8,50)+field(9,4))
   refs=field(59,field(1,'basicability_rancor'))
   definition=field(1,'PVE_RANCOR:JOURNEY_REVAN')+field(19,1)+field(33,'standard-stat-table')+field(65,2)+refs
   raw=field(1,'owned')+field(2,'ZAALBAR:FOUR_STAR')+field(8,4)+field(9,70)+field(19,8)+field(16,field(1,'basicskill_ZAALBAR')+field(2,5))+field(16,field(1,'specialskill_ZAALBAR01')+field(2,4))
@@ -169,6 +169,9 @@ class NativeAbilityTests(unittest.TestCase):
   self.assertIn('species_wookiee',r.units['owned'].categories);self.assertEqual(r.units['enemy'].health,250000)
   self.assertEqual(r.units['enemy'].stat(6),825);self.assertTrue(r.native_input_connected)
   self.assertEqual((r.units['owned'].squad_role,r.units['enemy'].squad_role),(2,1))
+  self.assertEqual((r.units['owned'].death_required_for_encounter,r.units['enemy'].death_required_for_encounter),(False,True))
+  legacy=deepcopy(state);del legacy['playerCells'][0]['deathRequiredForEncounter']
+  self.assertIsNone(combat.from_native_inputs(legacy,{5:[field(1,raw)]},self.data).units['owned'].death_required_for_encounter)
   self.assertEqual((r.units['owned'].action_count_min,r.units['owned'].action_count_max),(1,1))
   self.assertEqual((r.units['enemy'].action_count_min,r.units['enemy'].action_count_max),(0,0)) # Absent native fields are not invented as1.
   self.assertTrue(any('uniqueability_zaalbar' in b for b in r.initialization_blockers));self.assertFalse(r.full_encounter_ready)

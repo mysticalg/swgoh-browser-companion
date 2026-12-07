@@ -148,11 +148,17 @@ def partial_character_squad(initial,entry,squad_type):
   selected[slot]=unit
  if len(selected)+len(fixed)<minimum:return None
  result={i:forced_cell_payload(c) for i,c in fixed.items()}
- result.update({i:field(1,text(u,1))+field(2,text(u,2))+field(3,i)+field(12,2 if i==0 else 1) for i,u in selected.items()})
+ result.update({i:owned_character_cell(u,i) for i,u in selected.items()})
  return b''.join(field(1,c) for i,c in sorted(result.items()))+field(4,squad_type)
 
 def forced_cell_payload(c):
  return field(1,c['unitId'])+field(2,c['unitDefId'])+field(3,c['cellIndex'])+field(12,c.get('squadUnitType',1))+field(11,int(c.get('progressItem',False)))+field(16,int(c.get('selectable',True)))+field(17,int(c.get('overkillItem',False)))+field(18,c.get('inheritFromDefinitionId',''))+field(19,c.get('forcedUnitEraLevel',0))
+
+def owned_character_cell(unit,slot):
+ # SquadCellDO(UnitDO)1066500 sets DeathRequiredForEncounter=true;
+ # GetProto106A9D3 serializes it as SquadCell.ProgressItem(tag11).
+ # Event presets retain their own flag. Fleet/loaned overrides are separate.
+ return field(1,text(unit,1))+field(2,text(unit,2))+field(3,slot)+field(11,1)+field(12,2 if slot==0 else 1)
 
 def forced_source_shortfalls(initial,entry):
  roster={text(decode(r),2).split(':')[0]:decode(r) for r in decode(first(initial,5,b'')).get(1,[])};out=[]
@@ -208,7 +214,7 @@ def event_squad(initial,entry,squad_type):
   if slot is None:break
   selected[slot]=u
  if len(selected)<minimum:return None
- return b''.join(field(1,field(1,text(u,1))+field(2,text(u,2))+field(3,slot)+field(12,2 if slot==0 else 1)) for slot,u in sorted(selected.items()))+field(4,squad_type)
+ return b''.join(field(1,owned_character_cell(u,slot)) for slot,u in sorted(selected.items()))+field(4,squad_type)
 
 def squad_shortfalls(initial,entry):
  if entry.get('forcedSquad'):

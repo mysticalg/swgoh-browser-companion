@@ -32,7 +32,7 @@ def cell(raw):
  # Preserve unsupported inputs rather than silently calculating ordinary roster
  # stats for event-scaled, Era or stat-table-controlled units.
  controls=dict(multiplier=struct.unpack('<d',first(stats,17))[0] if 17 in stats else None,multiplierStats=stat_rows(b''.join(field_stat(r) for r in stats.get(18,[]))),table=text(stats,22),skipOverwrite=bool(first(stats,19)),eraLevel=first(stats,23),statGroups=bool(stats.get(24)),equipment=bool(stats.get(10)),mods=bool(stats.get(12)),relicTier=first(stats,15) if 15 in stats else None)
- return dict(id=text(c,1),definition=text(c,2),slot=first(c,3),role=first(c,12,1),inheritedSource=text(c,18),selectable=bool(first(c,16,1)),battleStats=stat_rows(first(stats,7,b'')),statControls=controls if stats else None,level=first(stats,8) if 8 in stats else None,gear=first(stats,9) if 9 in stats else None,skills=[dict(id=text(decode(r),1),tier=first(decode(r),2)) for r in stats.get(11,[])],state=unit_state(first(c,15,b'')))
+ return dict(id=text(c,1),definition=text(c,2),slot=first(c,3),role=first(c,12,1),inheritedSource=text(c,18),selectable=bool(first(c,16,1)),deathRequiredForEncounter=bool(first(c,11)),overkillItem=bool(first(c,17)),battleStats=stat_rows(first(stats,7,b'')),statControls=controls if stats else None,level=first(stats,8) if 8 in stats else None,gear=first(stats,9) if 9 in stats else None,skills=[dict(id=text(decode(r),1),tier=first(decode(r),2)) for r in stats.get(11,[])],state=unit_state(first(c,15,b'')))
 
 def field_stat(raw):
  from protocol import field

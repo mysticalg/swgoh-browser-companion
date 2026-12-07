@@ -1,0 +1,94 @@
+"""Native encounter predicates, separate from unimplemented FSM scheduling.
+
+Build0.41.1: UpdateEncounterStatus19B8B80, predicate1AD8CA0,
+AllUnitsIdleOrDestroyed1D80750, PvE timeout1991ED0/Conquest185A570.
+These leaves neither finish death animations nor advance/submit an encounter.
+"""
+from dataclasses import dataclass
+from enum import IntEnum
+
+class UnsupportedLifecycle(ValueError):pass
+
+class EncounterStatus(IntEnum):
+ NOT_STARTED=0
+ IN_PROGRESS=1
+ VICTORY=2
+ DEFEAT=3
+ DRAW=4
+ RETREAT=5
+
+def status(value):
+ if not isinstance(value,EncounterStatus) and type(value)!=int:raise UnsupportedLifecycle('Native encounter status is absent')
+ try:return EncounterStatus(value)
+ except ValueError as error:raise UnsupportedLifecycle('Unknown native encounter status') from error
+
+def boolean(value,name):
+ if type(value)!=bool:raise UnsupportedLifecycle('Native '+name+' is absent')
+ return value
+
+def health(unit):
+ if unit is None or type(unit.health)!=int:raise UnsupportedLifecycle('Native unit health is absent')
+ return unit.health
+
+def progress_complete(unit):
+ # Native TrueForAll predicate does not test deployed, selectable, alive,
+ # summon status or view animation. Preserve its short-circuit order.
+ if unit is None:raise UnsupportedLifecycle('Native unit controller is absent')
+ if boolean(unit.fled,'fled flag') or health(unit)<=0:return True
+ return not boolean(unit.death_required_for_encounter,'required-for-progress flag')
+
+def update_status(current,module,player,opponent):
+ """UpdateEncounterStatus after its battle-type module hook has returned.
+
+ Both lists must be native *main* lists, not every registered controller.
+ The module is not called by the native method for a non-progress current
+ status. Its returned VICTORY/DEFEAT overrides precede all unit predicates.
+ """
+ current=status(current)
+ if current!=EncounterStatus.IN_PROGRESS:return current
+ module=status(module)
+ if module in (EncounterStatus.VICTORY,EncounterStatus.DEFEAT):return module
+ player_done=all(progress_complete(u) for u in player)
+ opponent_done=all(progress_complete(u) for u in opponent)
+ if opponent_done:return EncounterStatus.VICTORY
+ if player_done:return EncounterStatus.DEFEAT
+ return EncounterStatus.DRAW if module==EncounterStatus.DRAW else EncounterStatus.IN_PROGRESS
+
+def pve_timeout_status(current,opponent,*,time_ran_out):
+ """Shared verified PvE/Conquest timer rule, not a rule for every game mode.
+
+ Summon/transformation and UnitClass are explicit native fields. In
+ particular, UnitClass is not guessed from a protocol squad role.
+ """
+ current=status(current)
+ if not boolean(time_ran_out,'timer state'):return current
+ for unit in opponent:
+  if health(unit)<=0:continue
+  if boolean(unit.summoned,'summoned flag') and not boolean(unit.transformed,'transformed flag'):continue
+  if type(unit.unit_class)!=int or unit.unit_class not in (0,1):raise UnsupportedLifecycle('Native UnitClass is absent')
+  if unit.unit_class!=1:return EncounterStatus.DEFEAT
+ return EncounterStatus.VICTORY
+
+@dataclass(frozen=True)
+class ViewState:
+ # Nullable controller's underlying FSM may be absent. Otherwise IsIdle
+ # precedes IsDestroyed. Neither observation is inferred from zero HP.
+ fsm_present:bool
+ idle:bool|None=None
+ destroyed:bool|None=None
+
+def all_idle_or_destroyed(player,opponent,views):
+ for unit in (*player,*opponent):
+  view=views.get(unit.id)
+  if not isinstance(view,ViewState):raise UnsupportedLifecycle('Observed native view state is absent: '+unit.id)
+  if not boolean(view.fsm_present,'FSM presence'):continue
+  if boolean(view.idle,'idle state'):continue
+  if not boolean(view.destroyed,'destroyed state'):return False
+ return True
+
+def encounter_may_proceed(player,opponent,views,*,shutdown,current_status,current_unit,portrait_animating):
+ """Source-backed readiness gate with supplied observed view state."""
+ if boolean(shutdown,'shutdown state') or status(current_status)==EncounterStatus.NOT_STARTED:return False
+ if not all_idle_or_destroyed(player,opponent,views):return False
+ if current_unit is None:return False
+ return not boolean(portrait_animating,'portrait animation state')

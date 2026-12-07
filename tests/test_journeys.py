@@ -5,6 +5,20 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from protocol import field,decode,first,text
 import journeys,events,objectives,upgrades,objective_resources
 class JourneyTests(unittest.TestCase):
+ def test_owned_character_cells_match_native_progress_flags_and_leader_role(self):
+  inventory=b''.join(field(1,field(1,b)+field(2,b+':SEVEN_STAR')+field(8,7)+field(9,85)) for b in ['HERO','PARTNER'])
+  entry=dict(combat=1,requirements=[dict(minimumRequiredUnitQuantity=2,maximumAllowedUnitQuantity=2)])
+  with patch.object(events,'UNITS',{b:dict(type=1,categories=[]) for b in ['HERO','PARTNER']}):
+   cells=[decode(c) for c in decode(events.event_squad({5:[inventory]},entry,4))[1]]
+  self.assertEqual([first(c,11) for c in cells],[1,1]);self.assertEqual([first(c,12) for c in cells],[2,1])
+ def test_preset_progress_flags_are_not_overwritten_by_owned_character_default(self):
+  for flag in (False,True):
+   cell=dict(unitId='loan',unitDefId='EVENT_HERO:SEVEN_STAR',cellIndex=0,progressItem=flag,overkillItem=True,squadUnitType=2)
+   entry=dict(combat=1,forcedSquad=dict(cell=[cell]),requirements=[dict(minimumRequiredUnitQuantity=2,maximumAllowedUnitQuantity=2)])
+   inventory=field(1,field(1,'partner')+field(2,'PARTNER:SEVEN_STAR')+field(8,7)+field(9,85))
+   with patch.object(events,'UNITS',{'PARTNER':dict(type=1,categories=[])}):
+    cells=[decode(c) for c in decode(events.event_squad({5:[inventory]},entry,4))[1]]
+   self.assertEqual([first(c,11) for c in cells],[int(flag),1]);self.assertEqual(first(cells[0],17),1)
  def test_free_cleared_entry_probe_retreats_and_detects_any_resource_debit(self):
   mission='EVENTS:JOURNEY:HEROJOURNEY_JEDIKNIGHTREVAN:4:TIER01';parts=mission.split(':')
   ident=field(1,parts[0])+field(2,parts[1])+field(3,parts[2])+field(4,4)+field(5,parts[4]);parent=field(1,parts[0])+field(2,parts[1])+field(3,parts[2])+field(4,4)

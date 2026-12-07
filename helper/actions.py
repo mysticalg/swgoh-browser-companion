@@ -18,6 +18,7 @@ import journey_stats
 import journey_native_stats
 import journey_damage
 import journey_turns
+import journey_lifecycle
 import journey_conditions,journey_persistent,journey_combat,journey_clock,journey_rng,journey_reactions,journey_targeting,journey_criteria
 import shipment_watcher
 import importlib
@@ -43,7 +44,7 @@ importlib.reload(territory)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
-for module in (traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,objective_resources,scavenger,modquests,journey_rules,journey_state,journey_damage,journey_native_stats,journey_stats,journey_rng,journey_clock,journey_conditions,journey_persistent,journey_reactions,journey_targeting,journey_criteria,journey_turns,journey_combat,journeys):importlib.reload(module)
+for module in (traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,objective_resources,scavenger,modquests,journey_rules,journey_state,journey_damage,journey_native_stats,journey_stats,journey_rng,journey_clock,journey_conditions,journey_persistent,journey_reactions,journey_targeting,journey_criteria,journey_turns,journey_lifecycle,journey_combat,journeys):importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
