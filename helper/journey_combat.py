@@ -48,6 +48,15 @@ class Persistent:
  context:float=0
 
 @dataclass
+class DeathLatch:
+ # Native killedBy/effectKilledBy/DEAD latch is separate from current HP.
+ # UpdateHealth never clears it; revive needs its own unsupported lifecycle.
+ killer:str
+ effect:str
+ tags:tuple
+ conditions_replayed:bool=False
+
+@dataclass
 class CombatUnit(rules.UnitState):
  stats:dict=field(default_factory=dict)
  health:int=1
@@ -190,7 +199,7 @@ class CombatRuntime:
   self.scripts=rules.RuleRuntime(self.data['effect'],units)
   self.full_encounter_ready=False;self.native_draw_order_verified=False
   self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
-  self._counter_frame=None;self.native_targeting=None;self.criteria=criteria.Criteria()
+  self._counter_frame=None;self.native_targeting=None;self.criteria=criteria.Criteria();self.deaths={}
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -203,27 +212,33 @@ class CombatRuntime:
   self.__dict__.update(shadow.__dict__)
 
  def _emit(self,event,recipient=None,value='',*,before=None,after=None,maximum=None,selected=None,associated=None,event_tags=None):
+  self._emit_batch([(event,recipient)],value,before=before,after=after,maximum=maximum,selected=selected,associated=associated,event_tags=event_tags)
+
+ def _emit_batch(self,signals,value='',*,before=None,after=None,maximum=None,selected=None,associated=None,event_tags=None):
+  # ProcessDirectedGroupedCondition gathers every recipient's conditions before
+  # one priority sort. Separate _emit calls would change cross-unit ordering.
   self._event_budget-=1
   if self._event_budget<0 or self._event_depth>=64:raise UnsupportedCombat('Native event recursion/budget limit')
-  self.trace.append(dict(event=event,recipient=recipient,value=value))
   pending=[]
-  for u in self.units.values():
-   if recipient is not None and recipient!=u.id:continue
-   if associated is not None and associated not in self.units:raise UnsupportedCombat('Unknown directed-event associate')
-   category_source=self.units[associated] if associated is not None else u
-   payload=tuple(event_tags) if event_tags else (value,) if value else None
-   signal=conditions.Event(event,payload,frozenset(category_source.categories),before,after,maximum,associated is not None)
-   snapshot=list(u.effects)
-   # Native Initialize registers each owner's trigger tracker before expiration
-   # (1AE8864/1AE8885). Stable descending priority preserves that tie order.
-   for expire in (False,True):
-    for p in snapshot:
-     self._prepare_conditions(p)
-     for status in (p.expiry_states if expire else p.trigger_states):
-      if status.consume(signal):pending.append((status.priority,u,p,status,expire))
+  for event,recipient in signals:
+   self.trace.append(dict(event=event,recipient=recipient,value=value))
+   for u in self.units.values():
+    if recipient is not None and recipient!=u.id:continue
+    if associated is not None and associated not in self.units:raise UnsupportedCombat('Unknown directed-event associate')
+    category_source=self.units[associated] if associated is not None else u
+    payload=tuple(event_tags) if event_tags else (value,) if value else None
+    signal=conditions.Event(event,payload,frozenset(category_source.categories),before,after,maximum,associated is not None)
+    snapshot=list(u.effects)
+    # Native Initialize registers each owner's trigger tracker before expiration
+    # (1AE8864/1AE8885). Stable descending priority preserves that tie order.
+    for expire in (False,True):
+     for p in snapshot:
+      self._prepare_conditions(p)
+      for status in (p.expiry_states if expire else p.trigger_states):
+       if status.consume(signal):pending.append((status.priority,u,p,status,expire,event))
   self._event_depth+=1
   try:
-   for _,u,p,status,expire in sorted(pending,key=lambda row:-row[0]):
+   for _,u,p,status,expire,event in sorted(pending,key=lambda row:-row[0]):
     if not any(x is p for x in u.effects):continue
     if expire:self._remove_persistent(u,p)
     else:
@@ -234,6 +249,31 @@ class CombatRuntime:
      for ref in e.get('effectReference',[]):self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,source_id=p.source or u.id,condition_target=associated)
      status.reset()
   finally:self._event_depth-=1
+
+ def replay_death_condition_checkpoint(self,unit,decisions=()):
+  """Offline condition portion of an observed death-finished checkpoint.
+
+  Not an animation/FSM scheduler or complete UnitDeathFinished callback: view,
+  module, marker, summon and UnitReady processing still need validation. The
+  caller supplies the checkpoint; attack-phase automation remains guarded.
+  """
+  if unit not in self.deaths:raise UnsupportedCombat('No native damage-path death latch')
+  # IsAlliedUnits1D7FED0 compares membership in the current player main list,
+  # not unit.Owner. Reserve activation/list mutation has no replay yet.
+  if any(u.squad_role==5 for u in self.units.values()):raise UnsupportedCombat('Death grouping with reinforcement membership is not implemented')
+  latch=self.deaths[unit]
+  if latch.conditions_replayed:raise UnsupportedCombat('Death conditions already replayed')
+  if self.units[unit].health>0:raise UnsupportedCombat('Death/revive health-state interaction is not implemented')
+  shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
+  latch=shadow.deaths[unit]
+  # UnitDeathFinished1C5042F: own DEATH first, with killer/effect tags.
+  shadow._emit(21,unit,associated=latch.killer,event_tags=latch.tags)
+  # OnUnitDied172F630 -> directed grouped ALLY_KILLED / ENEMY_KILLED.
+  # The victim is excluded; no alive/deployed filter is added to trackers.
+  shadow._emit_batch([(20 if u.side==shadow.units[unit].side else 19,u.id) for u in shadow.units.values() if u.id!=unit],associated=unit)
+  latch.conditions_replayed=True;shadow._active_tape=None
+  shadow.trace.append(dict(action='death condition checkpoint replayed',unit=unit,automatic=False))
+  self.__dict__.update(shadow.__dict__);return self.trace
 
  def _prepare_conditions(self,p):
   if p.expiry_states is None:p.expiry_states=[validate_condition(row) for row in p.expiry]
@@ -372,7 +412,15 @@ class CombatRuntime:
   if minimum is not None and old>minimum and target.health==minimum:self._emit(63,target.id)
   self.trace.append(dict(effect=id,action='damage',target=target.id,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
   if self._counter_frame is not None:self._counter_hit(e,source,target,tape)
-  if not target.alive:self.trace.append(dict(action='death reactions unavailable',unit=target.id))
+  # ApplyAttackDamage1C499DD latches the first positive-HP -> zero transition.
+  # KILL17 and OnUnitKilled occur inline, not at death-animation completion.
+  if old>0 and target.health<=0:
+   self.deaths[target.id]=DeathLatch(source.id,id,tuple(effect_tags))
+  if target.health<=0:
+   self._emit(17,source.id,associated=target.id,event_tags=effect_tags)
+   self.criteria.kill(source)
+   self.trace.append(dict(action='kill callback',unit=source.id,victim=target.id,effect=id))
+   self.trace.append(dict(action='death completion pending',unit=target.id))
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
   if 'NO_HEALTH_STEAL' not in params and source.stat(27)>0:self._recover(source,int(f32(value*source.stat(27))),{'health_steal_recovery'})
   return None # Native damage-result contexts are not verified; never invent them.
@@ -472,7 +520,7 @@ class CombatRuntime:
  def _execute_move(self,owner,id,tier,selected,tape):
   if self.outcome:raise UnsupportedCombat('Offline encounter already has a resolution signal')
   plan=ability_plan(id,tier,self.data)
-  if owner not in self.units or not self.units[owner].alive or self.units[owner].fled:raise UnsupportedCombat('Ability owner is unavailable')
+  if owner not in self.units or not self.units[owner].alive or self.units[owner].fled or owner in self.deaths:raise UnsupportedCombat('Ability owner is unavailable')
   available=self.units[owner].abilities.get(id)
   if not available or available.get('tier')!=tier or available.get('kind') not in ('basic','special'):raise UnsupportedCombat('Ability/tier is not available to this unit')
   if reactions.stunned(self.units[owner]):raise UnsupportedCombat('Owner is stunned')
@@ -629,6 +677,11 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
   u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   units.append(u)
+ # Keep cell/stat correspondence above, then retain native controller creation
+ # order for stable priority ties across units. Packet order is not that order.
+ try:order=targeting.creation_order(state['playerCells'])+targeting.creation_order(encounter['cells'])
+ except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
+ by_id={u.id:u for u in units};units=[by_id[id] for id in order]
  runtime=CombatRuntime(units,data);runtime.initialization_blockers=blockers;runtime.native_input_connected=True
  try:
   if player_targeting_tactic is None:player_targeting_tactic=targeting.pve_configuration(data.get('version'),state.get('battleType'))['tactic']

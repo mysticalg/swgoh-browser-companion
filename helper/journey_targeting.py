@@ -37,7 +37,7 @@ def valid(unit):
  # selectable and squad-role flags are not additional tests in this leaf.
  return unit is not None and not unit.fled and unit.health>0
 
-def main_order(cells):
+def creation_order(cells):
  slots=set();ids=set();rows=[]
  for cell in cells:
   id=cell.get('id');slot=cell.get('slot');role=cell.get('role')
@@ -45,11 +45,15 @@ def main_order(cells):
   if type(slot)!=int or not 0<=slot<=2147483647 or slot in slots:raise UnsupportedTargeting('Native squad slot order is ambiguous')
   if type(role)!=int or role not in (1,2,3,4,5):raise UnsupportedTargeting('Native squad cell role is unknown')
   ids.add(id);slots.add(slot)
-  # AssignSquad adds non-reinforcement cells to the owner's main list. Sort
-  # by the stored cell index, not packet order, role or unit power. Duplicate
-  # indices are guarded because native List.Sort does not promise stable ties.
-  if role!=5:rows.append((slot,id))
+  # SquadDO sorts cells before AssignSquad creates controllers, including
+  # reserves. Duplicate indices are guarded: native List.Sort has no stable ties.
+  rows.append((slot,id))
  return [id for _,id in sorted(rows)]
+
+def main_order(cells):
+ # AssignSquad adds only non-reinforcement controllers to the main side list.
+ roles={c.get('id'):c.get('role') for c in cells}
+ return [id for id in creation_order(cells) if roles[id]!=5]
 
 @dataclass
 class TargetingLayout:

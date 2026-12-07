@@ -2,7 +2,8 @@
 
 BattleStatController.BattleAbilityExecuted1C2FAE0, BattleEffectExecuted1C2F770.
 Ability ApplyEffects18D20E3; base effect ApplyToValidTargets13DF028/13DF08E.
-These effect counters are attempted executions, not confirmed buff gains/kills.
+Effect counters are attempts, not confirmed buff gains. Per-unit kills are
+recorded only at the native OnUnitKilled checkpoint, never from a victory.
 """
 from dataclasses import dataclass,field
 
@@ -25,6 +26,7 @@ def add(counts,tags,amount):
 class Criteria:
  abilities:dict=field(default_factory=dict)
  effects:dict=field(default_factory=dict)
+ unit_kills:dict=field(default_factory=dict)
 
  def ability(self,owner,definition):
   if owner.side=='player':add(self.abilities,descriptive(definition.get('descriptiveTag',[])),1)
@@ -35,5 +37,10 @@ class Criteria:
   if 'SOURCE_OVERRIDE_CREATOR' in definition.get('param',[]):raise UnsupportedCriteria('Native creator attribution is not implemented')
   if owner.side=='player':add(self.effects,descriptive(definition.get('descriptiveTag',[])),attempts)
 
+ def kill(self,owner):
+  # BattleStatController.UnitKilled1C30AC0 increments this killer's UnitStats.
+  # Victim category totals belong to a later native aggregation path.
+  if owner.side=='player':add(self.unit_kills,[owner.id],1)
+
  def snapshot(self):
-  return dict(abilityExecutions=dict(self.abilities),effectExecutions=dict(self.effects),complete=False,killCreditsReady=False,source='Committed offline combat replay; effect executions include attempts before chance/resistance outcomes',scope='Ability counts cover basic/special moves; opening ability-use counts, complete death/kill tracking and native battle-stat serialization remain unverified')
+  return dict(abilityExecutions=dict(self.abilities),effectExecutions=dict(self.effects),unitKills=dict(self.unit_kills),complete=False,killCreditsReady=False,source='Committed offline combat replay; effect executions include attempts before chance/resistance outcomes',scope='Basic/special ability counts, effect attempts and damage-path per-unit kill callbacks only; opening counts, other kill paths/category aggregation, full death lifecycle and battle-stat serialization remain unverified')

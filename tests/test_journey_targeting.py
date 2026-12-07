@@ -27,6 +27,7 @@ class NativeTargetingTests(unittest.TestCase):
   for version,kind in ((t.DATA_VERSION,10),(t.DATA_VERSION,None),('new-build',1),(t.DATA_VERSION,True)):
    with self.assertRaises(t.UnsupportedTargeting):t.pve_configuration(version,kind)
  def test_stored_cell_index_sorts_main_list_and_reinforcement_stays_separate(self):
+  self.assertEqual(t.creation_order([cell('last',7),cell('reserve',4,5),cell('first',0)]),['first','reserve','last'])
   self.assertEqual(t.main_order([cell('last',7),cell('leader',3,2),cell('reserve',4,5),cell('support',1,3),cell('first',0)]),['first','support','leader','last'])
   for cells in ([cell('a'),cell('b')],[cell('a'),cell('a',1)],[cell('a',-1)],[cell('a',True)],[cell('a',0,0)]):
    with self.assertRaises(t.UnsupportedTargeting):t.main_order(cells)
