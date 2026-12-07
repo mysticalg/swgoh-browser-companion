@@ -74,6 +74,7 @@ ACTIONS={
  'journeys.scan':dict(label='Audit Journey tier coverage and prerequisites',handler=journeys.scan),
  'journeys.prepare':dict(label='Upgrade owned units for current Journey prerequisites',handler=journeys.prepare),
  'journeys.probe':dict(label='Inspect free Journey entry and retreat without claiming a win',handler=journeys.probe_entry),
+ 'quests.captureBattleInputs':dict(label='Inspect live Journey combat inputs',handler=__import__('quest_battle_inputs').capture,internal=True),
  'journeys.sim':dict(label='Sim eligible cleared Journey tiers',handler=journeys.sim_cleared),
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
@@ -100,7 +101,7 @@ ACTIONS={
  'war.restart':dict(label='Restart completed Galactic War',handler=war_handler('restart')),
 }
 
-def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items()]
+def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal')]
 def enrich(initial,profile):
  free_rewards.filter_unavailable(initial,profile)
  profile['eraArena']=era_arena.status(initial,profile['serverTime'])
