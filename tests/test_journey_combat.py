@@ -169,6 +169,8 @@ class NativeAbilityTests(unittest.TestCase):
   self.assertIn('species_wookiee',r.units['owned'].categories);self.assertEqual(r.units['enemy'].health,250000)
   self.assertEqual(r.units['enemy'].stat(6),825);self.assertTrue(r.native_input_connected)
   self.assertEqual((r.units['owned'].squad_role,r.units['enemy'].squad_role),(2,1))
+  self.assertEqual((r.units['owned'].action_count_min,r.units['owned'].action_count_max),(1,1))
+  self.assertEqual((r.units['enemy'].action_count_min,r.units['enemy'].action_count_max),(0,0)) # Absent native fields are not invented as1.
   self.assertTrue(any('uniqueability_zaalbar' in b for b in r.initialization_blockers));self.assertFalse(r.full_encounter_ready)
   self.assertIsNone(r.native_targeting)
   # Player's packet tactic is not its active auto tactic. The known PvE

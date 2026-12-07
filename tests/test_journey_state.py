@@ -9,10 +9,11 @@ class NativeBattleInputTests(unittest.TestCase):
   stats=field(7,field(19,field(3,1)+field(6,12345)+field(8,2)))+field(8,85)
   state=field(8,100)+field(11,200)+field(15,1)
   enemy=field(1,'enemy')+field(2,'ENEMY:SEVEN_STAR')+field(6,stats)+field(15,state)
-  definition=field(1,'ENEMY:SEVEN_STAR')+field(26,'ENEMY')+field(34,'affiliation_test')+field(59,field(1,'basic_move'))
+  definition=field(1,'ENEMY:SEVEN_STAR')+field(17,2)+field(18,3)+field(26,'ENEMY')+field(34,'affiliation_test')+field(59,field(1,'basic_move'))
   data=field(1,123)+field(9,456)+field(4,field(1,field(1,enemy))+field(3,'1'))+field(11,definition)
   parsed=journey_state.adapt(data,field(1,field(1,'owned')+field(2,'HERO:SEVEN_STAR')));summary=journey_state.summary(parsed)
   self.assertEqual(parsed['definitions'][0]['categories'],['affiliation_test']);self.assertEqual(parsed['definitions'][0]['abilityReferences'][0]['id'],'basic_move')
+  self.assertEqual((parsed['definitions'][0]['actionCountMin'],parsed['definitions'][0]['actionCountMax']),(2,3))
   self.assertEqual(parsed['encounters'][0]['cells'][0]['battleStats'],[dict(id=1,legacyDecimal=None,unscaled=12345,scalar=2,value=None,normalizationIssue='Unsupported stat scalar override')])
   self.assertIsNone(parsed['playerCells'][0]['state']);self.assertEqual(summary['cellsWithExplicitHealth'],1);self.assertEqual(summary['explicitStatEntries'],1);self.assertFalse(summary['computedStatsVerified'])
  def test_present_zero_health_is_not_confused_with_missing_health(self):

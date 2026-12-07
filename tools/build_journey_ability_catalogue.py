@@ -5,7 +5,7 @@ p=argparse.ArgumentParser();p.add_argument('source',type=Path);a=p.parse_args();
 for name in ('ability','effect','skill','units'):
  raw=(a.source/(name+'.json')).read_bytes();d=json.loads(raw);versions.add(d['version']);hashes[name]=hashlib.sha256(raw).hexdigest()
  if name=='units':
-  rows['unit']={r['id']:dict(categories=r['categoryId'],abilityReferences=[dict(id=ref['abilityId'],kind=kind,requiredSkillTier=ref['requiredSkillTier']) for key,kind in (('basicAttackRef','basic'),('leaderAbilityRef','leader'),('limitBreakRef','special'),('uniqueAbilityRef','unique')) for ref in (r.get(key) if isinstance(r.get(key),list) else [r[key]] if r.get(key) else [])]) for r in d['data']}
+  rows['unit']={r['id']:dict(categories=r['categoryId'],actionCountMin=r.get('actionCountMin',0),actionCountMax=r.get('actionCountMax',0),combatType=r.get('combatType',1),abilityReferences=[dict(id=ref['abilityId'],kind=kind,requiredSkillTier=ref['requiredSkillTier']) for key,kind in (('basicAttackRef','basic'),('leaderAbilityRef','leader'),('limitBreakRef','special'),('uniqueAbilityRef','unique')) for ref in (r.get(key) if isinstance(r.get(key),list) else [r[key]] if r.get(key) else [])]) for r in d['data']}
  else:rows[name]={r['id']:r for r in d['data']}
 if len(versions)!=1:raise SystemExit('Source versions disagree')
 result=dict(version=versions.pop(),sources=dict(repository='https://github.com/swgoh-utils/gamedata',sha256=hashes),**rows)

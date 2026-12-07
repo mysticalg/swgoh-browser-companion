@@ -7,7 +7,7 @@ Counter phase replay supports derived native pools/order or supplied pools;
 actions and random outcomes are still explicit observed/test inputs.
 Complete opening passes, automatic turns/stages and death reactions are guarded.
 """
-from dataclasses import dataclass,field
+from dataclasses import dataclass,field,replace
 from copy import deepcopy
 from builtins import id as id_builtin
 from functools import lru_cache
@@ -20,6 +20,7 @@ import journey_persistent as persistent
 import journey_reactions as reactions
 import journey_targeting as targeting
 import journey_criteria as criteria
+import journey_turns as turns
 
 class UnsupportedCombat(ValueError):pass
 
@@ -72,6 +73,9 @@ class CombatUnit(rules.UnitState):
  blackboard_sources:dict=field(default_factory=dict)
  squad_role:int=1 # Protos SquadUnitType; never infer a leader from list/slot order.
  fled:bool=False
+ action_count_min:int|None=None
+ action_count_max:int|None=None
+ recently_summoned:bool=False
  def __post_init__(self):self.base_tags=set(self.tags)|set(self.base_tags)
  def stat(self,id):
   return persistent.query(self.stats,self.effects,id)
@@ -181,7 +185,9 @@ def ability_plan(id,tier=-1,data=None,passive=False):
  for ref in refs:
   if any(type(i)!=int or i<0 for i in ref.get('contextIndex',[])):raise UnsupportedCombat('Invalid ability context: '+id)
   validate_effect(data['effect'],ref['id'])
- return dict(id=id,tier=tier,references=refs,cooldown=selected.get('cooldownMaxOverride') or ability.get('cooldown',0),cooldownType=ability.get('cooldownType',1))
+ try:maximum,cooldown_type=turns.cooldown_definition(ability,tier)
+ except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+ return dict(id=id,tier=tier,references=refs,cooldown=maximum,cooldownType=cooldown_type)
 
 class CombatRuntime:
  """Transactional, externally driven ability replay; deliberately no run/submit."""
@@ -200,6 +206,7 @@ class CombatRuntime:
   self.full_encounter_ready=False;self.native_draw_order_verified=False
   self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
   self._counter_frame=None;self.native_targeting=None;self.criteria=criteria.Criteria();self.deaths={}
+  self.action_states={u.id:turns.ActionState(u.id) for u in units}
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -525,13 +532,51 @@ class CombatRuntime:
   if not available or available.get('tier')!=tier or available.get('kind') not in ('basic','special'):raise UnsupportedCombat('Ability/tier is not available to this unit')
   if reactions.stunned(self.units[owner]):raise UnsupportedCombat('Owner is stunned')
   if self.units[owner].cooldowns.get(id,0)>0:raise UnsupportedCombat('Ability is on cooldown')
+  action=self.action_states[owner]
+  if action.move_state==1:raise UnsupportedCombat('Native unit is already performing a move')
+  # PerformMove1C482DA increments even before effect execution; the finished
+  # callback1D7A293 later changes PERFORMING_MOVE to HAS_PERFORMED_MOVE.
+  self.action_states[owner]=replace(action,actions=turns.int32(action.actions+1),move_state=1)
   context=[]
   start_event,end_event=(36,11) if available['kind']=='basic' else (37,12)
-  self._emit(start_event,owner,id,selected=selected);self._emit(35,owner,id,selected=selected)
+  # PerformMove1C485A6/AttackFinished1C4927B use every descriptive tag and
+  # associate the owner when that list is nonempty; the ability ID is not a
+  # substitute for an empty/different tag list.
+  ability_tags=[row['tag'] for row in self.data['ability'][id].get('descriptiveTag',[])]
+  event_args=dict(selected=selected,event_tags=ability_tags,associated=owner if ability_tags else None)
+  self._emit(start_event,owner,**event_args);self._emit(35,owner,**event_args)
+  # PerformMove1C4863B..1C48672 sets only special cooldowns, after start
+  # callbacks and before target/effect execution, not after the ability heals.
+  if available['kind']=='special':self.units[owner].cooldowns[id]=turns.set_cooldown(plan['cooldown'],plan['cooldown'],self.units[owner].cooldowns.get(id,0),actual_type=0)
   try:self.criteria.ability(self.units[owner],self.data['ability'][id])
   except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   for ref in plan['references']:self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
-  self.units[owner].cooldowns[id]=plan['cooldown'];self._emit(end_event,owner,id,selected=selected);self._emit(10,owner,id,selected=selected)
+  self._emit(end_event,owner,**event_args);self._emit(10,owner,**event_args)
+  self.action_states[owner]=replace(self.action_states[owner],move_state=2)
+
+ def _turn_tail(self,owner):
+  # This entry is reached only after the synchronous normal/deferred-counter
+  # component phase. Bonus/assist graphs and lethal phases remain guarded.
+  u=self.units[owner]
+  if not turns.single_action(u.action_count_min,u.action_count_max):raise UnsupportedCombat('Native single-action turn budget is not established')
+  if self.outcome or self.deaths or any(not x.alive or x.squad_role==5 for x in self.units.values()):raise UnsupportedCombat('Native encounter/death/reinforcement turn completion is not implemented')
+  rows=[replace(self.action_states[x.id],health=x.health,stunned=reactions.stunned(x),fled=x.fled) for x in self.units.values()]
+  # Both actual GameConstants branches yield the same result here: no extra
+  # actions, no queued moves, all component callbacks complete, move started.
+  # Do not assume a setting when its possible values change the result.
+  states={turns.tail_state(rows,counter_pending=False,end_reached=False,move_started=True,prevent_before_move=p,check_queues=q) for p in (False,True) for q in (False,True)}
+  if states!={38}:raise UnsupportedCombat('Native turn-tail decision is not established')
+  self._emit(32,owner)
+  if self.outcome or self.deaths or any(not x.alive for x in self.units.values()):raise UnsupportedCombat('End-of-turn death/resolution ordering is not implemented')
+  for id,available in u.abilities.items():
+   if available['kind']!='special':continue
+   try:
+    maximum,kind=turns.cooldown_definition(self.data['ability'][id],available['tier'])
+    if kind==1:
+     before=u.cooldowns.get(id,0);u.cooldowns[id]=turns.cooldown(before,maximum,decrement=True)
+     self.trace.append(dict(action='turn cooldown processed',unit=owner,ability=id,before=before,after=u.cooldowns[id]))
+   except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native turn tail replayed',unit=owner,state=38,nextState=39,roundEndExecuted=False))
 
  def execute(self,owner,id,tier=-1,selected=None,decisions=()):
   # Component replay keeps unknown counter phases guarded. Complete mutable
@@ -566,17 +611,26 @@ class CombatRuntime:
   except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
   self.native_targeting=layout
 
- def replay_native_attack_phase(self,owner,id,tier=-1,selected=None,decisions=()):
-  """Derive counter order/current valid pools; draws/actions stay explicit."""
+ def replay_native_attack_phase(self,owner,id,tier=-1,selected=None,decisions=(),*,end_turn=False):
+  """Derive counter pools/order; optionally replay END_OF_TURN/cooldowns.
+
+  end_turn requires native fixed-one-action metadata and the supported idle,
+  in-progress phase. Start-turn, EndRound, death and stages remain separate.
+  Draws/actions stay explicit; this is never a complete encounter claim.
+  """
   if self.native_targeting is None:raise UnsupportedCombat('Native targeting configuration is incomplete')
   try:order=self.native_targeting.enemy_order(self.units,owner)
   except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
   frame=reactions.CounterFrame(owner,{},order,targeting=self.native_targeting)
-  return self._replay_phase(owner,id,tier,selected,decisions,frame)
+  return self._replay_phase(owner,id,tier,selected,decisions,frame,end_turn=end_turn)
 
- def _replay_phase(self,owner,id,tier,selected,decisions,frame):
+ def _replay_phase(self,owner,id,tier,selected,decisions,frame,*,end_turn=False):
+  if type(end_turn)!=bool:raise UnsupportedCombat('Turn-tail replay option must be boolean')
+  if end_turn and not turns.single_action(self.units[owner].action_count_min,self.units[owner].action_count_max):raise UnsupportedCombat('Native single-action turn budget is not established')
+  if end_turn and any(row.move_state==1 or row.queued for row in self.action_states.values()):raise UnsupportedCombat('Outstanding native moves/queues prevent turn-tail replay')
   shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
   shadow._counter_frame=frame
+  if end_turn:shadow.action_states[owner]=replace(shadow.action_states[owner],actions=0,maximum=1,move_state=0,queued=0)
   def guard_boundary():
    if shadow.outcome or any(not u.alive for u in shadow.units.values()):raise UnsupportedCombat('Attack-phase death/resolution ordering is not implemented')
   try:
@@ -584,6 +638,10 @@ class CombatRuntime:
    # FSM19B1FEA closes the window before resetting action counters and
    # iterating CurrentUnit.EnemyUnits. Bonus basics cannot chain counters.
    shadow._counter_frame.window=False;shadow.trace.append(dict(action='counter phase started'))
+   members=[id for side in ('player','opponent') for id in frame.targeting.members[side]] if frame.targeting else list(shadow.units)
+   for id in members:
+    if not shadow.units[id].recently_summoned:
+     shadow.action_states[id]=replace(shadow.action_states[id],actions=0,maximum=0,move_state=0)
    for defender in shadow._counter_frame.order:
     for target in list(shadow._counter_frame.queued.get(defender,[])):
      unit=shadow.units[defender]
@@ -595,8 +653,10 @@ class CombatRuntime:
      if shadow.data['ability'][ability].get('allyTargetingRuleId'):raise UnsupportedCombat('Counter ally-target state is not implemented')
      shadow.trace.append(dict(action='counter executed',unit=defender,target=target,ability=ability))
      shadow._execute_move(defender,ability,row['tier'],target,tape);guard_boundary()
+   if end_turn:shadow._turn_tail(owner)
    shadow._counter_frame=None;shadow._active_tape=None
   except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
+  except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
   except (IndexError,KeyError) as error:raise UnsupportedCombat('Unresolved native counter-phase input') from error
   self.__dict__.update(shadow.__dict__);return self.trace
 
@@ -674,7 +734,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    if type(tier)!=int or tier< -1:raise UnsupportedCombat('Invalid native skill tier: '+id)
    if tier<ref.get('requiredSkillTier',-1):continue
    active[id]=dict(tier=tier,kind=ref['kind'],tierSource='explicit native skill' if id in tiers else 'native AbilityContext default')
-  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1))
+  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,squad_role=cell.get('role',1),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   units.append(u)
  # Keep cell/stat correspondence above, then retain native controller creation
