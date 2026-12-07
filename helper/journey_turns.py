@@ -49,6 +49,25 @@ class ActionState:
  def additional(self):
   return self.actions<self.maximum and self.health>0 and not self.stunned and not self.fled
 
+@dataclass
+class RoundState:
+ turn_count:int=0
+ player_turn_count:int=0
+ opponent_turn_count:int=0
+ started:bool=False
+ move_started:bool=False
+ counter_pending:bool=False
+ end_reached:bool=False
+ pending_owner:str|None=None
+
+ def increment(self,side):
+  if side not in ('player','opponent'):raise UnsupportedTurn('Native round actor side is unavailable')
+  for value in (self.turn_count,self.player_turn_count,self.opponent_turn_count):
+   if type(value)!=int or not -(1<<31)<=value<(1<<31):raise UnsupportedTurn('Invalid native round counter')
+  self.turn_count=int32(self.turn_count+1)
+  if side=='player':self.player_turn_count=int32(self.player_turn_count+1)
+  else:self.opponent_turn_count=int32(self.opponent_turn_count+1)
+
 def pending_actions(rows,*,check_queues):
  if type(check_queues)!=bool:raise UnsupportedTurn('Native queued-move check setting is unknown')
  pending=[]

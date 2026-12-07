@@ -117,6 +117,7 @@ class NativeTurnTests(unittest.TestCase):
   for number in (1,2):
    r.dispatch_lifecycle(25,'a');self.phase(r)
    self.assertEqual('taunt_buff' in r.units['a'].tags,number==1)
+   r.finish_round()
   self.assertEqual(sum(x.get('action')=='native turn tail replayed' for x in r.trace),2)
 
 if __name__=='__main__':unittest.main()

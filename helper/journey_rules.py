@@ -24,7 +24,7 @@ class Binding:
  owner:str
  indices:tuple=()
 
-GLOBAL_EVENTS={2,3,4,7,24} # round boundaries, battle/encounter boundaries
+GLOBAL_EVENTS={1,2,3,4,7,24} # round count/boundaries, battle/encounter boundaries
 MOVE_EVENTS={10,11,12,35,36,37}
 SUPPORTED_TYPES={9:'ApplyEffect',11:'QueryCount',27:'BattleResolution'}
 PARAMS={9:{'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'},11:{'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'},27:{'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP','VICTORY','DEFEAT','DRAW'}}
