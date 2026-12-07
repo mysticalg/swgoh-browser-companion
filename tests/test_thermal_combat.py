@@ -13,8 +13,8 @@ SPEED=ABILITY+'_speed_buff_BASE'
 CONSTANTS={family:dict(rating_mod=2400.,level_min=0.,level_max=f32(.15),per_level=f32(.01),base_chance=f32(.1)) for family in ('physical','special')}
 
 class ThermalCombatTests(unittest.TestCase):
- def runtime(self,foes=None):
-  r=j.CombatRuntime([unit('zam'),*(foes or [unit('foe','opponent')])])
+ def runtime(self,foes=None,data=None):
+  r=j.CombatRuntime([unit('zam'),*(foes or [unit('foe','opponent')])],data=data)
   allow(r.units['zam'],ABILITY,-1,'special');r.configure_native_critical_constants(CONSTANTS)
   return r
  def apply(self,r,resisted=(),speed=True):
@@ -74,6 +74,15 @@ class ThermalCombatTests(unittest.TestCase):
   self.assertEqual((r.units['foe'].health,r.units['foe'].protection),(10000,875))
   row=next(x for x in r.trace if x.get('action')=='native critical roll')
   self.assertTrue(row['critical']);self.assertEqual(row['roll'],0)
+ def test_predamage_reaction_changes_stats_before_native_critical_query(self):
+  original=j.catalogue();data=dict(original,effect=dict(original['effect']))
+  data['effect']['predamage-avoidance']=dict(id='predamage-avoidance',type=8,param=['CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE'],additiveAmountDecimal=5000,target=[dict(unitSelect=1,battleSide=3)])
+  data['effect']['predamage-handler']=dict(id='predamage-handler',type=9,target=[dict(unitSelect=4,battleSide=2)],triggerCondition=[dict(conditionType=71,conditionValue='')],effectReference=[dict(id='predamage-avoidance')])
+  r=self.runtime(data=data);self.apply(r);r.install_script(dict(effectRefs=['predamage-handler']),'zam')
+  r.dispatch_lifecycle(25,'foe');r.dispatch_lifecycle(25,'foe',decisions=[dict(effect=DAMAGE,target='foe',criticalRoll=0)])
+  row=next(x for x in r.trace if x.get('action')=='native critical roll')
+  self.assertAlmostEqual(row['chance'],-.4,places=6);self.assertFalse(row['critical'])
+  self.assertEqual(r.units['foe'].health,8500)
  def test_original_raid_and_resistant_damage_branches_follow_target_filters(self):
   for mode,damage,suffix in [('normal',1500,''),('raid',3,'_raidboss'),('resistant',30,'_percenthealthresistant')]:
    with self.subTest(mode=mode):

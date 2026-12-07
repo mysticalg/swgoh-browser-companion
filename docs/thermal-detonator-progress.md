@@ -50,12 +50,13 @@ The unmodified basic's thermal_detonation damage tag triggers existing bombs
 early, and its nested Scoundrel-count recovery grants Zam the expected turn
 meter, overflow, RECENT_RECOVER_VALUE and intended/actual condition events.
 
-Fifteen integrated regressions cover attempts on resisted enemies, temporary
+Sixteen integrated regressions cover attempts on resisted enemies, temporary
 potency used in native resistance calculations, explicit module bypasses,
 two-turn detonation, critical/protection/mitigation, normal/boss/resistant
 damage filters including overlapping filters, early basic detonation and
 turn-meter recovery, full-meter overflow with zero actual gain, Speed Up
-expiry, and rollback when required decisions are absent. Unknown damage or
+expiry, pre-damage reactions changing the same hit's critical chance, and
+rollback when required decisions are absent. Unknown damage or
 recovery modifiers, speed-recovery immunity and negative-recovery aggregates
 remain guarded. Full passives/encounter execution is not inferred from these
 isolated ability components.

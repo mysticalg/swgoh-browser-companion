@@ -520,15 +520,16 @@ class CombatRuntime:
   if any(p.kind==29 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native incoming/outgoing damage modifier aggregation is not implemented')
   percent='DAMAGE_HEALTH_PERCENTAGE' in params
   if not percent and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return None
+  if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
+  effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
+  # Native13DA32F dispatches PRE_DAMAGE before querying damage and crit stats.
+  self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
   if dtype==1:critical=False
   elif self.native_critical_constants is None:critical=tape.boolean(id,target.id,'critical')
   else:
    chance=unit_critical_chance(source,target,dtype,self.native_critical_constants['physical' if dtype==2 else 'special'])
    roll=tape.integer(id,target.id,'criticalRoll',100);critical=critical_roll(chance,roll)
    self.trace.append(dict(effect=id,action='native critical roll',target=target.id,chance=chance,roll=roll,critical=critical))
-  if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params:raise UnsupportedCombat('Counterattack phase inputs are required')
-  effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
-  self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
   base=source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
   source_value=f32(f32(base*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
   value=contextual_source_damage(source_value,target.stat(1),amount(e,'multiplierAmountDecimal'),0,0,percent)
