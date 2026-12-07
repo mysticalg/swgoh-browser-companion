@@ -3,7 +3,8 @@
 DecisionTape supplies observed/test hit, resistance, critical and variance results.
 The verified Java RNG arithmetic does not establish complete native draw order.
 Restricted opening uniques and persistent triggers are available offline.
-Normal/counter phase replay requires supplied tactic pools and observed draws.
+Counter phase replay supports derived native pools/order or supplied pools;
+actions and random outcomes are still explicit observed/test inputs.
 Complete opening passes, automatic turns/stages and death reactions are guarded.
 """
 from dataclasses import dataclass,field
@@ -17,6 +18,7 @@ import journey_rules as rules
 import journey_conditions as conditions
 import journey_persistent as persistent
 import journey_reactions as reactions
+import journey_targeting as targeting
 
 class UnsupportedCombat(ValueError):pass
 
@@ -187,7 +189,7 @@ class CombatRuntime:
   self.scripts=rules.RuleRuntime(self.data['effect'],units)
   self.full_encounter_ready=False;self.native_draw_order_verified=False
   self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
-  self._counter_frame=None
+  self._counter_frame=None;self.native_targeting=None
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
@@ -382,7 +384,8 @@ class CombatRuntime:
   roll=tape.integer(e['id'],target.id,'counterRoll',100);chance=target.stat(58)
   self.trace.append(dict(action='counter roll',unit=target.id,roll=roll,chance=chance))
   if not reactions.passed(chance,roll):return
-  pool=reactions.targets(self.units,frame.pools[target.id],source.id)
+  candidates=frame.targeting.pool(self.units,target.id) if frame.targeting else frame.pools[target.id]
+  pool=reactions.targets(self.units,candidates,source.id,native_pool=frame.targeting is not None)
   if not pool:return
   index=tape.integer(e['id'],target.id,'counterTargetIndex',len(pool));chosen=pool[index]
   frame.queued.setdefault(target.id,[]).append(chosen)
@@ -499,8 +502,25 @@ class CombatRuntime:
   expected={u.id for u in self.units.values() if u.side!=self.units[owner].side}
   if not isinstance(enemy_order,(list,tuple)) or any(type(t)!=str for t in enemy_order):raise UnsupportedCombat('Explicit native enemy iteration order is required')
   if len(set(enemy_order))!=len(enemy_order) or set(enemy_order)!=expected:raise UnsupportedCombat('Explicit native enemy iteration order is required')
+  frame=reactions.CounterFrame(owner,{k:list(v) for k,v in target_pools.items()},list(enemy_order))
+  return self._replay_phase(owner,id,tier,selected,decisions,frame)
+
+ def configure_native_targeting(self,cells_by_side,tactics):
+  try:layout=targeting.TargetingLayout.build(self.units,cells_by_side,tactics)
+  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
+  self.native_targeting=layout
+
+ def replay_native_attack_phase(self,owner,id,tier=-1,selected=None,decisions=()):
+  """Derive counter order/current valid pools; draws/actions stay explicit."""
+  if self.native_targeting is None:raise UnsupportedCombat('Native targeting configuration is incomplete')
+  try:order=self.native_targeting.enemy_order(self.units,owner)
+  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
+  frame=reactions.CounterFrame(owner,{},order,targeting=self.native_targeting)
+  return self._replay_phase(owner,id,tier,selected,decisions,frame)
+
+ def _replay_phase(self,owner,id,tier,selected,decisions,frame):
   shadow=self._copy();tape=DecisionTape(decisions);shadow._active_tape=tape;shadow._event_budget=4096
-  shadow._counter_frame=reactions.CounterFrame(owner,{k:list(v) for k,v in target_pools.items()},list(enemy_order))
+  shadow._counter_frame=frame
   def guard_boundary():
    if shadow.outcome or any(not u.alive for u in shadow.units.values()):raise UnsupportedCombat('Attack-phase death/resolution ordering is not implemented')
   try:
@@ -520,6 +540,7 @@ class CombatRuntime:
      shadow.trace.append(dict(action='counter executed',unit=defender,target=target,ability=ability))
      shadow._execute_move(defender,ability,row['tier'],target,tape);guard_boundary()
    shadow._counter_frame=None;shadow._active_tape=None
+  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
   except (IndexError,KeyError) as error:raise UnsupportedCombat('Unresolved native counter-phase input') from error
   self.__dict__.update(shadow.__dict__);return self.trace
 
@@ -548,7 +569,7 @@ class CombatRuntime:
   shadow=self._copy();shadow._active_tape=DecisionTape(decisions);shadow._event_budget=4096
   shadow._emit(event,recipient);shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
 
-def from_native_inputs(state,initial,data=None,encounter_index=0):
+def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_targeting_tactic=None):
  """Connect decoded BattleStart/stat previews to offline replay, without entry.
 
  No opening passive is silently executed. Its presence is recorded as a blocker
@@ -601,6 +622,12 @@ def from_native_inputs(state,initial,data=None,encounter_index=0):
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   units.append(u)
  runtime=CombatRuntime(units,data);runtime.initialization_blockers=blockers;runtime.native_input_connected=True
+ try:
+  if player_targeting_tactic is None:player_targeting_tactic=targeting.pve_configuration(data.get('version'),state.get('battleType'))['tactic']
+  if 'targeting' not in encounter:raise targeting.UnsupportedTargeting('Retained encounter predates native squad targeting capture')
+  opponent=targeting.tactic(encounter['targeting']['tactic'],protocol=True)
+  runtime.configure_native_targeting(dict(player=state['playerCells'],opponent=encounter['cells']),dict(player=player_targeting_tactic,opponent=opponent))
+ except (UnsupportedCombat,targeting.UnsupportedTargeting) as error:runtime.initialization_blockers.append('Native target pool unavailable: '+str(error))
  return runtime
 
 def input_preview(state,initial):
@@ -615,6 +642,6 @@ def input_preview(state,initial):
     except UnsupportedCombat as error:support=dict(componentSupported=False,reason=str(error))
     abilities.append(dict(id=id,**row,**support))
    units.append(dict(side=u.side,abilities=abilities))
-  return dict(initialized=True,units=units,blockers=runtime.initialization_blockers,fullCombatReady=False,abilitiesExecuted=0,source='Captured native inputs and current roster; local inspection only')
+  return dict(initialized=True,units=units,blockers=runtime.initialization_blockers,nativeTargetPoolsReady=runtime.native_targeting is not None,fullCombatReady=False,abilitiesExecuted=0,source='Captured native inputs and current roster; local inspection only')
  except (UnsupportedCombat,ValueError,KeyError) as error:
   return dict(initialized=False,reason=str(error),fullCombatReady=False,abilitiesExecuted=0)

@@ -1,7 +1,7 @@
-"""Native counter gating/target priority; supplied tactic pools and decisions.
+"""Native counter gating/target priority; derived or supplied pools/decisions.
 
 ApplyAttackDamage1C497D6..1C499D8, GetValidTargets1C32BF0, counter FSM19B1F70.
-No network or RNG ownership. A supplied target pool is not inferred native AI.
+No network or RNG ownership. Pool validity is separate from automatic AI.
 """
 from dataclasses import dataclass,field
 from journey_damage import f32
@@ -16,14 +16,14 @@ def passed(chance,roll):
  if type(roll)!=int or not 0<=roll<100:raise ValueError('Counter roll must be a native integer from0 to99')
  return f32(f32(chance)*f32(100))>roll
 
-def targets(units,pool,preferred):
+def targets(units,pool,preferred,*,native_pool=False):
  # The input is already filtered by the native targeting tactic. Preserve its
  # order and approximately-equal highest taunt values, including negative
  # stealth values when every eligible target is stealthed.
  output=[];highest=0.0
  for id in pool:
   u=units[id]
-  if not u.alive or u.fled or not u.deployed:continue
+  if not native_pool and (not u.alive or u.fled or not u.deployed):continue
   value=u.stat(59)
   if output and approximately(value,highest):output.append(id);continue
   if output and value<=highest:continue
@@ -37,3 +37,4 @@ class CounterFrame:
  order:list
  window:bool=True
  queued:dict=field(default_factory=dict)
+ targeting:object|None=None

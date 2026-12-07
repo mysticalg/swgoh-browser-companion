@@ -140,7 +140,7 @@ def probe_entry(session,payload,progress):
   try:session.rpc('BattleRpc','BattleFinish',retreat_payload(data,1));evidence['retreatConfirmed']=True
   except Exception:error='Journey entry accepted but retreat could not be confirmed; stopped without retrying';evidence['retreatConfirmed']=False
   try:
-   state=journey_state.adapt(data,squad or b'');state['preCombat']=journey_stats.resolve(state,session._initial);session._journey_native_inputs=getattr(session,'_journey_native_inputs',{});session._journey_native_inputs[row['mission']]=state;evidence['nativeInput']=journey_state.summary(state);evidence['preCombat']=state['preCombat']
+   state=journey_state.adapt(data,squad or b'',battle_type=1);state['preCombat']=journey_stats.resolve(state,session._initial);session._journey_native_inputs=getattr(session,'_journey_native_inputs',{});session._journey_native_inputs[row['mission']]=state;evidence['nativeInput']=journey_state.summary(state);evidence['preCombat']=state['preCombat']
   except Exception:evidence['nativeInput']=dict(error='Native battle input adapter could not decode this response')
  profile=account_snapshot(session);after=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
  if after!=before:error='Unexpected crystal change during free Journey entry inspection; stopped'

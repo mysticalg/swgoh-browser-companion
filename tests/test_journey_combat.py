@@ -170,6 +170,16 @@ class NativeAbilityTests(unittest.TestCase):
   self.assertEqual(r.units['enemy'].stat(6),825);self.assertTrue(r.native_input_connected)
   self.assertEqual((r.units['owned'].squad_role,r.units['enemy'].squad_role),(2,1))
   self.assertTrue(any('uniqueability_zaalbar' in b for b in r.initialization_blockers));self.assertFalse(r.full_encounter_ready)
+  self.assertIsNone(r.native_targeting)
+  # Player's packet tactic is not its active auto tactic. The known PvE
+  # context uses the verified GameConstants configuration and native enemy
+  # protocol mapping; old snapshots do not silently gain missing metadata.
+  state['battleType']=1
+  configured=combat.from_native_inputs(state,{5:[field(1,raw)]},self.data)
+  self.assertEqual(configured.native_targeting.tactics,dict(player=4,opponent=0))
+  self.assertEqual(configured.native_targeting.pool(configured.units,'owned'),['enemy'])
+  old=deepcopy(state);del old['encounters'][0]['targeting']
+  self.assertIsNone(combat.from_native_inputs(old,{5:[field(1,raw)]},self.data).native_targeting)
   r.execute('owned','basicability_zaalbar',5,'enemy',[hit('basicability_zaalbar_damage_u06','enemy')])
   self.assertLess(r.units['enemy'].health,250000)
   preview=combat.input_preview(state,{5:[field(1,raw)]});self.assertTrue(preview['initialized'])

@@ -38,15 +38,21 @@ def field_stat(raw):
  from protocol import field
  return field(19,raw)
 
-def adapt(battle_data,player_squad=b''):
+def targeting(raw):
+ squad=decode(raw)
+ # Retained separately from cell ordering. Player auto/manual tactics come
+ # from the native battle-type module; do not apply this squad field to them.
+ return dict(tactic=first(squad,3,1),weightSet=text(squad,5),squadType=first(squad,4,1))
+
+def adapt(battle_data,player_squad=b'',*,battle_type=None):
  data=decode(battle_data);definitions=[];encounters=[]
  for raw in data.get(11,[]):
   d=decode(raw)
   definitions.append(dict(id=text(d,1),base=text(d,26),combatType=first(d,19,1),rarity=first(d,11,8),primaryStat=first(d,65,1),progression=text(d,33),categories=[v.decode('utf8') for v in d.get(34,[])],baseStats=stat_rows(first(d,50,b'')),tierStats=[dict(tier=first(decode(r),1,1),stats=stat_rows(first(decode(r),3,b''))) for r in d.get(52,[])],abilityReferences=[dict(kind=kind,id=text(decode(r),1),requiredSkillTier=signed64(first(decode(r),4))) for tag,kind in ((59,'basic'),(60,'leader'),(61,'special'),(62,'unique')) for r in d.get(tag,[])]))
  for raw in data.get(4,[]):
   e=decode(raw);squad=decode(first(e,1,b''))
-  encounters.append(dict(id=text(e,3),cells=[cell(r) for r in squad.get(1,[])],unitStates=[dict(id=text(decode(r),1),state=unit_state(r)) for r in e.get(2,[])]))
- return dict(seed=first(data,1),targetingSeed=first(data,9),encounterIndex=first(data,10),definitions=definitions,playerCells=[cell(r) for r in decode(player_squad).get(1,[])],encounters=encounters,grantedAbilities=[text(decode(r),1) for r in data.get(12,[])])
+  encounters.append(dict(id=text(e,3),cells=[cell(r) for r in squad.get(1,[])],targeting=targeting(first(e,1,b'')),unitStates=[dict(id=text(decode(r),1),state=unit_state(r)) for r in e.get(2,[])]))
+ return dict(seed=first(data,1),targetingSeed=first(data,9),encounterIndex=first(data,10),battleType=battle_type,definitions=definitions,playerCells=[cell(r) for r in decode(player_squad).get(1,[])],playerSquadTargeting=targeting(player_squad),encounters=encounters,grantedAbilities=[text(decode(r),1) for r in data.get(12,[])])
 
 def summary(state):
  enemy=[c for e in state['encounters'] for c in e['cells']];cells=state['playerCells']+enemy
