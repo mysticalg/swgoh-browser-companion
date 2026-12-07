@@ -8,9 +8,20 @@ import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests
+import operation_progress as op
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
 STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena']
+
+def planned_stages(steps,auto,resources,goal,farm_node):
+ """Upper bound: unnecessary shipment/farming steps can be skipped."""
+ n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids'))
+ n+=int('ships' in steps and not(resources and goal))
+ if auto and (goal or 'quests' in steps):n+=1+2*resources
+ if goal and not resources:n+=4
+ if resources and (goal or 'quests' in steps):n+=3+int('quests' in steps)
+ n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
+ return max(1,n)
 
 def relic_plan(initial,profile):
  materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};nodes=farming.nodes(initial,profile);offers=shop.offers(initial,profile);rows=[]
@@ -40,7 +51,12 @@ def run(session,payload,progress):
  spent=0;results=[];details={};totals=RewardTotals();error=None
  def emit(current=None):progress(dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
  def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
+ stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))
  def stage(label,callback):
+  nonlocal stage_index
+  with op.stage(label,stage_index,max(stage_total,stage_index+1)):_stage(label,callback)
+  stage_index+=1
+ def _stage(label,callback):
   nonlocal profile,spent,error
   before=farming.balance(profile,2);emit(label)
   try:
@@ -65,55 +81,55 @@ def run(session,payload,progress):
    if any(r.get('status')=='unverified' for r in extra):break
   return profile,dict(results=rows)
  if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
- if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda _:None))
+ if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),op.observe))
  if not error and auto and (goal or 'quests' in steps):
   if resources:
-   needed=objective_resources.needs(session._initial,profile,goal)
-   stage('Objective scavenger materials',lambda:scavenger.run(session,needed,lambda _:None))
-   if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),lambda _:None,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True)))
-  if not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if not goal else 0)) if resources else upgrade_limit),lambda _:None))
+   needed=objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps)
+   stage('Objective scavenger materials',lambda:scavenger.run(session,needed,op.observe))
+   if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
+  if not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)) if resources else upgrade_limit),op.observe))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
-  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_limit,shopLimits=fleet_limits),lambda _:None))
- if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),lambda _:None))
+  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_limit,shopLimits=fleet_limits),op.observe))
+ if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),op.observe))
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session,authentic_only=True))
- if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),lambda _:None))
- if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),lambda _:None))
+ if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),op.observe))
+ if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),op.observe))
  if not error and goal:
   plan,candidates=legends.priorities(session._initial,profile,goal);details['Galactic Legend goal']=dict(results=[dict(activity=r['name'],status='complete' if r['met'] else r['next'],reason=f"{r['current']} / {r['target']} {r['kind']}") for r in plan['requirements']])
   # Goal farming takes priority over generic farming and Conquest crystal refills.
   for kind in (() if resources else (1,3,5,6)):
    node=next((n for n in candidates if n['energyType']==kind),None)
    if not node:continue
-   stage('Legend prerequisite: '+node['unit'],lambda node=node:farming.run(session,dict(nodeId=node['id'],crystalLimit=allowance(),maxSims=100),lambda _:None))
+   stage('Legend prerequisite: '+node['unit'],lambda node=node:farming.run(session,dict(nodeId=node['id'],crystalLimit=allowance(),maxSims=100),op.observe))
    if error:break
   results.append(dict(activity=plan['name']+' goal',status='unlocked' if plan['unlocked'] else 'in progress',reason=f"{plan['met']} / {plan['total']} prerequisites met. Remaining upgrades and locked journey tiers are shown in the goal panel."))
  if not error and resources and (goal or 'quests' in steps):
-  stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),lambda _:None))
-  if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal),lambda _:None))
-  if not error:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if not goal else 0))),lambda _:None))
-  if not error and not goal:stage('Mod slicing quest upgrades',lambda:modquests.run(session,{},lambda _:None))
+  stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),op.observe,include_quests='quests' in steps))
+  if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps),op.observe))
+  if not error:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),op.observe))
+  if not error and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,{},op.observe))
  if not error and 'conquest' in steps:
   conquest_budget=min(allowance(),budget*share//100) if 'farming' in steps or 'relics' in steps else allowance()
-  stage('Conquest',lambda:conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),lambda _:None,'run'))
+  stage('Conquest',lambda:conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),op.observe,'run'))
  if not error and 'farming' in steps and payload.get('farmNode'):
-  stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),lambda _:None))
+  stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),op.observe))
  elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='not configured',reason='Choose a cleared node under Farming'))
- if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.run(session,dict(crystalLimit=allowance(),maxBattles=1000),lambda _:None))
+ if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.run(session,dict(crystalLimit=allowance(),maxBattles=1000),op.observe))
  if not error and 'dailies' in steps:stage('Remaining daily objectives',lambda:(lambda v:(v[0],dict(results=v[1])))(activities.run_resource_dailies(session)))
  if not error and 'shop' in steps:
   fleet_spend=details.get('Ship blueprints and upgrades',{}).get('spent',{})
   shop_limits={k:max(0,v-fleet_spend.get(int(k),fleet_spend.get(str(k),0))) for k,v in limits.items()};shop_limits['2']=min(shop_limits.get('2',0),allowance())
-  stage('Shop purchases',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),lambda _:None,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True)) if resources else shop.buy(session,dict(limits=shop_limits),lambda _:None))
+  stage('Shop purchases',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)) if resources else shop.buy(session,dict(limits=shop_limits),op.observe))
  if not error and 'raids' in steps:
-  stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},lambda _:None))
+  stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},op.observe))
   results.append(dict(activity='Raid battles and guild deployments',status='manual review required',reason='Raid battles are not implemented. Territory deployments require a reviewed guild target and roster.'))
  if not error and ('free' in steps or 'quests' in steps):stage('Final reward pickup',lambda:free_rewards.claim_all_free(session))
  if not error and 'quests' in steps:
   from questcomplete import run as complete_quests
   used_upgrade_credits=details.get('Legend prerequisite upgrades',{}).get('creditsSpent',0)
-  stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=farming.balance(profile,1) if resources else max(0,upgrade_limit-used_upgrade_credits),autoUpgrades=auto,legendGoal=goal,maxPasses=3),lambda _:None))
+  stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=farming.balance(profile,1) if resources else max(0,upgrade_limit-used_upgrade_credits),autoUpgrades=auto,legendGoal=goal,maxPasses=3),op.observe))
   pending_objectives=[o for o in objectives.overview(session._initial,profile['serverTime']) if not o['claimed']]
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]

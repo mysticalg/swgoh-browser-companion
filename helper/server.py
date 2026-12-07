@@ -12,10 +12,12 @@ from protocol import Session,ALLOWED_HOSTS
 from urllib.parse import urlparse
 import session_store
 import operation_log
+import operation_progress as op
 import shipment_watcher
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
 state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{}};lock=threading.Lock();ally_cancel=threading.Event()
+@op.tracked('Connect account',error=lambda:state['error'])
 def connect(force_native=False):
  try:
   from connection import connect_account
@@ -27,6 +29,7 @@ def connect(force_native=False):
   # Only fixed local messages / numeric server error codes; never serialize exceptions containing requests.
   message=str(e) if isinstance(e,RuntimeError) else 'Account connection failed. Confirm the official game is signed in and retry.'
   with lock:state.update(connected=False,busy=False,profile=None,session=None,error=message)
+@op.tracked('Refresh account',error=lambda:state['error'])
 def refresh():
  try:
   with lock:session=state['session']
@@ -58,7 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,operationLog=operation_log.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -159,6 +162,7 @@ class Handler(SimpleHTTPRequestHandler):
     state.update(connected=False,profile=None,session=None,error=None)
    self.reply({'connected':False})
   else:self.reply({'error':'Unknown endpoint'},404)
+@op.tracked('Claim inbox messages',error=lambda:state['error'])
 def claim_inbox():
  try:
   from inbox import claim_all
@@ -167,6 +171,7 @@ def claim_inbox():
   with lock:state.update(profile=profile,claimResult=result,busy=False,error=result['error'])
  except Exception:
   with lock:state.update(busy=False,error='Could not load the inbox. Refresh or reconnect before claiming.')
+@op.tracked('Collect free rewards',error=lambda:state['error'])
 def claim_free():
  try:
   from free_rewards import claim_all_free
@@ -205,6 +210,7 @@ def action_worker(id,payload):
   operation_log.emit(id+': '+message,'warning')
   with lock:state['actionResults'][id]={'running':False,'error':message};state.update(busy=False,error=message)
 
+@op.tracked('Events',error=lambda:state['error'])
 def event_worker(path):
  with lock:session=state['session']
  try:
@@ -220,6 +226,7 @@ def event_worker(path):
  except Exception:
   with lock:state.update(busy=False,error='An event request could not be confirmed. Refresh before retrying.')
 
+@op.tracked('Account activities',error=lambda:state['error'])
 def run_activities(path,previous=None):
  with lock:session=state['session']
  try:

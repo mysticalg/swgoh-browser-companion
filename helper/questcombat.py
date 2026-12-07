@@ -63,7 +63,15 @@ def conditions(initial,profile):
    kind='effect-attempt';tag='health_recovery_immunity' if effect[1].lower()=='healing immunity' else 'armorshred_effect'
    choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
    if choice:base=choice['unit']
-   else:reason='No unlocked character with a verified Healing Immunity ability'
+   else:reason=f'No unlocked character with a verified {effect[1]} ability'
+  elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
+   kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
+  elif re.fullmatch(r'(?:Attempt to inflict|Inflict) (?:.+? \d+ times|\d+ .+?)\.?',desc,re.I) or re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I):
+   kind='unsupported-effect';reason='Automatic combat execution for this effect is not implemented; this objective was previously skipped'
+  elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
+   kind='enemy-and-squad';reason='Requires both the specified enemy faction and squad member; combined enemy/squad combat objectives are not implemented'
+  elif re.fullmatch(r'Win with a full squad of .+?\.?',desc,re.I):
+   kind='full-squad';reason='Automatic full-faction squad combat objectives are not implemented; no battle progress has been verified for this objective'
   else:continue
   missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
   if missing:reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
@@ -163,4 +171,9 @@ def run(session,payload,progress,enrich_result=True):
    if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
   except Exception:error='Quest battle could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),running=True,**totals.snapshot()))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=conditions(session._initial,profile),running=False,error=error,**totals.snapshot())
+ remaining=conditions(session._initial,profile)
+ for row in remaining:
+  if not row['available'] and (quest_id is None or quest_id==row['id']):
+   results.append(dict(activity=row['description'],questId=row['id'],status='blocked',reason=row['reason'],before=row['current'],current=row['current']))
+   emit(row['description']+': blocked — '+row['reason'],'warning')
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,running=False,error=error,**totals.snapshot())

@@ -1,8 +1,23 @@
-const entries=[],seen=new Set();let sequence=0;
+import {progressView,readableMessage} from './operation-progress.js';
+const entries=[],seen=new Set();let sequence=0,lastData=null,observedAt=0,observedKey='';
+function paintProgress(){
+ const box=document.querySelector('#operationdock');if(!box||!lastData)return;
+ let frame=lastData.operationProgress||[...(lastData.operationLog||[])].reverse().find(r=>r.progress)?.progress;
+ if(lastData.busy&&!frame?.running)frame=null;
+ const v=progressView(frame,lastData.busy,observedAt?(Date.now()-observedAt)/1000:0);
+ box.querySelector('#operationpercent').textContent=v.progress;
+ const bar=box.querySelector('#operationprogress');if(v.percent===null)bar.removeAttribute('value');else bar.value=v.percent;
+ box.querySelector('#operationelapsed').textContent=`${v.elapsedLabel} ${v.elapsed}`;
+ box.querySelector('#operationeta').textContent=`Remaining ${v.eta}`;box.querySelector('#operationeta').title=v.explanation;
+ box.querySelector('#operationrequests').textContent=v.requests;
+ box.querySelector('#operationpath').textContent=v.path;box.querySelector('#operationpath').title=v.path;
+ if(lastData.busy&&frame?.current)box.querySelector('#operationcurrent').textContent=`Running · ${frame.current}`;
+}
+setInterval(paintProgress,1000);
 export function logLocal(message,level='info'){entries.push({id:`local-${++sequence}`,time:Date.now()/1000,message,level});if(entries.length>400)entries.shift();paint();}
 export function renderOperationLog(data){
  let box=document.querySelector('#operationdock');
- if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';document.querySelector('#accountdialog').append(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
+ if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';document.querySelector('#accountdialog').append(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
  for(const row of data.operationLog||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,id:key});}
  // Summarise results from every helper route, including older workers.
  function collect(value,path,depth=0){if(!value||depth>5)return;for(const row of value.results||[]){const label=row.activity||row.title||row.name;if(!label)continue;const message=`${path}: ${label} · ${row.status||''}${row.reason?' · '+row.reason:''}${row.code?' · server code '+row.code:''}`;const key=JSON.stringify([path,row]);if(!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,level:/unverified|not-claimed|declined|blocked/.test(row.status)?'warning':'info'});}}for(const [label,child] of Object.entries(value.details||{}))if(!Array.isArray(child))collect(child,label,depth+1);}
@@ -10,9 +25,10 @@ export function renderOperationLog(data){
  for(const key of ['dailyResult','eventResult','freeResult','claimResult','allyResult','unlockResult'])collect(data[key],key.replace('Result',''));
  if(entries.length>400)entries.splice(0,entries.length-400);if(seen.size>4000){seen.clear();for(const r of entries)seen.add(r.id);}
  const active=Object.entries(data.actionResults||{}).find(([,v])=>v?.running),current=active?.[1]?.current;
+ const key=active?.[0]||'account activity';if(data.busy&&(!observedAt||key!==observedKey)){observedAt=Date.now();observedKey=key;}if(!data.busy)observedAt=0;lastData=data;
  box.querySelector('#operationcurrent').textContent=data.busy?`Running · ${current||active?.[0]||'account activity'}`:data.error?data.error:data.connected?'Connected · idle':'Disconnected';
  // Keep the single dock as the output destination; source controls stay in place.
  for(const id of ['smartlog','questslog','dailyresult','eventgains','allygains','unlockresult','conquestresults','farmresult','shopresult','freeclaimresult','inboxresult']){const node=document.getElementById(id);if(node){const parent=node.closest('details');if(parent)parent.hidden=true;else node.hidden=true;}}
- paint();
+ paintProgress();paint();
 }
-function paint(){const target=document.querySelector('#operationentries');if(!target)return;const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35;const ids=new Set(entries.map(e=>String(e.id)));for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();const rendered=new Set([...target.children].map(n=>n.dataset.entry));for(const row of entries){if(rendered.has(String(row.id)))continue;const line=document.createElement('div');line.dataset.entry=String(row.id);line.className='operationline '+row.level;const time=document.createElement('time');time.dateTime=new Date(row.time*1000).toISOString();time.textContent=new Date(row.time*1000).toLocaleTimeString('en-GB',{hour12:false});const message=document.createElement('span');message.textContent=row.message;line.append(time,message);target.append(line);}if(follow)target.scrollTop=target.scrollHeight;}
+function paint(){const target=document.querySelector('#operationentries');if(!target)return;const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35;const ids=new Set(entries.map(e=>String(e.id)));for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();const rendered=new Set([...target.children].map(n=>n.dataset.entry));for(const row of entries){if(rendered.has(String(row.id)))continue;const line=document.createElement('div');line.dataset.entry=String(row.id);line.className='operationline '+row.level;const time=document.createElement('time');time.dateTime=new Date(row.time*1000).toISOString();time.textContent=new Date(row.time*1000).toLocaleTimeString('en-GB',{hour12:false});const message=document.createElement('span');message.textContent=readableMessage(row.message);line.append(time,message);target.append(line);}if(follow)target.scrollTop=target.scrollHeight;}

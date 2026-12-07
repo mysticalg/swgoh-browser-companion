@@ -3,11 +3,26 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import smart
+import questcomplete
+from contextlib import ExitStack
 class Session:
  def __init__(self):self.profile=dict(currencies=[dict(type=2,quantity=1000)],dailies=[]);self._initial={}
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_quest_mod_work_is_included_with_a_selected_legend_without_resetting_budget(self):
+  s=Session();s.profile['serverTime']=1;value=(s.profile,dict(results=[],crystalsSpent=0));goal=smart.legends.GOALS[0]['id']
+  with ExitStack() as stack:
+   for module,name in ((smart.questcombat,'run'),(smart.scavenger,'run'),(smart.upgrades,'run'),(smart.free_rewards,'claim_all_free'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+   stack.enter_context(patch.object(smart.objective_resources,'needs',return_value={}))
+   farm=stack.enter_context(patch.object(smart.objective_resources,'farm',return_value=value))
+   mods=stack.enter_context(patch.object(smart.modquests,'run',return_value=value))
+   stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=0))
+   stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+   stack.enter_context(patch.object(smart.legends,'priorities',return_value=(dict(name='Goal',requirements=[],unlocked=False,met=0,total=1),[])))
+   _,result=smart.run(s,dict(steps=['quests'],legendGoal=goal,crystalLimit=300),lambda _:None)
+  mods.assert_called_once();self.assertTrue(farm.call_args.kwargs['include_quests'])
+  self.assertEqual(result['crystalLimit'],300);self.assertEqual(result['crystalsSpent'],0);self.assertIsNone(result['error'])
  def test_crystal_allowance_is_shared_by_conquest_farming_and_shop(self):
   session=Session();allowances=[]
   def conquest(s,payload,*args):

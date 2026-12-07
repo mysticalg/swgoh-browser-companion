@@ -1,11 +1,15 @@
 """Bounded in-memory public operation log. Never accepts RPC payloads or credentials."""
 import threading,time
+import operation_progress
 from collections import deque
-_lock=threading.Lock();_rows=deque(maxlen=400);_sequence=0
+_lock=threading.Lock();_rows=globals().get('_rows',deque(maxlen=400));_sequence=globals().get('_sequence',0)
 def emit(message,level='info'):
  global _sequence
+ message,progress=operation_progress.describe(str(message))
  with _lock:
   _sequence+=1
-  _rows.append(dict(id=_sequence,time=time.time(),message=str(message)[:500],level=level))
+  row=dict(id=_sequence,time=time.time(),message=message[:800],level=level)
+  if progress:row['progress']=progress
+  _rows.append(row)
 def snapshot():
  with _lock:return list(_rows)

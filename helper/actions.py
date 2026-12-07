@@ -20,6 +20,12 @@ import journey_damage
 import journey_conditions,journey_persistent,journey_combat,journey_clock,journey_rng
 import shipment_watcher
 import importlib
+import operation_progress,operation_log,protocol
+importlib.reload(operation_progress)
+importlib.reload(operation_log)
+# Existing linked Session instances retain their class across feature reloads;
+# their RPC function resolves this module global, so logging upgrades in place.
+protocol.log_operation=operation_log.emit
 importlib.reload(guild)
 importlib.reload(farming)
 importlib.reload(shop)
@@ -81,6 +87,8 @@ def enrich(initial,profile):
  profile['objectives']=objectives.overview(initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=questcombat.conditions(initial,profile)
  profile['questUpgradePreview']=upgrades.quotes(initial,profile,'QUESTS')
+@operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
 def execute(id,session,payload,progress):
  if id not in ACTIONS:raise ValueError('Unknown activity')
- return ACTIONS[id]['handler'](session,payload,progress)
+ def report(value):operation_progress.observe(value);progress(value)
+ return ACTIONS[id]['handler'](session,payload,report)

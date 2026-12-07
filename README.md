@@ -8,6 +8,10 @@ The hosted frontend talks directly to `127.0.0.1:5185` on your PC. GitHub never 
 
 **Quests** has one Complete all button, optional upgrade/spending limits, and a collapsed searchable list. One timestamped output dock shows RPC activity, current operations, verified progress, claims and failures. Quest counters are server state; unsupported tasks, premium requirements and shard locks remain incomplete. The tool does not guarantee every quest, event, raid, or campaign can be completed. Special combat uses client-reported criteria and checks refreshed counters.
 
+The live output includes elapsed time, current nested stage, planned-run percentage, request count and a rough remaining-time estimate when there is enough measured work. This percentage describes the current run's planned stages, not the fraction of account quests completed. Unknown totals stay indeterminate. Repeated `GetInitialData` entries explain the full account snapshot and identify the calling routine, previous server action and measured request duration; credentials and RPC bodies are excluded. Polling preserves the dock's collapsed state and reading position. Older active runs show observed time until the helper can update while idle.
+
+Buff-gain, unsupported debuff/Expose and combined enemy-faction/squad Journey Quests are now listed as blocked with explicit reasons rather than silently skipped; this does not implement their combat execution. Mod slicing recognizes active nested quest tasks. When quests and a Legend goal are selected together, mod slicing and its material/credit farming remain included under the same existing crystal allowance. Only verified server counter changes are reported as progress.
+
 ## Original playtest notes
 
 # SWGoH opening battles — browser reconstruction

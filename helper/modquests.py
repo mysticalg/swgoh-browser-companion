@@ -11,8 +11,15 @@ def mods(initial):
  return [decode(r) for r in inventory.get(13,[])]+[decode(r) for u in inventory.get(1,[]) for r in decode(u).get(21,[])]
 def plans(initial,profile):
  rows=[];owned=traincraft.counts(decode(first(initial,5,b'')),5)
- for q in objectives.overview(initial,profile['serverTime']):
+ candidates=[]
+ for parent in objectives.overview(initial,profile['serverTime']):
+  candidates.append(parent)
+  for task in parent.get('tasks',[]):
+   if task.get('target',0)>0:
+    candidates.append(dict(parent,taskId=task.get('id'),description=task.get('description',''),claimed=parent['claimed'] or task.get('claimed',False),ready=task.get('current',0)>=task['target'],target=task['target'],tasks=[]))
+ for q in candidates:
   if q['claimed'] or q.get('ready'):continue
+  if q.get('target',1)<=0 and not q.get('tasks'):continue
   tasks=q.get('tasks',[])
   if tasks and all(t.get('claimed') or t.get('target',0)>0 and t.get('current',0)>=t['target'] for t in tasks):continue
   match=re.search(r'Slice a Rarity (\d) Tier ([A-E]) mod to Tier ([A-E])',q.get('description',''),re.I)
@@ -30,7 +37,7 @@ def plans(initial,profile):
    if c['type']==7:materials.append(dict(id=c['id'],quantity=qty,owned=owned.get(c['id'],0)))
    elif c['type']==3 and c['id']=='GRIND':credits+=qty
    else:valid=False;break
-  if valid:rows.append(dict(id=q['id'],activity=q['description'],modId=text(mod,1),definition=text(mod,2),tier=tier,target=target,materials=materials,credits=credits,creditsAvailable=farming.balance(profile,1),blocked=None))
+  if valid:rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],modId=text(mod,1),definition=text(mod,2),tier=tier,target=target,materials=materials,credits=credits,creditsAvailable=farming.balance(profile,1),blocked=None))
  return rows
 def needs(initial,profile):
  needed={}
@@ -39,6 +46,9 @@ def needs(initial,profile):
  return needed
 def credit_reserve(initial,profile):
  return max([0]+[r['credits'] for r in plans(initial,profile) if not r['blocked']])
+def quest_counter(quest,task_id=None):
+ return next((t for t in quest.get('tasks',[]) if t.get('id')==task_id),{}) if task_id else quest
+
 def run(session,payload,progress):
  if payload:raise ValueError('Mod quest completion takes no spending options')
  profile=account_snapshot(session);results=[];error=None
@@ -58,9 +68,12 @@ def run(session,payload,progress):
    after=next((m for m in mods(session._initial) if text(m,1)==row['modId']),{});after_m=traincraft.counts(decode(first(session._initial,5,b'')),5)
    valid=first(after,5,1)==row['target'] and all(materials.get(m['id'],0)-after_m.get(m['id'],0)==m['quantity'] for m in row['materials']) and all(v-farming.balance(profile,k)==(row['credits'] if k==1 else 0) for k,v in before_currency.items())
    after_q=next((q for q in objectives.overview(session._initial,profile['serverTime']) if q['id']==row['id']),{})
-   before_tasks={t.get('id'):t.get('current',0) for t in before_q[row['id']].get('tasks',[])}
-   advanced=after_q.get('current',0)>before_q[row['id']]['current'] or after_q.get('claimed',False) or any(t.get('current',0)>before_tasks.get(t.get('id'),0) for t in after_q.get('tasks',[]))
-   results.append(dict(activity=row['activity'],status='progress verified' if valid and advanced else 'unverified',before=before_q[row['id']]['current'],current=after_q.get('current'),credits=row['credits']))
+   before=quest_counter(before_q[row['id']],row.get('taskId'));after_count=quest_counter(after_q,row.get('taskId'))
+   advanced=after_count.get('current',0)>before.get('current',0) or after_count.get('claimed',False)
+   if not row.get('taskId'):
+    before_tasks={t.get('id'):t.get('current',0) for t in before_q[row['id']].get('tasks',[])}
+    advanced=advanced or any(t.get('current',0)>before_tasks.get(t.get('id'),0) for t in after_q.get('tasks',[]))
+   results.append(dict(activity=row['activity'],status='progress verified' if valid and advanced else 'unverified',before=before.get('current',0),current=after_count.get('current'),credits=row['credits']))
    if not valid or not advanced:error='Mod slice or quest progress could not be confirmed; stopped without retrying';break
   except RpcError as e:error=f'Mod slicing rejected by server code {e.code}; stopped without retrying';break
   except Exception:error='Mod slicing could not be confirmed; stopped without retrying';break

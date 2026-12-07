@@ -10,7 +10,7 @@ PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02'
 def requirements(initial,profile,goal):
  return next(g['requirements'] for g in legends.GOALS if g['id']==goal) if goal else objectives.upgrade_targets(initial,profile)
 
-def needs(initial,profile,goal,include_scrap_inputs=False):
+def needs(initial,profile,goal,include_scrap_inputs=False,include_quests=False):
  inventory=decode(first(initial,5,b''));gear=traincraft.counts(inventory,10);materials=traincraft.counts(inventory,5)
  units={text(decode(r),2).split(':')[0]:decode(r) for r in inventory.get(1,[])};needed={}
  def add(id,quantity):
@@ -51,9 +51,10 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
    for target_level in range(max(1,current+1),req['target']+1):
     for c in upgrades.DATA['relicRecipes'].get(str(target_level),[]):
      if c['type']==7:add(c['id'],c.get('minQuantity',0))
- if not goal:
+ if not goal or include_quests:
   import modquests
   for id,quantity in modquests.needs(initial,profile).items():add(id,quantity)
+ if not goal:
   from quest_requirements import collected
   for quest in objectives.overview(initial,profile['serverTime']):
    if quest['claimed'] or quest['target']<=0 or quest['type']!=8:continue
@@ -73,9 +74,9 @@ def needs(initial,profile,goal,include_scrap_inputs=False):
 def limits(profile,crystals):
  return {str(c['type']):(min(c['quantity'],crystals) if c['type']==2 else c['quantity']) for c in profile.get('currencies',[]) if c['type'] not in (3,13)}
 
-def farm_targets(initial,profile,goal):
+def farm_targets(initial,profile,goal,include_quests=False):
  inventory=decode(first(initial,5,b''));owned={**traincraft.counts(inventory,5),**traincraft.counts(inventory,10)}
- missing={id for id,q in needs(initial,profile,goal).items() if owned.get(id,0)<q}
+ missing={id for id,q in (needs(initial,profile,goal,include_quests=True) if include_quests else needs(initial,profile,goal)).items() if owned.get(id,0)<q}
  from scavenger import DATA,ECONOMICS
  for conversion in DATA:
   output=conversion['output']['item']
@@ -85,7 +86,7 @@ def farm_targets(initial,profile,goal):
  names={item_name('material' if id in REWARD_CATALOGUE['material'] or id.startswith(('unitshard_','SCV_','RM_')) else 'equipment',id) for id in missing}
  rows=[]
  import modquests
- credit_shortfall=max(0,modquests.credit_reserve(initial,profile)-farming.balance(profile,1)) if not goal else 0
+ credit_shortfall=max(0,modquests.credit_reserve(initial,profile)-farming.balance(profile,1)) if not goal or include_quests else 0
  for n in farming.nodes(initial,profile):
   credits=MOD_CREDITS.get(n['id'],0)
   if credit_shortfall and credits and not n['blocked']:
@@ -96,12 +97,12 @@ def farm_targets(initial,profile,goal):
   rows.append(dict(n,economicPriority=0 if preferred else 1,dependencyDropCoverage=len(coverage)))
  return rows
 
-def farm(session,goal,crystals,progress):
+def farm(session,goal,crystals,progress,include_quests=False):
  from protocol import account_snapshot,finish_snapshot
  from rewards import RewardTotals
  totals=RewardTotals();profile=account_snapshot(session);spent=0;results=[];excluded=set();error=None
  for _ in range(200):
-  nodes=farm_targets(session._initial,profile,goal)
+  nodes=farm_targets(session._initial,profile,goal,include_quests=True) if include_quests else farm_targets(session._initial,profile,goal)
   choices=[n for n in nodes if n['id'] not in excluded and (farming.energy(profile,n['energyType'])>=n['cost'] or spent<crystals)]
   if not choices:break
   # Actual drops are checked and dependencies rebuilt after each small batch.
@@ -119,12 +120,12 @@ def farm(session,goal,crystals,progress):
    error=result['error'];break
   if not result.get('sims'):excluded.add(row['id'])
   if spent>crystals:error='Crystal spending exceeded the objective allowance; stopped';break
- plan=energy_plan(session._initial,profile,goal)
+ plan=energy_plan(session._initial,profile,goal,include_quests=True) if include_quests else energy_plan(session._initial,profile,goal)
  results.extend(dict(activity=r['name']+' energy',status='available' if r['usefulNodes'] else 'no useful route',reason=f"{r['energy']} energy · {r['reason']}") for r in plan)
  return finish_snapshot(session,profile),dict(results=results,crystalsSpent=spent,error=error,running=False,energyPlan=plan,**totals.snapshot())
 
-def energy_plan(initial,profile,goal):
- all_nodes=farming.nodes(initial,profile);useful=farm_targets(initial,profile,goal);rows=[]
+def energy_plan(initial,profile,goal,include_quests=False):
+ all_nodes=farming.nodes(initial,profile);useful=farm_targets(initial,profile,goal,include_quests=True) if include_quests else farm_targets(initial,profile,goal);rows=[]
  for kind,name in ((1,'Regular'),(3,'Fleet'),(5,'Cantina'),(6,'Mod')):
   eligible=[n for n in useful if n['energyType']==kind];cleared=[n for n in all_nodes if n['energyType']==kind];available=farming.energy(profile,kind)
   reason='Useful objective farming routes available' if eligible else 'No cleared simulation node has a matching outstanding objective drop' if cleared else 'No eligible three-star simulation nodes found'

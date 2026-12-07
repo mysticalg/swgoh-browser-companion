@@ -1,0 +1,56 @@
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch,Mock
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import questcombat,modquests,objective_resources
+from protocol import field
+
+DESCRIPTIONS=['Gain Offense Up 100 times','Attempt to inflict Defense Down 100 times','Attempt to inflict Thermal Detonators 100 times','Attempt to inflict Target Lock 100 times','Attempt to Expose enemies 100 times','Defeat 50 Imperial Remnant with any version of The Mandalorian present']
+def quests():return [dict(id=str(i),description=d,current=0,target=100,claimed=False,ready=False,shardRequirements=[],claimBlocked=None) for i,d in enumerate(DESCRIPTIONS)]
+
+class JourneyQuestReportingTests(unittest.TestCase):
+ def test_screenshot_combat_objectives_are_explicitly_blocked_not_silently_omitted(self):
+  with patch.object(questcombat,'overview',return_value=quests()):rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
+  self.assertEqual(len(rows),6);self.assertTrue(all(not r['available'] and r['reason'] for r in rows))
+  self.assertEqual(rows[0]['kind'],'buff-gain');self.assertEqual(rows[-1]['kind'],'enemy-and-squad')
+ def test_native_thermal_word_order_and_full_squad_objectives_are_also_reported(self):
+  rows=quests()[:2];rows[0]['description']='Attempt to inflict 100 Thermal Detonators';rows[1]['description']='Win with a full squad of Imperial Remnants'
+  with patch.object(questcombat,'overview',return_value=rows):result=questcombat.conditions({},dict(serverTime=1,roster=[]))
+  self.assertEqual([r['kind'] for r in result],['unsupported-effect','full-squad']);self.assertTrue(all(not r['available'] for r in result))
+ def test_nested_mod_receipt_uses_the_specific_task_counter_not_other_progress(self):
+  for count in (0,1):
+   with self.subTest(slice_count=count):
+    s=Mock();s._initial={5:[b'']}
+    before=dict(serverTime=1,currencies=[dict(type=1,quantity=100)])
+    after=dict(serverTime=2,currencies=[dict(type=1,quantity=90)])
+    row=dict(id='parent',taskId='slice',activity='Slice mod',modId='mod',blocked=None,credits=10,materials=[],target=4)
+    q1=dict(id='parent',current=0,tasks=[dict(id='other',current=0),dict(id='slice',current=0)])
+    q2=dict(id='parent',current=1,tasks=[dict(id='other',current=1),dict(id='slice',current=count)])
+    with patch.object(modquests,'account_snapshot',side_effect=[before,after]),patch.object(modquests,'finish_snapshot',side_effect=lambda s,p:p),patch.object(modquests,'plans',side_effect=[[row],[]]),patch.object(modquests,'mods',return_value=[{1:[b'mod'],5:[4]}]),patch.object(modquests.objectives,'overview',side_effect=[[q1],[q2]]):
+     _,result=modquests.run(s,{},lambda _:None)
+    s.rpc.assert_called_once_with('StatModRpc','TierMod',field(1,'mod'))
+    self.assertEqual(result['results'][0]['status'],'progress verified' if count else 'unverified')
+    self.assertEqual(result['results'][0]['current'],count)
+    self.assertEqual(bool(result['error']),not bool(count))
+ def test_blocked_objectives_never_enter_battles_or_submit_invented_progress(self):
+  profile=dict(serverTime=1,roster=[])
+  class Session:
+   _initial={}
+   rpc=Mock(side_effect=AssertionError('Unexpected account mutation'))
+   def account(self,**kwargs):return profile
+  s=Session()
+  with patch.object(questcombat,'overview',return_value=quests()):_,result=questcombat.run(s,dict(maxBattles=1),lambda _:None,enrich_result=False)
+  s.rpc.assert_not_called();self.assertEqual(len(result['results']),6)
+  self.assertTrue(all(r['status']=='blocked' and r['current']==0 for r in result['results']))
+ def test_nested_active_mod_slicing_task_is_planned_using_native_recipe(self):
+  definition=next(k for k,v in modquests.DATA.items() if v['rarity']==5 and '3' in v['tiers'])
+  initial={5:[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,3))]}
+  q=dict(id='parent',claimed=False,ready=False,description='Journey Quest: Mods',current=0,target=1,tasks=[dict(id='slice',description='Slice a Rarity 5 Tier C mod to Tier B',current=0,target=1,claimed=False)])
+  with patch.object(modquests.objectives,'overview',return_value=[q]):rows=modquests.plans(initial,dict(serverTime=1))
+  self.assertEqual(len(rows),1);self.assertEqual((rows[0]['id'],rows[0]['taskId'],rows[0]['target']),('parent','slice',4))
+ def test_legend_only_resource_plans_stay_scoped_but_quest_runs_include_mod_materials(self):
+  with patch.object(objective_resources,'requirements',return_value=[]),patch.object(modquests,'needs',return_value={'MOD_SLICING_TEST':20}):
+   self.assertNotIn('MOD_SLICING_TEST',objective_resources.needs({5:[b'']},{},'GL'))
+   self.assertEqual(objective_resources.needs({5:[b'']},{},'GL',include_quests=True)['MOD_SLICING_TEST'],20)
+
+if __name__=='__main__':unittest.main()
