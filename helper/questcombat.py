@@ -23,6 +23,9 @@ OBJECTIVE_EFFECTS={
  # Protection Up is represented by the game's shield buff counter rather than
  # a featcounter_protection_up_buff tag.
  'protection up':('featcounter_shield_buff',()),
+ # The client labels this effect Ability Block while its native effect and
+ # feat counter use the stifle_debuff tag.
+ 'ability block':('featcounter_stifle_debuff',()),
  'defense down':('featcounter_armor_debuff',()),
 }
 

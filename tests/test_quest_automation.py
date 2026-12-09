@@ -70,6 +70,16 @@ class QuestAutomationTests(unittest.TestCase):
     self.assertTrue(row['available'],row);self.assertEqual(row['tag'],tag)
     counter=decode(first(decode(questcombat.stats(row)),3))
     self.assertEqual(counter[1],[tag.encode()])
+ def test_ability_block_alias_uses_stifle_counter_and_preserves_moroff_shard_gate(self):
+  owner=questcombat.EFFECT_ABILITIES['featcounter_stifle_debuff'][0]['unit']
+  q=dict(id='ability-block',claimed=False,ready=False,target=15,current=0,description='Attempt to inflict Ability Block 15 times',shardRequirements=[dict(base='MOROFF',quantity=280)])
+  with patch.object(questcombat,'overview',return_value=[q]):
+   locked=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
+  self.assertFalse(locked['available']);self.assertIn('Requires 280 Moroff shards',locked['reason'])
+  with patch.object(questcombat,'overview',return_value=[q]),patch.object(questcombat,'collected',return_value=280):
+   row=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
+  self.assertTrue(row['available'],row);self.assertEqual(row['tag'],'featcounter_stifle_debuff')
+  counter=decode(first(decode(questcombat.stats(row)),3));self.assertEqual(counter[1],[b'featcounter_stifle_debuff'])
  def test_training_uses_cumulative_xp_owned_droids_and_native_float_cost(self):
   u=decode(field(9,1)+field(10,0));r=traincraft.training(u,'OLDBENKENOBI',85,{'xp-mat-one-star':1})
   self.assertEqual(r['materials'],[dict(id='xp-mat-one-star',quantity=1)]);self.assertEqual(r['expectedXp'],30);self.assertEqual(r['credits'],107)
