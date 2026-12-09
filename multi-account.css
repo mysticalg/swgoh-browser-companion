@@ -5,3 +5,10 @@
 .multirunstatus p{margin:6px 0}
 .accountwarning{color:#ffcc8a}
 @media(max-width:750px){.topactions select{max-width:34vw;font-size:9px;padding:6px 4px}#runalllabel{font-size:9px;gap:2px}}
+
+/* Keep the rendered arena behind the interactive shell. */
+#scene{z-index:0}
+.topactions #jobcancel{padding:7px 10px;border-color:#a65743;background:#46251f;color:#ffe0d6;white-space:nowrap}
+.topactions #jobcancel:hover,.topactions #jobcancel:focus-visible{background:#71382b;border-color:#ffb29b}
+.topactions #jobcancel[hidden]{display:none}
+@media(max-width:750px){.topactions #jobcancel{font-size:9px;padding:6px 7px}}
