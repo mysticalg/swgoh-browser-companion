@@ -112,20 +112,24 @@ def conditions(initial,profile):
   desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[]
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
+  full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
   buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
+  effect_count_first=re.fullmatch(r'(?:Attempt to inflict|Inflict|Attempt to apply)\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
+  buff_count_first=re.fullmatch(r'Gain\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
-  if full_squad:
-   kind='full-squad';all_bases,group_category=group_units(full_squad[1]);owned_bases,_=group_units(full_squad[1],owned)
+  if full_squad or full_team:
+   group=full_squad[1] if full_squad else full_team[1]
+   kind='full-squad';all_bases,group_category=group_units(group);owned_bases,_=group_units(group,owned)
    required_bases=(owned_bases[:5]+[b for b in all_bases if b not in owned][:max(0,5-len(owned_bases))])[:5]
    base=next(iter(owned_bases),next(iter(required_bases),None))
    if len(owned_bases)<5:
     extra=required_bases[len(owned_bases):]
-    if extra:reason=f"Requires five unlocked {full_squad[1]} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
-    else:reason=f"Requires five unlocked {full_squad[1]} units; only {len(owned_bases)} exist in the game catalogue"
+    if extra:reason=f"Requires five unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
+    else:reason=f"Requires five unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
   elif match:
    kind='squad-win';names=re.split(r'\s+and\s+',match[1],flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
    if len(names)>1 and all(required_bases):base=required_bases[0]
@@ -140,13 +144,13 @@ def conditions(initial,profile):
   elif kills:
    kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(kills[1],owned)
-  elif effect:
-   label=effect[1].lower()
+  elif effect or effect_count_first:
+   label=(effect[1] if effect else effect_count_first[1]).lower()
    if label in ('healing immunity','armor shred'):
     kind='effect-attempt';tag='health_recovery_immunity' if label=='healing immunity' else 'armorshred_effect'
     choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
     if choice:base=choice['unit']
-    else:reason=f'No unlocked character with a verified {effect[1]} ability'
+    else:reason=f'No unlocked character with a verified {label} ability'
    else:
     tag,preferred=effect_counter(label)
     if tag:
@@ -154,17 +158,18 @@ def conditions(initial,profile):
      choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
      choice=choice or next((a for a in choices if a['unit'] in owned),None)
      if choice:base=choice['unit']
-     else:reason=f'No unlocked character with a native {effect[1]} effect'
-    else:kind='unsupported-effect';reason=f'No verified native battle counter is mapped for {effect[1]}'
-  elif buff:
-   tag,preferred=effect_counter(buff[1])
+     else:reason=f'No unlocked character with a native {label} effect'
+    else:kind='unsupported-effect';reason=f'No verified native battle counter is mapped for {label}'
+  elif buff or buff_count_first:
+   label=buff[1] if buff else buff_count_first[1]
+   tag,preferred=effect_counter(label)
    if tag:
     kind='effect-attempt';choices=EFFECT_ABILITIES.get(tag,[])
     choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
     choice=choice or next((a for a in choices if a['unit'] in owned),None)
     if choice:base=choice['unit']
-    else:reason=f'No unlocked character with a native {buff[1]} effect'
-   else:kind='unsupported-effect';reason=f'No verified native buff counter is mapped for {buff[1]}'
+    else:reason=f'No unlocked character with a native {label} effect'
+   else:kind='unsupported-effect';reason=f'No verified native buff counter is mapped for {label}'
   elif expose:
    tag,preferred=effect_counter('Expose');kind='effect-attempt'
    choice=next((a for a in EFFECT_ABILITIES.get(tag or '',[]) if a['unit'] in owned),None)
@@ -172,8 +177,6 @@ def conditions(initial,profile):
    else:reason='No unlocked character with a native Expose effect'
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
-  elif re.fullmatch(r'(?:Attempt to inflict|Inflict) \d+ .+?\.?',desc,re.I):
-   kind='unsupported-effect';reason='Count-first effect objective wording is not yet mapped to a native battle counter'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
    kind='enemy-and-squad';reason='Requires both the specified enemy faction and squad member; combined enemy/squad combat objectives are not implemented'
   else:continue
