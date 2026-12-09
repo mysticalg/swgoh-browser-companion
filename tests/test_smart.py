@@ -10,6 +10,21 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_prioritize_quests_runs_quest_pass_before_other_energy_stages_and_skips_resources(self):
+  s=Session();s.profile['serverTime']=1;value=(s.profile,dict(results=[]));
+  with ExitStack() as stack:
+   stack.enter_context(patch.object(smart.questcombat,'run',return_value=value))
+   quest=stack.enter_context(patch.object(questcomplete,'run',return_value=value))
+   stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+   for module,name in ((smart.objective_resources,'needs'),(smart.objective_resources,'farm'),(smart.scavenger,'run'),(smart.upgrades,'run'),(smart.shop,'buy'),(smart.farming,'run')):
+    stack.enter_context(patch.object(module,name,side_effect=AssertionError(f'{module.__name__}.{name} must be skipped')))
+   _,result=smart.run(s,dict(steps=['quests','farming','shop'],prioritizeQuests=True,crystalLimit=300),lambda _:None)
+  self.assertTrue(quest.called)
+  self.assertTrue(quest.call_args.args[1]['prioritizeQuests'])
+  self.assertFalse(quest.call_args.args[1]['autoResources'])
+  self.assertEqual(quest.call_args.args[1]['crystalLimit'],300)
+  self.assertIsNone(result['error'])
+
  def test_quest_mod_work_is_included_with_a_selected_legend_without_resetting_budget(self):
   s=Session();s.profile['serverTime']=1;value=(s.profile,dict(results=[],crystalsSpent=0));goal=smart.legends.GOALS[0]['id']
   with ExitStack() as stack:

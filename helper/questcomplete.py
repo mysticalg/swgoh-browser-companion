@@ -15,9 +15,12 @@ def signature(initial,profile):
  inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
  return quests,inventory
 def run(session,payload,progress):
- if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources'}:raise ValueError('Unknown quest completion option')
+ if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources','prioritizeQuests'}:raise ValueError('Unknown quest completion option')
  crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=resources or payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
  if type(resources)!=bool:raise ValueError('Invalid automatic resource option')
+ prioritize_quests=payload.get('prioritizeQuests',False)
+ if type(prioritize_quests)!=bool:raise ValueError('Invalid quest priority option')
+ if prioritize_quests:resources=False;auto=False;credits=0
  if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in smart.legends.GOALS}:raise ValueError('Choose a supported objective')
@@ -53,7 +56,7 @@ def run(session,payload,progress):
     if error:break
    record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
-   if auto:
+   if auto and not prioritize_quests:
     if resources:
      needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
      record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,op.observe))

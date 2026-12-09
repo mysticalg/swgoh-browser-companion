@@ -63,5 +63,13 @@ class QuestAutomationTests(unittest.TestCase):
   def smart_run(session,payload,progress):calls.append(payload);return empty
   with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',return_value=empty),patch.object(questcomplete.smart,'run',side_effect=smart_run):_,r=questcomplete.run(s,{},lambda _:None)
   self.assertEqual(len(calls),1);self.assertNotIn('quests',calls[0]['steps']);self.assertTrue(r['reason']);self.assertEqual(r['crystalsSpent'],0)
+ def test_prioritize_quests_skips_resource_preparation(self):
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1,currencies=[],roster=[])
+  s=Session();empty=(s.account(),dict(results=[]))
+  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',return_value=empty),patch.object(questcomplete.smart,'run',return_value=empty),patch.object(questcomplete.scavenger,'run',side_effect=AssertionError('scavenging must be skipped')),patch.object(questcomplete.objective_resources,'needs',side_effect=AssertionError('material planning must be skipped')),patch.object(questcomplete.upgrades,'run',side_effect=AssertionError('upgrades must be skipped')),patch.object(questcomplete.modquests,'run',side_effect=AssertionError('mod upgrades must be skipped')):
+   _,result=questcomplete.run(s,dict(prioritizeQuests=True,crystalLimit=300),lambda _:None)
+  self.assertIsNone(result['error']);self.assertEqual(result['crystalLimit'],300);self.assertEqual(result['creditsSpent'],0)
 
 if __name__=='__main__':unittest.main()
