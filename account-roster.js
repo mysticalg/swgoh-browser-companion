@@ -89,3 +89,6 @@ $('#runallaccounts').onchange=()=>{const rows=[...document.querySelectorAll('#ac
 $('#altbalancesrefresh').onclick=()=>request('/api/accounts/balances',{force:true},false);
 for(const id of ['rostersearch','rostertype','rosteralignment','rosterstars','rostergear','rostersort'])$('#'+id).addEventListener(id==='rostersearch'?'input':'change',render);
 $('#rosterreset').onclick=()=>{for(const id of ['rostersearch','rostertype','rosteralignment','rosterstars','rostergear'])$('#'+id).value='';$('#rostersort').value='name';render();};
+
+// Read companion status once on page load so active jobs and their cancel control are visible before opening the account panel.
+if(supported)poll();
