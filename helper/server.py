@@ -17,7 +17,7 @@ import shipment_watcher
 import job_control
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
-state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None};lock=threading.Lock();ally_cancel=threading.Event()
+state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None,'accountBalances':{'running':False,'accounts':[]}};lock=threading.Lock();ally_cancel=threading.Event()
 import account_updates
 account_updates.install();account_updates.bind(state,lock)
 job_control.install()
@@ -60,6 +60,23 @@ def connect(force_native=False,ally_code=None):
 def saved_accounts():
  try:return session_store.list_accounts()
  except session_store.StoreError:return []
+
+@op.tracked('Refresh alt balances',error=lambda:state['error'])
+def account_balances_worker(force=False):
+ try:
+  from account_balances import fetch
+  with lock:
+   accounts=saved_accounts();profile=state.get('profile');active_session=state.get('session');cached={row.get('allyCode'):row for row in (state.get('accountBalances') or {}).get('accounts',[]) if isinstance(row,dict)}
+  def progress(done,total,name):
+   operation_log.emit(f'Alt balances: refreshed {done}/{total} · {name}')
+   with lock:state['accountBalances'].update(completed=done,total=total,current=name)
+  result=fetch(accounts,profile,cached,progress=progress,active_session=active_session,force=force)
+  with lock:state['accountBalances']=dict(result,running=False,completed=len(result.get('accounts',[])),total=len(accounts),current='Complete')
+  operation_log.emit('Saved alt balances updated','success')
+ except Exception as failure:
+  message=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Saved alt balances could not be refreshed.'
+  with lock:state['accountBalances'].update(running=False,error=message);state.update(error=message)
+  operation_log.emit(message,'warning')
 
 @op.tracked('Multi-account activity',error=lambda:state['error'])
 def multi_action_worker(path,payload,accounts):
@@ -134,7 +151,7 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -144,7 +161,20 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
   size=int(self.headers.get('Content-Length','0'))
   if size>(1048576 if self.path=='/api/results/restore' else 262144 if self.path=='/api/bronzium/resume' else 65536 if self.path=='/api/accounts/run' else 1024):return self.reply({'error':'Request too large'},413)
-  if self.path=='/api/cancel':
+  if self.path=='/api/accounts/balances':
+   try:
+    payload=json.loads(self.rfile.read(size) or b'{}')
+    if not isinstance(payload,dict) or set(payload)-{'force'} or ('force' in payload and type(payload['force']) is not bool):raise ValueError()
+   except (ValueError,TypeError):return self.reply({'error':'Invalid balance refresh options'},400)
+   with lock:
+    if state['busy']:return self.reply({'error':'Wait for the current account activity to finish'},409)
+    accounts=saved_accounts()
+    if len(accounts)<2:return self.reply({'error':'Save at least two accounts to view all alt balances'},409)
+    state.update(busy=True,error=None)
+    state['accountBalances'].update(running=True,error=None,completed=0,total=len(accounts),current='Starting')
+    launch_worker(account_balances_worker,(payload.get('force',False),))
+   self.reply({'running':True,'accounts':len(accounts)},202)
+  elif self.path=='/api/cancel':
    try:
     payload=json.loads(self.rfile.read(size) or b'{}')
     if not isinstance(payload,dict) or set(payload)!={'jobId'} or not isinstance(payload['jobId'],str):raise ValueError()
