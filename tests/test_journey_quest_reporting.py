@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch,Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import questcombat,modquests,objective_resources
+import objectives
 from protocol import field,decode
 
 DESCRIPTIONS=['Gain Offense Up 100 times','Attempt to inflict Defense Down 100 times','Attempt to inflict Thermal Detonators 100 times','Attempt to inflict Target Lock 100 times','Attempt to Expose enemies 100 times','Defeat 50 Imperial Remnant with any version of The Mandalorian present']
@@ -29,6 +30,11 @@ class JourneyQuestReportingTests(unittest.TestCase):
   self.assertIsNotNone(plan);requirements=build.call_args.args[1]['requirements']
   mandatory=next(rule['mandatoryRosterUnit'] for rule in requirements if rule.get('mandatoryRosterUnit'))
   self.assertEqual([unit['id'] for unit in mandatory],['POE','KYLOREN'])
+ def test_quest_prerequisite_unlock_scan_includes_both_squad_characters(self):
+  q=dict(id='pair',claimed=False,ready=False,target=1,current=0,description='Win a battle with Poe Dameron and Kylo Ren on your squad',shardRequirements=[])
+  with patch.object(objectives,'upgrade_targets',return_value=[]),patch.object(questcombat,'overview',return_value=[q]):
+   targets=objectives.unlock_targets({},dict(roster=[],serverTime=1))
+  self.assertTrue({'POE','KYLOREN'}.issubset(targets))
  def test_screenshot_combat_objectives_are_explicitly_blocked_not_silently_omitted(self):
   with patch.object(questcombat,'overview',return_value=quests()):rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
   self.assertEqual(len(rows),6);self.assertTrue(all(not r['available'] and r['reason'] for r in rows))

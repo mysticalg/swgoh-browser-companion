@@ -66,6 +66,17 @@ def upgrade_targets(initial,profile):
 
 def unlock_targets(initial,profile):
  targets={r['base'] for r in upgrade_targets(initial,profile)}
+ # Some quest descriptions require several named units even though their
+ # server action link only points to a campaign node. Include those parsed
+ # battle prerequisites so Smart Complete can unlock them when the account
+ # already has enough shards and credits.
+ from questcombat import conditions as combat_conditions
+ owned={u['definition'] for u in profile.get('roster',[])}
+ for row in combat_conditions(initial,profile):
+  if row['kind'] not in ('squad-win','kills','damage','ability-use','effect-attempt'):continue
+  if 'Episode Pass entitlement' in (row.get('reason') or ''):continue
+  for base in row.get('requiredBases') or ([row['base']] if row.get('base') else []):
+   if base not in owned:targets.add(base)
  for raw in initial.get(21,[]):
   p=decode(raw);meta=DATA.get(text(p,1),{})
   if first(p,4) or first(p,3)<=0 or not active(0,first(p,5),profile['serverTime']):continue
