@@ -15,11 +15,13 @@ def signature(initial,profile):
  inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
  return quests,inventory
 def run(session,payload,progress):
- if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources','prioritizeQuests'}:raise ValueError('Unknown quest completion option')
+ if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources','prioritizeQuests','repeatCombat'}:raise ValueError('Unknown quest completion option')
  crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=resources or payload.get('autoUpgrades',False);passes=payload.get('maxPasses',3)
  if type(resources)!=bool:raise ValueError('Invalid automatic resource option')
  prioritize_quests=payload.get('prioritizeQuests',False)
  if type(prioritize_quests)!=bool:raise ValueError('Invalid quest priority option')
+ repeat_combat=payload.get('repeatCombat',True)
+ if type(repeat_combat)!=bool:raise ValueError('Invalid quest repeat option')
  if prioritize_quests:resources=False;auto=False;credits=0
  if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
  goal=payload.get('legendGoal','')
@@ -54,7 +56,7 @@ def run(session,payload,progress):
    if executor is not None:
     record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,op.observe))
     if error:break
-   record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
+   record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
    if auto and not prioritize_quests:
     if resources:
@@ -76,7 +78,7 @@ def run(session,payload,progress):
     record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),op.observe))
     if resources and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,{},op.observe))
    if error:break
-   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
+   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
    record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))

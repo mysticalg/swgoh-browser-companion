@@ -53,6 +53,22 @@ class QuestAutomationTests(unittest.TestCase):
     counter=decode(first(decode(questcombat.stats(row)),3))
     self.assertEqual(counter[1],[tag.encode()]);self.assertEqual(first(counter,2),10)
     self.assertTrue(any(a['unit']==owner for a in questcombat.EFFECT_ABILITIES[tag]))
+ def test_generic_native_combat_effects_resolve_from_game_data(self):
+  labels=(
+   ('Blind','featcounter_blind_debuff'),('Tenacity Down','featcounter_tenacity_debuff'),
+   ('Daze','featcounter_daze_debuff'),('Target Lock','featcounter_target_lock'),
+   ('Expose','featcounter_expose'),
+  )
+  for label,tag in labels:
+   with self.subTest(label=label):
+    owners=questcombat.EFFECT_ABILITIES[tag];owner=owners[0]['unit']
+    description=f'Attempt to inflict {label} 10 times'
+    q=dict(id=label,claimed=False,ready=False,target=10,current=0,description=description,shardRequirements=[])
+    with patch.object(questcombat,'overview',return_value=[q]):
+     row=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
+    self.assertTrue(row['available'],row);self.assertEqual(row['tag'],tag)
+    counter=decode(first(decode(questcombat.stats(row)),3))
+    self.assertEqual(counter[1],[tag.encode()])
  def test_training_uses_cumulative_xp_owned_droids_and_native_float_cost(self):
   u=decode(field(9,1)+field(10,0));r=traincraft.training(u,'OLDBENKENOBI',85,{'xp-mat-one-star':1})
   self.assertEqual(r['materials'],[dict(id='xp-mat-one-star',quantity=1)]);self.assertEqual(r['expectedXp'],30);self.assertEqual(r['credits'],107)
@@ -88,5 +104,16 @@ class QuestAutomationTests(unittest.TestCase):
   with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',return_value=empty),patch.object(questcomplete.smart,'run',return_value=empty),patch.object(questcomplete.scavenger,'run',side_effect=AssertionError('scavenging must be skipped')),patch.object(questcomplete.objective_resources,'needs',side_effect=AssertionError('material planning must be skipped')),patch.object(questcomplete.upgrades,'run',side_effect=AssertionError('upgrades must be skipped')),patch.object(questcomplete.modquests,'run',side_effect=AssertionError('mod upgrades must be skipped')):
    _,result=questcomplete.run(s,dict(prioritizeQuests=True,crystalLimit=300),lambda _:None)
   self.assertIsNone(result['error']);self.assertEqual(result['crystalLimit'],300);self.assertEqual(result['creditsSpent'],0)
+ def test_repeat_combat_option_controls_quest_battle_limit(self):
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1,currencies=[],roster=[])
+  for repeat,expected in ((True,100),(False,1)):
+   with self.subTest(repeat=repeat):
+    s=Session();empty=(s.account(),dict(results=[]));calls=[]
+    def combat(session,payload,progress,**kwargs):calls.append(payload);return empty
+    with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',side_effect=combat),patch.object(questcomplete.smart,'run',return_value=empty):
+     _,result=questcomplete.run(s,dict(prioritizeQuests=True,repeatCombat=repeat,maxPasses=1),lambda _:None)
+    self.assertEqual([c['maxBattles'] for c in calls],[expected,expected]);self.assertIsNone(result['error'])
 
 if __name__=='__main__':unittest.main()

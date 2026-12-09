@@ -20,8 +20,21 @@ NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
 OBJECTIVE_EFFECTS={
  'thermal detonators':('featcounter_bomb_debuff',('ZAMWESELL','GREEDO','DENGAR')),
  'offense up':('featcounter_attack_buff',('ANAKINKNIGHT',)),
- 'defense down':('featcounter_armor_debuff',('JEDIKNIGHTCAL','CALKESTIS')),
+ 'defense down':('featcounter_armor_debuff',()),
 }
+
+def effect_counter(label):
+ label=label.lower().strip();override=OBJECTIVE_EFFECTS.get(label)
+ if override:return override
+ normalized=re.sub(r'[^a-z0-9]','',label)
+ for tag in EFFECT_ABILITIES:
+  suffix=tag.removeprefix('featcounter_');forms={re.sub(r'[^a-z0-9]','',suffix)}
+  for ending in ('_debuff','_buff','_effect'):
+   if suffix.endswith(ending):forms.add(re.sub(r'[^a-z0-9]','',suffix[:-len(ending)]))
+  if normalized in forms:return tag,()
+  if label.endswith(' down') and re.sub(r'[^a-z0-9]','',label[:-5]+'debuff') in forms:return tag,()
+  if label.endswith(' up') and re.sub(r'[^a-z0-9]','',label[:-3]+'buff') in forms:return tag,()
+ return None,None
 
 GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid')}
 def group_unit(label,owned):
@@ -61,8 +74,9 @@ def conditions(initial,profile):
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
-  effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (Healing Immunity|Armor Shred|Thermal Detonators|Defense Down) \d+ times\.?',desc,re.I)
-  buff=re.fullmatch(r'Gain (Offense Up) \d+ times\.?',desc,re.I)
+  effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
+  buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
+  expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
   if match:
    kind='squad-win';base=NAMES.get(match[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(match[1],owned)
@@ -75,32 +89,39 @@ def conditions(initial,profile):
    kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(kills[1],owned)
   elif effect:
-   kind='effect-attempt';label=effect[1].lower()
-   if label in OBJECTIVE_EFFECTS:
-    tag,preferred=OBJECTIVE_EFFECTS[label]
-    choices=EFFECT_ABILITIES.get(tag,[])
-    choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
-    choice=choice or next((a for a in choices if a['unit'] in owned),None)
-    if choice:base=choice['unit']
-    else:reason=f'No unlocked character with a native {effect[1]} effect'
-   else:
-    tag='health_recovery_immunity' if label=='healing immunity' else 'armorshred_effect'
+   label=effect[1].lower()
+   if label in ('healing immunity','armor shred'):
+    kind='effect-attempt';tag='health_recovery_immunity' if label=='healing immunity' else 'armorshred_effect'
     choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
     if choice:base=choice['unit']
     else:reason=f'No unlocked character with a verified {effect[1]} ability'
+   else:
+    tag,preferred=effect_counter(label)
+    if tag:
+     kind='effect-attempt';choices=EFFECT_ABILITIES.get(tag,[])
+     choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
+     choice=choice or next((a for a in choices if a['unit'] in owned),None)
+     if choice:base=choice['unit']
+     else:reason=f'No unlocked character with a native {effect[1]} effect'
+    else:kind='unsupported-effect';reason=f'No verified native battle counter is mapped for {effect[1]}'
   elif buff:
-   kind='effect-attempt';tag=OBJECTIVE_EFFECTS[buff[1].lower()][0]
-   choices=EFFECT_ABILITIES.get(tag,[])
-   choice=next((a for preferred_base in OBJECTIVE_EFFECTS[buff[1].lower()][1] for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
-   choice=choice or next((a for a in choices if a['unit'] in owned),None)
+   tag,preferred=effect_counter(buff[1])
+   if tag:
+    kind='effect-attempt';choices=EFFECT_ABILITIES.get(tag,[])
+    choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
+    choice=choice or next((a for a in choices if a['unit'] in owned),None)
+    if choice:base=choice['unit']
+    else:reason=f'No unlocked character with a native {buff[1]} effect'
+   else:kind='unsupported-effect';reason=f'No verified native buff counter is mapped for {buff[1]}'
+  elif expose:
+   tag,preferred=effect_counter('Expose');kind='effect-attempt'
+   choice=next((a for a in EFFECT_ABILITIES.get(tag or '',[]) if a['unit'] in owned),None)
    if choice:base=choice['unit']
-   else:reason=f'No unlocked character with a native {buff[1]} effect'
+   else:reason='No unlocked character with a native Expose effect'
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
-  elif re.fullmatch(r'(?:Attempt to inflict|Inflict) (?:Thermal Detonators \d+ times|\d+ Thermal Detonators)\.?',desc,re.I):
-   kind='unsupported-effect';reason='Native Zam Thermal Detonator ability execution is verified offline; complete automatic battles and server quest advancement remain unverified'
-  elif re.fullmatch(r'(?:Attempt to inflict|Inflict) (?:.+? \d+ times|\d+ .+?)\.?',desc,re.I) or re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I):
-   kind='unsupported-effect';reason='Automatic combat execution for this effect is not implemented; this objective was previously skipped'
+  elif re.fullmatch(r'(?:Attempt to inflict|Inflict) \d+ .+?\.?',desc,re.I):
+   kind='unsupported-effect';reason='Count-first effect objective wording is not yet mapped to a native battle counter'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
    kind='enemy-and-squad';reason='Requires both the specified enemy faction and squad member; combined enemy/squad combat objectives are not implemented'
   elif re.fullmatch(r'Win with a full squad of .+?\.?',desc,re.I):

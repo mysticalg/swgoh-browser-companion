@@ -13,15 +13,17 @@ class SmartTests(unittest.TestCase):
  def test_prioritize_quests_runs_quest_pass_before_other_energy_stages_and_skips_resources(self):
   s=Session();s.profile['serverTime']=1;value=(s.profile,dict(results=[]));
   with ExitStack() as stack:
-   stack.enter_context(patch.object(smart.questcombat,'run',return_value=value))
+   combat=stack.enter_context(patch.object(smart.questcombat,'run',return_value=value))
    quest=stack.enter_context(patch.object(questcomplete,'run',return_value=value))
    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
    for module,name in ((smart.objective_resources,'needs'),(smart.objective_resources,'farm'),(smart.scavenger,'run'),(smart.upgrades,'run'),(smart.shop,'buy'),(smart.farming,'run')):
     stack.enter_context(patch.object(module,name,side_effect=AssertionError(f'{module.__name__}.{name} must be skipped')))
-   _,result=smart.run(s,dict(steps=['quests','farming','shop'],prioritizeQuests=True,crystalLimit=300),lambda _:None)
+   _,result=smart.run(s,dict(steps=['quests','farming','shop'],prioritizeQuests=True,repeatQuestCombat=False,crystalLimit=300),lambda _:None)
   self.assertTrue(quest.called)
   self.assertTrue(quest.call_args.args[1]['prioritizeQuests'])
   self.assertFalse(quest.call_args.args[1]['autoResources'])
+  self.assertFalse(quest.call_args.args[1]['repeatCombat'])
+  self.assertEqual(combat.call_args.args[1]['maxBattles'],1)
   self.assertEqual(quest.call_args.args[1]['crystalLimit'],300)
   self.assertIsNone(result['error'])
 
@@ -49,7 +51,7 @@ class SmartTests(unittest.TestCase):
   def shop(s,payload,*args):
    allowances.append(('shop',payload['limits']['2']));s.profile['currencies'][0]['quantity']-=50
    return s.profile,dict(results=[],spent={2:50})
-  with patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=shop),patch.object(smart.free_rewards,'claim_all_free',return_value=(session.profile,dict(results=[],claimed=0))):
+  with patch.object(smart.conquest,'smart_availability',return_value=dict(available=True)),patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=shop),patch.object(smart.free_rewards,'claim_all_free',return_value=(session.profile,dict(results=[],claimed=0))):
    _,r=smart.run(session,dict(autoResources=False,steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
   self.assertEqual(allowances,[('conquest',150),('farm',200),('shop',50)]);self.assertEqual(r['crystalsSpent'],300);self.assertIsNone(r['error'])
  def test_unverified_stage_stops_later_actions(self):
@@ -57,6 +59,14 @@ class SmartTests(unittest.TestCase):
   with patch.object(smart.events,'run_events',return_value=(s.profile,dict(results=[dict(status='unverified')]),{})),patch.object(smart.conquest,'execute') as conquest:
    _,r=smart.run(s,dict(steps=['events','conquest'],crystalLimit=0),lambda _:None)
   conquest.assert_not_called();self.assertTrue(r['error'])
+
+ def test_closed_conquest_is_skipped_and_does_not_stop_later_selected_steps(self):
+  s=Session();availability=dict(available=False,reason='No active Conquest event is available; skipped until one opens')
+  with patch.object(smart.conquest,'smart_availability',return_value=availability),patch.object(smart.conquest,'execute') as execute,patch.object(smart.events,'run_events',return_value=(s.profile,dict(results=[]),{})) as run_events:
+   _,result=smart.run(s,dict(steps=['conquest','events'],crystalLimit=0),lambda _:None)
+  execute.assert_not_called();run_events.assert_called_once()
+  self.assertIsNone(result['error'])
+  self.assertEqual(result['details']['Conquest']['results'][0]['status'],'skipped')
  def test_defaults_do_not_spend_crystals_and_unsupported_raids_are_visible(self):
   s=Session()
   with patch.object(smart.guild,'claim_rewards',return_value=(s.profile,dict(results=[]))),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))):
