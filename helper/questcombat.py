@@ -42,7 +42,7 @@ def effect_counter(label):
   if label.endswith(' up') and re.sub(r'[^a-z0-9]','',label[:-3]+'buff') in forms:return tag,()
  return None,None
 
-GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid')}
+GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'light side droid':('alignment_light','species_droid')}
 GROUP_PREFIXES=('affiliation_','profession_','species_','quest_','unaligned_force_user')
 def normalized_group(label):
  label=re.sub(r'^(?:any |a |an )','',label.lower().strip())
@@ -113,6 +113,7 @@ def conditions(initial,profile):
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
+  minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
@@ -130,6 +131,16 @@ def conditions(initial,profile):
     extra=required_bases[len(owned_bases):]
     if extra:reason=f"Requires five unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires five unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
+  elif minimum_group:
+   count={'one':1,'two':2,'three':3,'four':4,'five':5}.get(minimum_group[1].lower())
+   count=int(minimum_group[1]) if count is None else count
+   group=minimum_group[2];kind='squad-minimum';all_bases,group_category=group_units(group);owned_bases,_=group_units(group,owned)
+   required_bases=(owned_bases[:count]+[b for b in all_bases if b not in owned][:max(0,count-len(owned_bases))])[:count]
+   base=next(iter(owned_bases),next(iter(required_bases),None))
+   if len(owned_bases)<count:
+    extra=required_bases[len(owned_bases):]
+    if extra:reason=f"Requires {count} unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
+    else:reason=f"Requires {count} unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
   elif match:
    kind='squad-win';names=re.split(r'\s+and\s+',match[1],flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
    if len(names)>1 and all(required_bases):base=required_bases[0]
@@ -193,7 +204,9 @@ def conditions(initial,profile):
   if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
-  if base and not category:reason='Required unit category metadata is unavailable'
+  if base and not category:
+   if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
+   if not category:reason='Required unit category metadata is unavailable'
   rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
