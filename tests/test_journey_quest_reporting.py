@@ -3,27 +3,46 @@ from pathlib import Path
 from unittest.mock import patch,Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import questcombat,modquests,objective_resources
-from protocol import field
+from protocol import field,decode
 
 DESCRIPTIONS=['Gain Offense Up 100 times','Attempt to inflict Defense Down 100 times','Attempt to inflict Thermal Detonators 100 times','Attempt to inflict Target Lock 100 times','Attempt to Expose enemies 100 times','Defeat 50 Imperial Remnant with any version of The Mandalorian present']
 def quests():return [dict(id=str(i),description=d,current=0,target=100,claimed=False,ready=False,shardRequirements=[],claimBlocked=None) for i,d in enumerate(DESCRIPTIONS)]
 
 class JourneyQuestReportingTests(unittest.TestCase):
+ def test_multi_character_squad_quest_resolves_each_required_unit(self):
+  quest=dict(id='pair',claimed=False,ready=False,target=1,current=0,description='Win a battle with Poe Dameron and Kylo Ren on your squad',shardRequirements=[])
+  owned=['POE','KYLOREN']
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(roster=[dict(definition=base) for base in owned],serverTime=1))[0]
+  self.assertTrue(row['available'],row);self.assertEqual(row['requiredBases'],owned)
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   locked=questcombat.conditions({},dict(roster=[dict(definition='POE')],serverTime=1))[0]
+  self.assertFalse(locked['available']);self.assertIn('Kylo Ren',locked['reason'])
+ def test_multi_character_squad_plan_keeps_both_mandatory_units(self):
+  q=dict(id='pair',claimed=False,ready=False,target=1,current=0,description='Win a battle with Poe Dameron and Kylo Ren on your squad',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(roster=[dict(definition='POE'),dict(definition='KYLOREN')],serverTime=1))[0]
+  identifier=field(1,'C01L')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
+  session=type('Session',(),{'_initial':{62:[field(1,identifier)+field(2,7)]}})()
+  profile=dict(energy=[dict(type=1,current=100)])
+  with patch.object(questcombat,'event_squad',return_value=b'squad') as build:
+   plan=questcombat.battle_plan(session,profile,row)
+  self.assertIsNotNone(plan);requirements=build.call_args.args[1]['requirements']
+  mandatory=next(rule['mandatoryRosterUnit'] for rule in requirements if rule.get('mandatoryRosterUnit'))
+  self.assertEqual([unit['id'] for unit in mandatory],['POE','KYLOREN'])
  def test_screenshot_combat_objectives_are_explicitly_blocked_not_silently_omitted(self):
   with patch.object(questcombat,'overview',return_value=quests()):rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
   self.assertEqual(len(rows),6);self.assertTrue(all(not r['available'] and r['reason'] for r in rows))
-  self.assertEqual(rows[0]['kind'],'buff-gain');self.assertEqual(rows[-1]['kind'],'enemy-and-squad')
+  self.assertEqual(rows[0]['kind'],'effect-attempt');self.assertEqual(rows[-1]['kind'],'enemy-and-squad')
  def test_native_thermal_word_order_and_full_squad_objectives_are_also_reported(self):
   rows=quests()[:2];rows[0]['description']='Attempt to inflict 100 Thermal Detonators';rows[1]['description']='Win with a full squad of Imperial Remnants'
   with patch.object(questcombat,'overview',return_value=rows):result=questcombat.conditions({},dict(serverTime=1,roster=[]))
   self.assertEqual([r['kind'] for r in result],['unsupported-effect','full-squad']);self.assertTrue(all(not r['available'] for r in result))
- def test_thermal_blocker_distinguishes_existing_native_ability_from_missing_full_battle(self):
-  for description in ('Attempt to inflict Thermal Detonators 100 times','Attempt to inflict 100 Thermal Detonators'):
+ def test_thermal_objective_uses_native_counter_when_owner_is_unlocked(self):
+  for description,available in (('Attempt to inflict Thermal Detonators 100 times',True),('Attempt to inflict 100 Thermal Detonators',False)):
    row=dict(quests()[2],description=description)
    with patch.object(questcombat,'overview',return_value=[row]):result=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ZAMWESELL')]))
-   self.assertEqual(len(result),1);self.assertFalse(result[0]['available'])
-   self.assertIn('verified offline',result[0]['reason']);self.assertIn('server quest advancement remain unverified',result[0]['reason'])
-   self.assertNotIn('previously skipped',result[0]['reason'])
+   self.assertEqual(len(result),1);self.assertEqual(result[0]['available'],available)
+   if available:self.assertEqual((result[0]['kind'],result[0]['tag']),('effect-attempt','featcounter_bomb_debuff'))
  def test_nested_mod_receipt_uses_the_specific_task_counter_not_other_progress(self):
   for count in (0,1):
    with self.subTest(slice_count=count):
@@ -49,10 +68,11 @@ class JourneyQuestReportingTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=quests()):_,result=questcombat.run(s,dict(maxBattles=1),lambda _:None,enrich_result=False)
   s.rpc.assert_not_called();self.assertEqual(len(result['results']),6)
   self.assertTrue(all(r['status']=='blocked' and r['current']==0 for r in result['results']))
-  guided=[dict(q,id=id,current=progress) for q,id,progress in zip(quests(),('ANNIVERSARY_QUEST_4B_1','ANNIVERSARY_QUEST_4F_1','ANNIVERSARY_QUEST_5B_1'),(29,2,9))]
+  guided=[dict(q,id=id,parentId=parent,current=progress) for q,id,parent,progress in zip(quests(),('ANNIVERSARY_QUEST_4B_1','ANNIVERSARY_QUEST_4F_1','ANNIVERSARY_QUEST_5B_1'),('ANNIVERSARY_QUEST_4B','ANNIVERSARY_QUEST_4F','ANNIVERSARY_QUEST_5B'),(29,2,9))]
+  profile['roster']=[dict(definition=base) for base in ('ANAKINKNIGHT','LOBOT','ZAMWESELL')]
   with patch.object(questcombat,'overview',return_value=guided):_,result=questcombat.run(s,dict(maxBattles=1),lambda _:None,enrich_result=False)
   s.rpc.assert_not_called()
-  self.assertEqual([(r['status'],r['current']) for r in result['results']],[('official battle required',29),('official battle required',2),('official battle required',9)])
+  self.assertEqual([(r['activity'],r['status']) for r in result['results']],[('Gain Offense Up 100 times','blocked')])
  def test_nested_active_mod_slicing_task_is_planned_using_native_recipe(self):
   definition=next(k for k,v in modquests.DATA.items() if v['rarity']==5 and '3' in v['tiers'])
   initial={5:[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,3))]}

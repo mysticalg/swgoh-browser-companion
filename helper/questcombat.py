@@ -72,7 +72,7 @@ def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[]
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
@@ -81,8 +81,11 @@ def conditions(initial,profile):
   buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
   if match:
-   kind='squad-win';base=NAMES.get(match[1].lower().rstrip('.'))
-   if not base:base,group_category=group_unit(match[1],owned)
+   kind='squad-win';names=re.split(r'\s+and\s+',match[1],flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
+   if len(names)>1 and all(required_bases):base=required_bases[0]
+   else:
+    required_bases=[];base=NAMES.get(match[1].lower().rstrip('.'))
+    if not base:base,group_category=group_unit(match[1],owned)
   elif ability:
    matches=DATA['abilities'].get(ability[1].lower(),[]);choice=next((a for a in matches if a['unit'] in owned and a['tags']),None)
    if choice:kind='ability-use';base=choice['unit'];tag=choice['ability'] if choice['ability'] in choice['tags'] else choice['tags'][0]
@@ -137,16 +140,19 @@ def conditions(initial,profile):
    if kind=='manual-effect':kind='unsupported-effect'
    reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
   if q.get('claimBlocked') and not reason:reason=q['claimBlocked']
+  if required_bases:
+   missing=[unit for unit in required_bases if unit not in owned]
+   if missing:reason=reason or 'Required character(s) not unlocked: '+', '.join(DATA['units'].get(unit,{}).get('name',unit) for unit in missing)
   if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,tag=tag,category=category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
  """Prefer different compatible units so one battle can advance several squad quests."""
- selected=[condition];bases={condition['base']}
+ selected=[condition];bases=set(condition.get('requiredBases') or [condition['base']])
  alignment={c for c in DATA['units'].get(condition['base'],{}).get('categories',[]) if c in ('alignment_light','alignment_dark')}
  for row in rows:
   if len(bases)>=5:break
@@ -165,7 +171,8 @@ def battle_plan(session,profile,condition,companions=()):
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or energy(profile,kind)<cost:continue
-  bases=list(dict.fromkeys([condition['base']]+[r['base'] for r in companions]))[:5]
+  bases=list(dict.fromkeys(condition.get('requiredBases') or [condition['base']]))
+  bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   options.append(dict(identifier=identifier,rules=rules,cost=cost,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
@@ -194,8 +201,10 @@ def stats(condition,squad=None):
  return result
 
 def failure_stamp(profile,row):
- unit=next((u for u in profile.get('roster',[]) if u['definition']==row['base']),{})
- return (row['current'],row['target'],row.get('tag'),row.get('category'),tuple(unit.get(k,0) for k in ('level','stars','gear','relic','skills','mods')))
+ units={u['definition']:u for u in profile.get('roster',[])}
+ bases=row.get('requiredBases') or [row['base']]
+ stamp=tuple((base,tuple(units.get(base,{}).get(k,0) for k in ('level','stars','gear','relic','skills','mods'))) for base in bases)
+ return (row['current'],row['target'],row.get('tag'),row.get('category'),stamp)
 
 def run(session,payload,progress,enrich_result=True):
  if set(payload)-{'maxBattles','questId'}:raise ValueError('Unknown quest battle option')
