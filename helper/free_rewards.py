@@ -151,21 +151,24 @@ def filter_unavailable(initial,profile):
   profile['freeUnavailable']=[a for a in profile['freeUnavailable'] if a['key'] in eligible]
 def claim_all_free(session,categories=None,enrich_result=True):
  if not hasattr(session,'_free_declined'):session._free_declined={}
- results=[];seen=set();failure=None;profile=account_snapshot(session)
+ from rewards import RewardTotals
+ results=[];seen=set();failure=None;profile=account_snapshot(session);totals=RewardTotals(u['definition'] for u in profile.get('roster',[]))
  for _ in range(100):
   available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
   if not available:break
   a=available[0];seen.add(a['key'])
   emit('Claim: '+a['title'])
   try:
-   response=session.rpc(a['service'],a['method'],a['payload']);profile=account_snapshot(session)
+   response=session.rpc(a['service'],a['method'],a['payload']);single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);totals.receive(response);profile=account_snapshot(session)
    granted=a['method']=='BuyItem' and any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
    if a['method']=='BuyItem':
     id=text(decode(a['payload']),1)
     item=next((decode(r) for r in decode(first(session._initial,18,b'')).get(1,[]) if text(decode(r),1)==id),{1:[id.encode()],63:[a.get('purchaseLimitId','').encode()]})
     verified=granted or store_purchase_count(session._initial,item,profile['serverTime'])>a.get('purchaseCount',0)
    else:verified=a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}
-   results.append(dict(title=a['title'],category=a['category'],status='claimed' if verified else 'unverified'))
+   row=dict(title=a['title'],category=a['category'],status='claimed' if verified else 'unverified',rewards=single.snapshot()['rewards'])
+   if a['key'].startswith('objective:'):row['questId']=a['key'].removeprefix('objective:')
+   results.append(row)
    emit(a['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')
   except RpcError as e:
    if e.code not in (4,5,6,11,12,50,51):
@@ -182,4 +185,4 @@ def claim_all_free(session,categories=None,enrich_result=True):
   except Exception:
    failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.';break
  if enrich_result:profile=finish_snapshot(session,profile)
- return profile,dict(claimed=sum(r['status']=='claimed' for r in results),results=results,error=failure,remaining=len(profile.get('freeClaims',[])))
+ return profile,dict(claimed=sum(r['status']=='claimed' for r in results),results=results,error=failure,remaining=len(profile.get('freeClaims',[])),**totals.snapshot())

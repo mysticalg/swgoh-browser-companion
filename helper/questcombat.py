@@ -69,20 +69,25 @@ def catalogue_group(label):
  priority={'affiliation_':0,'species_':1,'profession_':2,'unaligned_force_user':3,'quest_':4}
  return min(set(matches),key=lambda row:(priority.get(row[1],9),row[0]))[0] if matches else None
 
-def group_unit(label,owned):
+def group_units(label,owned=None):
  label=label.lower().strip().rstrip('.');label=re.sub(r'^(?:any |a |an )','',label)
  tags=GROUPS.get(label)
  if label.startswith('rebel trooper'):
-  candidates=[b for b in owned if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
-  return next(iter(sorted(candidates)),None),None
+  candidates=[b for b in (owned if owned is not None else DATA['units']) if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
+  return sorted(candidates),None
  if not tags:
   tag=catalogue_group(label)
-  if not tag:return None,None
+  if not tag:return [],None
   tags=(tag,)
  def matches(base):
   categories=DATA['units'].get(base,{}).get('categories',[])
   return any(t in categories for t in tags) if label in ('kx-series droid','xx-series droid') else all(t in categories for t in tags)
- return next((b for b in sorted(owned) if matches(b)),None),tags[0] if len(tags)==1 else None
+ source=owned if owned is not None else DATA['units']
+ return [b for b in sorted(source) if matches(b)],tags[0] if len(tags)==1 else None
+
+def group_unit(label,owned):
+ bases,category=group_units(label,owned)
+ return (bases[0] if bases else None),category
 
 def candidates(initial,profile):
  rows=[]
@@ -106,13 +111,22 @@ def conditions(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
   desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[]
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
+  full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
   buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
-  if match:
+  if full_squad:
+   kind='full-squad';all_bases,group_category=group_units(full_squad[1]);owned_bases,_=group_units(full_squad[1],owned)
+   required_bases=(owned_bases[:5]+[b for b in all_bases if b not in owned][:max(0,5-len(owned_bases))])[:5]
+   base=next(iter(owned_bases),next(iter(required_bases),None))
+   if len(owned_bases)<5:
+    extra=required_bases[len(owned_bases):]
+    if extra:reason=f"Requires five unlocked {full_squad[1]} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
+    else:reason=f"Requires five unlocked {full_squad[1]} units; only {len(owned_bases)} exist in the game catalogue"
+  elif match:
    kind='squad-win';names=re.split(r'\s+and\s+',match[1],flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
    if len(names)>1 and all(required_bases):base=required_bases[0]
    else:
@@ -162,8 +176,6 @@ def conditions(initial,profile):
    kind='unsupported-effect';reason='Count-first effect objective wording is not yet mapped to a native battle counter'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
    kind='enemy-and-squad';reason='Requires both the specified enemy faction and squad member; combined enemy/squad combat objectives are not implemented'
-  elif re.fullmatch(r'Win with a full squad of .+?\.?',desc,re.I):
-   kind='full-squad';reason='Automatic full-faction squad combat objectives are not implemented; no battle progress has been verified for this objective'
   else:continue
   route=OFFICIAL_BATTLE_ROUTES.get(q.get('parentId',q['id']))
   if route and kind not in ('effect-attempt',):kind='manual-effect';reason='Play '+route+' Refresh your account after the battle.'

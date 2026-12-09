@@ -329,10 +329,14 @@ def reload_features():
   for name in ('rewards','unlocks','free_rewards','activities','battles','events','war','conquest','objectives','smart','questcombat','questcomplete','actions','connection'):
    if name in sys.modules:importlib.reload(sys.modules[name])
    else:importlib.import_module(name)
-  with lock:connected=state['connected']
-  if connected:refresh()
-  else:
-   with lock:state.update(busy=False,error=None)
+  with lock:session=state.get('session');profile=state.get('profile')
+  if session and profile:
+   # Rebuild derived UI data from the already-cached snapshot. Updating helper
+   # code should not trigger another full GetInitialData request; the user can
+   # refresh the account manually when they want a fresh server snapshot.
+   from actions import enrich
+   enrich(session._initial,profile)
+  with lock:state.update(profile=profile,busy=False,error=None)
  except Exception:
   with lock:state.update(busy=False,error='Feature update failed. Restart the companion before continuing.')
 

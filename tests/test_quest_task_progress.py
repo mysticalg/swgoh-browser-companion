@@ -40,4 +40,20 @@ class TaskProgressTests(unittest.TestCase):
   owned=['DIRECTORKRENNIC']
   with patch.object(questcombat,'overview',return_value=[row]):condition=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))[0]
   self.assertEqual(condition['base'],'DIRECTORKRENNIC');self.assertEqual(condition['category'],'quest_imperialofficer');self.assertTrue(condition['available'],condition)
+ def test_full_faction_squad_requires_five_owned_matching_units(self):
+  bases=sorted(base for base,data in questcombat.DATA['units'].items() if 'affiliation_rebelfighter' in data['categories'])[:5]
+  q=dict(id='full-rebels',claimed=False,ready=False,target=1,current=0,description='Win with a full squad of Rebel Fighters',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[q]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in bases]))[0]
+   short=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in bases[:4]]))[0]
+  self.assertTrue(row['available'],row);self.assertEqual(row['kind'],'full-squad')
+  self.assertEqual(row['requiredBases'],bases);self.assertEqual(row['category'],'affiliation_rebelfighter')
+  self.assertFalse(short['available']);self.assertIn('Requires five unlocked Rebel Fighters units; 4 owned and 1 eligible to unlock',short['reason'])
+  self.assertEqual(len(short['requiredBases']),5)
+  with patch.object(objectives,'overview',return_value=[]),patch('journeys.prerequisite_targets',return_value=[]),patch('questcombat.conditions',return_value=[short]):
+   self.assertIn(short['requiredBases'][-1],objectives.unlock_targets({},dict(serverTime=1,roster=[dict(definition=base) for base in bases[:4]])))
+  squad=b''.join(field(1,field(2,base+':SEVEN_STAR')) for base in bases)
+  encoded=decode(questcombat.stats(row,squad));categories=[decode(raw) for raw in encoded[6]]
+  self.assertEqual(first(encoded,9),5);self.assertEqual(first(encoded,10),5)
+  self.assertIn(('affiliation_rebelfighter',5),[(text(item,1),first(item,2)) for item in categories])
 if __name__=='__main__':unittest.main()
