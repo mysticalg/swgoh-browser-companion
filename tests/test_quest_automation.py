@@ -40,6 +40,7 @@ class QuestAutomationTests(unittest.TestCase):
   cases=(
    ('thermal','Attempt to inflict Thermal Detonators 100 times','featcounter_bomb_debuff','ZAMWESELL'),
    ('offense','Gain Offense Up 100 times','featcounter_attack_buff','ANAKINKNIGHT'),
+   ('protection','Gain Protection Up 10 times','featcounter_shield_buff',questcombat.EFFECT_ABILITIES['featcounter_shield_buff'][0]['unit']),
    ('defense','Attempt to inflict Defense Down 100 times','featcounter_armor_debuff',questcombat.EFFECT_ABILITIES['featcounter_armor_debuff'][0]['unit']),
   )
   for quest_id,description,tag,owner in cases:

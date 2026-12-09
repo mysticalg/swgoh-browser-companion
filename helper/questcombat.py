@@ -20,6 +20,9 @@ NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
 OBJECTIVE_EFFECTS={
  'thermal detonators':('featcounter_bomb_debuff',('ZAMWESELL','GREEDO','DENGAR')),
  'offense up':('featcounter_attack_buff',('ANAKINKNIGHT',)),
+ # Protection Up is represented by the game's shield buff counter rather than
+ # a featcounter_protection_up_buff tag.
+ 'protection up':('featcounter_shield_buff',()),
  'defense down':('featcounter_armor_debuff',()),
 }
 
