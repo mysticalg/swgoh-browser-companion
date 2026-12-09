@@ -1,0 +1,7 @@
+.topactions select{max-width:min(260px,32vw);padding:8px 10px;border:1px solid #4d758d;border-radius:4px;background:#0b2032;color:#eaf8ff;font:inherit}
+#runalllabel{display:flex;align-items:center;gap:5px;color:#a9d8ef;white-space:nowrap}
+#runallaccounts{accent-color:#28b9e2}
+.multirunstatus{max-height:26vh;overflow:auto;margin:10px 0;padding:10px 12px;border:1px solid #376177;border-radius:5px;background:#081827}
+.multirunstatus p{margin:6px 0}
+.accountwarning{color:#ffcc8a}
+@media(max-width:750px){.topactions select{max-width:34vw;font-size:9px;padding:6px 4px}#runalllabel{font-size:9px;gap:2px}}

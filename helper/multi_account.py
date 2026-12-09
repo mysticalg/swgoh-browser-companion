@@ -1,0 +1,124 @@
+"""Run one selected companion job against each separately saved account."""
+from concurrent.futures import ThreadPoolExecutor,as_completed
+import copy
+import re
+import session_store
+from protocol import Session
+import job_control
+
+MAX_PARALLEL_ACCOUNTS=4
+SUPPORTED_PATHS={
+ '/api/dailies/run','/api/events/scan','/api/events/run',
+ '/api/free/claim-all','/api/free/retry-declined','/api/inbox/claim-all',
+ '/api/units/unlock-all','/api/bronzium/spend-all','/api/refresh',
+}
+CRYSTAL_LIMIT_ACTIONS={'smart.run','quests.complete','conquest.run','farming.run','campaigns.run','resources.convert-one','resources.farm-available'}
+
+def _crystal_spend(action,result):
+ if not isinstance(result,dict):return 0
+ value=result.get('crystalsSpent')
+ if type(value) is int:return max(0,value)
+ value=result.get('spent')
+ if type(value) is int and action in CRYSTAL_LIMIT_ACTIONS:return max(0,value)
+ if isinstance(value,dict):
+  amount=value.get('2',value.get(2,0))
+  if type(amount) is int:return max(0,amount)
+ return 0
+
+def _per_account_payload(path,payload,total,count,index):
+ value=copy.deepcopy(payload);base=int(total or 0);share=base//max(1,count);remainder=base%max(1,count);allowance=share+(1 if index<remainder else 0)
+ action=path.removeprefix('/api/action/') if path.startswith('/api/action/') else ''
+ if 'crystalLimit' in value or action in CRYSTAL_LIMIT_ACTIONS:value['crystalLimit']=allowance
+ limits=value.get('limits')
+ if action=='shop.buy' and isinstance(limits,dict):
+  key=next((k for k in ('2',2) if k in limits),None)
+  if key is not None:limits[key]=allowance
+ shop_limits=value.get('shopLimits')
+ if isinstance(shop_limits,dict):
+  key=next((k for k in ('2',2) if k in shop_limits),None)
+  if key is not None:shop_limits[key]=allowance
+ return value
+
+def _run_activity(path,payload,session,progress):
+ if path.startswith('/api/action/'):
+  from actions import ACTIONS,execute
+  action=path.removeprefix('/api/action/')
+  if action not in ACTIONS or ACTIONS[action].get('internal'):raise ValueError('This activity cannot run across accounts')
+  return execute(action,session,payload,progress)
+ if path=='/api/refresh':return session.account(),dict(refreshed=True)
+ if path=='/api/inbox/claim-all':
+  from inbox import claim_all
+  return claim_all(session)
+ if path in ('/api/free/claim-all','/api/free/retry-declined'):
+  if path.endswith('retry-declined'):session._free_declined={}
+  from free_rewards import claim_all_free
+  return claim_all_free(session)
+ if path=='/api/events/scan':
+  from events import scan_events
+  return scan_events(session)
+ if path=='/api/events/run':
+  from events import run_events
+  profile,result,claims=run_events(session,progress)
+  return profile,dict(result=result,claims=claims)
+ if path=='/api/units/unlock-all':
+  from unlocks import unlock_available
+  return unlock_available(session,progress)
+ if path=='/api/bronzium/spend-all':
+  from activities import spend_ally_points
+  return spend_ally_points(session,progress,lambda:bool(job_control.current() and job_control.current()['event'].is_set()))
+ if path=='/api/dailies/run':
+  from activities import run_resource_dailies,run_challenge_dailies,run_arena_daily,run_coliseum_daily,run_galactic_war_daily
+  from free_rewards import claim_all_free
+  profile,results=run_resource_dailies(session,progress)
+  profile,values=run_challenge_dailies(session,progress);results+=values
+  profile,values=run_arena_daily(session);results+=values;progress({'results':results,'current':'Arena dailies'})
+  profile,values=run_coliseum_daily(session);results+=values;progress({'results':results,'current':'Coliseum dailies'})
+  profile,values=run_galactic_war_daily(session);results+=values;progress({'results':results,'current':'Galactic War dailies'})
+  profile,claims=claim_all_free(session)
+  return profile,dict(results=results,claims=claims)
+ raise ValueError('This function is not available in multi-account mode')
+
+def run(path,payload,accounts,progress):
+ if path not in SUPPORTED_PATHS and not re.fullmatch(r'/api/action/[A-Za-z0-9_.-]+',path):
+  raise ValueError('Choose a supported account activity to run across saved accounts')
+ if not isinstance(payload,dict):raise ValueError('Activity options must be an object')
+ if not accounts:raise ValueError('Link and save at least one account before running across alts')
+ total=0
+ if type(payload.get('crystalLimit')) is int:total=max(0,payload['crystalLimit'])
+ elif isinstance(payload.get('limits'),dict):
+  value=payload['limits'].get('2',payload['limits'].get(2,0));total=value if type(value) is int else 0
+ elif isinstance(payload.get('shopLimits'),dict):
+  value=payload['shopLimits'].get('2',payload['shopLimits'].get(2,0));total=value if type(value) is int else 0
+ import operation_progress
+ results={};active=job_control.current();run_context=getattr(operation_progress._local,'run',None)
+ def one(row,index):
+  account_id=row['allyCode'];name=row.get('name') or 'SWGoH account'
+  with operation_progress.attach(run_context),job_control.attach(active):
+   job_control.checkpoint();record=session_store.load(account_id)
+   if not record:raise RuntimeError('No saved session for this account')
+   session=Session(record);session.connection_source='saved-game-session';session.saved_session=True
+   profile=session.account(compact=True);actual=str(profile.get('allyCode') or '').replace('-','')
+   if account_id!='legacy' and actual!=str(account_id):raise RuntimeError('Saved session returned a different Ally Code; no action was sent')
+   local_payload=_per_account_payload(path,payload,total,len(accounts),index)
+   def report(value):
+    current=value.get('current') if isinstance(value,dict) else None
+    safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status') if isinstance(value,dict) and k in value}
+    progress(account_id,dict(name=name,current=current,progress=safe))
+   profile,result=_run_activity(path,local_payload,session,report)
+   spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
+   if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
+   return dict(allyCode=account_id,name=name,ok=not bool(result.get('error')) if isinstance(result,dict) else True,current=f"Finished · {spent} crystals used" if spent else 'Finished',crystalsSpent=spent,result=result)
+ failures=[]
+ with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_ACCOUNTS,len(accounts)),thread_name_prefix='swgoh-alt') as pool:
+  futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}
+  for future in as_completed(futures):
+   row=futures[future]
+   try:entry=future.result()
+   except job_control.JobCancelled:raise
+   except Exception as failure:
+    entry=dict(allyCode=row['allyCode'],name=row.get('name') or 'SWGoH account',ok=False,error=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'The account activity could not be confirmed.')
+   results[entry['allyCode']]=entry;progress(entry['allyCode'],entry)
+   if not entry.get('ok'):failures.append(entry['name'])
+ rows=[results[row['allyCode']] for row in accounts if row['allyCode'] in results]
+ spent=sum(row.get('crystalsSpent',0) for row in rows)
+ return dict(path=path,accounts=rows,crystalLimit=total,crystalsSpent=spent,parallelLimit=MAX_PARALLEL_ACCOUNTS,error='Crystal limit was exceeded across accounts; stop and refresh before any further actions.' if spent>total else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)

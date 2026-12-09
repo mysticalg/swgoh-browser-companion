@@ -17,7 +17,7 @@ import shipment_watcher
 import job_control
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
-state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{}};lock=threading.Lock();ally_cancel=threading.Event()
+state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None};lock=threading.Lock();ally_cancel=threading.Event()
 import account_updates
 account_updates.install();account_updates.bind(state,lock)
 job_control.install()
@@ -39,17 +39,67 @@ def launch_worker(target,args=()):
  threading.Thread(target=work,daemon=True).start()
 
 @op.tracked('Connect account',error=lambda:state['error'])
-def connect(force_native=False):
+def connect(force_native=False,ally_code=None):
  try:
   from connection import connect_account
-  session,profile=connect_account(force_native=force_native,saved_only='--saved-only' in sys.argv and not force_native)
+  if ally_code is None and not force_native:
+   with lock:
+    if state['profile']:ally_code=state['profile'].get('allyCode') or None
+  session,profile=connect_account(force_native=force_native,saved_only=('--saved-only' in sys.argv and not force_native) or ally_code is not None,account_id=ally_code)
   with lock:
    if state['profile'] and state['profile'].get('allyCode')!=profile.get('allyCode'):state.update(claimResult=None,freeResult=None,dailyResult=None,allyResult=None,unlockResult=None,eventPreview=None,eventResult=None,actionResults={})
-   state.update(connected=True,busy=False,profile=profile,session=session,error=None)
+   state.update(connected=True,busy=False,profile=profile,session=session,error=None,multiRun=None)
  except Exception as e:
   # Only fixed local messages / numeric server error codes; never serialize exceptions containing requests.
   message=str(e) if isinstance(e,RuntimeError) else 'Account connection failed. Confirm the official game is signed in and retry.'
-  with lock:state.update(connected=False,busy=False,profile=None,session=None,error=message)
+  with lock:
+   same_target=ally_code is None or not state['profile'] or str(state['profile'].get('allyCode'))==str(ally_code)
+   if state['connected'] and (force_native or same_target):state.update(busy=False,error=message)
+   else:state.update(connected=False,busy=False,profile=None,session=None,error=message)
+
+def saved_accounts():
+ try:return session_store.list_accounts()
+ except session_store.StoreError:return []
+
+@op.tracked('Multi-account activity',error=lambda:state['error'])
+def multi_action_worker(path,payload,accounts):
+ operation_log.emit('Started across '+str(len(accounts))+' saved accounts')
+ try:
+  from multi_account import run
+  def progress(ally_code,value):
+   name=value.get('name') or ally_code;current=value.get('current')
+   if current:operation_log.emit('['+name+'] '+str(current))
+   with lock:
+    batch=state.get('multiRun') or {};rows=batch.get('accounts',[])
+    row=next((item for item in rows if item.get('allyCode')==ally_code),None)
+    if row:row.update({k:v for k,v in value.items() if k!='name'})
+    else:rows.append(dict(allyCode=ally_code,name=name,**{k:v for k,v in value.items() if k!='name'}))
+    batch['accounts']=rows;state['multiRun']=batch
+  result=run(path,payload,accounts,progress)
+  with lock:
+   selected=state.get('profile',{}).get('allyCode') if state.get('profile') else None
+   match=next((entry for entry in result['accounts'] if str(entry['allyCode'])==str(selected)),None)
+   active_session=state.get('session')
+  if match and active_session:
+   try:profile=active_session.account()
+   except Exception:profile=None
+   if profile:
+    with lock:
+     if state.get('profile',{}).get('allyCode')==selected:state['profile']=profile
+  operation_log.emit('Finished across saved accounts'+(': '+result['error'] if result.get('error') else ''),'warning' if result.get('error') else 'success')
+  with lock:state.update(multiRun=result,busy=False,error=result.get('error'))
+ except job_control.JobCancelled as failure:
+  message=str(failure)
+  with lock:
+   if state.get('multiRun'):state['multiRun'].update(running=False,cancelled=True,error=message)
+   state.update(busy=False,error=message)
+  operation_log.emit('Multi-account run cancelled','warning')
+ except Exception as failure:
+  message=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'The multi-account activity could not be confirmed.'
+  with lock:
+   if state.get('multiRun'):state['multiRun'].update(running=False,error=message)
+   state.update(busy=False,error=message)
+  operation_log.emit(message,'warning')
 @op.tracked('Refresh account',error=lambda:state['error'])
 def refresh():
  try:
@@ -84,7 +134,7 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -93,7 +143,7 @@ class Handler(SimpleHTTPRequestHandler):
  def do_POST(self):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
   size=int(self.headers.get('Content-Length','0'))
-  if size>(1048576 if self.path=='/api/results/restore' else 262144 if self.path=='/api/bronzium/resume' else 1024):return self.reply({'error':'Request too large'},413)
+  if size>(1048576 if self.path=='/api/results/restore' else 262144 if self.path=='/api/bronzium/resume' else 65536 if self.path=='/api/accounts/run' else 1024):return self.reply({'error':'Request too large'},413)
   if self.path=='/api/cancel':
    try:
     payload=json.loads(self.rfile.read(size) or b'{}')
@@ -127,14 +177,44 @@ class Handler(SimpleHTTPRequestHandler):
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
     state.update(busy=True,error=None);state['actionResults'][id]={'running':True,'results':[]};launch_worker(action_worker,(id,payload))
    self.reply({'running':True},202)
+  elif self.path=='/api/accounts/run':
+   try:
+    payload=json.loads(self.rfile.read(size) or b'{}')
+    if not isinstance(payload,dict) or set(payload)!={'path','payload'} or not isinstance(payload['path'],str) or not isinstance(payload['payload'],dict):raise ValueError()
+   except (ValueError,TypeError):return self.reply({'error':'Choose an activity and its options'},400)
+   from multi_account import SUPPORTED_PATHS
+   path=payload['path']
+   if path not in SUPPORTED_PATHS and not path.startswith('/api/action/'):return self.reply({'error':'This function is not available in multi-account mode'},400)
+   if path.startswith('/api/action/'):
+    from actions import ACTIONS
+    activity=path.removeprefix('/api/action/')
+    if activity not in ACTIONS or ACTIONS[activity].get('internal'):return self.reply({'error':'This function is not available in multi-account mode'},400)
+   accounts=saved_accounts()
+   if not accounts:return self.reply({'error':'Link and save at least one account before running across alts'},409)
+   with lock:
+    if state['busy']:return self.reply({'error':'Another operation is running'},409)
+    state.update(busy=True,error=None,multiRun=dict(running=True,path=path,crystalLimit=payload['payload'].get('crystalLimit',0),accounts=[dict(allyCode=row['allyCode'],name=row['name'],current='Waiting') for row in accounts]))
+    launch_worker(multi_action_worker,(path,payload['payload'],accounts))
+   self.reply({'running':True,'accounts':len(accounts)},202)
   elif self.path in ('/api/connect','/api/session/link'):
    with lock:
     if not state['busy']:state.update(busy=True,error=None);launch_worker(connect,(self.path=='/api/session/link',))
    self.reply({'connecting':True},202)
+  elif self.path=='/api/accounts/switch':
+   try:
+    payload=json.loads(self.rfile.read(size) or b'{}');ally_code=payload.get('allyCode') if isinstance(payload,dict) else None
+    if not isinstance(ally_code,str) or (ally_code!='legacy' and session_store.normalize_ally_code(ally_code) is None):raise ValueError()
+   except (ValueError,TypeError):return self.reply({'error':'Choose one of the saved accounts'},400)
+   if not any(row['allyCode']==ally_code for row in saved_accounts()):return self.reply({'error':'That account is not saved in Windows Credential Manager'},404)
+   with lock:
+    if state['busy']:return self.reply({'error':'Wait for the current account activity to finish'},409)
+    state.update(busy=True,error=None);launch_worker(connect,(False,ally_code))
+   self.reply({'connecting':True,'allyCode':ally_code},202)
   elif self.path=='/api/session/forget':
    with lock:
     if state['busy']:return self.reply({'error':'Wait for the current operation to finish'},409)
-    try:session_store.forget()
+    current=state['profile'].get('allyCode') if state['profile'] else 'legacy'
+    try:session_store.forget(str(current) if current and str(current)!='0' else 'legacy')
     except session_store.StoreError:return self.reply({'error':'Windows could not remove the saved session'},500)
     state.update(connected=False,profile=None,session=None,error=None,claimResult=None,freeResult=None,dailyResult=None,allyResult=None,unlockResult=None,eventPreview=None,eventResult=None,actionResults={})
    self.reply({'forgotten':True})
@@ -214,7 +294,7 @@ def claim_free():
 def reload_features():
  try:
   # Fixed project modules only. No browser-supplied paths or code are accepted.
-  for name in ('rewards','unlocks','free_rewards','activities','battles','events','war','actions','connection'):
+  for name in ('rewards','unlocks','free_rewards','activities','battles','events','war','conquest','smart','actions','connection'):
    if name in sys.modules:importlib.reload(sys.modules[name])
    else:importlib.import_module(name)
   with lock:connected=state['connected']

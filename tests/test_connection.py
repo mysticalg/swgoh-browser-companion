@@ -15,6 +15,15 @@ class Session:
  def account(self):return {'name':'Test'}
 def no_native():raise AssertionError('Native reader must not be called')
 class ConnectionTest(unittest.TestCase):
+ def test_selects_requested_alt_without_falling_back_to_another_saved_session(self):
+  class MultiStore:
+   def __init__(self):self.selected=None
+   def list_accounts(self):return [dict(allyCode='111111111',name='Alt One'),dict(allyCode='222222222',name='Alt Two')]
+   def load(self,ally_code=None):self.selected=ally_code;return RECORD
+   def save(self,record,*args):pass
+   def forget(self,*args):pass
+  store=MultiStore();session,profile=connect_account(account_id='222222222',saved_only=True,store=store,session_factory=Session,reader_factory=no_native)
+  self.assertEqual(store.selected,'222222222');self.assertEqual(profile['name'],'Test')
  def test_auth_rejection_explains_refresh_and_relink(self):
   error=RpcError(5)
   self.assertEqual(error.code,5)

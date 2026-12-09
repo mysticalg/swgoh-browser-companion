@@ -14,6 +14,17 @@ class VaultTest(unittest.TestCase):
   with patch.object(store,'API',api):store.save(record)
   self.assertEqual(api.target,store.TARGET);self.assertEqual(api.persist,2);self.assertEqual(api.saved['session'],record)
   self.assertEqual(C.string_at(api.blob,api.size),b'\0'*api.size)
+ def test_alt_session_uses_its_own_ally_code_target_and_display_name(self):
+  class API:
+   def CredWriteW(self,pointer,flags):self.credential=pointer._obj;return True
+  api=API();record=dict(endpoint='https://sw-live.cgswprod.com/rpc',authid='test-id',token='test-secret')
+  with patch.object(store,'API',api):store.save(record,'123-456-789','Alt One')
+  self.assertEqual(api.credential.TargetName,store.ACCOUNT_PREFIX+'123456789')
+  self.assertEqual(api.credential.UserName,'Alt One')
+ def test_invalid_ally_code_cannot_be_saved_or_deleted(self):
+  record=dict(endpoint='https://sw-live.cgswprod.com/rpc',authid='test-id',token='test-secret')
+  with self.assertRaises(store.StoreError):store.save(record,'invalid')
+  with self.assertRaises(store.StoreError):store.forget('invalid')
  def test_missing_credential_is_normal_and_forget_does_not_touch_other_targets(self):
   class API:
    def CredReadW(self,*args):C.set_last_error(store.NOT_FOUND);return False

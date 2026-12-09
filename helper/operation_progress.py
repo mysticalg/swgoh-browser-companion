@@ -58,6 +58,14 @@ def scope(label):
  try:yield
  finally:scopes.pop();_update()
 
+@contextmanager
+def attach(run):
+ """Propagate one parent run identity into an isolated worker thread."""
+ previous=getattr(_local,'run',None);old_frames=getattr(_local,'frames',None);old_scopes=getattr(_local,'scopes',None)
+ _local.run=run;_local.frames=[];_local.scopes=[]
+ try:yield
+ finally:_local.run=previous;_local.frames=old_frames or [];_local.scopes=old_scopes or []
+
 def tracked(label,result_error=None,error=None):
  def decorate(fn):
   @functools.wraps(fn)

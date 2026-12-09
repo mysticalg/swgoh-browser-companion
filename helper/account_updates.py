@@ -9,6 +9,7 @@ import copy,functools,sys,time,uuid
 _state=None
 _lock=None
 RESOURCE_FIELDS=('currencies','energy','serverTime','balanceSyncedAt','balanceRevision')
+READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer')}
 
 def bind(state,lock):
  global _state,_lock
@@ -36,16 +37,17 @@ def install(session_class=None):
 
  @functools.wraps(original_rpc)
  def rpc(self,*args,**kwargs):
-  # Even failed calls can leave an uncertain server state. Never reuse a
-  # pre-purchase/refill/claim/battle read after ANY intervening RPC attempt.
-  self._account_read_cache=None
+  # Read-only lookups do not invalidate an adjacent snapshot. Any mutation,
+  # including a failed/uncertain write, forces a fresh server verification.
+  if tuple(args[:2]) not in READ_ONLY_RPC:self._account_read_cache=None
   return original_rpc(self,*args,**kwargs)
 
  @functools.wraps(original_account)
  def account(self,compact=False):
   scope=operation_scope();cached=getattr(self,'_account_read_cache',None)
-  if compact and scope and cached and cached[0]==scope and 0<=time.monotonic()-cached[1]<1.5:
-   return copy.deepcopy(cached[2])
+  if scope and cached and cached[0]==scope and 0<=time.monotonic()-cached[1]<5:
+   profile=copy.deepcopy(cached[2])
+   return profile if compact else self.enrich_profile(profile)
   profile=original_account(self,compact=True)
   if not hasattr(self,'_account_revision_epoch'):
    self._account_revision_epoch=uuid.uuid4().hex;self._account_revision=0

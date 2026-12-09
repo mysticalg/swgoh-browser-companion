@@ -34,14 +34,14 @@ class AccountUpdateTests(unittest.TestCase):
   a=self.session.account(compact=True);a['currencies'][0]['quantity']=999
   self.assertEqual(self.session.account(compact=True)['currencies'][0]['quantity'],100)
   self.assertEqual(self.session.reads,1)
-  self.now+=1.5;self.session.account(compact=True);self.assertEqual(self.session.reads,2)
+  self.now+=5;self.session.account(compact=True);self.assertEqual(self.session.reads,2)
   self.scope='run2';self.session.account(compact=True);self.assertEqual(self.session.reads,3)
- def test_no_cache_outside_run_and_full_refresh_is_always_fresh(self):
+ def test_no_cache_outside_run_and_full_refresh_reuses_only_within_operation(self):
   self.scope=None
   self.session.account(compact=True);self.session.account(compact=True)
   self.assertEqual(self.session.reads,2)
   self.scope='run';self.session.account();self.session.account()
-  self.assertEqual(self.session.reads,4)
+  self.assertEqual(self.session.reads,3)
  def test_successful_and_uncertain_writes_force_fresh_verification(self):
   self.session.account(compact=True)
   self.session.rpc('StoreRpc','BuyItem');self.session.balance=70
@@ -50,6 +50,14 @@ class AccountUpdateTests(unittest.TestCase):
   with self.assertRaises(RuntimeError):self.session.rpc('StoreRpc','BuyItem')
   self.session.fail=False;self.session.account(compact=True)
   self.assertEqual(self.session.reads,3)
+ def test_read_only_game_lookups_keep_the_same_snapshot(self):
+  self.session.account(compact=True)
+  self.session.rpc('BattleRpc','GetEvents')
+  self.session.account(compact=True)
+  self.assertEqual(self.session.reads,1)
+  self.session.rpc('StoreRpc','BuyItem')
+  self.session.account(compact=True)
+  self.assertEqual(self.session.reads,2)
  def test_different_session_or_account_cannot_update_displayed_wallet(self):
   self.state['session']=object();self.session.account(compact=True)
   self.assertNotIn('currencies',self.state['profile'])
