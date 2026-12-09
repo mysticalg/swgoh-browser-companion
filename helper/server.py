@@ -71,11 +71,13 @@ def account_balances_worker(force=False):
    operation_log.emit(f'Alt balances: refreshed {done}/{total} · {name}')
    with lock:state['accountBalances'].update(completed=done,total=total,current=name)
   result=fetch(accounts,profile,cached,progress=progress,active_session=active_session,force=force)
-  with lock:state['accountBalances']=dict(result,running=False,completed=len(result.get('accounts',[])),total=len(accounts),current='Complete')
+  with lock:
+   state['accountBalances']=dict(result,running=False,completed=len(result.get('accounts',[])),total=len(accounts),current='Complete')
+   state.update(busy=False,error=None)
   operation_log.emit('Saved alt balances updated','success')
  except Exception as failure:
   message=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Saved alt balances could not be refreshed.'
-  with lock:state['accountBalances'].update(running=False,error=message);state.update(error=message)
+  with lock:state['accountBalances'].update(running=False,error=message);state.update(busy=False,error=message)
   operation_log.emit(message,'warning')
 
 @op.tracked('Multi-account activity',error=lambda:state['error'])

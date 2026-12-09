@@ -48,6 +48,33 @@ class AccountBalanceTests(unittest.TestCase):
         self.assertEqual(load.call_count, 1)
         self.assertEqual([row['name'] for row in result['accounts']], ['Refreshed', 'Refreshed'])
 
+    def test_balance_worker_always_releases_busy_state(self):
+        import threading
+        import server
+        state = {'busy': True, 'error': None, 'profile': {'allyCode': '111111111'}, 'session': object(),
+                 'accountBalances': {'running': True, 'accounts': []}}
+        result = {'accounts': [{'allyCode': '111111111'}], 'syncedAt': 1}
+        with patch.object(server, 'state', state), patch.object(server, 'lock', threading.RLock()), \
+             patch.object(server, 'saved_accounts', return_value=[{'allyCode': '111111111', 'name': 'One'}]), \
+             patch.object(account_balances, 'fetch', return_value=result), \
+             patch.object(server.operation_log, 'emit'):
+            server.account_balances_worker()
+        self.assertFalse(state['busy'])
+        self.assertFalse(state['accountBalances']['running'])
+
+    def test_balance_worker_error_also_releases_busy_state(self):
+        import threading
+        import server
+        state = {'busy': True, 'error': None, 'profile': None, 'session': None,
+                 'accountBalances': {'running': True, 'accounts': []}}
+        with patch.object(server, 'state', state), patch.object(server, 'lock', threading.RLock()), \
+             patch.object(server, 'saved_accounts', return_value=[]), \
+             patch.object(account_balances, 'fetch', side_effect=RuntimeError('session expired')), \
+             patch.object(server.operation_log, 'emit'):
+            server.account_balances_worker()
+        self.assertFalse(state['busy'])
+        self.assertFalse(state['accountBalances']['running'])
+
 
 if __name__ == '__main__':
     unittest.main()

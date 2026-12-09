@@ -32,4 +32,12 @@ class TaskProgressTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base)]))[0]
   self.assertEqual(row['category'],'affiliation_rebelfighter');self.assertTrue(row['available'])
   self.assertTrue(any(a['effect']=='armorshred_effect' for a in questcombat.DATA['effectAbilities']))
+ def test_unlisted_faction_names_resolve_from_native_category_metadata(self):
+  self.assertEqual(questcombat.catalogue_group('Imperial Remnant'),'affiliation_imperialremnant')
+  self.assertEqual(questcombat.catalogue_group('Imperial officer'),'quest_imperialofficer')
+  self.assertEqual(questcombat.catalogue_group('Jedi'),'profession_jedi')
+  row=dict(id='officers',claimed=False,ready=False,target=10,current=0,description='Win 10 battles with any Imperial officer in your squad (any Krennic, Starck, Thrawn, Gideon, Veers, Piett, or Tarkin)',shardRequirements=[])
+  owned=['DIRECTORKRENNIC']
+  with patch.object(questcombat,'overview',return_value=[row]):condition=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))[0]
+  self.assertEqual(condition['base'],'DIRECTORKRENNIC');self.assertEqual(condition['category'],'quest_imperialofficer');self.assertTrue(condition['available'],condition)
 if __name__=='__main__':unittest.main()

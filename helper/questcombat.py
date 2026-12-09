@@ -43,13 +43,42 @@ def effect_counter(label):
  return None,None
 
 GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid')}
+GROUP_PREFIXES=('affiliation_','profession_','species_','quest_','unaligned_force_user')
+def normalized_group(label):
+ label=re.sub(r'^(?:any |a |an )','',label.lower().strip())
+ label=re.sub(r'\b(?:characters?|units?|members?|faction)\b',' ',label)
+ label=re.sub(r'\s+',' ',label).strip()
+ value=re.sub(r'[^a-z0-9]','',label)
+ if value.endswith('ies') and len(value)>4:value=value[:-3]+'y'
+ elif value.endswith('s') and not value.endswith('ss') and len(value)>3:value=value[:-1]
+ return value
+
+def catalogue_group(label):
+ """Resolve common faction labels through shipped unit-category metadata."""
+ wanted=normalized_group(label)
+ if not wanted:return None
+ matches=[]
+ for unit in DATA['units'].values():
+  for tag in unit.get('categories',[]):
+   prefix=next((p for p in GROUP_PREFIXES if tag.startswith(p)),None)
+   if tag=='unaligned_force_user':prefix='unaligned_force_user';suffix=tag
+   elif prefix:suffix=tag[len(prefix):]
+   else:continue
+   if normalized_group(suffix.replace('_',' '))==wanted:matches.append((tag,prefix))
+ # Prefer faction/species categories; objective-only quest tags are a fallback.
+ priority={'affiliation_':0,'species_':1,'profession_':2,'unaligned_force_user':3,'quest_':4}
+ return min(set(matches),key=lambda row:(priority.get(row[1],9),row[0]))[0] if matches else None
+
 def group_unit(label,owned):
  label=label.lower().strip().rstrip('.');label=re.sub(r'^(?:any |a |an )','',label)
  tags=GROUPS.get(label)
  if label.startswith('rebel trooper'):
   candidates=[b for b in owned if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
   return next(iter(sorted(candidates)),None),None
- if not tags:return None,None
+ if not tags:
+  tag=catalogue_group(label)
+  if not tag:return None,None
+  tags=(tag,)
  def matches(base):
   categories=DATA['units'].get(base,{}).get('categories',[])
   return any(t in categories for t in tags) if label in ('kx-series droid','xx-series droid') else all(t in categories for t in tags)

@@ -18,7 +18,7 @@ function renderAltBalances(data){
  for(const account of saved){
   const code=String(account.allyCode||''),row=rows.find(item=>item.allyCode===code)||(code===current?data.profile:null),card=el('article',undefined,'altbalancecard');
   const header=el('div',undefined,'altbalancecardhead');header.append(el('strong',row?.name||account.name||'SWGoH account'),el('small',code==='legacy'?'Legacy session':code.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3')));card.append(header);
-  if(!row){card.append(el('p',balances.running?'Waiting for balance snapshot…':'Select All alts and refresh to load balances.','accountnote'));target.append(card);continue;}
+  if(!row){card.append(el('p',balances.running?'Waiting for balance snapshot…':'Press Refresh all to load this account.','accountnote'));target.append(card);continue;}
   if(row?.error){card.append(el('p',row.error,'accountwarning'));target.append(card);continue;}
   const currencies=new Map((row?.currencies||[]).map(item=>[Number(item.type),item.quantity])),money=el('div',undefined,'altbalancemoney');
   for(const [id,label] of [[1,'Credits'],[2,'Crystals'],[19,'Ship mats']])money.append(el('span',`${label} ${nf.format(currencies.get(id)??0)}`));card.append(money);
@@ -85,7 +85,7 @@ async function request(path,payload={},allowMulti=true){
 $('#account').onclick=()=>{dialog.showModal();if(supported){$('#opencompanion').hidden=local;if(!local)logLocal('Connecting to the companion on this PC. Allow local network access if your browser asks.');poll();}else{connectButton.hidden=true;$('#accountrefresh').hidden=true;$('#accountreload').hidden=true;$('#accountlink').hidden=true;$('#accountforget').hidden=true;status.textContent='Start the local companion on your PC to browse your account.';}};
 $('#accountclose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{pollGeneration++;clearTimeout(timer);});connectButton.onclick=()=>request('/api/connect');$('#accountrefresh').onclick=()=>request('/api/refresh');$('#accountreload').onclick=()=>request('/api/helper/reload');$('#accountlink').onclick=()=>request('/api/session/link');$('#accountforget').onclick=()=>request('/api/session/forget');
 $('#accountswitch').onchange=()=>{dialog.showModal();request('/api/accounts/switch',{allyCode:$('#accountswitch').value});};
-$('#runallaccounts').onchange=()=>{if($('#runallaccounts').checked){$('#altbalanceoverview').hidden=false;request('/api/accounts/balances',{force:false},false);}else $('#altbalanceoverview').hidden=true;};
+$('#runallaccounts').onchange=()=>{const rows=[...document.querySelectorAll('#accountswitch option')].map(option=>({allyCode:option.value,name:option.textContent.split(' · ')[0]}));renderAltBalances({savedAccounts:rows,accountBalances:{accounts:[]}});};
 $('#altbalancesrefresh').onclick=()=>request('/api/accounts/balances',{force:true},false);
 for(const id of ['rostersearch','rostertype','rosteralignment','rosterstars','rostergear','rostersort'])$('#'+id).addEventListener(id==='rostersearch'?'input':'change',render);
 $('#rosterreset').onclick=()=>{for(const id of ['rostersearch','rostertype','rosteralignment','rosterstars','rostergear'])$('#'+id).value='';$('#rostersort').value='name';render();};
