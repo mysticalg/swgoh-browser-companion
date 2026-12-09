@@ -13,7 +13,15 @@ from rewards import RewardTotals
 from operation_log import emit
 from quest_requirements import collected
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
+with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
 NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
+
+# Native feat-counter tags are extracted from the game's shipped ability/effect graph.
+OBJECTIVE_EFFECTS={
+ 'thermal detonators':('featcounter_bomb_debuff',('ZAMWESELL','GREEDO','DENGAR')),
+ 'offense up':('featcounter_attack_buff',('ANAKINKNIGHT',)),
+ 'defense down':('featcounter_armor_debuff',('JEDIKNIGHTCAL','CALKESTIS')),
+}
 
 GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid')}
 def group_unit(label,owned):
@@ -53,7 +61,8 @@ def conditions(initial,profile):
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
-  effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (Healing Immunity|Armor Shred) \d+ times\.?',desc,re.I)
+  effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (Healing Immunity|Armor Shred|Thermal Detonators|Defense Down) \d+ times\.?',desc,re.I)
+  buff=re.fullmatch(r'Gain (Offense Up) \d+ times\.?',desc,re.I)
   if match:
    kind='squad-win';base=NAMES.get(match[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(match[1],owned)
@@ -66,10 +75,26 @@ def conditions(initial,profile):
    kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(kills[1],owned)
   elif effect:
-   kind='effect-attempt';tag='health_recovery_immunity' if effect[1].lower()=='healing immunity' else 'armorshred_effect'
-   choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
+   kind='effect-attempt';label=effect[1].lower()
+   if label in OBJECTIVE_EFFECTS:
+    tag,preferred=OBJECTIVE_EFFECTS[label]
+    choices=EFFECT_ABILITIES.get(tag,[])
+    choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
+    choice=choice or next((a for a in choices if a['unit'] in owned),None)
+    if choice:base=choice['unit']
+    else:reason=f'No unlocked character with a native {effect[1]} effect'
+   else:
+    tag='health_recovery_immunity' if label=='healing immunity' else 'armorshred_effect'
+    choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
+    if choice:base=choice['unit']
+    else:reason=f'No unlocked character with a verified {effect[1]} ability'
+  elif buff:
+   kind='effect-attempt';tag=OBJECTIVE_EFFECTS[buff[1].lower()][0]
+   choices=EFFECT_ABILITIES.get(tag,[])
+   choice=next((a for preferred_base in OBJECTIVE_EFFECTS[buff[1].lower()][1] for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
+   choice=choice or next((a for a in choices if a['unit'] in owned),None)
    if choice:base=choice['unit']
-   else:reason=f'No unlocked character with a verified {effect[1]} ability'
+   else:reason=f'No unlocked character with a native {buff[1]} effect'
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
   elif re.fullmatch(r'(?:Attempt to inflict|Inflict) (?:Thermal Detonators \d+ times|\d+ Thermal Detonators)\.?',desc,re.I):
@@ -82,7 +107,7 @@ def conditions(initial,profile):
    kind='full-squad';reason='Automatic full-faction squad combat objectives are not implemented; no battle progress has been verified for this objective'
   else:continue
   route=OFFICIAL_BATTLE_ROUTES.get(q.get('parentId',q['id']))
-  if route:kind='manual-effect';reason='Play '+route+' Refresh your account after the battle.'
+  if route and kind not in ('effect-attempt',):kind='manual-effect';reason='Play '+route+' Refresh your account after the battle.'
   missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
   if missing:
    if kind=='manual-effect':kind='unsupported-effect'

@@ -36,6 +36,23 @@ class QuestAutomationTests(unittest.TestCase):
   self.assertTrue(row['available']);self.assertEqual(row['base'],owner)
   encoded=decode(first(decode(questcombat.stats(row)),3));self.assertEqual(first(encoded,2),8)
   self.assertEqual(encoded[1],[b'health_recovery_immunity'])
+ def test_special_buff_and_debuff_objectives_use_native_effect_counters(self):
+  cases=(
+   ('thermal','Attempt to inflict Thermal Detonators 100 times','featcounter_bomb_debuff','ZAMWESELL'),
+   ('offense','Gain Offense Up 100 times','featcounter_attack_buff','ANAKINKNIGHT'),
+   ('defense','Attempt to inflict Defense Down 100 times','featcounter_armor_debuff',questcombat.EFFECT_ABILITIES['featcounter_armor_debuff'][0]['unit']),
+  )
+  for quest_id,description,tag,owner in cases:
+   with self.subTest(description=description):
+    q=dict(id=quest_id,claimed=False,ready=False,target=100,current=0,description=description,shardRequirements=[])
+    with patch.object(questcombat,'overview',return_value=[q]):
+     row=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
+    self.assertTrue(row['available'],row)
+    self.assertEqual(row['kind'],'effect-attempt')
+    self.assertEqual(row['tag'],tag)
+    counter=decode(first(decode(questcombat.stats(row)),3))
+    self.assertEqual(counter[1],[tag.encode()]);self.assertEqual(first(counter,2),10)
+    self.assertTrue(any(a['unit']==owner for a in questcombat.EFFECT_ABILITIES[tag]))
  def test_training_uses_cumulative_xp_owned_droids_and_native_float_cost(self):
   u=decode(field(9,1)+field(10,0));r=traincraft.training(u,'OLDBENKENOBI',85,{'xp-mat-one-star':1})
   self.assertEqual(r['materials'],[dict(id='xp-mat-one-star',quantity=1)]);self.assertEqual(r['expectedXp'],30);self.assertEqual(r['credits'],107)
