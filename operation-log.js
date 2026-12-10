@@ -35,19 +35,18 @@ function accountRoster(name){
  if(lastData?.profile?.name===name)return lastData.profile.roster||[];
  return [];
 }
+function savedPortrait(name){
+ const account=(lastData?.savedAccounts||[]).find(row=>row.name===name);
+ const code=String(account?.allyCode||(lastData?.multiRun?.accounts||[]).find(row=>row.name===name)?.allyCode||'').replace(/\D/g,'');
+ if(!code)return '';
+ try{return JSON.parse(localStorage.getItem('swgohAccountPortraits')||'{}')?.[code]||'';}catch{return '';}
+}
 function paintAccount(account,name){
  account.title=name;
  account.replaceChildren();
  const units=accountRoster(name);
- const candidates=units.map(unit=>rosterCatalogue.units[unit.definition]?.portrait).filter(Boolean);
- for(const portrait of candidates){
-  const avatar=gameIcon(`portrait:${portrait}`);
-  if(!avatar)continue;
-  avatar.classList.add('operationavatar');
-  avatar.alt=`${name} roster portrait`;
-  account.append(avatar);
-  break;
- }
+ const candidates=[...units.map(unit=>rosterCatalogue.units[unit.definition]?.portrait).filter(Boolean),savedPortrait(name)];
+ for(const portrait of candidates){if(!portrait)continue;const avatar=gameIcon(`portrait:${portrait}`);if(!avatar)continue;avatar.classList.add('operationavatar');avatar.alt=`${name} roster portrait`;avatar.onerror=()=>avatar.replaceWith(document.createTextNode(''));account.append(avatar);break;}
  account.append(document.createTextNode(name));
 }
 function paintProgress(){
