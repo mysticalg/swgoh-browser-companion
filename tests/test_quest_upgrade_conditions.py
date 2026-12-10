@@ -13,11 +13,32 @@ class QuestUpgradeConditionTests(unittest.TestCase):
    return objectives.upgrade_targets(initial,dict(serverTime=1,roster=list(roster)))
 
  def test_named_character_and_ship_star_quests_resolve_exact_units(self):
-  cases=[('Get Wicket to 3 Stars or more','WICKET',3),('Promote Scimitar to 7 Stars','SITHINFILTRATOR',7),('Own 7-Star Executrix Capital Ship','CAPITALSTARDESTROYER',7)]
+  cases=[('Get Wicket to 3 Stars or more','WICKET',3),('Promote Scimitar to 7 Stars','SITHINFILTRATOR',7),('Own 7-Star Executrix Capital Ship','CAPITALSTARDESTROYER',7),('Promote Ahsoka Tano (Snips) to 2-Star','AHSOKATANO',2),('Promote Obi-Wan Kenobi (Old Ben) to 3-Star','OLDBENKENOBI',3)]
   for description,base,target in cases:
    with self.subTest(description=description):
     rows=self.plan(description)
     self.assertEqual([(r['base'],r['kind'],r['target']) for r in rows],[(base,'star',target)])
+
+ def test_faction_rarity_lesson_counts_existing_qualified_members(self):
+  roster=[dict(definition='ANAKINKNIGHT',stars=7),dict(definition='JEDIKNIGHTCONSULAR',stars=3),dict(definition='OLDBENKENOBI',stars=2),dict(definition='AHSOKATANO',stars=2),dict(definition='MACEWINDU',stars=1),dict(definition='POE',stars=7)]
+  rows=self.plan("Promote 5 Jedi to 3 Stars to use in Grand Master Yoda's Journey",roster)
+  self.assertEqual({(r['base'],r['kind'],r['target']) for r in rows},{('OLDBENKENOBI','star',3),('AHSOKATANO','star',3),('MACEWINDU','star',3)})
+  for unit in roster:unit['stars']=7
+  self.assertEqual(self.plan("Promote 5 Jedi to 5 Stars to use in Grand Master Yoda's Journey",roster),[])
+
+ def test_faction_rarity_lesson_unlocks_only_currently_obtainable_missing_member(self):
+  roster=[dict(definition=base,stars=3) for base in ('ANAKINKNIGHT','JEDIKNIGHTCONSULAR','OLDBENKENOBI','AHSOKATANO')]
+  with patch('unlocks.unlock_quote',return_value=dict(units=[dict(base='MACEWINDU')])) as unlock:
+   rows=self.plan("Promote 5 Jedi to 3 Stars to use in Grand Master Yoda's Journey",roster)
+  self.assertEqual([(r['base'],r['target']) for r in rows],[('MACEWINDU',3)])
+  self.assertIn('MACEWINDU',unlock.call_args.kwargs['bases'])
+
+ def test_rebel_rarity_lesson_excludes_unrelated_units_and_action_counters(self):
+  roster=[dict(definition='LUKESKYWALKER',stars=7),dict(definition='PRINCESSLEIA',stars=2),dict(definition='COUNTDOOKU',stars=7)]
+  with patch('unlocks.unlock_quote',return_value=dict(units=[])):
+   rows=self.plan("Promote 5 Rebels to 3 Stars to use in Emperor Palpatine's Journey",roster)
+  self.assertEqual([(r['base'],r['target']) for r in rows],[('PRINCESSLEIA',3)])
+  self.assertEqual(self.plan('Promote 5 Units to 7*',roster),[])
 
  def test_group_training_counts_satisfied_units_and_selects_only_the_missing_number(self):
   roster=[dict(definition='WICKET',level=72),dict(definition='GREEDO',level=70),dict(definition='POE',level=65),dict(definition='CAPITALSTARDESTROYER',level=80)]
@@ -27,6 +48,14 @@ class QuestUpgradeConditionTests(unittest.TestCase):
   self.assertEqual(rows,[])
   rows=self.plan('Level 3 characters to level 72',roster)
   self.assertEqual({r['base'] for r in rows},{'GREEDO','POE'})
+
+ def test_mod_unlock_training_lesson_targets_one_character_and_stops_when_qualified(self):
+  roster=[dict(definition='WICKET',level=30),dict(definition='GREEDO',level=40),dict(definition='CAPITALSTARDESTROYER',level=60)]
+  description='Train a character to Level 50 to qualify them for Mods'
+  rows=self.plan(description,roster)
+  self.assertEqual([(r['base'],r['kind'],r['target']) for r in rows],[('GREEDO','level',50)])
+  roster[1]['level']=50
+  self.assertEqual(self.plan(description,roster),[])
 
  def test_completed_tasks_and_pass_rewards_do_not_request_upgrades(self):
   task=dict(id='task',descKey='Get Wicket to 3 Stars or more',actionLinkDef=None)

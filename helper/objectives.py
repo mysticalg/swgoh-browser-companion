@@ -49,7 +49,7 @@ def upgrade_targets(initial,profile):
   # Native Journey/achievement gear tasks can have no UNIT_DETAILS link.
   descriptions=[localize(meta.get('descKey',''))]+[localize(t.get('descKey','')) for t in meta.get('task',[]) if not first(states.get(t.get('id'),{}),4) and not (first(states.get(t.get('id'),{}),3)>0 and first(states.get(t.get('id'),{}),2)>=first(states.get(t.get('id'),{}),3))]
   for description in descriptions:
-   star=re.fullmatch(r'(?:Promote|Get) (.+?) to (\d) Stars?(?: or more)?\.?',description,re.I)
+   star=re.fullmatch(r'(?:Promote|Get) (.+?) to (\d)(?:[- ]Stars?|\*)(?: or more)?(?: to use in .+? Journey)?\.?',description,re.I)
    own_star=re.fullmatch(r'Own (\d)[- ]Star (.+?)(?: Capital Ship)?\.?',description,re.I)
    level=re.fullmatch(r'(?:Train|Get|Upgrade) (.+?) to level (\d+)\.?',description,re.I)
    if star or own_star or level:
@@ -59,10 +59,30 @@ def upgrade_targets(initial,profile):
     if base and 1<=amount<=(85 if kind=='level' else 7):
      key=(base,kind)
      if amount>targets.get(key,{}).get('target',0):targets[key]=dict(base=base,name=item_name('character',base),kind=kind,target=amount)
-   group_level=re.fullmatch(r'(?:Train|Level|Upgrade) (\d+) (characters?|ships?) to level (\d+)\.?',description,re.I)
+   # Early Journey lessons ask for a full five-member faction at a rarity.
+   # Already qualified members count toward the five, avoiding extra upgrades.
+   # Generic promotion-action counters are deliberately handled separately.
+   group_star=re.fullmatch(r'Promote (\d+) (.+?) to (\d)[- ]Stars?(?: to use in .+? Journey)?\.?',description,re.I)
+   if group_star and 1<=int(group_star[3])<=7:
+    from questcombat import group_units
+    from events import UNITS as ENTRY_UNITS
+    count=int(group_star[1]);rarity=int(group_star[3]);all_members,_=group_units(group_star[2])
+    candidates=[u for u in profile.get('roster',[]) if u['definition'] in all_members and ENTRY_UNITS.get(u['definition'],{}).get('type')==1]
+    candidates.sort(key=lambda u:(-u.get('stars',0),-u.get('level',1),-u.get('gear',1),u['definition']))
+    selected=[u['definition'] for u in candidates[:count]]
+    if len(selected)<count and all_members:
+     from unlocks import unlock_quote
+     available=unlock_quote(initial,profile,bases=set(all_members))['units']
+     selected.extend(u['base'] for u in available[:count-len(selected)])
+    for member in selected:
+     unit=next((u for u in candidates if u['definition']==member),None)
+     if unit and unit.get('stars',0)>=rarity:continue
+     key=(member,'star')
+     if rarity>targets.get(key,{}).get('target',0):targets[key]=dict(base=member,name=item_name('character',member),kind='star',target=rarity)
+   group_level=re.fullmatch(r'(?:Train|Level|Upgrade) (a|\d+) (characters?|ships?) to level (\d+)(?: to qualify them for Mods)?\.?',description,re.I)
    if group_level and 1<=int(group_level[3])<=85:
     from events import UNITS as ENTRY_UNITS
-    count=int(group_level[1]);target=int(group_level[3]);combat=2 if group_level[2].lower().startswith('ship') else 1
+    count=1 if group_level[1].lower()=='a' else int(group_level[1]);target=int(group_level[3]);combat=2 if group_level[2].lower().startswith('ship') else 1
     candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==combat]
     candidates.sort(key=lambda u:(-u.get('level',1),-u.get('gear',1),-u.get('stars',0),u['definition']))
     for u in candidates[:count]:
