@@ -4,6 +4,8 @@ from rewards import CATALOGUE,item_name
 import unlocks
 
 UNIT_TYPES={u['base']:u.get('type',1) for u in unlocks.UNITS}
+MOD_SETS={1:'Health',2:'Offense',3:'Defense',4:'Speed',5:'Critical Chance',6:'Critical Damage',7:'Potency',8:'Tenacity'}
+MOD_SLOTS={1:'Square',2:'Arrow',3:'Diamond',4:'Triangle',5:'Circle',6:'Cross'}
 
 def snapshot(initial,profile):
  inventory=decode(first(initial,5,b''));rows=[]
@@ -32,8 +34,17 @@ def snapshot(initial,profile):
  for mod,equipped in mods:
   id=text(mod,1) or text(mod,2) or f"mod-{len(seen)+1}"
   if id in seen:continue
-  seen.add(id);definition=text(mod,2);level=first(mod,3,1);rarity=first(mod,4,0)
-  add('Mods',id,definition.replace('_',' ').title() if definition else 'Stat mod',1,'icon_mods',f"{rarity} dots · Level {level}"+(' · Equipped' if equipped else ''))
+  seen.add(id);definition=text(mod,2);digits=definition if definition.isdigit() and len(definition)==3 else ''
+  mod_set=MOD_SETS.get(int(digits[0]),'Mod') if digits else 'Mod'
+  pips=int(digits[1]) if digits else 0;slot=MOD_SLOTS.get(int(digits[2]),'') if digits else ''
+  level=first(mod,4,1);quality=first(mod,5,0);quality_name={1:'E',2:'D',3:'C',4:'B',5:'A'}.get(quality,'?')
+  name=f'{mod_set} · {slot}' if slot else f'{mod_set} mod'
+  detail=f'{pips or "?"} dots · {quality_name} quality · Level {level}'+(' · Equipped' if equipped else '')
+  # Sorting value is a transparent inventory proxy until native secondary stats
+  # are captured: dots dominate, then quality tier and mod level.
+  potential=(pips*10000+quality*100+level) if pips and quality else 0
+  add('Mods',id,name,1,'icon_energy_mod',detail)
+  rows[-1]['value']=potential
  energy_names={1:'Regular energy',3:'Fleet energy',4:'Ship challenge energy',5:'Cantina energy',6:'Mod energy',7:'Conquest energy'}
  energy_icons={1:'icon_energy_pve',3:'icon_energy_ship_pve',4:'icon_energy_ship_pve',5:'icon_energy_cantina',6:'icon_energy_mod',7:'icon_energy_pathofconquest'}
  for energy in profile.get('energy',[]):
