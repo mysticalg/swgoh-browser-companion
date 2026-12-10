@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests,fleet,questmissions,questlevels,questshipments
+import modquests,fleet,questmissions,questlevels,questshipments,questcollection
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -36,7 +36,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=7+3*int(resources)+int(auto_farming)+int(auto_farming and resources)+3*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=7+3*int(resources)+int(auto_farming)+int(auto_farming and resources)+4*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -81,15 +81,17 @@ def run(session,payload,progress):
     required={r['base'] for r in objective_resources.requirements(session._initial,profile,goal)} if goal else objectives.unlock_targets(session._initial,profile)
     for unit in unlocks.unlock_quote(session._initial,profile,bases=required)['units']:
      cost=sum(c['quantity'] for c in unit['costs'] if c['currency']==1)
-     if unit['base'] not in required or any(c['currency'] not in ((1,19) if resources else (1,)) for c in unit['costs']) or cost>credits-credit_spent:continue
+     if unit['base'] not in required or any(c['currency'] not in (1,19) for c in unit['costs']) or cost>credits-credit_spent:continue
      before_credits=balance(profile,1);before_currency={c['type']:c['quantity'] for c in profile['currencies']};before_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);session.rpc('CraftingRpc','Craft',field(1,unit['recipe']));profile=session.account();debit=before_credits-balance(profile,1);credit_spent+=max(0,debit)
      after_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);expected={c['currency']:c['quantity'] for c in unit['costs']}
      valid_cost=all(v-balance(profile,k)==expected.get(k,0) for k,v in before_currency.items()) and all(before_materials.get(m['id'],0)-after_materials.get(m['id'],0)==m['quantity'] for m in unit['shards'])
      if debit!=cost or not valid_cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
+     emit('Quest prerequisite unlocked · '+unit['name'],'success',[dict(category='Ships' if unit['type']==2 else 'Characters',id=unit['base'],name=unit['name'],quantity=1)],'Rewards')
     if error:break
     record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),op.observe))
     if auto and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
     if auto and not error:record(f'Pass {iteration+1}: ship quest upgrades',lambda:fleet.quest_upgrades(session,{},op.observe))
+    if auto and not error:record(f'Pass {iteration+1}: owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,credits-credit_spent),shipCreditLimit=balance(profile,19)),op.observe))
    if error:break
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break

@@ -10,6 +10,25 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_collection_unlocks_follow_upgrade_toggle_and_remaining_credit_budget_without_farming(self):
+  for enabled in (False,True):
+   s=Session();s.profile.update(serverTime=1);s.profile['currencies']+=[dict(type=1,quantity=1000),dict(type=19,quantity=500)]
+   value=(s.profile,dict(results=[]));unlocked=(s.profile,dict(results=[],unlocked=1,creditsSpent=100))
+   with self.subTest(upgrades=enabled),ExitStack() as stack:
+    for module,name in ((smart.questcombat,'run'),(smart.free_rewards,'claim_all_free'),(smart.modquests,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.fleet,'quest_upgrades',return_value=(s.profile,dict(results=[],shipCreditsSpent=30))))
+    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=20))
+    complete=stack.enter_context(patch.object(questcomplete,'run',return_value=value))
+    stack.enter_context(patch.object(smart.upgrades,'run',return_value=(s.profile,dict(results=[],creditsSpent=50))))
+    collection=stack.enter_context(patch.object(smart.questcollection,'run',return_value=unlocked))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.objective_resources,'farm',side_effect=AssertionError('Farming disabled')))
+    _,result=smart.run(s,dict(steps=['quests'],prioritizeQuests=True,autoUpgrades=enabled,autoResources=False,autoFarming=False,upgradeCreditLimit=200,shipCreditLimit=70),lambda _:None)
+   self.assertIsNone(result['error'],result)
+   if enabled:
+    self.assertEqual(collection.call_args.args[1],dict(creditLimit=130,shipCreditLimit=40))
+    self.assertIn('Quest progress after collection',result['details']);self.assertFalse(complete.call_args.args[1]['autoFarming'])
+   else:collection.assert_not_called()
  def test_shipment_quests_run_after_ready_quests_only_when_material_purchases_are_enabled(self):
   for enabled in (False,True):
    s=Session();s.profile.update(serverTime=1);s.profile['currencies'].append(dict(type=1,quantity=1000));value=(s.profile,dict(results=[]));order=[]

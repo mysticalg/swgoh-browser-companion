@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments
+import modquests,questshipments,questcollection
 import territory,grand_arena
 import operation_progress as op
 import operation_log
@@ -20,7 +20,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac'))
  n+=int('ships' in steps and not(resources and goal))
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=2
+ if auto and 'quests' in steps:n+=4
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=1
@@ -68,6 +68,15 @@ def run(session,payload,progress):
    operation_log.emit('Character upgrades skipped · enable Apply upgrades to use owned credits and training materials')
  def emit(current=None):progress(dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
  def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
+ def ship_allowance():
+  if resources or 'shipCreditLimit' not in payload:return farming.balance(profile,19)
+  used=0
+  for result in details.values():
+   if not isinstance(result,dict):continue
+   used+=max(result.get('shipCreditsSpent',0),result.get('shipMaterialsSpent',0))
+   costs=result.get('spent',{})
+   if isinstance(costs,dict):used+=costs.get(19,costs.get('19',0))
+  return max(0,min(farming.balance(profile,19),ship_limit-used))
  stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))
  def stage(label,callback):
   nonlocal stage_index
@@ -131,11 +140,17 @@ def run(session,payload,progress):
    stage('Objective scavenger materials',lambda:scavenger.run(session,needed,op.observe))
    if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
   if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,min(upgrade_limit,farming.balance(profile,1))-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)) if resources else upgrade_limit),op.observe))
- if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_limit) if 'shipCreditLimit' in payload else {},op.observe))
+ if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_allowance()),op.observe))
+ if not error and auto and 'quests' in steps:
+  used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
+  stage('Owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile)),shipCreditLimit=ship_allowance()),op.observe))
+  if not error and details.get('Owned-shard collection quests',{}).get('unlocked'):
+   from questcomplete import run as complete_quests
+   stage('Quest progress after collection',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,autoFarming=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
-  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_limit,shopLimits=fleet_limits),op.observe))
+  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_allowance(),shopLimits=fleet_limits),op.observe))
  if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),op.observe))
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session,authentic_only=True))
  if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),op.observe))
