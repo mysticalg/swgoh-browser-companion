@@ -22,7 +22,7 @@
 .accountviewcontrols button,.accountviewcontrols select{padding:7px 11px;font-size:13px}
 .accountviewcontrols button[aria-pressed=true]{background:#18556e;border-color:#5ec8ed}
 .accountviewcontrols select{max-width:100%;border:1px solid #4d758d;border-radius:4px;background:#0b2032;color:#eaf8ff}
-.altaccountstate{margin:6px 0;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.altaccountstate{margin:6px 0;font-size:12px;line-height:1.35;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
 .altaccountstate.failed{color:#ffbe82}.altaccountstate.running{color:#7edaff}.altaccountstate.finished{color:#78e3ad}
 .altaccountspent{display:inline-flex;align-items:center;gap:3px;font-size:12px}.altaccountspent img{width:18px;height:18px;object-fit:contain}
 #accountdialog.allaccounts #accountprofile{display:flex;flex-direction:column}
