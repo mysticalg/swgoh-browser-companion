@@ -9,6 +9,9 @@ with gzip.open(Path(__file__).with_name('mod-promotions.json.gz'),'rt',encoding=
 ALLOWED_METHODS.update({('StatModRpc','TierMod'),('StatModRpc','PromoteMod')})
 SLICE=re.compile(r'Slice a Rarity (\d) Tier ([A-E]) mod to (?:Rarity (\d) )?Tier ([A-E])',re.I)
 SLICE_ANY=re.compile(r'Slice (?:a |any )?Mods? \d+ times\.?',re.I)
+SLICE_TO=re.compile(r'Slice \d+ mods to ([56])([A-E]|\*)\.?',re.I)
+
+def slice_description(value):return SLICE.search(value) or SLICE_ANY.fullmatch(value) or SLICE_TO.fullmatch(value)
 
 def generic_slice(initial,profile,owned,credit_limit=None):
  """Choose an owned mod with a verified speed stat and a native tier recipe."""
@@ -51,7 +54,7 @@ def plans(initial,profile,credit_limit=None):
   if parent.get('passGated') or parent.get('claimBlocked'):continue
   # The headline can repeat its child's text. Execute/verify the native task
   # once, rather than treating headline and child as two separate slices.
-  if not any(SLICE.search(t.get('description','')) or SLICE_ANY.fullmatch(t.get('description','')) for t in parent.get('tasks',[])):candidates.append(parent)
+  if not any(slice_description(t.get('description','')) for t in parent.get('tasks',[])):candidates.append(parent)
   for task in parent.get('tasks',[]):
    if task.get('target',0)>0:
     candidates.append(dict(parent,taskId=task.get('id'),description=task.get('description',''),claimed=parent['claimed'] or task.get('claimed',False),ready=task.get('current',0)>=task['target'],target=task['target'],tasks=[]))
@@ -62,13 +65,19 @@ def plans(initial,profile,credit_limit=None):
   if tasks and all(t.get('claimed') or t.get('target',0)>0 and t.get('current',0)>=t['target'] for t in tasks):continue
   if SLICE_ANY.fullmatch(q.get('description','')):
    rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],**generic_slice(initial,profile,owned,credit_limit)));continue
-  match=SLICE.search(q.get('description',''))
-  if not match:continue
-  rarity=int(match[1]);tier=ord('F')-ord(match[2].upper());target=ord('F')-ord(match[4].upper());target_rarity=int(match[3] or rarity)
+  match=SLICE.search(q.get('description',''));counted=SLICE_TO.fullmatch(q.get('description',''))
+  if counted:
+   target_rarity=int(counted[1])
+   if (target_rarity,counted[2])==(6,'*'):rarity=5;tier=5;target=1
+   elif target_rarity==5 and counted[2].upper() in ('A','B','C','D'):rarity=5;target=ord('F')-ord(counted[2].upper());tier=target-1
+   else:continue
+  elif match:rarity=int(match[1]);tier=ord('F')-ord(match[2].upper());target=ord('F')-ord(match[4].upper());target_rarity=int(match[3] or rarity)
+  else:continue
   promote=(rarity,tier,target_rarity,target)==(5,5,6,1)
   if not promote and (target_rarity!=rarity or target!=tier+1):continue
   eligible=[m for m in mods(initial) if DATA.get(text(m,2),{}).get('rarity')==rarity and first(m,5,1)==tier and first(m,4)>=15 and (promote or not first(m,11))]
-  eligible.sort(key=lambda m:text(m,1))
+  eligible=[m for m in eligible if verified_speed(m) is not None and verified_speed(m)>0]
+  eligible.sort(key=lambda m:(-verified_speed(m),text(m,1)))
   if promote:
    # A promoted equipped mod must stay on a gear-12+ owner. Prefer the
    # highest verified speed, rather than spending rare materials by ID order.
@@ -79,7 +88,7 @@ def plans(initial,profile,credit_limit=None):
    eligible.sort(key=lambda m:(-verified_speed(m),text(m,1)))
   mod=next((m for m in eligible if promote or str(tier) in DATA[text(m,2)]['tiers']),None)
   if not mod:
-   reason='No unlocked level-15 owned mod of the required rarity and tier'
+   reason='No unlocked level-15 owned mod of the required rarity and tier with verified positive speed'
    if promote:reason='No level-15 five-dot A mod with verified stats and an unequipped or gear-12+ owner'
    rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],blocked=reason));continue
   recipe=PROMOTIONS[text(mod,2)]['recipe'] if promote else DATA[text(mod,2)]['tiers'][str(tier)];materials=[];credits=0;valid=True

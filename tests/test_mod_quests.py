@@ -24,11 +24,12 @@ class ModQuestTests(unittest.TestCase):
   self.assertEqual(len(rows),1);self.assertEqual(rows[0]['energyType'],6)
  def test_slicing_prerequisite_materials_are_derived_from_native_recipe(self):
   definition=next(k for k,v in modquests.DATA.items() if v['rarity']==5 and '2' in v['tiers'])
-  initial={5:[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,2))]}
+  speed=field(12,field(2,field(3,5)+field(6,5*10**8)))
+  initial={5:[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,2)+speed)]}
   q=dict(id='q',claimed=False,ready=False,description='Slice a Rarity 5 Tier D mod to Tier C')
   with patch.object(modquests.objectives,'overview',return_value=[q]):
    plans=modquests.plans(initial,dict(serverTime=1));self.assertEqual(plans[0]['target'],3);self.assertTrue(modquests.needs(initial,dict(serverTime=1)))
-  initial[5]=[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,2)+field(11,1))]
+  initial[5]=[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,2)+field(11,1)+speed)]
   with patch.object(modquests.objectives,'overview',return_value=[q]):self.assertTrue(modquests.plans(initial,dict(serverTime=1))[0]['blocked'])
  def test_fleet_rejection_does_not_prevent_mod_farming_and_drops_survive(self):
   class Session:

@@ -15,7 +15,7 @@ import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,modfarm,upgrade_inventory,datacrons,lightspeed
+import modquests,modfarm,modmanage,upgrade_inventory,datacrons,lightspeed
 import journeys
 import journey_rules
 import journey_state
@@ -66,7 +66,7 @@ importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questcomplete,fleet,coliseum,era_arena,multi_account,
- objective_resources,scavenger,modquests,modfarm,upgrade_inventory,datacrons,lightspeed,journey_rules,journey_state,quest_battle_inputs,
+ objective_resources,scavenger,modquests,modfarm,modmanage,upgrade_inventory,datacrons,lightspeed,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
  journey_rng,journey_clock,journey_conditions,journey_persistent,
@@ -99,6 +99,7 @@ ACTIONS={
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'mods.farm':dict(label='Farm verified five-dot mods with mod energy',handler=modfarm.run),
+ 'mods.manage':dict(label='Sort stored and mailbox mods',handler=modmanage.run),
  'quests.missions':dict(label='Complete exact campaign quest nodes',handler=questmissions.run,internal=True),
  'quests.shipments':dict(label='Advance native Featured Shipment purchase quests',handler=questshipments.run,internal=True),
  'quests.collection':dict(label='Unlock owned-shard units for collection quests',handler=questcollection.run,internal=True),

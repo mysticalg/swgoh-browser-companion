@@ -24,7 +24,11 @@ def reward(raw):
 def messages(initial,now):
  box=decode(first(initial,16,b''));out=[]
  for raw in box.get(1,[]):
-  m=decode(raw);kind=first(m,8,1);start=first(m,11);expire=first(m,6);attachments=[reward(r) for r in m.get(7,[])];mods=len(m.get(20,[]));active=(not start or start<=now) and (not expire or expire>now)
+  m=decode(raw);kind=first(m,8,1);start=first(m,11);expire=first(m,6);attachments=[reward(r) for r in m.get(7,[])];mod_ids={text(decode(r),1) for r in m.get(20,[])}
+  for r in m.get(7,[]):
+   item=decode(r)
+   if first(item,2)==15 and first(item,7,b''):mod_ids.add(text(decode(first(item,7,b'')),1))
+  mods=len(mod_ids);active=(not start or start<=now) and (not expire or expire>now)
   if not active:continue
   claimable=bool(text(m,1)) and kind in REWARD_TYPES and bool(attachments or mods) and not first(m,35,b'') and not first(m,36,b'')
   out.append(dict(id=text(m,1),subject=localize(text(m,2),text(m,3),m.get(28,[])) or 'Message',body=localize(text(m,4),text(m,5),m.get(29,[])),sender=localize(text(m,9),text(m,10)) or 'Galaxy of Heroes',type=kind,expiresAt=expire,startAt=start,rewards=attachments,mods=mods,claimable=claimable))

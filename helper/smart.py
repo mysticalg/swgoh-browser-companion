@@ -7,17 +7,17 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments,questcollection,questskills,questgear,modfarm,datacrons,lightspeed
+import modquests,questshipments,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed
 import territory,grand_arena
 import operation_progress as op
 import operation_log
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods','datacrons']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods','datacrons','manageMods']
 
 def planned_stages(steps,auto,resources,goal,farm_node):
  """Upper bound: unnecessary shipment/farming steps can be skipped."""
- n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods','datacrons'))
+ n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods','datacrons','manageMods'))
  n+=int('ships' in steps and not(resources and goal))
  if auto:n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
@@ -120,7 +120,8 @@ def run(session,payload,progress):
    profile,extra=callback(session);rows+=extra
    if any(r.get('status')=='unverified' for r in extra):break
   return profile,dict(results=rows)
- if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
+ if 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},op.observe))
+ if not error and 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
  quests_completed_first=False
  if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),op.observe))
  if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))

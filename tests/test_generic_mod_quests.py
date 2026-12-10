@@ -15,6 +15,22 @@ def inventory(mods,materials=1000):
  return {5:[b''.join(field(13,m) for m in mods)+b''.join(field(5,field(1,id)+field(2,materials)) for id in ids)]}
 
 class GenericModQuestTests(unittest.TestCase):
+ def test_counted_hyperdrive_slices_select_the_exact_native_transition(self):
+  for suffix,tier,target,method in [('5C',2,3,'TierMod'),('5B',3,4,'TierMod'),('5A',4,5,'TierMod'),('6*',5,1,'PromoteMod')]:
+   quest=dict(QUEST,description='Slice 7 mods to '+suffix,target=7)
+   with patch.object(modquests.objectives,'overview',return_value=[quest]):
+    row=modquests.plans(inventory([mod('slow',tier=tier,speed=5),mod('best',tier=tier,speed=20)]),dict(serverTime=1,currencies=[]))[0]
+   self.assertEqual(row['modId'],'best');self.assertEqual(row['target'],target);self.assertEqual(row.get('method','TierMod'),method)
+ def test_counted_slice_does_not_consume_materials_on_the_wrong_tier(self):
+  quest=dict(QUEST,description='Slice 7 mods to 5A',target=7)
+  with patch.object(modquests.objectives,'overview',return_value=[quest]):
+   row=modquests.plans(inventory([mod('wrong',tier=2)]),dict(serverTime=1,currencies=[]))[0]
+  self.assertTrue(row['blocked']);self.assertNotIn('modId',row)
+ def test_counted_headline_and_child_are_not_both_executed(self):
+  quest=dict(QUEST,description='Slice 7 mods to 5C',target=7,tasks=[dict(id='child',description='Slice 7 mods to 5C',current=0,target=7,claimed=False)])
+  with patch.object(modquests.objectives,'overview',return_value=[quest]):
+   rows=modquests.plans(inventory([mod('m',tier=2)]),dict(serverTime=1,currencies=[]))
+  self.assertEqual(len(rows),1);self.assertEqual(rows[0]['taskId'],'child')
  def test_selection_uses_owned_recipe_budget_and_secondary_speed(self):
   initial=inventory([mod('expensive',tier=4,speed=20),mod('best',speed=15),mod('arrow',speed=5,primary_speed=30)])
   profile=dict(serverTime=1,currencies=[dict(type=1,quantity=500000)])
