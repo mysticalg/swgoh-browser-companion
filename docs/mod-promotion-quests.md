@@ -33,3 +33,17 @@ Tests cover native costs, speed selection including sell-locked mods, owner
 restrictions, Episode Pass gates, insufficient budgets, counter advancement,
 and a server result with the wrong promoted definition. These mocked results
 alone do not establish live quest completion.
+
+## Live verification, 2026-12-10
+
+An equipped level-15 Speed arrow was promoted from five-dot A to six-dot E
+through `StatModRpc.PromoteMod`. The linked account's native parent and child
+quest counters both advanced from 0/1 to 1/1. The verified debit was 200,000
+credits, 50 Mk 1 Amplifiers, 50 Mk 1 Capacitors and 20 Mk 2 Pulse Modulators;
+no crystals were spent. The mod remained equipped.
+
+The subsequent quest claim was also verified: `Mods_Slicing_Tier_B2` became
+claimed and returned 200,000 credits plus five Mk 2 Pulse Modulators. Claimed
+quest counters reset to zero in the returned snapshot; the claimed flag is
+the authoritative completion state. This proves this promotion quest on one
+live account, not every mod upgrade, mod-selection policy, or combat quest.

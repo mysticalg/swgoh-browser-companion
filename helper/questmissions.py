@@ -1,4 +1,4 @@
-"""Exact named campaign quests through eligible native SIMs, with counter checks."""
+"""Named campaign and Mod Battle quests through native SIMs and counter checks."""
 import re
 from urllib.parse import urlsplit,parse_qs
 import farming,objectives,job_control
@@ -6,8 +6,9 @@ from protocol import account_snapshot,finish_snapshot
 from operation_log import emit
 from rewards import RewardTotals
 
-NAMED_NODE=re.compile(r'Complete (Light Side|Dark Side|Cantina|Fleet) Battle (\d+)-([A-Z])\.?',re.I)
-CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP'}
+NAMED_NODE=re.compile(r'(?:Complete|Win) (Light Side|Dark Side|Cantina|Fleet|Mod) Battle (\d+)-([A-Z])\.?',re.I)
+MOD_WINS=re.compile(r'Win \d+ Mod Battles\.?',re.I)
+CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
 DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}
 
 def linked_node(description,link):
@@ -20,9 +21,11 @@ def linked_node(description,link):
  parts=values[0].split(':')
  if len(parts)!=5:return None
  campaign,map_id,difficulty,node,mission=parts
- # The native link and readable objective must identify the same normal node.
- if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or mission!=f'Mi{ord(match[3].upper())-ord("A")+1:02}' or DIFFICULTIES.get(difficulty)!=4:return None
- key=f'{campaign}:{map_id}:{node}:4:{mission}'
+ # Mod Battle 2-A..F links use HARD_DIFF in the current native catalogue.
+ # Keep the exact native difficulty; never substitute a similarly named node.
+ difficulty_id=DIFFICULTIES.get(difficulty)
+ if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or mission!=f'Mi{ord(match[3].upper())-ord("A")+1:02}' or difficulty_id not in ((4,5) if campaign=='C01MB' else (4,)):return None
+ key=f'{campaign}:{map_id}:{node}:{difficulty_id}:{mission}'
  return key if key in farming.MISSIONS else None
 
 def plans(initial,profile):
@@ -32,7 +35,13 @@ def plans(initial,profile):
   tasks=parent.get('tasks') or [dict(parent,link=(objectives.DATA.get(parent['id'],{}).get('actionLinkDef') or {}).get('link',''))]
   for task in tasks:
    if task.get('claimed') or task.get('target',0)<=0 or task.get('current',0)>=task['target']:continue
-   node=linked_node(task.get('description',''),task.get('link',''))
+   description=task.get('description','')
+   if MOD_WINS.fullmatch(description):
+    options=[n for n in available.values() if farming.MISSIONS[n['id']]['campaign']=='C01MB' and not n.get('blocked')]
+    option=min(options,key=lambda n:(n['cost'],n['id']),default=None)
+    rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeId=option['id'] if option else None,current=task.get('current',0),target=task['target'],blocked=None if option else 'No currently eligible three-star Mod Battle SIM node'))
+    continue
+   node=linked_node(description,task.get('link',''))
    if node is None:continue
    option=available.get(node)
    rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],nodeId=node,current=task.get('current',0),target=task['target'],blocked=option.get('blocked') if option else 'The exact quest node is not currently eligible for SIM; it needs an unlocked three-star clear'))

@@ -59,7 +59,7 @@ def run(session,payload,progress):
   try:
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
    if error:break
-   record(f'Pass {iteration+1}: exact campaign quest nodes',lambda:questmissions.run(session,dict(crystalLimit=max(0,crystals-spent),maxSims=20),op.observe))
+   record(f'Pass {iteration+1}: campaign and Mod Battle quest nodes',lambda:questmissions.run(session,dict(crystalLimit=max(0,crystals-spent),maxSims=20 if repeat_combat else 1),op.observe))
    if error:break
    if executor is not None:
     record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,op.observe))

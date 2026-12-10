@@ -10,6 +10,10 @@ TASK=QUEST+'_TASK'
 NODE='C01D:M02:N01:4:Mi05'
 LINK='CAMPAIGN?element_id=C01D:M02:NORMAL_DIFF:N01:Mi05'
 IDENTIFIER=field(1,'C01D')+field(2,'M02')+field(3,'N01')+field(4,4)+field(5,'Mi05')
+MOD_QUEST='Mods_Battles_Table_9_ABC'
+MOD_TASK=quests.objectives.DATA[MOD_QUEST]['task'][0]['id']
+MOD_NODE='C01MB:M02:N01:5:Mi01'
+MOD_IDENTIFIER=field(1,'C01MB')+field(2,'M02')+field(3,'N01')+field(4,5)+field(5,'Mi01')
 
 class Session:
  def __init__(self,advance=True,stars=7,energy=100):
@@ -72,5 +76,56 @@ class QuestMissionTests(unittest.TestCase):
  def test_targeting_another_quest_never_runs_this_mission(self):
   s=Session();_,result=quests.run(s,dict(questId='other'),lambda _:None)
   self.assertEqual(s.calls,[]);self.assertEqual(result['results'],[])
+
+class ModSession:
+ def __init__(self,generic=False,energy=100):
+  self.generic=generic;self.current=0;self.target=5 if generic else 1;self.energy=energy;self.calls=[];self.nodes=[]
+  self._initial={62:[field(1,MOD_IDENTIFIER)+field(2,7)]};self.update_quest()
+ def update_quest(self):
+  ids=['Mods_Challenges_2_1'] if self.generic else [MOD_QUEST,MOD_TASK]
+  self._initial[21]=[field(1,id)+field(2,self.current)+field(3,self.target) for id in ids]
+ def account(self):return dict(serverTime=1,roster=[],currencies=[dict(type=2,quantity=300)],energy=[dict(type=6,current=self.energy)])
+ def rpc(self,service,method,payload):
+  if (service,method)!=('BattleRpc','RedeemGrindTicketsMulti'):raise AssertionError('Only an eligible native SIM is allowed')
+  request=decode(first(decode(payload),1));identifier=first(request,1)
+  from activities import mission_key
+  node=mission_key(decode(identifier))
+  if first(request,2)!=1 or quests.farming.MISSIONS[node]['campaign']!='C01MB':raise AssertionError('Must SIM one Mod Battle')
+  if not self.generic and identifier!=MOD_IDENTIFIER:raise AssertionError('Wrong named Mod Battle')
+  self.calls.append((service,method));self.nodes.append(node);self.energy-=quests.farming.MISSIONS[node]['cost'][0]['minQuantity']
+  self.current+=1;self.update_quest();return {2:[]}
+
+class ModMissionTests(unittest.TestCase):
+ def test_six_native_mod_journey_links_preserve_hard_difficulty_and_exact_node(self):
+  count=0
+  for id,meta in quests.objectives.DATA.items():
+   if not id.startswith('Mods_Battles_Table_9_'):continue
+   for task in meta['task']:
+    description=quests.objectives.localize(task['descKey'])
+    node=quests.linked_node(description,task['actionLinkDef']['link'])
+    self.assertIsNotNone(node,(id,description));self.assertTrue(node.startswith('C01MB:M02:N01:5:'));count+=1
+  self.assertEqual(count,6)
+ def test_named_mod_sim_spends_mod_energy_and_advances_specific_child_counter(self):
+  session=ModSession();_,result=quests.run(session,dict(questId=MOD_QUEST),lambda _:None)
+  self.assertIsNone(result['error']);self.assertEqual(session.nodes,[MOD_NODE]);self.assertEqual(session.energy,88)
+  row=result['results'][0];self.assertEqual((row['questId'],row['before'],row['current']),(MOD_TASK,0,1))
+  self.assertEqual(row['status'],'progress verified');self.assertEqual(result['crystalsSpent'],0)
+ def test_mod_win_counter_repeats_cheapest_eligible_mod_node_until_target(self):
+  session=ModSession(generic=True)
+  cheap=field(1,'C01MB')+field(2,'M01')+field(3,'N01')+field(4,5)+field(5,'Mi01')
+  session._initial[62].append(field(1,cheap)+field(2,7))
+  _,result=quests.run(session,dict(questId='Mods_Challenges_2_1'),lambda _:None)
+  self.assertIsNone(result['error']);self.assertEqual(result['sims'],5);self.assertEqual(session.current,5);self.assertEqual(session.energy,50)
+  self.assertEqual(session.nodes,['C01MB:M01:N01:5:Mi01']*5)
+ def test_mod_win_count_limit_stops_with_partial_verified_progress(self):
+  session=ModSession(generic=True);_,result=quests.run(session,dict(maxSims=2),lambda _:None)
+  self.assertIsNone(result['error']);self.assertEqual((result['sims'],session.current),(2,2))
+ def test_no_mod_nodes_never_substitutes_a_different_campaign(self):
+  session=ModSession(generic=True);session._initial[62]=[field(1,IDENTIFIER)+field(2,7)]
+  _,result=quests.run(session,{},lambda _:None)
+  self.assertEqual(session.calls,[]);self.assertIn('Mod Battle SIM',result['results'][0]['reason'])
+ def test_exhausted_mod_energy_with_zero_crystal_limit_sends_no_request(self):
+  session=ModSession(generic=True,energy=0);_,result=quests.run(session,dict(crystalLimit=0),lambda _:None)
+  self.assertEqual(session.calls,[]);self.assertEqual(result['crystalsSpent'],0)
 
 if __name__=='__main__':unittest.main()
