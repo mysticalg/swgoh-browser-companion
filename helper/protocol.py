@@ -120,6 +120,8 @@ class Session:
   unavailable={v['key'] for v in declined};profile['freeClaims']=[p for p in profile['freeClaims'] if p['key'] not in unavailable]
   from actions import enrich
   enrich(initial,profile)
+  from account_inventory import snapshot as inventory_snapshot
+  profile['inventoryItems']=inventory_snapshot(initial,profile)
   profile.update(connection=self.connection_source,sessionSaved=self.saved_session,requiresExe=False)
   return profile
 

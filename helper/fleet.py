@@ -45,9 +45,13 @@ def run(session,payload,progress):
     quote=traincraft.promotion(unit,base,7,materials) or traincraft.training(unit,base,min(85,profile.get('level',85)),materials)
     if not quote:continue
     if quote['kind']=='training' and quote['credits']>budget-spent:
-     qty=min(quote['materials'][0]['quantity'],max(0,budget-spent)//quote['costPerItem'])
-     if qty==0:continue
-     quote['materials'][0]['quantity']=qty;quote['credits']=qty*quote['costPerItem'];quote['expectedXp']=first(unit,10)+qty*quote['xpPerItem']
+     available=max(0,budget-spent);xp=credits=0;selected=[];rates=quote['costByMaterial'];xps=quote['xpByMaterial']
+     for material in sorted(quote['materials'],key=lambda m:(rates[m['id']]/xps[m['id']],-xps[m['id']],m['id'])):
+      rate=rates[material['id']];xp_rate=xps[material['id']];qty=min(material['quantity'],available//rate)
+      if qty<=0:continue
+      selected.append(dict(id=material['id'],quantity=qty));available-=qty*rate;credits+=qty*rate;xp+=qty*xp_rate
+     if not selected:continue
+     quote['materials']=selected;quote['credits']=credits;quote['expectedXp']=first(unit,10)+xp
     if quote['credits']<=budget-spent:row=dict(quote,base=base,unitId=text(unit,1));break
   if not row:break
   emit('Fleet: '+NAMES.get(row['base'],row['base'])+' '+row['kind']);report()

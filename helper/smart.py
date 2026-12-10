@@ -31,27 +31,30 @@ def relic_plan(initial,profile):
  return rows
 
 def run(session,payload,progress):
- if set(payload)-{'steps','crystalLimit','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','autoResources','prioritizeQuests','repeatQuestCombat'}:raise ValueError('Unknown Smart complete setting')
+ if set(payload)-{'steps','crystalLimit','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','autoResources','autoFarming','prioritizeQuests','repeatQuestCombat'}:raise ValueError('Unknown Smart complete setting')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in legends.GOALS}:raise ValueError('Choose a supported Galactic Legend')
  resources=payload.get('autoResources',True)
  if type(resources)!=bool:raise ValueError('Invalid automatic resource setting')
+ auto_farming=payload.get('autoFarming',False)
+ if type(auto_farming)!=bool:raise ValueError('Invalid automatic farming setting')
  prioritize_quests=payload.get('prioritizeQuests',False)
  if type(prioritize_quests)!=bool:raise ValueError('Invalid quest priority setting')
  repeat_combat=payload.get('repeatQuestCombat',True)
  if type(repeat_combat)!=bool:raise ValueError('Invalid quest repeat setting')
- auto=resources or payload.get('autoUpgrades',False);upgrade_limit=payload.get('upgradeCreditLimit',0)
+ auto=payload.get('autoUpgrades',False);upgrade_limit=payload.get('upgradeCreditLimit',0)
  if type(auto)!=bool or type(upgrade_limit)!=int or not 0<=upgrade_limit<=10**12:raise ValueError('Select a Legend goal and valid upgrade credit limit')
  steps=payload.get('steps',STEPS);budget=payload.get('crystalLimit',0);stock=payload.get('relicStock',100);share=payload.get('conquestShare',50)
  if not isinstance(steps,list) or any(s not in STEPS for s in steps) or len(set(steps))!=len(steps):raise ValueError('Choose supported Smart complete activities')
- if type(budget)!=int or not 0<=budget<=100000 or type(stock)!=int or not 1<=stock<=10000 or type(share)!=int or not 0<=share<=100:raise ValueError('Invalid crystal limit, Conquest share or relic stock target')
+ if type(budget)!=int or not 0<=budget<=100000 or type(stock)!=int or not 0<=stock<=10000 or type(share)!=int or not 0<=share<=100:raise ValueError('Invalid crystal limit, Conquest share or relic stock target')
  limits=payload.get('shopLimits',{})
  if not isinstance(limits,dict) or any(not str(k).isdigit() or int(k) in (3,13) or int(k) not in shop.CURRENCIES.values() or type(v)!=int or not 0<=v<=10**12 for k,v in limits.items()):raise ValueError('Invalid shop currency limits')
  ship_limit=payload.get('shipCreditLimit',0)
  if type(ship_limit)!=int or not 0<=ship_limit<=10**12:raise ValueError('Invalid ship building material limit')
  profile=session.account()
  if resources:
-  upgrade_limit=farming.balance(profile,1);ship_limit=farming.balance(profile,19);limits=objective_resources.limits(profile,budget)
+  ship_limit=farming.balance(profile,19);limits=objective_resources.limits(profile,budget)
+ if auto and resources:upgrade_limit=farming.balance(profile,1)
  spent=0;results=[];details={};totals=RewardTotals();error=None
  def emit(current=None):progress(dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
  def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
@@ -91,12 +94,18 @@ def run(session,payload,progress):
   from questcomplete import run as complete_quests
   stage('Quest-first completion',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
   quests_completed_first=True
+  if not error and auto and (goal or 'quests' in steps):
+   credit_cap=min(upgrade_limit,farming.balance(profile,1)) if resources else upgrade_limit
+   credit_cap=max(0,credit_cap-(modquests.credit_reserve(session._initial,profile) if resources and 'quests' in steps else 0))
+   stage('Apply available objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=credit_cap),op.observe))
+   if not error and 'quests' in steps:
+    stage('Quest progress after upgrades',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
  if not error and auto and (goal or 'quests' in steps) and not prioritize_quests:
   if resources:
    needed=objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps)
    stage('Objective scavenger materials',lambda:scavenger.run(session,needed,op.observe))
    if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
-  if not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)) if resources else upgrade_limit),op.observe))
+  if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,min(upgrade_limit,farming.balance(profile,1))-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)) if resources else upgrade_limit),op.observe))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
@@ -108,29 +117,29 @@ def run(session,payload,progress):
  if not error and goal and not prioritize_quests:
   plan,candidates=legends.priorities(session._initial,profile,goal);details['Galactic Legend goal']=dict(results=[dict(activity=r['name'],status='complete' if r['met'] else r['next'],reason=f"{r['current']} / {r['target']} {r['kind']}") for r in plan['requirements']])
   # Goal farming takes priority over generic farming and Conquest crystal refills.
-  for kind in (() if resources else (1,3,5,6)):
+  for kind in (() if not auto_farming else (1,3,5,6)):
    node=next((n for n in candidates if n['energyType']==kind),None)
    if not node:continue
    stage('Legend prerequisite: '+node['unit'],lambda node=node:farming.run(session,dict(nodeId=node['id'],crystalLimit=allowance(),maxSims=100),op.observe))
    if error:break
   results.append(dict(activity=plan['name']+' goal',status='unlocked' if plan['unlocked'] else 'in progress',reason=f"{plan['met']} / {plan['total']} prerequisites met. Remaining upgrades and locked journey tiers are shown in the goal panel."))
- if not error and resources and (goal or 'quests' in steps) and not prioritize_quests:
+ if not error and auto_farming and resources and (goal or 'quests' in steps) and not prioritize_quests:
   stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),op.observe,include_quests='quests' in steps))
   if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps),op.observe))
-  if not error:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,farming.balance(profile,1)-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),op.observe))
-  if not error and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,{},op.observe))
+  if not error and auto:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,min(upgrade_limit,farming.balance(profile,1))-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),op.observe))
+  if not error and auto and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,{},op.observe))
  if not error and 'conquest' in steps:
-  conquest_budget=min(allowance(),budget*share//100) if 'farming' in steps or 'relics' in steps else allowance()
+  conquest_budget=min(allowance(),budget*share//100)
   availability=conquest.smart_availability(session,profile)
   if availability['available']:
    stage('Conquest',lambda:conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),op.observe,'run'))
   else:
    reason=availability['reason']
    stage('Conquest',lambda:(profile,dict(results=[dict(activity='Conquest',status='skipped',reason=reason)])))
- if not error and 'farming' in steps and payload.get('farmNode') and not (prioritize_quests and 'quests' in steps):
+ if not error and auto_farming and 'farming' in steps and payload.get('farmNode') and not (prioritize_quests and 'quests' in steps):
   stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),op.observe))
  elif not error and 'farming' in steps and prioritize_quests and 'quests' in steps:results.append(dict(activity='Selected farming target',status='skipped',reason='Quest priority is enabled; farming is disabled for this run'))
- elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='not configured',reason='Choose a cleared node under Farming'))
+ elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='skipped' if not auto_farming else 'not configured',reason='Energy farming is disabled for this run' if not auto_farming else 'Choose a cleared node under Farming'))
  if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.run(session,dict(crystalLimit=allowance(),maxBattles=1000),op.observe))
  if not error and 'dailies' in steps:stage('Remaining daily objectives',lambda:(lambda v:(v[0],dict(results=v[1])))(activities.run_resource_dailies(session)))
  if not error and 'shop' in steps and not (prioritize_quests and 'quests' in steps):
@@ -145,7 +154,7 @@ def run(session,payload,progress):
  if not error and 'quests' in steps and not quests_completed_first:
   from questcomplete import run as complete_quests
   used_upgrade_credits=details.get('Legend prerequisite upgrades',{}).get('creditsSpent',0)
-  stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=farming.balance(profile,1) if resources and not prioritize_quests else 0 if prioritize_quests else max(0,upgrade_limit-used_upgrade_credits),autoUpgrades=auto and not prioritize_quests,autoResources=resources and not prioritize_quests,prioritizeQuests=prioritize_quests,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
+  stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=farming.balance(profile,1) if resources and not prioritize_quests else 0 if prioritize_quests else max(0,upgrade_limit-used_upgrade_credits),autoUpgrades=auto,autoResources=resources and not prioritize_quests,autoFarming=auto_farming and not prioritize_quests,prioritizeQuests=prioritize_quests,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
   pending_objectives=[o for o in objectives.overview(session._initial,profile['serverTime']) if not o['claimed']]
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]

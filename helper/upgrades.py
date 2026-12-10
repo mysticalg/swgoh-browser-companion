@@ -86,9 +86,19 @@ def run(session,payload,progress,requirements=None):
   candidates=quotes(session._initial,profile,payload['legendGoal'],requirements=requirements) if requirements is not None else quotes(session._initial,profile,payload['legendGoal'])
   for candidate in candidates:
    if candidate['kind']=='training' and candidate['credits']>budget-spent:
-    qty=min(candidate['materials'][0]['quantity'],(budget-spent)//candidate['costPerItem'])
-    if qty>0:
-     candidate['materials'][0]['quantity']=qty;candidate['credits']=qty*candidate['costPerItem'];unit=next(decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==candidate['unitId']);candidate['expectedXp']=first(unit,10)+qty*candidate['xpPerItem']
+    available=budget-spent;selected=[];xp=0;credits=0
+    xp_rates=candidate.get('xpByMaterial',{});credit_rates=candidate.get('costByMaterial',{})
+    for material in sorted(candidate['materials'],key=lambda m:(credit_rates[m['id']]/xp_rates[m['id']], -xp_rates[m['id']],m['id'])):
+     rate=credit_rates[material['id']];xp_rate=xp_rates[material['id']]
+     qty=min(material['quantity'],available//rate)
+     if qty<=0:continue
+     row=dict(material,quantity=qty);selected.append(row);available-=qty*rate;credits+=qty*rate;xp+=qty*xp_rate
+    if selected:
+     candidate['materials']=selected;candidate['credits']=credits
+     unit=next(decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==candidate['unitId'])
+     candidate['expectedXp']=first(unit,10)+xp
+     table=traincraft.DATA['xpTables'].get(traincraft.DATA['unitXpTables'].get(candidate['base'],''),{})
+     candidate['target']=min(candidate['target'],max((int(index)+1 for index,value in table.items() if value<=candidate['expectedXp']),default=first(unit,9)))
   row=next((r for r in candidates if r['credits']<=budget-spent),None)
   if not row:break
   before=balance(profile,1);before_crystals=balance(profile,2)

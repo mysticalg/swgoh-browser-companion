@@ -39,6 +39,7 @@ importlib.reload(shipment_watcher)
 shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
+importlib.reload(protocol)
 importlib.reload(multi_account)
 # Existing linked Session instances retain their class across feature reloads;
 # their RPC function resolves this module global, so logging upgrades in place.

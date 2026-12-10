@@ -33,13 +33,25 @@ def training(unit,base,target,materials):
  needed=table[str(target-1)]-current_xp
  if needed<=0:return None
  ship=DATA['unitXpTables'].get(base) in ('standard-ship-xp-table','standard-capital-xp-table')
- candidates=[(id,m) for id,m in DATA['trainingMaterials'].items() if m['type']==(7 if ship else 2) and materials.get(id,0)>0]
+ candidates=[]
+ for id,m in DATA['trainingMaterials'].items():
+  if m['type']!=(7 if ship else 2) or materials.get(id,0)<=0:continue
+  cost=math.ceil(f32(f32(m['xp'])*DATA['trainingMultipliers']['ship' if ship else 'character']))
+  candidates.append((id,m,cost))
  if not candidates:return None
- below=[(id,m) for id,m in candidates if m['xp']<=needed]
- id,m=max(below,key=lambda pair:pair[1]['xp']) if below else min(candidates,key=lambda pair:pair[1]['xp'])
- qty=min(materials[id],max(1,needed//m['xp']));unit_cost=math.ceil(f32(f32(m['xp'])*DATA['trainingMultipliers']['ship' if ship else 'character']))
- gain=qty*m['xp'];expected_level=max(int(index)+1 for index,xp in table.items() if xp<=current_xp+gain)
- return dict(kind='training',target=min(target,expected_level),expectedXp=current_xp+gain,xpPerItem=m['xp'],costPerItem=unit_cost,credits=qty*unit_cost,materials=[dict(id=id,quantity=qty)],equipment=[])
+ # Pack multiple owned material types into one native TrainUnit request.
+ remaining=needed;gain=0;credits=0;selected=[];available={id:materials[id] for id,_,_ in candidates}
+ while remaining>0:
+  usable=[row for row in candidates if available[row[0]]>0]
+  if not usable:break
+  below=[row for row in usable if row[1]['xp']<=remaining]
+  id,m,cost=max(below,key=lambda row:(row[1]['xp'],-row[2],row[0])) if below else min(usable,key=lambda row:(row[1]['xp'],row[2],row[0]))
+  qty=min(available[id],max(1,remaining//m['xp']))
+  selected.append(dict(id=id,quantity=qty));available[id]-=qty
+  added=qty*m['xp'];gain+=added;credits+=qty*cost;remaining=max(0,remaining-added)
+ expected_level=max(int(index)+1 for index,xp in table.items() if xp<=current_xp+gain)
+ only=next((row for row in candidates if selected and row[0]==selected[0]['id']),None)
+ return dict(kind='training',target=min(target,expected_level),expectedXp=current_xp+gain,xpPerItem=only[1]['xp'] if only and len(selected)==1 else 0,costPerItem=only[2] if only and len(selected)==1 else 0,xpByMaterial={id:m['xp'] for id,m,_ in candidates},costByMaterial={id:cost for id,_,cost in candidates},credits=credits,materials=selected,equipment=[])
 
 def craft_step(item,gear,materials,level,seen=()):
  if item in seen:return None
