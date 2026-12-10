@@ -15,16 +15,41 @@ def gear_requirements(base,start,target):
 def gear_stars(base,start,target,current=0):
  return max([current]+[m['rarity'] for m in gear_requirements(base,start,target) if m.get('rarity',8) not in (0,8)])
 
-def native_receipt(response,unit_id):
- materials={};currencies={};stars=[]
- for raw in response.get(1,[]):
+def native_receipt(response,unit_id,method=None):
+ # Native TrainUnitResponse.inventory_delta is field 24; the other UnitRpc
+ # upgrade responses use field 1. Never decode an unrelated response field as
+ # a receipt. Keep this diagnostic separate from the fresh-state checks.
+ materials={};currencies={};equipment={};stars=[]
+ tag=24 if method=='TrainUnit' else 1
+ for raw in response.get(tag,[]):
   delta=decode(raw);credit=decode(first(delta,1,b''));debit=decode(first(delta,2,b''))
   for r in debit.get(4,[]):
    item=decode(r);id=text(item,1);materials[id]=materials.get(id,0)+first(item,2)
   for r in debit.get(1,[]):
    item=decode(r);id=first(item,1,1);currencies[id]=currencies.get(id,0)+first(item,2)
+  for r in debit.get(13,[]):
+   item=decode(r);id=text(item,1);equipment[id]=equipment.get(id,0)+first(item,2)
   stars.extend(first(decode(r),8) for r in credit.get(2,[]) if text(decode(r),1)==unit_id)
- return dict(materialDebits=materials,currencyDebits=currencies,unitStars=stars)
+ return dict(materialDebits=materials,currencyDebits=currencies,equipmentDebits=equipment,unitStars=stars)
+
+def mismatch_details(row,raw,verified,debit,crystals_before,crystals_after,expected_materials,observed_materials,expected_equipment,observed_equipment):
+ """Public, value-only diagnostics; never include a request or account token."""
+ reasons=[]
+ if not verified:
+  if row['kind']=='training':
+   if first(raw,9)<row['target']:reasons.append(f"level expected at least {row['target']}, observed {first(raw,9)}")
+   if first(raw,10)<row['expectedXp']:reasons.append(f"XP expected at least {row['expectedXp']}, observed {first(raw,10)}")
+  elif row['kind']=='star':reasons.append(f"stars expected {row['target']}, observed {first(raw,8)}")
+  elif row['kind']=='relic':reasons.append(f"relic tier expected at least {row['protoTier']}, observed {first(decode(first(raw,22,b'')),1)}")
+  elif row['kind']=='gear-tier':reasons.append(f"gear tier expected at least {row['target']}, observed {first(raw,19)}")
+  elif row['kind']=='gear-slot':reasons.append(f"gear {row['item']} not confirmed in slot {row['slot']+1}")
+  else:reasons.append(f"crafted item {row['item']} did not increase by 1")
+ if debit!=row['credits']:reasons.append(f"credits expected {row['credits']}, observed {debit}")
+ if crystals_before!=crystals_after:reasons.append(f"crystal balance expected {crystals_before}, observed {crystals_after}")
+ for label,expected,observed in (('material',expected_materials,observed_materials),('equipment',expected_equipment,observed_equipment)):
+  for id,quantity in expected.items():
+   if observed.get(id)!=quantity:reasons.append(f"{label} {id}: debit expected {quantity}, observed {observed.get(id,0)}")
+ return reasons
 
 def aggregate_cost(rows):
  totals={}
@@ -130,10 +155,16 @@ def run(session,payload,progress,requirements=None):
    if row['kind']=='training':verified=verified and first(raw,9)>=row['target']
    confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
-   if not confirmed:receipt.update(observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId']))
+   if not confirmed:
+    reasons=mismatch_details(row,raw,verified,debit,before_crystals,balance(profile,2),expected_material_debits,observed_material_debits,expected_equipment_debits,observed_equipment_debits)
+    receipt.update(mismatches=reasons,observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId'],method))
    results.append(receipt)
-   emit(f"{row['name']} {row['kind']}: {'verified' if verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals else 'unverified'} · {max(0,debit)} credits")
-   if not verified or not materials_match or not equipment_match or debit!=row['credits'] or balance(profile,2)!=before_crystals:error='Upgrade result or cost did not match the preview; stopped without retrying';break
+   emit(f"{row['name']} {row['kind']}: {'verified' if confirmed else 'unverified'} · {max(0,debit)} credits",'success' if confirmed else 'warning')
+   if not confirmed:
+    for reason in reasons:emit(f"Upgrade verification · {row['name']} ({row['kind']}): {reason}",'warning')
+    error=f"Upgrade result or cost did not match the preview for {row['name']} ({row['kind']}): "+'; '.join(reasons)+'; stopped without retrying'
+    progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True,error=error))
+    break
   except RpcError as failure:error=f'Upgrade rejected by the server (code {failure.code}); stopped without retrying';break
   except Exception:error='Upgrade could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True))

@@ -30,14 +30,15 @@ class SmartTests(unittest.TestCase):
  def test_quest_mod_work_is_included_with_a_selected_legend_without_resetting_budget(self):
   s=Session();s.profile['serverTime']=1;value=(s.profile,dict(results=[],crystalsSpent=0));goal=smart.legends.GOALS[0]['id']
   with ExitStack() as stack:
-   for module,name in ((smart.questcombat,'run'),(smart.scavenger,'run'),(smart.upgrades,'run'),(smart.free_rewards,'claim_all_free'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+   for module,name in ((smart.questcombat,'run'),(smart.scavenger,'run'),(smart.upgrades,'run'),(smart.fleet,'quest_upgrades'),(smart.free_rewards,'claim_all_free'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
    stack.enter_context(patch.object(smart.objective_resources,'needs',return_value={}))
    farm=stack.enter_context(patch.object(smart.objective_resources,'farm',return_value=value))
    mods=stack.enter_context(patch.object(smart.modquests,'run',return_value=value))
    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=0))
    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
    stack.enter_context(patch.object(smart.legends,'priorities',return_value=(dict(name='Goal',requirements=[],unlocked=False,met=0,total=1),[])))
-   _,result=smart.run(s,dict(steps=['quests'],legendGoal=goal,crystalLimit=300),lambda _:None)
+   _,result=smart.run(s,dict(steps=['quests'],legendGoal=goal,autoFarming=True,autoUpgrades=True,crystalLimit=300),lambda _:None)
+  self.assertIsNone(result['error'],result)
   mods.assert_called_once();self.assertTrue(farm.call_args.kwargs['include_quests'])
   self.assertEqual(result['crystalLimit'],300);self.assertEqual(result['crystalsSpent'],0);self.assertIsNone(result['error'])
  def test_crystal_allowance_is_shared_by_conquest_farming_and_shop(self):
@@ -52,7 +53,7 @@ class SmartTests(unittest.TestCase):
    allowances.append(('shop',payload['limits']['2']));s.profile['currencies'][0]['quantity']-=50
    return s.profile,dict(results=[],spent={2:50})
   with patch.object(smart.conquest,'smart_availability',return_value=dict(available=True)),patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=shop),patch.object(smart.free_rewards,'claim_all_free',return_value=(session.profile,dict(results=[],claimed=0))):
-   _,r=smart.run(session,dict(autoResources=False,steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
+   _,r=smart.run(session,dict(autoResources=False,autoFarming=True,steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
   self.assertEqual(allowances,[('conquest',150),('farm',200),('shop',50)]);self.assertEqual(r['crystalsSpent'],300);self.assertIsNone(r['error'])
  def test_unverified_stage_stops_later_actions(self):
   s=Session()
