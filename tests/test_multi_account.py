@@ -1,8 +1,9 @@
-import sys,unittest
+import sys,unittest,threading
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import multi_account as multi
+import job_control
 
 class MultiAccountTests(unittest.TestCase):
  def test_crystal_budget_is_split_across_all_accounts(self):
@@ -28,5 +29,35 @@ class MultiAccountTests(unittest.TestCase):
   two=multi._per_account_payload('/api/action/smart.run',payload,101,2,1)
   self.assertEqual([one['shopLimits']['2'],two['shopLimits']['2']],[51,50])
   self.assertEqual(one['shopLimits']['1'],500);self.assertEqual(two['shopLimits']['17'],300)
+
+ def test_cancel_stops_every_parallel_account_before_its_next_rpc(self):
+  entered=threading.Barrier(3);release=threading.Event();calls=[];stopped=threading.Event()
+  class Session:
+   def __init__(self,record):self.record=record
+   def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
+   def rpc(self,service,method):
+    calls.append((self.record['allyCode'],method))
+    if method=='First':entered.wait(3);release.wait(3)
+    return {}
+  job_control.install(Session)
+  accounts=[dict(allyCode='000000001',name='Alt One'),dict(allyCode='000000002',name='Alt Two')]
+  def load(code):return dict(endpoint='https://example.invalid',authid='x',token='x',allyCode=code)
+  def activity(path,payload,session,progress):
+   session.rpc('TestRpc','First');session.rpc('TestRpc','Second')
+   return {},dict(results=[])
+  token=job_control.begin()
+  def run():
+   with job_control.scope(token):
+    try:multi.run('/api/action/test',{},accounts,lambda *_:None)
+    except job_control.JobCancelled:stopped.set()
+  with patch.object(multi.session_store,'load',side_effect=load),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
+   thread=threading.Thread(target=run);thread.start()
+   try:
+    entered.wait(3);self.assertTrue(job_control.cancel(token['id']))
+   finally:release.set()
+   thread.join(4)
+  self.assertFalse(thread.is_alive());self.assertTrue(stopped.is_set())
+  self.assertEqual(calls.count(('000000001','First')),1);self.assertEqual(calls.count(('000000002','First')),1)
+  self.assertFalse(any(method=='Second' for _,method in calls))
 
 if __name__=='__main__':unittest.main()

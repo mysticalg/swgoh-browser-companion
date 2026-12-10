@@ -112,6 +112,12 @@ def run(path,payload,accounts,progress):
  with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_ACCOUNTS,len(accounts)),thread_name_prefix='swgoh-alt') as pool:
   futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}
   for future in as_completed(futures):
+   # If cancellation arrives while another account is finishing its in-flight
+   # request, don't start queued alts as soon as a worker slot opens.
+   active=job_control.current()
+   if active and active['event'].is_set():
+    for pending in futures:pending.cancel()
+    job_control.checkpoint()
    row=futures[future]
    try:entry=future.result()
    except job_control.JobCancelled:raise

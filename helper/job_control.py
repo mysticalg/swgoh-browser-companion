@@ -26,8 +26,23 @@ def cancel(identifier):
   return True
 
 def checkpoint():
+ # Most workers carry the token explicitly, but a few library-created child
+ # threads may not inherit thread-local state. Cancellation is for the one
+ # active companion job, so consult the active token as a broadcast fallback
+ # as well. This prevents a detached child from continuing to issue RPCs after
+ # the user has stopped the parent job.
  token=getattr(_local,'token',None)
- if token and token['event'].is_set():raise JobCancelled('Cancelled by user. Refresh account before resuming.')
+ with _lock:active=_active
+ if any(candidate and candidate['event'].is_set() for candidate in (token,active)):
+  raise JobCancelled('Cancelled by user. Refresh account before resuming.')
+
+def current():return getattr(_local,'token',None)
+
+@contextmanager
+def attach(token):
+ previous=getattr(_local,'token',None);_local.token=token
+ try:yield
+ finally:_local.token=previous
 
 @contextmanager
 def scope(token):

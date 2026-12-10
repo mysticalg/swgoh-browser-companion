@@ -50,4 +50,16 @@ class JobControlTests(unittest.TestCase):
   self.assertEqual(continued,[])
   frame=progress.snapshot();self.assertFalse(frame['running']);self.assertIn('Cancelled by user',frame['error'])
 
+ def test_cancel_is_broadcast_to_child_threads_without_thread_local_token(self):
+  token=jobs.begin();ready=threading.Event();release=threading.Event();stopped=[]
+  def child():
+   ready.set();release.wait(2)
+   try:jobs.checkpoint()
+   except jobs.JobCancelled:stopped.append(True)
+  with jobs.scope(token):
+   thread=threading.Thread(target=child);thread.start()
+   self.assertTrue(ready.wait(2));self.assertTrue(jobs.cancel(token['id']))
+   release.set();thread.join(2)
+  self.assertFalse(thread.is_alive());self.assertEqual(stopped,[True])
+
 if __name__=='__main__':unittest.main()

@@ -140,7 +140,7 @@ export function renderOperationLog(data,request){
  cancel.textContent=cancelling?'Cancelling…':'Cancel';
  cancel.title=data.jobControl?.supported?'Stops before the next game request after the current request finishes':'Restart the local companion to enable cancellation';
  const key=active?.[0]||'account activity';if(data.busy&&(!observedAt||key!==observedKey)){observedAt=Date.now();observedKey=key;}if(!data.busy)observedAt=0;lastData=data;
- box.querySelector('#operationcurrent').textContent=data.busy?`Running · ${current||active?.[0]||'account activity'}`:data.error?data.error:data.connected?'Connected · idle':'Disconnected';
+ box.querySelector('#operationcurrent').textContent=data.busy?(data.jobControl?.cancelRequested?`Cancelling · waiting for active requests to finish`:`Running · ${current||active?.[0]||'account activity'}`):data.error?data.error:data.connected?'Connected · idle':'Disconnected';
  // Keep the single dock as the output destination; source controls stay in place.
  for(const id of ['smartlog','questslog','dailyresult','eventgains','allygains','unlockresult','conquestresults','farmresult','shopresult','freeclaimresult','inboxresult']){const node=document.getElementById(id);if(node){const parent=node.closest('details');if(parent)parent.hidden=true;else node.hidden=true;}}
  paintProgress();paint();
