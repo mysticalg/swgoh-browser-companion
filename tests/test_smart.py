@@ -10,6 +10,20 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_shipment_quests_run_after_ready_quests_only_when_material_purchases_are_enabled(self):
+  for enabled in (False,True):
+   s=Session();s.profile.update(serverTime=1);s.profile['currencies'].append(dict(type=1,quantity=1000));value=(s.profile,dict(results=[]));order=[]
+   with self.subTest(resources=enabled),ExitStack() as stack:
+    stack.enter_context(patch.object(smart.questcombat,'run',return_value=value))
+    stack.enter_context(patch.object(questcomplete,'run',side_effect=lambda *a:(order.append('quests') or value)))
+    stack.enter_context(patch.object(smart.free_rewards,'claim_all_free',return_value=value))
+    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=300))
+    shipments=stack.enter_context(patch.object(smart.questshipments,'run',side_effect=lambda *a:(order.append('shipments') or value)))
+    _,result=smart.run(s,dict(steps=['quests'],autoResources=enabled,autoUpgrades=False,autoFarming=False,prioritizeQuests=True),lambda _:None)
+   self.assertIsNone(result['error']);self.assertEqual(result['crystalsSpent'],0)
+   self.assertEqual(order,['quests','shipments'] if enabled else ['quests'])
+   if enabled:self.assertEqual(shipments.call_args.args[1]['creditLimit'],700)
+   else:shipments.assert_not_called()
  def test_low_level_refills_share_the_remaining_run_crystal_budget(self):
   session=Session();session.profile['level']=7;allowances=[]
   def campaigns(s,payload,*args):

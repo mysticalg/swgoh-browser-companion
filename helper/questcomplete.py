@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests,fleet,questmissions,questlevels
+import modquests,fleet,questmissions,questlevels,questshipments
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -36,7 +36,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=7+2*int(resources)+int(auto_farming)+int(auto_farming and resources)+3*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=7+3*int(resources)+int(auto_farming)+int(auto_farming and resources)+3*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -69,6 +69,8 @@ def run(session,payload,progress):
    record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
    if resources:
+    record(f'Pass {iteration+1}: shipment purchase quests',lambda:questshipments.run(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
+    if error:break
     needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
     record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,op.observe,credit_limit=max(0,credits-credit_spent)))
     if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits={**objective_resources.limits(profile,max(0,crystals-spent)),'1':min(balance(profile,1),max(0,credits-credit_spent))}),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))

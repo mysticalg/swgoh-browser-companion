@@ -12,7 +12,7 @@ importlib.reload(conquest)
 importlib.reload(smart)
 import legends
 import upgrades,campaigns,arena,objectives
-import traincraft,questcombat,questcomplete,questmissions,questlevels
+import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests
@@ -65,7 +65,7 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questmissions,questlevels,questcomplete,fleet,coliseum,era_arena,multi_account,
+ traincraft,questcombat,questmissions,questlevels,questshipments,questcomplete,fleet,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
@@ -96,6 +96,7 @@ ACTIONS={
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'quests.missions':dict(label='Complete exact campaign quest nodes',handler=questmissions.run,internal=True),
+ 'quests.shipments':dict(label='Advance native Featured Shipment purchase quests',handler=questshipments.run,internal=True),
  'quests.promote-one':dict(label='Apply one owned-resource quest promotion',handler=objectives.promote_one_for_quest,internal=True),
  'quests.player-level':dict(label='Reach the next player-level quest within the crystal limit',handler=questlevels.run,internal=True),
  'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),

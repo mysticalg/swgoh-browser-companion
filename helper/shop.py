@@ -36,7 +36,7 @@ def offers(initial,profile):
    rows.append(dict(key=f'store:{id}:{currency}',name=localize(text(item,15)) or id,quantity=1,currency=currency,price=price,id=id,kind='store',icon=text(item,8).removeprefix('tex.')))
  return sorted(rows,key=lambda r:(r['currency'],r['price'],r['name']))
 
-def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profile=None):
+def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profile=None,enrich_result=True):
  if set(payload)-{'limits','offerKeys'} or 'limits' not in payload or not isinstance(payload['limits'],dict):raise ValueError('Set per-currency spending limits')
  allowed=payload.get('offerKeys')
  if allowed is not None and (not isinstance(allowed,list) or len(allowed)>1000 or any(not isinstance(k,str) for k in allowed)):raise ValueError('Invalid shipment selection')
@@ -68,4 +68,4 @@ def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profil
   except RpcError as failure:error=f'Shop purchase rejected by the server (code {failure.code}).';break
   except Exception:error='A shop purchase could not be confirmed. Stopped without retrying.';break
   progress(dict(results=list(results),spent=dict(spent),running=True,**totals.snapshot()))
- return finish_snapshot(session,profile),dict(results=results,spent=spent,running=False,error=error,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,spent=spent,running=False,error=error,**totals.snapshot())
