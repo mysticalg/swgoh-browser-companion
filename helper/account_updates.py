@@ -31,7 +31,6 @@ def publish(session,profile):
  profile_values['balanceSyncedAt']=profile.get('balanceSyncedAt') or profile_values['syncedAt']
  gained=[];spent=[]
  with _lock:
-  if not _state.get('connected'):return
   account_inspection.store(_state,session,profile)
   currencies={str(item.get('type')):int(item.get('quantity') or 0)+int(item.get('bonus') or 0) for item in profile.get('currencies',[]) if isinstance(item,dict)}
   energy={str(item.get('type')):int(item.get('current') or 0) for item in profile.get('energy',[]) if isinstance(item,dict)}

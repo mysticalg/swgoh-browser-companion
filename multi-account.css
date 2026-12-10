@@ -45,8 +45,13 @@
 #accountdialog.allaccounts #smartcontrols details:has(#smartlegendrequirements),
 #accountdialog.allaccounts #smartcontrols label:has(#shipmentwatch),
 #accountdialog.allaccounts #shipmentchecknow,#accountdialog.allaccounts #shipmentwatchstatus,
-#accountdialog.allaccounts #accountconnect,#accountdialog.allaccounts #accountlink,
+#accountdialog.allaccounts #accountconnect,
 #accountdialog.allaccounts #accountforget,#accountdialog.allaccounts #accountinbox{display:none!important}
 #accountdialog.allaccounts .profileheading{margin-top:10px}
 #accountdialog.allaccounts #accountstats{margin-bottom:4px}
 @media(max-width:750px){.altbalancecard .altinspect{font-size:11px}.allaccountactions button{font-size:12px}}
+.altbalancemoney>span,.altbalanceextra>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.altbalancemoney .gameicon,.altbalanceextra .gameicon{width:22px;height:22px;object-fit:contain;margin:0;flex:0 0 22px}
+.altbalancecardbody{min-width:0}
+#accountdialog{scroll-padding-top:var(--helpernav-offset,12px);scroll-padding-bottom:24px}
+#accountdialog #questscontrols{scroll-margin-top:0}

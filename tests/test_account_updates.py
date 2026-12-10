@@ -94,5 +94,10 @@ class AccountUpdateTests(unittest.TestCase):
   method=self.session.__class__.account;updates.install(self.session.__class__)
   self.assertIs(self.session.__class__.account,method)
   self.session.account(compact=True);self.assertEqual(self.session.reads,1)
+ def test_alt_snapshots_are_available_without_a_connected_foreground_account(self):
+  self.state.update(connected=False,profile=None,session=None)
+  self.session.account(compact=True)
+  self.assertEqual(self.state['accountBalances']['accounts'][0]['allyCode'],'123')
+  self.assertIsNone(self.state['profile']);self.assertFalse(self.state['connected'])
 
 if __name__=='__main__':unittest.main()

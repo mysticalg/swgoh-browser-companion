@@ -74,6 +74,9 @@ def read(state,lock,code,enrich=None):
 def install(handler_class=None,state=None,lock=None,saved_accounts=None):
  """Upgrade the existing HTTP handler at idle without losing linked sessions."""
  if handler_class is None:
+  import importlib,account_view_actions
+  importlib.reload(account_view_actions);account_view_actions.install()
+ if handler_class is None:
   server=sys.modules.get('__main__')
   if getattr(server,'PORT',None)!=5185 or not hasattr(server,'Handler'):return
   handler_class=server.Handler;state=server.state;lock=server.lock;saved_accounts=server.saved_accounts
