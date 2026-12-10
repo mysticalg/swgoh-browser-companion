@@ -253,7 +253,10 @@ def conditions(initial,profile):
   if required_bases:
    missing=[unit for unit in required_bases if unit not in owned]
    if missing:reason=reason or 'Required character(s) not unlocked: '+', '.join(DATA['units'].get(unit,{}).get('name',unit) for unit in missing)
-  if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
+  if base and base not in owned:
+   character_name=DATA['units'].get(base,{}).get('name',base)
+   reason=reason or f'Required character is not unlocked: {character_name}'
+  elif not base:reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:
