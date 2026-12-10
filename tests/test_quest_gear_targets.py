@@ -13,6 +13,24 @@ def targets(description,roster):
   return objectives.upgrade_targets(initial,dict(serverTime=1,roster=roster))
 
 class QuestGearTargetTests(unittest.TestCase):
+ def test_general_investment_wordings_count_existing_qualified_characters(self):
+  roster=[dict(definition='COUNTDOOKU',gear=10,level=85,stars=7),dict(definition='ANAKINKNIGHT',gear=9,level=80,stars=7),dict(definition='JEDIKNIGHTCONSULAR',gear=8,level=75,stars=7),dict(definition='AHSOKATANO',gear=7,level=70,stars=6),dict(definition='REY',gear=6,level=60,stars=5),dict(definition='KYLORENUNMASKED',gear=5,level=50,stars=4),dict(definition='SITHINFILTRATOR',gear=13,level=85,stars=7)]
+  for description in ('Power up 5 Characters to Gear tier X','Reach Gear X with 5 Characters','Power up 5 Characters to Gear 10.'):
+   rows=targets(description,roster)
+   self.assertEqual({r['base'] for r in rows},{'ANAKINKNIGHT','JEDIKNIGHTCONSULAR','AHSOKATANO','REY'});self.assertTrue(all(r['target']==10 for r in rows))
+ def test_completed_investment_does_not_prepare_extra_characters(self):
+  roster=[dict(definition=base,gear=4,level=40,stars=4) for base in ('COUNTDOOKU','ANAKINKNIGHT','JEDIKNIGHTCONSULAR','AHSOKATANO','REY')]+[dict(definition='KYLORENUNMASKED',gear=1,level=1,stars=1)]
+  self.assertEqual(targets('Power up 5 Characters to Gear tier IV',roster),[])
+ def test_invalid_tiers_counts_and_unsupported_ship_wording_do_not_upgrade(self):
+  roster=[dict(definition='COUNTDOOKU',gear=1,level=85,stars=7)]
+  for description in ('Power up 0 Characters to Gear tier IV','Reach Gear XIV with 5 Characters','Reach Gear X with 5 Ships'):
+   self.assertEqual(targets(description,roster),[])
+ def test_native_raid_and_hyperdrive_gear_descriptions_produce_correct_targets(self):
+  roster=[dict(definition='COUNTDOOKU',gear=1,level=85,stars=7)]
+  for id,tier in [('Guild_Rancor_Tier_1',4),('Guild_Rancor_Tier_6',9),('Hyperdrive_Bundle_Quest_CharacterGear10_005',10),('Hyperdrive_Bundle_Quest_CharacterGear12_005',12)]:
+   initial={21:[field(1,id)+field(3,5)]}
+   rows=objectives.upgrade_targets(initial,dict(serverTime=1,roster=roster),include_journeys=False)
+   self.assertEqual([(r['base'],r['target']) for r in rows],[('COUNTDOOKU',tier)])
  def test_gear_tier_word_is_optional_in_native_achievement_descriptions(self):
   for description in ('Get Count Dooku to Gear XII','Get Count Dooku to Gear tier XII'):
    with self.subTest(description=description):

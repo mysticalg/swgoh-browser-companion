@@ -137,6 +137,19 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
      if u.get('level',1)>=target:continue
      key=(u['definition'],'level')
      if target>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='level',target=target)
+   investment=re.fullmatch(r'(?:Power up (\d+) Characters? to Gear (?:tier )?([IVX]+|\d+)|Reach Gear ([IVX]+|\d+) with (\d+) Characters?)\.?',description,re.I)
+   if investment:
+    from events import UNITS as ENTRY_UNITS
+    count=int(investment[1] or investment[4]);value=(investment[2] or investment[3]).upper();tier=int(value) if value.isdigit() else romans.get(value,0)
+    if 1<=count<=100 and 1<=tier<=13:
+     candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==1]
+     remaining=max(0,count-sum(u.get('gear',1)>=tier for u in candidates))
+     candidates=[u for u in candidates if u.get('gear',1)<tier]
+     candidates.sort(key=lambda u:(-u.get('gear',1),-u.get('level',1),-u.get('stars',0),u['definition']))
+     for u in candidates[:remaining]:
+      key=(u['definition'],'gear')
+      if tier>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='gear',target=tier)
+    continue
    match=re.fullmatch(r'Get (.+?) to Gear (?:tier )?([IVX]+|\d+)\.?',description,re.I)
    if not match:continue
    base=unit_base(match[1]);value=match[2].upper();tier=int(value) if value.isdigit() else romans.get(value,0)

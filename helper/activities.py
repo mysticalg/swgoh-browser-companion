@@ -141,13 +141,18 @@ def run_challenge_dailies(session,progress=lambda result:None):
   for _ in range(8):
    before=remaining(profile,fragment)
    if not before:break
+   tickets=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==15),0)
+   if tickets<=0:
+    results.append(dict(activity=label,status='blocked',reason='No SIM tickets remain; challenge simulation skipped'));progress(results);break
    options=challenge_options(session._initial,events,profile['serverTime'],fleet)
    o=next((x for x in options if x['event'] not in rejected),None)
    if not o:results.append(dict(activity=label,status='blocked',reason='No active cleared challenge available for simulation'));progress(results);break
    request=field(1,field(1,o['identifier'])+field(2,1)+field(3,o['event'])+field(4,o['instance']))+field(2,1)
    try:session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
    except RpcError as error:
-    rejected.add(o['event']);results.append(dict(activity=label,status='not-claimed',reason=f'Server response {error.code}'));progress(results);continue
+    rejected.add(o['event']);results.append(dict(activity=label,status='blocked' if error.code==40 else 'not-claimed',reason='Insufficient challenge resources or attempts (server code 40); no retry attempted' if error.code==40 else f'Server response {error.code}'));progress(results)
+    if error.code==40:break
+    continue
    profile=session.account();advanced=remaining(profile,fragment)<before
    results.append(dict(activity=label,status='completed' if advanced else 'unverified',mission=o['mission']['mission']));progress(results)
    if not advanced:break

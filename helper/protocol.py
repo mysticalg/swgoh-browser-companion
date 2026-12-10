@@ -9,8 +9,11 @@ ALLOWED_METHODS.update({('BattleRpc','BattleStart'),('BattleRpc','BattleFinish')
 ALLOWED_METHODS.add(('MatchMakingRpc','FindPlayer'))
 ALLOWED_METHODS.add(('GuildRpc','ClaimImmediateReward'))
 ALLOWED_METHODS.add(('CraftingRpc','Craft'))
-class RpcError(RuntimeError):
- def __init__(self,code):self.code=code;super().__init__(f'Game server returned response code {code}')
+# Existing activity modules retain imported exception classes during an idle
+# feature reload. Keep this identity stable so native rejections stay catchable.
+if 'RpcError' not in globals():
+ class RpcError(RuntimeError):
+  def __init__(self,code):self.code=code;super().__init__(f'Game server returned response code {code}')
 def varint(n):
  b=bytearray()
  while n>127:b.append((n&127)|128);n>>=7
