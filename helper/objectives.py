@@ -28,14 +28,14 @@ def overview(initial,now,include_daily=False):
   rows.append(dict(category=CATEGORIES.get(id,{}).get('category',TYPE_CATEGORIES.get(meta.get('type'),'quests')),id=id,name=localize(meta.get('nameKey','')) or id,description=description,current=current,target=target,claimed=claimed,ready=target>0 and current>=target and not claimed and not blocked and not pass_gated,claimBlocked=blocked,passGated=pass_gated,progressComplete=target>0 and current>=target,type=meta.get('type'),shardRequirements=locks,tasks=tasks))
  return rows
 
-def promotion_actions(initial,profile,count,rarity,counter,characters_only=False):
+def promotion_actions(initial,profile,count,rarity,counter,characters_only=False,ships_only=False):
  """Quote new promotions only; existing seven-star units cannot count as actions."""
  import traincraft
  from events import UNITS as ENTRY_UNITS
  inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5);candidates=[]
  for raw in inventory.get(1,[]):
   unit=decode(raw);base=text(unit,2).split(':')[0];stars=first(unit,8)
-  if not 1<=stars<7 or characters_only and ENTRY_UNITS.get(base,{}).get('type')!=1:continue
+  if not 1<=stars<7 or characters_only and ENTRY_UNITS.get(base,{}).get('type')!=1 or ships_only and ENTRY_UNITS.get(base,{}).get('type')!=2:continue
   desired=rarity or stars+1
   if stars>=desired:continue
   quote=traincraft.promotion(unit,base,desired,materials)
@@ -70,10 +70,11 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
    action_description=description.replace('{0}',str(first(source,3)))
    fixed_promotion=re.fullmatch(r'Promote (?:a Unit|\d+ Units) to (\d)\*\.?',action_description,re.I)
    any_promotion=re.fullmatch(r'Promote (?:a|\d+) Characters?(?:\(s\))?\.?',action_description,re.I)
-   if (fixed_promotion or any_promotion) and text(source,1) and first(source,3)>first(source,2) and not first(source,4):
+   ship_promotion=re.fullmatch(r'Perform \d+ ship rarity upgrades\.?',action_description,re.I)
+   if (fixed_promotion or any_promotion or ship_promotion) and text(source,1) and first(source,3)>first(source,2) and not first(source,4):
     counter=dict(id=text(source,1),current=first(source,2),target=first(source,3))
     rarity=int(fixed_promotion[1]) if fixed_promotion else None
-    for row in promotion_actions(initial,profile,first(source,3)-first(source,2),rarity,counter,characters_only=bool(any_promotion)):
+    for row in promotion_actions(initial,profile,first(source,3)-first(source,2),rarity,counter,characters_only=bool(any_promotion),ships_only=bool(ship_promotion)):
      key=(row['base'],row['kind'])
      if row['target']>=targets.get(key,{}).get('target',0):targets[key]=row
    star=re.fullmatch(r'(?:Promote|Get) (.+?) to (\d)(?:[- ]Stars?|\*)(?: or more)?(?: to use in .+? Journey)?\.?',description,re.I)
@@ -177,3 +178,13 @@ def run(session,payload,progress,enrich_result=True):
  if payload:raise ValueError('Quest pickup does not accept options')
  profile,result=claim_all_free(session,categories={'Completed objectives','Quest headline rewards'},enrich_result=enrich_result);rows=overview(session._initial,profile['serverTime']);result['objectives']=rows;result['pending']=sum(not r['claimed'] and not r.get('passGated') for r in rows)
  return profile,result
+
+def promote_one_for_quest(session,payload,progress):
+ """Bound one native promotion to a specific action-counter quest."""
+ if set(payload)!={'questId'} or not isinstance(payload['questId'],str) or not 1<=len(payload['questId'])<=300:raise ValueError('Choose a valid promotion quest')
+ from protocol import account_snapshot,finish_snapshot
+ import upgrades
+ profile=account_snapshot(session)
+ rows=[r for r in upgrade_targets(session._initial,profile,quest_ids={payload['questId']},include_journeys=False) if r.get('questCounter')]
+ if not rows:return finish_snapshot(session,profile),dict(results=[],creditsSpent=0,crystalsSpent=0,running=False,error=None,reason='No affordable new promotion is available for this action-counter quest')
+ return upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=0),progress,requirements=rows[:1])

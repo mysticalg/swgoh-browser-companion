@@ -95,6 +95,7 @@ ACTIONS={
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'quests.missions':dict(label='Complete exact campaign quest nodes',handler=questmissions.run,internal=True),
+ 'quests.promote-one':dict(label='Apply one owned-resource quest promotion',handler=objectives.promote_one_for_quest,internal=True),
  'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),
  'shipments.watch.settings':dict(label='Configure shipment watcher',handler=shipment_watcher.configure),
  'shipments.watch.check':dict(label='Check shipment bargains now',handler=shipment_watcher.check_now),

@@ -149,7 +149,7 @@ def run(session,payload,progress,requirements=None):
      candidate['target']=min(candidate['target'],max((int(index)+1 for index,value in table.items() if value<=candidate['expectedXp']),default=first(unit,9)))
   row=next((r for r in candidates if r['credits']<=budget-spent),None)
   if not row:break
-  before=balance(profile,1);before_crystals=balance(profile,2)
+  before=balance(profile,1);before_crystals=balance(profile,2);before_currencies={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   request=field(1,row['unitId'])
   service='UnitRpc';before_inventory=decode(first(session._initial,5,b''));before_materials=traincraft.counts(before_inventory,5);before_gear=traincraft.counts(before_inventory,10)
   if row['kind']=='training':method='TrainUnit';request+=b''.join(field(3,field(1,c['id'])+field(2,c['quantity'])) for c in row['materials'])
@@ -173,12 +173,14 @@ def run(session,payload,progress,requirements=None):
    if counter:
     counter_after=next((decode(r) for r in session._initial.get(21,[]) if text(decode(r),1)==counter['id']),{})
     counter_advanced=bool(counter_after) and (first(counter_after,2)>counter['current'] or bool(first(counter_after,4)))
-   confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals and counter_advanced
+   other_currency_changes={k:v-balance(profile,k) for k,v in before_currencies.items() if k not in (1,2) and v!=balance(profile,k)}
+   confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals and counter_advanced and not other_currency_changes
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
    if counter:receipt.update(questId=counter['id'],questBefore=counter['current'],questCurrent=first(counter_after,2),questTarget=counter['target'],questProgressVerified=counter_advanced)
    if not confirmed:
     reasons=mismatch_details(row,raw,verified,debit,before_crystals,balance(profile,2),expected_material_debits,observed_material_debits,expected_equipment_debits,observed_equipment_debits)
     if not counter_advanced:reasons.append(f"quest {counter['id']} expected progress above {counter['current']}, observed {first(counter_after,2)}")
+    reasons.extend(f'currency {k}: unexpected debit {amount}; expected 0' for k,amount in other_currency_changes.items())
     receipt.update(mismatches=reasons,observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId'],method))
    results.append(receipt)
    emit(f"{row['name']} {row['kind']}: {'verified' if confirmed else 'unverified'} · {max(0,debit)} credits",'success' if confirmed else 'warning')
