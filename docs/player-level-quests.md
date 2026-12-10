@@ -52,3 +52,13 @@ The full Python suite ran 1,188 checks and had nine failures; loading the
 pre-change source from Git reproduced the identical nine failures in 1,168
 checks. They concern existing free-offer, Conquest fixture, and Journey runtime/
 reporting cases, not a passing full-suite result for this release.
+
+Live continuation on December 10: after the idle feature reload, the real
+low-level account accepted a native Light Side 1-A batch bounded by its eight
+owned SIM tickets, despite a requested maximum of 20. Eight SIMs consumed 48
+regular energy and eight tickets, advanced player XP 220→268 and level 7→8,
+and returned a native energy-bonus receipt of **25**. No crystals were spent,
+no refill was bought, no code 40 occurred, and the loop paused with zero tickets.
+This proves ticket bounding and receipted energy reconciliation through the
+shared native SIM path. It does not establish a live paid refill or a new
+quest-specific counter/reward claim.

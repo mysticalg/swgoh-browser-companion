@@ -6,6 +6,6 @@ export function accountRenderKeys(data){
  return {
   roster:JSON.stringify([p.allyCode,p.roster]),
   balances:JSON.stringify([currencies,energy,balanceRevision,balanceSyncedAt,p.syncedAt,p.guild,p.allyCode,p.highestGalacticPower,p.xp,p.roster]),
-  panels:JSON.stringify([p.snapshotRevision||content,data.busy,data.claimResult,data.freeResult,data.dailyResult,data.allyResult,data.unlockResult,data.eventPreview,data.eventResult,data.actionResults,data.shipmentWatcher])
+  panels:JSON.stringify([data.allAccounts,data.viewAccountCode,p.snapshotRevision||content,data.busy,data.claimResult,data.freeResult,data.dailyResult,data.allyResult,data.unlockResult,data.eventPreview,data.eventResult,data.actionResults,data.shipmentWatcher])
  };
 }

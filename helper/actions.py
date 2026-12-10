@@ -31,7 +31,8 @@ import journey_turn_statistics,journey_move_finish,journey_opening_stage,journey
 import journey_conditions,journey_persistent,journey_combat,journey_clock,journey_rng,journey_target_selection,journey_reactions,journey_targeting,journey_criteria
 import shipment_watcher
 import operation_progress,operation_log,protocol,multi_account
-import account_updates
+import account_inspection,account_updates
+importlib.reload(account_inspection)
 importlib.reload(account_updates)
 account_updates.refresh()
 # The stable facade pins the old minute worker off, then upgrades the daily

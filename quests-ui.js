@@ -57,7 +57,7 @@ export function renderQuests(data,request){
 
  for(const b of box.querySelectorAll('#questscomplete,#questsclaim'))b.disabled=data.busy;
 
- const objectives=data.profile.objectives||[];box.querySelector('#questsummary').textContent=`${objectives.filter(q=>!q.claimed&&!q.passGated).length} unfinished · ${objectives.filter(q=>q.ready).length} ready to claim`;
+ const objectives=data.profile.objectives||[];box.querySelector('#questsummary').textContent=data.allAccounts?`Shared quest settings · ${data.savedAccounts?.length||0} saved accounts`:`${objectives.filter(q=>!q.claimed&&!q.passGated).length} unfinished · ${objectives.filter(q=>q.ready).length} ready to claim`;
 
  const result=data.actionResults?.['quests.complete'];box.querySelector('#questsstatus').textContent=data.busy?'An account action is running…':result?`${result.running?'Completing…':result.error?'Stopped for review':'Quest run finished'} · ${result.crystalsSpent||0} crystals · ${result.creditsSpent||0} upgrade credits${result.error?' · '+result.error:result.reason?' · '+result.reason:''}`:'Completes supported quests and claims available rewards.';
 

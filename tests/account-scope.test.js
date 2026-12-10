@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {scopedAccountData,activityRequest} from '../account-scope.js';
+const fixture=()=>({connected:true,busy:true,profile:{name:'First',allyCode:'123456789',roster:[{definition:'FIRST'}],currencies:[{type:2,quantity:999}],objectives:[{id:'first'}],legendGoals:[{id:'goal',name:'Goal',met:8,requirements:[{name:'First only'}]}]},savedAccounts:[{name:'First',allyCode:'123456789'},{name:'Second',allyCode:'987654321'}],actionResults:{'quests.complete':{account:'First'}},accountBalances:{accounts:[{name:'Second',allyCode:'987654321',currencies:[{type:2,quantity:42}],energy:[{type:1,current:80}],roster:[{definition:'SECOND'}]}]}});
+test('all-alts summary contains no selected-player balances, roster, quest list or results',()=>{
+ const data=fixture(),view=scopedAccountData(data,{all:true});
+ assert.equal(view.profile.name,'All saved accounts');assert.deepEqual(view.profile.roster,[]);assert.deepEqual(view.profile.currencies,[]);assert.deepEqual(view.profile.objectives,[]);assert.deepEqual(view.actionResults,{});
+ assert.deepEqual(view.profile.legendGoals,[{id:'goal',name:'Goal',requirements:[],note:''}]);assert.equal(data.profile.name,'First');
+});
+test('all-account job payload has shared settings and no selected-account dependency',()=>{
+ const payload={crystalLimit:300,autoUpgrades:true,autoFarming:false};
+ assert.deepEqual(activityRequest('/api/action/smart.run',payload,true),{path:'/api/accounts/run',payload:{path:'/api/action/smart.run',payload}});
+ assert.deepEqual(activityRequest('/api/action/quests.complete',payload,true).payload.payload,payload);
+});
+test('single-account jobs and global cancellation are not dispatched across alts',()=>{
+ assert.equal(activityRequest('/api/action/smart.run',{},false).path,'/api/action/smart.run');
+ assert.equal(activityRequest('/api/cancel',{jobId:'job'},true,false).path,'/api/cancel');
+ assert.equal(activityRequest('/api/accounts/switch',{allyCode:'987654321'},true).path,'/api/accounts/switch');
+});
+test('individual inspection uses that account snapshot and its live balance updates',()=>{
+ const data=fixture(),cached={name:'Second',allyCode:'987654321',objectives:[{id:'second'}],inventoryItems:[{id:'second-gear'}],currencies:[{type:2,quantity:50}]};
+ const view=scopedAccountData(data,{code:'987654321',cached});
+ assert.equal(view.allAccounts,false);assert.equal(view.profile.name,'Second');assert.equal(view.profile.currencies[0].quantity,42);assert.equal(view.profile.roster[0].definition,'SECOND');assert.deepEqual(view.profile.objectives,[{id:'second'}]);assert.deepEqual(view.actionResults,{});assert.equal(view.profile.inspectionCached,true);
+});
+test('inspection without a full cache shows only the matching alt summary, not the active profile',()=>{
+ const view=scopedAccountData(fixture(),{code:'987654321'});
+ assert.equal(view.profile.name,'Second');assert.equal(view.profile.inspectionPartial,true);assert.deepEqual(view.profile.objectives,[]);assert.equal(view.profile.currencies[0].quantity,42);
+});
+test('another account stays non-actionable until the backend has selected it',()=>{
+ const data=fixture();data.busy=false;
+ assert.equal(scopedAccountData(data,{code:'987654321'}).busy,true);assert.equal(scopedAccountData(data,{code:'123456789'}).busy,false);
+});

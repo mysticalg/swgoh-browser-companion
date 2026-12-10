@@ -5,6 +5,7 @@ idle feature reload. No authenticated request, payload or credential is stored
 in the public progress state.
 """
 import copy,functools,sys,time,uuid
+import account_inspection
 
 _state=None
 _lock=None
@@ -19,6 +20,7 @@ _ENERGY_ICONS={1:'icon_energy_pve',3:'icon_energy_ship_pve',4:'icon_energy_ship_
 def bind(state,lock):
  global _state,_lock
  _state,_lock=state,lock
+ account_inspection.bind(state,lock)
 
 def publish(session,profile):
  if _state is None or _lock is None:return
@@ -30,6 +32,7 @@ def publish(session,profile):
  gained=[];spent=[]
  with _lock:
   if not _state.get('connected'):return
+  account_inspection.store(_state,session,profile)
   currencies={str(item.get('type')):int(item.get('quantity') or 0)+int(item.get('bonus') or 0) for item in profile.get('currencies',[]) if isinstance(item,dict)}
   energy={str(item.get('type')):int(item.get('current') or 0) for item in profile.get('energy',[]) if isinstance(item,dict)}
   current_balances={'currencies':currencies,'energy':energy}
@@ -79,6 +82,7 @@ def install(session_class=None):
  if session_class is None:
   from protocol import Session
   session_class=Session
+ account_inspection.install_session(session_class)
  if session_class.__dict__.get('_account_updates_installed'):return
  original_account,original_rpc=session_class.account,session_class.rpc
 
@@ -112,3 +116,4 @@ def refresh():
  install()
  server=sys.modules.get('__main__')
  if getattr(server,'PORT',None)==5185 and hasattr(server,'state') and hasattr(server,'lock'):bind(server.state,server.lock)
+ account_inspection.install()

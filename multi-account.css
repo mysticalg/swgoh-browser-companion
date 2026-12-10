@@ -12,3 +12,41 @@
 .topactions #jobcancel:hover,.topactions #jobcancel:focus-visible{background:#71382b;border-color:#ffb29b}
 .topactions #jobcancel[hidden]{display:none}
 @media(max-width:750px){.topactions #jobcancel{font-size:9px;padding:6px 7px}}
+
+.altbalancecard .altinspect{float:right;padding:5px 10px;margin:5px 0;font-size:12px}
+.allaccountactions{margin:12px 0;padding:10px 12px;border:1px solid #376177;border-radius:5px;background:#081827}
+.allaccountactions h3{margin:0 0 8px;font-size:15px}
+.allaccountactions button{margin:3px;padding:7px 11px;font-size:13px}
+#accountscopenote{margin:8px 0}
+.accountviewcontrols{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
+.accountviewcontrols button,.accountviewcontrols select{padding:7px 11px;font-size:13px}
+.accountviewcontrols button[aria-pressed=true]{background:#18556e;border-color:#5ec8ed}
+.accountviewcontrols select{max-width:100%;border:1px solid #4d758d;border-radius:4px;background:#0b2032;color:#eaf8ff}
+.altaccountstate{margin:6px 0;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.altaccountstate.failed{color:#ffbe82}.altaccountstate.running{color:#7edaff}.altaccountstate.finished{color:#78e3ad}
+.altaccountspent{display:inline-flex;align-items:center;gap:3px;font-size:12px}.altaccountspent img{width:18px;height:18px;object-fit:contain}
+#accountdialog.allaccounts #accountprofile{display:flex;flex-direction:column}
+#accountdialog.allaccounts #accountprofile>.profileheading{display:none}
+#accountdialog.allaccounts #altbalanceoverview{order:0}
+#accountdialog.allaccounts #accountscopenote{order:1}
+#accountdialog.allaccounts .helpernav{order:2}
+#accountdialog.allaccounts #allaccountactions{order:3}
+#accountdialog.allaccounts #activities{order:4}
+#accountdialog.allaccounts #multirunstatus{max-height:none;margin:8px 0;padding:9px 12px}
+#accountdialog.allaccounts .accountactions{margin:6px 0;padding:0;gap:8px}
+#accountdialog.allaccounts #wallet,#accountdialog.allaccounts #accountenergy,#accountdialog.allaccounts .accountmore,
+#accountdialog.allaccounts #accountupdated,#accountdialog.allaccounts #inventorypanel,#accountdialog.allaccounts #collectiondrawer,
+#accountdialog.allaccounts #inboxsection,#accountdialog.allaccounts #freeclaims,
+#accountdialog.allaccounts .helpernav button:not([data-shared-shortcut]),
+#accountdialog.allaccounts #activities>:not(#smartcontrols):not(#questscontrols),
+#accountdialog.allaccounts #questlistdrawer,#accountdialog.allaccounts #journeycoverage,
+#accountdialog.allaccounts #smartcontrols details:has(#smartobjectives),
+#accountdialog.allaccounts #smartcontrols details:has(#smartrelics),
+#accountdialog.allaccounts #smartcontrols details:has(#smartlegendrequirements),
+#accountdialog.allaccounts #smartcontrols label:has(#shipmentwatch),
+#accountdialog.allaccounts #shipmentchecknow,#accountdialog.allaccounts #shipmentwatchstatus,
+#accountdialog.allaccounts #accountconnect,#accountdialog.allaccounts #accountlink,
+#accountdialog.allaccounts #accountforget,#accountdialog.allaccounts #accountinbox{display:none!important}
+#accountdialog.allaccounts .profileheading{margin-top:10px}
+#accountdialog.allaccounts #accountstats{margin-bottom:4px}
+@media(max-width:750px){.altbalancecard .altinspect{font-size:11px}.allaccountactions button{font-size:12px}}
