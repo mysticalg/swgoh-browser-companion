@@ -18,6 +18,29 @@ class QuestUpgradeConditionTests(unittest.TestCase):
    with self.subTest(description=description):
     rows=self.plan(description)
     self.assertEqual([(r['base'],r['kind'],r['target']) for r in rows],[(base,'star',target)])
+ def test_native_intro_training_quests_target_the_linked_base_including_the_article(self):
+  for identifier,base,target in [('Combat_Snowtrooper','DARKTROOPER',28),('Combat_Talia','MOFFGIDEONS1',20),('Combat_Jedi_Healing','AHSOKATANO',7)]:
+   meta=objectives.DATA[identifier];task=meta['task'][0]['id']
+   initial={21:[field(1,identifier)+field(3,1),field(1,task)+field(2,1)+field(3,target)]}
+   with self.subTest(quest=identifier):rows=objectives.upgrade_targets(initial,dict(serverTime=1,roster=[]),include_journeys=False)
+   self.assertEqual([(r['base'],r['kind'],r['target']) for r in rows],[(base,'level',target)])
+ def test_native_unit_reference_wins_over_ambiguous_display_names(self):
+  import rewards
+  description='Train Shared name to Level 7'
+  link=dict(actionLinkDef=dict(link='UNIT_DETAILS?unit_meta=BASE_ID&base_id=GREEDO'))
+  with patch.dict(rewards.CATALOGUE['units'],{'WICKET':'Shared name','GREEDO':'Shared name'}):
+   self.assertEqual(self.plan(description),[])
+   rows=self.plan(description,meta=link)
+  self.assertEqual([(r['base'],r['kind'],r['target']) for r in rows],[('GREEDO','level',7)])
+ def test_malformed_or_conflicting_native_unit_links_do_not_fall_back_to_another_character(self):
+  links=['https://example.com/UNIT_DETAILS?base_id=WICKET','UNIT_DETAILS?base_id=WICKET&base_id=GREEDO','UNIT_DETAILS?unit_meta=INSTANCE_ID&base_id=WICKET','UNIT_DETAILS?base_id=UNKNOWN_UNIT','UNIT_DETAILS?base_id=WICKET&extra=1']
+  for link in links:
+   with self.subTest(link=link):self.assertEqual(self.plan('Train Wicket to Level 7',meta=dict(actionLinkDef=dict(link=link))),[])
+  tasks=[dict(id=str(i),descKey='Train Wicket to Level 7',actionLinkDef=dict(link='UNIT_DETAILS?base_id='+base)) for i,base in enumerate(('WICKET','GREEDO'))]
+  self.assertEqual(self.plan('Headline',meta=dict(task=tasks),states=[field(1,str(i))+field(3,7) for i in range(2)]),[])
+ def test_article_fallback_preserves_characters_whose_real_name_begins_with_the(self):
+  rows=self.plan('Train the Dark Trooper to Level 28');self.assertEqual(rows[0]['base'],'DARKTROOPER')
+  rows=self.plan('Train The Mandalorian to Level 28');self.assertEqual(rows[0]['base'],'THEMANDALORIAN')
 
  def test_faction_rarity_lesson_counts_existing_qualified_members(self):
   roster=[dict(definition='ANAKINKNIGHT',stars=7),dict(definition='JEDIKNIGHTCONSULAR',stars=3),dict(definition='OLDBENKENOBI',stars=2),dict(definition='AHSOKATANO',stars=2),dict(definition='MACEWINDU',stars=1),dict(definition='POE',stars=7)]

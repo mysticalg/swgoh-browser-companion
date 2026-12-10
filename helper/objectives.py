@@ -1,6 +1,7 @@
 """All current quest/achievement progress, with unsupported actions kept visibly incomplete."""
 import gzip,json,re
 from pathlib import Path
+from urllib.parse import urlsplit,parse_qs
 from protocol import decode,first,text
 from inbox import localize
 from free_rewards import active,claim_all_free
@@ -9,6 +10,15 @@ from quest_requirements import claim_block
 with gzip.open(Path(__file__).with_name('objective-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('quest-categories.json.gz'),'rt',encoding='utf8') as f:CATEGORIES=json.load(f)
 TYPE_CATEGORIES={1:'daily',2:'achievements',3:'quests',4:'journey',5:'feats',6:'episode',8:'character',9:'returning'}
+
+def native_unit_target(link):
+ """Resolve only a native base-ID unit link; never guess an instance or URL."""
+ parsed=urlsplit(link or '');query=parse_qs(parsed.query)
+ if parsed.scheme or parsed.netloc or parsed.fragment or parsed.path!='UNIT_DETAILS' or set(query)-{'unit_meta','base_id'}:return None
+ bases=query.get('base_id',[])
+ if len(bases)!=1 or query.get('unit_meta',['BASE_ID'])!=['BASE_ID']:return None
+ base=bases[0]
+ return base if re.fullmatch(r'[A-Z0-9_]+',base) and base in __import__('rewards').CATALOGUE['units'] else None
 def overview(initial,now,include_daily=False):
  rows=[]
  progress={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
@@ -46,7 +56,9 @@ def promotion_actions(initial,profile,count,rarity,counter,characters_only=False
 def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
  targets={}
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
- names={v.lower():k for k,v in __import__('rewards').CATALOGUE['units'].items()}
+ name_groups={}
+ for base,name in __import__('rewards').CATALOGUE['units'].items():name_groups.setdefault(name.lower(),[]).append(base)
+ names={name:bases[0] for name,bases in name_groups.items() if len(bases)==1}
  if 'ahsoka tano (fulcrum)' in names:names['ahsoka (fulcrum)']=names['ahsoka tano (fulcrum)']
  romans={'I':1,'II':2,'III':3,'IV':4,'V':5,'VI':6,'VII':7,'VIII':8,'IX':9,'X':10,'XI':11,'XII':12,'XIII':13}
 
@@ -66,6 +78,14 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
   # Native Journey/achievement gear tasks can have no UNIT_DETAILS link.
   descriptions=[localize(meta.get('descKey',''))]+[localize(t.get('descKey','')) for t in meta.get('task',[]) if not first(states.get(t.get('id'),{}),4) and not (first(states.get(t.get('id'),{}),3)>0 and first(states.get(t.get('id'),{}),2)>=first(states.get(t.get('id'),{}),3))]
   for description in descriptions:
+   contexts=[row for row in [meta,*meta.get('task',[])] if localize(row.get('descKey',''))==description]
+   links=[(row.get('actionLinkDef') or {}).get('link','') for row in contexts]
+   unit_links=[link for link in links if 'base_id' in parse_qs(urlsplit(link).query) or urlsplit(link).path.rstrip('/').rsplit('/',1)[-1]=='UNIT_DETAILS']
+   linked_bases={native_unit_target(link) for link in unit_links}
+   def unit_base(label):
+    if unit_links:return next(iter(linked_bases)) if len(linked_bases)==1 and None not in linked_bases else None
+    label=label.lower().strip()
+    return names.get(label) or names.get(re.sub(r'^the\s+','',label))
    source=next((states.get(t.get('id'),{}) for t in meta.get('task',[]) if localize(t.get('descKey',''))==description),p)
    action_description=description.replace('{0}',str(first(source,3)))
    fixed_promotion=re.fullmatch(r'Promote (?:a Unit|\d+ Units) to (\d)\*\.?',action_description,re.I)
@@ -83,7 +103,7 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
    if star or own_star or level:
     label=own_star[2] if own_star else (star or level)[1]
     amount=int(own_star[1] if own_star else (star or level)[2]);kind='level' if level else 'star'
-    base=names.get(label.lower())
+    base=unit_base(label)
     if base and 1<=amount<=(85 if kind=='level' else 7):
      key=(base,kind)
      if amount>targets.get(key,{}).get('target',0):targets[key]=dict(base=base,name=item_name('character',base),kind=kind,target=amount)
@@ -119,7 +139,7 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
      if target>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='level',target=target)
    match=re.fullmatch(r'Get (.+?) to Gear (?:tier )?([IVX]+|\d+)\.?',description,re.I)
    if not match:continue
-   base=names.get(match[1].lower());value=match[2].upper();tier=int(value) if value.isdigit() else romans.get(value,0)
+   base=unit_base(match[1]);value=match[2].upper();tier=int(value) if value.isdigit() else romans.get(value,0)
    group=re.fullmatch(r'(\d+) (.+?)(?: characters?| units?)?',match[1],re.I)
    if not base and group and 1<=tier<=13:
     from questcombat import group_units
