@@ -31,6 +31,18 @@ class Session:
   self.update();return {2:[]}
 
 class CountedMissionQuestTests(unittest.TestCase):
+ def test_native_finish_a_dark_side_battle_lesson_preserves_its_campaign(self):
+  id='complete_first_dark_node';meta=quests.objectives.DATA[id]
+  self.assertEqual(quests.objectives.localize(meta['descKey']),'Finish a Dark Side Battle')
+  session=Session(id,'C01D',target=1)
+  _,result=quests.run(session,dict(questId=id),lambda _:None)
+  self.assertIsNone(result['error']);self.assertEqual(result['sims'],1);self.assertEqual(session.current,1)
+  self.assertTrue(all(key.startswith('C01D:') for key in session.calls))
+ def test_singular_lesson_without_a_three_star_node_cannot_skip_its_first_clear(self):
+  session=Session('complete_first_dark_node','C01D',target=1)
+  session._initial[62]=[field(1,identifier('C01D'))+field(2,3)]
+  _,result=quests.run(session,dict(questId=session.quest),lambda _:None)
+  self.assertEqual(session.calls,[]);self.assertEqual(result['sims'],0);self.assertIn('three-star',result['results'][0]['reason'])
  def test_native_root_navigation_links_are_available_for_campaign_fleet_and_mod_quests(self):
   for id,expected in [('Ships_PvE_1','SHIP_PVE'),('Mods_Challenges_2_1','CAMPAIGN?element_id=C01MB')]:
    self.assertEqual(quests.objectives.DATA[id]['actionLinkDef']['link'],expected)

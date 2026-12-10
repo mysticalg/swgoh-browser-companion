@@ -26,7 +26,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=1
  n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
- n+=int('campaigns' in steps)
+ n+=int('campaigns' in steps and ('free' in steps or 'quests' in steps))
  return max(1,n)
 
 def relic_plan(initial,profile):
@@ -124,9 +124,16 @@ def run(session,payload,progress):
   return profile,dict(results=rows)
  if 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},op.observe))
  if not error and 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
+ if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
+ # Campaign unlocks come before repeated quest battles or optional farms.
+ # Each alt uses its own native star ratings; low-level SIMs yield back to
+ # the clear queue after a level-up instead of draining energy until level 85.
+ if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=1000,maxSims=1000),op.observe))
+ campaign_changes=details.get('Campaign three-star clears',{})
+ if not error and (campaign_changes.get('sims') or campaign_changes.get('battlesStarted')) and ('free' in steps or 'quests' in steps):
+  stage('Campaign unlock reward pickup',lambda:free_rewards.claim_all_free(session))
  quests_completed_first=False
  if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=allowance()),op.observe))
- if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
  if not error and 'quests' in steps and prioritize_quests:
   from questcomplete import run as complete_quests
   stage('Quest-first completion',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
@@ -193,7 +200,6 @@ def run(session,payload,progress):
   stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),op.observe))
  elif not error and 'farming' in steps and prioritize_quests and 'quests' in steps and energy_refills.current() is None:results.append(dict(activity='Selected farming target',status='skipped',reason='Quest priority is enabled; farming is disabled for this run'))
  elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='skipped' if not auto_farming else 'not configured',reason='Energy farming is disabled for this run' if not auto_farming else 'Choose a cleared node under Farming'))
- if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.run(session,dict(crystalLimit=allowance(),maxBattles=1000),op.observe))
  if not error and 'dailies' in steps:stage('Remaining daily objectives',lambda:(lambda v:(v[0],dict(results=v[1])))(activities.run_resource_dailies(session)))
  if not error and 'shop' in steps and not (prioritize_quests and 'quests' in steps):
   fleet_spend=details.get('Ship blueprints and upgrades',{}).get('spent',{})
@@ -214,8 +220,6 @@ def run(session,payload,progress):
   stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=farming.balance(profile,1) if resources and not prioritize_quests else 0 if prioritize_quests else max(0,upgrade_limit-used_upgrade_credits),autoUpgrades=auto,autoResources=resources and not prioritize_quests,autoFarming=auto_farming and not prioritize_quests,prioritizeQuests=prioritize_quests,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
   pending_objectives=[o for o in objectives.overview(session._initial,profile['serverTime']) if not o['claimed']]
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
- if not error and 'campaigns' in steps and profile.get('level',85)<85:
-  stage('Low-level campaign mission loop',lambda:campaigns.level_player(session,profile,dict(maxSims=1000,crystalLimit=allowance()),op.observe))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]
  if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
  if not error and 'gac' in steps:stage('Grand Arena',lambda:grand_arena.run(session,{},op.observe))

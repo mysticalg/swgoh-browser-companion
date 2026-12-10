@@ -7,7 +7,7 @@ from operation_log import emit
 from rewards import RewardTotals
 
 NAMED_NODE=re.compile(r'(?:Complete|Win) (Light Side|Dark Side|Cantina|Fleet|Mod) Battles? (\d+)-([A-Z])( Hard)?\.?',re.I)
-COUNTED_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ (Light Side|Dark Side|Cantina|Fleet|Mod|Campaign) Battles\.?',re.I)
+COUNTED_BATTLES=re.compile(r'(?:Win|Complete|Finish) (?:\d+|an?) (Light Side|Dark Side|Cantina|Fleet|Mod|Campaign) Battles?\.?',re.I)
 HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ battles on Hard difficulty\.?',re.I)
 CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
 DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}

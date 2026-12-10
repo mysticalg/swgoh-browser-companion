@@ -77,7 +77,7 @@ class SmartTests(unittest.TestCase):
   def campaigns(s,payload,*args):
    allowances.append(('campaigns',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=50
    return s.profile,dict(results=[],crystalsSpent=50)
-  def level(s,profile,payload,*args):
+  def level(s,profile,payload,*args,**kwargs):
    allowances.append(('leveling',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=100
    return s.profile,dict(results=[],crystalsSpent=100)
   with patch.object(smart.campaigns,'run',side_effect=campaigns),patch.object(smart.campaigns,'level_player',side_effect=level):

@@ -13,8 +13,41 @@ with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding=
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
 
+def locked_scopes(initial):
+ """Native parent states also gate a mission whose own state says unlocked."""
+ scopes={}
+ for raw in initial.get(62,[]):
+  status=decode(raw);ident=decode(first(status,1,b''))
+  if text(ident,5):continue
+  key=(text(ident,1),text(ident,2),text(ident,3),first(ident,4,0))
+  if key[0]:scopes[key]=first(status,2,1)
+ return [scope for scope,state in scopes.items() if state in (1,2)]
+
+def scope_lock(mission,scopes):
+ values=(mission['campaign'],mission['map'],mission['node'],mission['difficulty'])
+ for scope in scopes:
+  if all(not value or value==actual for value,actual in zip(scope,values)):
+   kind='node' if scope[2] else 'difficulty' if scope[3] else 'map' if scope[1] else 'mode'
+   return f'Campaign {kind} is locked or hidden in the saved server state'
+ return None
+
+def scan(session,payload,progress):
+ """Read saved native stars/unlocks and explain selection; never starts a battle."""
+ if payload:raise ValueError('Campaign scan takes no spending options')
+ profile=account_snapshot(session);candidates={r['id']:r for r in options(session,profile)};groups={};missions=[]
+ for raw in session._initial.get(62,[]):
+  status=decode(raw);id=mission_key(decode(first(status,1,b'')));mission=MISSIONS.get(id)
+  if not mission or mission['campaign'] not in LEVEL_MISSION_CAMPAIGNS:continue
+  state=first(status,2,1);key=(mission['campaign'],mission['difficulty']);row=groups.setdefault(key,dict(campaign=key[0],difficulty=key[1],hidden=0,locked=0,incomplete=0,threeStars=0,simOverrides=0))
+  row['hidden' if state==1 else 'locked' if state==2 else 'threeStars' if state==7 else 'incomplete']+=1
+  override=bool(first(status,4));row['simOverrides']+=int(override)
+  if 3<=state<7:
+   option=candidates.get(id);reason=option.get('reason') if option else 'Native entry requirements are not supported for this mission'
+   missions.append(dict(id=id,name=__import__('inbox').localize(mission['nameKey']),progress=state,stars=state-4 if state in (5,6,7) else 0,simOverride=override,reason=reason,energyType=option.get('energyType') if option else None,cost=option.get('cost') if option else None))
+ return finish_snapshot(session,profile),dict(results=[],campaigns=sorted(groups.values(),key=lambda r:(r['campaign'],r['difficulty'])),incompleteMissions=missions,running=False)
+
 def options(session,profile):
- rows=[]
+ rows=[];scopes=locked_scopes(session._initial)
  for raw in session._initial.get(62,[]):
   job_control.checkpoint()
   status=decode(raw);identifier=first(status,1,b'');key=mission_key(decode(identifier));progress=first(status,2)
@@ -25,19 +58,61 @@ def options(session,profile):
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity'):continue
   entry=dict(ENTRY[key]);entry['requirements']=list(entry['requirements'])
   if m['campaign'] in ('C01L','C01D'):entry['requirements'].append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
-  limit=entry_limit(session._initial,m,profile['serverTime']);squad=event_squad(session._initial,entry,7 if entry['supplied'] else 31 if m['campaign']=='C01MB' else 2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1)
-  rows.append(dict(id=key,identifier=identifier,squad=squad,energyType=kind,cost=cost,progress=progress,reason=limit['reason'] if limit else 'No eligible squad' if squad is None else None))
+  locked=scope_lock(m,scopes);limit=entry_limit(session._initial,m,profile['serverTime']);squad=None if locked else event_squad(session._initial,entry,7 if entry['supplied'] else 31 if m['campaign']=='C01MB' else 2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1)
+  rows.append(dict(id=key,identifier=identifier,squad=squad,energyType=kind,cost=cost,progress=progress,reason=locked or (limit['reason'] if limit else 'No eligible squad' if squad is None else None)))
  return sorted(rows,key=lambda r:(r['progress']!=3,r['id']))
 
 def stored_progress(session,identifier):
  """Read the server's current campaign rating for one exact mission id."""
  return max((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==identifier),default=0)
 
+def priority_run(session,payload,progress):
+ """Clear unfinished nodes first; resume the clear queue after each level-up.
+
+ Native stars remain the source of truth. Repeated XP runs use only the
+ already-three-star SIM selector, never another battle on a cleared node.
+ This coordinates existing clear execution; it does not implement combat.
+ """
+ if set(payload)-{'crystalLimit','maxBattles','maxSims'}:raise ValueError('Unknown campaign priority option')
+ budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',1000);sim_limit=payload.get('maxSims',1000)
+ if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000 or type(sim_limit)!=int or not 1<=sim_limit<=1000:raise ValueError('Set valid campaign limits')
+ profile=account_snapshot(session);results=[];passes=[];totals=RewardTotals();spent=sims=battles=0;error=None;remaining=[];reason=None
+ def absorb(label,callback):
+  nonlocal profile,spent,sims,battles,error,remaining
+  before=balance(profile,2);profile,result=callback()
+  spent+=max(0,before-balance(profile,2),result.get('crystalsSpent',0));sims+=result.get('sims',0);battles+=result.get('battlesStarted',0)
+  receipts=totals.receipts;totals.restore(result);totals.receipts+=receipts
+  results.extend(result.get('results',[]));passes.append(dict(operation=label,level=profile.get('level'),sims=result.get('sims',0),battlesStarted=result.get('battlesStarted',0)))
+  remaining=result.get('remaining',remaining);error=result.get('error')
+  if any(r.get('status')=='unverified' for r in result.get('results',[])):error=error or 'Campaign progress could not be confirmed; stopped without retrying'
+  if spent>budget:error='Campaign spending exceeded the remaining total crystal budget; stopped for review'
+  progress(dict(current=label,results=list(results),passes=list(passes),crystalsSpent=spent,crystalLimit=budget,sims=sims,battlesStarted=battles,running=True,**totals.snapshot()))
+  return result
+ # A level can only rise 84 times. A no-level-progress guard also handles
+ # exhausted energy/tickets without spinning or restarting the same batch.
+ for _ in range(PLAYER_LEVEL_CAP+1):
+  job_control.checkpoint()
+  if battles>=maximum:reason='Campaign battle limit reached';break
+  emit('Campaign priority · checking unfinished nodes first; existing three-star nodes excluded')
+  cleared=absorb('Campaign three-star clears',lambda:run(session,dict(crystalLimit=max(0,budget-spent),maxBattles=maximum-battles),progress))
+  if error:break
+  if any(r.get('status')=='server-declined' for r in cleared.get('results',[])):
+   reason='A campaign entry was declined; it will not be retried in this run';break
+  if battles>=maximum:reason='Campaign battle limit reached';break
+  level=profile.get('level',PLAYER_LEVEL_CAP)
+  if level>=PLAYER_LEVEL_CAP or sims>=sim_limit:break
+  emit(f'Campaign priority · cleared-node SIMs toward level {level+1}, then recheck newly unlocked missions')
+  leveled=absorb('Low-level campaign mission loop',lambda:level_player(session,profile,dict(maxSims=sim_limit-sims,targetLevel=level+1,crystalLimit=max(0,budget-spent)),progress,enrich_result=False))
+  if error:break
+  if profile.get('level',level)<=level:reason=leveled.get('reason') or 'No further player-level progress is available';break
+ else:reason='Campaign progression pass limit reached'
+ return finish_snapshot(session,profile),dict(results=results,passes=passes,remaining=remaining,crystalsSpent=spent,crystalLimit=budget,sims=sims,battlesStarted=battles,running=False,error=error,reason=reason,**totals.snapshot())
+
 def run(session,payload,progress):
  if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown campaign option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
- profile=session.account();seen=set();results=[];spent=0;totals=RewardTotals();error=None
+ profile=account_snapshot(session);seen=set();results=[];spent=0;started=0;totals=RewardTotals();error=None
  initial_options=options(session,profile);battleable=[r for r in initial_options if not r['reason']]
  if not initial_options:
   reason='No unlocked campaign mission currently needs a higher star rating'
@@ -53,7 +128,7 @@ def run(session,payload,progress):
    if not quote or quote['price']>min(budget-spent,balance(profile,2)):results.append(dict(activity=row['id'],status='blocked',reason=energy_refills.reason(kind,'Energy exhausted or next refill exceeds remaining crystal limit')));continue
    before=balance(profile,2)
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=session.account();debit=before-balance(profile,2);spent+=max(0,debit)
+    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);debit=before-balance(profile,2);spent+=max(0,debit)
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Campaign refill cost or energy did not match the preview; stopped without retrying';break
    except Exception:error='Campaign refill could not be confirmed; stopped without retrying';break
   job_control.checkpoint()
@@ -69,6 +144,7 @@ def run(session,payload,progress):
   try:
    start=field(1,row['identifier'])+field(7,1)
    if row['squad']:start+=field(4,row['squad'])
+   started+=1
    profile,response=enter_and_report_win(session,start,1,3);totals.receive(response)
    after=stored_progress(session,row['identifier']);verified=after==7
    results.append(dict(activity=row['id'],status='three stars' if verified else 'unverified',stars=3 if verified else None,serverProgressBefore=before_progress,serverProgressAfter=after))
@@ -78,14 +154,15 @@ def run(session,payload,progress):
    if failure.code in (4,5):error='The game session needs attention';break
   progress(dict(results=list(results),crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
  remaining=[dict(id=r['id'],reason=r['reason'] or 'Awaiting energy or another run') for r in options(session,profile)]
- return profile,dict(results=results,remaining=remaining,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
+ return profile,dict(results=results,remaining=remaining,battlesStarted=started,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
 
 def level_mission_options(initial,profile,require_energy=True):
  """Find already three-starred story missions which can award player XP via SIM."""
- balances={entry['type']:entry['current'] for entry in profile.get('energy',[])};rows=[]
+ balances={entry['type']:entry['current'] for entry in profile.get('energy',[])};rows=[];scopes=locked_scopes(initial)
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=first(status,1,b'');mission=MISSIONS.get(mission_key(decode(identifier)))
   if first(status,2)!=7 or not mission or mission['campaign'] not in LEVEL_MISSION_CAMPAIGNS:continue
+  if scope_lock(mission,scopes):continue
   if not mission['grind'] or mission['conditionalCost'] or mission['cap'] or mission['cooldown'] or len(mission['cost'])!=1:continue
   cost=mission['cost'][0];kind=ENERGY_IDS.get(cost.get('id'));amount=cost.get('minQuantity',0)
   if cost.get('type')!=8 or kind not in (1,3,5,6) or amount<=0 or amount!=cost.get('maxQuantity') or require_energy and balances.get(kind,0)<amount:continue

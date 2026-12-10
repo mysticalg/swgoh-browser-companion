@@ -120,6 +120,7 @@ ACTIONS={
  'quests.complete':dict(label='Systematically complete supported quests',handler=questcomplete.run),
  'quests.combat':dict(label='Run objective-specific combat conditions',handler=questcombat.run),
  'campaigns.run':dict(label='Clear unlocked campaign nodes at three stars',handler=campaigns.run),
+ 'campaigns.scan':dict(label='Inspect native campaign unlocks and star ratings',handler=campaigns.scan),
  'arena.run':dict(label='Complete free Squad and Fleet Arena battles',handler=arena.run),
  'quests.run':dict(label='Claim completed quests and achievements',handler=objectives.run),
  'upgrades.run':dict(label='Upgrade selected Legend prerequisites',handler=upgrades.run),
