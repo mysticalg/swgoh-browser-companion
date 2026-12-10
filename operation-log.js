@@ -2,7 +2,8 @@ import {progressView,readableMessage} from './operation-progress.js';
 import {gameIcon,iconForText} from './game-icons.js';
 import rosterCatalogue from './assets/roster/catalogue.json';
 import {logAccountName,logAccountOptions,matchesLogAccount,readLogAccounts,toggleLogAccount} from './operation-log-accounts.js';
-const entries=[],seen=new Set(),rewardSnapshots=new Map();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
+import {createRewardLedger} from './operation-log-rewards.js';
+const entries=[],seen=new Set(),rewardDelta=createRewardLedger();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
 const LOG_CATEGORIES=['Account','Quests','Battles','Events','Conquest','Shop','Resources','Rewards','Guild','Other'],LOG_FILTER_KEY='swgohOperationLogCategories',CATEGORY_ICONS={Account:'icon_dailybox',Quests:'icon_questreward_title',Battles:'events_icon_tournament_generic',Events:'events_icon_tournament_generic',Conquest:'icon_energy_pathofconquest',Shop:'icon_currency_arena',Resources:'icon_energy_pve',Rewards:'icon_dailybox',Guild:'icon_guild_raid_points',Other:'icon_dailybox'};
 function loadLogCategories(){try{const value=JSON.parse(localStorage.getItem(LOG_FILTER_KEY));if(Array.isArray(value))return new Set(LOG_CATEGORIES.filter(category=>value.includes(category)));}catch{}return new Set(LOG_CATEGORIES);}
 const visibleCategories=loadLogCategories();
@@ -20,17 +21,6 @@ function categoryOf(message=''){
  if(/UnitRpc|StatModRpc|CraftingRpc|energy|farm|scaveng|craft|upgrade|training|promotion|relic|material|resource|currency|\bFleet:/i.test(text))return 'Resources';
  if(/claim|reward|inbox|free offer/i.test(text))return 'Rewards';
  return 'Other';
-}
-function rewardIdentity(reward){return `${reward.category||reward.type||''}:${reward.id||''}:${reward.name||''}`;}
-function rewardDelta(scope,rewards){
- const previous=rewardSnapshots.get(scope)||new Map(),next=new Map(),gained=[];
- for(const reward of rewards||[]){
-  const key=rewardIdentity(reward),quantity=Math.max(0,Number(reward.quantity)||0),bonus=Math.max(0,Number(reward.bonus)||0),before=previous.get(key)||{quantity:0,bonus:0};
-  next.set(key,{quantity:Math.max(before.quantity,quantity),bonus:Math.max(before.bonus,bonus)});
-  const quantityGain=Math.max(0,quantity-before.quantity),bonusGain=Math.max(0,bonus-before.bonus);
-  if(quantityGain||bonusGain)gained.push({...reward,quantity:quantityGain,bonus:bonusGain});
- }
- rewardSnapshots.set(scope,next);return gained;
 }
 function accountRoster(name){
  const batch=(lastData?.multiRun?.accounts||[]).find(row=>row.name===name);
@@ -127,29 +117,31 @@ export function renderOperationLog(data,request){
  if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div id="operationresize" role="separator" aria-orientation="horizontal" aria-label="Resize live output log" aria-valuemin="100" tabindex="0"></div><div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationcolumns" aria-hidden="true"><span>Time</span><span>Account</span><span>Type</span><span>Output</span></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';const bar=box.querySelector('.operationbar');bar.insertBefore(buildCategoryFilter(box),box.querySelector('#operationtoggle'));document.querySelector('#accountdialog').append(box);setupResize(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
  for(const row of data.operationLog||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,accountName:row.accountName||(data.multiRun?.accounts?.length>1?'All alts':data.profile?.name||''),category:row.category||categoryOf(row.message),id:key});}
  // Summarise results from every helper route, including older workers.
-  function collect(value,path,depth=0,accountName='',aggregateOnly=false){
+  function collect(value,path,depth=0,accountName='',aggregateOnly=false,scope=[path]){
   if(!value||depth>5)return;
   let hasRowRewards=false;
    for(const [index,row] of (aggregateOnly?[]:(value.results||[]).entries())){
    const label=row.activity||row.title||row.name;if(!label)continue;
    const rewards=Array.isArray(row.rewards)?row.rewards:row.reward?[row.reward]:[];hasRowRewards ||= rewards.length>0;
-   const rewardItems=rewardDelta(JSON.stringify(['row',path,accountName,label,index]),rewards);
+   const rewardItems=rewardDelta(JSON.stringify(['row',scope,accountName,label,index]),rewards);
     const progress=row.serverProgressBefore!==undefined?` · server progress ${row.serverProgressBefore} → ${row.serverProgressAfter??'?'}`:'';
     const message=`${path}: ${label} · ${row.status||''}${progress}${row.reason?' · '+row.reason:''}${row.code?' · server code '+row.code:''}`;
-   const key=JSON.stringify([path,accountName,row]);
+   const key=JSON.stringify([scope,accountName,row]);
    if(!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,accountName,category:rewardItems.length?'Rewards':categoryOf(message),rewardItems,level:/unverified|not-claimed|declined|blocked/.test(row.status)?'warning':'info'});}
    else if(rewardItems.length)entries.push({id:`reward-${++sequence}`,time:Date.now()/1000,message:`${path}: ${label} · additional rewards`,accountName,category:'Rewards',rewardItems,level:'success'});
   }
    if(!aggregateOnly)for(const [index,row] of (value.claims||[]).entries()){
     const label=row.title||row.activity||row.name||`Claim ${index+1}`,rewards=Array.isArray(row.rewards)?row.rewards:row.reward?[row.reward]:[];
-    const rewardItems=rewardDelta(JSON.stringify(['claim',path,accountName,label,index]),rewards);
+    const rewardItems=rewardDelta(JSON.stringify(['claim',scope,accountName,label,index]),rewards);
     if(rewardItems.length)entries.push({id:`claim-${++sequence}`,time:Date.now()/1000,message:`${path}: ${label} · ${row.status||'claimed'}`,accountName,category:'Rewards',rewardItems,level:'success'});
    }
    if((aggregateOnly||!Object.keys(value.details||{}).length&&!hasRowRewards)&&Array.isArray(value.rewards)&&value.rewards.length){
-   const rewardItems=rewardDelta(JSON.stringify(['total',path,accountName]),value.rewards);
+   const rewardItems=rewardDelta(JSON.stringify(['total',scope,accountName]),value.rewards);
    if(rewardItems.length)entries.push({id:`reward-${++sequence}`,time:Date.now()/1000,message:`${path}: rewards gained`,accountName,category:'Rewards',rewardItems,level:'success'});
   }
-   if(!aggregateOnly)for(const [label,child] of Object.entries(value.details||{}))if(!Array.isArray(child))collect(child,label,depth+1,accountName);
+   // Different quest passes reuse activity labels. Retain their ancestry so
+   // one pass cannot overwrite another pass's reward history on each poll.
+   if(!aggregateOnly)for(const [label,child] of Object.entries(value.details||{}))if(!Array.isArray(child))collect(child,label,depth+1,accountName,false,[...scope,label]);
  }
  for(const [name,value] of Object.entries(data.actionResults||{}))collect(value,name);
   for(const row of data.multiRun?.accounts||[]){
