@@ -93,7 +93,7 @@ def run(path,payload,accounts,progress):
  results={};active=job_control.current();run_context=getattr(operation_progress._local,'run',None)
  def one(row,index):
   account_id=row['allyCode'];name=row.get('name') or 'SWGoH account'
-  with operation_progress.attach(run_context),job_control.attach(active):
+  with operation_progress.attach(run_context),operation_progress.account(name),job_control.attach(active):
    job_control.checkpoint();record=session_store.load(account_id)
    if not record:raise RuntimeError('No saved session for this account')
    session=Session(record);session.connection_source='saved-game-session';session.saved_session=True
@@ -103,11 +103,11 @@ def run(path,payload,accounts,progress):
    def report(value):
     current=value.get('current') if isinstance(value,dict) else None
     safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status') if isinstance(value,dict) and k in value}
-    progress(account_id,dict(name=name,current=current,progress=safe))
+    progress(account_id,dict(name=name,roster=profile.get('roster',[]),current=current,progress=safe))
    profile,result=_run_activity(path,local_payload,session,report)
    spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
    if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
-   return dict(allyCode=account_id,name=name,ok=not bool(result.get('error')) if isinstance(result,dict) else True,current=f"Finished · {spent} crystals used" if spent else 'Finished',crystalsSpent=spent,result=result)
+   return dict(allyCode=account_id,name=name,roster=profile.get('roster',[]),ok=not bool(result.get('error')) if isinstance(result,dict) else True,current=f"Finished · {spent} crystals used" if spent else 'Finished',crystalsSpent=spent,result=result)
  failures=[]
  with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_ACCOUNTS,len(accounts)),thread_name_prefix='swgoh-alt') as pool:
   futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}

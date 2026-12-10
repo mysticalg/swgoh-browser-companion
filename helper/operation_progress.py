@@ -66,6 +66,13 @@ def attach(run):
  try:yield
  finally:_local.run=previous;_local.frames=old_frames or [];_local.scopes=old_scopes or []
 
+@contextmanager
+def account(name):
+ """Label log events emitted by one account worker in a multi-account run."""
+ previous=getattr(_local,'account_name',None);_local.account_name=str(name)[:80] if name else None
+ try:yield
+ finally:_local.account_name=previous
+
 def tracked(label,result_error=None,error=None):
  def decorate(fn):
   @functools.wraps(fn)

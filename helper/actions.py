@@ -1,4 +1,5 @@
 """Fixed activity registry. Browser input never selects a service, module or method."""
+import importlib
 import war
 import guild
 import farming,shop
@@ -6,6 +7,8 @@ import free_rewards
 import conquest,conquest_feats
 import territory
 import smart
+importlib.reload(conquest)
+importlib.reload(smart)
 import legends
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete
@@ -26,8 +29,7 @@ import journey_ability_unlocks,journey_ability_grants,journey_targeting_data,jou
 import journey_turn_statistics,journey_move_finish,journey_opening_stage,journey_opening_runtime,journey_speed_stage,journey_round_end_stage
 import journey_conditions,journey_persistent,journey_combat,journey_clock,journey_rng,journey_target_selection,journey_reactions,journey_targeting,journey_criteria
 import shipment_watcher
-import importlib
-import operation_progress,operation_log,protocol
+import operation_progress,operation_log,protocol,multi_account
 import account_updates
 account_updates.refresh()
 # The stable facade pins the old minute worker off, then upgrades the daily
@@ -37,6 +39,7 @@ importlib.reload(shipment_watcher)
 shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
+importlib.reload(multi_account)
 # Existing linked Session instances retain their class across feature reloads;
 # their RPC function resolves this module global, so logging upgrades in place.
 protocol.log_operation=operation_log.emit

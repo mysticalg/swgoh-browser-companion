@@ -9,6 +9,8 @@ def emit(message,level='info'):
  with _lock:
   _sequence+=1
   row=dict(id=_sequence,time=time.time(),message=message[:800],level=level)
+  account=getattr(operation_progress._local,'account_name',None)
+  if account:row['accountName']=account
   if progress:row['progress']=progress
   _rows.append(row)
 def snapshot():
