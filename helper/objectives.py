@@ -30,6 +30,7 @@ def overview(initial,now,include_daily=False):
 
 def upgrade_targets(initial,profile):
  targets={}
+ states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
  names={v.lower():k for k,v in __import__('rewards').CATALOGUE['units'].items()}
  if 'ahsoka tano (fulcrum)' in names:names['ahsoka (fulcrum)']=names['ahsoka tano (fulcrum)']
  romans={'I':1,'II':2,'III':3,'IV':4,'V':5,'VI':6,'VII':7,'VIII':8,'IX':9,'X':10,'XI':11,'XII':12,'XIII':13}
@@ -37,14 +38,37 @@ def upgrade_targets(initial,profile):
  for raw in initial.get(21,[]):
   p=decode(raw);meta=DATA.get(text(p,1),{})
   if first(p,4) or first(p,3)<=0 or not active(0,first(p,5),profile['serverTime']):continue
+  if meta.get('claimDisabled') or any(i.get('type') in (119,120) and not i.get('negate') for i in (meta.get('claimRequirement') or {}).get('requirementItem',[])):continue
   for task in meta.get('task',[]):
+   state=states.get(task.get('id'),{})
+   if first(state,4) or first(state,3)>0 and first(state,2)>=first(state,3):continue
    link=(task.get('actionLinkDef') or {}).get('link','');unit=re.search(r'base_id=([^&]+)',link,re.I);threshold=re.fullmatch(r'GLEVENT_PREREQ_(RELIC|STAR)_(\d+)',task['descKey'])
    if not unit or not threshold:continue
    base=unit[1];kind=threshold[1].lower();target=int(threshold[2]);key=(base,kind)
    if key not in targets or target>targets[key]['target']:targets[key]=dict(base=base,name=item_name('character',base),kind=kind,target=target)
   # Native Journey/achievement gear tasks can have no UNIT_DETAILS link.
-  descriptions=[localize(meta.get('descKey',''))]+[localize(t.get('descKey','')) for t in meta.get('task',[])]
+  descriptions=[localize(meta.get('descKey',''))]+[localize(t.get('descKey','')) for t in meta.get('task',[]) if not first(states.get(t.get('id'),{}),4) and not (first(states.get(t.get('id'),{}),3)>0 and first(states.get(t.get('id'),{}),2)>=first(states.get(t.get('id'),{}),3))]
   for description in descriptions:
+   star=re.fullmatch(r'(?:Promote|Get) (.+?) to (\d) Stars?(?: or more)?\.?',description,re.I)
+   own_star=re.fullmatch(r'Own (\d)[- ]Star (.+?)(?: Capital Ship)?\.?',description,re.I)
+   level=re.fullmatch(r'(?:Train|Get|Upgrade) (.+?) to level (\d+)\.?',description,re.I)
+   if star or own_star or level:
+    label=own_star[2] if own_star else (star or level)[1]
+    amount=int(own_star[1] if own_star else (star or level)[2]);kind='level' if level else 'star'
+    base=names.get(label.lower())
+    if base and 1<=amount<=(85 if kind=='level' else 7):
+     key=(base,kind)
+     if amount>targets.get(key,{}).get('target',0):targets[key]=dict(base=base,name=item_name('character',base),kind=kind,target=amount)
+   group_level=re.fullmatch(r'(?:Train|Level|Upgrade) (\d+) (characters?|ships?) to level (\d+)\.?',description,re.I)
+   if group_level and 1<=int(group_level[3])<=85:
+    from events import UNITS as ENTRY_UNITS
+    count=int(group_level[1]);target=int(group_level[3]);combat=2 if group_level[2].lower().startswith('ship') else 1
+    candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==combat]
+    candidates.sort(key=lambda u:(-u.get('level',1),-u.get('gear',1),-u.get('stars',0),u['definition']))
+    for u in candidates[:count]:
+     if u.get('level',1)>=target:continue
+     key=(u['definition'],'level')
+     if target>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='level',target=target)
    match=re.fullmatch(r'Get (.+?) to Gear tier ([IVX]+|\d+)\.?',description,re.I)
    if not match:continue
    base=names.get(match[1].lower());value=match[2].upper();tier=int(value) if value.isdigit() else romans.get(value,0)
