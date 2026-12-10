@@ -10,6 +10,20 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_ability_quests_follow_upgrade_toggle_and_share_remaining_credits_without_farming(self):
+  for enabled in (False,True):
+   s=Session();s.profile.update(serverTime=1);s.profile['currencies'].append(dict(type=1,quantity=1000));value=(s.profile,dict(results=[]))
+   with self.subTest(upgrades=enabled),ExitStack() as stack:
+    for module,name in ((smart.questcombat,'run'),(smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.fleet,'quest_upgrades'),(smart.questcollection,'run'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=20))
+    stack.enter_context(patch.object(smart.upgrades,'run',return_value=(s.profile,dict(results=[],creditsSpent=50))))
+    skills=stack.enter_context(patch.object(smart.questskills,'run',return_value=value))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.objective_resources,'farm',side_effect=AssertionError('Farming disabled')))
+    _,r=smart.run(s,dict(steps=['quests'],prioritizeQuests=True,autoUpgrades=enabled,autoResources=False,autoFarming=False,upgradeCreditLimit=200),lambda _:None)
+   self.assertIsNone(r['error'],r);self.assertEqual(r['crystalsSpent'],0)
+   if enabled:self.assertEqual(skills.call_args.args[1],dict(creditLimit=130))
+   else:skills.assert_not_called()
  def test_collection_unlocks_follow_upgrade_toggle_and_remaining_credit_budget_without_farming(self):
   for enabled in (False,True):
    s=Session();s.profile.update(serverTime=1);s.profile['currencies']+=[dict(type=1,quantity=1000),dict(type=19,quantity=500)]

@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments,questcollection
+import modquests,questshipments,questcollection,questskills
 import territory,grand_arena
 import operation_progress as op
 import operation_log
@@ -20,7 +20,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac'))
  n+=int('ships' in steps and not(resources and goal))
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=4
+ if auto and 'quests' in steps:n+=5
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=1
@@ -141,6 +141,9 @@ def run(session,payload,progress):
    if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
   if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,min(upgrade_limit,farming.balance(profile,1))-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)) if resources else upgrade_limit),op.observe))
  if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_allowance()),op.observe))
+ if not error and auto and 'quests' in steps:
+  used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
+  stage('Ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile))),op.observe))
  if not error and auto and 'quests' in steps:
   used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
   stage('Owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile)),shipCreditLimit=ship_allowance()),op.observe))
