@@ -40,6 +40,11 @@ shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
 importlib.reload(protocol)
+import job_control
+# Reloading protocol creates a new Session class. Install observers and job
+# checks on that class too, before an alt can create a connection from it.
+account_updates.install(protocol.Session)
+job_control.install(protocol.Session)
 importlib.reload(multi_account)
 # Existing linked Session instances retain their class across feature reloads;
 # their RPC function resolves this module global, so logging upgrades in place.

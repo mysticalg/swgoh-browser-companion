@@ -59,6 +59,8 @@ class Session:
   self.endpoint=endpoint.geturl();self._authid=session['authid'];self._token=session['token'];self._request_token=''
   self.connection_source='linked-client-session';self.saved_session=False
  def rpc(self,service,method,payload=b''):
+  import job_control
+  job_control.checkpoint()
   if (service,method) not in ALLOWED_METHODS:raise ValueError('Helper does not allow this method')
   log_operation(f'{service}.{method}: requesting')
   now=int(time.time()*1000)
@@ -91,7 +93,9 @@ class Session:
   if next_token:self._request_token=next_token
   payload=first(envelope,4,b'')
   if first(envelope,7)==1:payload=gzip.decompress(payload)
-  return decode(payload)
+  result=decode(payload)
+  job_control.checkpoint()
+  return result
  def active(self):return bool(first(self.rpc('AuthRpc','IsSessionActive'),1))
  def account(self,compact=False):
   initial=self.rpc('PlayerRpc','GetInitialData');self._initial=initial;player=decode(first(initial,2,b''));inventory=decode(first(initial,5,b''));roster=[]

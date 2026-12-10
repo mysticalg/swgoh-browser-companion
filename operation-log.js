@@ -8,7 +8,7 @@ const visibleCategories=loadLogCategories();
 function categoryOf(message=''){
  const text=String(message),method=text.match(/([A-Za-z]+Rpc)\.([A-Za-z0-9_]+)/)?.[2]||'';
  if(method==='GetInitialData'||/AuthRpc|session|account snapshot|alt balances/i.test(text))return 'Account';
- if(/QuestRpc|quest|achievement/i.test(text))return 'Quests';
+ if(/QuestRpc|\bquests?\b|\bachievements?\b/i.test(text))return 'Quests';
  if(/StoreRpc|shipment|shop|purchase verified/i.test(text))return 'Shop';
  if(/ConquestRpc|conquest/i.test(text))return 'Conquest';
  if(/EventRpc|event|marquee|journey|arena/i.test(text))return 'Events';

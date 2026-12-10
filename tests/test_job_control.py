@@ -5,6 +5,35 @@ import job_control as jobs
 import operation_progress as progress
 
 class JobControlTests(unittest.TestCase):
+ def test_protocol_reload_keeps_cancellation_on_new_and_existing_sessions(self):
+  import importlib,protocol
+  from unittest.mock import patch
+  old_class=protocol.Session
+  importlib.reload(protocol)
+  classes=(old_class,protocol.Session)
+  with patch('urllib.request.build_opener') as opener:
+   for session_class in classes:
+    token=jobs.begin()
+    with jobs.scope(token):
+     jobs.cancel(token['id'])
+     session=session_class(dict(endpoint='https://sw-live.cgswprod.com',authid='test',token='test'))
+     with self.assertRaises(jobs.JobCancelled):session.rpc('PlayerRpc','GetInitialData')
+   opener.assert_not_called()
+
+ def test_native_rpc_cancel_during_reply_prevents_success(self):
+  import protocol
+  from unittest.mock import patch,Mock
+  token=jobs.begin()
+  def read(*args):
+   jobs.cancel(token['id'])
+   return protocol.field(5,1)+protocol.field(4,b'')
+  reply=Mock();reply.read.side_effect=read
+  with jobs.scope(token),patch('urllib.request.build_opener') as opener:
+   opener.return_value.open.return_value=reply
+   session=protocol.Session(dict(endpoint='https://sw-live.cgswprod.com',authid='test',token='test'))
+   with self.assertRaises(jobs.JobCancelled):session.rpc('PlayerRpc','GetInitialData')
+   self.assertEqual(opener.return_value.open.call_count,1)
+
  def test_cancel_waits_for_inflight_request_and_prevents_next_request(self):
   entered=threading.Event();release=threading.Event();calls=[];stopped=[];accepted=[]
   class Session:

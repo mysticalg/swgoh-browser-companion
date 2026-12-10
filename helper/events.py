@@ -6,6 +6,7 @@ from activities import MISSIONS,mission_key,ENERGY_IDS
 from free_rewards import active,claim_all_free,seconds,CATALOGUE
 from inbox import localize
 from rewards import RewardTotals
+from operation_log import emit
 with gzip.open(Path(__file__).with_name('event-missions.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 with gzip.open(Path(__file__).with_name('unit-entry-catalogue.json.gz'),'rt',encoding='utf8') as f:UNITS=json.load(f)
 CAPITAL_REINFORCEMENTS={1:1,2:1,3:2,4:2,5:3,6:3,7:4} # reinforcement-unlock-by-rarity
@@ -321,6 +322,10 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
     declined.add(row['event']);results.append(dict(name=row['name'],mission=row['missionName'],status='unsupported encounter',reason='Native Journey turn/effect execution is not implemented; a reported win does not establish encounter mechanics'));continue
   mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
   quests_before=marquee_quests(session._initial,profile) if row.get('isMarquee') else {}
+  label=f"Event {row['name']} · {row['missionName']}"
+  current=f"{label} · {'simulating' if row['mode']=='sim' else 'battle'} · action {len(results)+1}/{max_battles} maximum"
+  emit(current)
+  progress(dict(current=current,results=list(results),running=True,**totals.snapshot()))
   payload=field(1,field(1,row['identifier'])+field(2,1)+field(3,row['event'])+field(4,row['instance']))+field(2,1)
   try:
    if row['mode']=='sim':
@@ -342,6 +347,7 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    if three_star and not verified:reason='Server still shows 3/3 stars; no new reward or quest progress confirmed'
    if quests_before and not quest_progress and any(q['current']<q['target'] for q in quests_before.values()):reason+='; Marquee quest did not advance; not repeating this tier'
    results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified and three_star else 'partial' if verified else 'unverified',reason=reason,targetStars=3,stars=saved_stars,threeStarComplete=three_star,rewardsVerified=rewards_verified,mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=three_star and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
+   results[-1]['rewards']=single.snapshot()['rewards']
    if quest_progress:
     results[-1]['questProgress']=quest_progress
     results[-1]['reason']+='; Marquee quest '+', '.join(f"{q['before']}→{q['current']}/{q['target']}" for q in quest_progress)
@@ -349,13 +355,16 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.
    repeat_for_quest=bool(quest_progress) and any(q['current']<q['target'] for q in quests_after.values())
-   if repeat_for_quest or verified and three_star and used_before is not None and used_after is not None and used_after>used_before:
+   repeat_for_attempts=verified and three_star and used_before is not None and used_after is not None and used_after>used_before
+   if repeat_for_quest or repeat_for_attempts:
     seen.discard((row['event'],row['mission']))
+   continuation='Repeating because '+('Marquee quest advanced' if repeat_for_quest else f'limited attempts used {used_before}→{used_after}') if repeat_for_quest or repeat_for_attempts else 'Not repeating this tier in this event run'
+   emit(label+': '+results[-1]['reason']+' · '+continuation,'success' if verified else 'warning')
   except RpcError as failure:
    declined.add(row['event'])
    results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'));profile=session.account()
    if failure.code in (4,5,6,11,12,50,51):break
-  progress(dict(results=list(results),running=True,**totals.snapshot()))
+  progress(dict(current=label,results=list(results),running=True,**totals.snapshot()))
  remaining=[r for r in event_plan(session._initial,events,profile,seen) if 'identifier' not in r]
  progress(dict(results=list(results),unavailable=public_events(remaining),phase='Claiming free rewards',running=True,**totals.snapshot()))
  profile,claims=claim_all_free(session)
