@@ -5,8 +5,19 @@ from protocol import decode,first,text,field,account_snapshot,finish_snapshot,AL
 import objectives,traincraft,farming
 from operation_log import emit
 with gzip.open(Path(__file__).with_name('mod-quest-recipes.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
-ALLOWED_METHODS.add(('StatModRpc','TierMod'))
-SLICE=re.compile(r'Slice a Rarity (\d) Tier ([A-E]) mod to Tier ([A-E])',re.I)
+with gzip.open(Path(__file__).with_name('mod-promotions.json.gz'),'rt',encoding='utf8') as f:PROMOTIONS=json.load(f)['definitions']
+ALLOWED_METHODS.update({('StatModRpc','TierMod'),('StatModRpc','PromoteMod')})
+SLICE=re.compile(r'Slice a Rarity (\d) Tier ([A-E]) mod to (?:Rarity (\d) )?Tier ([A-E])',re.I)
+
+def verified_speed(mod):
+ from journey_state import stat_rows
+ from decimal import Decimal
+ value=Decimal(0)
+ for raw in mod.get(12,[])+mod.get(13,[]):
+  stats=stat_rows(field(19,first(decode(raw),2,b'')))
+  if not stats or stats[0]['value'] is None:return None
+  if stats[0]['id']==5:value+=Decimal(stats[0]['value'])
+ return value if mod.get(12) else None
 def mods(initial):
  inventory=decode(first(initial,5,b''))
  return [decode(r) for r in inventory.get(13,[])]+[decode(r) for u in inventory.get(1,[]) for r in decode(u).get(21,[])]
@@ -14,6 +25,7 @@ def plans(initial,profile):
  rows=[];owned=traincraft.counts(decode(first(initial,5,b'')),5)
  candidates=[]
  for parent in objectives.overview(initial,profile['serverTime']):
+  if parent.get('passGated') or parent.get('claimBlocked'):continue
   # The headline can repeat its child's text. Execute/verify the native task
   # once, rather than treating headline and child as two separate slices.
   if not any(SLICE.search(t.get('description','')) for t in parent.get('tasks',[])):candidates.append(parent)
@@ -27,20 +39,35 @@ def plans(initial,profile):
   if tasks and all(t.get('claimed') or t.get('target',0)>0 and t.get('current',0)>=t['target'] for t in tasks):continue
   match=SLICE.search(q.get('description',''))
   if not match:continue
-  rarity=int(match[1]);tier=ord('F')-ord(match[2].upper());target=ord('F')-ord(match[3].upper())
-  if target!=tier+1:continue
-  eligible=[m for m in mods(initial) if DATA.get(text(m,2),{}).get('rarity')==rarity and first(m,5,1)==tier and first(m,4)>=15 and not first(m,11)]
+  rarity=int(match[1]);tier=ord('F')-ord(match[2].upper());target=ord('F')-ord(match[4].upper());target_rarity=int(match[3] or rarity)
+  promote=(rarity,tier,target_rarity,target)==(5,5,6,1)
+  if not promote and (target_rarity!=rarity or target!=tier+1):continue
+  eligible=[m for m in mods(initial) if DATA.get(text(m,2),{}).get('rarity')==rarity and first(m,5,1)==tier and first(m,4)>=15 and (promote or not first(m,11))]
   eligible.sort(key=lambda m:text(m,1))
-  mod=next((m for m in eligible if str(tier) in DATA[text(m,2)]['tiers']),None)
-  if not mod:rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],blocked='No unlocked level-15 owned mod of the required rarity and tier'));continue
-  recipe=DATA[text(mod,2)]['tiers'][str(tier)];materials=[];credits=0;valid=True
+  if promote:
+   # A promoted equipped mod must stay on a gear-12+ owner. Prefer the
+   # highest verified speed, rather than spending rare materials by ID order.
+   # A sell-lock protects a good mod from deletion; promotion preserves it.
+   inventory=decode(first(initial,5,b''))
+   low_gear={text(decode(m),1) for u in inventory.get(1,[]) if first(decode(u),19,1)<12 for m in decode(u).get(21,[])}
+   eligible=[m for m in eligible if text(m,2) in PROMOTIONS and text(m,1) not in low_gear and verified_speed(m) is not None]
+   eligible.sort(key=lambda m:(-verified_speed(m),text(m,1)))
+  mod=next((m for m in eligible if promote or str(tier) in DATA[text(m,2)]['tiers']),None)
+  if not mod:
+   reason='No unlocked level-15 owned mod of the required rarity and tier'
+   if promote:reason='No level-15 five-dot A mod with verified stats and an unequipped or gear-12+ owner'
+   rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],blocked=reason));continue
+  recipe=PROMOTIONS[text(mod,2)]['recipe'] if promote else DATA[text(mod,2)]['tiers'][str(tier)];materials=[];credits=0;valid=True
   for c in recipe['ingredients']:
    qty=c['minQuantity']
    if qty<=0 or qty!=c['maxQuantity']:valid=False;break
    if c['type']==7:materials.append(dict(id=c['id'],quantity=qty,owned=owned.get(c['id'],0)))
    elif c['type']==3 and c['id']=='GRIND':credits+=qty
    else:valid=False;break
-  if valid:rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],modId=text(mod,1),definition=text(mod,2),tier=tier,target=target,materials=materials,credits=credits,creditsAvailable=farming.balance(profile,1),blocked=None))
+  if valid:
+   row=dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],modId=text(mod,1),definition=text(mod,2),tier=tier,target=target,materials=materials,credits=credits,creditsAvailable=farming.balance(profile,1),blocked=None)
+   if promote:row.update(method='PromoteMod',targetDefinition=PROMOTIONS[text(mod,2)]['target'],selection='Highest verified speed among eligible mods; sell-lock preserved',speed=str(verified_speed(mod)))
+   rows.append(row)
  return rows
 def needs(initial,profile):
  needed={}
@@ -53,23 +80,31 @@ def quest_counter(quest,task_id=None):
  return next((t for t in quest.get('tasks',[]) if t.get('id')==task_id),{}) if task_id else quest
 
 def run(session,payload,progress):
- if payload:raise ValueError('Mod quest completion takes no spending options')
- profile=account_snapshot(session);results=[];error=None
+ if set(payload)-{'creditLimit','questId'}:raise ValueError('Unknown mod quest option')
+ if 'creditLimit' in payload and (type(payload['creditLimit'])!=int or not 0<=payload['creditLimit']<=10**12):raise ValueError('Invalid mod upgrade credit limit')
+ quest_id=payload.get('questId')
+ if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid mod quest')
+ profile=account_snapshot(session);results=[];error=None;spent=0;crystals_spent=0;budget=payload.get('creditLimit',farming.balance(profile,1))
  for _ in range(20):
   rows=plans(session._initial,profile);materials=traincraft.counts(decode(first(session._initial,5,b'')),5)
-  row=next((r for r in rows if not r['blocked'] and r['credits']<=farming.balance(profile,1) and all(materials.get(m['id'],0)>=m['quantity'] for m in r['materials'])),None)
+  if quest_id is not None:rows=[r for r in rows if quest_id in (r['id'],r.get('taskId'))]
+  row=next((r for r in rows if not r['blocked'] and r['credits']<=min(farming.balance(profile,1),budget-spent) and all(materials.get(m['id'],0)>=m['quantity'] for m in r['materials'])),None)
   if not row:
    for r in rows:
     reasons=[f"{m['id']}: {m['owned']}/{m['quantity']}" for m in r.get('materials',[]) if m['owned']<m['quantity']]
     if r.get('credits',0)>r.get('creditsAvailable',0):reasons.append(f"Credits: {r['creditsAvailable']}/{r['credits']}")
+    if r.get('credits',0)>budget-spent:reasons.append(f"Upgrade credit allowance: {budget-spent}/{r['credits']}")
     results.append(dict(activity=r['activity'],status='blocked',reason=r['blocked'] or '; '.join(reasons) or 'Required resources are unavailable'))
    break
   before_currency={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   before_q={q['id']:q for q in objectives.overview(session._initial,profile['serverTime'])}
   try:
-   emit('Slice mod for quest: '+row['activity']);session.rpc('StatModRpc','TierMod',field(1,row['modId']));profile=account_snapshot(session)
+   emit('Slice mod for quest: '+row['activity']);session.rpc('StatModRpc',row.get('method','TierMod'),field(1,row['modId']));profile=account_snapshot(session)
    after=next((m for m in mods(session._initial) if text(m,1)==row['modId']),{});after_m=traincraft.counts(decode(first(session._initial,5,b'')),5)
+   spent+=max(0,before_currency.get(1,0)-farming.balance(profile,1))
+   crystals_spent+=max(0,before_currency.get(2,0)-farming.balance(profile,2))
    valid=first(after,5,1)==row['target'] and all(materials.get(m['id'],0)-after_m.get(m['id'],0)==m['quantity'] for m in row['materials']) and all(v-farming.balance(profile,k)==(row['credits'] if k==1 else 0) for k,v in before_currency.items())
+   if row.get('targetDefinition'):valid=valid and text(after,2)==row['targetDefinition'] and first(after,4)==15
    after_q=next((q for q in objectives.overview(session._initial,profile['serverTime']) if q['id']==row['id']),{})
    before=quest_counter(before_q[row['id']],row.get('taskId'));after_count=quest_counter(after_q,row.get('taskId'))
    advanced=after_count.get('current',0)>before.get('current',0) or after_count.get('claimed',False)
@@ -81,4 +116,4 @@ def run(session,payload,progress):
   except RpcError as e:error=f'Mod slicing rejected by server code {e.code}; stopped without retrying';break
   except Exception:error='Mod slicing could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),running=True))
- return finish_snapshot(session,profile),dict(results=results,error=error,running=False)
+ return finish_snapshot(session,profile),dict(results=results,error=error,running=False,creditsSpent=spent,creditLimit=budget,crystalsSpent=crystals_spent)

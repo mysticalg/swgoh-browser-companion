@@ -77,7 +77,7 @@ def run(session,payload,progress):
      if debit!=cost or not valid_cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
     if error:break
     record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),op.observe))
-    if auto and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,{},op.observe))
+    if auto and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
    if error:break
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
