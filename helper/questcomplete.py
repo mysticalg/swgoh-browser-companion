@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests
+import modquests,fleet
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -33,7 +33,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=5+(1+int(resources)+4*resources if auto else 0)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=5+(2+int(resources)+4*resources if auto else 0)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -78,6 +78,7 @@ def run(session,payload,progress):
     if error:break
     record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),op.observe))
     if auto and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
+    if auto and not error:record(f'Pass {iteration+1}: ship quest upgrades',lambda:fleet.quest_upgrades(session,{},op.observe))
    if error:break
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break

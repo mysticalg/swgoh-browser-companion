@@ -94,6 +94,7 @@ ACTIONS={
  'shipments.watch.check':dict(label='Check shipment bargains now',handler=shipment_watcher.check_now),
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
+ 'fleet.quests':dict(label='Apply owned resources to ship quest upgrades',handler=fleet.quest_upgrades),
  'coliseum.run':dict(label='Coliseum daily and quest attempts',handler=coliseum.run),
  'quests.complete':dict(label='Systematically complete supported quests',handler=questcomplete.run),
  'quests.combat':dict(label='Run objective-specific combat conditions',handler=questcombat.run),

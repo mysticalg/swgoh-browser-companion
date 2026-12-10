@@ -18,6 +18,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids'))
  n+=int('ships' in steps and not(resources and goal))
  if auto and (goal or 'quests' in steps):n+=1+2*resources
+ if auto and 'quests' in steps:n+=1
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3+int('quests' in steps)
  n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
@@ -106,6 +107,7 @@ def run(session,payload,progress):
    stage('Objective scavenger materials',lambda:scavenger.run(session,needed,op.observe))
    if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
   if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,min(upgrade_limit,farming.balance(profile,1))-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)) if resources else upgrade_limit),op.observe))
+ if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_limit) if 'shipCreditLimit' in payload else {},op.observe))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),allowance())
