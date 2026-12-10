@@ -55,8 +55,8 @@ energy/currency icons are used in the expanded balances too. The Inspect button
 and card remain mounted during polling, and expanded balances stay expanded.
 
 Validation for this update uses an account-only production bundle (the same
-UI modules and styles, without initializing the 3D scene) at 1440×1000 and
-430×960. It covers two independent browser windows, explicit
+UI modules and styles, without initializing the 3D scene) at 1440Ã—1000 and
+430Ã—960. It covers two independent browser windows, explicit
 per-account request targets, shared All alts settings, linking from All mode,
 currency icons and stable controls. Browser checks use mocked APIs with zero
 game calls. Backend tests cover target validation, host/origin/nonce, unsupported

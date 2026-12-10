@@ -36,3 +36,17 @@ debit stopping. These are constructed tests. The retained HandSolo run contains
 an unfinished `Win_DS_Battles_2_1` counter at 0/6, which is the next live test
 candidate once the user's running multi-account job finishes. No post-patch live
 counter or refill claim is made by this document.
+
+The named-node handler additionally recognizes the native plural wording
+"Complete Dark Side Battles 3-I" (`Combat_Ewok_Quest_1`) and the explicit Hard
+lesson "Win Light Side Battle 1-A Hard"
+(`Main_Win_1_Light_Side_Battles_5b_1`). The latter maps to native
+`C01L:M01:N01:5:Mi02`, rather than an assumed Mi01. Exact linked mission
+labels and difficulty are checked against shipped mission definitions.
+
+Four regression tests cover those actual catalogue records, root/child counter
+advancement through official SIM requests, incorrect difficulty/letter rejection,
+uncompleted-node exclusion and a stalled counter being tried only once. The
+22 named-mission and 12 counted-mission checks pass. These additions remain
+offline-tested until the corresponding account counter advances live; a node
+without a prior three-star clear is still not eligible for SIM.

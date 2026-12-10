@@ -6,7 +6,7 @@ from protocol import account_snapshot,finish_snapshot
 from operation_log import emit
 from rewards import RewardTotals
 
-NAMED_NODE=re.compile(r'(?:Complete|Win) (Light Side|Dark Side|Cantina|Fleet|Mod) Battle (\d+)-([A-Z])\.?',re.I)
+NAMED_NODE=re.compile(r'(?:Complete|Win) (Light Side|Dark Side|Cantina|Fleet|Mod) Battles? (\d+)-([A-Z])( Hard)?\.?',re.I)
 COUNTED_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ (Light Side|Dark Side|Cantina|Fleet|Mod|Campaign) Battles\.?',re.I)
 HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ battles on Hard difficulty\.?',re.I)
 CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
@@ -52,14 +52,15 @@ def linked_node(description,link):
  values=parse_qs(parsed.query).get('element_id',[])
  if len(values)!=1:return None
  parts=values[0].split(':')
+ label=f'{int(match[2])}-{match[3].upper()}'
+ allowed_difficulties=(5,) if match[4] else (4,5) if CAMPAIGNS[match[1].lower()]=='C01MB' else (4,)
  if len(parts)==4:
   campaign,map_id,difficulty,node=parts;difficulty_id=DIFFICULTIES.get(difficulty)
   # Early Journey links predate the grouped-node layout: N05 denotes 1-E,
   # whereas current definitions put 1-E at N01/Mi05. Resolve by the native
   # localized mission label, never by inventing a BattleStart identifier.
   letter=match[3].upper();ordinal=ord(letter)-ord('A')+1
-  if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or node!=f'N{ordinal:02}' or difficulty_id not in ((4,5) if campaign=='C01MB' else (4,)):return None
-  label=f'{int(match[2])}-{letter}'
+  if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or node!=f'N{ordinal:02}' or difficulty_id not in allowed_difficulties:return None
   candidates=[key for key,m in farming.MISSIONS.items() if m['campaign']==campaign and m['map']==map_id and m['difficulty']==difficulty_id and objectives.localize(m['nameKey']).strip().upper()==label]
   return candidates[0] if len(candidates)==1 else None
  if len(parts)!=5:return None
@@ -67,9 +68,10 @@ def linked_node(description,link):
  # Mod Battle 2-A..F links use HARD_DIFF in the current native catalogue.
  # Keep the exact native difficulty; never substitute a similarly named node.
  difficulty_id=DIFFICULTIES.get(difficulty)
- if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or mission!=f'Mi{ord(match[3].upper())-ord("A")+1:02}' or difficulty_id not in ((4,5) if campaign=='C01MB' else (4,)):return None
+ if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or difficulty_id not in allowed_difficulties:return None
  key=f'{campaign}:{map_id}:{node}:{difficulty_id}:{mission}'
- return key if key in farming.MISSIONS else None
+ definition=farming.MISSIONS.get(key)
+ return key if definition and objectives.localize(definition['nameKey']).strip().upper()==label else None
 
 def plans(initial,profile):
  rows=[];available=None
