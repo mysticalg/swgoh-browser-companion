@@ -70,7 +70,10 @@ def quotes(initial,profile,goal,requirements=None):
   if not u or not unit:continue
   target_stars=7 if req['kind']=='relic' else req['target'] if req['kind']=='star' else gear_stars(base,first(u,19,1),req['target'],first(u,8)) if req['kind']=='gear' else 0
   promotion=traincraft.promotion(u,base,target_stars,materials)
-  if promotion:rows.append(dict(**promotion,base=base,name=req['name'],unitId=text(u,1)));continue
+  if promotion:
+   row=dict(**promotion,base=base,name=req['name'],unitId=text(u,1))
+   if req.get('questCounter'):row['questCounter']=req['questCounter']
+   rows.append(row);continue
   level_target=min(85,profile.get('level',85)) if req['kind']=='relic' else min(profile.get('level',85),max([first(u,9)]+[m.get('level',0) for m in gear_requirements(base,first(u,19,1),req['target'])])) if req['kind']=='gear' else 0
   if req['kind']=='level':
    from events import UNITS as ENTRY_UNITS
@@ -124,6 +127,9 @@ def run(session,payload,progress,requirements=None):
     emit('Quest upgrade focus: '+label+' · recheck quests and rewards before later upgrade groups')
     break
  for _ in range(500):
+  if focus:
+   from objectives import upgrade_groups
+   requirements=next((targets for label,targets in upgrade_groups(session._initial,profile) if label==focus),[])
   candidates=quotes(session._initial,profile,payload['legendGoal'],requirements=requirements) if requirements is not None else quotes(session._initial,profile,payload['legendGoal'])
   for candidate in candidates:
    if candidate['kind']=='training' and candidate['credits']>budget-spent:
@@ -163,13 +169,20 @@ def run(session,payload,progress,requirements=None):
    materials_match=observed_material_debits==expected_material_debits
    equipment_match=observed_equipment_debits==expected_equipment_debits
    if row['kind']=='training':verified=verified and first(raw,9)>=row['target']
-   confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals
+   counter=row.get('questCounter');counter_after=None;counter_advanced=True
+   if counter:
+    counter_after=next((decode(r) for r in session._initial.get(21,[]) if text(decode(r),1)==counter['id']),{})
+    counter_advanced=bool(counter_after) and (first(counter_after,2)>counter['current'] or bool(first(counter_after,4)))
+   confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals and counter_advanced
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
+   if counter:receipt.update(questId=counter['id'],questBefore=counter['current'],questCurrent=first(counter_after,2),questTarget=counter['target'],questProgressVerified=counter_advanced)
    if not confirmed:
     reasons=mismatch_details(row,raw,verified,debit,before_crystals,balance(profile,2),expected_material_debits,observed_material_debits,expected_equipment_debits,observed_equipment_debits)
+    if not counter_advanced:reasons.append(f"quest {counter['id']} expected progress above {counter['current']}, observed {first(counter_after,2)}")
     receipt.update(mismatches=reasons,observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId'],method))
    results.append(receipt)
    emit(f"{row['name']} {row['kind']}: {'verified' if confirmed else 'unverified'} · {max(0,debit)} credits",'success' if confirmed else 'warning')
+   if counter:emit(f"Promotion quest: {counter['current']} → {first(counter_after,2)}/{counter['target']}"+(' verified' if counter_advanced else ' (no saved progress)'),'success' if counter_advanced else 'warning')
    if not confirmed:
     for reason in reasons:emit(f"Upgrade verification · {row['name']} ({row['kind']}): {reason}",'warning')
     error=f"Upgrade result or cost did not match the preview for {row['name']} ({row['kind']}): "+'; '.join(reasons)+'; stopped without retrying'

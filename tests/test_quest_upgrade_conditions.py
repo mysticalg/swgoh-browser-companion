@@ -33,7 +33,7 @@ class QuestUpgradeConditionTests(unittest.TestCase):
   self.assertEqual([(r['base'],r['target']) for r in rows],[('MACEWINDU',3)])
   self.assertIn('MACEWINDU',unlock.call_args.kwargs['bases'])
 
- def test_rebel_rarity_lesson_excludes_unrelated_units_and_action_counters(self):
+ def test_rebel_rarity_lesson_excludes_unrelated_units_and_does_not_invent_promotion_actions(self):
   roster=[dict(definition='LUKESKYWALKER',stars=7),dict(definition='PRINCESSLEIA',stars=2),dict(definition='COUNTDOOKU',stars=7)]
   with patch('unlocks.unlock_quote',return_value=dict(units=[])):
    rows=self.plan("Promote 5 Rebels to 3 Stars to use in Emperor Palpatine's Journey",roster)

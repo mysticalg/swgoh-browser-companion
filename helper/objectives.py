@@ -28,6 +28,21 @@ def overview(initial,now,include_daily=False):
   rows.append(dict(category=CATEGORIES.get(id,{}).get('category',TYPE_CATEGORIES.get(meta.get('type'),'quests')),id=id,name=localize(meta.get('nameKey','')) or id,description=description,current=current,target=target,claimed=claimed,ready=target>0 and current>=target and not claimed and not blocked and not pass_gated,claimBlocked=blocked,passGated=pass_gated,progressComplete=target>0 and current>=target,type=meta.get('type'),shardRequirements=locks,tasks=tasks))
  return rows
 
+def promotion_actions(initial,profile,count,rarity,counter,characters_only=False):
+ """Quote new promotions only; existing seven-star units cannot count as actions."""
+ import traincraft
+ from events import UNITS as ENTRY_UNITS
+ inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5);candidates=[]
+ for raw in inventory.get(1,[]):
+  unit=decode(raw);base=text(unit,2).split(':')[0];stars=first(unit,8)
+  if not 1<=stars<7 or characters_only and ENTRY_UNITS.get(base,{}).get('type')!=1:continue
+  desired=rarity or stars+1
+  if stars>=desired:continue
+  quote=traincraft.promotion(unit,base,desired,materials)
+  if not quote or quote['target']<desired:continue
+  candidates.append((sum(c['quantity'] for c in quote['materials']),-stars,-first(unit,9),base,desired))
+ return [dict(base=base,name=item_name('character',base),kind='star',target=desired,questCounter=counter) for _,_,_,base,desired in sorted(candidates)[:count]]
+
 def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
  targets={}
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
@@ -51,6 +66,16 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
   # Native Journey/achievement gear tasks can have no UNIT_DETAILS link.
   descriptions=[localize(meta.get('descKey',''))]+[localize(t.get('descKey','')) for t in meta.get('task',[]) if not first(states.get(t.get('id'),{}),4) and not (first(states.get(t.get('id'),{}),3)>0 and first(states.get(t.get('id'),{}),2)>=first(states.get(t.get('id'),{}),3))]
   for description in descriptions:
+   source=next((states.get(t.get('id'),{}) for t in meta.get('task',[]) if localize(t.get('descKey',''))==description),p)
+   action_description=description.replace('{0}',str(first(source,3)))
+   fixed_promotion=re.fullmatch(r'Promote (?:a Unit|\d+ Units) to (\d)\*\.?',action_description,re.I)
+   any_promotion=re.fullmatch(r'Promote (?:a|\d+) Characters?(?:\(s\))?\.?',action_description,re.I)
+   if (fixed_promotion or any_promotion) and text(source,1) and first(source,3)>first(source,2) and not first(source,4):
+    counter=dict(id=text(source,1),current=first(source,2),target=first(source,3))
+    rarity=int(fixed_promotion[1]) if fixed_promotion else None
+    for row in promotion_actions(initial,profile,first(source,3)-first(source,2),rarity,counter,characters_only=bool(any_promotion)):
+     key=(row['base'],row['kind'])
+     if row['target']>=targets.get(key,{}).get('target',0):targets[key]=row
    star=re.fullmatch(r'(?:Promote|Get) (.+?) to (\d)(?:[- ]Stars?|\*)(?: or more)?(?: to use in .+? Journey)?\.?',description,re.I)
    own_star=re.fullmatch(r'Own (\d)[- ]Star (.+?)(?: Capital Ship)?\.?',description,re.I)
    level=re.fullmatch(r'(?:Train|Get|Upgrade) (.+?) to level (\d+)\.?',description,re.I)
