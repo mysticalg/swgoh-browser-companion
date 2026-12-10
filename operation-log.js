@@ -45,10 +45,12 @@ function paintAccount(account,name){
  account.title=name;
  account.replaceChildren();
  const units=accountRoster(name);
- const candidates=[...units.map(unit=>rosterCatalogue.units[unit.definition]?.portrait).filter(Boolean),savedPortrait(name)];
- for(const portrait of candidates){if(!portrait)continue;const avatar=gameIcon(`portrait:${portrait}`);if(!avatar)continue;avatar.classList.add('operationavatar');avatar.alt=`${name} roster portrait`;avatar.onerror=()=>avatar.replaceWith(document.createTextNode(''));account.append(avatar);break;}
+ const candidates=[...units.map(unit=>rosterCatalogue.units[unit.definition]?.portrait).filter(Boolean),savedPortrait(name)];let shown=false;
+ for(const portrait of candidates){if(!portrait)continue;const avatar=gameIcon(`portrait:${portrait}`);if(!avatar)continue;avatar.classList.add('operationavatar');avatar.alt=`${name} roster portrait`;avatar.onerror=()=>avatar.replaceWith(operationAvatarFallback(name));account.append(avatar);shown=true;break;}
+ if(!shown)account.append(operationAvatarFallback(name));
  account.append(document.createTextNode(name));
 }
+function operationAvatarFallback(name){const avatar=document.createElement('span');avatar.className='operationavatar operationavatar-fallback';avatar.textContent=String(name||'?').split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();avatar.setAttribute('aria-hidden','true');return avatar;}
 function paintProgress(){
  const box=document.querySelector('#operationdock');if(!box||!lastData)return;
  let frame=lastData.operationProgress||[...(lastData.operationLog||[])].reverse().find(r=>r.progress)?.progress;
