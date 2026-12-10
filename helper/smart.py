@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments,questcollection,questskills
+import modquests,questshipments,questcollection,questskills,questgear
 import territory,grand_arena
 import operation_progress as op
 import operation_log
@@ -20,7 +20,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac'))
  n+=int('ships' in steps and not(resources and goal))
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=5
+ if auto and 'quests' in steps:n+=6
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=1
@@ -144,6 +144,9 @@ def run(session,payload,progress):
  if not error and auto and 'quests' in steps:
   used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
   stage('Ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile))),op.observe))
+ if not error and auto and 'quests' in steps:
+  used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
+  stage('Gear action quests',lambda:questgear.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile))),op.observe))
  if not error and auto and 'quests' in steps:
   used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
   stage('Owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile)),shipCreditLimit=ship_allowance()),op.observe))

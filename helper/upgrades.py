@@ -109,9 +109,12 @@ def quotes(initial,profile,goal,requirements=None):
      if materials.get(c['id'],0)<qty:valid=False;break
     else:valid=False;break
    if valid and balance(profile,1)>=credits:rows.append(dict(base=base,name=req['name'],kind='relic',unitId=id,target=next_level,protoTier=next_level+2,credits=credits,materials=needed,equipment=[]))
+ for row in rows:
+  req=next((r for r in selected['requirements'] if r['base']==row['base'] and r.get('questCounter') and (row['kind']=='gear-slot' if r.get('slotCounter') else row['kind']=='gear-tier')),None)
+  if req:row['questCounter']=req['questCounter']
  return rows
 
-def run(session,payload,progress,requirements=None):
+def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
@@ -126,7 +129,7 @@ def run(session,payload,progress,requirements=None):
     requirements=targets;focus=label
     emit('Quest upgrade focus: '+label+' · recheck quests and rewards before later upgrade groups')
     break
- for _ in range(500):
+ for _ in range(max_actions):
   if focus:
    from objectives import upgrade_groups
    requirements=next((targets for label,targets in upgrade_groups(session._initial,profile) if label==focus),[])
@@ -184,7 +187,7 @@ def run(session,payload,progress,requirements=None):
     receipt.update(mismatches=reasons,observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId'],method))
    results.append(receipt)
    emit(f"{row['name']} {row['kind']}: {'verified' if confirmed else 'unverified'} · {max(0,debit)} credits",'success' if confirmed else 'warning')
-   if counter:emit(f"Promotion quest: {counter['current']} → {first(counter_after,2)}/{counter['target']}"+(' verified' if counter_advanced else ' (no saved progress)'),'success' if counter_advanced else 'warning')
+   if counter:emit(f"Quest progress: {counter['current']} → {first(counter_after,2)}/{counter['target']}"+(' verified' if counter_advanced else ' (no saved progress)'),'success' if counter_advanced else 'warning')
    if not confirmed:
     for reason in reasons:emit(f"Upgrade verification · {row['name']} ({row['kind']}): {reason}",'warning')
     error=f"Upgrade result or cost did not match the preview for {row['name']} ({row['kind']}): "+'; '.join(reasons)+'; stopped without retrying'
@@ -193,4 +196,4 @@ def run(session,payload,progress,requirements=None):
   except RpcError as failure:error=f'Upgrade rejected by the server (code {failure.code}); stopped without retrying';break
   except Exception:error='Upgrade could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True))
- return finish_snapshot(session,profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,focus=focus)
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,focus=focus)

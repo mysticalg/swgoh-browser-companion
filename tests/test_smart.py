@@ -10,6 +10,21 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_gear_action_quests_use_remaining_upgrade_credits_with_farming_disabled(self):
+  for enabled in (False,True):
+   s=Session();s.profile.update(serverTime=1);s.profile['currencies'].append(dict(type=1,quantity=1000));value=(s.profile,dict(results=[]))
+   with ExitStack() as stack:
+    for module,name in ((smart.questcombat,'run'),(smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.fleet,'quest_upgrades'),(smart.questcollection,'run'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=20))
+    stack.enter_context(patch.object(smart.upgrades,'run',return_value=(s.profile,dict(results=[],creditsSpent=50))))
+    stack.enter_context(patch.object(smart.questskills,'run',return_value=(s.profile,dict(results=[],creditsSpent=30))))
+    gear=stack.enter_context(patch.object(smart.questgear,'run',return_value=value))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.objective_resources,'farm',side_effect=AssertionError('No farming')))
+    _,r=smart.run(s,dict(steps=['quests'],prioritizeQuests=True,autoUpgrades=enabled,autoResources=False,autoFarming=False,upgradeCreditLimit=200),lambda _:None)
+   self.assertIsNone(r['error'],r)
+   if enabled:self.assertEqual(gear.call_args.args[1],dict(creditLimit=100))
+   else:gear.assert_not_called()
  def test_ability_quests_follow_upgrade_toggle_and_share_remaining_credits_without_farming(self):
   for enabled in (False,True):
    s=Session();s.profile.update(serverTime=1);s.profile['currencies'].append(dict(type=1,quantity=1000));value=(s.profile,dict(results=[]))
