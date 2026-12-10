@@ -4,11 +4,11 @@ from pathlib import Path
 from protocol import decode,first,text
 from inbox import localize,reward as bucket_reward
 with gzip.open(Path(__file__).with_name('reward-catalogue.json.gz'),'rt',encoding='utf8') as f:CATALOGUE=json.load(f)
-CURRENCIES={1:'Credits',2:'Crystals',4:'Ally points',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',19:'Ship building materials'}
+CURRENCIES={1:'Credits',2:'Crystals',4:'Ally points',8:'Galactic Conquest keycards',9:'Episode keycards',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',18:'Guild bank currency',19:'Ship building materials',20:'Raid currency Mk I',21:'Raid currency Mk II',22:'Raid currency Mk III',23:'Raid currency Mk IV',24:'Raid currency Mk V',25:'Raid currency Mk VI',26:'Raid currency Mk VII',27:'Raid currency Mk VIII',28:'Raid currency Mk IX',29:'Raid currency Mk X',30:'Raid currency Mk XI',31:'Raid currency Mk XII',32:'Territory Battle currency',33:'Season currency',34:'Territory Battle currency II',35:'Galactic Bundle currency',36:'Light Side currency',37:'Dark Side currency',38:'Galactic Challenge currency',39:'Conquest credits',40:'Datacron currency',41:'Mod reroll currency',42:'Territory Battle currency III',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III',46:'Raid currency Mk IV',47:'Galactic Legend event currency',48:'Episode currency',49:'Era currency',50:'Era upgrade currency',51:'Arena currency'}
 
 def item_name(kind,id):
  if kind=='character':return CATALOGUE['units'].get(id.split(':')[0],id)
- if kind=='currency':return {39:'Conquest credits',48:'Episode currency',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III'}.get(int(id),CURRENCIES.get(int(id),f'Currency {id}'))
+ if kind=='currency':return CURRENCIES.get(int(id),f'Currency {id}')
  definition=CATALOGUE.get(kind,{}).get(id,{})
  return localize(definition.get('nameKey','')) or id
 

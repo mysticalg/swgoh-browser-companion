@@ -29,6 +29,10 @@ def options(session,profile):
   rows.append(dict(id=key,identifier=identifier,squad=squad,energyType=kind,cost=cost,progress=progress,reason=limit['reason'] if limit else 'No eligible squad' if squad is None else None))
  return sorted(rows,key=lambda r:(r['progress']!=3,r['id']))
 
+def stored_progress(session,identifier):
+ """Read the server's current campaign rating for one exact mission id."""
+ return max((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==identifier),default=0)
+
 def run(session,payload,progress):
  if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown campaign option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
@@ -47,12 +51,21 @@ def run(session,payload,progress):
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Campaign refill cost or energy did not match the preview; stopped without retrying';break
    except Exception:error='Campaign refill could not be confirmed; stopped without retrying';break
   job_control.checkpoint()
+  # RefreshEnergy also refreshes the complete server snapshot. Recheck that
+  # exact mission after any wait/refill and immediately before starting a
+  # battle, so another client cannot make us replay an already three-star node.
+  before_progress=stored_progress(session,row['identifier'])
+  if before_progress>=7:
+   results.append(dict(activity=row['id'],status='already three stars',stars=3,serverProgress=before_progress))
+   progress(dict(results=list(results),current=f"Skipped {row['id']} · already three stars",crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
+   continue
+  emit(f"Campaign battle · {row['id']} · stored progress {before_progress}/7 · target 3 stars")
   try:
    start=field(1,row['identifier'])+field(7,1)
    if row['squad']:start+=field(4,row['squad'])
    profile,response=enter_and_report_win(session,start,1,3);totals.receive(response)
-   after=next((first(decode(r),2) for r in session._initial.get(62,[]) if first(decode(r),1)==row['identifier']),0);verified=after==7
-   results.append(dict(activity=row['id'],status='three stars' if verified else 'unverified',stars=3 if verified else None))
+   after=stored_progress(session,row['identifier']);verified=after==7
+   results.append(dict(activity=row['id'],status='three stars' if verified else 'unverified',stars=3 if verified else None,serverProgressBefore=before_progress,serverProgressAfter=after))
    if not verified:error='Three-star completion was not confirmed by the server; stopped without retrying';break
   except RpcError as failure:
    results.append(dict(activity=row['id'],status='server-declined',reason=f'Server code {failure.code}'))

@@ -102,7 +102,9 @@ def run(path,payload,accounts,progress):
    local_payload=_per_account_payload(path,payload,total,len(accounts),index)
    def report(value):
     current=value.get('current') if isinstance(value,dict) else None
-    safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status') if isinstance(value,dict) and k in value}
+    # Forward cumulative, receipt-derived totals so the browser can show newly
+    # gained items while the current alt is still running.
+    safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status','rewards','rewardReceipts') if isinstance(value,dict) and k in value}
     progress(account_id,dict(name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),current=current,progress=safe))
    profile,result=_run_activity(path,local_payload,session,report)
    spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
