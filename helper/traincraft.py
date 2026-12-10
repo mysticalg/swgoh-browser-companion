@@ -56,7 +56,9 @@ def training(unit,base,target,materials):
  for row in selected:merged[row['id']]=merged.get(row['id'],0)+row['quantity']
  selected=[dict(id=id,quantity=quantity) for id,quantity in merged.items()]
  only=next((row for row in candidates if selected and row[0]==selected[0]['id']),None)
- return dict(kind='training',target=min(target,expected_level),expectedXp=current_xp+gain,xpPerItem=only[1]['xp'] if only and len(selected)==1 else 0,costPerItem=only[2] if only and len(selected)==1 else 0,xpByMaterial={id:m['xp'] for id,m,_ in candidates},costByMaterial={id:cost for id,_,cost in candidates},credits=credits,materials=selected,equipment=[])
+ # Native TrainUnit consumes whole droids but caps stored XP at the final
+ # level threshold. The debit still includes every quoted training item.
+ return dict(kind='training',target=min(target,expected_level),expectedXp=min(current_xp+gain,max(table.values())),xpPerItem=only[1]['xp'] if only and len(selected)==1 else 0,costPerItem=only[2] if only and len(selected)==1 else 0,xpByMaterial={id:m['xp'] for id,m,_ in candidates},costByMaterial={id:cost for id,_,cost in candidates},credits=credits,materials=selected,equipment=[])
 
 def craft_step(item,gear,materials,level,seen=()):
  if item in seen:return None

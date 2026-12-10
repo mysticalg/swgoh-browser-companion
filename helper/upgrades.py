@@ -104,6 +104,7 @@ def run(session,payload,progress,requirements=None):
      unit=next(decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==candidate['unitId'])
      candidate['expectedXp']=first(unit,10)+xp
      table=traincraft.DATA['xpTables'].get(traincraft.DATA['unitXpTables'].get(candidate['base'],''),{})
+     if table:candidate['expectedXp']=min(candidate['expectedXp'],max(table.values()))
      candidate['target']=min(candidate['target'],max((int(index)+1 for index,value in table.items() if value<=candidate['expectedXp']),default=first(unit,9)))
   row=next((r for r in candidates if r['credits']<=budget-spent),None)
   if not row:break
@@ -126,9 +127,10 @@ def run(session,payload,progress,requirements=None):
    observed_equipment_debits={id:before_gear.get(id,0)-after_gear.get(id,0) for id in expected_equipment_debits}
    materials_match=observed_material_debits==expected_material_debits
    equipment_match=observed_equipment_debits==expected_equipment_debits
+   if row['kind']=='training':verified=verified and first(raw,9)>=row['target']
    confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
-   if not confirmed:receipt.update(observedStars=first(raw,8),expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId']))
+   if not confirmed:receipt.update(observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId']))
    results.append(receipt)
    emit(f"{row['name']} {row['kind']}: {'verified' if verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals else 'unverified'} · {max(0,debit)} credits")
    if not verified or not materials_match or not equipment_match or debit!=row['credits'] or balance(profile,2)!=before_crystals:error='Upgrade result or cost did not match the preview; stopped without retrying';break
