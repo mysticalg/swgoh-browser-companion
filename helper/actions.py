@@ -15,7 +15,7 @@ import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,modfarm,upgrade_inventory
+import modquests,modfarm,upgrade_inventory,datacrons,lightspeed
 import journeys
 import journey_rules
 import journey_state
@@ -66,7 +66,7 @@ importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questcomplete,fleet,coliseum,era_arena,multi_account,
- objective_resources,scavenger,modquests,modfarm,upgrade_inventory,journey_rules,journey_state,quest_battle_inputs,
+ objective_resources,scavenger,modquests,modfarm,upgrade_inventory,datacrons,lightspeed,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
  journey_rng,journey_clock,journey_conditions,journey_persistent,
@@ -86,6 +86,8 @@ def war_handler(mode):
 
 ACTIONS={
  'upgrades.inspect-consumables':dict(label='Inspect owned Datacrons and Lightspeed tokens',handler=upgrade_inventory.scan),
+ 'upgrades.lightspeed':dict(label='Apply useful owned Lightspeed tokens',handler=lightspeed.run),
+ 'datacrons.run':dict(label='Upgrade active owned Datacrons with owned resources',handler=datacrons.run),
  'resources.convert-one':dict(label='Convert one needed objective material',handler=objective_resources.convert_one),
  'resources.plan':dict(label='Explain per-energy objective farming routes',handler=objective_resources.preview),
  'journeys.scan':dict(label='Audit Journey tier coverage and prerequisites',handler=journeys.scan),

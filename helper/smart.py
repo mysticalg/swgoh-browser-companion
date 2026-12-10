@@ -7,18 +7,19 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments,questcollection,questskills,questgear,modfarm
+import modquests,questshipments,questcollection,questskills,questgear,modfarm,datacrons,lightspeed
 import territory,grand_arena
 import operation_progress as op
 import operation_log
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods','datacrons']
 
 def planned_stages(steps,auto,resources,goal,farm_node):
  """Upper bound: unnecessary shipment/farming steps can be skipped."""
- n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods'))
+ n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods','datacrons'))
  n+=int('ships' in steps and not(resources and goal))
+ if auto:n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
  if auto and 'quests' in steps:n+=6
  if goal and not resources:n+=4
@@ -122,6 +123,7 @@ def run(session,payload,progress):
  if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
  quests_completed_first=False
  if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),op.observe))
+ if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
  if not error and 'quests' in steps and prioritize_quests:
   from questcomplete import run as complete_quests
   stage('Quest-first completion',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
@@ -195,6 +197,7 @@ def run(session,payload,progress):
   stage('Shop purchases',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)) if resources else shop.buy(session,dict(limits=shop_limits),op.observe))
  elif not error and 'shop' in steps and prioritize_quests and 'quests' in steps:results.append(dict(activity='Shop purchases',status='skipped',reason='Quest priority is enabled; optional purchases are disabled for this run'))
  if not error and 'mods' in steps:stage('Five-dot mod farming',lambda:modfarm.run(session,dict(crystalLimit=allowance(),maxSims=120),op.observe))
+ if not error and 'datacrons' in steps:stage('Owned-resource Datacron upgrades',lambda:datacrons.run(session,{},op.observe))
  if not error and 'raids' in steps:
   stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},op.observe))
   results.append(dict(activity='Raid battles and guild deployments',status='manual review required',reason='Raid battles are not implemented. Territory deployments require a reviewed guild target and roster.'))
