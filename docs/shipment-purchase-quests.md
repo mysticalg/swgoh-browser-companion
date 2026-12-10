@@ -2,7 +2,9 @@
 
 `questshipments` handles native root and child objectives with exact
 `STORE_SHIPMENTS_PVE` navigation and wording such as "Buy 4 Shipments" or
-"Purchase 100 items from Featured Shipment". It excludes claimed, ready,
+"Purchase 100 items from Featured Shipment". The low-level daily
+"Purchase 3 store Shipments" is included using native daily metadata; a ready
+daily never triggers an extra purchase. It excludes claimed, ready,
 shard-locked, blocked and Episode Pass objectives.
 
 Smart Complete runs the condition after ready quest work when automatic
@@ -30,7 +32,7 @@ enrichment until the enclosing quest run completes. A native post-purchase
 snapshot remains necessary for cost, inventory and quest-counter verification.
 Actual purchase receipts feed the existing reward log.
 
-Nine handler/integration checks and fourteen Smart Complete checks pass,
+Eleven handler/integration checks and the Smart Complete checks pass,
 including native root/child conditions, cheapest-first selection, premium/store
 exclusion, credit/count limits, stalled counters, uncertain replies, disabled
 purchases, mod credit reserves and shared quest credit accounting. Commerce,

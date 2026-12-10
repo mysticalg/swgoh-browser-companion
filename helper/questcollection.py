@@ -7,7 +7,8 @@ from farming import balance
 from rewards import RewardTotals
 from operation_log import emit
 
-COLLECT=re.compile(r'Collect \d+ (light side|dark side) (characters?|ships?)\.?',re.I)
+COLLECT=re.compile(r'(?:Collect|Activate) \d+ (light side|dark side) (characters?|ships?)\.?',re.I)
+ACTIVATE=re.compile(r'Activate .+?\.?',re.I)
 
 def plans(initial,profile):
  if not initial.get(21):return []
@@ -15,12 +16,18 @@ def plans(initial,profile):
  for parent in objectives.overview(initial,profile['serverTime']):
   if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
   for task in parent.get('tasks') or [parent]:
-   match=COLLECT.fullmatch(task.get('description',''))
-   if not match or task.get('claimed') or task.get('target',0)<=task.get('current',0):continue
-   rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],current=task.get('current',0),target=task['target'],alignment='alignment_light' if match[1].lower()=='light side' else 'alignment_dark',unitType=2 if match[2].lower().startswith('ship') else 1))
+   match=COLLECT.fullmatch(task.get('description',''));base=None
+   if not match and ACTIVATE.fullmatch(task.get('description','')):base=objectives.native_unit_target(task.get('link',''))
+   if not (match or base) or task.get('claimed') or task.get('target',0)<=task.get('current',0):continue
+   row=dict(parentId=parent['id'],id=task['id'],activity=task['description'],current=task.get('current',0),target=task['target'])
+   if match:row.update(alignment='alignment_light' if match[1].lower()=='light side' else 'alignment_dark',unitType=2 if match[2].lower().startswith('ship') else 1)
+   elif UNITS.get(base,{}).get('type') in (1,2):row.update(base=base,unitType=UNITS[base]['type'])
+   else:continue
+   rows.append(row)
  return sorted(rows,key=lambda row:(row['target']-row['current'],row['id']))
 
 def eligible_bases(row):
+ if row.get('base'):return {row['base']}
  return {base for base,unit in UNITS.items() if unit.get('type')==row['unitType'] and row['alignment'] in unit.get('categories',[])}
 
 def run(session,payload,progress):

@@ -6,12 +6,12 @@ from farming import balance
 from operation_log import emit
 from rewards import RewardTotals
 
-PURCHASE=re.compile(r'(?:Purchase|Buy) \d+ (?:items? from Featured Shipment|Shipments?)\.?',re.I)
+PURCHASE=re.compile(r'(?:Purchase|Buy) \d+ (?:items? from Featured Shipment|(?:store )?Shipments?)\.?',re.I)
 
 def plans(initial,profile):
  if not initial.get(21):return []
  rows=[]
- for parent in objectives.overview(initial,profile['serverTime']):
+ for parent in objectives.overview(initial,profile['serverTime'],include_daily=True):
   if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
   for task in parent.get('tasks') or [dict(parent,link=(objectives.DATA.get(parent['id'],{}).get('actionLinkDef') or {}).get('link',''))]:
    if task.get('claimed') or task.get('target',0)<=task.get('current',0) or not PURCHASE.fullmatch(task.get('description','')) or task.get('link')!='STORE_SHIPMENTS_PVE':continue
@@ -50,7 +50,7 @@ def run(session,payload,progress):
    error=receipt.get('error') or 'Shipment quest cost did not match its credit-only allowance; stopped without retrying'
    results.append(dict(activity=row['activity'],questId=row['id'],status='unverified',reason=error));break
   # Read the native counter even if completion removed the pending plan row.
-  parent=next((q for q in objectives.overview(session._initial,profile['serverTime']) if q['id']==row['parentId']),{})
+  parent=next((q for q in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if q['id']==row['parentId']),{})
   after=next((task for task in parent.get('tasks',[]) if task['id']==row['id']),{}) if parent.get('tasks') else parent
   advanced=after.get('current',0)>row['current'] or parent.get('claimed',False)
   if not advanced:

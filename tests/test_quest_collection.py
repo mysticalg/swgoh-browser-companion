@@ -34,6 +34,23 @@ class CollectionQuestTests(unittest.TestCase):
   self.stack=ExitStack();self.addCleanup(self.stack.close)
   self.stack.enter_context(patch.object(quests,'UNITS',META))
   self.stack.enter_context(patch.object(quests.unlocks,'UNITS',[recipe('A',100),recipe('B',1),recipe('C',200),recipe('S',50),recipe('T',60),recipe('U',1)]))
+ def test_activate_alignment_lessons_use_native_alignment_and_owned_shards(self):
+  s=Session(quest='Collection_Activate_DarkSide_Characters')
+  # The real lesson is a parent with a native task counter. Supply this
+  # current-state view while exercising real quote/recipe/debit checks.
+  def overview(*args,**kwargs):return [dict(id='activation',claimed=False,ready=False,tasks=[dict(id='activation-task',description='Activate 3 Dark Side Characters',current=s.current,target=3)])]
+  with patch.object(quests.objectives,'overview',side_effect=overview):_,r=quests.run(s,dict(creditLimit=10),lambda _:None)
+  self.assertEqual(s.calls,['B']);self.assertEqual(s.current,1);self.assertEqual(r['creditsSpent'],1);self.assertEqual(r['results'][0]['status'],'progress verified')
+ def test_named_activation_uses_native_base_instead_of_another_cheap_unit(self):
+  s=Session()
+  def overview(*args,**kwargs):return [dict(id='activation',claimed=False,ready=False,tasks=[dict(id='activation-task',description='Activate the displayed character',link='UNIT_DETAILS?unit_meta=BASE_ID&base_id=C',current=s.current,target=1)])]
+  with patch.object(quests.objectives,'overview',side_effect=overview),patch.object(quests.objectives,'native_unit_target',return_value='C'):
+   _,r=quests.run(s,dict(creditLimit=200),lambda _:None)
+  self.assertEqual(s.calls,['C']);self.assertEqual(r['creditsSpent'],200);self.assertEqual(r['results'][0]['status'],'progress verified')
+ def test_named_activation_missing_native_target_does_not_guess_or_unlock(self):
+  s=Session();row=dict(id='activation',description='Activate an ambiguous character',current=0,target=1,claimed=False,ready=False)
+  with patch.object(quests.objectives,'overview',return_value=[row]):_,r=quests.run(s,dict(creditLimit=1000),lambda _:None)
+  self.assertEqual(s.calls,[])
  def test_character_collection_unlocks_only_matching_alignment_from_owned_shards(self):
   s=Session();_,r=quests.run(s,dict(creditLimit=300),lambda _:None)
   self.assertIsNone(r['error']);self.assertEqual(s.calls,['A','C']);self.assertEqual((s.current,r['unlocked'],r['creditsSpent'],r['crystalsSpent']),(2,2,300,0));self.assertTrue(all(row['status']=='progress verified' for row in r['results']))
@@ -94,6 +111,13 @@ class CollectionQuestTests(unittest.TestCase):
   self.assertEqual([(row['category'],row['id'],row['quantity']) for row in gained],[('Ships','S',1)])
 
 class NativeCollectionMetadataTests(unittest.TestCase):
+ def test_real_activation_lessons_resolve_native_rey_and_kylo_base_ids(self):
+  for parent,task,base in [('Protocol_Activate_Ewok_Scout','Protocol_Activate_Ewok_Scout_1','REY'),('Protocol_Activate_Royal_Guard','Protocol_Activate_Royal_Guard_1','KYLORENUNMASKED')]:
+   initial={21:[field(1,parent)+field(3,1),field(1,task)+field(3,1)]}
+   rows=quests.plans(initial,dict(serverTime=1));self.assertEqual(len(rows),1);self.assertEqual(quests.eligible_bases(rows[0]),{base})
+  for parent,task in [('Collection_Activate_DarkSide_Characters','Collection_Activate_DarkSide_Characters_1'),('Collection_Activate_DarkSide_Characters_2','Collection_Activate_DarkSide_Characters_2_1')]:
+   initial={21:[field(1,parent)+field(3,1),field(1,task)+field(3,3)]}
+   rows=quests.plans(initial,dict(serverTime=1));self.assertEqual(len(rows),1);self.assertEqual(rows[0]['alignment'],'alignment_dark')
  def test_alignment_is_resolved_from_actual_native_category_tags_for_characters_and_ships(self):
   characters=quests.eligible_bases(dict(unitType=1,alignment='alignment_light'))
   ships=quests.eligible_bases(dict(unitType=2,alignment='alignment_dark'))

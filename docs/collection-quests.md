@@ -1,7 +1,12 @@
 # Owned-shard collection quest conditions
 
 `questcollection` handles exact native descriptions asking to collect a number
-of Light Side or Dark Side characters or ships. It uses native unit type and
+of Light Side or Dark Side characters or ships, including the native
+"Activate 3/4 Dark Side Characters" lessons. Named activation lessons resolve
+the validated `UNIT_DETAILS` base ID rather than guessing from old quest IDs:
+`Protocol_Activate_Ewok_Scout` activates Rey (Scavenger), and
+`Protocol_Activate_Royal_Guard` activates Kylo Ren (Unmasked).
+It uses native unit type and
 alignment metadata, current unlock recipes, owned shards and available currency.
 It selects only affordable, unowned matching units. Locked recipes, missing
 shards, unmet unlock levels and unsupported costs remain blocked.
@@ -26,11 +31,11 @@ materials when upgrades are enabled and material purchases are disabled. It
 still accepts only verified ordinary-credit/ship-material recipe costs, and
 logs each confirmed acquisition.
 
-Thirteen collection checks cover alignment/type selection, credit and ship-
+Seventeen collection checks cover alignment/type selection, credit and ship-
 material caps, missing shards, owned units, stalled counters, unexpected costs,
 uncertain replies, claim gates, reward quantities, actual native category tags
-and Complete all integration.
-Fifteen Smart Complete checks cover the upgrade toggle, remaining budget,
+and Complete all integration, activation aliases and exact named targets.
+Smart Complete checks cover the upgrade toggle, remaining budget,
 disabled farming and the post-unlock quest recheck. Existing unlock, shipment,
 training, player-level and reload checks pass.
 

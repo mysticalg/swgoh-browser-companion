@@ -35,6 +35,15 @@ class Session:
   self.update();return {}
 
 class ShipmentQuestTests(unittest.TestCase):
+ def test_low_level_daily_store_shipment_quest_stops_at_three_verified_purchases(self):
+  s=Session(quest='daily_purchase_shipments_under_level_85',target=3)
+  _,r=quests.run(s,dict(creditLimit=1000),lambda _:None)
+  self.assertEqual(s.calls,['first','second','third']);self.assertEqual((r['purchases'],r['creditsSpent'],r['crystalsSpent']),(3,600,0));self.assertIsNone(r['error'])
+  self.assertEqual(r['results'][-1]['current'],3)
+ def test_ready_daily_does_not_buy_an_extra_shipment(self):
+  s=Session(quest='daily_purchase_shipments_under_level_85',target=3);s.current=3;s.update()
+  _,r=quests.run(s,dict(creditLimit=1000),lambda _:None)
+  self.assertEqual(s.calls,[]);self.assertEqual(r['purchases'],0)
  def test_native_parent_and_child_shipment_quests_finish_with_cheapest_credit_offers(self):
   for quest in ('Main_Shipments','purchase-pve-shipments'):
    s=Session(quest=quest);_,r=quests.run(s,dict(creditLimit=1000),lambda _:None)
