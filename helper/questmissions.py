@@ -1,4 +1,4 @@
-"""Named campaign and Mod Battle quests through native SIMs and counter checks."""
+"""Exact-node and counted campaign quests through native SIMs and counter checks."""
 import re
 from urllib.parse import urlsplit,parse_qs
 import farming,objectives,job_control
@@ -7,9 +7,42 @@ from operation_log import emit
 from rewards import RewardTotals
 
 NAMED_NODE=re.compile(r'(?:Complete|Win) (Light Side|Dark Side|Cantina|Fleet|Mod) Battle (\d+)-([A-Z])\.?',re.I)
-MOD_WINS=re.compile(r'Win \d+ Mod Battles\.?',re.I)
+COUNTED_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ (Light Side|Dark Side|Cantina|Fleet|Mod|Campaign) Battles\.?',re.I)
+HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ battles on Hard difficulty\.?',re.I)
 CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
 DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}
+
+def counted_scope(description,link):
+ """Preserve the native navigation scope instead of substituting another mode."""
+ match=COUNTED_BATTLES.fullmatch(description);hard=bool(HARD_BATTLES.fullmatch(description))
+ if not match and not hard:return None
+ label=match[1] if match else 'Hard difficulty';campaign=CAMPAIGNS.get(label.lower())
+ scope=dict(label=label,campaign=campaign,difficulty=5 if hard else None,map=None,node=None,mission=None,blocked=None)
+ if not link:
+  if campaign:return scope
+  return dict(scope,blocked='No native campaign navigation scope is available for this quest')
+ if link=='SHIP_PVE' and campaign=='C01SP':return scope
+ parsed=urlsplit(link);query=parse_qs(parsed.query);values=query.get('element_id',[])
+ if parsed.scheme or parsed.netloc or parsed.path!='CAMPAIGN' or set(query)!={'element_id'} or len(values)!=1:
+  return dict(scope,blocked='Quest navigation is not a supported native campaign scope')
+ parts=values[0].split(':')
+ if not 1<=len(parts)<=5 or parts[0] not in CAMPAIGNS.values() or campaign and parts[0]!=campaign:
+  return dict(scope,blocked='Quest navigation does not match the requested campaign type')
+ scope['campaign']=parts[0]
+ if len(parts)>1:
+  if not re.fullmatch(r'M\d+',parts[1]):return dict(scope,blocked='Unrecognized native quest map')
+  scope['map']=parts[1]
+ if len(parts)>2:
+  difficulty=DIFFICULTIES.get(parts[2])
+  if difficulty not in (4,5) or hard and difficulty!=5:return dict(scope,blocked='Unrecognized or mismatched native quest difficulty')
+  scope['difficulty']=difficulty
+ if len(parts)>3:
+  if not re.fullmatch(r'(?:N|SHP)\d+',parts[3]):return dict(scope,blocked='Unrecognized native quest node')
+  scope['node']=parts[3]
+ if len(parts)>4:
+  if not re.fullmatch(r'Mi\d+',parts[4]):return dict(scope,blocked='Unrecognized native quest mission')
+  scope['mission']=parts[4]
+ return scope
 
 def linked_node(description,link):
  match=NAMED_NODE.fullmatch(description.strip())
@@ -52,10 +85,16 @@ def plans(initial,profile):
   for task in tasks:
    if task.get('claimed') or task.get('target',0)<=0 or task.get('current',0)>=task['target']:continue
    description=task.get('description','')
-   if MOD_WINS.fullmatch(description):
-    options=[n for n in sim_nodes().values() if farming.MISSIONS[n['id']]['campaign']=='C01MB' and not n.get('blocked')]
+   scope=counted_scope(description,task.get('link',''))
+   if scope is not None:
+    options=[]
+    if not scope['blocked']:
+     for n in sim_nodes().values():
+      m=farming.MISSIONS[n['id']]
+      if n.get('blocked') or any(scope[key] is not None and m[key]!=scope[key] for key in ('campaign','difficulty','map','node','mission')):continue
+      options.append(n)
     option=min(options,key=lambda n:(n['cost'],n['id']),default=None)
-    rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeId=option['id'] if option else None,current=task.get('current',0),target=task['target'],blocked=None if option else 'No currently eligible three-star Mod Battle SIM node'))
+    rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeId=option['id'] if option else None,current=task.get('current',0),target=task['target'],blocked=scope['blocked'] or (None if option else f"No currently eligible three-star {scope['label']} Battle SIM node")))
     continue
    node=linked_node(description,task.get('link',''))
    if node is None:continue

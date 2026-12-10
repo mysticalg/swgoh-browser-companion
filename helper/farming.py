@@ -37,6 +37,17 @@ def nodes(initial,profile):
 def balance(profile,currency):return next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==currency),0)
 def energy(profile,kind):return next((e['current'] for e in profile.get('energy',[]) if e['type']==kind),0)
 
+def mission_energy_bonus(response,kind):
+ """Native RedeemGrindTicketsResponse field 2 -> credit -> EnergyBonus 15."""
+ total=0
+ for raw in response.get(2,[]):
+  credit=decode(first(decode(raw),1,b''))
+  for item in credit.get(15,[]):
+   bonus=decode(item);amount=first(bonus,2)
+   if type(amount)!=int or not 0<=amount<=100000:raise ValueError('Unsupported mission energy bonus')
+   if first(bonus,1,1)==kind:total+=amount
+ return total
+
 def run(session,payload,progress,enrich_result=True):
  if set(payload)-{'nodeId','crystalLimit','maxSims'}:raise ValueError('Unknown farming option')
  node_id=payload.get('nodeId');budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',100)
@@ -47,6 +58,8 @@ def run(session,payload,progress,enrich_result=True):
   if not row:raise ValueError('Choose a currently cleared farming node')
   if row['blocked']:reason=row['blocked'];break
   if sims>=maximum:break
+  tickets=balance(profile,15)
+  if tickets<=0:reason='No SIM tickets remain; no energy refill purchased';break
   kind=row['energyType'];available=energy(profile,kind)
   if available<row['cost']:
    quote=row['refill']
@@ -59,12 +72,15 @@ def run(session,payload,progress,enrich_result=True):
     results.append(dict(activity='Energy refill',status='purchased',crystals=debit))
    except Exception:error='The refill could not be confirmed. Stopped without retrying.';break
   else:
-   m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else 20)
+   m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else 20,tickets);before_crystals=balance(profile,2)
    identifier=next(first(decode(r),1) for r in session._initial[62] if mission_key(decode(first(decode(r),1)))==node_id)
    try:
     response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])});profile=account_snapshot(session)
-    if not row['cost']*count-1<=available-energy(profile,kind)<=row['cost']*count:error='Energy use could not be confirmed. Stopped without retrying.';break
-    sims+=count;results.append(dict(activity='Farming',status='completed',nodeId=node_id,node=row.get('name',node_id),energyType=kind,sims=count,energy=count*row['cost']))
+    unexpected_debit=max(0,before_crystals-balance(profile,2));spent+=unexpected_debit
+    if unexpected_debit:error='Mission SIM spent crystals unexpectedly. Stopped without retrying.';break
+    bonus=mission_energy_bonus(response,kind)
+    if not row['cost']*count-1<=available+bonus-energy(profile,kind)<=row['cost']*count:error='Energy use could not be confirmed. Stopped without retrying.';break
+    sims+=count;results.append(dict(activity='Farming',status='completed',nodeId=node_id,node=row.get('name',node_id),energyType=kind,sims=count,energy=count*row['cost'],energyBonus=bonus))
     emit(f"Farming verified: {row.get('name',node_id)} · {count} sims · {count*row['cost']} energy type {kind}",'success')
    except RpcError as failure:error=f'Farming rejected by the server (code {failure.code}).';break
    except Exception:error='Farming could not be confirmed. Stopped without retrying.';break

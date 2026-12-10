@@ -4,7 +4,7 @@ from pathlib import Path
 from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
 from activities import MISSIONS,mission_key,ENERGY_IDS
 from events import event_squad,entry_limit
-from farming import refill_quote,balance,energy
+from farming import refill_quote,balance,energy,mission_energy_bonus as level_energy_bonus
 from rewards import RewardTotals
 from battles import enter_and_report_win
 from operation_log import emit
@@ -92,17 +92,6 @@ def level_mission_options(initial,profile,require_energy=True):
   rows.append(dict(id=mission_key(decode(identifier)),identifier=identifier,mission=mission,energyType=kind,cost=amount))
  priority={1:0,5:1,3:2,6:3}
  return sorted(rows,key=lambda row:(-row['mission']['difficulty'],priority[row['energyType']],row['id']))
-
-def level_energy_bonus(response,kind):
- """RedeemGrindTicketsResponse field 2 -> credit -> EnergyBonus field 15."""
- total=0
- for raw in response.get(2,[]):
-  credit=decode(first(decode(raw),1,b''))
-  for item in credit.get(15,[]):
-   bonus=decode(item);amount=first(bonus,2)
-   if type(amount)!=int or not 0<=amount<=100000:raise ValueError('Unsupported mission energy bonus')
-   if first(bonus,1,1)==kind:total+=amount
- return total
 
 def level_player(session,profile,payload,progress,enrich_result=True):
  """Advance player XP with native SIMs and verified, explicitly budgeted refills."""

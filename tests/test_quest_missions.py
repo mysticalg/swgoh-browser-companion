@@ -21,7 +21,7 @@ class Session:
   self._initial={62:[field(1,IDENTIFIER)+field(2,stars)]};self.update_quest()
  def update_quest(self):
   self._initial[21]=[field(1,id)+field(2,self.current)+field(3,1) for id in (QUEST,TASK)]
- def account(self):return dict(serverTime=1,roster=[],currencies=[dict(type=2,quantity=self.crystals)],energy=[dict(type=1,current=self.energy)])
+ def account(self):return dict(serverTime=1,roster=[],currencies=[dict(type=2,quantity=self.crystals),dict(type=15,quantity=100)],energy=[dict(type=1,current=self.energy)])
  def rpc(self,service,method,payload):
   self.calls.append((service,method,payload))
   if (service,method)==('StoreRpc','RefreshEnergy'):
@@ -109,7 +109,7 @@ class ModSession:
  def update_quest(self):
   ids=['Mods_Challenges_2_1'] if self.generic else [MOD_QUEST,MOD_TASK]
   self._initial[21]=[field(1,id)+field(2,self.current)+field(3,self.target) for id in ids]
- def account(self):return dict(serverTime=1,roster=[],currencies=[dict(type=2,quantity=300)],energy=[dict(type=6,current=self.energy)])
+ def account(self):return dict(serverTime=1,roster=[],currencies=[dict(type=2,quantity=300),dict(type=15,quantity=100)],energy=[dict(type=6,current=self.energy)])
  def rpc(self,service,method,payload):
   if (service,method)!=('BattleRpc','RedeemGrindTicketsMulti'):raise AssertionError('Only an eligible native SIM is allowed')
   request=decode(first(decode(payload),1));identifier=first(request,1)

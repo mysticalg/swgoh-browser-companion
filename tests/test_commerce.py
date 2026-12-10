@@ -9,7 +9,7 @@ IDENT=field(1,'C01L')+field(2,'MAP')+field(3,'NODE')+field(4,4)+field(5,'M1')
 
 class FarmSession:
  def __init__(self):
-  self._initial={62:[field(1,IDENT)+field(2,7)]};self.profile=dict(serverTime=1700000000,currencies=[dict(type=2,quantity=500)],energy=[dict(type=1,current=0)]);self.calls=[];self.refills=0
+  self._initial={62:[field(1,IDENT)+field(2,7)]};self.profile=dict(serverTime=1700000000,currencies=[dict(type=2,quantity=500),dict(type=15,quantity=100)],energy=[dict(type=1,current=0)]);self.calls=[];self.refills=0
  def account(self):return self.profile
  def rpc(self,service,method,payload):
   self.calls.append(method)
@@ -17,7 +17,7 @@ class FarmSession:
    self.profile['currencies'][0]['quantity']-=50;self.profile['energy'][0]['current']+=120;self.refills+=1
    self._initial[33]=[field(1,farming.REFILL_CAPS[1])+field(3,self.refills)+field(4,1700001000000)]
    return {}
-  request=decode(first(decode(payload),1));self.profile['energy'][0]['current']-=first(request,2)*6
+  request=decode(first(decode(payload),1));self.profile['energy'][0]['current']-=first(request,2)*6;self.profile['currencies'][1]['quantity']-=first(request,2)
   return {}
 
 def fake_nodes(initial,profile):return [dict(id=KEY,energyType=1,cost=6,blocked=None,refill=farming.refill_quote(initial,1,profile['serverTime']))]
