@@ -46,7 +46,10 @@ def _run_activity(path,payload,session,progress):
   action=path.removeprefix('/api/action/')
   if action not in ACTIONS or ACTIONS[action].get('internal'):raise ValueError('This activity cannot run across accounts')
   return execute(action,session,payload,progress)
- if path=='/api/refresh':return session.account(),dict(refreshed=True)
+ # Alt refresh displays resources and portraits; the selected account is fully
+ # refreshed once by the parent worker. Reuse the just-loaded compact snapshot
+ # instead of constructing five unused quest/upgrade/resource plans here.
+ if path=='/api/refresh':return session.account(compact=True),dict(refreshed=True)
  if path=='/api/inbox/claim-all':
   from inbox import claim_all
   return claim_all(session)
