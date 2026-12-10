@@ -71,6 +71,20 @@ actual rules are implemented. Ten focused Python regressions cover enum
 translation, signed narrowing, all unlock gates, null versus missing skill,
 Zam's actual base reference and fresh reference-identity grant handling.
 
+`journey_ability_grants.py` now implements that independently proven empty
+ordinary collector case over every player and every encounter source unit.
+It examines each referenced ability's BASE direct effects only, as the native
+definition factory does; tier-specific and nested children do not populate
+this definition list. Nonempty direct GRANT_ABILITY, missing base metadata or
+inherited sources cannot establish emptiness. `from_native_inputs` uses that
+proof for fresh special HasBeenGranted=true; other cases remain unknown and
+blocked. Mission additional-ability construction remains separately guarded.
+Five native-input tests exercise actual matched Zam requirements without
+buying an upgrade, including real missing-skill versus recipe/gear/relic/
+rarity gates and retained packet fields. Constructed context cooldown0 is a
+constructor observation, not proof that later unique opening/tag/saved-state
+initialization has left every final cooldown at zero.
+
 ## Ordinary unique and contract opening activation
 
 Native AbilityTypeEnum is ACTIVATED0, PASSIVE1, REINFORCEMENT2,
@@ -124,3 +138,105 @@ SquadCellDO role directly to its role148 at1C40A57. A genuine DEFAULT2 unit
 still receives all unlocked uniques/contracts. Whether a particular battle
 entry permits a solo default-role formation is a separate packet/formation
 prerequisite; the passive source alone does not establish that admission.
+
+## Unique stat queries and maximum-pool changes
+
+Keep native stat ordinals distinct from the protocol/stat-catalogue ordinals:
+
+| Effect parameter | Native UnitStatEnum | Runtime protocol UnitStat |
+|---|---:|---:|
+| MAX_HEALTH | 1 | 1 |
+| ATTACK_DAMAGE | 6 | 6 |
+| ABILITY_POWER | 7 | 7 |
+| MAX_SHIELD | 25 | 28 |
+
+In particular native28 is attack critical additive percentage, not maximum
+protection. EffectDefinition.Factory10573B0 parses parameters into its
+BattleEffectTypeDO.Stat byte, storing it at10584A3. Native effectType4 is
+MODIFY_STAT (protocol8); QUERY_STAT is native11 (protocol12).
+
+QueryStatModule.ApplyToTargets13E53A0 is **generic**, not offense-only. For each
+target, failed chance produces0 (13E555A–13E555C). Otherwise it reads the
+definition's Stat byte+21 (13E5578), and any nonzero stat calls the target's
+GetStatValue1C3EE20 with bypassStatOverride=false (13E5587–13E5594). Undefined
+stat0 also yields0. The float result is stored in the context per target at
+13E55E5; no integer cast is applied to this query. Therefore correctly mapped
+maximum-health/protection queries are native paths, subject to the actual
+stat calculator and its dependencies being supported.
+
+Zam's role counters are ordinary QueryCount protocol11; the base no-flag path
+stores one per nonfailed selected target and zero on failed chance. Subsequent
+native context aggregation provides the count. Do not replace the actual
+target filters or active scoundrel marker by the whole squad size. Its
+MODIFY_STAT context-multiplier roots need actual stat queries/contributions,
+including the derived offense and maximum-pool behavior.
+
+Maximum-pool maintenance belongs to BattlePersistentEffectsController:
+
+- AddPersistentEffect1AE8BF0 captures old HP percentage and old total shield
+  maximum before insertion. Old shield total is trunc(native stat25) plus
+  the bonus-shield MaxAmount sum (1AE9084–1AE908C).
+- Its final callbacks run ResolveModifiedHealth1AEF380 at1AE9D11, then
+  ResolveModifiedShield1AEF600 at1AE9D24, after insertion/tag callbacks.
+- HandleEffectRemoved1AEE910 runs those same handlers at1AEEEC7 and1AEEEDD,
+  after removal/tag callbacks, using the supplied old snapshots.
+
+Both handlers require native effectType4 MODIFY_STAT. Health responds to
+native stat1; protection responds to native stat25. They also handle MASTERY61
+only when the actual mastery contribution to that pool is nonzero (queried
+via103EC90, compared with the original approximate-zero helper). Other stats
+do not enter these pool updates. Mastery itself remains a separate supported
+input requirement, not an inferred contribution.
+
+ResolveModifiedHealth1AEF380 re-queries current HP percentage and current
+truncated maximum after the modifier and callbacks. It computes the positive
+fraction `(oldPercent-currentPercent)/100`, clamped between0 and the actual
+maximum-health-limit fraction (default1.0), then uses the native rounding
+helper on `truncatedNewMaximum*fraction`. It calls ApplyHeal1C4A300 at1AEF5D0
+with the persistent effect's actual creator/source/moveType, zero shield,
+UI/VFX off, trackHealingStat=false and resolveHealTriggers=false. Even a zero
+request follows the native ApplyHeal admission/callback path. Replacing this
+with a direct raw-HP assignment would omit native behavior.
+
+ResolveModifiedShield1AEF600 computes `newTotalShieldMax-oldTotalShieldMax`
+at1AEF730–1AEF733 and calls UpdateHealth1C4ABB0 with HP delta0. New total is
+trunc(new native stat25) plus the **bonus maximum sum**, not current permanent
+protection. The MaxBonusShield summation1D7BF40 visits every Shield.MaxAmount+1C.
+With no bonus shield entries, this reduces to trunc(new25)-trunc(old25),
+preserving absolute missing protection through the normal UpdateHealth path.
+The native config flag at context1F0+228 changes UI messaging for a negative
+modifier; it does not remove the pool update. Bonus-shield/lifecycle behavior
+must be admitted separately before claiming the general path is supported.
+
+All statements above are static source results; there was no new original
+native execution comparison or live quest-counter advancement in this audit.
+
+## Fresh special-context list and move indices
+
+The base special list is not globally sorted. Ordinary UnitDO.Factory1076F60
+enumerates UnitDefinition.LimitBreaks+D0 and appends cloned AbilityDO references
+to UnitDO.LimitBreakAbilities+60 in that order (1077758–10778EB).
+GetUnlockedLimitBreakAbilities iterator107B3F0 yields those references in order
+after IsAbilityUnlocked1075730 at107B564, then yields equipment-set type3
+abilities. These additional entries require actual equipment metadata.
+
+BattleUnitController.Initialize composes its original special list as follows:
+
+1. Materialize the unlocked limit-break iterator (1C4127B–1C412BB).
+2. Sort only the supplied `grantedAbilities` argument+198 at1C4135E, then
+   append it at the base list's existing count through InsertRange1C4138F.
+3. Enumerate `additionalAbilities` argument+1A0. Native PASSIVE1/HARDWARE4
+   entries go to the unique list; all other entries append to the special
+   list (1C41551–1C415B3), preserving their enumeration order.
+4. Enumerate this combined list unchanged to construct special AbilityContexts
+   +100 (1C41670–1C418E4). Runtime move indices refer to this original list,
+   before AI eligibility/force filtering.
+
+The grant comparator `<>c.<Initialize>b__328_2`1D79FE0 compares only signed
+AbilityDefinition.GrantedDisplayPriority+1C **ascending**, returning0 on equal
+priority. There is no ID tie-breaker. Sort37995D0 is the native List.Sort path;
+equal priorities cannot be assumed globally stable. A supported nonempty
+grant path must use its actual source sorting behavior or a real supplied
+ordered checkpoint. If all actual equipment/grant/mission additions are
+proven empty, definition special-reference order after unlock filtering is
+the exact native original-context order and needs no grant-sort approximation.

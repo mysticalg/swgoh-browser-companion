@@ -6,7 +6,7 @@ import smart
 import questcomplete
 from contextlib import ExitStack
 class Session:
- def __init__(self):self.profile=dict(currencies=[dict(type=2,quantity=1000)],dailies=[]);self._initial={}
+ def __init__(self):self.profile=dict(allyCode='411234815',currencies=[dict(type=2,quantity=1000)],dailies=[]);self._initial={}
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
@@ -73,6 +73,23 @@ class SmartTests(unittest.TestCase):
   execute.assert_not_called();run_events.assert_called_once()
   self.assertIsNone(result['error'])
   self.assertEqual(result['details']['Conquest']['results'][0]['status'],'skipped')
+ def test_unconfirmed_free_claim_is_reconciled_once_then_low_level_campaigns_continue(self):
+  s=Session();claim=(s.profile,dict(results=[],error='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.'))
+  campaigns=(s.profile,dict(results=[dict(activity='C01L01',status='three stars')],error=None))
+  with patch.object(smart.free_rewards,'claim_all_free',return_value=claim),patch.object(smart.campaigns,'run',return_value=campaigns) as missions:
+   _,result=smart.run(s,dict(steps=['free','campaigns'],crystalLimit=0),lambda _:None)
+  missions.assert_called_once()
+  self.assertTrue(result['details']['Free rewards and inbox']['reconciledAfterUnknownClaim'])
+  self.assertIsNone(result['error'])
+  self.assertEqual(result['crystalsSpent'],0)
+
+ def test_unconfirmed_claim_with_changed_account_does_not_continue_missions(self):
+  s=Session();claim=(s.profile,dict(results=[],error='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.'))
+  with patch.object(smart.free_rewards,'claim_all_free',return_value=claim),patch.object(smart.campaigns,'run') as missions:
+   s.account=lambda:dict(s.profile,allyCode='622494918')
+   _,result=smart.run(s,dict(steps=['free','campaigns'],crystalLimit=0),lambda _:None)
+  missions.assert_not_called()
+  self.assertTrue(result['error'])
  def test_defaults_do_not_spend_crystals_and_unsupported_raids_are_visible(self):
   s=Session()
   with patch.object(smart.guild,'claim_rewards',return_value=(s.profile,dict(results=[]))),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))):

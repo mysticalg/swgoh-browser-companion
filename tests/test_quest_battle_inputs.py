@@ -67,6 +67,8 @@ class QuestBattleInputsTests(unittest.TestCase):
   self.assertEqual(s.calls,[]);self.assertEqual(build.call_args.args[1],{'captured':True})
   self.assertEqual([r['graphSupported'] for r in result['results']],[True,False])
   self.assertTrue(all(not r['executionVerified'] for r in result['results']))
+  self.assertEqual(result['openingPassives']['status'],'blocked')
+  self.assertIn('targeting layout is absent',result['openingPassives']['reason'])
   self.assertFalse(result['combatExecutionReady']);self.assertEqual((result['energyUsed'],result['crystalsSpent']),(0,0))
 
  def test_missing_cache_does_not_enter_another_battle(self):

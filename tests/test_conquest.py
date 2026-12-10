@@ -2,7 +2,7 @@ import sys,unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from protocol import field,decode,first,text
+from protocol import field,decode,first,text,RpcError
 import conquest
 
 def snapshot(nodes=('N0A','N1A','N2A')):
@@ -80,6 +80,21 @@ class ConquestTests(unittest.TestCase):
   q=conquest.overview(snapshot());self.assertEqual(q['difficultyName'],'Easy');self.assertEqual(q['completedBattles'],1)
   self.assertEqual({r['node'] for r in q['frontier']},{'N3A','N3B'})
   self.assertTrue(all(r['energy']==15 for r in q['frontier']))
+
+ def test_smart_availability_requires_the_selected_event_to_be_active(self):
+  session=Session();profile=dict(session.profile,serverTime=1700000000)
+  active=[dict(event='CONQUEST_VOL25:instance',difficulties=[dict(id=8,available=True)])]
+  with patch.object(conquest,'entry_options',return_value=active):
+   self.assertTrue(conquest.smart_availability(session,profile)['available'])
+  with patch.object(conquest,'entry_options',return_value=[]):
+   result=conquest.smart_availability(session,profile)
+  self.assertFalse(result['available']);self.assertIn('not currently active',result['reason'])
+
+ def test_disabled_conquest_server_code_is_a_skipped_window(self):
+  session=Session();profile=dict(session.profile,serverTime=1700000000)
+  with patch.object(conquest,'entry_options',side_effect=RpcError(5)):
+   result=conquest.smart_availability(session,profile)
+  self.assertFalse(result['available']);self.assertIn('not open',result['reason'])
  def test_replays_only_cleared_point_battles_below_three_stars(self):
   initial=snapshot();initial[71][0]+=field(11,field(1,7)+field(2,'N3A')+field(3,'S0'))+field(11,field(1,3)+field(2,'N3B')+field(3,'S0'))
   q=conquest.overview(initial)

@@ -110,6 +110,23 @@ def entry_options(session,profile):
    rows.append(dict(event=text(event,1)+':'+text(instance,1),definition=definition,endsAt=seconds(first(instance,3)),difficulties=difficulties))
  return rows
 
+def smart_availability(session,profile):
+ """Return whether Smart Complete may enter the currently active Conquest."""
+ selected=overview(session._initial)
+ try:entries=entry_options(session,profile)
+ except RpcError as failure:
+  # Code 5 is the game's current response when the Conquest activity is not
+  # enabled. Treat it as a normal unavailable window, not a failed run.
+  if failure.code==5:return dict(available=False,reason='Conquest is not open (server code 5); skipped until the next event')
+  raise
+ eligible=[entry for entry in entries if any(d['available'] for d in entry['difficulties'])]
+ if selected['event']:
+  current=next((entry for entry in eligible if entry['event']==selected['event']),None)
+  if current:return dict(available=True,event=current['event'],reason=None)
+  return dict(available=False,reason='The selected Conquest is not currently active; skipped until it reopens')
+ if eligible:return dict(available=True,event=eligible[0]['event'],reason=None)
+ return dict(available=False,reason='No active Conquest event is available; skipped until one opens')
+
 def refresh_previews(session,quote):
  for sector in sorted({r['sector'] for r in quote['frontier']}):
   rows=[r for r in quote['frontier'] if r['sector']==sector]

@@ -10,6 +10,7 @@ import objective_resources,scavenger
 import modquests
 import territory,grand_arena
 import operation_progress as op
+import operation_log
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
 STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac']
@@ -77,7 +78,20 @@ def run(session,payload,progress):
    previous_receipts=totals.receipts;totals.restore(result);totals.receipts+=previous_receipts
    uncertain=any(r.get('status')=='unverified' for r in result.get('results',[]))
    problem=result.get('error');results.append(dict(activity=label,status='needs attention' if problem or uncertain else 'finished',reason=problem))
-   if uncertain or problem and any(t in problem.lower() for t in ('could not be confirmed','did not match','session','without retrying')):error=problem or 'An action could not be verified; stopped before more spending'
+   if problem and label=='Free rewards and inbox' and problem.startswith('A request could not be confirmed.') and not uncertain:
+    # A claim with no response must never be replayed. Reconcile the account
+    # once; if identity and crystal balance are intact, independent selected
+    # work such as campaign missions may continue from the fresh snapshot.
+    try:
+     refreshed=session.account();same_account=bool(refreshed.get('allyCode')) and str(refreshed.get('allyCode'))==str(profile.get('allyCode') or '')
+     crystal_debit=max(0,before-farming.balance(refreshed,2));spent+=crystal_debit
+     if not same_account:raise RuntimeError('The account changed during claim reconciliation')
+     if crystal_debit:raise RuntimeError('Crystals changed during the unconfirmed free claim; stopped for review')
+     profile=refreshed;result['reconciledAfterUnknownClaim']=True
+     operation_log.emit('Free reward response was unconfirmed; account refreshed once, claim not retried, continuing selected activities','warning')
+    except Exception:
+     error='The free reward claim could not be confirmed and its account state could not be safely reconciled; stopped before continuing'
+   elif uncertain or problem and any(t in problem.lower() for t in ('could not be confirmed','did not match','session','without retrying')):error=problem or 'An action could not be verified; stopped before more spending'
    if spent>budget:error='Observed crystal spending exceeded the allowance; stopped for review'
   except Exception:
    error=f'{label} could not be confirmed; stopped before continuing';results.append(dict(activity=label,status='unverified',reason=error))
@@ -155,7 +169,9 @@ def run(session,payload,progress):
  if not error and 'raids' in steps:
   stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},op.observe))
   results.append(dict(activity='Raid battles and guild deployments',status='manual review required',reason='Raid battles are not implemented. Territory deployments require a reviewed guild target and roster.'))
- if not error and ('free' in steps or 'quests' in steps):stage('Final reward pickup',lambda:free_rewards.claim_all_free(session))
+ # Free rewards were already attempted at the start. Repeat that endpoint
+ # only for a quest run, where battles may have made new quest rewards ready.
+ if not error and 'quests' in steps:stage('Final reward pickup',lambda:free_rewards.claim_all_free(session))
  if not error and 'quests' in steps and not quests_completed_first:
   from questcomplete import run as complete_quests
   used_upgrade_credits=details.get('Legend prerequisite upgrades',{}).get('creditsSpent',0)

@@ -89,7 +89,26 @@ def inspect_cached(session,payload,progress):
     row.update(graphSupported=True,status='graph supported',references=[r['id'] for r in plan['references']])
    except UnsupportedCombat as failure:row.update(status='unsupported graph',reason=str(failure))
    rows.append(row)
- result=dict(results=rows,initializationBlockers=list(runtime.initialization_blockers),inputSnapshot='captured entry inventory' if 'initial' in packet else 'captured definitions with current inventory; original inventory was not retained',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
+ passive_preview=dict(status='not run',reason='Native runtime inputs are incomplete')
+ try:
+  import journey_evasion,journey_resistance,journey_targeting
+  layout=getattr(runtime,'native_targeting',None)
+  if layout is None:raise UnsupportedCombat('Native main-squad targeting layout is absent')
+  members=layout.members
+  allies={id:list(members[unit.side]) for id,unit in runtime.units.items()}
+  enemies={id:list(members['opponent' if unit.side=='player' else 'player']) for id,unit in runtime.units.items()}
+  runtime.configure_native_resistance(journey_resistance.BUILD_0411,allow_chance_mechanics=True,allies_by_unit=allies)
+  runtime.configure_native_character_ability_context(journey_evasion.BUILD_0411,allow_chance_mechanics=True,ally_pools=allies,enemy_pools=enemies,main_units=list(runtime.units),bypass_category='cannot_evade',counter_window_open=False)
+  encounter=state['encounters'][state.get('encounterIndex',0)]
+  controller_order=journey_targeting.creation_order(state['playerCells'])+journey_targeting.creation_order(encounter['cells'])
+  pending={id for id,unit in runtime.units.items() if any(row['kind']=='unique' and (id,ability) not in runtime.opening_applied for ability,row in unit.abilities.items())}
+  owner_order=[id for id in controller_order if id in pending]
+  runtime.initialize_seeded_passives(owner_order)
+  applied=[dict(owner=unit,ability=ability) for unit,ability in sorted(runtime.opening_applied)]
+  passive_preview=dict(status='simulated',ownerOrder=owner_order,orderBasis='BattleStart squad cells sorted by native controller slot; outer passive-owner traversal remains a candidate pending source comparison',applied=applied,randomDraws=sum(row.get('action')=='native random draw' for row in runtime.trace),encounterReady=False)
+ except (UnsupportedCombat,ValueError,KeyError,AttributeError) as failure:
+  passive_preview=dict(status='blocked',reason=str(failure)[:240],encounterReady=False)
+ result=dict(results=rows,openingPassives=passive_preview,initializationBlockers=list(runtime.initialization_blockers),inputSnapshot='captured entry inventory' if 'initial' in packet else 'captured definitions with current inventory; original inventory was not retained',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
  from objectives import overview
  result['questProgress']=[dict(id=task['id'],current=task['current'],target=task['target'],rewardClaimed=quest['claimed']) for quest in overview(session._initial,profile['serverTime']) for task in quest['tasks'] if task['id'] in ROUTES]
  progress(dict(result,running=True,current=f"Checked {len(rows)} native graphs; {sum(not r['graphSupported'] for r in rows)} unsupported"))
