@@ -159,6 +159,7 @@ def claim_all_free(session,categories=None,enrich_result=True):
   a=available[0];seen.add(a['key'])
   emit('Claim: '+a['title'])
   try:
+   before_initial=session._initial
    response=session.rpc(a['service'],a['method'],a['payload']);single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);totals.receive(response);profile=account_snapshot(session)
    granted=a['method']=='BuyItem' and any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
    if a['method']=='BuyItem':
@@ -166,7 +167,13 @@ def claim_all_free(session,categories=None,enrich_result=True):
     item=next((decode(r) for r in decode(first(session._initial,18,b'')).get(1,[]) if text(decode(r),1)==id),{1:[id.encode()],63:[a.get('purchaseLimitId','').encode()]})
     verified=granted or store_purchase_count(session._initial,item,profile['serverTime'])>a.get('purchaseCount',0)
    else:verified=a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}
+   inventory_fallback=verified and bool(single.unknown) and not single.rows
+   if inventory_fallback:
+    single.receive_inventory_delta(before_initial,session._initial)
+    for reward in single.snapshot()['rewards']:
+     totals.add(reward['category'],reward['id'],reward['name'],reward['quantity'],reward.get('bonus',0))
    row=dict(title=a['title'],category=a['category'],status='claimed' if verified else 'unverified',rewards=single.snapshot()['rewards'])
+   if inventory_fallback and row['rewards']:row['rewardSource']='Verified inventory increase after claim'
    if a['key'].startswith('objective:'):row['questId']=a['key'].removeprefix('objective:')
    results.append(row)
    emit(a['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')

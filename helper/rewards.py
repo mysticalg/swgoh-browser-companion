@@ -55,5 +55,33 @@ class RewardTotals:
       if c['type']==7:c['name']=item_name('material',c['id'])
      self.conversions[key]=dict(source=source,converted=converted,count=0)
     self.conversions[key]['count']+=1
+ def receive_inventory_delta(self,before,after):
+  """Use the authoritative before/after account inventory when a receipt omits reward rows."""
+  from protocol import decode,first,text
+  def quantities(initial,bucket,id_field=1,quantity_field=2):
+   inventory=decode(first(initial,5,b''));values={}
+   for raw in inventory.get(bucket,[]):
+    item=decode(raw);id=text(item,id_field) if bucket!=9 else str(first(item,id_field))
+    if not id:continue
+    values[id]=values.get(id,0)+first(item,quantity_field)+first(item,3)
+   return values
+  before_currencies=quantities(before,9);after_currencies=quantities(after,9)
+  for id,total in after_currencies.items():
+   delta=total-before_currencies.get(id,0)
+   if delta>0:self.add('Currencies',id,item_name('currency',id),delta)
+  before_materials=quantities(before,5);after_materials=quantities(after,5)
+  for id,total in after_materials.items():
+   delta=total-before_materials.get(id,0)
+   if delta<=0:continue
+   category='Character shards' if CATALOGUE['material'].get(id,{}).get('type')==3 or id.startswith('unitshard_') else 'Materials'
+   name=item_name('material',id)+(' shards' if category=='Character shards' else '')
+   self.add(category,id,name,delta)
+  before_gear=quantities(before,10);after_gear=quantities(after,10)
+  for id,total in after_gear.items():
+   delta=total-before_gear.get(id,0)
+   if delta>0:self.add('Gear',id,item_name('equipment',id),delta)
+  before_units={text(decode(raw),2).split(':')[0] for raw in decode(first(before,5,b'')).get(1,[])}
+  after_units={text(decode(raw),2).split(':')[0] for raw in decode(first(after,5,b'')).get(1,[])}
+  for base in sorted(after_units-before_units):self.add('Characters unlocked',base,item_name('character',base),1)
  def snapshot(self):
   return dict(rewards=[dict(r) for r in sorted(self.rows.values(),key=lambda r:(r['category'],r['name']))],conversions=[dict(c) for c in self.conversions.values()],rewardReceipts=self.receipts,unparsedRewardFields=sorted(self.unknown))

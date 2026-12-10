@@ -6,6 +6,15 @@ from rewards import RewardTotals
 
 def response(credit,debit=b''):return {1:[field(1,credit)+field(2,debit)]}
 class RewardTest(unittest.TestCase):
+ def test_inventory_fallback_counts_only_positive_changes_and_new_units(self):
+  def initial(credits,material,gear,units):
+   return {5:[field(9,field(1,1)+field(2,credits))+field(5,field(1,'unitshard_GREEDO')+field(2,material))+field(10,field(1,'gear')+field(2,gear))+b''.join(field(1,field(2,u)) for u in units)]}
+  r=RewardTotals();r.receive(response(field(36,1)))
+  r.receive_inventory_delta(initial(100,2,8,['GREEDO:THREE_STAR']),initial(150,7,3,['GREEDO:FOUR_STAR','K2SO:THREE_STAR']))
+  rows=r.snapshot()['rewards']
+  self.assertEqual({x['id']:x['quantity'] for x in rows},{'1':50,'unitshard_GREEDO':5,'K2SO':1})
+  self.assertEqual(r.snapshot()['unparsedRewardFields'],[36])
+
  def test_conquest_keycards_are_parsed_from_native_credit_receipt(self):
   r=RewardTotals();r.receive(response(field(22,2)+field(22,b'\x04\x03'),field(22,1)))
   self.assertEqual(r.snapshot()['rewards'][0]['quantity'],9);self.assertEqual(r.snapshot()['rewards'][0]['name'],'Conquest keycards');self.assertEqual(r.snapshot()['unparsedRewardFields'],[])

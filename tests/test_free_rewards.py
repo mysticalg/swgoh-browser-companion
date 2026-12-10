@@ -4,6 +4,22 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from protocol import field,decode,first
 import free_rewards as f
 class FreeRewardsTest(unittest.TestCase):
+ def test_unknown_receipt_uses_existing_claim_verification_snapshot_without_extra_reads(self):
+  class Fake:
+   def __init__(self):
+    self._initial={20:[field(9,'calendar')+field(7,b'')],5:[field(9,field(1,1)+field(2,100))]};self.reads=0
+   def account(self):
+    self.reads+=1
+    return {'serverTime':100,'freeClaims':f.public_plan(self._initial,100)}
+   def rpc(self,*args):
+    self._initial={5:[field(9,field(1,1)+field(2,150))]}
+    return {1:[field(1,field(36,1))]}
+  session=Fake();_,result=f.claim_all_free(session)
+  self.assertEqual(session.reads,2);self.assertEqual(result['claimed'],1)
+  self.assertEqual(result['rewards'][0]['quantity'],50)
+  self.assertEqual(result['results'][0]['rewards'][0]['quantity'],50)
+  self.assertEqual(result['results'][0]['rewardSource'],'Verified inventory increase after claim')
+
  def test_declined_claim_is_not_retried_on_next_batch(self):
   class Fake:
    def __init__(self):self.calls=0;self._initial={18:[field(1,field(1,'offer')+field(2,field(1,13)))]}
