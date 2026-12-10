@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor,as_completed
 import copy
 import re
+import traceback
 import session_store
 from protocol import Session
 import job_control
@@ -93,23 +94,49 @@ def run(path,payload,accounts,progress):
  results={};active=job_control.current();run_context=getattr(operation_progress._local,'run',None)
  def one(row,index):
   account_id=row['allyCode'];name=row.get('name') or 'SWGoH account'
+  phase='loading saved session'
   with operation_progress.attach(run_context),operation_progress.account(name),job_control.attach(active):
-   job_control.checkpoint();record=session_store.load(account_id)
-   if not record:raise RuntimeError('No saved session for this account')
-   session=Session(record);session.connection_source='saved-game-session';session.saved_session=True
-   profile=session.account(compact=True);actual=str(profile.get('allyCode') or '').replace('-','')
-   if account_id!='legacy' and actual!=str(account_id):raise RuntimeError('Saved session returned a different Ally Code; no action was sent')
-   local_payload=_per_account_payload(path,payload,total,len(accounts),index)
-   def report(value):
-    current=value.get('current') if isinstance(value,dict) else None
-    # Forward cumulative, receipt-derived totals so the browser can show newly
-    # gained items while the current alt is still running.
-    safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status','rewards','rewardReceipts') if isinstance(value,dict) and k in value}
-    progress(account_id,dict(name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),current=current,progress=safe))
-   profile,result=_run_activity(path,local_payload,session,report)
-   spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
-   if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
-   return dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(result.get('error')) if isinstance(result,dict) else True,current=f"Finished · {spent} crystals used" if spent else 'Finished',crystalsSpent=spent,result=result)
+   try:
+    job_control.checkpoint();record=session_store.load(account_id)
+    if not record:raise RuntimeError('No saved session for this account')
+    session=Session(record);session.connection_source='saved-game-session';session.saved_session=True
+    phase='refreshing account snapshot'
+    profile=session.account(compact=True);actual=str(profile.get('allyCode') or '').replace('-','')
+    phase='checking saved account identity'
+    if account_id!='legacy' and actual!=str(account_id):raise RuntimeError('Saved session returned a different Ally Code; no action was sent')
+    local_payload=_per_account_payload(path,payload,total,len(accounts),index)
+    def report(value):
+     current=value.get('current') if isinstance(value,dict) else None
+     # Forward cumulative, receipt-derived totals so the browser can show newly
+     # gained items while the current alt is still running.
+     safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status','rewards','rewardReceipts') if isinstance(value,dict) and k in value}
+     progress(account_id,dict(name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),current=current,progress=safe))
+    phase='running selected activity'
+    profile,result=_run_activity(path,local_payload,session,report)
+    phase='checking activity result and crystal use'
+    spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
+    if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
+    problem=result.get('error') if isinstance(result,dict) else None
+    entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem),current=(f"Needs attention · {problem}" if problem else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,result=result)
+    if problem:entry['error']=str(problem)[:240]
+    return entry
+   except job_control.JobCancelled:
+    raise
+   except Exception as failure:
+    if isinstance(failure,(RuntimeError,ValueError)):
+     detail=str(failure)[:200]
+    elif isinstance(failure,TimeoutError):
+     detail='Network request timed out'
+    else:
+     frames=traceback.extract_tb(failure.__traceback__)
+     source=next((frame for frame in reversed(frames) if frame.name not in ('one','run')),None)
+     source_file=source.filename.replace('\\','/').rsplit('/',1)[-1] if source else ''
+     location=f' at {source_file}:{source.lineno} ({source.name})' if source else ''
+     detail=f'{type(failure).__name__}{location}; details hidden'
+    message=f'{phase}: {detail}'
+    operation_log=__import__('operation_log').emit
+    operation_log(f'{name}: {message}','warning')
+    return dict(allyCode=account_id,name=name,ok=False,current='Failed · '+phase,error=message)
  failures=[]
  with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_ACCOUNTS,len(accounts)),thread_name_prefix='swgoh-alt') as pool:
   futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}

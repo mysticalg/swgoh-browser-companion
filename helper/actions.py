@@ -64,7 +64,7 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,
+ traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,

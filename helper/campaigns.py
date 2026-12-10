@@ -38,6 +38,12 @@ def run(session,payload,progress):
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
  profile=session.account();seen=set();results=[];spent=0;totals=RewardTotals();error=None
+ initial_options=options(session,profile);battleable=[r for r in initial_options if not r['reason']]
+ if not initial_options:
+  reason='No unlocked campaign mission currently needs a higher star rating'
+  emit('Campaign scan · '+reason+'; no battles started','success')
+  return profile,dict(results=[dict(activity='Campaign three-star clears',status='skipped',reason=reason)],remaining=[],crystalsSpent=spent,crystalLimit=budget,running=False,error=None,**totals.snapshot())
+ emit(f"Campaign scan · {len(initial_options)} incomplete nodes · {len(battleable)} battleable · 3-starred nodes excluded")
  for _ in range(maximum):
   row=next((r for r in options(session,profile) if not r['reason'] and r['id'] not in seen),None)
   if not row:break
