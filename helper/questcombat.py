@@ -175,7 +175,7 @@ def conditions(initial,profile):
    label=buff[1] if buff else buff_count_first[1]
    tag,preferred=effect_counter(label)
    if tag:
-    kind='effect-attempt';choices=EFFECT_ABILITIES.get(tag,[])
+    kind='buff-gain';choices=EFFECT_ABILITIES.get(tag,[])
     choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
     choice=choice or next((a for a in choices if a['unit'] in owned),None)
     if choice:base=choice['unit']

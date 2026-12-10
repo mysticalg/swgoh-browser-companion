@@ -74,7 +74,7 @@ def unlock_targets(initial,profile):
  from questcombat import conditions as combat_conditions
  owned={u['definition'] for u in profile.get('roster',[])}
  for row in combat_conditions(initial,profile):
-  if row['kind'] not in ('squad-win','full-squad','squad-minimum','kills','damage','ability-use','effect-attempt'):continue
+  if row['kind'] not in ('squad-win','full-squad','squad-minimum','kills','damage','ability-use','effect-attempt','buff-gain'):continue
   if row.get('passGated'):continue
   for base in row.get('requiredBases') or ([row['base']] if row.get('base') else []):
    if base not in owned:targets.add(base)
