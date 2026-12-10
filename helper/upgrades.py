@@ -26,6 +26,12 @@ def native_receipt(response,unit_id):
   stars.extend(first(decode(r),8) for r in credit.get(2,[]) if text(decode(r),1)==unit_id)
  return dict(materialDebits=materials,currencyDebits=currencies,unitStars=stars)
 
+def aggregate_cost(rows):
+ totals={}
+ for row in rows:
+  totals[row['id']]=totals.get(row['id'],0)+row['quantity']
+ return totals
+
 def quotes(initial,profile,goal,requirements=None):
  if requirements is not None:selected=dict(requirements=requirements)
  elif goal=='QUESTS':
@@ -115,11 +121,14 @@ def run(session,payload,progress,requirements=None):
    raw=next((decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==row['unitId']),{})
    inventory=decode(first(session._initial,5,b''));after_materials=traincraft.counts(inventory,5);after_gear=traincraft.counts(inventory,10)
    verified=first(raw,10)>=row['expectedXp'] if row['kind']=='training' else first(raw,8)==row['target'] if row['kind']=='star' else after_gear.get(row['item'],0)==before_gear.get(row['item'],0)+1 if row['kind']=='craft' else first(decode(first(raw,22,b'')),1)>=row['protoTier'] if row['kind']=='relic' else first(raw,19)>=row['target'] if row['kind']=='gear-tier' else any(first(decode(r),2)==row['slot'] and text(decode(r),1)==row['item'] for r in raw.get(18,[]))
-   materials_match=all(before_materials.get(c['id'],0)-after_materials.get(c['id'],0)==c['quantity'] for c in row['materials'])
-   equipment_match=all(before_gear.get(c['id'],0)-after_gear.get(c['id'],0)==c['quantity'] for c in row['equipment'])
+   expected_material_debits=aggregate_cost(row['materials']);expected_equipment_debits=aggregate_cost(row['equipment'])
+   observed_material_debits={id:before_materials.get(id,0)-after_materials.get(id,0) for id in expected_material_debits}
+   observed_equipment_debits={id:before_gear.get(id,0)-after_gear.get(id,0) for id in expected_equipment_debits}
+   materials_match=observed_material_debits==expected_material_debits
+   equipment_match=observed_equipment_debits==expected_equipment_debits
    confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
-   if not confirmed:receipt.update(observedStars=first(raw,8),expectedMaterials=row['materials'],observedMaterialDebits={c['id']:before_materials.get(c['id'],0)-after_materials.get(c['id'],0) for c in row['materials']},materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId']))
+   if not confirmed:receipt.update(observedStars=first(raw,8),expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId']))
    results.append(receipt)
    emit(f"{row['name']} {row['kind']}: {'verified' if verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals else 'unverified'} · {max(0,debit)} credits")
    if not verified or not materials_match or not equipment_match or debit!=row['credits'] or balance(profile,2)!=before_crystals:error='Upgrade result or cost did not match the preview; stopped without retrying';break
