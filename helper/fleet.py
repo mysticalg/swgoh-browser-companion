@@ -33,6 +33,9 @@ def run(session,payload,progress,requirements=None,initial_profile=None):
    if req['base'] not in SHIPS or req['kind'] not in ('level','star'):continue
    unit=targets.setdefault(req['base'],{})
    unit[req['kind']]=max(unit.get(req['kind'],0),req['target'])
+   if req['kind']=='star':
+    if req.get('questCounter'):unit.setdefault('counterIds',set()).add(req['questCounter']['id'])
+    else:unit['specificStar']=True
  def report():progress(dict(current='Ship unlocks and upgrades',results=list(results),shipCreditsSpent=spent,spent=dict(shop_spent),running=True))
  # Reuse the shop's validated prices and per-currency receipt verification.
  keys=[r['key'] for r in blueprints(session._initial,profile)] if targets is None else []
@@ -54,7 +57,11 @@ def run(session,payload,progress,requirements=None,initial_profile=None):
     if targets is not None and base not in targets:continue
     target=targets.get(base,{}) if targets is not None else dict(star=7,level=85)
     level_target=min(target.get('level',first(unit,9)),profile.get('level',85),85)
-    quote=traincraft.promotion(unit,base,target.get('star',first(unit,8)),materials) or traincraft.training(unit,base,level_target,materials)
+    counters={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}
+    pending_counters={id:first(counters[id],2) for id in target.get('counterIds',()) if id in counters and not first(counters[id],4) and first(counters[id],3)>first(counters[id],2)}
+    star_target=target.get('star',first(unit,8))
+    if target.get('counterIds') and not pending_counters and not target.get('specificStar'):star_target=first(unit,8)
+    quote=traincraft.promotion(unit,base,star_target,materials) or traincraft.training(unit,base,level_target,materials)
     if not quote:continue
     if quote['kind']=='training' and quote['credits']>budget-spent:
      available=max(0,budget-spent);xp=credits=0;selected=[];rates=quote['costByMaterial'];xps=quote['xpByMaterial']
@@ -68,7 +75,10 @@ def run(session,payload,progress,requirements=None,initial_profile=None):
      if table:
       quote['expectedXp']=min(quote['expectedXp'],max(table.values()))
       quote['target']=min(quote['target'],max((int(index)+1 for index,value in table.items() if value<=quote['expectedXp']),default=first(unit,9)))
-    if quote['credits']<=budget-spent:row=dict(quote,base=base,unitId=text(unit,1));break
+    if quote['credits']<=budget-spent:
+     row=dict(quote,base=base,unitId=text(unit,1))
+     if quote['kind']=='star' and pending_counters:row['questCounters']=pending_counters
+     break
   if not row:break
   emit('Fleet: '+NAMES.get(row['base'],row['base'])+' '+row['kind']);report()
   before={c['type']:c['quantity'] for c in profile['currencies']};before_materials=materials
@@ -83,8 +93,15 @@ def run(session,payload,progress,requirements=None,initial_profile=None):
    if row['kind']=='training':verified=verified and first(unit,9)>=row['target']
    after_materials=traincraft.counts(inv,5)
    costs_match=debit==row['credits'] and all(before_materials.get(m['id'],0)-after_materials.get(m['id'],0)==m['quantity'] for m in row['materials']) and all(balance(profile,k)==v for k,v in before.items() if k!=19)
-   results.append(dict(activity=NAMES.get(row['base'],row['base'])+' '+row['kind'],status='upgraded' if verified and costs_match else 'unverified',shipCredits=max(0,debit),target=row.get('target'),currentLevel=first(unit,9),currentStars=first(unit,8)))
+   counters={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}
+   changes=[dict(questId=id,before=current,current=first(counters.get(id,{}),2),verified=id in counters and (first(counters[id],2)>current or bool(first(counters[id],4)))) for id,current in row.get('questCounters',{}).items()]
+   counter_match=all(c['verified'] for c in changes)
+   result=dict(activity=NAMES.get(row['base'],row['base'])+' '+row['kind'],status='upgraded' if verified and costs_match and counter_match else 'unverified',shipCredits=max(0,debit),target=row.get('target'),currentLevel=first(unit,9),currentStars=first(unit,8))
+   if changes:result['questProgress']=changes
+   results.append(result)
+   for change in changes:emit(f"Ship promotion quest: {change['before']} → {change['current']}"+(' verified' if change['verified'] else ' (no saved progress)'),'success' if change['verified'] else 'warning')
    if not verified or not costs_match:error='Ship upgrade or cost did not match the preview; stopped without retrying'
+   elif not counter_match:error='Ship promotion quest counter did not advance; stopped without retrying'
   except RpcError as failure:error=f'Ship upgrade rejected (server code {failure.code}); stopped without retrying'
   except Exception:error='Ship upgrade could not be confirmed; stopped without retrying'
   report()
