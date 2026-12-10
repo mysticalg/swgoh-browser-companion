@@ -34,6 +34,21 @@ class Session:
   return {2:[]}
 
 class QuestMissionTests(unittest.TestCase):
+ def test_early_journey_links_resolve_all_seven_native_legacy_node_addresses(self):
+  count=0
+  for meta in quests.objectives.DATA.values():
+   for task in meta.get('task',[]):
+    description=quests.objectives.localize(task.get('descKey',''));link=(task.get('actionLinkDef') or {}).get('link','')
+    if not quests.NAMED_NODE.fullmatch(description) or 'element_id=' not in link or len(link.split('element_id=')[1].split(':'))!=4:continue
+    node=quests.linked_node(description,link)
+    self.assertIsNotNone(node,(description,link));self.assertEqual(quests.objectives.localize(quests.farming.MISSIONS[node]['nameKey']),description.split()[-1]);count+=1
+  self.assertEqual(count,7)
+ def test_legacy_link_cannot_resolve_a_different_letter_or_ambiguous_native_label(self):
+  link='CAMPAIGN?element_id=C01L:M01:NORMAL_DIFF:N05'
+  self.assertEqual(quests.linked_node('Win Light Side Battle 1-E',link),'C01L:M01:N01:4:Mi05')
+  self.assertIsNone(quests.linked_node('Win Light Side Battle 1-D',link))
+  duplicate=dict(quests.farming.MISSIONS['C01L:M01:N01:4:Mi05'])
+  with patch.dict(quests.farming.MISSIONS,{'ambiguous-duplicate':duplicate}):self.assertIsNone(quests.linked_node('Win Light Side Battle 1-E',link))
  def test_no_pending_sim_objective_skips_mission_and_cooldown_planning(self):
   rows=[dict(id='mod-upgrade',description='Slice a Rarity 5 Tier A mod to Rarity 6 Tier E',claimed=False,ready=False,current=0,target=1,tasks=[])]
   with patch.object(quests.objectives,'overview',return_value=rows),patch.object(quests.farming,'nodes',side_effect=AssertionError('No SIM objective needs mission planning')):

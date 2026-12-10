@@ -19,6 +19,16 @@ def linked_node(description,link):
  values=parse_qs(parsed.query).get('element_id',[])
  if len(values)!=1:return None
  parts=values[0].split(':')
+ if len(parts)==4:
+  campaign,map_id,difficulty,node=parts;difficulty_id=DIFFICULTIES.get(difficulty)
+  # Early Journey links predate the grouped-node layout: N05 denotes 1-E,
+  # whereas current definitions put 1-E at N01/Mi05. Resolve by the native
+  # localized mission label, never by inventing a BattleStart identifier.
+  letter=match[3].upper();ordinal=ord(letter)-ord('A')+1
+  if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or node!=f'N{ordinal:02}' or difficulty_id not in ((4,5) if campaign=='C01MB' else (4,)):return None
+  label=f'{int(match[2])}-{letter}'
+  candidates=[key for key,m in farming.MISSIONS.items() if m['campaign']==campaign and m['map']==map_id and m['difficulty']==difficulty_id and objectives.localize(m['nameKey']).strip().upper()==label]
+  return candidates[0] if len(candidates)==1 else None
  if len(parts)!=5:return None
  campaign,map_id,difficulty,node,mission=parts
  # Mod Battle 2-A..F links use HARD_DIFF in the current native catalogue.
