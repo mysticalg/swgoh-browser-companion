@@ -21,10 +21,14 @@ Recovered `ProtoOutput/Protos/BattleFinishRequest.cs` establishes these fields:
 | 12 | raid scores |
 | 13 | submit_results (default true) |
 
-Current `NativeBattleState.proto` and `serialize_statistics` produce structured
-values, not a complete wire request. They are separate from the genuine retreat
+`NativeBattleState.proto` already produces nested BattleState wire bytes.
+`serialize_statistics` produces structured values, now accepted by the strict
+`journey_wire.encode('BattleCriteriaStats', values)` encoder. An integration test
+checks actual builder output, literal native effect/scalar field numbers and
+signed counter overflow without substituting desired quest counts.
+These are not a complete wire request. They are separate from the genuine retreat
 outcome/callback controller. A valid next adapter therefore needs the native
-BattleState and BattleCriteriaStats nested message encoders and actual round,
+composition of the two nested messages and actual round,
 record, progress, timeout and battle-type inputs. No empty list or default may
 be substituted merely because a request field is optional.
 
