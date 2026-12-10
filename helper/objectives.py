@@ -69,13 +69,15 @@ def upgrade_targets(initial,profile):
      if u.get('level',1)>=target:continue
      key=(u['definition'],'level')
      if target>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='level',target=target)
-   match=re.fullmatch(r'Get (.+?) to Gear tier ([IVX]+|\d+)\.?',description,re.I)
+   match=re.fullmatch(r'Get (.+?) to Gear (?:tier )?([IVX]+|\d+)\.?',description,re.I)
    if not match:continue
    base=names.get(match[1].lower());value=match[2].upper();tier=int(value) if value.isdigit() else romans.get(value,0)
-   group=re.fullmatch(r'(\d+) Rebels characters',match[1],re.I)
+   group=re.fullmatch(r'(\d+) (.+?)(?: characters?| units?)?',match[1],re.I)
    if not base and group and 1<=tier<=13:
+    from questcombat import group_units
     from events import UNITS as ENTRY_UNITS
-    candidates=[u for u in profile.get('roster',[]) if 'affiliation_rebel' in ENTRY_UNITS.get(u['definition'],{}).get('categories',[])]
+    eligible,_=group_units(group[2],{u['definition'] for u in profile.get('roster',[])})
+    candidates=[u for u in profile.get('roster',[]) if u['definition'] in eligible and ENTRY_UNITS.get(u['definition'],{}).get('type')==1]
     candidates.sort(key=lambda u:(-u.get('gear',1),-u.get('level',1),-u.get('stars',0),u['definition']))
     for u in candidates[:int(group[1])]:
      key=(u['definition'],'gear')

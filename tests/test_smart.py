@@ -60,6 +60,22 @@ class SmartTests(unittest.TestCase):
   with patch.object(smart.conquest,'smart_availability',return_value=dict(available=True)),patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=shop),patch.object(smart.free_rewards,'claim_all_free',return_value=(session.profile,dict(results=[],claimed=0))):
    _,r=smart.run(session,dict(autoResources=False,autoFarming=True,steps=['conquest','farming','shop'],farmNode='target',crystalLimit=300,shopLimits={'2':1000}),lambda _:None)
   self.assertEqual(allowances,[('conquest',150),('farm',200),('shop',50)]);self.assertEqual(r['crystalsSpent'],300);self.assertIsNone(r['error'])
+ def test_owned_mod_quest_upgrades_run_with_farming_disabled_and_remaining_credit_budget(self):
+  s=Session();s.profile.update(serverTime=1)
+  s.profile['currencies'].append(dict(type=1,quantity=500000))
+  value=(s.profile,dict(results=[],crystalsSpent=0))
+  for prioritize in (False,True):
+   with self.subTest(prioritize=prioritize),ExitStack() as stack:
+    for module,name in ((smart.questcombat,'run'),(smart.fleet,'quest_upgrades'),(smart.free_rewards,'claim_all_free'),(questcomplete,'run')):
+     stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.upgrades,'run',return_value=(s.profile,dict(results=[],creditsSpent=100000))))
+    mods=stack.enter_context(patch.object(smart.modquests,'run',return_value=value))
+    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=0))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.objective_resources,'farm',side_effect=AssertionError('Farming disabled')))
+    _,result=smart.run(s,dict(steps=['quests'],autoResources=False,autoFarming=False,autoUpgrades=True,upgradeCreditLimit=200000,prioritizeQuests=prioritize),lambda _:None)
+   self.assertIsNone(result['error'],result)
+   mods.assert_called_once();self.assertEqual(mods.call_args.args[1]['creditLimit'],100000)
  def test_unverified_stage_stops_later_actions(self):
   s=Session()
   with patch.object(smart.events,'run_events',return_value=(s.profile,dict(results=[dict(status='unverified')]),{})),patch.object(smart.conquest,'execute') as conquest:
