@@ -5,6 +5,7 @@ from journey_results import UnsupportedResult,native_outcome
 from journey_wire import encode
 from protocol import field
 from journey_quit_runtime import PveQuitProfile
+from journey_statistics_capture import capture_statistics
 
 @dataclass(frozen=True)
 class RetreatInputs:
@@ -44,3 +45,22 @@ def prepare_retreat(runtime,inputs,*,profile):
  # Native proto outcomes differ from internal outcomes: RETREAT is 3 here.
  envelope=encode('BattleFinishRequest',dict(battleOutcome=3,isEditor=inputs.is_editor,battleTimedOut=inputs.timed_out,type=1,appCrashRecovery=inputs.crash_recovery,progress=inputs.progress,submitResults=True,battleRound=inputs.rounds,battleRecord=inputs.records,raidScore=inputs.raid_scores))
  return envelope+field(2,inputs.state.proto(battle_type=1,won=False,pending_operations=inputs.pending_operations))+field(10,encode('BattleCriteriaStats',inputs.statistics))
+
+def captured_retreat_builder(*,profile,capture_state,capture_statistics_inputs,capture_metadata):
+ """Adapter for advance_pve_quit; capture providers must use actual inputs.
+
+ No transport is installed and callback existence is not proof of native
+ capture fidelity. Full battle admission remains the caller's responsibility.
+ """
+ if not isinstance(profile,PveQuitProfile):raise UnsupportedResult('Explicit native quit profile required')
+ profile.validate()
+ if any(not callable(callback) for callback in (capture_state,capture_statistics_inputs,capture_metadata)):raise UnsupportedResult('Functional native capture providers are required')
+ required=set(RetreatInputs.__dataclass_fields__)-{'state','statistics'}
+ def build(runtime,**flags):
+  if flags!=dict(native_outcome=2,protocol_outcome=3,submit_results=True,practice_mode=False):raise UnsupportedResult('Native ordinary retreat finish flags are required')
+  metadata=capture_metadata(runtime)
+  if type(metadata) is not dict or set(metadata)!=required:raise UnsupportedResult('Every native finish metadata field must be captured explicitly')
+  statistics=capture_statistics(runtime,capture_statistics_inputs(runtime))
+  inputs=RetreatInputs(state=capture_state(runtime),statistics=statistics,**metadata)
+  return prepare_retreat(runtime,inputs,profile=profile)
+ return build
