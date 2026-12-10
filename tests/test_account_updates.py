@@ -63,11 +63,14 @@ class AccountUpdateTests(unittest.TestCase):
  def test_alt_worker_for_same_account_updates_wallet_but_other_account_does_not(self):
   self.state['session']=object();self.session.account(compact=True)
   self.assertEqual(self.state['profile']['currencies'][0]['quantity'],100)
+  self.assertIs(self.state['session'],self.session)
   self.state['profile']=dict(allyCode='other',currencies=[dict(type=2,quantity=999)])
+  other_session=object();self.state['session']=other_session
   self.session.balance=80
   self.scope='other';self.session.account(compact=True)
   self.assertEqual(self.state['profile']['currencies'][0]['quantity'],999)
   self.assertEqual(self.state['accountBalances']['accounts'][0]['currencies'][0]['quantity'],80)
+  self.assertIs(self.state['session'],other_session)
  def test_second_refresh_preserves_wallet_shape_and_logs_exact_gains_and_spending(self):
   self.state['multiRun']=dict(accounts=[dict(allyCode='123',current='Quest battle')])
   self.session.account(compact=True)

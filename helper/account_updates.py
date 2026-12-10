@@ -50,6 +50,10 @@ def publish(session,profile):
   current=_state.get('profile')
   if current and str(current.get('allyCode') or '').replace('-','')==code:
    _state['profile']={**current,**profile_values}
+   # A saved-alt worker uses a separate Session and receives the current RPC
+   # request token. Keep that verified session for the selected account too;
+   # reusing the older foreground session afterward can produce server code 5.
+   _state['session']=session
   batch=_state.get('multiRun')
   if isinstance(batch,dict):
    row=next((item for item in batch.get('accounts',[]) if str(item.get('allyCode') or '').replace('-','')==code),None)
