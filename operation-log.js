@@ -1,5 +1,7 @@
 import {progressView,readableMessage} from './operation-progress.js';
-const entries=[],seen=new Set();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
+import {gameIcon,iconForText} from './game-icons.js';
+import rosterCatalogue from './assets/roster/catalogue.json';
+const entries=[],seen=new Set(),rewardSnapshots=new Map();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
 const LOG_CATEGORIES=['Account','Quests','Battles','Events','Conquest','Shop','Resources','Rewards','Guild','Other'],LOG_FILTER_KEY='swgohOperationLogCategories';
 function loadLogCategories(){try{const value=JSON.parse(localStorage.getItem(LOG_FILTER_KEY));if(Array.isArray(value))return new Set(LOG_CATEGORIES.filter(category=>value.includes(category)));}catch{}return new Set(LOG_CATEGORIES);}
 const visibleCategories=loadLogCategories();
@@ -15,6 +17,23 @@ function categoryOf(message=''){
  if(/energy|farm|scaveng|craft|upgrade|relic|material|resource|currency/i.test(text))return 'Resources';
  if(/claim|reward|inbox|free offer/i.test(text))return 'Rewards';
  return 'Other';
+}
+function rewardIdentity(reward){return `${reward.category||reward.type||''}:${reward.id||''}:${reward.name||''}`;}
+function rewardDelta(scope,rewards){
+ const previous=rewardSnapshots.get(scope)||new Map(),next=new Map(),gained=[];
+ for(const reward of rewards||[]){
+  const key=rewardIdentity(reward),quantity=Math.max(0,Number(reward.quantity)||0),bonus=Math.max(0,Number(reward.bonus)||0),before=previous.get(key)||{quantity:0,bonus:0};
+  next.set(key,{quantity:Math.max(before.quantity,quantity),bonus:Math.max(before.bonus,bonus)});
+  const quantityGain=Math.max(0,quantity-before.quantity),bonusGain=Math.max(0,bonus-before.bonus);
+  if(quantityGain||bonusGain)gained.push({...reward,quantity:quantityGain,bonus:bonusGain});
+ }
+ rewardSnapshots.set(scope,next);return gained;
+}
+function accountRoster(name){
+ const batch=(lastData?.multiRun?.accounts||[]).find(row=>row.name===name);
+ if(batch?.roster?.length)return batch.roster;
+ if(lastData?.profile?.name===name)return lastData.profile.roster||[];
+ return [];
 }
 function paintProgress(){
  const box=document.querySelector('#operationdock');if(!box||!lastData)return;
@@ -66,7 +85,24 @@ export function renderOperationLog(data,request){
  if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div id="operationresize" role="separator" aria-orientation="horizontal" aria-label="Resize live output log" aria-valuemin="100" tabindex="0"></div><div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationcolumns" aria-hidden="true"><span>Time</span><span>Account</span><span>Type</span><span>Output</span></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';const bar=box.querySelector('.operationbar');bar.insertBefore(buildCategoryFilter(box),box.querySelector('#operationtoggle'));document.querySelector('#accountdialog').append(box);setupResize(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
  for(const row of data.operationLog||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,accountName:row.accountName||(data.multiRun?.accounts?.length>1?'All alts':data.profile?.name||''),category:categoryOf(row.message),id:key});}
  // Summarise results from every helper route, including older workers.
- function collect(value,path,depth=0,accountName=''){if(!value||depth>5)return;for(const row of value.results||[]){const label=row.activity||row.title||row.name;if(!label)continue;const message=`${path}: ${label} · ${row.status||''}${row.reason?' · '+row.reason:''}${row.code?' · server code '+row.code:''}`;const key=JSON.stringify([path,accountName,row]);if(!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,accountName,level:/unverified|not-claimed|declined|blocked/.test(row.status)?'warning':'info'});}}for(const [label,child] of Object.entries(value.details||{}))if(!Array.isArray(child))collect(child,label,depth+1,accountName);}
+ function collect(value,path,depth=0,accountName=''){
+  if(!value||depth>5)return;
+  let hasRowRewards=false;
+  for(const [index,row] of (value.results||[]).entries()){
+   const label=row.activity||row.title||row.name;if(!label)continue;
+   const rewards=Array.isArray(row.rewards)?row.rewards:row.reward?[row.reward]:[];hasRowRewards ||= rewards.length>0;
+   const rewardItems=rewardDelta(JSON.stringify(['row',path,accountName,label,index]),rewards);
+   const message=`${path}: ${label} · ${row.status||''}${row.reason?' · '+row.reason:''}${row.code?' · server code '+row.code:''}`;
+   const key=JSON.stringify([path,accountName,row]);
+   if(!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,accountName,category:rewardItems.length?'Rewards':categoryOf(message),rewardItems,level:/unverified|not-claimed|declined|blocked/.test(row.status)?'warning':'info'});}
+   else if(rewardItems.length)entries.push({id:`reward-${++sequence}`,time:Date.now()/1000,message:`${path}: ${label} · additional rewards`,accountName,category:'Rewards',rewardItems,level:'success'});
+  }
+  if(!Object.keys(value.details||{}).length&&!hasRowRewards&&Array.isArray(value.rewards)&&value.rewards.length){
+   const rewardItems=rewardDelta(JSON.stringify(['total',path,accountName]),value.rewards);
+   if(rewardItems.length)entries.push({id:`reward-${++sequence}`,time:Date.now()/1000,message:`${path}: rewards gained`,accountName,category:'Rewards',rewardItems,level:'success'});
+  }
+  for(const [label,child] of Object.entries(value.details||{}))if(!Array.isArray(child))collect(child,label,depth+1,accountName);
+ }
  for(const [name,value] of Object.entries(data.actionResults||{}))collect(value,name);
  for(const row of data.multiRun?.accounts||[])collect(row.result,'Smart Complete',0,row.name||'');
  for(const key of ['dailyResult','eventResult','freeResult','claimResult','allyResult','unlockResult'])collect(data[key],key.replace('Result',''));
@@ -94,4 +130,4 @@ export function renderOperationLog(data,request){
  for(const id of ['smartlog','questslog','dailyresult','eventgains','allygains','unlockresult','conquestresults','farmresult','shopresult','freeclaimresult','inboxresult']){const node=document.getElementById(id);if(node){const parent=node.closest('details');if(parent)parent.hidden=true;else node.hidden=true;}}
  paintProgress();paint();
 }
-function paint(){const target=document.querySelector('#operationentries');if(!target)return;const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35,visible=entries.filter(row=>visibleCategories.has(row.category||categoryOf(row.message))),ids=new Set(visible.map(e=>String(e.id)));for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();const rendered=new Set([...target.children].map(n=>n.dataset.entry));for(const row of visible){if(rendered.has(String(row.id)))continue;const line=document.createElement('div');line.dataset.entry=String(row.id);line.className='operationline '+row.level;const time=document.createElement('time');time.dateTime=new Date(row.time*1000).toISOString();time.textContent=new Date(row.time*1000).toLocaleTimeString('en-GB',{hour12:false});const account=document.createElement('span');account.className='operationaccount';account.textContent=row.accountName||(lastData?.multiRun?.accounts?.length>1?'All alts':lastData?.profile?.name)||'—';account.title=account.textContent;const category=document.createElement('span');category.className='operationcategory';category.textContent=row.category||categoryOf(row.message);const message=document.createElement('span');message.textContent=readableMessage(row.message);line.append(time,account,category,message);target.append(line);}if(follow)target.scrollTop=target.scrollHeight;}
+function paint(){const target=document.querySelector('#operationentries');if(!target)return;const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35,visible=entries.filter(row=>visibleCategories.has(row.category||categoryOf(row.message))),ids=new Set(visible.map(e=>String(e.id)));for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();const rendered=new Set([...target.children].map(n=>n.dataset.entry));for(const row of visible){if(rendered.has(String(row.id)))continue;const line=document.createElement('div');line.dataset.entry=String(row.id);line.className='operationline '+row.level;const time=document.createElement('time');time.dateTime=new Date(row.time*1000).toISOString();time.textContent=new Date(row.time*1000).toLocaleTimeString('en-GB',{hour12:false});const account=document.createElement('span');account.className='operationaccount';const name=row.accountName||(lastData?.multiRun?.accounts?.length>1?'All alts':lastData?.profile?.name)||'—';account.title=name;const firstUnit=accountRoster(name)[0],portrait=rosterCatalogue.units[firstUnit?.definition]?.portrait,avatar=portrait?gameIcon(`portrait:${portrait}`):null;if(avatar){avatar.classList.add('operationavatar');avatar.alt=`${name} roster portrait`;account.append(avatar);}account.append(document.createTextNode(name));const category=document.createElement('span');category.className='operationcategory';category.textContent=row.category||categoryOf(row.message);const message=document.createElement('span');message.className='operationmessage';message.textContent=readableMessage(row.message);for(const reward of row.rewardItems||[]){const chip=document.createElement('span');chip.className='operationreward';const rewardName=reward.name||reward.id||'Reward',icon=iconForText(rewardName,reward.icon||reward.iconId);if(icon){icon.classList.add('operationrewardicon');icon.alt=rewardName;chip.append(icon);}chip.append(document.createTextNode(`${rewardName} × ${Number(reward.quantity||0).toLocaleString('en-GB')}${reward.bonus?` (+${Number(reward.bonus).toLocaleString('en-GB')} bonus)`:''}`));chip.title=reward.detail||rewardName;message.append(chip);}line.append(time,account,category,message);target.append(line);}if(follow)target.scrollTop=target.scrollHeight;}

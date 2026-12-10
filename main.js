@@ -3,6 +3,7 @@ import './multi-account.css';
 import './style.css';
 import './roster.css';
 import './inbox.css';
+import './settings-persistence.js';
 import './account-roster.js';
 import {Battle,MISSIONS} from './engine.js';
 const $=s=>document.querySelector(s),asset=p=>new URL(`./assets/${p}`,import.meta.url).href;
