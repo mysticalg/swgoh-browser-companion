@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed
+import modquests,questmodlevels,questshipments,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed
 import territory,grand_arena
 import operation_progress as op
 import operation_log
@@ -21,7 +21,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=int('ships' in steps and not(resources and goal))
  if auto:n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=6
+ if auto and 'quests' in steps:n+=7
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=1
@@ -177,6 +177,7 @@ def run(session,payload,progress):
   stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),op.observe,include_quests='quests' in steps))
   if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps),op.observe))
   if not error and auto:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,min(upgrade_limit,farming.balance(profile,1))-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),op.observe))
+ if not error and auto and 'quests' in steps:stage('Mod enhancement quests',lambda:questmodlevels.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))-modquests.credit_reserve(session._initial,profile))),op.observe,enrich_result=False))
  if not error and auto and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,dict(creditLimit=max(0,upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))),op.observe))
  if not error and 'conquest' in steps:
   conquest_budget=min(allowance(),budget*share//100)
