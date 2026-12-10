@@ -4,6 +4,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import verified_quest_battles as battles
 import questcomplete
+import energy_refills
 
 class VerifiedQuestBattleTests(unittest.TestCase):
  def run_case(self,counter=98,crystals=200,step=2,debit=0,limit=0,fail=False,nested=False,reward=0,receipt=True):
@@ -88,5 +89,15 @@ class VerifiedQuestBattleTests(unittest.TestCase):
    _,result=questcomplete.run(session,dict(crystalLimit=50,autoResources=False),lambda _:None)
   self.assertEqual(execute.call_args.args[2],20)
   generic.assert_not_called();self.assertEqual(result['error'],'No saved progress')
+ def test_capped_policy_gives_external_executor_no_independent_crystal_allowance(self):
+  def preflight(session,profile,*args):return profile,dict(spent=0,error=None,reason=None)
+  with energy_refills.policy(dict(autoEnergyRefills=True)),patch.object(energy_refills,'quest_energy',side_effect=preflight):
+   session,result,allowances=self.run_case(counter=98,limit=200)
+  self.assertEqual(allowances,[0]);self.assertTrue(session.claimed);self.assertEqual(result['crystalsSpent'],0)
+ def test_capped_native_refill_spend_counts_before_the_external_battle(self):
+  def preflight(session,profile,*args):session.crystals-=50;return session.account(),dict(spent=50,error=None,reason=None)
+  with energy_refills.policy(dict(autoEnergyRefills=True)),patch.object(energy_refills,'quest_energy',side_effect=preflight):
+   session,result,allowances=self.run_case(counter=98,limit=50)
+  self.assertEqual(allowances,[0]);self.assertTrue(session.claimed);self.assertEqual(result['crystalsSpent'],50)
 
 if __name__=='__main__':unittest.main()

@@ -11,6 +11,7 @@ This module never submits a BattleFinish payload or invents objective counters.
 from protocol import account_snapshot
 from objectives import overview,run as claim_objectives
 from farming import balance
+import energy_refills
 
 QUESTS=('ANNIVERSARY_QUEST_5B_1','ANNIVERSARY_QUEST_4B_1','ANNIVERSARY_QUEST_4F_1')
 
@@ -59,9 +60,17 @@ def run(session,executor,crystal_limit,maximum,progress,quest_id=None):
     results.append(dict(questId=identifier,activity=quest['description'],status='battle limit reached',current=quest['current'],target=quest['target']))
     break
    report(f"{quest['description']} · {quest['current']}/{quest['target']}")
+   if energy_refills.current() is not None:
+    profile,funding=energy_refills.quest_energy(session,profile,identifier,max(0,crystal_limit-spent));spent+=funding['spent']
+    if funding['error']:error=funding['error'];break
+    if funding['reason']:
+     results.append(dict(questId=identifier,activity=quest['description'],status='blocked',reason=funding['reason']));break
+    before=balance(profile,2)
    failure=None;receipt=None
    try:
-    receipt=executor.play_battle(quest_id=identifier,crystal_limit=max(0,crystal_limit-spent))
+    # The capped native preflight owns energy purchases when policy is set.
+    # An external executor gets no independent crystal allowance to bypass it.
+    receipt=executor.play_battle(quest_id=identifier,crystal_limit=0 if energy_refills.current() is not None else max(0,crystal_limit-spent))
    except Exception as caught:
     failure=str(caught) if isinstance(caught,RuntimeError) else 'Battle outcome could not be confirmed'
    battles+=1

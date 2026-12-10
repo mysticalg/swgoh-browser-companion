@@ -15,4 +15,5 @@ dialog{color:#eef7fc;background:#0b1c2c;border:1px solid #4c809b;border-radius:8
 .reward-log-row span{font-variant-numeric:tabular-nums}
 .questcard-action{grid-column:2;justify-self:end;align-self:end}
 #questcategories button,#questfilters button,#smartobjectivecategories button,#smartobjectivefilters button{white-space:nowrap}
+.refillsettings{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0;padding:10px 12px;border:1px solid #345469;border-radius:8px;min-width:0}.refillsettings legend{font-weight:600;padding:0 5px}.refillsettings label{display:flex!important;align-items:center;gap:6px;margin:0!important;font-size:.9rem}.refillsettings select{min-width:70px;padding:5px 8px}.refillsettings img{width:18px!important;height:18px!important;object-fit:contain;flex:none}
 @media(max-width:700px){.questcard,.smartobjective-row{grid-template-columns:minmax(0,1fr)}.questcard-main,.smartobjective-main,.quest-reward,.questcard-action{grid-column:1;grid-row:auto}.quest-reward{align-items:flex-start;text-align:left;max-width:none}}

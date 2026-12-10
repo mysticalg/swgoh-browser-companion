@@ -2,7 +2,7 @@
 import importlib
 import war
 import guild
-import receipt_state,farming,shop
+import energy_refills,receipt_state,farming,shop
 import free_rewards
 import conquest,conquest_feats
 import territory
@@ -55,6 +55,7 @@ importlib.reload(account_balances)
 # their RPC function resolves this module global, so logging upgrades in place.
 protocol.log_operation=operation_log.emit
 importlib.reload(guild)
+importlib.reload(energy_refills)
 importlib.reload(receipt_state)
 importlib.reload(farming)
 importlib.reload(shop)

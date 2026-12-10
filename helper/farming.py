@@ -7,7 +7,7 @@ from rewards import RewardTotals
 from operation_log import emit
 import gzip,json
 from pathlib import Path
-import copy,receipt_state
+import copy,receipt_state,energy_refills
 with gzip.open(Path(__file__).with_name('farming-targets.json.gz'),'rt',encoding='utf8') as f:DROPS=json.load(f)
 ALLOWED_METHODS.add(('StoreRpc','RefreshEnergy'))
 REFILL_CAPS={1:'PVE_ENERGY_REFRESH_DAILY_CAP',3:'SHIP_PVE_ENERGY_REFRESH_DAILY_CAP',5:'CANTINA_PVE_ENERGY_REFRESH_DAILY_CAP',6:'MOD_PVE_ENERGY_REFRESH_DAILY_CAP',7:'CONQUEST_ENERGY_REFRESH_DAILY_CAP'}
@@ -20,7 +20,7 @@ def refill_quote(initial,kind,now):
  if count>=len(costs):return None
  cost=costs[count];price=cost.get('minQuantity',0)
  if cost.get('id')!='PREMIUM' or cost.get('type')!=3 or price<=0 or price!=cost.get('maxQuantity'):return None
- return dict(price=price,purchases=count)
+ return energy_refills.filter_quote(dict(price=price,purchases=count),kind)
 
 def nodes(initial,profile):
  from events import entry_limit
@@ -78,7 +78,7 @@ def run(session,payload,progress,enrich_result=True):
     if not reconcile():break
     continue
    quote=row['refill']
-   if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else 'No verified refill price is available';break
+   if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else energy_refills.reason(kind,'No verified refill price is available');break
    before=balance(profile,2)
    try:
     session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);debit=before-balance(profile,2)

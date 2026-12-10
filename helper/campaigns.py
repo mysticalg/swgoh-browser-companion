@@ -8,7 +8,7 @@ from farming import refill_quote,balance,energy,mission_energy_bonus as level_en
 from rewards import RewardTotals
 from battles import enter_and_report_win
 from operation_log import emit
-import job_control
+import job_control,energy_refills
 with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
@@ -50,7 +50,7 @@ def run(session,payload,progress):
   seen.add(row['id']);kind=row['energyType'];available=energy(profile,kind)
   if available<row['cost']:
    quote=refill_quote(session._initial,kind,profile['serverTime'])
-   if not quote or quote['price']>min(budget-spent,balance(profile,2)):results.append(dict(activity=row['id'],status='blocked',reason='Energy exhausted or next refill exceeds remaining crystal limit'));continue
+   if not quote or quote['price']>min(budget-spent,balance(profile,2)):results.append(dict(activity=row['id'],status='blocked',reason=energy_refills.reason(kind,'Energy exhausted or next refill exceeds remaining crystal limit')));continue
    before=balance(profile,2)
    try:
     session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=session.account();debit=before-balance(profile,2);spent+=max(0,debit)
@@ -115,7 +115,7 @@ def level_player(session,profile,payload,progress,enrich_result=True):
     quote=refill_quote(session._initial,candidate['energyType'],profile['serverTime'])
     if quote and quote['price']<=min(budget-crystals,balance(profile,2)):
      refill_options.append((quote['price'],candidate['energyType'],candidate['id'],candidate,quote))
-   if not refill_options:reason='Energy exhausted; next verified refill exceeds the remaining crystal limit or balance, or is unavailable';break
+   if not refill_options:reason='; '.join(dict.fromkeys(energy_refills.reason(r['energyType'],'Energy exhausted; next verified refill exceeds the remaining crystal limit or balance, or is unavailable') for r in eligible));break
    _,kind,_,row,quote=min(refill_options,key=lambda choice:choice[:3]);available=energy(profile,kind);before_crystals=balance(profile,2);old_code=str(profile.get('allyCode') or '')
    try:
     session.rpc('StoreRpc','RefreshEnergy',field(1,kind));refreshed=account_snapshot(session)

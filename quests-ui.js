@@ -1,3 +1,4 @@
+import {addEnergyRefillSettings,energyRefillSettings} from './energy-refill-ui.js';
 import {iconForText} from './game-icons.js';
 import {renderJourneyCoverage} from './journey-ui.js';
 
@@ -35,6 +36,7 @@ export function renderQuests(data,request){
  <details class="helperdrawer"><summary>Spending limits</summary><label title="Maximum crystals across this quest run, shared across all alts when selected.">Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label title="Maximum credits for selected quest purchases, crafting and upgrades, for each account.">Credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="1000000"></label></details>
  <details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questcategories" role="tablist" aria-label="Quest types"></nav><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>`;
 
+ addEnergyRefillSettings(box.querySelector('#questcrystals').closest('label'),'quest');
  try{box.querySelector('#questupgrades').checked=localStorage.getItem('swgohAutoUpgrades')==='true';}catch{}
  try{box.querySelector('#questrepeat').checked=localStorage.getItem('swgohRepeatQuestCombat')!=='false';}catch{}
  box.querySelector('#questrepeat').onchange=e=>{try{localStorage.setItem('swgohRepeatQuestCombat',String(e.target.checked));}catch{}rows();};
@@ -43,7 +45,7 @@ export function renderQuests(data,request){
 
  box.querySelector('#questsback').onclick=()=>showQuests(false);
 
- box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:Number(box.querySelector('#questcredits').value),autoUpgrades:box.querySelector('#questupgrades').checked,autoFarming:box.querySelector('#questfarming').checked,autoResources:box.querySelector('#questresources').checked,prioritizeQuests:true,repeatCombat:box.querySelector('#questrepeat').checked,maxPasses:3});
+ box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{...energyRefillSettings(),crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:Number(box.querySelector('#questcredits').value),autoUpgrades:box.querySelector('#questupgrades').checked,autoFarming:box.querySelector('#questfarming').checked,autoResources:box.querySelector('#questresources').checked,prioritizeQuests:true,repeatCombat:box.querySelector('#questrepeat').checked,maxPasses:3});
 
  box.querySelector('#questsclaim').onclick=()=>send('/api/action/quests.run');
 

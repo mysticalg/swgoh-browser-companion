@@ -7,6 +7,7 @@ from inbox import localize
 from events import event_squad
 from rewards import RewardTotals
 from farming import refill_quote,balance
+import energy_refills
 from operation_log import emit
 import conquest_feats
 with gzip.open(Path(__file__).with_name('conquest-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
@@ -260,7 +261,7 @@ def execute(session,payload,progress,mode):
      if energy<row['energy']:
       quote=refill_quote(session._initial,7,profile['serverTime'])
       if not quote or quote['price']>min(budget-spent,balance(profile,2)):
-       error='Not enough available Conquest energy';stop_reason=f"Next refill costs {quote['price']} crystals; {budget-spent} remain in this run's limit." if quote else 'No verified Conquest refill is available.';break
+       error='Not enough available Conquest energy';stop_reason=f"Next refill costs {quote['price']} crystals; {budget-spent} remain in this run's limit." if quote else energy_refills.reason(7,'No verified Conquest refill is available.');break
       before_crystals=balance(profile,2)
       session.rpc('StoreRpc','RefreshEnergy',field(1,7));profile=session.account();debit=before_crystals-balance(profile,2);spent+=max(0,debit);refills+=1
       after_energy=next((e['current'] for e in profile.get('energy',[]) if e['type']==7),0)

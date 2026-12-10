@@ -277,7 +277,7 @@ def shared_targets(condition,rows):
   selected.append(row);bases.add(row['base'])
  return selected
 
-def battle_plan(session,profile,condition,companions=()):
+def battle_plan(session,profile,condition,companions=(),require_energy=True,refill_budget=None):
  options=[]
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
@@ -285,12 +285,16 @@ def battle_plan(session,profile,condition,companions=()):
   entry=ENTRY[key]
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
-  if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or energy(profile,kind)<cost:continue
+  if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or require_energy and energy(profile,kind)<cost:continue
+  if not require_energy and refill_budget is not None and energy(profile,kind)<cost:
+   from farming import refill_quote,balance
+   quote=refill_quote(session._initial,kind,profile['serverTime'])
+   if not quote or quote['price']>min(refill_budget,balance(profile,2)):continue
   bases=list(dict.fromkeys(condition.get('requiredBases') or [condition['base']]))
   bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
-  options.append(dict(identifier=identifier,rules=rules,cost=cost,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
+  options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
   squad=event_squad(session._initial,dict(requirements=option['rules'],combat=1),option['squadType'])
   if squad:return dict(option,squad=squad)
@@ -323,18 +327,28 @@ def failure_stamp(profile,row):
  return (row['current'],row['target'],row.get('tag'),row.get('category'),stamp)
 
 def run(session,payload,progress,enrich_result=True):
- if set(payload)-{'maxBattles','questId'}:raise ValueError('Unknown quest battle option')
+ import energy_refills
+ if set(payload)-{'maxBattles','questId','crystalLimit'}:raise ValueError('Unknown quest battle option')
  quest_id=payload.get('questId')
  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid quest')
  maximum=payload.get('maxBattles',20)
+ budget=payload.get('crystalLimit',0)
+ if type(budget)!=int or not 0<=budget<=100000:raise ValueError('Choose a valid quest battle crystal limit')
  if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
- profile=account_snapshot(session);paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None
+ profile=account_snapshot(session);paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0
  for _ in range(maximum):
   rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id) and (quest_id is not None or paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)))),None)
   if not row:break
   seen.add(row['id']);targets=shared_targets(row,rows) if quest_id is None else [row]
   plan=battle_plan(session,profile,row,targets[1:])
   if not plan and len(targets)>1:targets=[row];plan=battle_plan(session,profile,row)
+  if not plan and energy_refills.enabled():
+   candidate=battle_plan(session,profile,row,targets[1:],require_energy=False,refill_budget=max(0,budget-spent))
+   if candidate:
+    profile,funding=energy_refills.refill(session,profile,candidate['energyType'],candidate['cost'],max(0,budget-spent));spent+=funding['spent']
+    if funding['error']:error=funding['error'];break
+    if funding['reason']:results.append(dict(activity=row['description'],status='blocked',reason=funding['reason']));continue
+    plan=battle_plan(session,profile,row,targets[1:])
   if not plan:results.append(dict(activity=row['description'],status='blocked',reason='No affordable cleared campaign and eligible squad'));continue
   phase='battle entry'
   emit('Quest battle: '+row['description']+(f' · sharing squad with {len(targets)-1} other objectives' if len(targets)>1 else ''))
@@ -367,4 +381,4 @@ def run(session,payload,progress,enrich_result=True):
    status='official battle required' if row['kind']=='manual-effect' else 'blocked'
    results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=row['reason'],before=row['current'],current=row['current']))
    emit(row['description']+': '+status+' — '+row['reason'],'info' if status=='official battle required' else 'warning')
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,running=False,error=error,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())

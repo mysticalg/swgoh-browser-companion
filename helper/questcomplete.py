@@ -1,5 +1,5 @@
 """Bounded repeated quest passes, fresh progress checks and shared spending limits."""
-import hashlib
+import hashlib,energy_refills
 from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
@@ -14,8 +14,9 @@ def signature(initial,profile):
  quests=tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime'],include_daily=True) if not q.get('passGated'))
  inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
  return quests,inventory
+@energy_refills.configured
 def run(session,payload,progress):
- if set(payload)-{'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources','autoFarming','prioritizeQuests','repeatCombat'}:raise ValueError('Unknown quest completion option')
+ if set(payload)-({'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources','autoFarming','prioritizeQuests','repeatCombat'}|energy_refills.KEYS):raise ValueError('Unknown quest completion option')
  crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=payload.get('autoUpgrades',resources);auto_farming=payload.get('autoFarming',False);passes=payload.get('maxPasses',3)
  if type(resources)!=bool:raise ValueError('Invalid automatic resource option')
  if type(auto_farming)!=bool:raise ValueError('Invalid automatic farming option')
@@ -66,7 +67,7 @@ def run(session,payload,progress):
    if executor is not None:
     record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,op.observe))
     if error:break
-   record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
+   record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
    if auto:record(f'Pass {iteration+1}: owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
    if error:break
@@ -75,7 +76,7 @@ def run(session,payload,progress):
     if error:break
     needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
     record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,op.observe,credit_limit=max(0,credits-credit_spent)))
-    if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits={**objective_resources.limits(profile,max(0,crystals-spent)),'1':min(balance(profile,1),max(0,credits-credit_spent))}),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))
+    if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits={**objective_resources.limits(profile,energy_refills.shopping_allowance(max(0,crystals-spent))),'1':min(balance(profile,1),max(0,credits-credit_spent))}),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))
    if auto_farming and not error:record(f'Pass {iteration+1}: required material farming',lambda:objective_resources.farm(session,goal,max(0,crystals-spent),op.observe,include_quests=True))
    if auto_farming and resources and not error:record(f'Pass {iteration+1}: scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests=True),op.observe,credit_limit=max(0,credits-credit_spent)))
    if error:break
@@ -98,7 +99,7 @@ def run(session,payload,progress):
     if auto and not error:record(f'Pass {iteration+1}: ship quest upgrades',lambda:fleet.quest_upgrades(session,{},op.observe))
     if auto and not error:record(f'Pass {iteration+1}: owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,credits-credit_spent),shipCreditLimit=balance(profile,19)),op.observe))
    if error:break
-   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
+   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
    record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
