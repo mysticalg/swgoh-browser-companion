@@ -36,7 +36,7 @@ class TrainingXpCapTests(unittest.TestCase):
       return {24:[field(2,debit)]}
     session=Session();updates=[]
     with patch.object(upgrades,'quotes',side_effect=[[dict(quote)],[]]),patch.object(upgrades,'finish_snapshot',side_effect=lambda s,p:p),patch.object(upgrades,'emit') as log:
-     _,result=upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=100000),updates.append)
+     _,result=upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=100000),updates.append,requirements=[dict(base=quote['base'],name=quote['name'],kind='level',target=85)])
     self.assertEqual(session.calls,1)
     self.assertEqual(result['results'][0]['status'],'upgraded' if success else 'unverified')
     self.assertEqual(bool(result['error']),not success)

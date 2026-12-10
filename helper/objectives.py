@@ -28,7 +28,7 @@ def overview(initial,now,include_daily=False):
   rows.append(dict(category=CATEGORIES.get(id,{}).get('category',TYPE_CATEGORIES.get(meta.get('type'),'quests')),id=id,name=localize(meta.get('nameKey','')) or id,description=description,current=current,target=target,claimed=claimed,ready=target>0 and current>=target and not claimed and not blocked and not pass_gated,claimBlocked=blocked,passGated=pass_gated,progressComplete=target>0 and current>=target,type=meta.get('type'),shardRequirements=locks,tasks=tasks))
  return rows
 
-def upgrade_targets(initial,profile):
+def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
  targets={}
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
  names={v.lower():k for k,v in __import__('rewards').CATALOGUE['units'].items()}
@@ -37,7 +37,9 @@ def upgrade_targets(initial,profile):
 
  for raw in initial.get(21,[]):
   p=decode(raw);meta=DATA.get(text(p,1),{})
+  if quest_ids is not None and text(p,1) not in quest_ids:continue
   if first(p,4) or first(p,3)<=0 or not active(0,first(p,5),profile['serverTime']):continue
+  if first(p,2)>=first(p,3):continue
   if meta.get('claimDisabled') or any(i.get('type') in (119,120) and not i.get('negate') for i in (meta.get('claimRequirement') or {}).get('requirementItem',[])):continue
   for task in meta.get('task',[]):
    state=states.get(task.get('id'),{})
@@ -105,11 +107,25 @@ def upgrade_targets(initial,profile):
    if not base or not 1<=tier<=13:continue
    key=(base,'gear')
    if key not in targets or tier>targets[key]['target']:targets[key]=dict(base=base,name=item_name('character',base),kind='gear',target=tier)
- from journeys import prerequisite_targets
- for r in prerequisite_targets(initial,profile):
-  key=(r['base'],r['kind'])
-  if r['target']>targets.get(key,{}).get('target',0):targets[key]=r
+ if include_journeys:
+  from journeys import prerequisite_targets
+  for r in prerequisite_targets(initial,profile):
+   key=(r['base'],r['kind'])
+   if r['target']>targets.get(key,{}).get('target',0):targets[key]=r
  return [r for (base,kind),r in targets.items() if kind!='gear' or (base,'relic') not in targets]
+
+def upgrade_groups(initial,profile):
+ """Keep short progression lessons separate from later guide investments."""
+ pending=[q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q['ready'] and not q.get('passGated') and not q.get('claimBlocked')]
+ groups=[('Daily quests',{'daily'}),('Journey quests',{'journey'}),('Character and Episode quests',{'character','episode'}),('Other quests',{'quests','returning','feats'}),('Achievements',{'achievements'}),('Journey Guide prerequisites',{'journey-guide','galactic-legends'})]
+ assigned=set()
+ for label,categories in groups:
+  ids={q['id'] for q in pending if q['category'] in categories};assigned.update(ids)
+  if ids:yield label,upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
+ ids={q['id'] for q in pending}-assigned
+ if ids:yield 'Other quest prerequisites',upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
+ from journeys import prerequisite_targets
+ yield 'Current Journey tier prerequisites',prerequisite_targets(initial,profile)
 
 def unlock_targets(initial,profile):
  targets={r['base'] for r in upgrade_targets(initial,profile)}

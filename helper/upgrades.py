@@ -112,7 +112,17 @@ def run(session,payload,progress,requirements=None):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
- profile=account_snapshot(session);results=[];spent=0;error=None
+ profile=account_snapshot(session);results=[];spent=0;error=None;focus=None
+ if requirements is None and payload['legendGoal']=='QUESTS':
+  from objectives import upgrade_groups
+  requirements=[]
+  for label,targets in upgrade_groups(session._initial,profile):
+   choices=quotes(session._initial,profile,'QUESTS',requirements=targets)
+   affordable=any(r['credits']<=budget or r['kind']=='training' and any(0<cost<=budget for cost in r.get('costByMaterial',{}).values()) for r in choices)
+   if affordable:
+    requirements=targets;focus=label
+    emit('Quest upgrade focus: '+label+' · recheck quests and rewards before later upgrade groups')
+    break
  for _ in range(500):
   candidates=quotes(session._initial,profile,payload['legendGoal'],requirements=requirements) if requirements is not None else quotes(session._initial,profile,payload['legendGoal'])
   for candidate in candidates:
@@ -168,4 +178,4 @@ def run(session,payload,progress,requirements=None):
   except RpcError as failure:error=f'Upgrade rejected by the server (code {failure.code}); stopped without retrying';break
   except Exception:error='Upgrade could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True))
- return finish_snapshot(session,profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error)
+ return finish_snapshot(session,profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,focus=focus)
