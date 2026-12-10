@@ -7,17 +7,17 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questshipments,questcollection,questskills,questgear
+import modquests,questshipments,questcollection,questskills,questgear,modfarm
 import territory,grand_arena
 import operation_progress as op
 import operation_log
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods']
 
 def planned_stages(steps,auto,resources,goal,farm_node):
  """Upper bound: unnecessary shipment/farming steps can be skipped."""
- n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac'))
+ n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods'))
  n+=int('ships' in steps and not(resources and goal))
  if auto and (goal or 'quests' in steps):n+=1+2*resources
  if auto and 'quests' in steps:n+=6
@@ -194,6 +194,7 @@ def run(session,payload,progress):
   shop_limits={k:max(0,v-fleet_spend.get(int(k),fleet_spend.get(str(k),0))) for k,v in limits.items()};shop_limits['2']=min(shop_limits.get('2',0),allowance())
   stage('Shop purchases',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,allowance())),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)) if resources else shop.buy(session,dict(limits=shop_limits),op.observe))
  elif not error and 'shop' in steps and prioritize_quests and 'quests' in steps:results.append(dict(activity='Shop purchases',status='skipped',reason='Quest priority is enabled; optional purchases are disabled for this run'))
+ if not error and 'mods' in steps:stage('Five-dot mod farming',lambda:modfarm.run(session,dict(crystalLimit=allowance(),maxSims=120),op.observe))
  if not error and 'raids' in steps:
   stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},op.observe))
   results.append(dict(activity='Raid battles and guild deployments',status='manual review required',reason='Raid battles are not implemented. Territory deployments require a reviewed guild target and roster.'))

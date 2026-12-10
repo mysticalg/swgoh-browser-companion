@@ -12,7 +12,7 @@ SUPPORTED_PATHS={
  '/api/free/claim-all','/api/free/retry-declined','/api/inbox/claim-all',
  '/api/units/unlock-all','/api/bronzium/spend-all','/api/refresh',
 }
-CRYSTAL_LIMIT_ACTIONS={'smart.run','quests.complete','conquest.run','farming.run','campaigns.run','resources.convert-one','resources.farm-available'}
+CRYSTAL_LIMIT_ACTIONS={'smart.run','quests.complete','conquest.run','farming.run','mods.farm','campaigns.run','resources.convert-one','resources.farm-available'}
 
 def _crystal_spend(action,result):
  if not isinstance(result,dict):return 0
