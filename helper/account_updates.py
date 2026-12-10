@@ -24,9 +24,9 @@ def publish(session,profile):
  if _state is None or _lock is None:return
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return
- values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
- values.setdefault('syncedAt',int(time.time()))
- values['balanceSyncedAt']=profile.get('balanceSyncedAt') or profile.get('syncedAt') or int(time.time())
+ profile_values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
+ profile_values['syncedAt']=profile.get('syncedAt') or int(time.time())
+ profile_values['balanceSyncedAt']=profile.get('balanceSyncedAt') or profile_values['syncedAt']
  gained=[];spent=[]
  with _lock:
   if not _state.get('connected'):return
@@ -37,10 +37,10 @@ def publish(session,profile):
   if previous is None:
    _last_resource_balances[code]=current_balances
   else:
-   for kind,values,names,icons in (('currencies',currencies,_CURRENCY_NAMES,_CURRENCY_ICONS),('energy',energy,_ENERGY_NAMES,_ENERGY_ICONS)):
+   for kind,balance_values,names,icons in (('currencies',currencies,_CURRENCY_NAMES,_CURRENCY_ICONS),('energy',energy,_ENERGY_NAMES,_ENERGY_ICONS)):
     prior=previous.get(kind,{})
-    for item_id in set(prior)|set(values):
-     before=int(prior.get(item_id,0));after=int(values.get(item_id,0));delta=after-before
+    for item_id in set(prior)|set(balance_values):
+     before=int(prior.get(item_id,0));after=int(balance_values.get(item_id,0));delta=after-before
      if not delta:continue
      label=names.get(int(item_id),f"{'Currency' if kind=='currencies' else 'Energy'} {item_id}")
      row=dict(category='Currencies' if kind=='currencies' else 'Energy',id=item_id,name=label,quantity=abs(delta),balance=after,direction='gained' if delta>0 else 'spent',detail=f"Current balance: {after:,}")
@@ -49,18 +49,18 @@ def publish(session,profile):
    _last_resource_balances[code]=current_balances
   current=_state.get('profile')
   if current and str(current.get('allyCode') or '').replace('-','')==code:
-   _state['profile']={**current,**values}
+   _state['profile']={**current,**profile_values}
   batch=_state.get('multiRun')
   if isinstance(batch,dict):
    row=next((item for item in batch.get('accounts',[]) if str(item.get('allyCode') or '').replace('-','')==code),None)
-   if row is not None:row.update(values)
+   if row is not None:row.update(profile_values)
   balances=_state.setdefault('accountBalances',{'running':False,'accounts':[]})
   rows=balances.setdefault('accounts',[])
   row=next((item for item in rows if str(item.get('allyCode') or '').replace('-','')==code),None)
   if row is None:
    row=dict(allyCode=code);rows.append(row)
-  row.update(values)
-  balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(values['syncedAt']))
+  row.update(profile_values)
+  balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(profile_values['syncedAt']))
  if gained or spent:
   import operation_log
   if gained:operation_log.emit('Account balance increased · confirmed after refresh','success',gained,'Rewards')

@@ -6,6 +6,7 @@ import account_updates as updates
 
 class AccountUpdateTests(unittest.TestCase):
  def setUp(self):
+  self.balance_patch=patch.object(updates,'_last_resource_balances',{});self.balance_patch.start()
   class Session:
    def __init__(self):self.reads=0;self.balance=100;self.fail=False
    def rpc(self,service,method):
@@ -22,7 +23,7 @@ class AccountUpdateTests(unittest.TestCase):
   self.scope_patch=patch.object(updates,'operation_scope',lambda:self.scope);self.scope_patch.start()
   self.clock_patch=patch.object(updates.time,'monotonic',lambda:self.now);self.clock_patch.start()
  def tearDown(self):
-  self.scope_patch.stop();self.clock_patch.stop();updates.bind(None,None)
+  self.scope_patch.stop();self.clock_patch.stop();self.balance_patch.stop();updates.bind(None,None)
  def test_resources_are_published_before_enrichment_without_replacing_quest_state(self):
   self.session.balance=87;profile=self.session.account()
   self.assertEqual(self.session.observed['currencies'][0]['quantity'],87)
@@ -59,12 +60,33 @@ class AccountUpdateTests(unittest.TestCase):
   self.session.rpc('StoreRpc','BuyItem')
   self.session.account(compact=True)
   self.assertEqual(self.session.reads,2)
- def test_different_session_or_account_cannot_update_displayed_wallet(self):
+ def test_alt_worker_for_same_account_updates_wallet_but_other_account_does_not(self):
   self.state['session']=object();self.session.account(compact=True)
-  self.assertNotIn('currencies',self.state['profile'])
-  self.state['session']=self.session;self.state['profile']['allyCode']='other'
+  self.assertEqual(self.state['profile']['currencies'][0]['quantity'],100)
+  self.state['profile']=dict(allyCode='other',currencies=[dict(type=2,quantity=999)])
+  self.session.balance=80
   self.scope='other';self.session.account(compact=True)
-  self.assertNotIn('currencies',self.state['profile'])
+  self.assertEqual(self.state['profile']['currencies'][0]['quantity'],999)
+  self.assertEqual(self.state['accountBalances']['accounts'][0]['currencies'][0]['quantity'],80)
+ def test_second_refresh_preserves_wallet_shape_and_logs_exact_gains_and_spending(self):
+  self.state['multiRun']=dict(accounts=[dict(allyCode='123',current='Quest battle')])
+  self.session.account(compact=True)
+  self.scope='run2';self.session.balance=87
+  with patch('operation_log.emit') as emit:
+   self.session.account(compact=True)
+  self.assertEqual(self.state['profile']['currencies'],[dict(type=2,quantity=87)])
+  self.assertEqual(self.state['profile']['energy'],[dict(type=1,current=50)])
+  self.assertNotIn('1',self.state['profile'])
+  self.assertEqual(self.state['multiRun']['accounts'][0]['current'],'Quest battle')
+  self.assertEqual(self.state['multiRun']['accounts'][0]['currencies'],[dict(type=2,quantity=87)])
+  self.assertEqual(self.state['accountBalances']['syncedAt'],100)
+  item=emit.call_args.args[2][0]
+  self.assertEqual((item['name'],item['quantity'],item['balance'],item['direction']),('Crystals',13,87,'spent'))
+  self.scope='run3';self.session.balance=97
+  with patch('operation_log.emit') as emit:
+   self.session.account(compact=True)
+  item=emit.call_args.args[2][0]
+  self.assertEqual((item['quantity'],item['balance'],item['direction']),(10,97,'gained'))
  def test_install_is_idempotent_for_existing_class_and_instance(self):
   method=self.session.__class__.account;updates.install(self.session.__class__)
   self.assertIs(self.session.__class__.account,method)
