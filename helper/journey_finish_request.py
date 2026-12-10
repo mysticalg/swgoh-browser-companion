@@ -4,6 +4,7 @@ from journey_final_state import NativeBattleState
 from journey_results import UnsupportedResult,native_outcome
 from journey_wire import encode
 from protocol import field
+from journey_quit_runtime import PveQuitProfile
 
 @dataclass(frozen=True)
 class RetreatInputs:
@@ -18,8 +19,10 @@ class RetreatInputs:
  crash_recovery: bool
  pending_operations: tuple
 
-def prepare_retreat(runtime,inputs):
+def prepare_retreat(runtime,inputs,*,profile):
  """Wire composition is not independent admission of a complete battle engine."""
+ if not isinstance(profile,PveQuitProfile):raise UnsupportedResult('Captured ordinary PvE quit profile is required')
+ profile.validate()
  machine=runtime.turn_machine
  if machine is None or not machine.has_quit or machine.next_state!=121 or machine.status!=1 or machine.override not in (0,1) or native_outcome(machine.status,machine.override)!=2:
   raise UnsupportedResult('Actual pending ordinary PvE retreat is required')
@@ -34,6 +37,10 @@ def prepare_retreat(runtime,inputs):
  if type(observed) is not list or any(type(row) is not dict for row in observed):raise UnsupportedResult('Actual effect attempt statistics are required')
  tags=[row.get('effectDescriptiveTag') for row in observed]
  if len(tags)!=len(set(tags)) or {row.get('effectDescriptiveTag'):row.get('executionCount') for row in observed}!=dict(runtime.criteria.effects):raise UnsupportedResult('Effect statistics differ from executed native abilities')
+ abilities=inputs.statistics.get('abilityStat')
+ if type(abilities) is not list or any(type(row) is not dict for row in abilities):raise UnsupportedResult('Actual ability-use statistics are required')
+ tags=[row.get('abilityDescriptiveTag') for row in abilities]
+ if len(tags)!=len(set(tags)) or {row.get('abilityDescriptiveTag'):row.get('executionCount') for row in abilities}!=dict(runtime.criteria.abilities):raise UnsupportedResult('Ability-use statistics differ from executed native abilities')
  # Native proto outcomes differ from internal outcomes: RETREAT is 3 here.
  envelope=encode('BattleFinishRequest',dict(battleOutcome=3,isEditor=inputs.is_editor,battleTimedOut=inputs.timed_out,type=1,appCrashRecovery=inputs.crash_recovery,progress=inputs.progress,submitResults=True,battleRound=inputs.rounds,battleRecord=inputs.records,raidScore=inputs.raid_scores))
  return envelope+field(2,inputs.state.proto(battle_type=1,won=False,pending_operations=inputs.pending_operations))+field(10,encode('BattleCriteriaStats',inputs.statistics))
