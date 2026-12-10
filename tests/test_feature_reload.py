@@ -12,7 +12,7 @@ class FeatureReloadTests(unittest.TestCase):
   source=Path(__file__).resolve().parents[1]/'helper'/'server.py'
   function=next(n for n in ast.parse(source.read_text(encoding='utf8')).body if isinstance(n,ast.FunctionDef) and n.name=='reload_features')
   calls=[]
-  dependencies=('traincraft','modquests','fleet','objective_resources','scavenger','verified_quest_battles','questmissions','questcomplete','smart')
+  dependencies=('traincraft','modquests','fleet','objective_resources','scavenger','verified_quest_battles','questmissions','questlevels','questcomplete','smart')
   modules={name:SimpleNamespace(__name__=name) for name in dependencies}
   imports=SimpleNamespace(reload=lambda module:calls.append(module.__name__),import_module=lambda name:calls.append(name))
   state=dict(session=None,profile=None,busy=True,error='old error')

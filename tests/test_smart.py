@@ -10,6 +10,23 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_low_level_refills_share_the_remaining_run_crystal_budget(self):
+  session=Session();session.profile['level']=7;allowances=[]
+  def campaigns(s,payload,*args):
+   allowances.append(('campaigns',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=50
+   return s.profile,dict(results=[],crystalsSpent=50)
+  def level(s,profile,payload,*args):
+   allowances.append(('leveling',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=100
+   return s.profile,dict(results=[],crystalsSpent=100)
+  with patch.object(smart.campaigns,'run',side_effect=campaigns),patch.object(smart.campaigns,'level_player',side_effect=level):
+   _,result=smart.run(session,dict(steps=['campaigns'],crystalLimit=150),lambda _:None)
+  self.assertEqual(allowances,[('campaigns',150),('leveling',100)]);self.assertEqual(result['crystalsSpent'],150);self.assertIsNone(result['error'])
+ def test_disabled_low_level_upgrades_are_explained_and_not_silently_enabled(self):
+  session=Session();session.profile['level']=7;empty=(session.profile,dict(results=[]))
+  with patch.object(smart.campaigns,'run',return_value=empty),patch.object(smart.campaigns,'level_player',return_value=empty),patch.object(smart.upgrades,'run') as upgrades:
+   _,result=smart.run(session,dict(steps=['campaigns'],crystalLimit=0,autoUpgrades=False),lambda _:None)
+  upgrades.assert_not_called();row=next(r for r in result['results'] if r['activity']=='Owned-material character upgrades')
+  self.assertEqual(row['status'],'skipped');self.assertIn('disabled',row['reason'])
  def test_grand_arena_and_tb_are_separate_selected_steps_before_quest_energy_use(self):
   s=Session();value=(s.profile,dict(results=[]));order=[]
   with patch.object(smart.grand_arena,'run',side_effect=lambda *a:(order.append('gac') or value)),patch.object(smart.territory,'auto_deploy_tb',side_effect=lambda *a:(order.append('tb') or value)):

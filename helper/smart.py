@@ -60,6 +60,11 @@ def run(session,payload,progress):
   ship_limit=farming.balance(profile,19);limits=objective_resources.limits(profile,budget)
  if auto and resources:upgrade_limit=farming.balance(profile,1)
  spent=0;results=[];details={};totals=RewardTotals();error=None
+ if profile.get('level',85)<85 and any(step in steps for step in ('quests','campaigns')):
+  if budget==0:operation_log.emit('Player-level energy refills disabled · this run has a crystal limit of 0')
+  if not auto:
+   results.append(dict(activity='Owned-material character upgrades',status='skipped',reason='Apply upgrades is disabled; credits and training materials will not be used for character upgrades'))
+   operation_log.emit('Character upgrades skipped · enable Apply upgrades to use owned credits and training materials')
  def emit(current=None):progress(dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
  def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
  stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))
@@ -178,7 +183,7 @@ def run(session,payload,progress):
   pending_objectives=[o for o in objectives.overview(session._initial,profile['serverTime']) if not o['claimed']]
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
  if not error and 'campaigns' in steps and profile.get('level',85)<85:
-  stage('Low-level campaign mission loop',lambda:campaigns.level_player(session,profile,dict(maxSims=1000),op.observe))
+  stage('Low-level campaign mission loop',lambda:campaigns.level_player(session,profile,dict(maxSims=1000,crystalLimit=allowance()),op.observe))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]
  if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
  if not error and 'gac' in steps:stage('Grand Arena',lambda:grand_arena.run(session,{},op.observe))
