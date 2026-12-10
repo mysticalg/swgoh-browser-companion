@@ -32,6 +32,7 @@ import journey_conditions,journey_persistent,journey_combat,journey_clock,journe
 import shipment_watcher
 import operation_progress,operation_log,protocol,multi_account
 import account_updates
+importlib.reload(account_updates)
 account_updates.refresh()
 # The stable facade pins the old minute worker off, then upgrades the daily
 # worker through the existing idle-only feature reload without a process kill.

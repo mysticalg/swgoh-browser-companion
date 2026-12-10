@@ -337,7 +337,7 @@ def claim_free():
 def reload_features():
  try:
   # Fixed project modules only. No browser-supplied paths or code are accepted.
-  for name in ('rewards','unlocks','free_rewards','activities','battles','events','war','conquest','objectives','smart','questcombat','questcomplete','traincraft','upgrades','actions','connection'):
+  for name in ('rewards','unlocks','free_rewards','activities','battles','events','war','conquest','objectives','smart','questcombat','questcomplete','traincraft','upgrades','account_updates','actions','connection'):
    if name in sys.modules:importlib.reload(sys.modules[name])
    else:importlib.import_module(name)
   with lock:session=state.get('session');profile=state.get('profile')
