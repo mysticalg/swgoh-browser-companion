@@ -8,8 +8,9 @@ import fleet,traincraft,objectives
 BASE='SITHINFILTRATOR';OTHER='TIEFIGHTERIMPERIAL'
 REQ=dict(base=BASE,name='Scimitar',kind='level',target=3)
 class ShipSession:
- def __init__(self,wrong_cost=False):self.calls=[];self.quantity=0;self.wrong_cost=wrong_cost;self.account()
+ def __init__(self,wrong_cost=False):self.calls=[];self.quantity=0;self.wrong_cost=wrong_cost;self.reads=-1;self.account()
  def account(self):
+  self.reads+=1
   def unit(base,id,level,xp):return field(1,id)+field(2,base+':THREE_STAR')+field(8,3)+field(9,level)+field(10,xp)
   self._initial={5:[field(1,unit(OTHER,'other',1,0))+field(1,unit(BASE,'target',1+self.quantity,self.quantity*10))+field(5,field(1,'shipdroid')+field(2,10-self.quantity))]}
   return dict(level=85,serverTime=1,roster=[dict(definition=BASE,level=1+self.quantity,stars=3),dict(definition=OTHER,level=1,stars=3)],currencies=[dict(type=1,quantity=500000),dict(type=2,quantity=39),dict(type=19,quantity=100-self.quantity-int(self.wrong_cost and bool(self.calls)))])
@@ -45,5 +46,6 @@ class ShipQuestTrainingTests(unittest.TestCase):
    _,result=fleet.quest_upgrades(session,dict(shipCreditLimit=2),lambda _:None)
   self.assertEqual(result['questProgress'],[dict(questId='shipquest',before=0,current=1)])
   self.assertEqual(result['crystalsSpent'],0);self.assertEqual(result['results'][0]['status'],'upgraded')
+  self.assertEqual(session.reads,2) # initial read and authoritative post-write check
 
 if __name__=='__main__':unittest.main()

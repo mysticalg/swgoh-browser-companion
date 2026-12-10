@@ -18,13 +18,14 @@ def blueprints(initial,profile):
  owned={u['definition']:u for u in profile.get('roster',[])}
  return [r for r in shop.offers(initial,profile) if r.get('kind')=='shipment' and r.get('iconType')==7 and r.get('iconId','').startswith('unitshard_') and r['iconId'][10:] in SHIPS and owned.get(r['iconId'][10:],{}).get('stars',0)<7]
 
-def run(session,payload,progress,requirements=None):
+def run(session,payload,progress,requirements=None,initial_profile=None):
  if set(payload)-{'shipCreditLimit','shopLimits','maxUpgrades'}:raise ValueError('Unknown Fleet option')
  budget=payload.get('shipCreditLimit',0);limits=payload.get('shopLimits',{})
  if type(budget)!=int or not 0<=budget<=10**12 or not isinstance(limits,dict):raise ValueError('Set valid Fleet spending limits')
  maximum=payload.get('maxUpgrades',300)
  if type(maximum)!=int or not 1<=maximum<=300:raise ValueError('Choose 1–300 ship upgrades')
- profile=account_snapshot(session);results=[];spent=0;error=None;shop_spent={}
+ profile=initial_profile if initial_profile is not None else account_snapshot(session)
+ results=[];spent=0;error=None;shop_spent={}
  targets=None
  if requirements is not None:
   targets={}
@@ -98,7 +99,9 @@ def quest_upgrades(session,payload,progress):
  requirements=[r for r in upgrade_targets(session._initial,profile) if r['base'] in SHIPS and r['kind'] in ('level','star')]
  if not requirements:return finish_snapshot(session,profile),dict(results=[],shipCreditsSpent=0,crystalsSpent=0,running=False,error=None)
  before={q['id']:q for q in overview(session._initial,profile['serverTime'])}
- profile,result=run(session,dict(shipCreditLimit=payload.get('shipCreditLimit',balance(profile,19)),maxUpgrades=100),progress,requirements=requirements)
+ # No mutation occurs during requirement planning. Reuse this same account
+ # snapshot instead of refreshing it again when entering the Fleet runner.
+ profile,result=run(session,dict(shipCreditLimit=payload.get('shipCreditLimit',balance(profile,19)),maxUpgrades=100),progress,requirements=requirements,initial_profile=profile)
  after={q['id']:q for q in overview(session._initial,profile['serverTime'])}
  changes=[]
  for id,q in before.items():
