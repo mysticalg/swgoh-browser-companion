@@ -141,6 +141,7 @@ def auto_deploy_tb(session,payload,progress):
   emit(f"TB deployment · {plan['zoneName']}: {plan['count']} units · {plan['command']}")
   profile,value=_deploy(session,profile,plan,request,refresh=lambda s:scan(s,modes=('tb',)))
   results.extend(value['results']);error=value.get('error');maps=value.get('maps',maps)
+  emit(f"Guild TB deployment · {plan['zoneName']}: "+(f"verified · {plan['count']} units" if not error else error),'warning' if error else 'success')
   progress(dict(current='Territory Battles deployment',results=list(results),running=True,error=error))
   if error:break
  if not results:results.append(dict(activity='Territory Battles deployment',status='skipped',reason='No eligible undeployed units or currently open deployment target'))

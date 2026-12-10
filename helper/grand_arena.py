@@ -61,5 +61,5 @@ def run(session,payload,progress):
    results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'{remaining} available enemy squads; native PvP battle execution is not yet implemented' if remaining else 'No available enemy squads returned; opponent-map refresh and native PvP execution are not yet implemented'))
   else:results.append(dict(activity='Grand Arena attacks',status='skipped',reason='Attack phase is not open'))
  if not results:results.append(dict(activity='Grand Arena',status='skipped',reason='No current match returned'))
- for row in results:emit(f"{row['activity']}: {row['status']} · {row['reason']}",'warning' if row['status']=='blocked' else 'info')
+ for row in results:emit(f"{row['activity']}: {row['status']} · {row['reason']}",'warning' if row['status']=='blocked' else 'success' if row['status']=='complete' else 'info')
  return finish_snapshot(session,profile),dict(results=results,matches=matches,running=False,error=None)
