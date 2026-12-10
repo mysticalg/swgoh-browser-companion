@@ -34,6 +34,16 @@ class Session:
   return {2:[]}
 
 class QuestMissionTests(unittest.TestCase):
+ def test_no_pending_sim_objective_skips_mission_and_cooldown_planning(self):
+  rows=[dict(id='mod-upgrade',description='Slice a Rarity 5 Tier A mod to Rarity 6 Tier E',claimed=False,ready=False,current=0,target=1,tasks=[])]
+  with patch.object(quests.objectives,'overview',return_value=rows),patch.object(quests.farming,'nodes',side_effect=AssertionError('No SIM objective needs mission planning')):
+   self.assertEqual(quests.plans({},dict(serverTime=1)),[])
+ def test_multiple_pending_named_nodes_share_one_mission_plan(self):
+  tasks=[dict(id=id,description='Complete Dark Side Battle 2-E',link=LINK,current=0,target=1) for id in ('first','second')]
+  rows=[dict(id='parent',claimed=False,ready=False,tasks=tasks)]
+  with patch.object(quests.objectives,'overview',return_value=rows),patch.object(quests.farming,'nodes',return_value=[dict(id=NODE,blocked=None)]) as nodes:
+   result=quests.plans({},dict(serverTime=1))
+  self.assertEqual(len(result),2);nodes.assert_called_once()
  def test_native_link_and_description_must_agree(self):
   self.assertEqual(quests.linked_node('Complete Dark Side Battle 2-E',LINK),NODE)
   for description,link in (

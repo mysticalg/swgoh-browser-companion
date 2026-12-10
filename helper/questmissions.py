@@ -29,7 +29,13 @@ def linked_node(description,link):
  return key if key in farming.MISSIONS else None
 
 def plans(initial,profile):
- rows=[];available={n['id']:n for n in farming.nodes(initial,profile)}
+ rows=[];available=None
+ def sim_nodes():
+  nonlocal available
+  # Most accounts have only combat/upgrade quests left. Avoid decoding every
+  # mission and cooldown unless an actual pending SIM quest needs that work.
+  if available is None:available={n['id']:n for n in farming.nodes(initial,profile)}
+  return available
  for parent in objectives.overview(initial,profile['serverTime']):
   if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
   tasks=parent.get('tasks') or [dict(parent,link=(objectives.DATA.get(parent['id'],{}).get('actionLinkDef') or {}).get('link',''))]
@@ -37,13 +43,13 @@ def plans(initial,profile):
    if task.get('claimed') or task.get('target',0)<=0 or task.get('current',0)>=task['target']:continue
    description=task.get('description','')
    if MOD_WINS.fullmatch(description):
-    options=[n for n in available.values() if farming.MISSIONS[n['id']]['campaign']=='C01MB' and not n.get('blocked')]
+    options=[n for n in sim_nodes().values() if farming.MISSIONS[n['id']]['campaign']=='C01MB' and not n.get('blocked')]
     option=min(options,key=lambda n:(n['cost'],n['id']),default=None)
     rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeId=option['id'] if option else None,current=task.get('current',0),target=task['target'],blocked=None if option else 'No currently eligible three-star Mod Battle SIM node'))
     continue
    node=linked_node(description,task.get('link',''))
    if node is None:continue
-   option=available.get(node)
+   option=sim_nodes().get(node)
    rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],nodeId=node,current=task.get('current',0),target=task['target'],blocked=option.get('blocked') if option else 'The exact quest node is not currently eligible for SIM; it needs an unlocked three-star clear'))
  return rows
 
