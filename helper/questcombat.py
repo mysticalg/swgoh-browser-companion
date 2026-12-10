@@ -15,6 +15,7 @@ from quest_requirements import collected
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
 NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
+ANY_ABILITY_TAGS={tag for rows in DATA['abilities'].values() for ability in rows for tag in ability.get('tags',[]) if tag.startswith('any_active_ability_')}
 
 # Native feat-counter tags are extracted from the game's shipped ability/effect graph.
 OBJECTIVE_EFFECTS={
@@ -60,6 +61,12 @@ def effect_counter(label):
  return None,None
 
 GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'light side droid':('alignment_light','species_droid')}
+ENEMY_GROUPS={'imperialstormtrooper':'gac_impstormtroopers'}
+UNIT_VERSION_BASES={
+ 'the mandalorian':('THEMANDALORIAN','THEMANDALORIANBESKARARMOR','GLMANDOGROGU'),
+ 'leia organa':('BOUSHH','GLLEIA','HOTHLEIA','LEIAJEDITRAINING','PRINCESSLEIA'),
+ 'boba fett':('BOBAFETT','BOBAFETTSCION'),
+}
 GROUP_PREFIXES=('affiliation_','profession_','species_','quest_','unaligned_force_user')
 def normalized_group(label):
  label=re.sub(r'^(?:any |a |an )','',label.lower().strip())
@@ -126,12 +133,13 @@ def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[]
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
+  unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times\.?",desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
@@ -139,6 +147,7 @@ def conditions(initial,profile):
   effect_count_first=re.fullmatch(r'(?:Attempt to inflict|Inflict|Attempt to apply)\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   buff_count_first=re.fullmatch(r'Gain\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
+  enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
   if full_squad or full_team:
    group=full_squad[1] if full_squad else full_team[1]
    kind='full-squad';all_bases,group_category=group_units(group);owned_bases,_=group_units(group,owned)
@@ -164,6 +173,14 @@ def conditions(initial,profile):
    else:
     required_bases=[];base=NAMES.get(match[1].lower().rstrip('.'))
     if not base:base,group_category=group_unit(match[1],owned)
+  elif unit_abilities:
+   kind='ability-use';base=NAMES.get(unit_abilities[1].lower().strip())
+   if base:
+    generic_tag=f"any_active_ability_{base.lower()}"
+    if generic_tag in ANY_ABILITY_TAGS:tag=generic_tag
+    else:reason=f'No native any-ability counter is mapped for {unit_abilities[1]}'
+    if base not in owned:reason=f"Required character is not unlocked: {DATA['units'].get(base,{}).get('name',base)}"
+   else:reason=f'Required ability owner is not present in the unit catalogue: {unit_abilities[1]}'
   elif ability:
    matches=DATA['abilities'].get(ability[1].lower(),[]);choice=next((a for a in matches if a['unit'] in owned and a['tags']),None)
    if choice:kind='ability-use';base=choice['unit'];tag=choice['ability'] if choice['ability'] in choice['tags'] else choice['tags'][0]
@@ -203,6 +220,24 @@ def conditions(initial,profile):
    choice=next((a for a in EFFECT_ABILITIES.get(tag or '',[]) if a['unit'] in owned),None)
    if choice:base=choice['unit']
    else:reason='No unlocked character with a native Expose effect'
+  elif enemy_and_squad:
+   kind='enemy-and-squad';enemy_label=enemy_and_squad[1].lower().strip();member_label=enemy_and_squad[2].lower().strip()
+   enemy_category=ENEMY_GROUPS.get(normalized_group(enemy_label)) or catalogue_group(enemy_label)
+   version_bases=UNIT_VERSION_BASES.get(member_label)
+   if version_bases:
+    alternatives=[b for b in version_bases if b in DATA['units']]
+   else:
+    exact=NAMES.get(member_label.rstrip('.'));alternatives=[exact] if exact else []
+   if alternatives:
+    base=next((b for b in alternatives if b in owned),None)
+    if base is None:base=max(alternatives,key=lambda b:(collected(initial,b),b))
+    required_bases=[base]
+    category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
+    if not enemy_category:reason=f'No native enemy category is mapped for {enemy_label}'
+    elif base not in owned:reason=f'Requires one eligible {DATA["units"].get(base,{}).get("name",base)} variant in the squad'
+    else:reason=f'No verified cleared mission composition is available for {enemy_label}'
+   else:reason=f'Required squad member is not present in the unit catalogue: {member_label}'
+   if base:tag=enemy_category
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
@@ -219,12 +254,12 @@ def conditions(initial,profile):
    missing=[unit for unit in required_bases if unit not in owned]
    if missing:reason=reason or 'Required character(s) not unlocked: '+', '.join(DATA['units'].get(unit,{}).get('name',unit) for unit in missing)
   if not base or base not in owned:reason=reason or 'Required character is not unlocked or this category objective is not supported'
-  category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
+  category=category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
@@ -275,6 +310,7 @@ def stats(condition,squad=None):
   result+=field(3,field(1,tag)+field(2,amount))
  elif condition['kind']=='kills':result+=field(7,field(1,category)+field(2,amount))
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
+ elif condition['kind']=='enemy-and-squad':result+=field(7,field(1,condition['enemyCategory'])+field(2,amount))
  return result
 
 def failure_stamp(profile,row):

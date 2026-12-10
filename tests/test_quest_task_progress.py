@@ -56,4 +56,33 @@ class TaskProgressTests(unittest.TestCase):
   encoded=decode(questcombat.stats(row,squad));categories=[decode(raw) for raw in encoded[6]]
   self.assertEqual(first(encoded,9),5);self.assertEqual(first(encoded,10),5)
   self.assertIn(('affiliation_rebelfighter',5),[(text(item,1),first(item,2)) for item in categories])
+ def test_faction_kills_with_required_member_resolve_enemy_and_ally_categories(self):
+  quests=[
+   dict(id='mando',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Imperial Remnant with any version of The Mandalorian present',shardRequirements=[]),
+   dict(id='leia',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Imperial Stormtroopers with any version of Leia Organa present',shardRequirements=[]),
+   dict(id='mothma',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Imperial Troopers with Mon Mothma present',shardRequirements=[]),
+   dict(id='boba',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Smugglers with any version of Boba Fett present',shardRequirements=[]),
+  ]
+  owned=['THEMANDALORIAN','GLLEIA','MONMOTHMA','BOBAFETTSCION']
+  with patch.object(questcombat,'overview',return_value=quests):rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))
+  self.assertEqual([(r['base'],r['enemyCategory']) for r in rows],[('THEMANDALORIAN','affiliation_imperialremnant'),('GLLEIA','gac_impstormtroopers'),('MONMOTHMA','affiliation_imperialtrooper'),('BOBAFETTSCION','profession_smuggler')])
+  self.assertTrue(all(r['kind']=='enemy-and-squad' and not r['available'] and 'composition' in r['reason'] for r in rows))
+  squad=field(1,field(2,'THEMANDALORIAN:SEVEN_STAR'))
+  encoded=decode(questcombat.stats(rows[0],squad));kills=decode(first(encoded,7));categories=[decode(raw) for raw in encoded[6]]
+  self.assertEqual((text(kills,1),first(kills,2)),('affiliation_imperialremnant',10))
+  self.assertIn('affiliation_mandalorian',[text(category,1) for category in categories])
+ def test_uses_any_character_ability_objectives_map_to_native_counter(self):
+  quest=dict(id='moroff-abilities',claimed=False,ready=False,target=30,current=0,description="Use Moroff's abilities 30 times",shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MOROFF')]))
+  row=rows[0]
+  self.assertEqual((row['kind'],row['base'],row['tag']),('ability-use','MOROFF','any_active_ability_moroff'))
+  self.assertTrue(row['available'],row)
+  encoded=decode(questcombat.stats(row,field(1,field(2,'MOROFF:SEVEN_STAR'))))
+  self.assertEqual(text(decode(first(encoded,5)),1),'any_active_ability_moroff')
+ def test_enemy_squad_prerequisite_is_added_to_automatic_unlock_targets(self):
+  quest=dict(id='mothma',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Imperial Troopers with Mon Mothma present',shardRequirements=[])
+  profile=dict(serverTime=1,roster=[])
+  with patch.object(objectives,'upgrade_targets',return_value=[]),patch('journeys.prerequisite_targets',return_value=[]),patch.object(questcombat,'overview',return_value=[quest]):
+   self.assertIn('MONMOTHMA',objectives.unlock_targets({},profile))
 if __name__=='__main__':unittest.main()

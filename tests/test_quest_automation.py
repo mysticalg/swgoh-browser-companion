@@ -49,7 +49,7 @@ class QuestAutomationTests(unittest.TestCase):
     with patch.object(questcombat,'overview',return_value=[q]):
      row=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
     self.assertTrue(row['available'],row)
-    self.assertEqual(row['kind'],'effect-attempt')
+    self.assertEqual(row['kind'],'buff-gain' if description.startswith('Gain ') else 'effect-attempt')
     self.assertEqual(row['tag'],tag)
     counter=decode(first(decode(questcombat.stats(row)),3))
     self.assertEqual(counter[1],[tag.encode()]);self.assertEqual(first(counter,2),10)

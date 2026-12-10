@@ -23,7 +23,7 @@ def run(session,payload,progress):
  if type(prioritize_quests)!=bool:raise ValueError('Invalid quest priority option')
  repeat_combat=payload.get('repeatCombat',True)
  if type(repeat_combat)!=bool:raise ValueError('Invalid quest repeat option')
- if prioritize_quests:resources=False;credits=0
+ if prioritize_quests:resources=False;auto=False;credits=0
  if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in smart.legends.GOALS}:raise ValueError('Choose a supported objective')
