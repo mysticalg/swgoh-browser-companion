@@ -39,14 +39,17 @@ header:has(#account){z-index:11}
 #operationdock.collapsed{height:34px}
 .operationbar{height:34px;gap:8px;padding:3px 10px}
 .operationbar button{padding:2px 7px}
-.operationfilterlabel{display:flex;align-items:center;gap:5px;color:#8caabd;font-size:10px;line-height:1.2;font-family:inherit;white-space:nowrap}
-#operationfilter{padding:3px 18px 3px 6px;background:#0b2030;color:#d9edf7;border:1px solid #31546a;border-radius:4px;font:inherit}
+.operationfilter{position:relative;flex:0 0 auto;color:#d9edf7;font-size:10px;line-height:1.2;font-family:inherit;z-index:2}
+.operationfilter>summary{list-style:none;cursor:pointer;white-space:nowrap;padding:4px 7px;background:#0b2030;border:1px solid #31546a;border-radius:4px}
+.operationfilter>summary::-webkit-details-marker{display:none}.operationfilter>summary::after{content:' ▾';color:#8bdbff}
+.operationfiltermenu{position:absolute;right:0;top:calc(100% + 4px);display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:2px 12px;min-width:235px;padding:8px;background:#0a1b29;border:1px solid #42677e;border-radius:5px;box-shadow:0 5px 16px #000b}
+.operationfiltermenu label{display:flex;align-items:center;gap:6px;padding:3px 2px;white-space:nowrap;cursor:pointer}.operationfiltermenu label:hover{color:#9be8ff}.operationfiltermenu input{accent-color:#37b6df;margin:0}.operationfilterall{grid-column:1/-1;padding-bottom:5px!important;margin-bottom:3px;border-bottom:1px solid #244359}
 .operationmetrics{gap:12px;min-height:28px;padding:3px 10px;font-size:10px}
 .operationwork{min-width:130px;gap:7px}.operationwork progress{height:6px}
 #operationpath{height:20px;padding:2px 10px;font-size:9px}
 #operationentries{height:calc(100% - 82px);padding:3px 10px}
 .operationline{gap:7px;padding:1px 0}.operationcategory{color:#78c7e6;min-width:64px;font-size:9px;text-transform:uppercase;letter-spacing:.03em}
-@media(max-width:600px){#accountdialog:has(#operationdock){padding-bottom:180px}.operationbar{gap:5px;padding-inline:6px}.operationbar strong{font-size:10px}.operationfilterlabel{font-size:9px}#operationfilter{max-width:80px}.operationmetrics{min-height:46px;padding:4px 6px}.operationwork{flex-basis:100%}#operationpath{padding-inline:6px}#operationentries{height:calc(100% - 100px);padding-inline:6px}.operationcategory{min-width:54px}}
+@media(max-width:600px){#accountdialog:has(#operationdock){padding-bottom:180px}.operationbar{gap:5px;padding-inline:6px}.operationbar strong{font-size:10px}.operationfiltermenu{right:-72px;min-width:205px;grid-template-columns:repeat(2,minmax(85px,1fr));font-size:9px}.operationmetrics{min-height:46px;padding:4px 6px}.operationwork{flex-basis:100%}#operationpath{padding-inline:6px}#operationentries{height:calc(100% - 100px);padding-inline:6px}.operationcategory{min-width:54px}}
 
 /* Drag the top grip to allocate more or less space to the live log. */
 #operationdock{height:var(--operation-dock-height,min(154px,32vh));min-height:100px;max-height:80vh}
