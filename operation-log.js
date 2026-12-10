@@ -45,8 +45,9 @@ function paintAccount(account,name){
  account.title=name;
  account.replaceChildren();
  const units=accountRoster(name);
- const candidates=[...units.map(unit=>rosterCatalogue.units[unit.definition]?.portrait).filter(Boolean),savedPortrait(name)];let shown=false;
- for(const portrait of candidates){if(!portrait)continue;const avatar=gameIcon(`portrait:${portrait}`);if(!avatar)continue;avatar.classList.add('operationavatar');avatar.alt=`${name} roster portrait`;avatar.onerror=()=>avatar.replaceWith(operationAvatarFallback(name));account.append(avatar);shown=true;break;}
+ const record=(lastData?.multiRun?.accounts||[]).find(row=>row.name===name)||(lastData?.profile?.name===name?lastData.profile:null)||(lastData?.accountBalances?.accounts||[]).find(row=>row.name===name);
+ const candidates=[record?.portraitId?`playerportrait:${record.portraitId}`:'',savedPortrait(name),...units.map(unit=>rosterCatalogue.units[unit.definition]?.portrait).filter(Boolean)];let shown=false;
+ for(const portrait of candidates){if(!portrait)continue;const avatar=gameIcon(portrait.startsWith('playerportrait:')?portrait:`portrait:${portrait}`);if(!avatar)continue;avatar.classList.add('operationavatar');avatar.alt=`${name} account portrait`;avatar.onerror=()=>avatar.replaceWith(operationAvatarFallback(name));account.append(avatar);shown=true;break;}
  if(!shown)account.append(operationAvatarFallback(name));
  account.append(document.createTextNode(name));
 }

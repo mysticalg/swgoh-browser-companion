@@ -103,11 +103,11 @@ def run(path,payload,accounts,progress):
    def report(value):
     current=value.get('current') if isinstance(value,dict) else None
     safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status') if isinstance(value,dict) and k in value}
-    progress(account_id,dict(name=name,roster=profile.get('roster',[]),current=current,progress=safe))
+    progress(account_id,dict(name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),current=current,progress=safe))
    profile,result=_run_activity(path,local_payload,session,report)
    spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
    if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
-   return dict(allyCode=account_id,name=name,roster=profile.get('roster',[]),ok=not bool(result.get('error')) if isinstance(result,dict) else True,current=f"Finished · {spent} crystals used" if spent else 'Finished',crystalsSpent=spent,result=result)
+   return dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(result.get('error')) if isinstance(result,dict) else True,current=f"Finished · {spent} crystals used" if spent else 'Finished',crystalsSpent=spent,result=result)
  failures=[]
  with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_ACCOUNTS,len(accounts)),thread_name_prefix='swgoh-alt') as pool:
   futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}

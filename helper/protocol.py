@@ -110,6 +110,7 @@ class Session:
   from free_rewards import public_plan
   from activities import daily_tasks,bronzium_quote
   profile=dict(name=text(player,7),level=first(player,3),xp=first(player,2),allyCode=str(first(player,19)),guild=text(guild_profile,2),highestGalacticPower=first(initial,67),currencies=currencies,energy=energies,serverTime=now,syncedAt=int(time.time()),roster=roster,rosterCount=len(roster),inbox=messages(initial,now),freeClaims=public_plan(initial,now),dailies=daily_tasks(initial,now),connection='native-client-session',liveBattles=False)
+  profile['portraitId']=text(decode(first(initial,58,b'')),1)
   if compact:return profile
   return self.enrich_profile(profile)
  def enrich_profile(self,profile):

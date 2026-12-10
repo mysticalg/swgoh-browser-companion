@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
 
-from protocol import Session
+from protocol import Session,decode,first,text
 import session_store
 
 
@@ -11,6 +11,7 @@ def summary(profile):
     return {
         'allyCode': str(profile.get('allyCode') or ''),
         'name': str(profile.get('name') or 'SWGoH account'),
+        'portraitId': str(profile.get('portraitId') or ''),
         'level': int(profile.get('level') or 0),
         'currencies': [
             {'type': int(row.get('type') or 0), 'quantity': int(row.get('quantity') or 0)}
@@ -41,6 +42,7 @@ def fetch(accounts, active_profile=None, cached=None, max_age=120, progress=None
         if active_profile and code == active_code:
             if force and active_session:
                 pending.append(account)
+                continue
             else:
                 rows[code] = summary(active_profile)
                 continue
@@ -62,6 +64,10 @@ def fetch(accounts, active_profile=None, cached=None, max_age=120, progress=None
         session.connection_source = 'saved-game-session'
         session.saved_session = True
         profile = session.account(compact=True)
+        # An active session can retain its older class after an idle feature
+        # update. Read the same cached native field without another RPC.
+        if not profile.get('portraitId'):
+            profile['portraitId'] = text(decode(first(getattr(session, '_initial', {}),58,b'')),1)
         actual = str(profile.get('allyCode') or '').replace('-', '')
         if code != 'legacy' and actual != code:
             raise RuntimeError('Saved session identity did not match')

@@ -46,6 +46,8 @@ import job_control
 account_updates.install(protocol.Session)
 job_control.install(protocol.Session)
 importlib.reload(multi_account)
+import account_balances
+importlib.reload(account_balances)
 # Existing linked Session instances retain their class across feature reloads;
 # their RPC function resolves this module global, so logging upgrades in place.
 protocol.log_operation=operation_log.emit
@@ -115,6 +117,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal')]
 def enrich(initial,profile):
+ profile['portraitId']=protocol.text(protocol.decode(protocol.first(initial,58,b'')),1)
  free_rewards.filter_unavailable(initial,profile)
  profile['eraArena']=era_arena.status(initial,profile['serverTime'])
  profile['fleet']=fleet.overview(initial,profile)
