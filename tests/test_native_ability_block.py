@@ -1,4 +1,4 @@
-"""Original Guardian block with an observed marker; full move remains guarded."""
+"""Original Guardian critical marker, Ability Block and full defensive special."""
 import unittest
 from copy import deepcopy
 from test_journey_combat import unit,allow
@@ -10,22 +10,22 @@ SUBGRAPH='guardian-block-subgraph'
 
 
 class NativeAbilityBlockTests(unittest.TestCase):
- def runtime(self,critical):
-  r=configure(j.CombatRuntime([unit('guardian',**{'21':1 if critical else -1}),unit('enemy','opponent')]),allow_chance=True)
-  # Explicit observed/test status, not a claimed native critical execution.
-  if critical:
-   r.units['enemy'].base_tags.add('specialability_jediknightguardian01_crit_marker');r.units['enemy'].refresh_tags()
-  r.data=dict(r.data,ability=dict(r.data['ability'],**{SUBGRAPH:dict(abilityType=7,effectReference=[dict(id='specialability_jediknightguardian01_crit_abilityblock')])}))
-  allow(r.units['guardian'],SUBGRAPH,-1,'special')
-  r.execute_seeded_character_ability('guardian',SUBGRAPH,selected='enemy')
+ def runtime(self,critical,*,full=False):
+  r=configure(j.CombatRuntime([unit('guardian',**{'21':1 if critical else -1,'8':100,'9':100}),unit('enemy','opponent')]),allow_chance=True)
+  if full:
+   allow(r.units['guardian'],ABILITY,0,'special');r.execute_seeded_character_ability('guardian',ABILITY,0,selected='enemy')
+  else:
+   r.data=dict(r.data,ability=dict(r.data['ability'],**{SUBGRAPH:dict(abilityType=7,effectReference=deepcopy(r.data['ability'][ABILITY]['tier'][0]['effectReference'][:3]))}))
+   allow(r.units['guardian'],SUBGRAPH,-1,'special');r.execute_seeded_character_ability('guardian',SUBGRAPH,selected='enemy')
   return r
 
- def test_original_guardian_block_requires_the_actual_crit_marker(self):
+ def test_original_guardian_block_follows_the_executed_critical_marker(self):
   for critical in (False,True):
    with self.subTest(critical=critical):
     r=self.runtime(critical)
     blocks=[p for p in r.units['enemy'].effects if p.kind==4]
     self.assertEqual(len(blocks),int(critical))
+    self.assertEqual('specialability_jediknightguardian01_crit_marker' in r.units['enemy'].tags,critical)
     if critical:self.assertIn('stifle_debuff',r.units['enemy'].tags)
     r.replay_seeded_lifecycle_checkpoint(32,'enemy')
     self.assertFalse(any(p.kind==4 for p in r.units['enemy'].effects))
@@ -43,10 +43,19 @@ class NativeAbilityBlockTests(unittest.TestCase):
   r.execute_seeded_character_ability('enemy','basicability_zamwesell',selected='guardian')
   self.assertLess(r.units['guardian'].health,10000)
 
- def test_original_full_guardian_special_still_rejects_unsupported_inline_buffs(self):
-  r=self.runtime(True)
+ def test_original_full_guardian_special_executes_critical_block_and_defensive_buffs(self):
+  r=self.runtime(True,full=True)
+  self.assertIn('stifle_debuff',r.units['enemy'].tags)
+  self.assertGreater(r.units['guardian'].stat(8),100)
+  self.assertGreater(r.units['guardian'].stat(9),100)
+  self.assertEqual(r.criteria.effects['featcounter_stifle_debuff'],1)
+  self.assertFalse(r.full_encounter_ready)
+
+ def test_actual_inline_definitions_stay_guarded(self):
+  r=self.runtime(True);data=dict(r.data,effect=dict(r.data['effect']))
+  id='generic_armor_buff_self';data['effect'][id]=dict(data['effect'][id],effectDefinition=['unsupported-inline-definition'])
   with self.assertRaisesRegex(j.UnsupportedCombat,'Inline/summoned/replacement'):
-   j.ability_plan(ABILITY,0,r.data)
+   j.ability_plan(ABILITY,0,data)
 
 
 if __name__=='__main__':unittest.main()

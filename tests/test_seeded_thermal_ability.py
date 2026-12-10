@@ -6,7 +6,7 @@ from test_thermal_combat import ABILITY,HANDLER,DAMAGE,CONSTANTS
 import journey_combat as j
 import journey_evasion as evasion
 import journey_resistance as resistance
-from journey_rng import JavaRandom
+from journey_rng import JavaRandom,BattleRandomStreams
 
 def raw_rng(state):
  r=JavaRandom(0);r.seed=state;return r
@@ -40,6 +40,15 @@ class SeededThermalAbilityTests(unittest.TestCase):
   phase=next(x for x in r.trace if x.get('action')=='native ability targeting and evasion replayed')
   self.assertEqual(phase['evasionOrder'],['foe','zam']);self.assertEqual(phase['executionCandidates'],['zam','foe'])
   self.assertFalse(r.full_encounter_ready);self.assertFalse(r.native_draw_order_verified)
+
+ def test_player_ability_uses_native_player_ability_stream_not_battle_stream(self):
+  r=self.runtime();r.native_random_streams=BattleRandomStreams(*(raw_rng(12345678) for _ in range(5)))
+  battle=r.native_random_streams.battle.seed
+  r.execute_seeded_character_ability('zam',ABILITY)
+  self.assertEqual(r.native_random_streams.battle.seed,battle)
+  reference=raw_rng(12345678)
+  for _ in range(15):reference.next_int(100) if _>=6 else reference.next(32)
+  self.assertEqual(r.native_random_streams.player_ability.seed,reference.seed)
  def test_physically_evaded_bomb_has_no_application_attempt_or_resistance_draw(self):
   r=self.runtime();r.units['foe'].stats['12']=2400
   r.execute_seeded_character_ability('zam',ABILITY)

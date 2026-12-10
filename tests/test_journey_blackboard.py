@@ -50,10 +50,11 @@ class NativeBlackboardTests(unittest.TestCase):
   r=self.runtime([INCREASE,'basicability_rancor_damage_nontaunt_BASE']);before=deepcopy(r.units)
   with self.assertRaises(j.UnsupportedCombat):r.execute('owner','fixture',-1,'enemy')
   self.assertEqual(r.units,before);self.assertEqual(r.trace,[])
- def test_contextual_comparisons_limits_and_blackboard_conditions_stay_guarded(self):
-  for change in (dict(contextMultiplierDecimal=10000),dict(param=['EQUAL']),dict(blackboardName='')):
+ def test_unimplemented_equality_and_malformed_blackboard_queries_stay_guarded(self):
+  for change in (dict(param=['EQUAL']),dict(blackboardName='')):
    r=self.runtime([QUERY]);r.data['effect'][QUERY]=dict(r.data['effect'][QUERY],**change)
    with self.assertRaises(j.UnsupportedCombat):r.execute('owner','fixture')
-  with self.assertRaises(j.UnsupportedCombat):j.validate_condition(dict(conditionType=100,conditionValue=NAME))
+  self.assertEqual(j.validate_condition(dict(conditionType=100,conditionValue=NAME)).kind,100)
+  with self.assertRaises(j.UnsupportedCombat):j.validate_condition(dict(conditionType=106,conditionValue=NAME))
 
 if __name__=='__main__':unittest.main()

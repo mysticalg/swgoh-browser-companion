@@ -82,6 +82,23 @@ class NativeInputUnlockTests(unittest.TestCase):
         actual = row['abilityReferences'][0]
         self.assertEqual((actual['requiredTier'], actual['requiredRarity'], actual['requiredSkillTier'], actual['requiredRelicTier'], actual['unlockRecipeId']), (3, 4, -1, 2, 'recipe'))
 
+    def test_leader_reference_is_retained_only_for_actual_leader_or_support_roles(self):
+        id='leaderability_zamwesell'
+        for role in (1,2,3,4,5):
+            with self.subTest(role=role):
+                state,initial=self.inputs();state['playerCells'][0]['role']=role
+                runtime=combat.from_native_inputs(state,initial,self.data,player_targeting_tactic=3)
+                self.assertEqual(id in runtime.units['owned'].abilities,role in (2,4))
+                pending=[b for b in runtime.initialization_blockers if 'leader' in b]
+                self.assertEqual(bool(pending),role in (2,4))
+                if role in (2,4):self.assertEqual(runtime.units['owned'].abilities[id]['kind'],'leader')
+
+    def test_leader_reference_still_requires_its_real_unlock(self):
+        state,initial=self.inputs();state['playerCells'][0]['role']=2
+        id='leaderability_zamwesell';data=self.data_with_reference(id,requiredTier=2)
+        runtime=combat.from_native_inputs(state,initial,data,player_targeting_tactic=3)
+        self.assertNotIn(id,runtime.units['owned'].abilities)
+
 
 if __name__ == '__main__':
     unittest.main()
