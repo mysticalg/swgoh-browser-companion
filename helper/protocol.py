@@ -131,7 +131,12 @@ class Session:
   return profile
 
 
+def native_session(session):
+ # Feature updates replace the Session class, but linked accounts retain their
+ # original class. Recognize that native class across reloads, including subclasses.
+ return isinstance(session,Session) or any(cls.__module__==__name__ and cls.__name__=='Session' for cls in type(session).__mro__)
+
 def account_snapshot(session):
- return session.account(compact=True) if isinstance(session,Session) else session.account()
+ return session.account(compact=True) if native_session(session) else session.account()
 def finish_snapshot(session,profile):
- return session.enrich_profile(profile) if isinstance(session,Session) else profile
+ return session.enrich_profile(profile) if native_session(session) else profile
