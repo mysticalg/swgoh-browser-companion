@@ -7,6 +7,7 @@ from rewards import RewardTotals
 from operation_log import emit
 import gzip,json
 from pathlib import Path
+import copy,receipt_state
 with gzip.open(Path(__file__).with_name('farming-targets.json.gz'),'rt',encoding='utf8') as f:DROPS=json.load(f)
 ALLOWED_METHODS.add(('StoreRpc','RefreshEnergy'))
 REFILL_CAPS={1:'PVE_ENERGY_REFRESH_DAILY_CAP',3:'SHIP_PVE_ENERGY_REFRESH_DAILY_CAP',5:'CANTINA_PVE_ENERGY_REFRESH_DAILY_CAP',6:'MOD_PVE_ENERGY_REFRESH_DAILY_CAP',7:'CONQUEST_ENERGY_REFRESH_DAILY_CAP'}
@@ -49,10 +50,21 @@ def mission_energy_bonus(response,kind):
  return total
 
 def run(session,payload,progress,enrich_result=True):
- if set(payload)-{'nodeId','crystalLimit','maxSims'}:raise ValueError('Unknown farming option')
- node_id=payload.get('nodeId');budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',100)
+ if set(payload)-{'nodeId','crystalLimit','maxSims','batchSize'}:raise ValueError('Unknown farming option')
+ node_id=payload.get('nodeId');budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',100);batch_size=payload.get('batchSize',20)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
- profile=account_snapshot(session);spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached'
+ if type(batch_size)!=int or not 1<=batch_size<=20:raise ValueError('Choose 1–20 simulations per request')
+ batch=getattr(session,'_resource_receipt_batch',None)
+ profile=copy.deepcopy(batch.profile if batch else account_snapshot(session));spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached';pending=batch.pending if batch else 0;refreshes=0;expected_items=dict(batch.items) if batch else {}
+ def reconcile():
+  nonlocal profile,pending,refreshes,error,spent,expected_items
+  expected=profile;profile=account_snapshot(session);refreshes+=1
+  spent+=max(0,balance(expected,2)-balance(profile,2))
+  valid=all(receipt_state.verify_resources(expected,profile,expected_items,session._initial,k) for k in ((batch.kinds|{kind}) if batch else {kind}))
+  pending=0;expected_items={}
+  if batch:batch.take(profile,0,{},kind)
+  if not valid:error='Farming resources did not match the batch receipts. Stopped without retrying.'
+  return valid
  for _ in range(1100):
   row=next((r for r in nodes(session._initial,profile) if r['id']==node_id),None)
   if not row:raise ValueError('Choose a currently cleared farming node')
@@ -62,6 +74,9 @@ def run(session,payload,progress,enrich_result=True):
   if tickets<=0:reason='No SIM tickets remain; no energy refill purchased';break
   kind=row['energyType'];available=energy(profile,kind)
   if available<row['cost']:
+   if pending:
+    if not reconcile():break
+    continue
    quote=row['refill']
    if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else 'No verified refill price is available';break
    before=balance(profile,2)
@@ -72,17 +87,39 @@ def run(session,payload,progress,enrich_result=True):
     results.append(dict(activity='Energy refill',status='purchased',crystals=debit))
    except Exception:error='The refill could not be confirmed. Stopped without retrying.';break
   else:
-   m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else 20,tickets);before_crystals=balance(profile,2)
+   m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else batch_size,tickets);before_crystals=balance(profile,2)
    identifier=next(first(decode(r),1) for r in session._initial[62] if mission_key(decode(first(decode(r),1)))==node_id)
    try:
-    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])});profile=account_snapshot(session)
+    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])})
+    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not m['cap'] and not m['cooldown'] else None
+    if projected:
+     if not pending:
+      from shop import inventory_counts
+      expected_items=inventory_counts(session._initial)
+     profile,drops=projected
+     for key,quantity in drops.items():expected_items[key]=expected_items.get(key,0)+quantity
+     pending+=1
+    else:
+     if not m['cap'] and not m['cooldown']:
+      description=receipt_state.shape(response);seen_shapes=getattr(session,'_farming_receipt_fallbacks',set())
+      if description not in seen_shapes and len(seen_shapes)<20:
+       emit('Farming receipt requires a snapshot · '+description);seen_shapes.add(description);session._farming_receipt_fallbacks=seen_shapes
+     was_pending=pending;profile=account_snapshot(session);refreshes+=1;pending=0;expected_items={}
+     if was_pending:
+      spent+=max(0,before_crystals-balance(profile,2))
+      error='Farming receipt format changed during the batch; resources refreshed, stopped without retrying.';break
     unexpected_debit=max(0,before_crystals-balance(profile,2));spent+=unexpected_debit
     if unexpected_debit:error='Mission SIM spent crystals unexpectedly. Stopped without retrying.';break
     bonus=mission_energy_bonus(response,kind)
     if not row['cost']*count-1<=available+bonus-energy(profile,kind)<=row['cost']*count:error='Energy use could not be confirmed. Stopped without retrying.';break
     sims+=count;results.append(dict(activity='Farming',status='completed',nodeId=node_id,node=row.get('name',node_id),energyType=kind,sims=count,energy=count*row['cost'],energyBonus=bonus))
-    emit(f"Farming verified: {row.get('name',node_id)} · {count} sims · {count*row['cost']} energy type {kind}",'success')
+    emit(f"Farming {'receipt confirmed' if pending else 'verified'}: {row.get('name',node_id)} · {count} sims · {count*row['cost']} energy type {kind}"+(' · account check at batch end' if pending else ''),'success')
+    if pending>=10 and not reconcile():break
    except RpcError as failure:error=f'Farming rejected by the server (code {failure.code}).';break
    except Exception:error='Farming could not be confirmed. Stopped without retrying.';break
   progress(dict(results=list(results),sims=sims,spent=spent,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,spent=spent,crystalLimit=budget,refills=refills,running=False,error=error,reason=reason,**totals.snapshot())
+ if pending and not batch:
+  try:reconcile()
+  except Exception:error=error or 'The final farming batch could not be confirmed. Stopped without retrying.'
+ if batch:batch.take(profile,pending,expected_items,kind if sims else 0)
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,spent=spent,crystalLimit=budget,refills=refills,verificationRefreshes=refreshes,pendingVerification=bool(pending),running=False,error=error,reason=reason,**totals.snapshot())

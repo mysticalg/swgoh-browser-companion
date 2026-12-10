@@ -81,7 +81,7 @@ class ResourcePolicyTests(unittest.TestCase):
   def farm(session,payload,*args):session.profile['currencies'][0]['quantity']-=150;return s.profile,dict(results=[],spent=150)
   def buy(session,payload,*args,**kwargs):
    observed.append(payload['limits']);session.profile['currencies'][0]['quantity']-=50;return s.profile,dict(results=[],spent={2:50})
-  with patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=buy),patch.object(smart.objective_resources,'needs',return_value={'mat':1}),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))):
-   _,r=smart.run(s,dict(steps=['conquest','farming','shop'],farmNode='node',crystalLimit=300),lambda _:None)
+  with patch.object(smart.conquest,'smart_availability',return_value=dict(available=True)),patch.object(smart.conquest,'execute',side_effect=conquest),patch.object(smart.farming,'run',side_effect=farm),patch.object(smart.shop,'buy',side_effect=buy),patch.object(smart.objective_resources,'needs',return_value={'mat':1}),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))):
+   _,r=smart.run(s,dict(steps=['conquest','farming','shop'],farmNode='node',autoFarming=True,crystalLimit=300),lambda _:None)
   self.assertEqual(observed[0]['1'],900);self.assertEqual(observed[0]['2'],50);self.assertEqual(r['crystalsSpent'],300);self.assertIsNone(r['error'])
 if __name__=='__main__':unittest.main()

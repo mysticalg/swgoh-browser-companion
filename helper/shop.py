@@ -1,5 +1,6 @@
 """One purchase per current offer, restricted by explicit per-currency budgets."""
-import json
+import copy,json
+from receipt_state import has_unknown
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
 from free_rewards import active,seconds,CATALOGUE
@@ -9,6 +10,45 @@ from farming import balance
 from operation_log import emit
 with open(Path(__file__).with_name('currency-ids.json'),encoding='utf8') as f:CURRENCIES=json.load(f)
 def currency_id(value):return CURRENCIES.get(value.replace('_',''))
+
+def receipt_matches_shipment(response,row):
+ """Only batch simple native gear/material receipts with the exact quoted debit.
+
+ InventoryDelta credit/debit are amounts, not replacement account snapshots.
+ Complex rewards/conversions and omitted receipts use immediate reconciliation.
+ """
+ if row.get('kind')!='shipment' or row.get('iconType') not in (7,11):return False
+ debit={};items={};tag=4 if row['iconType']==7 else 13
+ try:
+  if not response.get(1):return False
+  for raw in response[1]:
+   delta=decode(raw)
+   if has_unknown(delta,{1,2,4,6}):return False
+   for part in delta.get(2,[]):
+    segment=decode(part)
+    if has_unknown(segment,{1,18}):return False
+    for item in segment.get(1,[]):
+     item=decode(item);kind=first(item,1,1);quantity=first(item,2)
+     if type(quantity)!=int or quantity<0 or first(item,3):return False
+     debit[kind]=debit.get(kind,0)+quantity
+   for part in delta.get(1,[]):
+    segment=decode(part)
+    if has_unknown(segment,{tag,18}):return False
+    for item in segment.get(tag,[]):
+     item=decode(item);id=text(item,1);quantity=first(item,2)
+     if type(quantity)!=int or quantity<0 or first(item,3):return False
+     items[id]=items.get(id,0)+quantity
+  return debit=={row['currency']:row['price']} and items=={row['iconId']:row['quantity']}
+ except (ValueError,TypeError,KeyError):return False
+
+def inventory_counts(initial):
+ inventory=decode(first(initial,5,b''));result={}
+ for tag in (5,10):
+  for raw in inventory.get(tag,[]):
+   item=decode(raw);key=(tag,text(item,1));result[key]=result.get(key,0)+first(item,2)
+ return result
+
+def currency_counts(profile):return {c['type']:c['quantity'] for c in profile.get('currencies',[])}
 
 def offers(initial,profile):
  store=decode(first(initial,18,b''));now=profile['serverTime'];rows=[]
@@ -44,28 +84,60 @@ def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profil
  for key,value in payload['limits'].items():
   if not str(key).isdigit() or int(key) not in CURRENCIES.values() or int(key) in (3,13) or type(value)!=int or not 0<=value<=10**12:raise ValueError('Invalid currency spending limit')
   limits[int(key)]=value
- # A serialized watcher may pass the snapshot it just fetched. Purchases
- # still require a fresh post-receipt snapshot for cost/inventory verification.
- profile=initial_profile if initial_profile is not None else account_snapshot(session);targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
+ # Reconcile up to ten exact, simple receipts together. No speculative balance
+ # is published as a confirmed account snapshot. Missing/complex receipts still
+ # force an immediate read, and the final batch always gets a full check.
+ profile=copy.deepcopy(initial_profile if initial_profile is not None else account_snapshot(session));targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
+ pending=[];expected_wallet=currency_counts(profile);expected_items=inventory_counts(session._initial);refreshes=0;batch_wallet=dict(expected_wallet);batch_spent={}
+ def reconcile():
+  nonlocal profile,error,refreshes,expected_wallet,expected_items,batch_wallet,batch_spent
+  if not pending:return True
+  fresh=account_snapshot(session);refreshes+=1;actual_wallet=currency_counts(fresh);actual_items=inventory_counts(session._initial)
+  valid=all(actual_wallet.get(k,0)==expected_wallet.get(k,0) for k in set(actual_wallet)|set(expected_wallet))
+  valid=valid and all(actual_items.get(k,0)>=v for k,v in expected_items.items())
+  profile=fresh
+  # On a mismatch report the observed debit, including unexpected crystals,
+  # rather than concealing it behind the original quoted price.
+  for k in set(actual_wallet)|set(batch_wallet):
+   debit=max(0,batch_wallet.get(k,0)-actual_wallet.get(k,0))
+   if debit or k in spent:spent[k]=batch_spent.get(k,0)+debit
+  for result in pending:
+   result['status']='purchased' if valid else 'unverified'
+   emit(f"Shipment {result['activity']}: {'purchase verified' if valid else 'unverified'} · {result['spent']} currency {result['currency']}",'success' if valid else 'warning')
+  pending.clear();expected_wallet=currency_counts(profile);expected_items=inventory_counts(session._initial);batch_wallet=dict(expected_wallet);batch_spent=dict(spent)
+  if not valid:error='Purchase result or cost did not match the batch receipts. Stopped without retrying.'
+  return valid
  for _ in range(500):
-  inventory=decode(first(session._initial,5,b''));owned={}
-  for tag in (5,10):owned.update({text(decode(r),1):first(decode(r),2) for r in inventory.get(tag,[])})
+  owned={id:count for (tag,id),count in expected_items.items()}
   row=next((r for r in offers(session._initial,profile) if (price_ceilings is None or r['price']<=price_ceilings.get(r['key'],-1)) and (needs is None or needs.get(r.get('iconId'),0)>owned.get(r.get('iconId'),0)) and r['key'] in targets-seen and r['price']<=min(limits.get(r['currency'],0)-spent.get(r['currency'],0),balance(profile,r['currency']))),None)
-  if not row:break
+  if not row:
+   if pending:
+    if not reconcile():break
+    continue
+   break
+  # End times are rechecked using the most recent RPC server clock, even while
+  # the unchanged shop snapshot is reused. Never refresh a paid shop rotation.
+  if row.get('endTime') and row['endTime']<=getattr(session,'server_time',profile['serverTime']):seen.add(row['key']);continue
   seen.add(row['key']);currency=row['currency'];before=balance(profile,currency)
   try:
    if row['kind']=='shipment':response=session.rpc('StoreRpc','BuyShipmentItem',field(1,row['shipmentType'])+field(2,row['id']))
    else:response=session.rpc('StoreRpc','BuyItem',field(1,row['id'])+field(2,currency)+field(5,6)+field(9,1))
-   totals.receive(response);profile=account_snapshot(session);debit=before-balance(profile,currency);spent[currency]=spent.get(currency,0)+max(0,debit)
-   verified=debit==row['price']
+   totals.receive(response);exact=receipt_matches_shipment(response,row)
+   expected_wallet[currency]=expected_wallet.get(currency,0)-row['price'];spent[currency]=spent.get(currency,0)+row['price']
    if row.get('iconType') in (7,11):
-    after_inv=decode(first(session._initial,5,b''));tag=5 if row['iconType']==7 else 10
-    after_count=sum(first(decode(r),2) for r in after_inv.get(tag,[]) if text(decode(r),1)==row['iconId'])
-    verified=verified and after_count-owned.get(row['iconId'],0)>=row['quantity']
-   results.append(dict(activity=row['name'],offerKey=row['key'],status='purchased' if verified else 'unverified',currency=currency,spent=max(0,debit)))
-   emit(f"Shipment {row['name']}: {'purchase verified' if verified else 'unverified'} · {max(0,debit)} currency {currency}",'success' if verified else 'warning')
-   if not verified:error='Purchase cost did not match the preview. Stopped without retrying.';break
+    key=(5 if row['iconType']==7 else 10,row['iconId']);expected_items[key]=expected_items.get(key,0)+row['quantity']
+   result=dict(activity=row['name'],offerKey=row['key'],status='receipt confirmed' if exact else 'awaiting verification',currency=currency,spent=row['price']);results.append(result);pending.append(result)
+   # A private working copy bounds the next purchase; retained account state
+   # and UI balances change only after reconciliation with the server.
+   for c in profile.get('currencies',[]):
+    if c['type']==currency:c['quantity']=expected_wallet[currency]
+   if not exact or len(pending)>=10:
+    if not reconcile():break
+   else:emit(f"Shipment {row['name']}: receipt confirmed · {row['price']} currency {currency} · account check at batch end")
   except RpcError as failure:error=f'Shop purchase rejected by the server (code {failure.code}).';break
   except Exception:error='A shop purchase could not be confirmed. Stopped without retrying.';break
   progress(dict(results=list(results),spent=dict(spent),running=True,**totals.snapshot()))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,spent=spent,running=False,error=error,**totals.snapshot())
+ if pending:
+  try:reconcile()
+  except Exception:error=error or 'The final shipment batch could not be confirmed. Stopped without retrying.'
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,spent=spent,running=False,error=error,verificationRefreshes=refreshes,**totals.snapshot())

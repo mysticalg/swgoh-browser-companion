@@ -2,7 +2,7 @@
 import importlib
 import war
 import guild
-import farming,shop
+import receipt_state,farming,shop
 import free_rewards
 import conquest,conquest_feats
 import territory
@@ -15,7 +15,7 @@ import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,modfarm,modmanage,upgrade_inventory,datacrons,lightspeed
+import modquests,modfarm,modmanage,upgrade_inventory,datacrons,lightspeed,galactic_power
 import journeys
 import journey_rules
 import journey_state
@@ -55,6 +55,7 @@ importlib.reload(account_balances)
 # their RPC function resolves this module global, so logging upgrades in place.
 protocol.log_operation=operation_log.emit
 importlib.reload(guild)
+importlib.reload(receipt_state)
 importlib.reload(farming)
 importlib.reload(shop)
 importlib.reload(conquest_feats)
@@ -66,7 +67,7 @@ importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questcomplete,fleet,coliseum,era_arena,multi_account,
- objective_resources,scavenger,modquests,modfarm,modmanage,upgrade_inventory,datacrons,lightspeed,journey_rules,journey_state,quest_battle_inputs,
+ objective_resources,scavenger,modquests,modfarm,modmanage,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
  journey_rng,journey_clock,journey_conditions,journey_persistent,
@@ -135,6 +136,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal')]
 def enrich(initial,profile):
+ galactic_power.attach(initial,profile)
  profile['portraitId']=protocol.text(protocol.decode(protocol.first(initial,58,b'')),1)
  free_rewards.filter_unavailable(initial,profile)
  profile['eraArena']=era_arena.status(initial,profile['serverTime'])

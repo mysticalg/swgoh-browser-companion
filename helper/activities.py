@@ -135,7 +135,9 @@ def challenge_options(initial,events,now,fleet=False):
  return sorted(out,key=lambda o:o['mission']['mission'],reverse=True)
 
 def run_challenge_dailies(session,progress=lambda result:None):
- profile=session.account();results=[];events=session.rpc('BattleRpc','GetEvents')
+ profile=session.account();results=[]
+ if not any(remaining(profile,fragment) for fragment in ('complete_challenge_battle','complete_ship_challenge')):return profile,results
+ events=session.rpc('BattleRpc','GetEvents')
  for fleet,fragment,label in ((False,'complete_challenge_battle','Challenges'),(True,'complete_ship_challenge','Fleet challenges')):
   rejected=set()
   for _ in range(8):

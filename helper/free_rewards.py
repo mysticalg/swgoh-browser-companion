@@ -156,11 +156,29 @@ def claim_all_free(session,categories=None,enrich_result=True):
  for _ in range(100):
   available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
   if not available:break
-  a=available[0];seen.add(a['key'])
+  a=available[0];batch=[a]
+  # The native Saga request has repeated challenge_id and quest_block_id
+  # fields. Claim already-ready quests/headlines together, then verify every
+  # individual flag in one snapshot. Newly unlocked claims are planned later.
+  if (a['service'],a['method'])==('SagaRpc','ClaimQuestsAndHeadlines'):
+   batch=[x for x in available if (x['service'],x['method'])==('SagaRpc','ClaimQuestsAndHeadlines')][:50]
+  seen.update(x['key'] for x in batch)
   emit('Claim: '+a['title'])
   try:
    before_initial=session._initial
-   response=session.rpc(a['service'],a['method'],a['payload']);single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);totals.receive(response);profile=account_snapshot(session)
+   response=session.rpc(a['service'],a['method'],b''.join(x['payload'] for x in batch));single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);totals.receive(response);profile=account_snapshot(session)
+   if len(batch)>1:
+    still_ready={x['key'] for x in plan(session._initial,profile['serverTime'])}
+    if all(claim['key'] not in still_ready for claim in batch) and single.unknown and not single.rows:
+     single.receive_inventory_delta(before_initial,session._initial)
+     for reward in single.snapshot()['rewards']:totals.add(reward['category'],reward['id'],reward['name'],reward['quantity'],reward.get('bonus',0))
+    for index,claim in enumerate(batch):
+     verified=claim['key'] not in still_ready
+     row=dict(title=claim['title'],category=claim['category'],status='claimed' if verified else 'unverified',rewards=single.snapshot()['rewards'] if index==0 else [])
+     if index==0:row['rewardSource']=f'Combined native receipt for {len(batch)} quest/headline claims'
+     if claim['key'].startswith('objective:'):row['questId']=claim['key'].removeprefix('objective:')
+     results.append(row);emit(claim['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')
+    continue
    granted=a['method']=='BuyItem' and any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
    if a['method']=='BuyItem':
     id=text(decode(a['payload']),1)
@@ -178,6 +196,7 @@ def claim_all_free(session,categories=None,enrich_result=True):
    results.append(row)
    emit(a['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')
   except RpcError as e:
+   for claim in batch[1:]:results.append(dict(title=claim['title'],category=claim['category'],status='not-claimed',code=e.code))
    if e.code not in (4,5,6,11,12,50,51):
     try:profile=account_snapshot(session)
     except Exception:

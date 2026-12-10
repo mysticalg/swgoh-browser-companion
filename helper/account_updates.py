@@ -9,8 +9,9 @@ import account_inspection
 
 _state=None
 _lock=None
+_INSTALL_VERSION=2
 RESOURCE_FIELDS=('currencies','energy','serverTime','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','roster','rosterCount')
-READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses')}
+READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
 _CURRENCY_NAMES={1:'Credits',2:'Crystals',4:'Ally points',8:'Galactic Conquest keycards',9:'Episode keycards',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',18:'Guild bank currency',19:'Ship building materials',20:'Raid currency Mk I',21:'Raid currency Mk II',22:'Raid currency Mk III',23:'Raid currency Mk IV',24:'Raid currency Mk V',25:'Raid currency Mk VI',26:'Raid currency Mk VII',27:'Raid currency Mk VIII',28:'Raid currency Mk IX',29:'Raid currency Mk X',30:'Raid currency Mk XI',31:'Raid currency Mk XII',32:'Territory Battle currency',33:'Season currency',34:'Territory Battle currency II',35:'Galactic Bundle currency',36:'Light Side currency',37:'Dark Side currency',38:'Galactic Challenge currency',39:'Conquest credits',40:'Datacron currency',41:'Mod reroll currency',42:'Territory Battle currency III',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III',46:'Raid currency Mk IV',47:'Galactic Legend event currency',48:'Episode currency',49:'Era currency',50:'Era upgrade currency',51:'Arena currency'}
 _ENERGY_NAMES={1:'Regular energy',3:'Fleet energy',4:'Ship challenge energy',5:'Cantina energy',6:'Mod energy',7:'Conquest energy'}
@@ -21,8 +22,18 @@ def bind(state,lock):
  global _state,_lock
  _state,_lock=state,lock
  account_inspection.bind(state,lock)
+ # A linked foreground account can still own a pre-reload Session class.
+ # Upgrade its methods too, instead of only patching newly created alt sessions.
+ session=(state or {}).get('session')
+ if session is not None and hasattr(session,'account') and hasattr(session,'rpc'):install(type(session))
 
 def publish(session,profile):
+ initial=getattr(session,'_initial',{})
+ if initial.get(5) and profile.get('roster'):
+  from galactic_power import attach
+  attach(initial,profile)
+  cached=getattr(session,'_account_read_cache',None)
+  if cached:session._account_read_cache=(cached[0],cached[1],copy.deepcopy(profile))
  if _state is None or _lock is None:return
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return
@@ -77,27 +88,47 @@ def operation_scope():
  run=getattr(operation_progress._local,'run',None)
  return run['id'] if run else None
 
+def enriched_snapshot(session,profile,scope):
+ # Building every Legend/quest/resource preview is CPU work, not another
+ # server read. Reuse it too when the same job asks for the identical snapshot.
+ key=(scope,profile.get('snapshotRevision'),repr(getattr(session,'_quest_paused',{})),repr(getattr(session,'_free_declined',{})))
+ cached=getattr(session,'_account_enriched_cache',None)
+ if scope and cached and cached[0]==key:return copy.deepcopy(cached[1])
+ result=session.enrich_profile(profile)
+ session._account_enriched_cache=(key,copy.deepcopy(result)) if scope else None
+ return result
+
 def install(session_class=None):
  if session_class is None:
   from protocol import Session
   session_class=Session
  account_inspection.install_session(session_class)
- if session_class.__dict__.get('_account_updates_installed'):return
- original_account,original_rpc=session_class.account,session_class.rpc
+ if session_class.__dict__.get('_account_updates_version')==_INSTALL_VERSION:return
+ installed=session_class.__dict__.get('_account_updates_installed')
+ original_account=session_class.__dict__.get('_account_updates_base_account')
+ if original_account is None:
+  original_account=getattr(session_class.account,'__wrapped__',session_class.account) if installed else session_class.account
+ # Retain outer cancellation/transport guards on an older linked class.
+ original_rpc=session_class.rpc
 
  @functools.wraps(original_rpc)
  def rpc(self,*args,**kwargs):
   # Read-only lookups do not invalidate an adjacent snapshot. Any mutation,
   # including a failed/uncertain write, forces a fresh server verification.
-  if tuple(args[:2]) not in READ_ONLY_RPC:self._account_read_cache=None
+  if tuple(args[:2]) not in READ_ONLY_RPC:
+   self._account_read_cache=None;self._account_enriched_cache=None
   return original_rpc(self,*args,**kwargs)
 
  @functools.wraps(original_account)
  def account(self,compact=False):
   scope=operation_scope();cached=getattr(self,'_account_read_cache',None)
-  if scope and cached and cached[0]==scope and 0<=time.monotonic()-cached[1]<5:
+  # An unchanged snapshot does not become invalid just because local planning
+  # took five seconds. Every write still invalidates it, including uncertain
+  # writes. Bound idle reuse to five minutes for time-based server changes;
+  # never carry it across jobs or manual Refresh actions.
+  if scope and cached and cached[0]==scope and 0<=time.monotonic()-cached[1]<300:
    profile=copy.deepcopy(cached[2])
-   return profile if compact else self.enrich_profile(profile)
+   return profile if compact else enriched_snapshot(self,profile,scope)
   profile=original_account(self,compact=True)
   if not hasattr(self,'_account_revision_epoch'):
    self._account_revision_epoch=uuid.uuid4().hex;self._account_revision=0
@@ -106,10 +137,12 @@ def install(session_class=None):
   profile.update(snapshotRevision=revision,balanceRevision=revision,balanceSyncedAt=profile.get('syncedAt',time.time()))
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   publish(self,profile)
-  return profile if compact else self.enrich_profile(profile)
+  return profile if compact else enriched_snapshot(self,profile,scope)
 
  session_class.rpc=rpc;session_class.account=account
  session_class._account_updates_installed=True
+ session_class._account_updates_base_account=original_account
+ session_class._account_updates_version=_INSTALL_VERSION
 
 def refresh():
  install()

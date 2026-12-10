@@ -97,6 +97,7 @@ def farm_targets(initial,profile,goal,include_quests=False):
   rows.append(dict(n,economicPriority=0 if preferred else 1,dependencyDropCoverage=len(coverage)))
  return rows
 
+@farming.receipt_state.defer_resource_verification
 def farm(session,goal,crystals,progress,include_quests=False):
  from protocol import account_snapshot,finish_snapshot
  from rewards import RewardTotals
@@ -122,7 +123,7 @@ def farm(session,goal,crystals,progress,include_quests=False):
   if spent>crystals:error='Crystal spending exceeded the objective allowance; stopped';break
  plan=energy_plan(session._initial,profile,goal,include_quests=True) if include_quests else energy_plan(session._initial,profile,goal)
  results.extend(dict(activity=r['name']+' energy',status='available' if r['usefulNodes'] else 'no useful route',reason=f"{r['energy']} energy · {r['reason']}") for r in plan)
- return finish_snapshot(session,profile),dict(results=results,crystalsSpent=spent,error=error,running=False,energyPlan=plan,**totals.snapshot())
+ return profile,dict(results=results,crystalsSpent=spent,error=error,running=False,energyPlan=plan,**totals.snapshot())
 
 def energy_plan(initial,profile,goal,include_quests=False):
  all_nodes=farming.nodes(initial,profile);useful=farm_targets(initial,profile,goal,include_quests=True) if include_quests else farm_targets(initial,profile,goal);rows=[]

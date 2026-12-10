@@ -51,6 +51,8 @@ def read(state,lock,code,enrich=None):
     record=dict(profile={key:copy.deepcopy(current[key]) for key in PUBLIC_FIELDS if key in current},initial=copy.deepcopy(getattr(session,'_initial',{})),rendered={key:copy.deepcopy(current[key]) for key in (*PUBLIC_FIELDS,*DERIVED_FIELDS) if key in current})
  if record is None:return None
  default=enrich is None;profile=record['profile']
+ from galactic_power import attach
+ attach(record.get('initial',{}),profile)
  if default:
   from account_inventory import snapshot
   from activities import bronzium_quote
