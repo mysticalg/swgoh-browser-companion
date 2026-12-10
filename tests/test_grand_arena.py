@@ -1,0 +1,55 @@
+import sys,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field,decode,first
+import grand_arena
+from unittest.mock import patch
+
+def status(phase=2,missing=0,home_player='me',joined=True):
+ def zone(id,count,enemy=False):
+  squad=field(5,'enemy-squad')+field(6,1)
+  return field(1,field(1,id)+field(2,2))+field(2,1)+field(4,count)+(field(3,squad) if enemy else b'')
+ own=field(1,'me')+field(3,zone('home',1-missing));enemy=field(1,'opponent')+field(3,zone('away',1,True))
+ home,away=(own,enemy) if home_player=='me' else (enemy,own)
+ match=field(1,'map')+field(2,home)+field(3,away)+field(5,1)+field(6,2000)+field(8,7)+field(11,phase)
+ return {4:[field(1,'event')+field(2,match)+field(3,7)+field(5,int(joined))]}
+
+class GrandArenaTests(unittest.TestCase):
+ def setUp(self):
+  data=patch.dict(grand_arena.DATA,dict(maps={'map':dict(configId='5v5',zones={'home':0})}));data.start();self.addCleanup(data.stop)
+
+ def test_saved_defenses_are_not_mistaken_for_empty_match_slots_during_setup(self):
+  match=grand_arena.overview(status(phase=1,missing=1),'me',1000)[0]
+  squad=field(1,field(1,'WAMPA')+field(2,2))
+  for action,config,missing in ((1,'5v5',0),(4,'5v5',1),(1,'3v3',1)):
+   initial={76:[field(1,config)+field(2,field(1,0)+field(2,squad+field(3,action))+field(3,1))]}
+   result=grand_arena.assess_defenses(initial,match);self.assertTrue(result['known']);self.assertEqual(result['missing'],missing)
+  match['mapId']='unknown'
+  self.assertFalse(grand_arena.assess_defenses({},match)['known'])
+ def test_native_phase_and_actual_participant_choose_own_defenses_and_enemy_squads(self):
+  for home in ('me','opponent'):
+   row=grand_arena.overview(status(missing=1,home_player=home),'me',1000)[0]
+   self.assertTrue(row['active']);self.assertEqual(row['missingDefenses'],1);self.assertEqual(row['defenses'][0]['id'],'home');self.assertEqual(row['targets'][0]['remainingSquads'],['enemy-squad'])
+  self.assertFalse(grand_arena.overview(status(),'me',2001)[0]['active'])
+  self.assertFalse(grand_arena.overview(status(joined=False),'me',1000)[0]['active'])
+
+ def test_complete_defense_is_preserved_and_no_unimplemented_attack_is_sent(self):
+  for phase,missing in ((1,0),(2,0),(1,1),(3,0)):
+   class Session:
+    _initial={1:[b'me']}
+    calls=[]
+    def account(self):return dict(serverTime=1000)
+    def rpc(self,service,method,request):
+     self.calls.append(method);assert (service,method)==('TerritoryRpc','GetTerritoryMapStatuses');assert first(decode(request),1)==10;return status(phase,missing)
+   s=Session();s.calls=[];_,result=grand_arena.run(s,{},lambda _:None)
+   self.assertEqual(s.calls,['GetTerritoryMapStatuses']);self.assertIsNone(result['error'])
+   if phase in (1,2):self.assertEqual(result['results'][0]['status'],'blocked' if missing else 'complete')
+   else:self.assertEqual(result['results'][0]['status'],'skipped')
+
+ def test_no_defense_zone_data_does_not_claim_defenses_complete(self):
+  response=status();event=decode(response[4][0]);match=decode(event[2][0]);match[2]=[field(1,'me')]
+  rebuilt=b''.join(field(k,v) for k,values in match.items() for v in values)
+  event[2]=[rebuilt];response={4:[b''.join(field(k,v) for k,values in event.items() for v in values)]}
+  row=grand_arena.overview(response,'me',1000)[0];self.assertEqual(row['defenses'],[])
+
+if __name__=='__main__':unittest.main()

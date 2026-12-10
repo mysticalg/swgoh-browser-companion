@@ -108,7 +108,7 @@ function positionFilter(details){
 }
 function syncCategoryFilter(details){
  if(!details)return;const count=visibleCategories.size,summary=details.querySelector('summary'),names=logAccountOptions(lastData,entries),selected=visibleAccounts===null?names.length:names.filter(name=>visibleAccounts.has(name)).length;
- summary.textContent=`Show (${count}/${LOG_CATEGORIES.length})${visibleAccounts===null?'':` · ${selected} accounts`}`;
+ summary.textContent=`Show (${count}/${LOG_CATEGORIES.length})${visibleAccounts===null?'':` · ${selected} ${selected===1?'account':'accounts'}`}`;
  summary.title=`${count} of ${LOG_CATEGORIES.length} categories; ${visibleAccounts===null?'all accounts':`${selected} of ${names.length} account/message scopes`}`;
  for(const input of details.querySelectorAll('input[data-category]')){input.checked=input.dataset.category==='__all'?count===LOG_CATEGORIES.length:visibleCategories.has(input.dataset.category);input.indeterminate=input.dataset.category==='__all'&&count>0&&count<LOG_CATEGORIES.length;}
  const section=details.querySelector('.operationfilteraccounts'),key=JSON.stringify(names);

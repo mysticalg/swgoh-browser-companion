@@ -8,14 +8,15 @@ import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests
+import territory,grand_arena
 import operation_progress as op
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac']
 
 def planned_stages(steps,auto,resources,goal,farm_node):
  """Upper bound: unnecessary shipment/farming steps can be skipped."""
- n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids'))
+ n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac'))
  n+=int('ships' in steps and not(resources and goal))
  if auto and (goal or 'quests' in steps):n+=1+2*resources
  if auto and 'quests' in steps:n+=1
@@ -89,6 +90,8 @@ def run(session,payload,progress):
    if any(r.get('status')=='unverified' for r in extra):break
   return profile,dict(results=rows)
  if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
+ if not error and 'gac' in steps:stage('Grand Arena',lambda:grand_arena.run(session,{},op.observe))
+ if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},op.observe))
  quests_completed_first=False
  if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),op.observe))
  if not error and 'quests' in steps and prioritize_quests:

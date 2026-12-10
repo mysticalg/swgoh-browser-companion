@@ -1,7 +1,8 @@
 """Guild territory deployment previews. Commit only the reviewed, unchanged roster and target."""
 import gzip,json,secrets,time
 from pathlib import Path
-from protocol import decode,first,text,field,ALLOWED_METHODS,RpcError
+from protocol import decode,first,text,field,ALLOWED_METHODS,RpcError,finish_snapshot
+from operation_log import emit
 from free_rewards import seconds
 from inbox import localize
 from events import UNITS,eligible_unit,fleet_squad
@@ -10,7 +11,7 @@ with gzip.open(Path(__file__).with_name('territory-catalogue.json.gz'),'rt',enco
 ALLOWED_METHODS.update({('TerritoryRpc','GetTerritoryMapStatuses'),('TerritoryRpc','DeployUnits')})
 def alignment(meta):return 2 if 'alignment_light' in meta.get('categories',[]) else 3 if 'alignment_dark' in meta.get('categories',[]) else 1
 
-def scan(session):
+def scan(session,modes=('tb','tw')):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');instances={}
  for raw in events.get(1,[]):
   event=decode(raw)
@@ -18,6 +19,7 @@ def scan(session):
    instance=decode(r);instances[text(event,1)+':'+text(instance,1)]=instance
  maps=[];raw_maps={}
  for mode,kind,key in (('tb',9,1),('tw',8,3)):
+  if mode not in modes:continue
   response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,kind))
   for raw in response.get(key,[]):
    m=decode(raw);id=text(m,1);definition=DATA[mode].get(text(m,2),{});instance=instances.get(id,{});now=profile['serverTime'];round=first(m,9 if mode=='tb' else 3);end=seconds(first(m,11 if mode=='tb' else 4));joined=bool(first(instance,14));deadline=seconds(first(instance,17))
@@ -47,9 +49,9 @@ def scan(session):
  session._territory_scan=raw_maps
  return profile,maps
 
-def build_plan(session,payload):
+def build_plan(session,payload,snapshot=None):
  if set(payload)-{'mapId','zoneId','unitIds','allAvailable'}:raise ValueError('Unknown deployment option')
- profile,maps=scan(session);m=next((m for m in maps if m['id']==payload.get('mapId')),None)
+ profile,maps=snapshot if snapshot is not None else scan(session);m=next((m for m in maps if m['id']==payload.get('mapId')),None)
  z=next((z for z in m['zones'] if z['id']==payload.get('zoneId')),None) if m else None
  if not z or not z['available']:raise ValueError(z['reason'] if z else 'Choose a current territory target')
  raw,definition,used,mode,_=session._territory_scan[m['id']];meta=definition['zones'][z['id']];rules=meta.get('rules',{});inventory=decode(first(session._initial,5,b''));owned={u['id']:u for u in m['units']}
@@ -99,9 +101,47 @@ def execute(session,payload,progress,mode):
  profile,plan,request=build_plan(session,saved['payload'])
  if request!=saved['request'] or plan!=saved['plan']:raise ValueError('Target, guild orders or roster changed; review a new preview')
  session._territory_plan=None
+ return _deploy(session,profile,plan,request)
+
+def _deploy(session,profile,plan,request,refresh=None):
  try:
-  session.rpc('TerritoryRpc','DeployUnits',request);profile,maps=scan(session)
+  session.rpc('TerritoryRpc','DeployUnits',request);profile,maps=(refresh or scan)(session)
   ids={u['id'] for u in plan['units']};raw=session._territory_scan.get(plan['mapId']);player=decode(first(raw[0],8,b'')) if raw else {}
   confirmed={text(decode(r),1) for r in player.get(2,[]) if text(decode(r),2)==plan['zoneId']};verified=ids<=confirmed
   return profile,dict(plan=plan,maps=maps,results=[dict(activity=plan['zoneName'],status='deployed' if verified else 'unverified',count=plan['count'])],running=False,error=None if verified else 'Deployment could not be confirmed; stopped without retrying')
  except RpcError as failure:return profile,dict(plan=plan,results=[],running=False,error=f'Deployment rejected by the game server (code {failure.code}); no automatic retry')
+
+def auto_deploy_tb(session,payload,progress):
+ """Deploy once per fresh eligible target; never modify Territory War defense."""
+ if payload:raise ValueError('Automatic TB deployment does not accept target overrides')
+ profile,maps=scan(session,modes=('tb',));results=[];attempted=set();error=None
+ for _ in range(40):
+  choices=[]
+  for m in maps:
+   if m['mode']!='tb':continue
+   eligible=[]
+   for z in m['zones']:
+    if not z['available'] or (m['id'],z['id']) in attempted:continue
+    units=[u['id'] for u in m['units'] if (z['unitType']==3 or u['type']==z['combat']) and (z['alignment']==1 or u['alignment']==z['alignment'])]
+    if units:eligible.append((z,units))
+   priorities=[item for item in eligible if item[0]['command']=='Priority']
+   if not priorities and len(eligible)>1:
+    # A unique fleet target remains usable even when characters have several
+    # possible zones. Ambiguity is per unit pool, not for the entire map.
+    isolated=[item for item in eligible if not any(set(item[1])&set(other[1]) for other in eligible if other is not item)]
+    if isolated:
+     for z,units in isolated:choices.append((m,z,units))
+    else:results.append(dict(activity=m['name'],status='blocked',reason='Multiple TB targets accept the same undeployed units with no officer priority; set a guild priority to select their deployment target'))
+    continue
+   for z,units in priorities or eligible:choices.append((m,z,units))
+  if not choices:break
+  m,z,units=sorted(choices,key=lambda item:(item[0]['id'],item[1]['id']))[0];attempted.add((m['id'],z['id']))
+  meta=session._territory_scan[m['id']][1]['zones'][z['id']];units=units[:meta.get('maxUnits',2147483647)]
+  profile,plan,request=build_plan(session,dict(mapId=m['id'],zoneId=z['id'],unitIds=units),snapshot=(profile,maps))
+  emit(f"TB deployment · {plan['zoneName']}: {plan['count']} units · {plan['command']}")
+  profile,value=_deploy(session,profile,plan,request,refresh=lambda s:scan(s,modes=('tb',)))
+  results.extend(value['results']);error=value.get('error');maps=value.get('maps',maps)
+  progress(dict(current='Territory Battles deployment',results=list(results),running=True,error=error))
+  if error:break
+ if not results:results.append(dict(activity='Territory Battles deployment',status='skipped',reason='No eligible undeployed units or currently open deployment target'))
+ return finish_snapshot(session,profile),dict(results=results,running=False,error=error)

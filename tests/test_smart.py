@@ -10,6 +10,11 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_grand_arena_and_tb_are_separate_selected_steps_before_quest_energy_use(self):
+  s=Session();value=(s.profile,dict(results=[]));order=[]
+  with patch.object(smart.grand_arena,'run',side_effect=lambda *a:(order.append('gac') or value)),patch.object(smart.territory,'auto_deploy_tb',side_effect=lambda *a:(order.append('tb') or value)):
+   _,result=smart.run(s,dict(steps=['gac','tb'],crystalLimit=0),lambda _:None)
+  self.assertEqual(order,['gac','tb']);self.assertIsNone(result['error']);self.assertEqual(result['crystalsSpent'],0)
  def test_prioritize_quests_runs_quest_pass_before_other_energy_stages_and_skips_resources(self):
   s=Session();s.profile['serverTime']=1;value=(s.profile,dict(results=[]));
   with ExitStack() as stack:

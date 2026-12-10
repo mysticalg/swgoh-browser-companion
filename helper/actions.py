@@ -6,6 +6,7 @@ import farming,shop
 import free_rewards
 import conquest,conquest_feats
 import territory
+import grand_arena
 import smart
 importlib.reload(conquest)
 importlib.reload(smart)
@@ -57,6 +58,7 @@ importlib.reload(shop)
 importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
+importlib.reload(grand_arena)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
@@ -105,6 +107,8 @@ ACTIONS={
  'quests.run':dict(label='Claim completed quests and achievements',handler=objectives.run),
  'upgrades.run':dict(label='Upgrade selected Legend prerequisites',handler=upgrades.run),
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
+ 'grandArena.run':dict(label='Check Grand Arena phase and defenses',handler=grand_arena.run),
+ 'guild.auto-deploy-tb':dict(label='Automatically deploy eligible TB units following guild orders',handler=territory.auto_deploy_tb),
  **{f'guild.{id}':dict(label=label,handler=lambda session,payload,progress,mode=mode:territory.execute(session,payload,progress,mode)) for id,mode,label in (('scan-territories','scan','Scan guild deployments'),('preview-deployment','preview','Preview guild deployment'),('deploy','deploy','Deploy reviewed guild roster'))},
  **{f'conquest.{mode}':dict(label=label,handler=lambda session,payload,progress,mode=mode:conquest.execute(session,payload,progress,mode)) for mode,label in (('scan','Scan Conquest'),('claim','Claim earned Conquest rewards'),('join','Join selected Conquest difficulty'),('step','Complete selected Conquest node'),('run','Run forward through Conquest'))},
  'farming.run':dict(label='Farm a cleared node within a crystal limit',handler=farming.run),
