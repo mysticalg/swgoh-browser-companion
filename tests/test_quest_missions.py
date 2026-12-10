@@ -153,10 +153,11 @@ class ModSession:
   request=decode(first(decode(payload),1));identifier=first(request,1)
   from activities import mission_key
   node=mission_key(decode(identifier))
-  if first(request,2)!=1 or quests.farming.MISSIONS[node]['campaign']!='C01MB':raise AssertionError('Must SIM one Mod Battle')
+  count=first(request,2)
+  if not 1<=count<=(20 if self.generic else 1) or quests.farming.MISSIONS[node]['campaign']!='C01MB':raise AssertionError('Invalid Mod Battle batch')
   if not self.generic and identifier!=MOD_IDENTIFIER:raise AssertionError('Wrong named Mod Battle')
-  self.calls.append((service,method));self.nodes.append(node);self.energy-=quests.farming.MISSIONS[node]['cost'][0]['minQuantity']
-  self.current+=1;self.update_quest();return {2:[]}
+  self.calls.append((service,method));self.nodes.append(node);self.energy-=quests.farming.MISSIONS[node]['cost'][0]['minQuantity']*count
+  self.current+=count;self.update_quest();return {2:[]}
 
 class ModMissionTests(unittest.TestCase):
  def test_six_native_mod_journey_links_preserve_hard_difficulty_and_exact_node(self):
@@ -179,7 +180,7 @@ class ModMissionTests(unittest.TestCase):
   session._initial[62].append(field(1,cheap)+field(2,7))
   _,result=quests.run(session,dict(questId='Mods_Challenges_2_1'),lambda _:None)
   self.assertIsNone(result['error']);self.assertEqual(result['sims'],5);self.assertEqual(session.current,5);self.assertEqual(session.energy,50)
-  self.assertEqual(session.nodes,['C01MB:M01:N01:5:Mi01']*5)
+  self.assertEqual(session.nodes,['C01MB:M01:N01:5:Mi01']*2)
  def test_mod_win_count_limit_stops_with_partial_verified_progress(self):
   session=ModSession(generic=True);_,result=quests.run(session,dict(maxSims=2),lambda _:None)
   self.assertIsNone(result['error']);self.assertEqual((result['sims'],session.current),(2,2))

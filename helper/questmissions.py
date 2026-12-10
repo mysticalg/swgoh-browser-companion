@@ -96,7 +96,7 @@ def plans(initial,profile):
       if n.get('blocked') or any(scope[key] is not None and m[key]!=scope[key] for key in ('campaign','difficulty','map','node','mission')):continue
       options.append(n)
     option=min(options,key=lambda n:(n['cost'],n['id']),default=None)
-    rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeId=option['id'] if option else None,current=task.get('current',0),target=task['target'],blocked=scope['blocked'] or (None if option else f"No currently eligible three-star {scope['label']} Battle SIM node")))
+    rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeId=option['id'] if option else None,current=task.get('current',0),target=task['target'],batchable=True,blocked=scope['blocked'] or (None if option else f"No currently eligible three-star {scope['label']} Battle SIM node")))
     continue
    node=linked_node(description,task.get('link',''))
    if node is None:continue
@@ -114,9 +114,10 @@ def run(session,payload,progress):
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Set a valid crystal limit and 1–100 quest simulations')
  quest_id=payload.get('questId')
  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid campaign quest')
- profile=account_snapshot(session);results=[];spent=sims=0;error=None;totals=RewardTotals();seen=set()
+ profile=account_snapshot(session);results=[];spent=sims=0;error=None;totals=RewardTotals();seen=set();verified_sim=set()
  paused=getattr(session,'_quest_mission_sim_paused',set());session._quest_mission_sim_paused=paused
  for _ in range(maximum):
+  if sims>=maximum:break
   job_control.checkpoint()
   candidates=plans(session._initial,profile)
   if quest_id is not None:candidates=[r for r in candidates if quest_id in (r['id'],r['parentId'])]
@@ -129,7 +130,11 @@ def run(session,payload,progress):
    break
   before=farming.balance(profile,2);seen.add(row['id'])
   emit('Exact campaign quest: '+row['activity'])
-  profile,receipt=farming.run(session,dict(nodeId=row['nodeId'],maxSims=1,crystalLimit=max(0,budget-spent)),progress,enrich_result=False)
+  # Prove that this exact quest/node counts with one SIM first. Only then
+  # batch simple counted battles; ability/squad/first-clear rules never enter
+  # this parser. Keep one shared SIM ceiling across all quest batches.
+  key=(row['id'],row['nodeId']);count=min(20,maximum-sims,row['target']-row['current']) if row.get('batchable') and key in verified_sim else 1
+  profile,receipt=farming.run(session,dict(nodeId=row['nodeId'],maxSims=count,crystalLimit=max(0,budget-spent)),progress,enrich_result=False)
   spent+=max(0,before-farming.balance(profile,2),receipt.get('spent',0));sims+=receipt.get('sims',0)
   previous=totals.receipts;totals.restore(receipt);totals.receipts+=previous
   if receipt.get('error') or spent>budget:
@@ -140,7 +145,14 @@ def run(session,payload,progress):
   if advanced:
    results.append(dict(activity=row['activity'],questId=row['id'],nodeId=row['nodeId'],status='progress verified',before=row['current'],current=after.get('current'),target=after.get('target'),sims=receipt.get('sims',0)))
    emit(f"{row['activity']}: {row['current']} → {after.get('current',0)}/{after.get('target',0)} · exact-node quest progress verified",'success')
-   seen.discard(row['id'])
+   expected=min(receipt.get('sims',0),row['target']-row['current']);observed=after.get('current',0)-row['current']
+   if expected>0 and observed==expected:
+    verified_sim.add(key);seen.discard(row['id'])
+   else:
+    paused.add((row['id'],row['nodeId'],after.get('current',0)))
+    reason='SIM quest progress did not match the batch count; further repeats paused'
+    results.append(dict(activity=row['activity'],questId=row['id'],status='blocked',reason=reason,expected=expected,observed=observed))
+    emit(row['activity']+': '+reason,'warning')
   else:
    reason=receipt.get('reason') if not receipt.get('sims') else 'Exact-node SIM completed but the quest counter did not increase; an actual battle is required'
    results.append(dict(activity=row['activity'],questId=row['id'],nodeId=row['nodeId'],status='blocked',reason=reason))

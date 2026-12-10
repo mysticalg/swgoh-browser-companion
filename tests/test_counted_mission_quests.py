@@ -12,7 +12,7 @@ def identifier(campaign,difficulty=4):
 
 class Session:
  def __init__(self,quest='Win_DS_Battles_2',campaign='C01D',target=6,advance=True,energy=1000,difficulty=4):
-  self.quest=quest;self.campaign=campaign;self.target=target;self.current=0;self.advance=advance;self.energy=energy;self.calls=[];self.tickets=100
+  self.quest=quest;self.campaign=campaign;self.target=target;self.current=0;self.advance=advance;self.energy=energy;self.calls=[];self.counts=[];self.tickets=100
   meta=quests.objectives.DATA[quest];self.task=(meta.get('task') or [meta])[0].get('id',quest)
   self._initial={62:[field(1,identifier(c,d))+field(2,7) for c,d in [('C01L',4),('C01L',5),('C01D',4),('C01D',5),('C01H',4),('C01SP',4),('C01MB',5)]]}
   self.difficulty=difficulty;self.update()
@@ -25,12 +25,27 @@ class Session:
  def rpc(self,service,method,payload):
   if (service,method)!=('BattleRpc','RedeemGrindTicketsMulti'):raise AssertionError('Only an official SIM is permitted')
   request=decode(first(decode(payload),1));key=mission_key(decode(first(request,1)));mission=quests.farming.MISSIONS[key]
-  if mission['campaign']!=self.campaign or mission['difficulty']!=self.difficulty or first(request,2)!=1:raise AssertionError('Wrong native quest mode or SIM quantity: '+key)
-  self.calls.append(key);self.energy-=mission['cost'][0]['minQuantity'];self.tickets-=1
-  if self.advance:self.current+=1
+  if mission['campaign']!=self.campaign or mission['difficulty']!=self.difficulty or not 1<=first(request,2)<=20:raise AssertionError('Wrong native quest mode or SIM quantity: '+key)
+  count=first(request,2);self.counts.append(count);self.calls.append(key);self.energy-=mission['cost'][0]['minQuantity']*count;self.tickets-=count
+  if self.advance:self.current+=count
   self.update();return {2:[]}
 
 class CountedMissionQuestTests(unittest.TestCase):
+ def test_counted_sims_probe_once_then_batch_with_one_total_limit(self):
+  session=Session(target=50)
+  _,result=quests.run(session,dict(maxSims=40),lambda _:None)
+  self.assertEqual(session.counts,[1,20,19]);self.assertEqual(result['sims'],40)
+  self.assertEqual(session.current,40);self.assertIsNone(result['error'])
+ def test_partial_batch_counter_advance_pauses_further_spending(self):
+  class Partial(Session):
+   def rpc(self,service,method,payload):
+    before=self.current;response=super().rpc(service,method,payload)
+    self.current=before+1;self.update();return response
+  session=Partial();_,result=quests.run(session,{},lambda _:None)
+  self.assertEqual(session.counts,[1,5]);self.assertEqual(session.current,2)
+  self.assertIn('did not match the batch',result['results'][-1]['reason'])
+  _,again=quests.run(session,{},lambda _:None)
+  self.assertEqual(session.counts,[1,5]);self.assertEqual(again['sims'],0)
  def test_native_finish_a_dark_side_battle_lesson_preserves_its_campaign(self):
   id='complete_first_dark_node';meta=quests.objectives.DATA[id]
   self.assertEqual(quests.objectives.localize(meta['descKey']),'Finish a Dark Side Battle')
