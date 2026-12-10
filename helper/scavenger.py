@@ -59,10 +59,13 @@ def craft_quote(initial,profile,needed):
    if points.get(id,0)<=sum(points.get(c['id'],0)*c['quantity'] for c in row['equipment']):continue
    return row
  return None
-def run(session,needed,progress):
- profile=account_snapshot(session);results=[];error=None
+def run(session,needed,progress,credit_limit=None):
+ if credit_limit is not None and (type(credit_limit)!=int or credit_limit<0):raise ValueError('Invalid scavenger credit limit')
+ profile=account_snapshot(session);results=[];error=None;spent=0
+ budget=credit_limit if credit_limit is not None else next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==1),0)
  for _ in range(100):
   craft=craft_quote(session._initial,profile,needed)
+  if craft and craft['credits']>budget-spent:craft=None
   if craft:
    inv=decode(first(session._initial,5,b''));before_gear=traincraft.counts(inv,10);before_mats=traincraft.counts(inv,5);before_currency={c['type']:c['quantity'] for c in profile['currencies']}
    try:
@@ -70,7 +73,7 @@ def run(session,needed,progress):
     inv=decode(first(session._initial,5,b''));gear=traincraft.counts(inv,10);mats=traincraft.counts(inv,5);currency={c['type']:c['quantity'] for c in profile['currencies']}
     verified=gear.get(craft['item'],0)==before_gear.get(craft['item'],0)+1 and all(before_gear.get(c['id'],0)-gear.get(c['id'],0)==c['quantity'] for c in craft['equipment']) and all(before_mats.get(c['id'],0)-mats.get(c['id'],0)==c['quantity'] for c in craft['materials']) and all(v-currency.get(k,0)==(craft['credits'] if k==1 else 0) for k,v in before_currency.items())
     if not verified:raise RuntimeError()
-    results.append(dict(activity=craft['item'],status='efficient input crafted'));continue
+    spent+=craft['credits'];results.append(dict(activity=craft['item'],status='efficient input crafted',credits=craft['credits']));continue
    except Exception:error='Scavenger input crafting could not be confirmed; stopped without retrying';break
   row=quote(session._initial,needed)
   if not row:break
@@ -91,4 +94,4 @@ def run(session,needed,progress):
  for id,quantity in needed.items():
   if not id.startswith(('SCV_','RM_')) or held.get(id,0)>=quantity:continue
   results.append(dict(activity=item_name('material',id),status='blocked',reason='No scavenger conversion exists in this game table; use other sources' if id not in convertible else 'More material is needed; available gear, locks, goal reserves or verified economics prevent further conversion'))
- return finish_snapshot(session,profile),dict(results=results,error=error,running=False)
+ return finish_snapshot(session,profile),dict(results=results,error=error,running=False,creditsSpent=spent)

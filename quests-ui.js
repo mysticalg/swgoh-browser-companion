@@ -24,18 +24,26 @@ export function renderQuests(data,request){
 
  if(!box){box=el('section');box.id='questscontrols';box.className='activitycard';box.hidden=true;
 
- box.innerHTML='<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete">Complete all</button><button id="questsback">Back</button></div><label class="questpriority"><input id="questpriority" type="checkbox" checked> Skip farming, shipment purchases and upgrades before quest battles</label><label class="questrepeat"><input id="questrepeat" type="checkbox" checked> Repeat combat objectives until complete (up to 100 battles per quest)</label><p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p><details class="helperdrawer"><summary>Spending and upgrades</summary><label>Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label>Upgrade credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="0"></label><label><input id="questupgrades" type="checkbox"> Unlock and upgrade required characters using available resources</label><p>Checked by default: quest battles run before any preparation, and farming, shipment purchases, scavenging and upgrades are skipped. Uncheck only when you want resource preparation first. The crystal limit applies to crystal spending.</p></details><details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questcategories" role="tablist" aria-label="Quest types"></nav><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>';
+ box.innerHTML=`<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete" title="Run available quest battles first, then only the preparation options selected below, and claim completed rewards.">Complete all</button><button id="questsback">Back</button></div>
+ <div class="questoptions" aria-label="Quest preparation options">
+ <label title="Apply quest-related training, promotions, gear and mod upgrades using owned materials. Spending is capped by the upgrade credit limit."><input id="questupgrades" type="checkbox"> Apply owned-resource upgrades</label>
+ <label title="Spend energy to farm missing quest materials. Leave off to preserve energy for quest battles."><input id="questfarming" type="checkbox"> Farm missing materials</label>
+ <label title="Buy required materials from shipments and convert eligible gear in the scavenger. The crystal limit still applies."><input id="questresources" type="checkbox"> Buy materials / scavenger</label>
+ </div>
+ <label class="questrepeat" title="Repeat supported combat objectives while the server confirms progress, up to 100 battles per quest."><input id="questrepeat" type="checkbox" checked> Repeat combat objectives until complete</label>
+ <p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p>
+ <details class="helperdrawer"><summary>Spending limits</summary><label title="Maximum crystals across this quest run, shared across all alts when selected.">Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label title="Maximum credits for selected quest purchases, crafting and upgrades, for each account.">Credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="1000000"></label></details>
+ <details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questcategories" role="tablist" aria-label="Quest types"></nav><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>`;
 
- try{box.querySelector('#questpriority').checked=localStorage.getItem('swgohQuestSkipPreparation')!=='false';}catch{}
- box.querySelector('#questpriority').onchange=e=>{try{localStorage.setItem('swgohQuestSkipPreparation',String(e.target.checked));}catch{}};
+ try{box.querySelector('#questupgrades').checked=localStorage.getItem('swgohAutoUpgrades')==='true';}catch{}
  try{box.querySelector('#questrepeat').checked=localStorage.getItem('swgohRepeatQuestCombat')!=='false';}catch{}
  box.querySelector('#questrepeat').onchange=e=>{try{localStorage.setItem('swgohRepeatQuestCombat',String(e.target.checked));}catch{}rows();};
 
- for(const id of ['questcredits','questupgrades'])box.querySelector('#'+id).closest('label').hidden=true;document.querySelector('#activities').append(box);
+ document.querySelector('#activities').append(box);
 
  box.querySelector('#questsback').onclick=()=>showQuests(false);
 
- box.querySelector('#questscomplete').onclick=()=>{const prioritizeQuests=box.querySelector('#questpriority').checked;send('/api/action/quests.complete',{crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:Number(box.querySelector('#questcredits').value),autoUpgrades:box.querySelector('#questupgrades').checked,autoResources:!prioritizeQuests,prioritizeQuests,repeatCombat:box.querySelector('#questrepeat').checked,maxPasses:3});};
+ box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:Number(box.querySelector('#questcredits').value),autoUpgrades:box.querySelector('#questupgrades').checked,autoFarming:box.querySelector('#questfarming').checked,autoResources:box.querySelector('#questresources').checked,prioritizeQuests:true,repeatCombat:box.querySelector('#questrepeat').checked,maxPasses:3});
 
  box.querySelector('#questsclaim').onclick=()=>send('/api/action/quests.run');
 

@@ -23,17 +23,20 @@ def run(session,payload,progress):
  if type(prioritize_quests)!=bool:raise ValueError('Invalid quest priority option')
  repeat_combat=payload.get('repeatCombat',True)
  if type(repeat_combat)!=bool:raise ValueError('Invalid quest repeat option')
- if prioritize_quests:resources=False;auto=False;credits=0
+ if prioritize_quests:
+  # Older callers used this switch to disable all preparation. Explicit
+  # independent selections may still run after the ready quest battles.
+  resources=payload.get('autoResources',False);auto=payload.get('autoUpgrades',False);auto_farming=payload.get('autoFarming',False)
  if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in smart.legends.GOALS}:raise ValueError('Choose a supported objective')
  profile=account_snapshot(session)
- if resources:credits=10**12
+ if resources and 'creditLimit' not in payload:credits=10**12
  spent=0;credit_spent=0;results=[];details={};error=None;reason=None
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=5+(2+int(resources)+4*resources if auto else 0)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=5+2*int(resources)+int(auto_farming)+int(auto_farming and resources)+3*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -44,7 +47,9 @@ def run(session,payload,progress):
   emit(label)
   progress(dict(current=label,results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))
   before=balance(profile,2);before_credits=balance(profile,1)
-  value=callback();profile,result=value[:2];spent+=max(max(0,before-balance(profile,2)),result.get('crystalsSpent',0));credit_spent+=max(0,before_credits-balance(profile,1))
+  value=callback();profile,result=value[:2];spent+=max(max(0,before-balance(profile,2)),result.get('crystalsSpent',0))
+  credit_receipt=result.get('spent',{});reported_credits=credit_receipt.get(1,credit_receipt.get('1',0)) if isinstance(credit_receipt,dict) else 0
+  credit_spent+=max(0,before_credits-balance(profile,1),result.get('creditsSpent',0),reported_credits)
   details[label]=result;results.append(dict(activity=label,status='needs attention' if result.get('error') else 'finished',reason=result.get('error')))
   if result.get('error') and ('verified quest battles' in label or any(t in result['error'].lower() for t in ('could not be confirmed','did not match','session','without retrying'))):error=result['error']
   if spent>crystals or credit_spent>credits:error='Observed spending exceeded the configured limit; stopped for review'
@@ -59,14 +64,14 @@ def run(session,payload,progress):
     if error:break
    record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),lambda value:progress(dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
+   if resources:
+    needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
+    record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,op.observe,credit_limit=max(0,credits-credit_spent)))
+    if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits={**objective_resources.limits(profile,max(0,crystals-spent)),'1':min(balance(profile,1),max(0,credits-credit_spent))}),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))
+   if auto_farming and not error:record(f'Pass {iteration+1}: required material farming',lambda:objective_resources.farm(session,goal,max(0,crystals-spent),op.observe,include_quests=True))
+   if auto_farming and resources and not error:record(f'Pass {iteration+1}: scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests=True),op.observe,credit_limit=max(0,credits-credit_spent)))
+   if error:break
    if auto:
-    if resources:
-     needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
-     record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,op.observe))
-     if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,max(0,crystals-spent))),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))
-     if auto_farming and not error:record(f'Pass {iteration+1}: required material farming',lambda:objective_resources.farm(session,goal,max(0,crystals-spent),op.observe,include_quests=True))
-     if auto_farming and not error:record(f'Pass {iteration+1}: scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests=True),op.observe))
-     if error:break
     required={r['base'] for r in objective_resources.requirements(session._initial,profile,goal)} if goal else objectives.unlock_targets(session._initial,profile)
     for unit in unlocks.unlock_quote(session._initial,profile,bases=required)['units']:
      cost=sum(c['quantity'] for c in unit['costs'] if c['currency']==1)
