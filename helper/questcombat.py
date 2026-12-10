@@ -20,6 +20,23 @@ NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
 OBJECTIVE_EFFECTS={
  'thermal detonators':('featcounter_bomb_debuff',('ZAMWESELL','GREEDO','DENGAR')),
  'offense up':('featcounter_attack_buff',('ANAKINKNIGHT',)),
+ # Native descriptive-tag names differ from several player-facing quest labels.
+ 'buff immunity':('featcounter_immunity_debuff',()),
+ 'critical avoidance up':('featcounter_attack_crit_avoidance_buff',()),
+ 'critical chance down':('featcounter_attack_crit_debuff',()),
+ 'critical chance up':('featcounter_attack_crit_buff',()),
+ 'critical damage down':('featcounter_crit_damage_debuff',()),
+ 'critical damage up':('featcounter_crit_damage_buff',()),
+ 'damage immunity':('featcounter_invincibility',()),
+ 'damage over time':('featcounter_dot_debuff',()),
+ 'defense penetration up':('featcounter_armor_penetration_buff',()),
+ 'defense up':('featcounter_armor_buff',()),
+ 'doubt on enemies':('featcounter_doubt_debuff',()),
+ 'evasion down':('featcounter_dodge_debuff',()),
+ 'evasion up':('featcounter_dodge_buff',()),
+ 'offense down':('featcounter_attack_debuff',()),
+ 'or gain blight':('featcounter_blight_debuff',()),
+ 'plague':('featcounter_a_plague',()),
  # Protection Up is represented by the game's shield buff counter rather than
  # a featcounter_protection_up_buff tag.
  'protection up':('featcounter_shield_buff',()),
