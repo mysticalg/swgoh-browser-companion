@@ -126,5 +126,18 @@ class QuestAutomationTests(unittest.TestCase):
     with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',side_effect=combat),patch.object(questcomplete.smart,'run',return_value=empty):
      _,result=questcomplete.run(s,dict(prioritizeQuests=True,repeatCombat=repeat,maxPasses=1),lambda _:None)
     self.assertEqual([c['maxBattles'] for c in calls],[expected,expected]);self.assertIsNone(result['error'])
+ def test_unconfirmed_battle_transport_failure_is_reported_without_retry(self):
+  class Session:
+   _initial={}
+   calls=0
+   def account(self):return dict(serverTime=1,roster=[],energy=[])
+   def rpc(self,*args):self.calls+=1;raise TimeoutError()
+  row=dict(id='q',parentId='q',description='Attempt to inflict Thermal Detonators 100 times',kind='effect-attempt',base='ZAMWESELL',requiredBases=['ZAMWESELL'],tag='featcounter_bomb_debuff',category='selftag_zamwe',remaining=10,current=0,target=10,available=True)
+  s=Session()
+  with patch.object(questcombat,'conditions',return_value=[row]),patch.object(questcombat,'battle_plan',return_value=dict(identifier=b'node',squad=b'squad',id='1-A')):
+   _,result=questcombat.run(s,dict(maxBattles=10),lambda _:None)
+  self.assertEqual(s.calls,1)
+  self.assertIn('TimeoutError',result['error'])
+  self.assertEqual(result['results'][0]['status'],'battle-unconfirmed')
 
 if __name__=='__main__':unittest.main()
