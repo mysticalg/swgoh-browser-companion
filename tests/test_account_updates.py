@@ -53,6 +53,7 @@ class AccountUpdateTests(unittest.TestCase):
  def test_read_only_game_lookups_keep_the_same_snapshot(self):
   self.session.account(compact=True)
   self.session.rpc('BattleRpc','GetEvents')
+  self.session.rpc('TerritoryRpc','GetTerritoryMapStatuses')
   self.session.account(compact=True)
   self.assertEqual(self.session.reads,1)
   self.session.rpc('StoreRpc','BuyItem')
