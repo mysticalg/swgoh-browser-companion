@@ -18,13 +18,14 @@ def overview(initial,now,include_daily=False):
   current=first(p,2);target=first(p,3);claimed=bool(first(p,4))
   locks=[dict(base=i['id'],quantity=i['value'],type=i['type']) for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]) if i['type']==115]
   blocked=claim_block(initial,meta)
+  pass_gated=any(i.get('type') in (119,120) and not i.get('negate') for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]))
   tasks=[]
   for t in meta.get('task',[]):
    state=progress.get(t.get('id',''),{})
    tasks.append(dict(id=t.get('id'),name=localize(t['nameKey']),description=localize(t['descKey']),link=(t.get('actionLinkDef') or {}).get('link',''),current=first(state,2),target=first(state,3),claimed=bool(first(state,4))))
   description=localize(meta.get('descKey','')).replace('{0}',str(target))
   if description in ('','NULL') and len(tasks)==1:description=tasks[0]['description']
-  rows.append(dict(category=CATEGORIES.get(id,{}).get('category',TYPE_CATEGORIES.get(meta.get('type'),'quests')),id=id,name=localize(meta.get('nameKey','')) or id,description=description,current=current,target=target,claimed=claimed,ready=target>0 and current>=target and not claimed and not blocked,claimBlocked=blocked,progressComplete=target>0 and current>=target,type=meta.get('type'),shardRequirements=locks,tasks=tasks))
+  rows.append(dict(category=CATEGORIES.get(id,{}).get('category',TYPE_CATEGORIES.get(meta.get('type'),'quests')),id=id,name=localize(meta.get('nameKey','')) or id,description=description,current=current,target=target,claimed=claimed,ready=target>0 and current>=target and not claimed and not blocked and not pass_gated,claimBlocked=blocked,passGated=pass_gated,progressComplete=target>0 and current>=target,type=meta.get('type'),shardRequirements=locks,tasks=tasks))
  return rows
 
 def upgrade_targets(initial,profile):
@@ -74,7 +75,7 @@ def unlock_targets(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])}
  for row in combat_conditions(initial,profile):
   if row['kind'] not in ('squad-win','full-squad','squad-minimum','kills','damage','ability-use','effect-attempt'):continue
-  if 'Episode Pass entitlement' in (row.get('reason') or ''):continue
+  if row.get('passGated'):continue
   for base in row.get('requiredBases') or ([row['base']] if row.get('base') else []):
    if base not in owned:targets.add(base)
  for raw in initial.get(21,[]):
@@ -87,5 +88,5 @@ def unlock_targets(initial,profile):
  return targets
 def run(session,payload,progress,enrich_result=True):
  if payload:raise ValueError('Quest pickup does not accept options')
- profile,result=claim_all_free(session,categories={'Completed objectives','Quest headline rewards'},enrich_result=enrich_result);rows=overview(session._initial,profile['serverTime']);result['objectives']=rows;result['pending']=sum(not r['claimed'] for r in rows)
+ profile,result=claim_all_free(session,categories={'Completed objectives','Quest headline rewards'},enrich_result=enrich_result);rows=overview(session._initial,profile['serverTime']);result['objectives']=rows;result['pending']=sum(not r['claimed'] and not r.get('passGated') for r in rows)
  return profile,result

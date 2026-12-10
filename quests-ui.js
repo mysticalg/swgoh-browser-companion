@@ -49,7 +49,7 @@ export function renderQuests(data,request){
 
  for(const b of box.querySelectorAll('#questscomplete,#questsclaim'))b.disabled=data.busy;
 
- const objectives=data.profile.objectives||[];box.querySelector('#questsummary').textContent=`${objectives.filter(q=>!q.claimed).length} unfinished · ${objectives.filter(q=>q.ready).length} ready to claim`;
+ const objectives=data.profile.objectives||[];box.querySelector('#questsummary').textContent=`${objectives.filter(q=>!q.claimed&&!q.passGated).length} unfinished · ${objectives.filter(q=>q.ready).length} ready to claim`;
 
  const result=data.actionResults?.['quests.complete'];box.querySelector('#questsstatus').textContent=data.busy?'An account action is running…':result?`${result.running?'Completing…':result.error?'Stopped for review':'Quest run finished'} · ${result.crystalsSpent||0} crystals · ${result.creditsSpent||0} upgrade credits${result.error?' · '+result.error:result.reason?' · '+result.reason:''}`:'Completes supported quests and claims available rewards.';
 
@@ -78,7 +78,7 @@ function rows(){
  for(const b of box.querySelectorAll('[data-category]')){const count=(latest.profile.objectives||[]).filter(q=>b.dataset.category==='all'||q.category===b.dataset.category).length;b.setAttribute('aria-selected',String(b.dataset.category===category));b.title=`${count} tracked objectives`;}
  const target=box.querySelector('#questrows');target.replaceChildren();box.querySelector('#questmore').hidden=list.length<=visible;if(!box.querySelector('#questlistdrawer').open)return;
 
- for(const q of list.slice(0,visible)){const c=conditions.get(q.id),card=el('article');card.className='questcard';const main=el('div');main.className='questcard-main';const title=el('h4',q.name);const icon=c?.base?iconForText(latest.profile.roster?.find(u=>u.definition===c.base)?.name||''):null;if(icon)title.prepend(icon);main.append(title,el('p',q.description),el('strong',`${q.current} / ${q.target} · ${q.claimed?'Claimed':q.ready?'Ready to claim':c?.available?'Eligible combat objective':q.claimBlocked||c?.reason||'Requires further progress'}`));
+ for(const q of list.slice(0,visible)){const c=conditions.get(q.id),card=el('article');card.className='questcard';const main=el('div');main.className='questcard-main';const title=el('h4',q.name);const icon=c?.base?iconForText(latest.profile.roster?.find(u=>u.definition===c.base)?.name||''):null;if(icon)title.prepend(icon);main.append(title,el('p',q.description),el('strong',`${q.current} / ${q.target} · ${q.claimed?'Claimed':q.passGated?'Episode Pass gated · skipped':q.ready?'Ready to claim':c?.available?'Eligible combat objective':q.claimBlocked||c?.reason||'Requires further progress'}`));
 
  const bar=el('progress');bar.max=Math.max(1,q.target);bar.value=q.current;bar.setAttribute('aria-label',q.description||q.name);main.append(bar);for(const t of q.tasks||[])if(t.target>0)main.append(el('p',`${t.description}: ${t.current} / ${t.target}`));
 
@@ -86,7 +86,7 @@ function rows(){
 
  const rewards=(Array.isArray(q.rewards)?q.rewards:q.reward?[q.reward]:rewardHistory.get(q.id)||[]).filter(Boolean);if(rewards.length){const aside=el('aside');aside.className='quest-reward';aside.setAttribute('aria-label','Quest rewards');for(const reward of rewards){const name=reward.name||reward.title||reward.id||reward.type||'Reward';const item=el('span');const rewardIcon=iconForText(name,reward.icon||reward.iconId);if(rewardIcon)item.append(rewardIcon);item.append(el('span',`${name}${reward.quantity>1?` × ${Number(reward.quantity).toLocaleString('en-GB')}`:''}`));aside.append(item);}card.append(aside);}
 
- if(!q.claimed){const b=el('button',q.ready?'Claim reward':box.querySelector('#questrepeat').checked?'Complete until done':'Run one battle');b.className='questcard-action';b.disabled=latest.busy||(!q.ready&&!c?.available);b.title=c?.reason||(!q.ready&&!c?'This objective has no dedicated completion action yet':'');b.onclick=()=>q.ready?send('/api/action/quests.run'):send('/api/action/quests.combat',{questId:c.id,maxBattles:box.querySelector('#questrepeat').checked?100:1});card.append(b);}
+ if(!q.claimed&&!q.passGated){const b=el('button',q.ready?'Claim reward':box.querySelector('#questrepeat').checked?'Complete until done':'Run one battle');b.className='questcard-action';b.disabled=latest.busy||(!q.ready&&!c?.available);b.title=c?.reason||(!q.ready&&!c?'This objective has no dedicated completion action yet':'');b.onclick=()=>q.ready?send('/api/action/quests.run'):send('/api/action/quests.combat',{questId:c.id,maxBattles:box.querySelector('#questrepeat').checked?100:1});card.append(b);}
 
  target.append(card);}
 

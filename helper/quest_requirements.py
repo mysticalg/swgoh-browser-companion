@@ -18,7 +18,7 @@ def claim_block(initial,meta):
   if kind==115:
    have=collected(initial,item['id'])
    if have<item['value']:reason=f"Requires {item['value']} {item['id']} shards; {have} collected"
-  elif kind==119:reason='Requires Episode Pass entitlement; not a free reward'
+  elif kind in (119,120):reason='Episode Pass gated'
   else:reason='Additional game claim requirement is not verified'
   if item.get('negate'):reason='Additional game claim requirement is not verified'
   outcomes.append(reason)

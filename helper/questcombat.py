@@ -92,7 +92,7 @@ def group_unit(label,owned):
 def candidates(initial,profile):
  rows=[]
  for q in overview(initial,profile['serverTime']):
-  if q['claimed'] or q['ready']:continue
+  if q['claimed'] or q['ready'] or q.get('passGated'):continue
   tasks=[t for t in q.get('tasks',[]) if t.get('id') and t.get('target',0)>0]
   if tasks:
    rows.extend(dict(q,id=t['id'],parentId=q['id'],description=t['description'],current=t['current'],target=t['target']) for t in tasks if not t['claimed'])

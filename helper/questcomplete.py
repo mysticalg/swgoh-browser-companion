@@ -11,7 +11,7 @@ from operation_log import emit
 import operation_progress as op
 
 def signature(initial,profile):
- quests=tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime'],include_daily=True))
+ quests=tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime'],include_daily=True) if not q.get('passGated'))
  inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
  return quests,inventory
 def run(session,payload,progress):
@@ -88,5 +88,5 @@ def run(session,payload,progress):
   except Exception as failure:
    detail=str(failure)[:180] if isinstance(failure,(ValueError,RuntimeError)) else type(failure).__name__
    error=f'{current_label}: {detail}; stopped without retrying';emit(error,'warning');break
- remaining=[q for q in objectives.overview(session._initial,profile['serverTime']) if not q['claimed']]
+ remaining=[q for q in objectives.overview(session._initial,profile['serverTime']) if not q['claimed'] and not q.get('passGated')]
  return finish_snapshot(session,profile),dict(results=results,details=details,remaining=remaining,conditions=questcombat.conditions(session._initial,profile),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason)

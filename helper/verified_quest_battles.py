@@ -35,6 +35,8 @@ def run(session,executor,crystal_limit,maximum,progress,quest_id=None):
    if quest is None:
     results.append(dict(questId=identifier,status='not active',reason='This combat task is absent from the current server quest snapshot'))
     break
+   if quest.get('passGated'):
+    break
    if quest['claimed']:break
    if quest.get('claimBlocked'):
     results.append(dict(questId=identifier,activity=quest['description'],status='blocked',reason=quest['claimBlocked']))
