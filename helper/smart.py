@@ -24,6 +24,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3+int('quests' in steps)
  n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
+ n+=int('campaigns' in steps)
  return max(1,n)
 
 def relic_plan(initial,profile):
@@ -104,8 +105,6 @@ def run(session,payload,progress):
    if any(r.get('status')=='unverified' for r in extra):break
   return profile,dict(results=rows)
  if 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session))
- if not error and 'gac' in steps:stage('Grand Arena',lambda:grand_arena.run(session,{},op.observe))
- if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},op.observe))
  quests_completed_first=False
  if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1),op.observe))
  if not error and 'quests' in steps and prioritize_quests:
@@ -178,6 +177,10 @@ def run(session,payload,progress):
   stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=farming.balance(profile,1) if resources and not prioritize_quests else 0 if prioritize_quests else max(0,upgrade_limit-used_upgrade_credits),autoUpgrades=auto,autoResources=resources and not prioritize_quests,autoFarming=auto_farming and not prioritize_quests,prioritizeQuests=prioritize_quests,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
   pending_objectives=[o for o in objectives.overview(session._initial,profile['serverTime']) if not o['claimed']]
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
+ if not error and 'campaigns' in steps and profile.get('level',85)<85:
+  stage('Low-level campaign mission loop',lambda:campaigns.level_player(session,profile,dict(maxSims=1000),op.observe))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]
  if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
+ if not error and 'gac' in steps:stage('Grand Arena',lambda:grand_arena.run(session,{},op.observe))
+ if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},op.observe))
  return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())

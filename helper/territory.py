@@ -17,10 +17,15 @@ def scan(session,modes=('tb','tw')):
   event=decode(raw)
   for r in event.get(10,[]):
    instance=decode(r);instances[text(event,1)+':'+text(instance,1)]=instance
- maps=[];raw_maps={}
+ maps=[];raw_maps={};unavailable={}
  for mode,kind,key in (('tb',9,1),('tw',8,3)):
   if mode not in modes:continue
-  response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,kind))
+  try:response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,kind))
+  except RpcError as failure:
+   # Code 9 means this account has no map available for this territory-mode
+   # request. It is a read-only lookup, so skip the mode without aborting Smart.
+   if failure.code==9:unavailable[mode]=failure.code;continue
+   raise
   for raw in response.get(key,[]):
    m=decode(raw);id=text(m,1);definition=DATA[mode].get(text(m,2),{});instance=instances.get(id,{});now=profile['serverTime'];round=first(m,9 if mode=='tb' else 3);end=seconds(first(m,11 if mode=='tb' else 4));joined=bool(first(instance,14));deadline=seconds(first(instance,17))
    available=round>0 and end>now and not first(m,16 if mode=='tb' else 15)
@@ -46,7 +51,7 @@ def scan(session,modes=('tb','tw')):
     zones.append(dict(id=zoneid,name=localize(meta.get('name','')) or zoneid,command={1:'No order',2:'Priority',3:'Avoid'}.get(command,'Unknown'),message=text(zone,5),state=state,score=first(zone,3),combat=meta.get('combat',1),unitType=meta.get('unitType',1),alignment=meta.get('alignment',1),capacity=capacity,count=count,available=not reason,reason=reason))
    maps.append(dict(id=id,mode=mode,name=localize(definition.get('name','')) or text(m,2),round=round,endsAt=end,available=available,zones=zones,units=roster))
    raw_maps[id]=(m,definition,used,mode,raw_zones)
- session._territory_scan=raw_maps
+ session._territory_scan=raw_maps;session._territory_unavailable=unavailable
  return profile,maps
 
 def build_plan(session,payload,snapshot=None):
@@ -144,5 +149,8 @@ def auto_deploy_tb(session,payload,progress):
   emit(f"Guild TB deployment · {plan['zoneName']}: "+(f"verified · {plan['count']} units" if not error else error),'warning' if error else 'success')
   progress(dict(current='Territory Battles deployment',results=list(results),running=True,error=error))
   if error:break
- if not results:results.append(dict(activity='Territory Battles deployment',status='skipped',reason='No eligible undeployed units or currently open deployment target'))
+ if not results:
+  code=getattr(session,'_territory_unavailable',{}).get('tb')
+  reason=f'No Territory Battles deployment map is available to this account (server code {code})' if code else 'No eligible undeployed units or currently open deployment target'
+  results.append(dict(activity='Territory Battles deployment',status='skipped',reason=reason))
  return finish_snapshot(session,profile),dict(results=results,running=False,error=error)

@@ -15,7 +15,7 @@ function categoryOf(message=''){
  if(/StoreRpc|shipment|shop|purchase verified/i.test(text))return 'Shop';
  if(/ConquestRpc|conquest/i.test(text))return 'Conquest';
  if(/EventRpc|event|marquee|journey|arena/i.test(text))return 'Events';
- if(/BattleRpc|battle|combat|ability|feat|enemy|squad/i.test(text))return 'Battles';
+ if(/BattleRpc|battle|mission|combat|ability|feat|enemy|squad/i.test(text))return 'Battles';
  if(/GuildRpc|guild|territory|raid/i.test(text))return 'Guild';
  if(/UnitRpc|StatModRpc|CraftingRpc|energy|farm|scaveng|craft|upgrade|training|promotion|relic|material|resource|currency|\bFleet:/i.test(text))return 'Resources';
  if(/claim|reward|inbox|free offer/i.test(text))return 'Rewards';

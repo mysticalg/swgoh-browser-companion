@@ -8,7 +8,7 @@ import copy,functools,sys,time,uuid
 
 _state=None
 _lock=None
-RESOURCE_FIELDS=('currencies','energy','serverTime','balanceSyncedAt','balanceRevision','portraitId')
+RESOURCE_FIELDS=('currencies','energy','serverTime','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses')}
 
 def bind(state,lock):
@@ -17,11 +17,27 @@ def bind(state,lock):
 
 def publish(session,profile):
  if _state is None or _lock is None:return
+ code=str(profile.get('allyCode') or '').replace('-','')
+ if not code:return
+ values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
+ values.setdefault('syncedAt',int(time.time()))
+ values['balanceSyncedAt']=profile.get('balanceSyncedAt') or profile.get('syncedAt') or int(time.time())
  with _lock:
+  if not _state.get('connected'):return
   current=_state.get('profile')
-  if not _state.get('connected') or _state.get('session') is not session or not current:return
-  if current.get('allyCode')!=profile.get('allyCode'):return
-  _state['profile']={**current,**{key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}}
+  if current and str(current.get('allyCode') or '').replace('-','')==code:
+   _state['profile']={**current,**values}
+  batch=_state.get('multiRun')
+  if isinstance(batch,dict):
+   row=next((item for item in batch.get('accounts',[]) if str(item.get('allyCode') or '').replace('-','')==code),None)
+   if row is not None:row.update(values)
+  balances=_state.setdefault('accountBalances',{'running':False,'accounts':[]})
+  rows=balances.setdefault('accounts',[])
+  row=next((item for item in rows if str(item.get('allyCode') or '').replace('-','')==code),None)
+  if row is None:
+   row=dict(allyCode=code);rows.append(row)
+  row.update(values)
+  balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(values['syncedAt']))
 
 def operation_scope():
  import operation_progress
