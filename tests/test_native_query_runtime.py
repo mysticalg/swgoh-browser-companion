@@ -5,6 +5,7 @@ from test_journey_combat import allow
 import test_native_healing_runtime as healing
 from test_seeded_thermal_ability import configure
 import journey_combat as j
+from journey_native_stats import PROTOCOL_TO_INTERNAL
 
 QUERY='specialability_masterquigon02_max_prot_blackboard_is_it_less_than_4_query'
 COUNTER='specialability_masterquigon02_max_prot_health_blackboard'
@@ -13,6 +14,30 @@ HOT='specialability_chiefnebit01_hot_BASE'
 
 
 class NativeQueryRuntimeTests(unittest.TestCase):
+ def test_query_names_use_explicit_protocol_to_internal_conversion(self):
+  self.assertEqual(len(j.QUERY_STATS),62)
+  for name,row in j.STAT_QUERY_DATA['stats'].items():
+   self.assertEqual(PROTOCOL_TO_INTERNAL[row['protocol']],row['native'],name)
+  self.assertEqual(j.QUERY_STATS['ACCURACY'],17)
+  self.assertEqual(j.STAT_QUERY_DATA['stats']['ACCURACY']['native'],18)
+  self.assertEqual(j.QUERY_STATS['MAX_SHIELD'],28)
+
+ def test_original_armor_query_reads_the_current_stat_and_active_modifier(self):
+  r=self.runtime();r.units['a'].stats['8']=100
+  self.assertEqual(self.query(r,'query_armor_self'),100)
+  effect='test-active-armor'
+  r.units['a'].effects.append(j.Persistent(effect,set(),stat=8,kind=8,numeric_amount=25,is_buff=True,is_debuff=False))
+  self.assertEqual(self.query(r,'query_armor_self'),125)
+
+ def test_original_mission_speed_query_uses_native_category_and_speed(self):
+  r=self.runtime();r.units['a'].categories.add('selftag_missionvao');r.units['a'].stats['5']=195
+  self.assertEqual(self.query(r,'query_mission_vao_speed'),195)
+
+ def test_absent_stat_input_stops_and_rolls_back_instead_of_returning_zero(self):
+  r=self.runtime();del r.units['a'].stats['8'];before=deepcopy((r.units,r.trace,r.native_rng.seed))
+  with self.assertRaisesRegex(j.UnsupportedCombat,'queried stat input is absent'):self.query(r,'query_armor_self')
+  self.assertEqual((r.units,r.trace,r.native_rng.seed),before)
+
  def test_original_buzz_droid_query_executes_without_rewriting_its_graph(self):
   id='generic_buzz_droid_blackboard_equal_3_query'
   for count,expected in ((2,0),(3,1),(4,0)):

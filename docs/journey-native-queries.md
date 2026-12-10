@@ -4,6 +4,24 @@ Source: original build0.41.1 GameAssembly.dll, SHA-256
 `be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6`.
 These are local combat operations, not account result submissions.
 
+## Named stat queries
+
+UnitStatQuery13E5587..13E5594 calls GetStatValue1C3EE20 with the actual native
+definition stat byte and bypassStatOverride=false. Its context result remains
+a float. `stat-query-catalogue.json.gz` records all 62 name mappings from the
+original native and protocol enums, with their source hashes. The enums differ:
+native ACCURACY18 is protocol17, and native MAX_SHIELD25 is protocol28. The
+runtime never casts between the two. It reads the existing stat cache plus
+admitted active direct/alias/percentage contributions through the same runtime
+stat query as damage/recovery. Missing input stats are rejected transactionally.
+
+This extends the former four-stat query restriction to shipped speed, armor,
+resistance, accuracy, critical, health-steal and mastery queries. Graphs with
+multiple stat names, unsupported target rules, or unimplemented prerequisite
+effects stay guarded. Original Mission Vao speed and self-armor query graphs
+have offline tests; no battle entry, result submission or account progress is
+established by these tests.
+
 ## Active effect counts
 
 QueryCount.ApplyToTargets13E4520 checks the prepared failed-chance set at

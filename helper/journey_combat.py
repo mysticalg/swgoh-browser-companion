@@ -158,7 +158,8 @@ MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'ARMOR'
 MOD_STATS['DEFLECTION_PERCENT_ADDITIVE']=20
 MOD_STATS.update(ARMOR_PENETRATION=10,SUPPRESSION_PENETRATION=11)
 SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,27,42}
-QUERY_STATS={'MAX_HEALTH':1,'MAX_SHIELD':28,'ATTACK_DAMAGE':6,'ABILITY_POWER':7}
+with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
+QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 PARAMS[8].add('CONTEXTUAL_FILTER')
@@ -1351,7 +1352,9 @@ class CombatRuntime:
       self.trace.append(dict(effect=id,action='native resistance roll',target=target_id,chance=chance,roll=roll,resisted=resisted))
     if resisted:continue
    if kind==12:
-    stat=QUERY_STATS[next(p for p in params if p in QUERY_STATS)];value=f32(target.stat(stat));result[target_id]=value
+    stat=QUERY_STATS[next(p for p in params if p in QUERY_STATS)]
+    if str(stat) not in target.stats:raise UnsupportedCombat('Native queried stat input is absent: '+str(stat))
+    value=f32(target.stat(stat));result[target_id]=value
     self.trace.append(dict(effect=id,action='native stat queried',target=target_id,stat=stat,value=value))
    elif kind==1:
     self._damage_critical_stack.append(damage_criticals)
