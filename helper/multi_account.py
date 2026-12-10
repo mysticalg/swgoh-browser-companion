@@ -7,7 +7,6 @@ import session_store
 from protocol import Session
 import job_control
 
-MAX_PARALLEL_ACCOUNTS=4
 SUPPORTED_PATHS={
  '/api/dailies/run','/api/events/scan','/api/events/run',
  '/api/free/claim-all','/api/free/retry-declined','/api/inbox/claim-all',
@@ -100,10 +99,12 @@ def run(path,payload,accounts,progress):
   phase='loading saved session'
   with operation_progress.attach(run_context),operation_progress.account(name),job_control.attach(active):
    try:
-    job_control.checkpoint();record=session_store.load(account_id)
+    job_control.checkpoint();progress(account_id,dict(name=name,current='Loading saved session'))
+    record=session_store.load(account_id)
     if not record:raise RuntimeError('No saved session for this account')
     session=Session(record);session.connection_source='saved-game-session';session.saved_session=True
     phase='refreshing account snapshot'
+    progress(account_id,dict(name=name,current='Loading account snapshot'))
     profile=session.account(compact=True);actual=str(profile.get('allyCode') or '').replace('-','')
     phase='checking saved account identity'
     if account_id!='legacy' and actual!=str(account_id):raise RuntimeError('Saved session returned a different Ally Code; no action was sent')
@@ -141,11 +142,12 @@ def run(path,payload,accounts,progress):
     operation_log(f'{name}: {message}','warning')
     return dict(allyCode=account_id,name=name,ok=False,current='Failed · '+phase,error=message)
  failures=[]
- with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_ACCOUNTS,len(accounts)),thread_name_prefix='swgoh-alt') as pool:
+ # Each account has an independent authenticated Session and budget share.
+ # Start all saved accounts together; don't leave later alts behind a fixed cap.
+ with ThreadPoolExecutor(max_workers=len(accounts),thread_name_prefix='swgoh-alt') as pool:
   futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}
   for future in as_completed(futures):
-   # If cancellation arrives while another account is finishing its in-flight
-   # request, don't start queued alts as soon as a worker slot opens.
+   # Cancellation is broadcast to every account before its next request.
    active=job_control.current()
    if active and active['event'].is_set():
     for pending in futures:pending.cancel()
@@ -159,4 +161,4 @@ def run(path,payload,accounts,progress):
    if not entry.get('ok'):failures.append(entry['name'])
  rows=[results[row['allyCode']] for row in accounts if row['allyCode'] in results]
  spent=sum(row.get('crystalsSpent',0) for row in rows)
- return dict(path=path,accounts=rows,crystalLimit=total,crystalsSpent=spent,parallelLimit=MAX_PARALLEL_ACCOUNTS,error='Crystal limit was exceeded across accounts; stop and refresh before any further actions.' if spent>total else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)
+ return dict(path=path,accounts=rows,crystalLimit=total,crystalsSpent=spent,parallelLimit=len(accounts),error='Crystal limit was exceeded across accounts; stop and refresh before any further actions.' if spent>total else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)

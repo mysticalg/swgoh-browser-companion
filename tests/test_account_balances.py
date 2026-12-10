@@ -8,6 +8,20 @@ import account_balances
 
 
 class AccountBalanceTests(unittest.TestCase):
+    def test_all_stale_accounts_refresh_together_without_a_four_account_queue(self):
+        import threading
+        accounts=[{'allyCode':f'{i:09d}','name':f'Alt {i}'} for i in range(1,7)]
+        entered=threading.Barrier(len(accounts));threads=set();guard=threading.Lock()
+        class FakeSession:
+            def __init__(self,record):self.record=record
+            def account(self,compact=True):
+                with guard:threads.add(threading.get_ident())
+                entered.wait(3)
+                return {'allyCode':self.record['allyCode'],'name':'Alt','currencies':[],'energy':[]}
+        with patch.object(account_balances.session_store,'load',side_effect=lambda code:{'allyCode':code}),patch.object(account_balances,'Session',FakeSession):
+            result=account_balances.fetch(accounts)
+        self.assertEqual(len(threads),6);self.assertEqual(len(result['accounts']),6)
+        self.assertTrue(all('error' not in row for row in result['accounts']))
     def test_reuses_active_profile_and_fresh_cache(self):
         now = 1_900_000_000
         accounts = [{'allyCode': '111111111', 'name': 'One'}, {'allyCode': '222222222', 'name': 'Two'}]

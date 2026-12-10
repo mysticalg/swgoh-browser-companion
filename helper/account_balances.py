@@ -75,7 +75,7 @@ def fetch(accounts, active_profile=None, cached=None, max_age=120, progress=None
 
     errors = {}
     if pending:
-        with ThreadPoolExecutor(max_workers=min(4, len(pending)), thread_name_prefix='swgoh-balance') as pool:
+        with ThreadPoolExecutor(max_workers=len(pending), thread_name_prefix='swgoh-balance') as pool:
             futures = {pool.submit(read, account): account for account in pending}
             for future in as_completed(futures):
                 account = futures[future]

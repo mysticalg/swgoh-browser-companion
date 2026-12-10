@@ -236,7 +236,7 @@ class Handler(SimpleHTTPRequestHandler):
    if not accounts:return self.reply({'error':'Link and save at least one account before running across alts'},409)
    with lock:
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
-    state.update(busy=True,error=None,multiRun=dict(running=True,path=path,crystalLimit=payload['payload'].get('crystalLimit',0),accounts=[dict(allyCode=row['allyCode'],name=row['name'],current='Waiting') for row in accounts]))
+    state.update(busy=True,error=None,multiRun=dict(running=True,path=path,parallelLimit=len(accounts),crystalLimit=payload['payload'].get('crystalLimit',0),accounts=[dict(allyCode=row['allyCode'],name=row['name'],current='Starting account') for row in accounts]))
     launch_worker(multi_action_worker,(path,payload['payload'],accounts))
    self.reply({'running':True,'accounts':len(accounts)},202)
   elif self.path in ('/api/connect','/api/session/link'):

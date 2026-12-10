@@ -6,6 +6,20 @@ import multi_account as multi
 import job_control
 
 class MultiAccountTests(unittest.TestCase):
+ def test_every_saved_account_starts_on_its_own_thread_before_any_activity_finishes(self):
+  accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,7)];entered=threading.Barrier(len(accounts));threads=set();phases=[];guard=threading.Lock()
+  class Session:
+   def __init__(self,record):self.record=record
+   def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
+  def activity(path,payload,session,progress):
+   with guard:threads.add(threading.get_ident())
+   entered.wait(3)
+   return {},dict(crystalsSpent=payload['crystalLimit'])
+  with patch.object(multi.session_store,'load',side_effect=lambda code:dict(allyCode=code)),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
+   result=multi.run('/api/action/smart.run',dict(crystalLimit=300),accounts,lambda code,value:phases.append((code,value.get('current'))))
+  self.assertIsNone(result['error'],result);self.assertEqual(len(threads),6);self.assertEqual(result['parallelLimit'],6)
+  self.assertEqual(result['crystalsSpent'],300);self.assertTrue(all(row['ok'] for row in result['accounts']))
+  for row in accounts:self.assertIn((row['allyCode'],'Loading saved session'),phases);self.assertIn((row['allyCode'],'Loading account snapshot'),phases)
  def test_crystal_budget_is_split_across_all_accounts(self):
   accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,6)];seen=[]
   class Session:
@@ -31,7 +45,7 @@ class MultiAccountTests(unittest.TestCase):
   self.assertEqual(one['shopLimits']['1'],500);self.assertEqual(two['shopLimits']['17'],300)
 
  def test_cancel_stops_every_parallel_account_before_its_next_rpc(self):
-  entered=threading.Barrier(3);release=threading.Event();calls=[];stopped=threading.Event()
+  entered=threading.Barrier(7);release=threading.Event();calls=[];stopped=threading.Event()
   class Session:
    def __init__(self,record):self.record=record
    def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
@@ -40,7 +54,7 @@ class MultiAccountTests(unittest.TestCase):
     if method=='First':entered.wait(3);release.wait(3)
     return {}
   job_control.install(Session)
-  accounts=[dict(allyCode='000000001',name='Alt One'),dict(allyCode='000000002',name='Alt Two')]
+  accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,7)]
   def load(code):return dict(endpoint='https://example.invalid',authid='x',token='x',allyCode=code)
   def activity(path,payload,session,progress):
    session.rpc('TestRpc','First');session.rpc('TestRpc','Second')
@@ -57,7 +71,7 @@ class MultiAccountTests(unittest.TestCase):
    finally:release.set()
    thread.join(4)
   self.assertFalse(thread.is_alive());self.assertTrue(stopped.is_set())
-  self.assertEqual(calls.count(('000000001','First')),1);self.assertEqual(calls.count(('000000002','First')),1)
+  for row in accounts:self.assertEqual(calls.count((row['allyCode'],'First')),1)
   self.assertFalse(any(method=='Second' for _,method in calls))
 
 if __name__=='__main__':unittest.main()
