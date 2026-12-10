@@ -1,0 +1,84 @@
+"""Exact named campaign quests through eligible native SIMs, with counter checks."""
+import re
+from urllib.parse import urlsplit,parse_qs
+import farming,objectives,job_control
+from protocol import account_snapshot,finish_snapshot
+from operation_log import emit
+from rewards import RewardTotals
+
+NAMED_NODE=re.compile(r'Complete (Light Side|Dark Side|Cantina|Fleet) Battle (\d+)-([A-Z])\.?',re.I)
+CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP'}
+DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}
+
+def linked_node(description,link):
+ match=NAMED_NODE.fullmatch(description.strip())
+ if not match:return None
+ parsed=urlsplit(link)
+ if parsed.scheme or parsed.netloc or parsed.path!='CAMPAIGN':return None
+ values=parse_qs(parsed.query).get('element_id',[])
+ if len(values)!=1:return None
+ parts=values[0].split(':')
+ if len(parts)!=5:return None
+ campaign,map_id,difficulty,node,mission=parts
+ # The native link and readable objective must identify the same normal node.
+ if campaign!=CAMPAIGNS[match[1].lower()] or map_id!=f'M{int(match[2]):02}' or mission!=f'Mi{ord(match[3].upper())-ord("A")+1:02}' or DIFFICULTIES.get(difficulty)!=4:return None
+ key=f'{campaign}:{map_id}:{node}:4:{mission}'
+ return key if key in farming.MISSIONS else None
+
+def plans(initial,profile):
+ rows=[];available={n['id']:n for n in farming.nodes(initial,profile)}
+ for parent in objectives.overview(initial,profile['serverTime']):
+  if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
+  tasks=parent.get('tasks') or [dict(parent,link=(objectives.DATA.get(parent['id'],{}).get('actionLinkDef') or {}).get('link',''))]
+  for task in tasks:
+   if task.get('claimed') or task.get('target',0)<=0 or task.get('current',0)>=task['target']:continue
+   node=linked_node(task.get('description',''),task.get('link',''))
+   if node is None:continue
+   option=available.get(node)
+   rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],nodeId=node,current=task.get('current',0),target=task['target'],blocked=option.get('blocked') if option else 'The exact quest node is not currently eligible for SIM; it needs an unlocked three-star clear'))
+ return rows
+
+def counter(initial,profile,row):
+ parent=next((q for q in objectives.overview(initial,profile['serverTime']) if q['id']==row['parentId']),{})
+ return next((t for t in parent.get('tasks',[]) if t['id']==row['id']),{}) if parent.get('tasks') else parent
+
+def run(session,payload,progress):
+ if set(payload)-{'crystalLimit','maxSims','questId'}:raise ValueError('Unknown campaign quest option')
+ budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',20)
+ if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Set a valid crystal limit and 1–100 quest simulations')
+ quest_id=payload.get('questId')
+ if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid campaign quest')
+ profile=account_snapshot(session);results=[];spent=sims=0;error=None;totals=RewardTotals();seen=set()
+ paused=getattr(session,'_quest_mission_sim_paused',set());session._quest_mission_sim_paused=paused
+ for _ in range(maximum):
+  job_control.checkpoint()
+  candidates=plans(session._initial,profile)
+  if quest_id is not None:candidates=[r for r in candidates if quest_id in (r['id'],r['parentId'])]
+  row=next((r for r in candidates if r['id'] not in seen and not r['blocked'] and (r['id'],r['nodeId'],r['current']) not in paused),None)
+  if row is None:
+   for r in candidates:
+    if r['id'] in seen:continue
+    reason=r['blocked'] or 'A previous SIM did not advance this quest; an actual battle is required'
+    results.append(dict(activity=r['activity'],questId=r['id'],nodeId=r['nodeId'],status='blocked',reason=reason))
+   break
+  before=farming.balance(profile,2);seen.add(row['id'])
+  emit('Exact campaign quest: '+row['activity'])
+  profile,receipt=farming.run(session,dict(nodeId=row['nodeId'],maxSims=1,crystalLimit=max(0,budget-spent)),progress,enrich_result=False)
+  spent+=max(0,before-farming.balance(profile,2),receipt.get('spent',0));sims+=receipt.get('sims',0)
+  previous=totals.receipts;totals.restore(receipt);totals.receipts+=previous
+  if receipt.get('error') or spent>budget:
+   error='Exact campaign quest could not be confirmed: '+receipt['error'] if receipt.get('error') else 'Observed crystal spending exceeded the quest allowance; stopped for review'
+   results.append(dict(activity=row['activity'],questId=row['id'],status='unverified',reason=error));break
+  after=counter(session._initial,profile,row)
+  advanced=after.get('current',0)>row['current'] or after.get('claimed',False)
+  if advanced:
+   results.append(dict(activity=row['activity'],questId=row['id'],nodeId=row['nodeId'],status='progress verified',before=row['current'],current=after.get('current'),target=after.get('target'),sims=receipt.get('sims',0)))
+   emit(f"{row['activity']}: {row['current']} → {after.get('current',0)}/{after.get('target',0)} · exact-node quest progress verified",'success')
+   seen.discard(row['id'])
+  else:
+   reason=receipt.get('reason') if not receipt.get('sims') else 'Exact-node SIM completed but the quest counter did not increase; an actual battle is required'
+   results.append(dict(activity=row['activity'],questId=row['id'],nodeId=row['nodeId'],status='blocked',reason=reason))
+   if receipt.get('sims'):paused.add((row['id'],row['nodeId'],row['current']))
+   emit(row['activity']+': '+reason,'warning')
+  progress(dict(results=list(results),sims=sims,crystalsSpent=spent,running=True,**totals.snapshot()))
+ return finish_snapshot(session,profile),dict(results=results,sims=sims,crystalsSpent=spent,crystalLimit=budget,error=error,running=False,**totals.snapshot())

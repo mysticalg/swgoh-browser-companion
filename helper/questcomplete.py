@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests,fleet
+import modquests,fleet,questmissions
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -36,7 +36,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=5+2*int(resources)+int(auto_farming)+int(auto_farming and resources)+3*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=6+2*int(resources)+int(auto_farming)+int(auto_farming and resources)+3*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -58,6 +58,8 @@ def run(session,payload,progress):
   before=signature(session._initial,profile)
   try:
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
+   if error:break
+   record(f'Pass {iteration+1}: exact campaign quest nodes',lambda:questmissions.run(session,dict(crystalLimit=max(0,crystals-spent),maxSims=20),op.observe))
    if error:break
    if executor is not None:
     record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,op.observe))

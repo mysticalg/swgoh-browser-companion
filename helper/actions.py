@@ -12,7 +12,7 @@ importlib.reload(conquest)
 importlib.reload(smart)
 import legends
 import upgrades,campaigns,arena,objectives
-import traincraft,questcombat,questcomplete
+import traincraft,questcombat,questcomplete,questmissions
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests
@@ -64,7 +64,7 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questcomplete,fleet,coliseum,era_arena,multi_account,
+ traincraft,questcombat,questmissions,questcomplete,fleet,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
@@ -94,6 +94,7 @@ ACTIONS={
  'journeys.sim':dict(label='Sim eligible cleared Journey tiers',handler=journeys.sim_cleared),
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
+ 'quests.missions':dict(label='Complete exact campaign quest nodes',handler=questmissions.run,internal=True),
  'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),
  'shipments.watch.settings':dict(label='Configure shipment watcher',handler=shipment_watcher.configure),
  'shipments.watch.check':dict(label='Check shipment bargains now',handler=shipment_watcher.check_now),
