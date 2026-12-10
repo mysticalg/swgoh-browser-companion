@@ -6,7 +6,7 @@ import operation_progress as progress
 
 class JobControlTests(unittest.TestCase):
  def test_cancel_waits_for_inflight_request_and_prevents_next_request(self):
-  entered=threading.Event();release=threading.Event();calls=[];stopped=[]
+  entered=threading.Event();release=threading.Event();calls=[];stopped=[];accepted=[]
   class Session:
    def rpc(self,service,method):
     calls.append(method);entered.set();release.wait(2);return 'confirmed response'
@@ -16,7 +16,7 @@ class JobControlTests(unittest.TestCase):
    with jobs.scope(token):
     try:
      session=Session()
-     self.assertEqual(session.rpc('TestRpc','First'),'confirmed response')
+     accepted.append(session.rpc('TestRpc','First'))
      session.rpc('TestRpc','Second')
     except jobs.JobCancelled:stopped.append(True)
   thread=threading.Thread(target=work);thread.start()
@@ -24,7 +24,7 @@ class JobControlTests(unittest.TestCase):
    self.assertTrue(entered.wait(2));self.assertTrue(jobs.cancel(token['id']))
    self.assertTrue(thread.is_alive());self.assertTrue(jobs.public()['cancelRequested'])
   finally:release.set();thread.join(2)
-  self.assertFalse(thread.is_alive());self.assertEqual(calls,['First']);self.assertEqual(stopped,[True])
+  self.assertFalse(thread.is_alive());self.assertEqual(calls,['First']);self.assertEqual(stopped,[True]);self.assertEqual(accepted,[])
   self.assertIsNone(jobs.public()['id'])
 
  def test_late_cancel_does_not_cancel_new_job(self):

@@ -63,6 +63,12 @@ def install(session_class=None):
  @functools.wraps(original)
  def rpc(self,*args,**kwargs):
   checkpoint()
-  return original(self,*args,**kwargs)
+  result=original(self,*args,**kwargs)
+  # A cancel can arrive while urllib is waiting on the game server. Discard
+  # that reply before the caller can treat the action as complete or enqueue
+  # its next step. The server may already have applied the request, so callers
+  # must refresh before retrying after cancellation.
+  checkpoint()
+  return result
  session_class.rpc=rpc
  session_class._job_control_installed=True

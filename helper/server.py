@@ -34,6 +34,11 @@ def launch_worker(target,args=()):
     with lock:
      for result in [*state['actionResults'].values(),*(state.get(k) for k in ('claimResult','freeResult','dailyResult','allyResult','unlockResult','eventResult'))]:
       if isinstance(result,dict) and result.get('running'):result.update(running=False,cancelled=True,error=message)
+     balances=state.get('accountBalances')
+     if isinstance(balances,dict) and balances.get('running'):
+      balances.update(running=False,cancelled=True,error=message,current='Stopped')
+     if isinstance(state.get('multiRun'),dict) and state['multiRun'].get('running'):
+      state['multiRun'].update(running=False,cancelled=True,error=message)
      state.update(busy=False,error=message)
     operation_log.emit(message,'warning')
  threading.Thread(target=work,daemon=True).start()
@@ -79,6 +84,12 @@ def account_balances_worker(force=False):
   message=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Saved alt balances could not be refreshed.'
   with lock:state['accountBalances'].update(running=False,error=message);state.update(busy=False,error=message)
   operation_log.emit(message,'warning')
+ except job_control.JobCancelled as failure:
+  message=str(failure)
+  with lock:
+   state['accountBalances'].update(running=False,cancelled=True,error=message,current='Stopped')
+   state.update(busy=False,error=message)
+  operation_log.emit('Alt balance refresh cancelled after active requests finished','warning')
 
 @op.tracked('Multi-account activity',error=lambda:state['error'])
 def multi_action_worker(path,payload,accounts):
