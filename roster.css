@@ -42,7 +42,8 @@ header:has(#account){z-index:11}
 .operationfilter{position:relative;flex:0 0 auto;color:#d9edf7;font-size:10px;line-height:1.2;font-family:inherit;z-index:2}
 .operationfilter>summary{list-style:none;cursor:pointer;white-space:nowrap;padding:4px 7px;background:#0b2030;border:1px solid #31546a;border-radius:4px}
 .operationfilter>summary::-webkit-details-marker{display:none}.operationfilter>summary::after{content:' ▾';color:#8bdbff}
-.operationfiltermenu{position:absolute;right:0;top:calc(100% + 4px);display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:2px 12px;min-width:235px;padding:8px;background:#0a1b29;border:1px solid #42677e;border-radius:5px;box-shadow:0 5px 16px #000b}
+.operationfiltermenu{position:fixed;right:0;top:calc(100% + 4px);display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:2px 12px;min-width:235px;overflow:auto;overscroll-behavior:contain;padding:8px;background:#0a1b29;border:1px solid #42677e;border-radius:5px;box-shadow:0 5px 16px #000b}
+.operationfilteraccounts{grid-column:1/-1;display:grid;grid-template-columns:1fr;border-top:1px solid #244359;margin-top:5px;padding-top:7px}.operationfilterheading{color:#8bdbff;font-size:11px;margin-bottom:5px}.operationfilteridentity{display:flex;align-items:center;gap:5px;min-width:0;white-space:normal}.operationfilteraccounts .operationfilterall{border:0;margin:0;padding-bottom:3px!important}
 .operationfiltermenu label{display:flex;align-items:center;gap:6px;padding:3px 2px;white-space:nowrap;cursor:pointer}.operationfiltermenu label:hover{color:#9be8ff}.operationfiltermenu input{accent-color:#37b6df;margin:0}.operationfilterall{grid-column:1/-1;padding-bottom:5px!important;margin-bottom:3px;border-bottom:1px solid #244359}
 .operationmetrics{gap:12px;min-height:28px;padding:3px 10px;font-size:10px}
 .operationwork{min-width:130px;gap:7px}.operationwork progress{height:6px}
