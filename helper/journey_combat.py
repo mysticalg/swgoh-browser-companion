@@ -227,7 +227,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
   if amount(e,'multiplierAmountDecimal') or amount(e,'contextMultiplierDecimal') or e.get('contextIndex'):
    raise UnsupportedCombat('Contextual native blackboard limits are not implemented: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
- if kind not in (2,8,21,22) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
+ if kind not in (1,2,8,21,22) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind==5:
   if e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:raise UnsupportedCombat('Resistible dispel requires native resistance execution: '+id)
   affected=e.get('effectedTag',[])
@@ -1196,7 +1196,7 @@ class CombatRuntime:
   if int(value)>0:self._emit(14,u.id,associated=associated,event_tags=effect_tags)
   return actual
 
- def _damage(self,e,source,target,tape):
+ def _damage(self,e,source,target,tape,context_value=0.0):
   dtype=e.get('damageType',1);params=set(e.get('param',[]));id=e['id']
   closed_counter=isinstance(tape,SeededDecisions) and self.native_ability_context is not None and self.native_ability_context['counterWindowOpen'] is False
   if isinstance(tape,SeededDecisions) and self._counter_frame is None and 'NO_COUNTER_ATTACK' not in params and not closed_counter:raise UnsupportedCombat('Native counter-window state is not configured')
@@ -1208,8 +1208,10 @@ class CombatRuntime:
   # Native13DA32F dispatches PRE_DAMAGE before querying damage and crit stats.
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
   base=source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
-  source_value=f32(f32(base*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
-  value=contextual_source_damage(source_value,target.stat(1),amount(e,'multiplierAmountDecimal'),0,0,percent)
+  source_value=persistent.numeric_amount(base,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'))
+  # GetContextValue is retained before PRE_DAMAGE (native13DA04F), not
+  # reconstructed from effects after a prior dispel or callback.
+  value=contextual_source_damage(source_value,target.stat(1),amount(e,'multiplierAmountDecimal'),amount(e,'contextMultiplierDecimal'),context_value,percent)
   if dtype==1 or self.native_allow_chance_mechanics is False:critical=False
   elif self.native_critical_constants is None:critical=tape.boolean(id,target.id,'critical')
   else:
@@ -1247,7 +1249,7 @@ class CombatRuntime:
   if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params and not closed_counter:raise UnsupportedCombat('Counterattack phase inputs are required')
   self._emit(58,source.id,associated=target.id,event_tags=effect_tags)
   if minimum is not None and old>minimum and target.health==minimum:self._emit(63,target.id)
-  self.trace.append(dict(effect=id,action='damage',target=target.id,source=source.id,statAttacker=source.id,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
+  self.trace.append(dict(effect=id,action='damage',target=target.id,source=source.id,statAttacker=source.id,contextValue=context_value,contextMultiplier=amount(e,'contextMultiplierDecimal'),sourceFactor=source_value,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
   if self._counter_frame is not None:self._counter_hit(e,source,target,tape)
   # ApplyAttackDamage1C499DD latches the first positive-HP -> zero transition.
   # KILL17 and OnUnitKilled occur inline, not at death-animation completion.
@@ -1301,7 +1303,7 @@ class CombatRuntime:
   if any(type(i)!=int or i<0 or i>=len(context) for i in indices):raise UnsupportedCombat('Native result context index is unavailable')
   contexts=[context[i] for i in indices] if indices else context[-1:]
   scalar=0.0
-  if amount(e,'contextMultiplierDecimal') or GATES&params or 'CONTEXTUAL_FILTER' in params:
+  if e['type']==1 or amount(e,'contextMultiplierDecimal') or GATES&params or 'CONTEXTUAL_FILTER' in params:
    if any(c is None for c in contexts):raise UnsupportedCombat('Native result context unavailable')
    for c in contexts:
     for value in c.values():scalar=f32(scalar+value)
@@ -1427,7 +1429,7 @@ class CombatRuntime:
     self.trace.append(dict(effect=id,action='native stat queried',target=target_id,stat=stat,value=value))
    elif kind==1:
     self._damage_critical_stack.append(damage_criticals)
-    try:result[target_id]=self._damage(e,source,target,tape)
+    try:result[target_id]=self._damage(e,source,target,tape,scalar)
     finally:self._damage_critical_stack.pop()
    elif kind==5:
     limit=2147483647 if 'DISPELL_ALL' in params else int(amount(e,'additiveAmountDecimal'))
