@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questmodlevels,questshipments,queststores,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
+import modquests,questmodlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
 import territory,grand_arena
 import operation_progress as op
 import operation_log,energy_refills
@@ -25,7 +25,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=3
- n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
+ n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+2*int('quests' in steps)
  n+=int('campaigns' in steps and ('free' in steps or 'quests' in steps))
  n+=int('campaigns' in steps and ('quests' in steps or auto))
  return max(1,n)
@@ -146,6 +146,8 @@ def run(session,payload,progress):
  if not error and (campaign_changes.get('sims') or campaign_changes.get('battlesStarted')) and ('free' in steps or 'quests' in steps):
   stage('Campaign unlock reward pickup',lambda:free_rewards.claim_all_free(session))
  quests_completed_first=False
+ if not error and 'quests' in steps and questdonations.plans(session._initial,profile):
+  stage('Surplus-gear donation quests',lambda:questdonations.run(session,{},op.observe))
  if not error and 'quests' in steps:stage('Available quest combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=allowance()),op.observe))
  if not error and 'quests' in steps and prioritize_quests:
   from questcomplete import run as complete_quests

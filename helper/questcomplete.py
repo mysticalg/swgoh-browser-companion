@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,queststores,questcollection,questskills,questgear,lightspeed,questpacks,questera,questtraining,questpromotions
+import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,lightspeed,questpacks,questera,questtraining,questpromotions
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -37,7 +37,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=8+5*int(resources)+int(auto_farming)+int(auto_farming and resources)+12*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=9+5*int(resources)+int(auto_farming)+int(auto_farming and resources)+12*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -60,6 +60,9 @@ def run(session,payload,progress):
   try:
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
    if error:break
+   if questdonations.plans(session._initial,profile):
+    record(f'Pass {iteration+1}: surplus-gear donation quests',lambda:questdonations.run(session,{},op.observe))
+    if error:break
    record(f'Pass {iteration+1}: player-level quest requirements',lambda:questlevels.run(session,dict(maxSims=20 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),op.observe))
    if error:break
    record(f'Pass {iteration+1}: required campaign first clears',lambda:questmissions.clear_required(session,dict(crystalLimit=max(0,crystals-spent),maxBattles=100 if repeat_combat else 1),op.observe))
