@@ -13,6 +13,20 @@ QUESTS=[field(1,'early')+field(3,1),field(1,'late')+field(3,1)]
 def native_unit(level=1,xp=0):return field(1,'luke')+field(2,'LUKESKYWALKER:THREE_STAR')+field(8,3)+field(9,level)+field(10,xp)
 
 class QuestUpgradePriorityTests(unittest.TestCase):
+ def test_same_category_training_lessons_keep_their_own_targets(self):
+  initial={21:QUESTS};profile=dict(serverTime=1,level=85,roster=[dict(definition='LUKESKYWALKER',level=1)])
+  with self.contexts(),patch.dict(objectives.CATEGORIES,{'late':dict(category='journey')}):
+   groups=[(label,rows) for label,rows in objectives.upgrade_groups(initial,profile) if rows]
+  self.assertEqual([rows[0]['target'] for _,rows in groups],[4,85])
+  self.assertIn('[early]',groups[0][0]);self.assertIn('[late]',groups[1][0])
+ def test_native_early_training_targets_use_exact_unit_links(self):
+  ids=['Combat_Jedi_Healing','Combat_Supressive_Fire'];raw=[]
+  for id in ids:
+   raw.append(field(1,id)+field(3,1))
+   raw.extend(field(1,t['id'])+field(3,1) for t in objectives.DATA[id]['task'])
+  profile=dict(serverTime=1,level=29,roster=[dict(definition='AHSOKATANO',level=2),dict(definition='ANAKINKNIGHT',level=5)])
+  groups=[(label,rows) for label,rows in objectives.upgrade_groups({21:raw},profile) if rows]
+  self.assertEqual([(rows[0]['base'],rows[0]['target']) for _,rows in groups],[('ANAKINKNIGHT',9),('AHSOKATANO',7)])
  def contexts(self):
   from contextlib import ExitStack
   stack=ExitStack()
@@ -47,7 +61,7 @@ class QuestUpgradePriorityTests(unittest.TestCase):
   session=Session()
   with self.contexts(),patch.object(upgrades,'finish_snapshot',side_effect=lambda s,p:p):
    _,result=upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=10000),lambda _:None)
-  self.assertIsNone(result['error'],result);self.assertEqual(result['focus'],'Journey quests')
+  self.assertIsNone(result['error'],result);self.assertTrue(result['focus'].startswith('Journey quests · Train'))
   self.assertEqual(session.calls,[('UnitRpc','TrainUnit')]);self.assertEqual(session.level,4)
   self.assertEqual(result['creditsSpent'],428);self.assertEqual(session.droids,996)
  def test_satisfied_quests_do_not_hold_up_later_groups(self):

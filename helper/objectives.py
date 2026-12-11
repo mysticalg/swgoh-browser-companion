@@ -180,6 +180,20 @@ def upgrade_groups(initial,profile):
  assigned=set()
  for label,categories in groups:
   ids={q['id'] for q in pending if q['category'] in categories};assigned.update(ids)
+  # Keep a one-character training lesson's own target. Merging it with later
+  # quests in this category can turn "train to 7" into "train to 50" before
+  # the early reward is claimed. Native unit links still resolve the target.
+  lessons=[];owned={u['definition']:u for u in profile.get('roster',[])}
+  for q in pending:
+   if q['id'] not in ids or len(q.get('tasks',[]))>1 or not re.fullmatch(r'Train .+? to Level \d+\.?',q['description'],re.I):continue
+   targets=upgrade_targets(initial,profile,quest_ids={q['id']},include_journeys=False)
+   if len(targets)!=1 or targets[0]['kind']!='level':continue
+   row=targets[0];unit=owned.get(row['base'])
+   if not unit or not unit.get('level',1)<row['target']<=profile.get('level',0):continue
+   lessons.append((row['target']-unit.get('level',1),row['target'],q['id'],q,targets))
+  for _,_,id,q,targets in sorted(lessons):
+   ids.remove(id)
+   yield label+' · '+q['description']+' ['+id+']',targets
   if ids:yield label,upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
  ids={q['id'] for q in pending}-assigned
  if ids:yield 'Other quest prerequisites',upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
