@@ -111,11 +111,23 @@ class Session:
   for raw in inventory.get(9,[]):
    c=decode(raw);currencies.append(dict(type=first(c,1,1),quantity=first(c,2),bonus=first(c,3)))
   now=getattr(self,'server_time',int(time.time()));energies=[energy_snapshot(raw,now) for raw in player.get(4,[])]
+  # Daily challenge records carry the server-authoritative end of the
+  # current daily window. Preserve the earliest active boundary so the UI
+  # can show a countdown without another polling request or a guessed local
+  # midnight. Older/partial snapshots simply omit this optional field.
+  daily_reset_candidates=[]
+  for raw_daily in initial.get(21,[]):
+   daily=decode(raw_daily);expiry=first(daily,5,0)
+   if int(expiry or 0)>0:
+    expiry=int(expiry);expiry=expiry/1000 if expiry>10**12 else expiry
+    if expiry>now:daily_reset_candidates.append(int(expiry))
+  daily_reset_at=min(daily_reset_candidates) if daily_reset_candidates else 0
   guild=decode(first(initial,40,b''));guild_profile=decode(first(guild,1,b''))
   from inbox import messages
   from free_rewards import public_plan
   from activities import daily_tasks,bronzium_quote
   profile=dict(name=text(player,7),level=first(player,3),xp=first(player,2),allyCode=str(first(player,19)),guild=text(guild_profile,2),highestGalacticPower=first(initial,67),currencies=currencies,energy=energies,serverTime=now,syncedAt=int(time.time()),roster=roster,rosterCount=len(roster),inbox=messages(initial,now),freeClaims=public_plan(initial,now),dailies=daily_tasks(initial,now),connection='native-client-session',liveBattles=False)
+  if daily_reset_at:profile['dailyResetAt']=daily_reset_at
   profile['portraitId']=text(decode(first(initial,58,b'')),1)
   if compact:return profile
   return self.enrich_profile(profile)

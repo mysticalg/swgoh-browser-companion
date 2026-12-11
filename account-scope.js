@@ -1,5 +1,5 @@
 export const accountCode=value=>value==='legacy'?'legacy':String(value||'').replace(/\D/g,'');
-const resourceFields=['name','level','xp','roster','rosterCount','currencies','energy','portraitId','balanceRevision','balanceSyncedAt'];
+const resourceFields=['name','level','xp','roster','rosterCount','currencies','energy','dailyResetAt','portraitId','balanceRevision','balanceSyncedAt'];
 
 export function scopedAccountData(data,{all=false,code='',cached}={}){
  if(all){

@@ -98,6 +98,7 @@ header:has(#account){z-index:11}
 #altbalancerows .altbalanceextra{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 8px;align-items:center}
 #altbalancerows .altbalanceextra .gameicon{width:18px;height:18px;margin-right:0}
 #altbalancerows .altbalanceother>summary{margin-bottom:5px}
+.altbalancecardbody{display:flex;flex-direction:column;min-width:0}.altdailyreset{display:block;align-self:flex-end;margin-top:7px;color:#86b8cd;font-size:9px;font-variant-numeric:tabular-nums;white-space:nowrap}.altdailyreset::before{content:'◷ ';color:#65d7f2}
 #otherbalances{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 12px}
 #otherbalances .balancerow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 4px}
 #otherbalances .balancerow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
