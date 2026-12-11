@@ -246,9 +246,10 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
   copy=deepcopy(target);copy['statValue']=[]
   if type(copy.get('forceAlignment',[])) is not list or any(type(value) is not int or value not in (1,2,3) for value in copy.get('forceAlignment',[])):raise UnsupportedCombat('Unknown native alignment criterion: '+id)
   copy['forceAlignment']=[]
-  if copy.get('unitSelect') in (3,5,7,8):
-   if any(type(value) is not int or value not in (6,7) for value in copy.get('unitClass',[])):raise UnsupportedCombat('Unknown seeded-choice native class filter: '+id)
-   copy['unitSelect']=1;copy['unitClass']=[]
+  try:target_rules.unit_class_criteria(copy.get('unitClass',[]))
+  except ValueError as error:raise UnsupportedCombat(str(error)+': '+id) from error
+  copy['unitClass']=[]
+  if copy.get('unitSelect') in (3,5,7,8):copy['unitSelect']=1
   if copy.get('unitSelect') in (9,10):copy['unitSelect']=1
   for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria'):
    copy[key]=[]
@@ -979,15 +980,20 @@ class CombatRuntime:
   if any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[])):raise UnsupportedCombat('Seeded-choice effect targeting requires a retained native module selection seed')
   out=[]
   for t in e.get('target',[]):
-   simple=deepcopy(t);simple['forceAlignment']=[];simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
+   simple=deepcopy(t);simple['unitClass']=[];simple['forceAlignment']=[];simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
    role={9:2,10:4}.get(simple.get('unitSelect'))
    if role is not None:simple['unitSelect']=1
    for key in ('category','requiredCategory'):
     if simple.get(key):simple[key]['category']=[]
-   try:ranges=target_rules.stat_ranges(t.get('statValue',[]))
+   try:
+    ranges=target_rules.stat_ranges(t.get('statValue',[]))
+    classes=target_rules.unit_class_criteria(t.get('unitClass',[]))
    except ValueError as error:raise UnsupportedCombat(str(error)) from error
    for id in self.scripts._targets({'target':[simple]},owner,selected):
     u=self.units[id]
+    try:
+     if not target_rules.passes_unit_class(u,classes):continue
+    except ValueError as error:raise UnsupportedCombat(str(error)) from error
     if t.get('forceAlignment'):
      if type(u.force_alignment) is not int or u.force_alignment not in (0,1,2):raise UnsupportedCombat('Actual native unit alignment is required')
      if u.force_alignment not in {value-1 for value in t['forceAlignment']}:continue

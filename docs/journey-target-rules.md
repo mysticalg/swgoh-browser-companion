@@ -125,3 +125,8 @@ when the rule supplies a class criterion, as in the native empty-list branch.
 `journey-alignment-targets.md` retains definition force alignment in the public
 catalogue and native input adapter and enables explicit alignment-list predicates.
 Missing required alignment remains guarded; categories never substitute for it.
+
+
+`journey-class-targets.md` connects the shared standard/commander membership
+predicate to ordinary ALL/SELECTED/SELF effects. Class lookup is required only
+for nonempty criteria; actual definition class and squad role remain distinct.
