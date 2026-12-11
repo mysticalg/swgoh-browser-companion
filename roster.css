@@ -98,6 +98,11 @@ header:has(#account){z-index:11}
 .balancedelta.balancedeltaactive{animation:swgoh-delta-float 1.8s ease-out both}
 @keyframes swgoh-delta-float{0%{opacity:0;transform:translateY(8px) scale(.9)}12%{opacity:.95;transform:translateY(0) scale(1)}72%{opacity:.7;transform:translateY(-18px) scale(1)}100%{opacity:0;transform:translateY(-28px) scale(.96)}}
 @media(prefers-reduced-motion:reduce){.balancedelta{opacity:.95;transform:none}.balancedelta.balancedeltaactive{animation:none}}
+.rostercard{position:relative}
+.rosterdelta{position:absolute;left:18px;top:9px;z-index:5;display:flex;gap:3px;pointer-events:none;opacity:0;animation:swgoh-delta-float 1.8s ease-out both}
+.rosterdeltavalue{font-size:10px;line-height:1;color:#9ff1ff;text-shadow:0 0 8px #06131f}
+.balancedelta.positive,.rosterdeltavalue.positive{color:#81f0a5}.balancedelta.negative,.rosterdeltavalue.negative{color:#ff8f8f}
+@media(prefers-reduced-motion:reduce){.rosterdelta{opacity:.95;animation:none}}
 
 /* Keep the saved-alt wallet compact, aligned, and expanded while balances stream in. */
 #altbalancerows .altbalancemoney{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;align-items:center}
