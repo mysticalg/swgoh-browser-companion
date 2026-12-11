@@ -17,7 +17,7 @@ class QuitRuntimeTests(unittest.TestCase):
         return quit.PveQuitProfile('BattleControllerPveModule', 'BattlePauseNoOpController',
             'NguiTransitionController', 'DG.Tweening.Core.TweenManager', 0, False, True, False)
 
-    def runtime(self):
+    def runtime(self,ability=ABILITY):
         r = attacks.SplitNativeAttackTests().runtime()
         allow(r.units['a'], ABILITY, -1, 'special')
         r.units['a'].categories = {'selftag_zamwesell', 'profession_scoundrel'}
@@ -28,9 +28,23 @@ class QuitRuntimeTests(unittest.TestCase):
         r.configure_native_battle_statistics({key: results.StatisticsUnit(key, key,
             0 if unit.side == 'player' else 1, tuple(sorted(unit.categories))) for key, unit in r.units.items()},
             original_basic_ids={key: attacks.BASIC for key in r.units})
+        r.configure_native_unscathed(fresh_units=True)
+        for unit in r.units.values():
+            unit.combat_type=1;unit.unit_class=0;unit.summoned=False;unit.transformed=False
+            for context_id in unit.abilities:unit.cooldowns.setdefault(context_id,0)
         attacks.SplitNativeAttackTests().opening(r)
-        r.execute_seeded_native_opening_move('a', ABILITY, selected='b', evaluation=attacks.frame)
+        r.execute_seeded_native_opening_move('a', ability, r.units['a'].abilities[ability]['tier'], selected='b', evaluation=attacks.frame)
         return r
+
+    def state_inputs(self, runtime):
+        from journey_runtime_state import runtime_queries
+        from journey_final_state import FactoryEntry
+        baseline={id:{key:unit.stats[str(key)] for key in (1,28)} for id,unit in runtime.units.items()}
+        orders={id:{kind:tuple(ability for ability,row in unit.abilities.items() if row['kind']==kind) for kind in ('special','unique')} for id,unit in runtime.units.items()}
+        queries=runtime_queries(runtime,unit_do_stats=baseline,ability_order=orders,unit_speed_fill_max=1000)
+        def entries(side):
+            return tuple(FactoryEntry(runtime.units[id],runtime._statistics_unit(id).unit_id,1,0,False,False,False,None,runtime.units[id],runtime.native_unscathed_latches[id]) for id in runtime.native_targeting.members[side])
+        return dict(main_players=entries('player'),main_opponents=entries('opponent'),encounter_id='1',battle_data_encounter_id='1',battle_seed=123,player_reinforcements=(),opponent_reinforcements=(),prior_opponent_states=(),queries=queries,pending_operations=())
 
     def request(self, runtime, **callbacks):
         return quit.request_pve_quit(runtime, self.profile(),

@@ -1,8 +1,8 @@
 # Native finish integration checkpoint
 
-The retreat runtime is not yet connected to an account transport. The next
-implementation must assemble the original request from actual runtime state,
-not from a desired quest result.
+Ordinary PvE retreat composition now connects local runtime statistics and
+final-unit factory capture. No account transport is installed. Automatic battle
+phases and live capture-provider provenance remain required before account use.
 
 Recovered `ProtoOutput/Protos/BattleFinishRequest.cs` establishes these fields:
 
@@ -26,11 +26,10 @@ Recovered `ProtoOutput/Protos/BattleFinishRequest.cs` establishes these fields:
 `journey_wire.encode('BattleCriteriaStats', values)` encoder. An integration test
 checks actual builder output, literal native effect/scalar field numbers and
 signed counter overflow without substituting desired quest counts.
-These are not a complete wire request. They are separate from the genuine retreat
-outcome/callback controller. A valid next adapter therefore needs the native
-composition of the two nested messages and actual round,
-record, progress, timeout and battle-type inputs. No empty list or default may
-be substituted merely because a request field is optional.
+The ordinary retreat adapter composes these nested messages with the genuine
+retreat outcome/callback controller. It still requires actual ordered round and
+record captures, progress, timeout and battle-type inputs. No empty list or
+default may be substituted merely because a request field is optional.
 
 Statistics serialization already rejects missing checkpoints and unsupported
 ultimate-charge state. Final state capture rejects pending work and unsupported
@@ -83,3 +82,39 @@ Side navigation. It reported the real 16/25 counter and the missing verified
 executor, with no battle submitted or progress claimed. Other active victim
 requirements now appear as well, including gated Moroff Empire/Trooper tasks.
 Receipt: work/validation/brill-enemy-defeat-reporting-live-20261211.json.
+
+
+## Runtime-bound final-unit capture
+
+The retreat adapter now accepts capture_state_inputs instead of a prebuilt state
+callback. It passes those complete explicit factory inputs through
+journey_runtime_state.capture_runtime_state. Before encoding, prepare_retreat
+rebuilds the final state from the same actual runtime controllers and compares
+it with the outgoing snapshot, alongside the complete statistics consistency
+check. Empty/stale unit snapshots cannot bypass real runtime membership.
+
+The runtime query binding reads live modified maxima and cooldown counters.
+UnitDO health/protection maxima are retained separately from current battle
+modifiers, and special/unique context order must be explicitly supplied. Missing
+cooldowns do not default to zero. Context additions/removals invalidate the
+binding; base maxima are copied so caller dictionary mutations cannot alter a
+retained observation. This does not establish the original client's context
+construction order; a live provider must capture that order accurately.
+
+Factory entries must use the current controller identity, ordered main-list
+membership, native unit ID, combat type/class, lifecycle flags and tracked
+unscathed latch. Runtime temporary ownership, reinforcements and cross-controller
+protection ownership remain guarded. The lower-level generic character factory
+retains its independently tested explicit metadata behavior; the runtime adapter
+does not infer unsupported ownership from list position or living/dead flags.
+
+Validation: 53 focused finish, retreat, runtime-query, quit, factory, statistics,
+final-state and reload checks passed. A seeded native basic-ability prefix
+produced actual damage and the captured wire state retained reduced opponent
+health and an unscathed=false latch. Other checks reject stale health/cooldowns,
+empty lists, wrong identities/classes/lifecycle, unknown context membership and
+missing native inputs. These are local component/pipeline tests, not a full
+encounter, native-client comparison for this new binding or a live quest clear.
+No battle entry/finish or resource write was sent for this increment. The
+ordinary retreat sender still requires an actual admitted transport/provider;
+this change does not enable unsupported automatic quest battles.

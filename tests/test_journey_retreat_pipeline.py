@@ -16,7 +16,7 @@ class RetreatPipelineTests(unittest.TestCase):
   def statistics(r):
    squad=tuple(k for k,u in r.native_statistics_units.items() if u.owner==0)
    return CaptureInputs(squad,len(squad),1,0,{},())
-  build=captured_retreat_builder(profile=helper.profile(),capture_state=lambda r:NativeBattleState('1','1',123,(),(),()),capture_statistics_inputs=statistics,capture_metadata=lambda r:metadata)
+  build=captured_retreat_builder(profile=helper.profile(),capture_state_inputs=helper.state_inputs,capture_statistics_inputs=statistics,capture_metadata=lambda r:metadata)
   def send(wire,finished,failed):sent.append((wire,finished))
   value=advance_pve_quit(runtime,helper.profile(),finish_builder=build,send_finish=send)
   wire=decode(sent[0][0]);self.assertEqual(first(wire,3),3)
@@ -25,3 +25,12 @@ class RetreatPipelineTests(unittest.TestCase):
   self.assertIs(advance_pve_quit(runtime,helper.profile(),finish_builder=build,send_finish=send),value);self.assertEqual(len(sent),1);self.assertTrue(value.waiting)
   sent[0][1]();self.assertEqual(runtime.turn_machine.next_state,122);self.assertTrue(value.completed)
   with self.assertRaises(UnsupportedResult):build(runtime,native_outcome=0,protocol_outcome=1,submit_results=True,practice_mode=False)
+
+ def test_actual_damaged_opponent_and_tracked_latch_reach_wire_state(self):
+  helper=fixture.QuitRuntimeTests();runtime=helper.runtime(ability=fixture.attacks.BASIC);helper.request(runtime)
+  self.assertLess(runtime.units['b'].health,10000)
+  from journey_runtime_state import capture_runtime_state
+  state=capture_runtime_state(runtime,**helper.state_inputs(runtime))
+  opponent=decode(first(decode(state.proto(battle_type=1,won=False,pending_operations=())),5))
+  self.assertEqual(text(opponent,1),'b');self.assertGreater(first(opponent,8),0);self.assertLess(first(opponent,8),10000)
+  self.assertEqual(first(opponent,20),0)

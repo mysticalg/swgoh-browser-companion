@@ -4,6 +4,7 @@ from dataclasses import replace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from journey_finish_request import RetreatInputs,prepare_retreat
 from journey_final_state import NativeBattleState
+from journey_runtime_state import capture_runtime_state
 from journey_results import UnsupportedResult
 from protocol import decode,first,text
 from journey_statistics_capture import CaptureInputs,capture_statistics
@@ -17,7 +18,8 @@ class FinishRequestTests(unittest.TestCase):
   helper=fixture.QuitRuntimeTests();runtime=helper.runtime();helper.request(runtime)
   squad=tuple(key for key,unit in runtime.native_statistics_units.items() if unit.owner==0)
   captures=CaptureInputs(squad,len(squad),1,0,{},())
-  inputs=RetreatInputs(NativeBattleState('1','1',123,(),(),()),capture_statistics(runtime,captures),(),(),(),1,False,False,False,(),captures)
+  state_inputs=helper.state_inputs(runtime)
+  inputs=RetreatInputs(capture_runtime_state(runtime,**state_inputs),capture_statistics(runtime,captures),(),(),(),1,False,False,False,(),captures,state_inputs)
   return runtime,inputs
  def test_captured_statistics_and_retreat_outcome_are_preserved(self):
   runtime,inputs=self.fixture();wire=decode(prepare_retreat(runtime,inputs,profile=PROFILE))
@@ -69,3 +71,23 @@ class FinishRequestTests(unittest.TestCase):
   with self.assertRaises(UnsupportedResult):prepare_retreat(runtime,replace(inputs,statistics_inputs=None),profile=PROFILE)
   runtime.battle_tracking.current_enemy_deaths_per_turn=1
   with self.assertRaises(UnsupportedResult):prepare_retreat(runtime,inputs,profile=PROFILE)
+
+ def test_empty_or_stale_unit_snapshots_cannot_replace_runtime_capture(self):
+  runtime,inputs=self.fixture()
+  with self.assertRaisesRegex(UnsupportedResult,'actual runtime controller'):
+   prepare_retreat(runtime,replace(inputs,state=NativeBattleState('1','1',123,(),(),())),profile=PROFILE)
+  runtime.units['a'].health-=1000
+  with self.assertRaisesRegex(UnsupportedResult,'actual runtime controller'):
+   prepare_retreat(runtime,inputs,profile=PROFILE)
+  with self.assertRaises(UnsupportedResult):prepare_retreat(runtime,replace(inputs,state_inputs={}),profile=PROFILE)
+ def test_stale_special_cooldown_is_rejected_without_changing_statistics(self):
+  runtime,inputs=self.fixture();before=deepcopy(runtime.criteria)
+  ability=next(key for key,row in runtime.units['a'].abilities.items() if row['kind']=='special')
+  runtime.units['a'].cooldowns[ability]+=1000
+  with self.assertRaisesRegex(UnsupportedResult,'actual runtime controller'):
+   prepare_retreat(runtime,inputs,profile=PROFILE)
+  self.assertEqual(before,runtime.criteria)
+  fresh=replace(inputs,state=capture_runtime_state(runtime,**inputs.state_inputs))
+  wire=decode(prepare_retreat(runtime,fresh,profile=PROFILE));player=decode(first(decode(first(wire,2)),6))
+  cooldowns={text(decode(raw),1):first(decode(raw),2) for raw in player.get(6,[])}
+  self.assertEqual(cooldowns[ability],runtime.units['a'].cooldowns[ability])
