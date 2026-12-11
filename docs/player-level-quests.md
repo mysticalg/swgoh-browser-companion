@@ -62,3 +62,32 @@ no refill was bought, no code 40 occurred, and the loop paused with zero tickets
 This proves ticket bounding and receipted energy reconciliation through the
 shared native SIM path. It does not establish a live paid refill or a new
 quest-specific counter/reward claim.
+
+
+## Alternate unlock wording
+
+The handler now recognizes "Reach level 40 to unlock Galactic War" and plain
+"Reach level N", alongside "Reach Player Level N". This fixes native task
+Main_Galactic_War_Unlock_1 being missed by the previous Player-only parser.
+Unit training, ability ranks and "Reach level N with [unit]" remain excluded.
+Complete All already invokes this handler; Smart Complete reaches it through
+its quest pass. The public quests.player-level action allows focused execution
+with questId, maxSims and crystalLimit.
+
+Validation: 21 player-level, five preparation-option, three receipt and thirteen
+campaign-priority tests passed (42 total). The alternate-wording fixture checks
+both actual player level and the saved native child counter.
+
+Live Brill test, December 11: Main_Galactic_War_Unlock, maximum 20 SIMs, zero
+crystal allowance. Seventeen SIMs consumed 84 regular, 16 Cantina and 10 mod
+energy. Native receipts and two verification refreshes confirmed XP 8246 to
+8356; player level and the quest counter remained 38/40. It paused after usable
+owned energy ran out, with no refills or crystals spent. This proves XP progress
+through the recognized quest, not level-40 completion or a live counter increase.
+Receipt: work/validation/brill-galactic-war-level-quest-live-20261211.json.
+
+A separate zero-cost claim batch confirmed The Light Within and A Night in the
+Cantina claimed: three Vader shards, 160 ally points, 15,500 credits and 30
+crystals. These earned campaign achievements are separate from the unfinished
+Galactic War unlock. Receipt:
+work/validation/brill-post-level-claims-live-20261211.json.
