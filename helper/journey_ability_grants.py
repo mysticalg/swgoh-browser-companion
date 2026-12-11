@@ -13,6 +13,48 @@ class UnsupportedAbilityGrants(ValueError):
     pass
 
 
+def native_summon_effect_absent(data, ability_id, tier):
+    """Prove AbilityContext.HasSummonEffect1717AF0 returns null.
+
+    Constructor17179DC/1717A00 scans selected-rank references. The finder
+    recognizes nonempty SummonId, then descends references. This proves only
+    the acyclic ordinary case; no summon slot, side or availability is guessed.
+    """
+    if data.get('version')!='0.41.1:e3_sd4ruRxmH3SwIiNsItA':
+        raise UnsupportedAbilityGrants('Native summon context version is unavailable')
+    ability=data.get('ability',{}).get(ability_id)
+    if not ability or type(tier) is not int or tier < -1 or tier >= len(ability.get('tier',[])):
+        raise UnsupportedAbilityGrants('Actual selected native ability rank is required')
+    definition=ability['tier'][tier] if tier>=0 else ability
+    budget=[4096];known={}
+    def scan(refs,path=()):
+        if type(refs) is not list:
+            raise UnsupportedAbilityGrants('Actual native effect-reference list is required')
+        for ref in refs:
+            if type(ref) is not dict or not isinstance(ref.get('id'),str) or not ref['id']:
+                raise UnsupportedAbilityGrants('Native summon reference identity is unavailable')
+            id=ref['id']
+            if id in path or len(path)>=64:
+                raise UnsupportedAbilityGrants('Native cyclic summon search requires its skip-list handling')
+            if id in known:
+                if not known[id]:return False
+                continue
+            budget[0]-=1
+            if budget[0]<0:raise UnsupportedAbilityGrants('Native summon search bound exceeded')
+            effect=data.get('effect',{}).get(id)
+            if not effect or type(effect.get('summonId')) is not str:
+                raise UnsupportedAbilityGrants('Actual native effect SummonId is unavailable')
+            if effect['summonId']:
+                known[id]=False;return False
+            if any(effect.get(key) for key in ('effectDefinition','summonEffect','infiniteCycleEffect','replaceTableId')):
+                raise UnsupportedAbilityGrants('Native inline/replacement/cyclic summon search is not verified')
+            absent=scan(effect.get('effectReference'),path+(id,))
+            known[id]=absent
+            if not absent:return False
+        return True
+    return scan(definition.get('effectReference'))
+
+
 def empty_ordinary_collector(state, definitions, data):
     """True only if all ordinary source definitions have zero direct grants."""
     if data.get('version') != '0.41.1:e3_sd4ruRxmH3SwIiNsItA':

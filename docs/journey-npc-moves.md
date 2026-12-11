@@ -321,3 +321,36 @@ implemented. Native preferred-target execution and unknown profiles remain guard
 This is another connected engine component, not a completed captured-account
 encounter. Full encounter readiness and transport remain disabled; no live quest
 counter increase or account resource spending is established by these checks.
+
+## Retained null-summon availability
+
+Fresh input construction now records whether each actual selected-rank context
+has a proven null cached summon effect, along with the graph tier that was
+checked. The proof is computed once at construction, not by rescanning the
+whole catalogue or refreshing the account on every AI node.
+
+Original AbilityContext constructor17179DC..1717A10 selects the current-rank
+references, calls HasSummonEffect1717AF0 and stores its result at48 and owner
+side at50. The finder tests the definition's nonempty SummonId atA8, not its
+effect type or its inline summon-effect list. It then recursively traverses
+child references atE0. The ordinary proof follows this finite reference graph;
+missing definitions/fields, cycles, inline/replacement data and search bounds
+leave the result unknown. A nonempty SummonId is never interpreted as an
+available free slot or automatic success.
+
+Native GetSummonEffect1717AE0 merely returns those cached fields. The original
+summon-availability node171B485..171B5EE visits current primary and eligible
+special contexts. If all their cached summon fields are null, it returns false
+without a summon-marker query. The adapter can now derive exactly that branch
+from retained validated constructor/order/unlock data. Changed graph rank,
+unknown provenance and summon-bearing contexts still require the actual
+summon-controller query. Explicit functional queries remain available.
+
+Five focused checks cover real decoded Zam input metadata, all RNG streams
+remaining unchanged by the null query, actual Brood Alpha summon presence,
+missing/cyclic/inline guards, stale rank/provenance and a full opponent special
+selected/executed without an external summon hook. The last fixture supplies a
+controlled reinforcement query; reinforcement availability has not been inferred
+from character ownership or empty Python lists. Other live configuration,
+mechanics, records and transport requirements remain. Full encounter readiness
+is false, no account resources were spent and no new live counter is proven.

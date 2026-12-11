@@ -48,6 +48,32 @@ def persistent_effect_active(runtime, unit, tag):
     return found
 
 
+def retained_summon_available(runtime, owner, context):
+    """Native availability's proven all-cached-summon-fields-null branch.
+
+    Native171B485..171B5EE traverses current primary then eligible specials.
+    A nonnull cached summon needs its native side/marker query; it is not true
+    just because the graph can summon. Unknown or changed contexts stay guarded.
+    """
+    primary,specials=retained_runtime_contexts(runtime,owner)
+    if not isinstance(context,npc.Context) or context.self_unit is not runtime.units.get(owner):
+        raise npc.UnsupportedNpcMove('Actual retained native summon AI context is required')
+    active=_active_effects(runtime.units[owner],runtime.data)
+    original_primary=ability_snapshot(runtime.data,primary,active_effects=active)
+    original_specials=tuple(ability_snapshot(runtime.data,row,active_effects=active) for row in specials)
+    if context.original_primary!=original_primary or context.original_specials!=original_specials or context.primary not in (None,original_primary) or any(row not in original_specials for row in context.specials):
+        raise npc.UnsupportedNpcMove('Current native summon context capture changed')
+    rows=(() if context.primary is None else (context.primary,))+context.specials
+    for ability in rows:
+        row=runtime.units[owner].abilities[ability.definition_id]
+        if type(row.get('nativeSummonProofTier')) is not int or row['nativeSummonProofTier']!=row.get('tier'):
+            raise npc.UnsupportedNpcMove('Native summon proof does not match the current effect-graph rank')
+        proof=row.get('nativeSummonEffectAbsent')
+        if proof is not True:
+            raise npc.UnsupportedNpcMove('Summon-bearing or unknown native context needs the actual summon-controller query: '+ability.definition_id)
+    return False
+
+
 def _bool(value):
     if type(value) is not bool:
         raise npc.UnsupportedNpcMove('Explicit native current ability flag is required')
@@ -255,7 +281,8 @@ def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_t
         return abs(f32(f32(a) - f32(b))) < f32(.000001)
     def availability(name):
         callback=None if availability_queries is None else getattr(availability_queries,name)
-        if callback is None:return None
+        if callback is None:
+            return (lambda context:retained_summon_available(runtime,owner,context)) if name=='summon_available' else None
         return lambda context:_bool(callback(runtime,owner,context))
     hooks = npc.Hooks(lambda id: id in data['battleTargetingRule'], rule_executor,
         lambda unit: min(max(0, unit.health), int(f32(unit.stat(1)))), hp_percent,

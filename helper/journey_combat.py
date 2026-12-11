@@ -2517,6 +2517,10 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    # player/encounter UnitDO definitions, independently of mission grants.
    granted=True if ref['kind']!='special' or empty_grants else None
    active[id]=dict(tier=tier,nativeSkillTier=native_tier,kind=ref['kind'],tierSource='explicit native skill' if mapped in skill_tiers else 'native AbilityContext default',cooldownCounter=0,hasBeenGranted=granted,freshContext=True,unlockVerified=True)
+   active[id]['nativeSummonProofTier']=tier
+   try:active[id]['nativeSummonEffectAbsent']=ability_grants.native_summon_effect_absent(data,id,tier)
+   except ability_grants.UnsupportedAbilityGrants as error:
+    active[id]['nativeSummonEffectAbsent']=None;active[id]['nativeSummonProofBlocker']=str(error)
   native_pools={}
   for key in ('currentHealth','currentProtection'):
    value=pools[key]
