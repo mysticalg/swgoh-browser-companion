@@ -2200,6 +2200,36 @@ class CombatRuntime:
   frame=reactions.CounterFrame(owner,{},order,targeting=self.native_targeting)
   return self._replay_phase(owner,id,tier,selected,decisions,frame,end_turn=end_turn,end_round=end_round)
 
+ def execute_seeded_native_opponent_move(self,owner,*,current_enemy_target,evaluation,primary=None,specials=None,tree=None,evaluate_rule=None,other_module=None,weight_set=None,weight_queries=None):
+  """Select and execute one opponent opening transactionally at its real checkpoint.
+
+  The current target is an explicit controller checkpoint, never a guessed
+  initial target. Actual context capture/order, ready state, source RNG streams,
+  targeting callbacks and native opening/finish configuration remain required.
+  Later counter/death/FSM stages remain pending, with no account submission.
+  """
+  from journey_npc_adapter import select_runtime_move
+  from journey_npc_moves import UnsupportedNpcMove
+  from journey_target_selection import TargetHooks,UnsupportedTargetSelection
+  self._require_round_finished()
+  if owner not in self.units or self.units[owner].side!='opponent':raise UnsupportedCombat('Actual opponent move owner is required')
+  if self.turn_machine is None or self.turn_machine.current_unit!=owner or self.round_state.turn_owner!=owner or not self.round_state.move_started:raise UnsupportedCombat('Actual native opponent opening checkpoint is required')
+  if current_enemy_target is not None and (current_enemy_target not in self.units or self.units[current_enemy_target].side!='player'):raise UnsupportedCombat('Actual current opponent enemy target is required')
+  shadow=self._copy();current=[shadow.units[current_enemy_target] if current_enemy_target is not None else None]
+  def set_target(unit):
+   if unit is not None and shadow.units.get(unit.id) is not unit:raise UnsupportedCombat('Target choice substituted another controller')
+   current[0]=unit
+  hooks=TargetHooks(lambda unit,stat:unit.stat(stat),lambda:current[0],set_target)
+  try:move,trace=select_runtime_move(shadow,owner,primary=primary,specials=specials,battle_type=1,target_hooks=hooks,tree=tree,evaluate_rule=evaluate_rule,other_module=other_module,weight_set=weight_set,weight_queries=weight_queries)
+  except (UnsupportedNpcMove,UnsupportedTargetSelection) as error:raise UnsupportedCombat(str(error)) from error
+  ability=move['ability'].definition_id;target=move['enemy'];ally=move['ally']
+  if ally is not None and ally is not shadow.units[owner]:raise UnsupportedCombat('Native distinct ally-target execution is not implemented')
+  if target is not None and shadow.units.get(target.id) is not target:raise UnsupportedCombat('Selected enemy is not an actual runtime controller')
+  targets=dict(getattr(shadow,'native_last_opponent_targets',{}));targets[owner]=None if current[0] is None else current[0].id;shadow.native_last_opponent_targets=targets
+  shadow.trace.append(dict(action='native opponent move selected',unit=owner,ability=ability,moveType=move['move_type'],specialIndex=move['special_index'],enemy=None if target is None else target.id,ally=None if ally is None else ally.id,selectionTrace=list(trace)))
+  shadow.execute_seeded_native_opening_move(owner,ability,shadow.units[owner].abilities[ability]['tier'],None if target is None else target.id,evaluation=evaluation)
+  self.__dict__.update(shadow.__dict__);return self.trace
+
  def execute_seeded_native_opening_move(self,owner,id,tier=-1,selected=None,*,evaluation):
   """Execute one real opening graph and its onFinish/evaluator boundary.
 

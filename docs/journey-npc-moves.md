@@ -253,3 +253,37 @@ Validation: 104 focused input, NPC, grant, final-state/retreat and reload checks
 passed. This is an offline input-to-move-selection integration, not full combat,
 a live native-client execution comparison or a saved quest-counter advance.
 No account entry, finish or spending was sent for this increment.
+
+
+## Selected opponent move execution
+
+CombatRuntime.execute_seeded_native_opponent_move now connects the existing
+native AI/target selector to execute_seeded_native_opening_move. It requires the
+actual opponent current actor, turn owner and opening latch; an explicit current
+enemy-target checkpoint; and all existing source-backed opening/effect/finish
+configuration. It accepts either the retained constructed input contexts or a
+complete explicit primary/special capture. It never synthesizes a battle result.
+
+Selection and execution run on one copied runtime. Current-target writes, all
+five RNG stream states/call counts, ability effects, counters, statistics and
+finish callbacks commit only if the whole opening succeeds. The trace records
+the selected ability, move type/original special index, enemy/ally and AI trace.
+The last target observation is diagnostic, not a substitute for the required
+fresh current-target checkpoint on a later move. Distinct ally-target execution
+remains guarded. Unsupported AI/target paths propagate as UnsupportedCombat.
+
+The existing ordinary PvE Zaalbar basic graph was selected for an opponent,
+actually reduced player HP, and left native State35 pending. A second test
+queued a genuine player counter without applying it early; executing State35
+then damaged the opponent and advanced to State38. A late finish failure
+preserved the original unit state, target observation, trace, action counters,
+criteria and RNG states/call counts. Wrong owner/checkpoint/target and absent
+constructed-context provenance cannot start a move.
+
+Validation: 76 focused NPC/input/opening/finish/retreat/reload checks passed;
+the four new execution checks passed again after final target-observation cleanup.
+These are source-backed offline component integrations using real ability graphs,
+not a complete captured-account encounter, native-client comparison, live quest
+counter increase or account result submission. No account resources were spent.
+Full encounter readiness remains false pending opening passives, unsupported AI
+rules/configuration, remaining FSM/lifecycle stages and the live transport adapter.
