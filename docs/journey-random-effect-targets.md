@@ -50,13 +50,14 @@ of full encounter parity or live quest-counter advancement.
 
 Repeated root instances now retain ordinal native module identities as described
 below. Selected-target exclusion is connected to the native pointer context (see
-`journey-target-rules.md`). Alignment/stat predicates remain guarded. Full
+`journey-target-rules.md`). Alignment and other stat predicates remain guarded; the later survivability-effect
+increment adds explicit health-percentage ranges. Full
 encounter initialization, remaining mechanics and verified records/transport are
 still required. Full encounter readiness and live result submission stay false.
 
 ## Dooku selected-exclusion increment
 
-The original rank1 `specialability_countdooku01` now marks one other enemy by
+The original graph tier0 `specialability_countdooku01` now marks one other enemy by
 excluding the selected enemy before its random choice. Its original instant
 Republic query selects the corresponding follow-up branch. Subsequent module
 qualification finds the actually applied marker; stun/shock chance rolls name
@@ -85,8 +86,8 @@ Repeated effect IDs no longer overwrite earlier seeds. Triggered child modules
 keep their existing fresh-roll checkpoint and cannot overwrite the root tuple.
 
 The trace includes moduleIndex for root selection draws and a per-instance
-qualified-target record with the retained roll. Original Dengar rank1 runs its
-area hit plus two independent random hits. Original Hoth Leia rank1 runs all six
+qualified-target record with the retained roll. Original Dengar graph tier0 runs its
+area hit plus two independent random hits. Original Hoth Leia graph tier0 runs all six
 random hits, original per-target hit markers, then Ability Block qualification
 on enemies hit more than once. These paths have no invented extra hits/counters.
 

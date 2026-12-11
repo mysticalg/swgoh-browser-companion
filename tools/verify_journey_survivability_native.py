@@ -7,7 +7,8 @@ import capstone,pefile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from journey_damage import f32
 from journey_shields import Shield,i32
-from journey_target_rules import current_survivability
+from journey_target_rules import current_survivability, _health_ranges, _passes_health_ranges
+from journey_final_state import health_percent
 
 
 def main():
@@ -59,6 +60,8 @@ def main():
                 if any(op.type==capstone.x86.X86_OP_MEM and op.mem.base==capstone.x86.X86_REG_RIP for op in ins.operands):
                     raise AssertionError('Unexpected original RIP-relative getter data')
             blob[offset:offset+size]=code
+        # Pure IsWithinRange106F7D0..106F829 has no external callees/data.
+        blob[0x200:0x25a]=pe.get_data(0x106f7d0,0x5a)
         c.memmove(mem,bytes(blob),len(blob));old=c.c_uint()
         if not kernel.VirtualProtect(mem,4096,0x20,c.byref(old)):raise OSError('Local getter protection failed')
         getter=c.WINFUNCTYPE(c.c_int,c.c_void_p,c.c_void_p)(mem)
@@ -78,8 +81,26 @@ def main():
             expected=current_survivability(model);actual=getter(c.addressof(unit),None)
             if errors or actual!=expected:raise AssertionError({'native':actual,'model':expected,'errors':errors})
             count+=1
-        print(json.dumps(dict(cases=count,mismatches=0,gameProcessAccess=False,
-            scope='Original current-survivability and shield clamp/overflow getters; stat and bonus-sum callees are controlled hooks, not whole targeting/combat parity')))
+        range_getter=c.WINFUNCTYPE(c.c_bool,c.c_void_p,c.c_float)(mem+0x200)
+        range_object=c.create_string_buffer(0x28);minimum=c.create_string_buffer(0x18);maximum=c.create_string_buffer(0x18)
+        range_count=0
+        for _ in range(10000):
+            row=dict(stat=1,battleStat=3,min=None,max=None)
+            for key,buffer,offset in (('min',minimum,0x18),('max',maximum,0x20)):
+                bound=None if rng.randrange(4)==0 else dict(value=rng.choice((0,250000,500000,1000000,rng.randrange(-(1<<31),1<<31))),inclusive=bool(rng.randrange(2)))
+                row[key]=bound
+                struct.pack_into('<Q',range_object,offset,0 if bound is None else c.addressof(buffer))
+            ranges=_health_ranges([row])
+            for limit,buffer in zip(ranges[0],(minimum,maximum)):
+                if limit is not None:struct.pack_into('<f?',buffer,0x10,*limit)
+            hp=rng.choice((0,2500,5000,10000,12000,rng.randrange(10001)))
+            model=SimpleNamespace(health=hp,stat=lambda id:10000)
+            value=health_percent(hp,10000,10000)
+            expected=_passes_health_ranges(model,ranges);actual=range_getter(c.addressof(range_object),value)
+            if actual!=expected:raise AssertionError({'range':row,'value':value,'native':actual,'model':expected})
+            range_count+=1
+        print(json.dumps(dict(cases=count,rangeCases=range_count,mismatches=0,gameProcessAccess=False,
+            scope='Original survivability/shield getters (controlled stat/bonus-sum hooks) and unmodified IsWithinRange comparator over model-supplied percentages; not native percentage computation or whole combat parity')))
     finally:
         kernel.VirtualFree(mem,0,0x8000);pe.close()
 

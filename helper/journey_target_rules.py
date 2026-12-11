@@ -4,6 +4,8 @@ Deterministic qualification/reduction over the actual supplied pool. The caller
 owns the genuine rule-seed draw; this module consumes no additional RNG.
 """
 from journey_targeting_data import DATA_VERSION
+from journey_damage import f32
+from journey_final_state import health_percent
 from journey_encounter_recovery import cvttss2si
 from journey_shields import UnitShieldPool, validate_generated_pools, integer, i32
 
@@ -45,6 +47,39 @@ def _tags(rows,active,required):
     return not any(tag in active for tag in excluded) and (all(tag in active for tag in positive) if required else not positive or any(tag in active for tag in positive))
 
 
+def _health_ranges(rows):
+    if type(rows) is not list:raise UnsupportedTargetRule('Actual native stat ranges are required')
+    result=[]
+    for row in rows:
+        # Protocol stat1 is UNDEFINED0. A defined unit stat would override
+        # BattleUnitStateStat; do not confuse stat1 with native max-health1.
+        if type(row) is not dict or set(row)!={'stat','battleStat','min','max'} or type(row['stat']) is not int or row['stat']!=1 or type(row['battleStat']) is not int or row['battleStat']!=3:
+            raise UnsupportedTargetRule('Only native health-percentage battle-stat ranges are implemented')
+        limits=[]
+        for key in ('min','max'):
+            bound=row[key]
+            if bound is None:limits.append(None);continue
+            if type(bound) is not dict or set(bound)!={'value','inclusive'} or type(bound['value']) is not int or not -(1<<31)<=bound['value']<1<<31 or type(bound['inclusive']) is not bool:
+                raise UnsupportedTargetRule('Actual native signed range value/inclusivity is required')
+            # Factory106F9B0..106F9D3: four DOUBLE divisions by10,
+            # captured build0.41.1 DecimalScale4, then CVTSD2SS.
+            value=float(bound['value'])
+            for _ in range(4):value/=10.0
+            limits.append((f32(value),bound['inclusive']))
+        result.append(tuple(limits))
+    return result
+
+
+def _passes_health_ranges(unit,ranges):
+    for minimum,maximum in ranges:
+        # GetStatValue1C3F175 -> CurrentHPPercent1C3D990. It clamps HP
+        # and performs native Decimal division/multiply before ToSingle.
+        value=health_percent(integer(unit.health),unit.stat(1),unit.stat(1))
+        if minimum is not None and (value<minimum[0] or value==minimum[0] and not minimum[1]):return False
+        if maximum is not None and (value>maximum[0] or value==maximum[0] and not maximum[1]):return False
+    return True
+
+
 def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     from journey_npc_adapter import persistent_effect_active
     if runtime.data.get('version')!=DATA_VERSION or type(seed) is not int or not -(1<<31)<=seed<1<<31:
@@ -52,8 +87,9 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     required={'unitClass','forceAlignment','statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria','unitSelect','battleSide','category','healthState','battleDeploymentState','id','excludeSelf','excludeSelectedTarget','requiredCategory'}
     if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,7,8):
         raise UnsupportedTargetRule('Only complete native all/selected/self/random/survivability rules are implemented')
-    if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment'] or rule['statValue']:
-        raise UnsupportedTargetRule('Native alignment/stat rule context is not implemented')
+    if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment']:
+        raise UnsupportedTargetRule('Native alignment rule context is not implemented')
+    ranges=_health_ranges(rule['statValue'])
     if type(rule['excludeSelectedTarget']) is not bool or type(rule['excludeSelf']) is not bool or type(rule['unitClass']) is not list or any(type(value) is not int or value not in (6,7) for value in rule['unitClass']):
         raise UnsupportedTargetRule('Actual native class/self filters are required')
     if any(type(rule[key]) is not int for key in ('battleSide','healthState','battleDeploymentState')) or rule['battleSide'] not in (1,2,3,4,5) or rule['healthState'] not in (1,2,3) or rule['battleDeploymentState'] not in (1,2,3):
@@ -81,6 +117,7 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         if rule['unitClass'] and unit.unit_class not in {value-6 for value in rule['unitClass']}:continue
         health=integer(unit.health);state=rule['healthState'];deployed=rule['battleDeploymentState']
         if state==2 and health<=0 or state==3 and health>0 or deployed==2 and not unit.deployed or deployed==3 and unit.deployed:continue
+        if not _passes_health_ranges(unit,ranges):continue
         if not _category(rule['category'],unit.categories,False) or not _category(rule['requiredCategory'],unit.categories,True):continue
         tags={row['tag'] for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria') for row in rule[key]}
         active={tag for tag in tags if persistent_effect_active(runtime,unit,tag)}

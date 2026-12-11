@@ -242,8 +242,8 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==9 and not e.get('triggerCondition') and (e.get('descriptiveTag') or e.get('expirationCondition')):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
  for target in e.get('target',[]):
   copy=deepcopy(target);copy['statValue']=[]
-  if copy.get('unitSelect')==3:
-   if any(type(value) is not int or value not in (6,7) for value in copy.get('unitClass',[])):raise UnsupportedCombat('Unknown random-target native class filter: '+id)
+  if copy.get('unitSelect') in (3,7,8):
+   if any(type(value) is not int or value not in (6,7) for value in copy.get('unitClass',[])):raise UnsupportedCombat('Unknown seeded-choice native class filter: '+id)
    copy['unitSelect']=1;copy['unitClass']=[]
   if copy.get('unitSelect') in (9,10):copy['unitSelect']=1
   for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria'):
@@ -974,7 +974,7 @@ class CombatRuntime:
   self._resolve_native_pool(target,p,pool_before)
 
  def _targets(self,e,owner,selected):
-  if any(t.get('unitSelect')==3 for t in e.get('target',[])):raise UnsupportedCombat('Random effect targeting requires a retained native module selection seed')
+  if any(t.get('unitSelect') in (3,7,8) for t in e.get('target',[])):raise UnsupportedCombat('Seeded-choice effect targeting requires a retained native module selection seed')
   out=[]
   for t in e.get('target',[]):
    simple=deepcopy(t);simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
@@ -1264,9 +1264,9 @@ class CombatRuntime:
   if GATES&params:
    # CB0ED0 is the native absolute comparison, not relative Approximately.
    if 'CONTEXTUAL_EXECUTE' in params and abs(f32(scalar))<f32(.000001) or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
-  random_target=any(t.get('unitSelect')==3 for t in e.get('target',[]))
-  if random_target:
-   if not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Random effects require native seeded module targeting')
+  seeded_choice=any(t.get('unitSelect') in (3,7,8) for t in e.get('target',[]))
+  if seeded_choice:
+   if not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Choice effects require native seeded module targeting')
    targets=[] if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered else list((tape.target_checkpoint or {}).get('targets',[]))
   else:targets=self._targets(e,owner,selected)
   kind=e['type'];source=self.units[source_id or owner]
@@ -1997,7 +1997,7 @@ class CombatRuntime:
     validate_effect(self.data['effect'],tracker.id)
     if incoming&tracker.affected:immune.add(id)
   if any(self.units[id].fled or self.units[id].remove_on_turn_end or self.units[id].unload_on_turn_end for id in pool):raise UnsupportedCombat('Native fleeing/removal target qualification is not verified')
-  if target_rule.get('unitSelect')==3:
+  if target_rule.get('unitSelect') in (3,7,8):
    # ModuleCanBeApplied13DF675 copies the saved module roll to context38;
    # immunity removes candidates BEFORE Evaluate1034DB0 dispatches the rule.
    from types import SimpleNamespace

@@ -140,11 +140,11 @@ def choose_player_move(runtime, owner, objectives, *, auto_status,
                 # Only direct roots are inspected, never those future children.
                 # Qualification does not execute, roll chance, install effects
                 # or promise that a contextual/conditional module will fire.
-                # Random roots contribute at most one potential target. A fixed
+                # Seeded-choice roots contribute at most one potential target. A fixed
                 # seed is used for cardinality only: planning never consumes or
                 # predicts the execution stream (start triggers can change it).
-                random_root = any(row.get('unitSelect') == 3 for row in effect['target'])
-                qualified = runtime._native_qualify(ref['id'], owner, config['main'], selected, selection_seed=0 if random_root else None)
+                seeded_choice_root = any(row.get('unitSelect') in (3,7,8) for row in effect['target'])
+                qualified = runtime._native_qualify(ref['id'], owner, config['main'], selected, selection_seed=0 if seeded_choice_root else None)
                 for tag in descriptive(effect.get('descriptiveTag', [])):
                     counts[tag] = counts.get(tag, 0) + len(qualified)
             potential = tuple(min(row.remaining, counts.get(row.tag, 0) if row.family == 'effects' else int(row.tag in ability_tags)) for row in objectives)
