@@ -9,7 +9,7 @@ import journey_round_end_stage as end
 import journey_death_turns as tail
 
 class EncounterEndRuntimeTests(unittest.TestCase):
- def fixture(self):
+ def fixture(self,*,enter=True):
   source=attacks.SplitNativeAttackTests();r=source.runtime();r.units['b'].health=1000
   r.configure_native_headless_death_callbacks(attacks.death.CallbackMode(1,'BattleUnitControllerPvePlayerModule','BattleUnitControllerPveOpponentModule',1,'NoOpBattleView','HeadlessUnitComponent','GameObjectHeadless'),{id:dict(summoned=False,transformed=False,active=True) for id in r.units})
   r.configure_native_battle_statistics({id:attacks.results.StatisticsUnit(id,'native-unit-'+id,0 if u.side=='player' else 1,tuple(sorted(u.categories))) for id,u in r.units.items()})
@@ -22,7 +22,7 @@ class EncounterEndRuntimeTests(unittest.TestCase):
   source.opening(r);r.execute_seeded_native_opening_move('a',attacks.BASIC,5,'b',evaluation=frame)
   r.advance_native_character_death('b',now=1,scaled_delta=1,evaluation=frame,native_rolls=True)
   r.advance_native_character_death('b',now=2,scaled_delta=1,evaluation=frame,native_rolls=True)
-  update.enter_encounter_end(r)
+  if enter:update.enter_encounter_end(r)
   return r
  def profile(self):return end.RoundEndProfile(False,True,1,('BattleConditionPriorityController.OnRoundEnded',))
  def module(self,source=1):return finish.PveFinishProfile('BattleControllerPveModule','NoOpBattleView',source,False)

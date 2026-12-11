@@ -8,6 +8,7 @@ import journey_combat_update as connected
 import journey_death_turns as tail
 import journey_round_end_stage as ending
 import journey_npc_adapter as npc
+import test_journey_encounter_end_runtime as end_fixture
 from journey_rng import BattleRandomStreams
 from journey_targeting_data import weight_set
 from journey_target_selection import WeightQueries
@@ -65,6 +66,31 @@ class ConnectedCombatUpdateTests(unittest.TestCase):
   r=self.runtime();before=self.snapshot(r);options=self.options();options['weight_set']=None
   with self.assertRaisesRegex(ValueError,'Weighted-switch'):connected.advance_combat_update(r,**options)
   self.assertEqual(self.snapshot(r),before)
+ def terminal(self):
+  source=end_fixture.EncounterEndRuntimeTests();r=source.fixture(enter=False)
+  r.native_round_record_index=0
+  options=self.options();options.update(encounter_finish_profile=source.module(),stop_before_states=(47,))
+  return r,options
+ def test_actual_lethal_death_completion_runs_cleanup_and_stops_before_unimplemented_stage(self):
+  r,options=self.terminal()
+  self.assertEqual(r.turn_machine.immediate_state,42);self.assertEqual(r.units['b'].health,0)
+  result=connected.advance_combat_update(r,**options)
+  self.assertEqual(result['immediateStateExecuted'],42);self.assertEqual(result['states'],[44,45,46])
+  self.assertEqual(result['inspectionBoundary'],47);self.assertFalse(result['yieldedFrame'])
+  self.assertEqual(r.turn_machine.next_state,47);self.assertEqual(r.turn_machine.status,2)
+  self.assertEqual(r.round_state.turn_count,1);self.assertEqual(r.native_round_record_index,1)
+  self.assertFalse(r.full_encounter_ready)
+ def test_late_panned_camera_keeps_original_terminal_state_and_round_counters(self):
+  r,options=self.terminal()
+  options['boundary_profile']=tail.TurnBoundaryProfile('BattleCinematicNoOpController','BattleLayout',True,True,True,True)
+  before=deepcopy((r.units,r.round_state,r.turn_machine,r.trace,r.native_round_record_index))
+  with self.assertRaisesRegex(ValueError,'asynchronous'):connected.advance_combat_update(r,**options)
+  self.assertEqual(deepcopy((r.units,r.round_state,r.turn_machine,r.trace,r.native_round_record_index)),before)
+ def test_suspended_update_does_not_consume_pending_immediate_encounter_end(self):
+  r,options=self.terminal();options['loop_suspended']=True
+  before=deepcopy((r.round_state,r.turn_machine,r.trace))
+  with self.assertRaisesRegex(ValueError,'unsuspended'):connected.advance_combat_update(r,**options)
+  self.assertEqual((r.round_state,r.turn_machine,r.trace),before)
  def test_player_policy_and_real_subscribers_cannot_be_omitted(self):
   for field,value in (('player_move_provider',None),('round_start_subscribers',None),('round_start_subscribers',('CountDownHeadlessTimer.OnRoundStarted',))):
    r=self.runtime();before=self.snapshot(r);options=self.options();options[field]=value

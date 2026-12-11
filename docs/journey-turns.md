@@ -80,3 +80,31 @@ data, unknown subscribers or terminal State44 roll back the entire attempted
 update including damage and all RNG streams. No account resources were spent.
 This establishes a connected offline ordinary-turn loop, not original-client
 parity, live quest advancement or complete encounter/stage/result automation.
+
+
+## Connected encounter-end boundary
+
+The shared dispatcher can now consume an actual pending immediate State42 via
+the existing native encounter-end handler, then dispatch44 (round cleanup and
+PvE OnEncounterFinish),45 (no-op cinematic) and46 (synchronous camera branch).
+An explicit terminal status/override and real PvE finish profile are required.
+An active encounter timer still needs its actual StopTimer callback; pending
+death callbacks and asynchronous camera completion remain guarded. A suspended
+update cannot consume the pending immediate encounter-end state.
+
+The queued pump accepts explicit stop_before_states inspection checkpoints.
+It leaves that native queued state untouched and reports inspectionBoundary,
+without claiming a native frame yield or marking the battle finished. The
+connected lethal integration stops before47, whose encounter/stage selection
+is not implemented. Without an admitted inspection boundary, unknown stages
+still fail and roll back the attempted update. The immediate handler and the
+queued suffix share one outer runtime transaction.
+
+Validation: 59 focused queued-update, encounter-end, lethal/death, opponent,
+opening, speed, round and reload checks passed. An actual original lethal basic
+graph plus completed native death callbacks produced pending State42/status2;
+the shared update then executed44/45/46, performed real modeled round counters
+and cleanup, and retained47 for inspection. Late panned-camera failure preserved
+the original terminal machine, counters and trace. These are offline source-backed
+model integrations, not a live encounter clear, battle result, quest-counter
+advance or reward claim. No account resources were spent.

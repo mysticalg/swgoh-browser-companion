@@ -43,12 +43,13 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
                           player_move_provider, round_start_subscribers, round_end_observer,
                           loop_suspended, diagnostics_enabled,
                           npc_context_provider=None, npc_options=None,
-                          weight_set=None, weight_queries=None, max_states=64):
-    """Dispatch real queued states29..41 with functional runtime providers.
+                          weight_set=None, weight_queries=None, max_states=64,
+                          encounter_finish_profile=None, stop_timer=None, stop_before_states=()):
+    """Dispatch admitted queued combat/encounter states with real providers.
 
     Player policy is mandatory, never an invented basic/enemy fallback. Active
-    leaders still need their actual callback via opening_options. Terminal,
-    death and other unknown states remain visible and unsupported here.
+    leaders still need their actual callback via opening_options. Death waits,
+    post-encounter stage selection and unknown states remain explicit boundaries.
     """
     if not callable(round_end_observer) or type(round_start_subscribers) is not tuple:
         raise UnsupportedCombatUpdate('Actual round subscriber list and record observer are required')
@@ -87,12 +88,25 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
             opening.advance_opening_state(shadow,opening_profile,calculate_target=choose,move_provider=move,evaluation=evaluation,**opening_options)
         elif state==35:
             shadow.continue_seeded_native_counter_phase(evaluation=evaluation)
-        elif state==39:
+        elif state in (39,44):
+            if state==44 and (encounter_finish_profile is None or (shadow.turn_machine.status not in (2,3,4) and shadow.turn_machine.override not in (2,3,4))):
+                raise UnsupportedCombatUpdate('Native State44 requires actual terminal status and PvE finish configuration')
             observed=round_end_observer(shadow)
             if type(observed) is not dict or not {'record_index','recording'}<=set(observed) or set(observed)-{'record_index','recording','battle_start_time','read_timestamp','add_round_record'}:
                 raise UnsupportedCombatUpdate('Actual round-record state/filter observations are required')
-            ending.advance_character_round_end(shadow,round_profile,**observed)
+            ending.advance_character_round_end(shadow,round_profile,encounter_finish_profile if state==44 else None,stop_timer=stop_timer,**observed)
+        elif state in (45,46):
+            if encounter_finish_profile is None or (shadow.turn_machine.status not in (2,3,4) and shadow.turn_machine.override not in (2,3,4)):raise UnsupportedCombatUpdate('Actual terminal PvE encounter-end configuration is required')
+            ending.advance_encounter_presentation(shadow,boundary_profile)
         elif state in (38,40,41):
             shadow.advance_native_turn_tail(native_rolls=True,boundary=boundary_profile)
         else:raise UnsupportedCombatUpdate('Native queued combat state is not implemented: '+str(state))
-    return update.advance_update(runtime,loop_suspended=loop_suspended,diagnostics_enabled=diagnostics_enabled,process_state=dispatch,max_states=max_states)
+    shadow=runtime._copy();entered=None
+    if shadow.turn_machine is not None and shadow.turn_machine.immediate_state==42:
+        if loop_suspended is not False:raise UnsupportedCombatUpdate('Actual unsuspended immediate encounter-end dispatch is required')
+        if encounter_finish_profile is None:raise UnsupportedCombatUpdate('Actual PvE encounter-end configuration is required')
+        update.enter_encounter_end(shadow);entered=42
+    result=update.advance_update(shadow,loop_suspended=loop_suspended,diagnostics_enabled=diagnostics_enabled,process_state=dispatch,max_states=max_states,stop_before_states=stop_before_states)
+    if entered is not None:result['immediateStateExecuted']=entered
+    runtime.__dict__.update(shadow.__dict__)
+    return result

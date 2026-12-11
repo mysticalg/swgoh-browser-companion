@@ -64,6 +64,19 @@ class UpdateRuntimeTests(unittest.TestCase):
   with self.assertRaisesRegex(update.UnsupportedUpdate,'round reaction'):
    update.advance_update(r,loop_suspended=False,diagnostics_enabled=False,process_state=dispatch)
   self.assertEqual(self.snapshot(r),before)
+ def test_explicit_inspection_boundary_preserves_pending_state_without_native_frame_yield(self):
+  r=self.fixture()
+  result=update.advance_update(r,loop_suspended=False,diagnostics_enabled=False,process_state=self.dispatcher,stop_before_states=(30,))
+  self.assertEqual(result,dict(states=[29],yieldedFrame=False,nextState=30,inspectionBoundary=30))
+  self.assertEqual(r.turn_machine.current_state,29);self.assertEqual(r.turn_machine.next_state,30)
+  self.assertIsNone(r.turn_machine.processing_state);self.assertFalse(r.turn_machine.skip_frame_on_next_update)
+  self.assertTrue(r.round_state.started)
+ def test_invalid_inspection_boundaries_do_not_change_runtime(self):
+  for boundary in ([30],(True,),(1,),(30,30),(1<<31,)):
+   r=self.fixture();before=self.snapshot(r)
+   with self.subTest(boundary=boundary),self.assertRaises(update.UnsupportedUpdate):
+    update.advance_update(r,loop_suspended=False,diagnostics_enabled=False,process_state=self.dispatcher,stop_before_states=boundary)
+   self.assertEqual(self.snapshot(r),before)
  def test_missing_progress_hits_dispatch_limit_without_committing(self):
   r=self.fixture();before=self.snapshot(r)
   with self.assertRaisesRegex(update.UnsupportedUpdate,'dispatch limit'):
