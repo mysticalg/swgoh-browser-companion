@@ -114,7 +114,7 @@ ACTIONS={
  'quests.gear':dict(label='Complete owned-resource gear action lessons',handler=questgear.run,internal=True),
  'quests.skills':dict(label='Apply owned materials to ability-rank quests',handler=questskills.run,internal=True),
  'quests.promote-one':dict(label='Apply one owned-resource quest promotion',handler=objectives.promote_one_for_quest,internal=True),
- 'quests.player-level':dict(label='Reach the next player-level quest within the crystal limit',handler=questlevels.run,internal=True),
+ 'quests.player-level':dict(label='Reach the next player-level quest within the crystal limit',handler=questlevels.run),
  'era-arena.run':dict(label='Complete free Era Arena battles',handler=era_arena.run),
  'shipments.watch.settings':dict(label='Configure shipment watcher',handler=shipment_watcher.configure),
  'shipments.watch.check':dict(label='Check shipment bargains now',handler=shipment_watcher.check_now),

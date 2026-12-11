@@ -43,6 +43,26 @@ class PlayerLevelQuestTests(unittest.TestCase):
   self.assertEqual((profile['level'],profile['xp'],profile['energy'][0]['current']),(6,210,54))
   self.assertEqual(result['results'][-1]['status'],'progress verified');self.assertEqual(result['results'][-1]['current'],6)
   self.assertEqual(result['crystalsSpent'],0)
+ def test_galactic_war_unlock_wording_uses_actual_player_level_and_saved_counter(self):
+  session=Session()
+  original=questlevels.objectives.overview
+  def overview(*args,**kwargs):
+   rows=original(*args,**kwargs)
+   for q in rows:
+    if q['id']==QUEST:
+     for task in q.get('tasks',[]):
+      if task['id']==TASK:task['description']='Reach level 6 to unlock Galactic War'
+   return rows
+  with patch.object(questlevels.objectives,'overview',side_effect=overview):
+   profile,result=questlevels.run(session,dict(crystalLimit=0),lambda _:None)
+  self.assertEqual(profile['level'],6);self.assertIsNone(result['error'],result)
+  self.assertEqual(result['results'][-1]['status'],'progress verified')
+  self.assertEqual(result['results'][-1]['activity'],'Reach level 6 to unlock Galactic War')
+ def test_plain_player_level_wording_is_supported_but_unit_level_and_other_actions_are_not(self):
+  for description in ('Reach level 40','Reach Player Level 40','Reach level 40 to unlock Galactic War'):
+   self.assertEqual(int(questlevels.LEVEL.fullmatch(description)[1]),40)
+  for description in ('Reach level 40 with Cal Kestis','Train a character to Level 40','Upgrade an ability to level 4','Win 40 battles'):
+   self.assertIsNone(questlevels.LEVEL.fullmatch(description))
  def test_no_energy_is_a_visible_block_without_a_request_or_refill(self):
   session=Session(energy=1);_,result=questlevels.run(session,{},lambda _:None)
   self.assertIsNone(result['error']);self.assertEqual(session.calls,[]);self.assertEqual(result['results'][-1]['status'],'blocked')

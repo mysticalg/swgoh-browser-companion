@@ -4,7 +4,7 @@ import campaigns,objectives
 from protocol import account_snapshot,finish_snapshot
 from operation_log import emit
 
-LEVEL=re.compile(r'Reach Player Level (\d+)(?: to .+)?\.?',re.I)
+LEVEL=re.compile(r'Reach (?:Player )?Level (\d+)(?: to .+)?\.?',re.I)
 
 def plans(initial,profile):
  rows=[]
