@@ -33,7 +33,6 @@ OBJECTIVE_EFFECTS={
  'defense penetration up':('featcounter_armor_penetration_buff',()),
  'defense up':('featcounter_armor_buff',()),
  'doubt on enemies':('featcounter_doubt_debuff',()),
- 'evasion down':('featcounter_dodge_debuff',()),
  'evasion up':('featcounter_dodge_buff',()),
  'offense down':('featcounter_attack_debuff',()),
  'or gain blight':('featcounter_blight_debuff',()),
@@ -45,6 +44,34 @@ OBJECTIVE_EFFECTS={
  # feat counter use the stifle_debuff tag.
  'ability block':('featcounter_stifle_debuff',()),
  'defense down':('featcounter_armor_debuff',()),
+ # These labels are player-facing names for counters whose native tags use a
+ # different effect family or a legacy name.  Keep the aliases explicit so a
+ # quest is only opened when the shipped native counter and an eligible
+ # ability-owner are both present.
+ 'accuracy down':('featcounter_accuracy_debuff',()),
+ 'accuracy up':('featcounter_accuracy_buff',()),
+ 'blind':('featcounter_blind_debuff',()),
+ 'breach':('featcounter_breach_debuff',()),
+ 'burning':('featcounter_burning_debuff',()),
+ 'daze':('featcounter_daze_debuff',()),
+ 'deathmark':('featcounter_deathmark_debuff',()),
+ 'disarm':('featcounter_disarm_debuff',()),
+ 'evasion down':('featcounter_dodge_debuff',()),
+ 'fracture':('featcounter_fracture_debuff',()),
+ 'marked':('featcounter_marked_debuff',()),
+ 'off balance':('featcounter_off_balance',()),
+ 'on the run':('featcounter_ontherun_debuff',()),
+ 'potency down':('featcounter_potency_debuff',()),
+ 'purge':('featcounter_purge',()),
+ 'shock':('featcounter_shock_debuff',()),
+ 'speed down':('featcounter_speed_debuff',()),
+ 'stagger':('featcounter_stagger',()),
+ 'stun':('featcounter_paralysis_debuff',()),
+ 'target lock':('featcounter_target_lock',()),
+ 'tenacity down':('featcounter_tenacity_debuff',()),
+ 'torture':('featcounter_torture_debuff',()),
+ 'undermine':('featcounter_undermine_debuff',()),
+ 'vulnerable':('featcounter_vulnerable_debuff',()),
 }
 
 def effect_counter(label):
@@ -81,6 +108,15 @@ def normalized_group(label):
 def catalogue_group(label):
  """Resolve common faction labels through shipped unit-category metadata."""
  wanted=normalized_group(label)
+ aliases={
+  'isb':'affiliation_imperialsecuritybureau',
+  'lightsidedroids':'gc_light_droid',
+  'lightsidemandalorian':'affiliation_ls_mandalorian',
+  'igseries':'affiliation_IG_droid',
+  'lightside':'alignment_light',
+  'darkside':'alignment_dark',
+ }
+ if wanted in aliases:return aliases[wanted]
  if not wanted:return None
  matches=[]
  for unit in DATA['units'].values():
@@ -134,8 +170,9 @@ def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;maximum_squad_size=None
-  match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None
+  match=re.fullmatch(r'Win (?:(?:a battle|\d+ battles) )?with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
+  present_match=re.fullmatch(r'Win with (.+?) present\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
@@ -143,6 +180,11 @@ def conditions(initial,profile):
   undersized=re.fullmatch(r'Complete the battle with an undersized squad\.?',desc,re.I)
   no_role=re.fullmatch(r'Win the battle with no (Tanks?|Attackers?|Supports?) in your squad\.?',desc,re.I)
   only_alignment=re.fullmatch(r'Win with only (Light Side|Dark Side) characters\.?',desc,re.I)
+  both_alignment=re.fullmatch(r'Win with at least 1 Light Side and 1 Dark Side character surviving\.?',desc,re.I)
+  presence=re.fullmatch(r'Win with at least (\d+) (.+?)(?: in your squad)?\.?',desc,re.I)
+  only_using=re.fullmatch(r'Win using only (.+?)\.?',desc,re.I)
+  explicit_using=re.fullmatch(r'Win using (.+?)(?: in your squad)?\.?',desc,re.I)
+  without_group=re.fullmatch(r'Win without using (?:any )?(.+?) in your squad\.?',desc,re.I)
   critical_hits=re.fullmatch(r'(?:Complete|Win) the battle after scoring at least (\d+) critical hits\.?',desc,re.I)
   critical_streak=re.fullmatch(r'Win after scoring (\d+) critical hits in a row during ally turns\.?',desc,re.I)
   out_of_turn=re.fullmatch(r'Complete the battle after attacking out of turn (\d+) or more times\.?',desc,re.I)
@@ -157,6 +199,7 @@ def conditions(initial,profile):
   # buff counter in a battle-completion clause.  Keep the native counter
   # semantics identical to the shorter player-facing wording.
   battle_effect=re.fullmatch(r'Complete the battle after attempting to (?:inflict|apply) (.+?) \d+ times\.?',desc,re.I)
+  effect_or_gain=re.fullmatch(r'Attempt to inflict or gain (.+?) \d+ times\.?',desc,re.I)
   battle_buff=re.fullmatch(r'Complete the battle after gaining (.+?) \d+ times\.?',desc,re.I)
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
   buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
@@ -165,7 +208,37 @@ def conditions(initial,profile):
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
   enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
   enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
-  if full_squad or full_team:
+  if only_using or explicit_using:
+   text_value=(only_using[1] if only_using else explicit_using[1]).strip()
+   names=[re.sub(r'^(?:and|or)\s+','',part.strip(),flags=re.I) for part in re.split(r'\s*,\s*|\s+and\s+',text_value,flags=re.I) if part.strip()]
+   required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
+   kind='squad-shape';shape_rule='exact-squad';base=next((b for b in required_bases if b),None)
+   if not all(required_bases):
+    missing=[name for name,b in zip(names,required_bases) if not b];reason='Required squad member is not present in the unit catalogue: '+', '.join(missing)
+   elif any(b not in owned for b in required_bases):
+    reason='Required character(s) not unlocked: '+', '.join(DATA['units'].get(b,{}).get('name',b) for b in required_bases if b not in owned)
+   maximum_squad_size=1 if only_using else len(required_bases)
+  elif both_alignment:
+   kind='squad-shape';shape_rule='mixed-alignment';category_requirements=[('alignment_light',1),('alignment_dark',1)]
+   if not any('alignment_light' in DATA['units'].get(b,{}).get('categories',[]) for b in owned) or not any('alignment_dark' in DATA['units'].get(b,{}).get('categories',[]) for b in owned):reason='Requires at least one unlocked Light Side and Dark Side character'
+  elif presence:
+   count=int(presence[1]);label=presence[2].strip();resolved=catalogue_group(label)
+   if not resolved and label.lower().rstrip('s')=='ig series':resolved='affiliation_IG_droid'
+   if resolved:
+    kind='squad-shape';shape_rule='category-minimum';category_requirements=[(resolved,count)]
+    owned_count=sum(resolved in DATA['units'].get(b,{}).get('categories',[]) for b in owned)
+    if owned_count<count:reason=f'Requires at least {count} unlocked {label}; {owned_count} owned'
+   else:reason=f'Native unit category metadata is unavailable for {label}'
+  elif without_group:
+   label=without_group[1].strip();parts=[re.sub(r'^(?:a|an|and|or)\s+','',part.strip(),flags=re.I) for part in re.split(r'\s*,\s*|\s+or\s+',label,flags=re.I) if part.strip()]
+   resolved=[]
+   for part in parts:
+    tag='galactic_legend' if part.lower() in ('galactic legend','galactic legends') else catalogue_group(part)
+    if tag:resolved.append(tag)
+   if resolved:
+    kind='squad-shape';shape_rule='exclude-category';exclude_categories=sorted(set(resolved))
+   else:reason=f'Native unit category metadata is unavailable for {label}'
+  elif full_squad or full_team:
    group=full_squad[1] if full_squad else full_team[1]
    kind='full-squad';all_bases,group_category=group_units(group);owned_bases,_=group_units(group,owned)
    required_bases=(owned_bases[:5]+[b for b in all_bases if b not in owned][:max(0,5-len(owned_bases))])[:5]
@@ -206,12 +279,12 @@ def conditions(initial,profile):
     extra=required_bases[len(owned_bases):]
     if extra:reason=f"Requires {count} unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires {count} unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
-  elif match:
-   kind='squad-win';names=re.split(r'\s+and\s+',match[1],flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
+  elif match or present_match:
+   kind='squad-win';label=match[1] if match else present_match[1];names=re.split(r'\s+and\s+',label,flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
    if len(names)>1 and all(required_bases):base=required_bases[0]
    else:
-    required_bases=[];base=NAMES.get(match[1].lower().rstrip('.'))
-    if not base:base,group_category=group_unit(match[1],owned)
+    required_bases=[];base=NAMES.get(label.lower().rstrip('.'))
+    if not base:base,group_category=group_unit(label,owned)
   elif unit_abilities:
    kind='ability-use';base=NAMES.get(unit_abilities[1].lower().strip())
    if base:
@@ -228,8 +301,11 @@ def conditions(initial,profile):
   elif kills:
    kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(kills[1],owned)
-  elif battle_effect or effect or effect_count_first:
-   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1]).lower()
+  elif battle_effect or effect or effect_count_first or effect_or_gain:
+   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1] if effect_count_first else effect_or_gain[1]).lower()
+   label=re.sub(r'^stacks? of\s+','',label)
+   label=re.sub(r'\s+effects? on enemies(?: with an ability)?$','',label)
+   label=re.sub(r'\s+stacks?$','',label)
    if label in ('healing immunity','armor shred'):
     kind='effect-attempt';tag='health_recovery_immunity' if label=='healing immunity' else 'armorshred_effect'
     choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
@@ -306,13 +382,13 @@ def conditions(initial,profile):
   if base and base not in owned:
    character_name=DATA['units'].get(base,{}).get('name',base)
    reason=reason or f'Required character is not unlocked: {character_name}'
-  elif not base and kind!='enemy-defeat':reason=reason or 'Required character is not unlocked or this category objective is not supported'
+  elif not base and kind not in ('enemy-defeat','squad-shape'):reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,maximumSquadSize=maximum_squad_size,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
@@ -348,6 +424,8 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   if condition.get('playerCategory'):rules.append(dict(categoryId=[condition['playerCategory']],matchType=2))
   if condition.get('shapeRule')=='only-alignment' and condition.get('category'):rules.append(dict(categoryId=[condition['category']],matchType=2))
   if condition.get('excludeCategory'):rules.append(dict(excludeCategoryId=[condition['excludeCategory']]))
+  for excluded in condition.get('excludeCategories',[]):rules.append(dict(excludeCategoryId=[excluded]))
+  for required_category,minimum in condition.get('categoryRequirements',[]):rules.append(dict(categoryId=[required_category],matchType=2,minimumRequiredUnitQuantity=minimum))
   if condition.get('maximumSquadSize'):rules.append(dict(maximumAllowedUnitQuantity=condition['maximumSquadSize']))
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))

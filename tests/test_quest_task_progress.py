@@ -26,6 +26,17 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([r['kind'] for r in rows],['effect-attempt','effect-attempt','buff-gain'])
   self.assertTrue(all(r['available'] for r in rows),rows)
   self.assertEqual([r['tag'] for r in rows],['featcounter_dot_debuff','featcounter_bomb_debuff','featcounter_attack_buff'])
+ def test_effect_quest_suffixes_normalize_to_the_same_native_counter(self):
+  quests=[
+   dict(id='dot-long',claimed=False,ready=False,target=30,current=0,description='Attempt to inflict 30 Damage Over Time effects on enemies with an ability',shardRequirements=[]),
+   dict(id='dot-stack',claimed=False,ready=False,target=30,current=0,description='Attempt to inflict 30 stacks of Damage Over Time',shardRequirements=[]),
+   dict(id='blight-either',claimed=False,ready=False,target=20,current=0,description='Attempt to inflict or gain Blight 20 times',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in questcombat.DATA['units']]))
+  self.assertEqual([r['kind'] for r in rows],['effect-attempt','effect-attempt','effect-attempt'])
+  self.assertEqual([r['tag'] for r in rows],['featcounter_dot_debuff','featcounter_dot_debuff','featcounter_blight_debuff'])
+  self.assertTrue(all(r['available'] for r in rows),rows)
  def test_native_squad_shape_conditions_are_resolved_without_fabricated_combat(self):
   quests=[
    dict(id='small',claimed=False,ready=False,target=1,current=0,description='Complete the battle with an undersized squad.',shardRequirements=[]),
@@ -62,6 +73,46 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(first(encoded[3],19),3)
   self.assertEqual(first(encoded[4],22),10)
   self.assertEqual(first(encoded[5],23),3)
+ def test_common_debuff_names_resolve_to_shipped_native_counters(self):
+  aliases={
+   'Blind':'featcounter_blind_debuff','Breach':'featcounter_breach_debuff',
+   'Burning':'featcounter_burning_debuff','Daze':'featcounter_daze_debuff',
+   'Deathmark':'featcounter_deathmark_debuff','Disarm':'featcounter_disarm_debuff',
+   'Fracture':'featcounter_fracture_debuff','Marked':'featcounter_marked_debuff',
+   'Off Balance':'featcounter_off_balance','On the Run':'featcounter_ontherun_debuff',
+   'Potency Down':'featcounter_potency_debuff','Purge':'featcounter_purge',
+   'Shock':'featcounter_shock_debuff','Speed Down':'featcounter_speed_debuff',
+   'Stagger':'featcounter_stagger','Stun':'featcounter_paralysis_debuff',
+   'Target Lock':'featcounter_target_lock','Tenacity Down':'featcounter_tenacity_debuff',
+   'Torture':'featcounter_torture_debuff','Undermine':'featcounter_undermine_debuff',
+   'Vulnerable':'featcounter_vulnerable_debuff',
+  }
+  for label,tag in aliases.items():
+   self.assertEqual(questcombat.effect_counter(label)[0],tag,label)
+ def test_native_category_shape_conditions_cover_exact_presence_and_exclusion_forms(self):
+  quests=[
+   dict(id='exact',claimed=False,ready=False,target=1,current=0,description='Win using Darth Vader, Wampa, Grand Admiral Thrawn, BB-8, and Commander Luke Skywalker',shardRequirements=[]),
+   dict(id='mixed',claimed=False,ready=False,target=1,current=0,description='Win with at least 1 Light Side and 1 Dark Side character surviving',shardRequirements=[]),
+   dict(id='presence',claimed=False,ready=False,target=1,current=0,description='Win with at least 3 Imperial Troopers',shardRequirements=[]),
+   dict(id='exclude',claimed=False,ready=False,target=1,current=0,description='Win without using any Jedi, Sith, or Unaligned Force Users in your squad',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in questcombat.DATA['units']]))
+  self.assertTrue(all(row['available'] for row in rows),rows)
+  self.assertEqual(rows[0]['kind'],'squad-shape');self.assertEqual(len(rows[0]['requiredBases']),5);self.assertEqual(rows[0]['maximumSquadSize'],5)
+  self.assertEqual(rows[1]['categoryRequirements'],[('alignment_light',1),('alignment_dark',1)])
+  self.assertEqual(rows[2]['categoryRequirements'],[('affiliation_imperialtrooper',3)])
+  self.assertEqual(set(rows[3]['excludeCategories']),{'profession_jedi','profession_sith','unaligned_force_user'})
+ def test_simple_character_presence_quests_use_mandatory_native_roster_units(self):
+  quests=[
+   dict(id='present',claimed=False,ready=False,target=1,current=0,description='Win with Mace Windu in your squad',shardRequirements=[]),
+   dict(id='battle-present',claimed=False,ready=False,target=1,current=0,description='Win a battle with Jedi Knight Anakin on your squad',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MACEWINDU'),dict(definition='ANAKINKNIGHT')]))
+  self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win'])
+  self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT'])
+  self.assertTrue(all(row['available'] for row in rows),rows)
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
