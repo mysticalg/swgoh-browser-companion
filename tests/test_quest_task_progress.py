@@ -116,6 +116,19 @@ class TaskProgressTests(unittest.TestCase):
   }
   for label,tag in aliases.items():
    self.assertEqual(questcombat.effect_counter(label)[0],tag,label)
+ def test_direct_effect_and_repeated_full_squad_wording_use_native_rules(self):
+  quests=[
+   dict(id='stun',claimed=False,ready=False,target=15,current=0,description='Attempt to Stun enemies 15 times',shardRequirements=[]),
+   dict(id='squad',claimed=False,ready=False,target=5,current=0,description='Win 5 battles with a full squad of Hutt Cartel units',shardRequirements=[]),
+   dict(id='taunt',claimed=False,ready=False,target=5,current=0,description='Gain Taunt 5 times in battle',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in questcombat.DATA['units']]))
+  self.assertEqual([row['kind'] for row in rows],['effect-attempt','full-squad','buff-gain'])
+  self.assertEqual(rows[0]['tag'],'featcounter_paralysis_debuff')
+  self.assertEqual(rows[1]['category'],'affiliation_huttcartel')
+  self.assertEqual(rows[2]['tag'],'featcounter_taunt_buff')
+  self.assertTrue(all(row['available'] for row in rows),rows)
  def test_native_category_shape_conditions_cover_exact_presence_and_exclusion_forms(self):
   quests=[
    dict(id='exact',claimed=False,ready=False,target=1,current=0,description='Win using Darth Vader, Wampa, Grand Admiral Thrawn, BB-8, and Commander Luke Skywalker',shardRequirements=[]),

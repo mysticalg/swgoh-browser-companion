@@ -191,7 +191,7 @@ def conditions(initial,profile):
   generic_battle=re.fullmatch(r'(?:Complete|Win) the battle\.?',desc,re.I)
   star_match=re.fullmatch(r'Win (?:the battle )?with a (\d+)-star (.+?) on your squad\.?',desc,re.I)
   simple_unit=re.fullmatch(r'Win with (?!at least |only |a full squad|a \d+-star )(.+?)\.?',desc,re.I)
-  full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
+  full_squad=re.fullmatch(r'Win (?:(?:a battle|\d+ battles) )?with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
   no_loss=re.fullmatch(r'(?:Win|Complete the battle) without losing (?:a|any) units?\.?',desc,re.I)
@@ -226,11 +226,12 @@ def conditions(initial,profile):
   effect_or_gain=re.fullmatch(r'Attempt to inflict or gain (.+?) \d+ times\.?',desc,re.I)
   battle_buff=re.fullmatch(r'Complete the battle after gaining (.+?) \d+ times\.?',desc,re.I)
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
-  buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
+  buff=re.fullmatch(r'Gain (.+?) \d+ times(?: in battle)?\.?',desc,re.I)
   effect_count_first=re.fullmatch(r'(?:Attempt to inflict|Inflict|Attempt to apply)\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   effect_at_least=re.fullmatch(r'Inflict at least \d+\s+(.+?) effects on enemies with an ability\.?',desc,re.I)
   buff_count_first=re.fullmatch(r'Gain\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
+  direct_effect=re.fullmatch(r'Attempt to (.+?) enemies \d+ times\.?',desc,re.I)
   enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
   enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
   if generic_battle:
@@ -351,8 +352,8 @@ def conditions(initial,profile):
   elif kills:
    kind='kills';base=resolve_unit(kills[1].strip())
    if not base:base,group_category=group_unit(kills[1],owned)
-  elif battle_effect or effect or effect_count_first or effect_at_least or effect_or_gain:
-   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1] if effect_count_first else effect_at_least[1] if effect_at_least else effect_or_gain[1]).lower()
+  elif battle_effect or effect or effect_count_first or effect_at_least or effect_or_gain or direct_effect:
+   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1] if effect_count_first else effect_at_least[1] if effect_at_least else effect_or_gain[1] if effect_or_gain else direct_effect[1]).lower()
    label=re.sub(r'^stacks? of\s+','',label)
    label=re.sub(r'\s+effects? on enemies(?: with an ability)?$','',label)
    label=re.sub(r'\s+stacks?$','',label)
