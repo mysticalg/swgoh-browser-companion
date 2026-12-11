@@ -188,6 +188,18 @@ class TaskProgressTests(unittest.TestCase):
    row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))[0]
   self.assertFalse(row['available'],row)
   self.assertIn('Requires an unlocked',row['reason'])
+  def test_using_only_and_using_category_wording_uses_native_category_rules(self):
+   rebel=next(base for base,meta in questcombat.DATA['units'].items() if 'affiliation_rebelfighter' in meta.get('categories',[]))
+   quests=[
+    dict(id='only-category',claimed=False,ready=False,target=1,current=0,description='Win using only Rebel Fighters',shardRequirements=[]),
+    dict(id='category',claimed=False,ready=False,target=1,current=0,description='Win using Rebel Fighters',shardRequirements=[]),
+   ]
+   with patch.object(questcombat,'overview',return_value=quests):
+    rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=rebel)]))
+   self.assertEqual([row['shapeRule'] for row in rows],['category-minimum','category-minimum'])
+   self.assertEqual([row['categoryRequirements'] for row in rows],[[('affiliation_rebelfighter',1)],[('affiliation_rebelfighter',1)]])
+   self.assertEqual(rows[0]['maximumSquadSize'],1);self.assertIsNone(rows[1]['maximumSquadSize'])
+   self.assertTrue(all(row['available'] for row in rows),rows)
  def test_multi_character_presence_uses_every_named_roster_rule(self):
   quest=dict(id='three',claimed=False,ready=False,target=1,current=0,description='Win 3 battles with Embo, Carson Teva, and The Mandalorian in your squad',shardRequirements=[])
   owned=['EMBO','CARSONTEVA','THEMANDALORIAN']

@@ -253,13 +253,30 @@ def conditions(initial,profile):
   elif only_using or explicit_using:
    text_value=(only_using[1] if only_using else explicit_using[1]).strip()
    names=[re.sub(r'^(?:and|or)\s+','',part.strip(),flags=re.I) for part in re.split(r'\s*,\s*|\s+and\s+',text_value,flags=re.I) if part.strip()]
-   required_bases=[resolve_unit(name) for name in names]
-   kind='squad-shape';shape_rule='exact-squad';base=next((b for b in required_bases if b),None)
-   if not all(required_bases):
-    missing=[name for name,b in zip(names,required_bases) if not b];reason='Required squad member is not present in the unit catalogue: '+', '.join(missing)
+   kind='squad-shape';shape_rule='exact-squad';required_bases=[];missing=[]
+   for name in names:
+    resolved=resolve_unit(name)
+    if resolved:
+     required_bases.append(resolved)
+     continue
+    # “Using only [faction/category]” is a native category rule, not an
+    # unknown character.  Keep the category in the battle requirements so
+    # the selector can choose any owned member while preserving the exact
+    # shape/max-size constraint for the wording that requested it.
+    group_bases,group_category=group_units(name,owned)
+    if group_category is None and normalized_group(name) in ('kxseriesdroid','xxseriesdroid'):
+     group_category=('selftag_k2so','selftag_kxsecuritydroid')
+    if group_category:
+     category_requirements.append((group_category,1))
+     if not group_bases:reason=reason or f'Requires an unlocked {name} unit'
+    else:
+     missing.append(name)
+   base=next(iter(required_bases),None)
+   if missing:reason='Required squad member or category is not present in the unit catalogue: '+', '.join(missing)
    elif any(b not in owned for b in required_bases):
     reason='Required character(s) not unlocked: '+', '.join(DATA['units'].get(b,{}).get('name',b) for b in required_bases if b not in owned)
-   maximum_squad_size=1 if only_using else len(required_bases)
+   if category_requirements:shape_rule='category-minimum'
+   maximum_squad_size=1 if only_using else (len(required_bases) if required_bases and not category_requirements else None)
   elif both_alignment:
    kind='squad-shape';shape_rule='mixed-alignment';category_requirements=[('alignment_light',1),('alignment_dark',1)]
    reason='Survival of both alignments is not yet verified by the native battle result'
