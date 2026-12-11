@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questmodlevels,questshipments,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining
+import modquests,questmodlevels,questshipments,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
 import territory,grand_arena
 import operation_progress as op
 import operation_log,energy_refills
@@ -21,7 +21,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=int('ships' in steps and not(resources and goal))
  if auto:n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=10
+ if auto and 'quests' in steps:n+=12
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=2
@@ -134,6 +134,7 @@ def run(session,payload,progress):
  if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
  if not error and auto and 'quests' in steps:stage('Owned-material Era level quests',lambda:questera.run(session,{},op.observe))
  if not error and auto and 'quests' in steps:stage('Owned-material training lessons',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),op.observe))
+ if not error and auto and 'quests' in steps:stage('Owned-shard promotion lessons',lambda:questpromotions.run(session,{},op.observe))
  # Campaign unlocks come before repeated quest battles or optional farms.
  # Each alt uses its own native star ratings; low-level SIMs yield back to
  # the clear queue after a level-up instead of draining energy until level 85.
@@ -176,6 +177,7 @@ def run(session,payload,progress):
   stage('Owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile)),shipCreditLimit=ship_allowance()),op.observe))
   if not error and details.get('Owned-shard collection quests',{}).get('unlocked'):
    stage('Training newly unlocked quest characters',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),op.observe))
+   if not error:stage('Promoting newly unlocked quest characters',lambda:questpromotions.run(session,{},op.observe))
    from questcomplete import run as complete_quests
    stage('Quest progress after collection',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,autoFarming=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
  # Quest XP and newly acquired/upgraded units can open modes or make a squad

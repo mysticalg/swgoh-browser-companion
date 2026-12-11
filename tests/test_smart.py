@@ -22,12 +22,14 @@ class SmartTests(unittest.TestCase):
    stack.enter_context(patch.object(smart.upgrades,'run',side_effect=upgrade))
    eraquest=stack.enter_context(patch.object(smart.questera,'run',return_value=value))
    training=stack.enter_context(patch.object(smart.questtraining,'run',return_value=value))
+   promotions=stack.enter_context(patch.object(smart.questpromotions,'run',return_value=value))
    shipquest=stack.enter_context(patch.object(smart.fleet,'quest_upgrades',return_value=(s.profile,dict(results=[],shipCreditsSpent=10))))
    fleet=stack.enter_context(patch.object(smart.fleet,'run',return_value=value))
    _,result=smart.run(s,dict(steps=['quests','ships'],autoResources=True,autoUpgrades=True,autoFarming=False,prioritizeQuests=True,autoEnergyRefills=False,upgradeCreditLimit=100,shipCreditLimit=40),lambda _:None)
   self.assertIsNone(result['error'],result);self.assertEqual(caps,[100,50])
   eraquest.assert_called_once()
   training.assert_called_once();self.assertEqual(training.call_args.args[1]['creditLimit'],100)
+  promotions.assert_called_once()
   self.assertEqual(shipquest.call_args.args[1]['shipCreditLimit'],40);self.assertEqual(fleet.call_args.args[1]['shipCreditLimit'],30)
  def test_gear_action_quests_use_remaining_upgrade_credits_with_farming_disabled(self):
   for enabled in (False,True):

@@ -38,14 +38,21 @@ def overview(initial,now,include_daily=False):
   rows.append(dict(category=CATEGORIES.get(id,{}).get('category',TYPE_CATEGORIES.get(meta.get('type'),'quests')),id=id,name=localize(meta.get('nameKey','')) or id,description=description,current=current,target=target,claimed=claimed,ready=target>0 and current>=target and not claimed and not blocked and not pass_gated,claimBlocked=blocked,passGated=pass_gated,progressComplete=target>0 and current>=target,type=meta.get('type'),shardRequirements=locks,tasks=tasks))
  return rows
 
+def unreleased_era_units(initial,now):
+ from activities import ERAS
+ from free_rewards import seconds
+ era=ERAS.get(text(decode(first(initial,84,b'')),1),{})
+ if not era or not int(era['start'])<=now*1000<int(era['end']):return set()
+ return {base for base in era.get('units',[]) if not 0<seconds(era.get('unitRelease',{}).get(base,0))<=now}
+
 def promotion_actions(initial,profile,count,rarity,counter,characters_only=False,ships_only=False):
  """Quote new promotions only; existing seven-star units cannot count as actions."""
  import traincraft
  from events import UNITS as ENTRY_UNITS
- inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5);candidates=[]
+ inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5);candidates=[];unreleased=unreleased_era_units(initial,profile['serverTime'])
  for raw in inventory.get(1,[]):
   unit=decode(raw);base=text(unit,2).split(':')[0];stars=first(unit,8)
-  if not 1<=stars<7 or characters_only and ENTRY_UNITS.get(base,{}).get('type')!=1 or ships_only and ENTRY_UNITS.get(base,{}).get('type')!=2:continue
+  if base in unreleased or not 1<=stars<7 or characters_only and ENTRY_UNITS.get(base,{}).get('type')!=1 or ships_only and ENTRY_UNITS.get(base,{}).get('type')!=2:continue
   desired=rarity or stars+1
   if stars>=desired:continue
   quote=traincraft.promotion(unit,base,desired,materials)
@@ -54,7 +61,7 @@ def promotion_actions(initial,profile,count,rarity,counter,characters_only=False
  return [dict(base=base,name=item_name('character',base),kind='star',target=desired,questCounter=counter) for _,_,_,base,desired in sorted(candidates)[:count]]
 
 def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
- targets={}
+ targets={};unreleased=unreleased_era_units(initial,profile['serverTime'])
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
  name_groups={}
  for base,name in __import__('rewards').CATALOGUE['units'].items():name_groups.setdefault(name.lower(),[]).append(base)
@@ -115,13 +122,15 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
     from questcombat import group_units
     from events import UNITS as ENTRY_UNITS
     count=int(group_star[1]);rarity=int(group_star[3]);all_members,_=group_units(group_star[2])
-    candidates=[u for u in profile.get('roster',[]) if u['definition'] in all_members and ENTRY_UNITS.get(u['definition'],{}).get('type')==1]
+    candidates=[u for u in profile.get('roster',[]) if u['definition'] in all_members and u['definition'] not in unreleased and ENTRY_UNITS.get(u['definition'],{}).get('type')==1]
     candidates.sort(key=lambda u:(-u.get('stars',0),-u.get('level',1),-u.get('gear',1),u['definition']))
     selected=[u['definition'] for u in candidates[:count]]
     if len(selected)<count and all_members:
      from unlocks import unlock_quote
      available=unlock_quote(initial,profile,bases=set(all_members))['units']
-     selected.extend(u['base'] for u in available[:count-len(selected)])
+     for u in available:
+      if len(selected)>=count:break
+      if u['base'] not in unreleased:selected.append(u['base'])
     for member in selected:
      unit=next((u for u in candidates if u['definition']==member),None)
      if unit and unit.get('stars',0)>=rarity:continue

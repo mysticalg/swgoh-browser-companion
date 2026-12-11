@@ -12,7 +12,7 @@ importlib.reload(conquest)
 importlib.reload(smart)
 import legends
 import upgrades,campaigns,arena,objectives
-import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questpacks,questera,questtraining
+import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power
@@ -67,7 +67,7 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questpacks,questera,questtraining,questcomplete,fleet,coliseum,era_arena,multi_account,
+ traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
@@ -87,6 +87,7 @@ def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'quests.promotions':dict(label='Complete owned-shard promotion quests',handler=questpromotions.run),
  'quests.gear-investments':dict(label='Complete owned-material gear-tier investment quests',handler=questgear.run_investments),
  'quests.training':dict(label='Complete owned-material training lessons',handler=questtraining.run),
  'quests.era-levels':dict(label='Apply owned-material Era level quest upgrades',handler=questera.run),
