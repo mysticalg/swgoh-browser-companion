@@ -196,8 +196,12 @@ def conditions(initial,profile):
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
   no_loss=re.fullmatch(r'(?:Win|Complete the battle) without losing (?:a|any) units?\.?',desc,re.I)
   undersized=re.fullmatch(r'Complete the battle with an undersized squad\.?',desc,re.I)
-  no_role=re.fullmatch(r'Win the battle with no (Tanks?|Attackers?|Supports?) in your squad\.?',desc,re.I)
-  only_alignment=re.fullmatch(r'Win with only (Light Side|Dark Side) characters\.?',desc,re.I)
+  # These native shape rules can be repeated across several battles.  The
+  # quest text sometimes includes the aggregate count (for example, “Win 15
+  # battles with no Attackers in your squad”), so accept that form while
+  # keeping the actual squad constraint native to the battle entry.
+  no_role=re.fullmatch(r'Win (?:(?:the battle|a battle|\d+ battles) )?with no (Tanks?|Attackers?|Supports?) in your squad\.?',desc,re.I)
+  only_alignment=re.fullmatch(r'Win (?:(?:the battle|a battle|\d+ battles) )?with only (Light Side|Dark Side) characters\.?',desc,re.I)
   only_character=re.fullmatch(r'Win with only (.+?)\.?',desc,re.I)
   both_alignment=re.fullmatch(r'Win with at least 1 Light Side and 1 Dark Side character surviving\.?',desc,re.I)
   presence=re.fullmatch(r'Win with at least (\d+) (.+?)(?: in your squad)?\.?',desc,re.I)

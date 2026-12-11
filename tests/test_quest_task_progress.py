@@ -52,6 +52,17 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(rows[0]['maximumSquadSize'],4)
   self.assertEqual(rows[1]['excludeCategory'],'role_tank')
   self.assertEqual((rows[2]['shapeRule'],rows[2]['category'],rows[2]['battleCampaign']),('only-alignment','alignment_light','C01L'))
+ def test_repeated_native_shape_rules_keep_their_entry_constraints(self):
+  quests=[
+   dict(id='many-no-attackers',claimed=False,ready=False,target=15,current=0,description='Win 15 battles with no Attackers in your squad',shardRequirements=[]),
+   dict(id='many-light',claimed=False,ready=False,target=10,current=0,description='Win 10 battles with only Light Side characters',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in questcombat.DATA['units']]))
+  self.assertEqual([row['kind'] for row in rows],['squad-shape','squad-shape'])
+  self.assertEqual(rows[0]['excludeCategory'],'role_attacker')
+  self.assertEqual((rows[1]['shapeRule'],rows[1]['category'],rows[1]['battleCampaign']),('only-alignment','alignment_light','C01L'))
+  self.assertTrue(all(row['available'] for row in rows),rows)
  def test_native_scalar_battle_conditions_encode_explicit_stats(self):
   quests=[
    dict(id='crit',claimed=False,ready=False,target=12,current=0,description='Complete the battle after scoring at least 12 critical hits.',shardRequirements=[]),
