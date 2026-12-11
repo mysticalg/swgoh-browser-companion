@@ -12,8 +12,8 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([(text(r,1),first(r,2)) for r in effects],[('featcounter_armorshred_effect',10)])
  def test_alignment_enemy_defeat_reports_the_native_victim_counter(self):
   row=dict(kind='enemy-defeat',enemyCategory='alignment_dark',remaining=25,category=None)
-  encoded=decode(questcombat.stats(row,field(1,field(2,'BADBATCHECHO:SEVEN_STAR'))));kills=decode(first(encoded,7))
-  self.assertEqual((text(kills,1),first(kills,2)),('alignment_dark',10))
+  encoded=decode(questcombat.stats(row,field(1,field(2,'BADBATCHECHO:SEVEN_STAR'))));deaths=decode(first(encoded,8))
+  self.assertEqual((text(deaths,1),first(deaths,2)),('alignment_dark',10))
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
@@ -72,8 +72,8 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([(r['base'],r['enemyCategory']) for r in rows],[('THEMANDALORIAN','affiliation_imperialremnant'),('GLLEIA','gac_impstormtroopers'),('MONMOTHMA','affiliation_imperialtrooper'),('BOBAFETTSCION','profession_smuggler')])
   self.assertTrue(all(r['kind']=='enemy-and-squad' and not r['available'] and 'composition' in r['reason'] for r in rows))
   squad=field(1,field(2,'THEMANDALORIAN:SEVEN_STAR'))
-  encoded=decode(questcombat.stats(rows[0],squad));kills=decode(first(encoded,7));categories=[decode(raw) for raw in encoded[6]]
-  self.assertEqual((text(kills,1),first(kills,2)),('affiliation_imperialremnant',10))
+  encoded=decode(questcombat.stats(rows[0],squad));deaths=decode(first(encoded,8));categories=[decode(raw) for raw in encoded[6]]
+  self.assertEqual((text(deaths,1),first(deaths,2)),('affiliation_imperialremnant',10))
   self.assertIn('affiliation_mandalorian',[text(category,1) for category in categories])
  def test_uses_any_character_ability_objectives_map_to_native_counter(self):
   quest=dict(id='moroff-abilities',claimed=False,ready=False,target=30,current=0,description="Use Moroff's abilities 30 times",shardRequirements=[])

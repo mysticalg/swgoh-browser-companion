@@ -333,8 +333,12 @@ def stats(condition,squad=None):
   result+=field(3,field(1,tag)+field(2,amount))
  elif condition['kind']=='kills':result+=field(7,field(1,category)+field(2,amount))
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
- elif condition['kind']=='enemy-defeat':result+=field(7,field(1,condition['enemyCategory'])+field(2,amount))
- elif condition['kind']=='enemy-and-squad':result+=field(7,field(1,condition['enemyCategory'])+field(2,amount))
+ # Enemy objectives count defeated victims, which the native schema keeps in
+ # BattleCriteriaStats.death_stat (field 8).  Field 7 is kill_stat and is
+ # reserved for conditions where the player's squad member is the counted
+ # actor (for example faction kills).
+ elif condition['kind'] in ('enemy-defeat','enemy-and-squad'):
+  result+=field(8,field(1,condition['enemyCategory'])+field(2,amount))
  return result
 
 def failure_stamp(profile,row):
