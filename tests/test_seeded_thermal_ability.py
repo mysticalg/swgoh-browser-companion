@@ -41,14 +41,15 @@ class SeededThermalAbilityTests(unittest.TestCase):
   self.assertEqual(phase['evasionOrder'],['foe','zam']);self.assertEqual(phase['executionCandidates'],['zam','foe'])
   self.assertFalse(r.full_encounter_ready);self.assertFalse(r.native_draw_order_verified)
 
- def test_player_ability_uses_native_player_ability_stream_not_battle_stream(self):
+ def test_ability_effects_use_native_battle_stream_without_consuming_ai_streams(self):
   r=self.runtime();r.native_random_streams=BattleRandomStreams(*(raw_rng(12345678) for _ in range(5)))
-  battle=r.native_random_streams.battle.seed
+  ai=r.native_random_streams.player_ability.seed
   r.execute_seeded_character_ability('zam',ABILITY)
-  self.assertEqual(r.native_random_streams.battle.seed,battle)
+  self.assertEqual(r.native_random_streams.player_ability.seed,ai)
+  self.assertEqual(r.native_random_streams.opponent_ability.seed,ai)
   reference=raw_rng(12345678)
   for _ in range(15):reference.next_int(100) if _>=6 else reference.next(32)
-  self.assertEqual(r.native_random_streams.player_ability.seed,reference.seed)
+  self.assertEqual(r.native_random_streams.battle.seed,reference.seed)
  def test_physically_evaded_bomb_has_no_application_attempt_or_resistance_draw(self):
   r=self.runtime();r.units['foe'].stats['12']=2400
   r.execute_seeded_character_ability('zam',ABILITY)

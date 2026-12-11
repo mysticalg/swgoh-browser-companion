@@ -23,14 +23,16 @@ class GuardedSubscriptionTests(unittest.TestCase):
   self.assertFalse(r.full_encounter_ready)
   self.assertEqual(r.criteria.effects.get('featcounter_bomb_debuff',0),0)
 
- def test_seeded_unique_initialization_requires_owner_order_and_uses_side_stream(self):
+ def test_seeded_unique_initialization_requires_owner_order_and_uses_battle_stream(self):
   r=self.runtime();configure_native_ability(r);r.native_random_streams=BattleRandomStreams(*(JavaRandom(123) for _ in range(5)));r.native_rng=r.native_random_streams.battle
   before=r.native_random_streams.battle.seed
   with self.assertRaisesRegex(j.UnsupportedCombat,'owner order'):r.initialize_seeded_passives([])
   self.assertEqual(r.native_random_streams.battle.seed,before);self.assertFalse(r.opening_applied)
   trace=r.initialize_seeded_passives(['a'])
   self.assertEqual(r.opening_applied,{('a','uniqueability_zamwesell01'),('a','contractability_zamwesell01')})
-  self.assertEqual(r.native_random_streams.battle.seed,before)
+  self.assertNotEqual(r.native_random_streams.battle.seed,before)
+  self.assertEqual(r.native_random_streams.player_ability.calls,0)
+  self.assertEqual(r.native_random_streams.opponent_ability.calls,0)
   self.assertTrue(any(row.get('action')=='seeded native opening unique applied' for row in trace))
   self.assertFalse(r.full_encounter_ready)
 

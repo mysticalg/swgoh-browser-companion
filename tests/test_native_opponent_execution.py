@@ -31,8 +31,8 @@ class NativeOpponentExecutionTests(unittest.TestCase):
   self.assertEqual((selected['unit'],selected['ability'],selected['enemy'],selected['moveType']),('b',BASIC,'a',0))
   self.assertEqual(r.native_last_opponent_targets,{'b':'a'})
   self.assertEqual(r.turn_machine.next_state,35)
-  self.assertEqual(r.native_random_streams.battle.seed,battle)
-  self.assertGreater(r.native_random_streams.opponent_ability.calls,1)
+  self.assertNotEqual(r.native_random_streams.battle.seed,battle)
+  self.assertEqual(r.native_random_streams.opponent_ability.calls,1)
   self.assertEqual(r.action_states['b'].actions,1)
   self.assertFalse(r.full_encounter_ready)
  def test_selected_opponent_attack_keeps_real_player_counter_for_later_state35(self):

@@ -150,7 +150,7 @@ class SeededDecisions:
   return roll
 
 class SeededAbilityDecisions(SeededDecisions):
- def __init__(self,rng,trace):super().__init__(rng,trace,None);self.targets=None;self.evasion_cache=None;self.root_effect=None;self.in_triggered=False
+ def __init__(self,rng,trace):super().__init__(rng,trace,None);self.targets=None;self.evasion_cache=None;self.root_effect=None;self.in_triggered=False;self.selection_seeds={}
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
@@ -241,6 +241,9 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==9 and not e.get('triggerCondition') and (e.get('descriptiveTag') or e.get('expirationCondition')):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
  for target in e.get('target',[]):
   copy=deepcopy(target);copy['statValue']=[]
+  if copy.get('unitSelect')==3:
+   if any(type(value) is not int or value not in (6,7) for value in copy.get('unitClass',[])):raise UnsupportedCombat('Unknown random-target native class filter: '+id)
+   copy['unitSelect']=1;copy['unitClass']=[]
   if copy.get('unitSelect') in (9,10):copy['unitSelect']=1
   for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria'):
    copy[key]=[]
@@ -970,6 +973,7 @@ class CombatRuntime:
   self._resolve_native_pool(target,p,pool_before)
 
  def _targets(self,e,owner,selected):
+  if any(t.get('unitSelect')==3 for t in e.get('target',[])):raise UnsupportedCombat('Random effect targeting requires a retained native module selection seed')
   out=[]
   for t in e.get('target',[]):
    simple=deepcopy(t);simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
@@ -1259,13 +1263,18 @@ class CombatRuntime:
   if GATES&params:
    # CB0ED0 is the native absolute comparison, not relative Approximately.
    if 'CONTEXTUAL_EXECUTE' in params and abs(f32(scalar))<f32(.000001) or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
-  targets=self._targets(e,owner,selected);kind=e['type'];source=self.units[source_id or owner]
+  random_target=any(t.get('unitSelect')==3 for t in e.get('target',[]))
+  if random_target:
+   if not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Random effects require native seeded module targeting')
+   targets=[] if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered else list((tape.target_checkpoint or {}).get('targets',[]))
+  else:targets=self._targets(e,owner,selected)
+  kind=e['type'];source=self.units[source_id or owner]
   damage_tracking_current=None
   if kind==1 and self.battle_tracking is not None and self.turn_machine is not None and self.turn_machine.current_unit is not None:damage_tracking_current=self._statistics_unit(self.turn_machine.current_unit)
   if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:
    if tape.root_effect!=(owner,id) or tape.targets is None:raise UnsupportedCombat('Native ability root-module context is absent')
    pool=tape.targets.execution_candidates(e.get('applyType',1),tape.evasion_cache)
-   targets=self._native_qualify(id,owner,pool,selected)
+   targets=self._native_qualify(id,owner,pool,selected,selection_seed=tape.selection_seeds.get(id))
    tape.target_checkpoint=dict(effect=id,owner=owner,targets=list(targets))
   # ApplyToValidTargets13DE744..13DE7D6 removes every candidate other
   # than conditionTarget, including all candidates when it is null. Keep
@@ -1928,8 +1937,12 @@ class CombatRuntime:
   if owner not in self.units:raise UnsupportedCombat('Native ability owner is unavailable')
   streams=self.native_random_streams
   if streams is None:return self.native_rng
-  rng=streams.player_ability if self.units[owner].side=='player' else streams.opponent_ability
-  if rng is None or type(getattr(rng,'seed',None))!=int or not callable(getattr(rng,'next_int',None)) or not callable(getattr(rng,'next',None)):raise UnsupportedCombat('Native side-specific ability RNG stream is unavailable')
+  # Effect-module selection13DF42D, chance13DF490, evasion18D42FD,
+  # resistance1C4F3C4, damage variance13DA509 and crit13DB16B all use
+  # BattleContext.BattleRandom160. AbilitySelectionRandom168/170 belong
+  # to AI choice only; executing a chosen ability must not advance them.
+  rng=streams.battle
+  if rng is None or type(getattr(rng,'seed',None))!=int or not callable(getattr(rng,'next_int',None)) or not callable(getattr(rng,'next',None)):raise UnsupportedCombat('Native shared battle RNG stream is unavailable')
   return rng
 
  def configure_native_character_ability_context(self,constants,*,allow_chance_mechanics,ally_pools,enemy_pools,main_units,bypass_category,counter_window_open):
@@ -1962,7 +1975,7 @@ class CombatRuntime:
   self.native_ability_context=dict(constants=clean,allies=pools[0],enemies=pools[1],main=list(main_units),bypassCategory=bypass_category,counterWindowOpen=counter_window_open)
   self.native_allow_chance_mechanics=allow_chance_mechanics
 
- def _native_qualify(self,effect,owner,pool,selected):
+ def _native_qualify(self,effect,owner,pool,selected,*,selection_seed=None):
   definition=self.data['effect'][effect]
   if len(definition.get('target',[]))!=1:raise UnsupportedCombat('Seeded target qualification requires one native target rule: '+effect)
   target_rule=definition['target'][0]
@@ -1978,8 +1991,16 @@ class CombatRuntime:
     if native is None or native.get('type')!=6 or tracker.tags!=tags(native) or tracker.affected!=tags(native,'effectedTag'):raise UnsupportedCombat('Native immunity tracker provenance is unavailable')
     validate_effect(self.data['effect'],tracker.id)
     if incoming&tracker.affected:immune.add(id)
-  matches=set(self._targets(definition,owner,selected))
   if any(self.units[id].fled or self.units[id].remove_on_turn_end or self.units[id].unload_on_turn_end for id in pool):raise UnsupportedCombat('Native fleeing/removal target qualification is not verified')
+  if target_rule.get('unitSelect')==3:
+   # ModuleCanBeApplied13DF675 copies the saved module roll to context38;
+   # immunity removes candidates BEFORE Evaluate1034DB0 dispatches the rule.
+   from types import SimpleNamespace
+   from journey_target_rules import evaluate_preferred_rule
+   try:
+    return [unit.id for unit in evaluate_preferred_rule(self,target_rule,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner]),selection_seed)]
+   except ValueError as error:raise UnsupportedCombat(str(error)) from error
+  matches=set(self._targets(definition,owner,selected))
   return [id for id in pool if id in matches and id not in immune]
 
  def _prepare_native_ability(self,owner,id,plan,selected,tape):
@@ -1988,8 +2009,9 @@ class CombatRuntime:
   if self.data['ability'][id].get('allyTargetingRuleId'):raise UnsupportedCombat('Native dual-target ability selection is not implemented')
   if selected is not None and selected not in config['enemies'][owner]:raise UnsupportedCombat('Native selected enemy is outside the actual enemy pool')
   modules=[(ref['id'],self.data['effect'][ref['id']].get('applyType',1)) for ref in plan['references']]
-  for effect,_ in modules:tape.selection(effect,owner,'ability')
-  targets=ability_targets.character_targets(modules,config['allies'][owner],config['enemies'][owner],lambda effect,pool:self._native_qualify(effect,owner,pool,selected))
+  if any(t.get('unitSelect')==3 for effect,_ in modules for t in self.data['effect'][effect]['target']) and len({effect for effect,_ in modules})!=len(modules):raise UnsupportedCombat('Repeated random effect modules need distinct native instance identities')
+  tape.selection_seeds={effect:tape.selection(effect,owner,'ability') for effect,_ in modules}
+  targets=ability_targets.character_targets(modules,config['allies'][owner],config['enemies'][owner],lambda effect,pool:self._native_qualify(effect,owner,pool,selected,selection_seed=tape.selection_seeds[effect]))
   try:self.attack_registrations.select(owner,targets.ally.affected,targets.enemy.affected)
   except attack_registrations.UnsupportedAttackRegistration as error:raise UnsupportedCombat(str(error)) from error
   self.trace.append(dict(action='native ability attacker registrations selected',unit=owner,affectedTargets=list(self.attack_registrations.affected_targets[owner]),enemyTargets=list(targets.enemy.affected)))
@@ -2030,8 +2052,8 @@ class CombatRuntime:
   id=ref['id'];definition=self.data['effect'][id]
   if any(target.get('unitSelect',1)==2 for target in definition.get('target',[])):raise UnsupportedCombat('Triggered selected-target state is not captured')
   previous=tape.target_checkpoint;was_triggered=getattr(tape,'in_triggered',False)
-  tape.selection(id,holder.id,'triggered')
-  targets=self._native_qualify(id,holder.id,config['main'],None)
+  selection_seed=tape.selection(id,holder.id,'triggered')
+  targets=self._native_qualify(id,holder.id,config['main'],None,selection_seed=selection_seed)
   if 'CONDITIONAL_FILTER' in definition.get('param',[]):targets=[target for target in targets if target==associate]
   tape.target_checkpoint=dict(effect=id,owner=holder.id,targets=targets)
   if isinstance(tape,SeededAbilityDecisions):tape.in_triggered=True

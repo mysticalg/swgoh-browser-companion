@@ -52,7 +52,7 @@ class NativeOpponentSpecialTests(unittest.TestCase):
         self.assertGreater(r.units['b'].cooldowns[ORDINARY_SPECIAL],0)
         self.assertEqual(r.criteria.effects,{}) # NPC effects cannot satisfy player quests.
         self.assertEqual(r.turn_machine.next_state,35)
-        self.assertEqual(r.native_random_streams.battle.seed,battle)
+        self.assertNotEqual(r.native_random_streams.battle.seed,battle)
         self.assertEqual(r.native_random_streams.player_ability.seed,player)
         self.assertFalse(r.full_encounter_ready)
 

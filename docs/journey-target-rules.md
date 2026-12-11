@@ -75,6 +75,7 @@ remainder cannot be INT_MIN. Tests include negative seeds, INT_MIN, excluded
 candidates before selection, and self absent from the supplied pool. All/self/
 random paths do not query unnecessary survivability/shield metadata.
 
-This expands preferred AI rules only. It does not enable generic random effect
-targets, unsupported encounter scripts or automatic live quest completion.
+The later `journey-random-effect-targets.md` increment connects retained module
+rolls to supported generic random effect targets. Unsupported encounter scripts
+and automatic live quest completion remain guarded.
 No account mutation or resource consumption was used for these checks.
