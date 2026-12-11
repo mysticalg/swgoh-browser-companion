@@ -91,7 +91,7 @@ def priority_run(session,payload,progress):
  if set(payload)-{'crystalLimit','maxBattles','maxSims'}:raise ValueError('Unknown campaign priority option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',1000);sim_limit=payload.get('maxSims',1000)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000 or type(sim_limit)!=int or not 1<=sim_limit<=1000:raise ValueError('Set valid campaign limits')
- profile=account_snapshot(session);results=[];passes=[];totals=RewardTotals();spent=sims=battles=0;error=None;remaining=[];reason=None
+ profile=account_snapshot(session);results=[];passes=[];totals=RewardTotals();spent=sims=battles=0;error=None;remaining=[];reason=None;declined=set()
  def absorb(label,callback):
   nonlocal profile,spent,sims,battles,error,remaining
   before=balance(profile,2);profile,result=callback()
@@ -109,10 +109,9 @@ def priority_run(session,payload,progress):
   job_control.checkpoint()
   if battles>=maximum:reason='Campaign battle limit reached';break
   emit('Campaign priority · checking unfinished nodes first; existing three-star nodes excluded')
-  cleared=absorb('Campaign three-star clears',lambda:run(session,dict(crystalLimit=max(0,budget-spent),maxBattles=maximum-battles),progress))
+  cleared=absorb('Campaign three-star clears',lambda:run(session,dict(crystalLimit=max(0,budget-spent),maxBattles=maximum-battles),progress,excluded=declined))
   if error:break
-  if any(r.get('status')=='server-declined' for r in cleared.get('results',[])):
-   reason='A campaign entry was declined; it will not be retried in this run';break
+  declined.update(r['activity'] for r in cleared.get('results',[]) if r.get('status')=='server-declined' and r.get('activity'))
   if battles>=maximum:reason='Campaign battle limit reached';break
   level=profile.get('level',PLAYER_LEVEL_CAP)
   if level>=PLAYER_LEVEL_CAP or sims>=sim_limit:break
@@ -123,12 +122,12 @@ def priority_run(session,payload,progress):
  else:reason='Campaign progression pass limit reached'
  return finish_snapshot(session,profile),dict(results=results,passes=passes,remaining=remaining,crystalsSpent=spent,crystalLimit=budget,sims=sims,battlesStarted=battles,running=False,error=error,reason=reason,**totals.snapshot())
 
-def run(session,payload,progress):
+def run(session,payload,progress,excluded=None):
  if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown campaign option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
- profile=account_snapshot(session);seen=set();results=[];spent=0;started=0;totals=RewardTotals();error=None
- initial_options=options(session,profile);battleable=[r for r in initial_options if not r['reason']]
+ profile=account_snapshot(session);seen=set(excluded or ());results=[];spent=0;started=0;totals=RewardTotals();error=None
+ initial_options=options(session,profile);battleable=[r for r in initial_options if not r['reason'] and r['id'] not in seen]
  if not initial_options:
   reason='No unlocked campaign mission currently needs a higher star rating'
   emit('Campaign scan · '+reason+'; no battles started','success')
@@ -175,7 +174,7 @@ def run(session,payload,progress):
    results.append(dict(activity=row['id'],status='server-declined',reason=f'Server code {failure.code}'))
    if failure.code in (4,5):error='The game session needs attention';break
   progress(dict(results=list(results),crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
- remaining=[dict(id=r['id'],reason=r['reason'] or 'Awaiting energy or another run') for r in options(session,profile)]
+ remaining=[dict(id=r['id'],reason='Server declined this node earlier in this run; paused without retrying' if r['id'] in (excluded or ()) else r['reason'] or 'Awaiting energy or another run') for r in options(session,profile)]
  return profile,dict(results=results,remaining=remaining,battlesStarted=started,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
 
 def level_mission_options(initial,profile,require_energy=True):

@@ -6,6 +6,22 @@ import multi_account as multi
 import job_control
 
 class MultiAccountTests(unittest.TestCase):
+ def test_all_budget_inputs_are_copied_per_account_without_pooling_or_increasing_shop_caps(self):
+  payload=dict(crystalLimit=750,upgradeCreditLimit=10000000,shipCreditLimit=2000000,shopLimits={'1':40000,'2':100})
+  rows=[multi._per_account_payload('/api/action/smart.run',payload,750,6,i) for i in range(6)]
+  self.assertTrue(all(r==payload for r in rows))
+  rows[0]['shopLimits']['1']=0
+  self.assertEqual(rows[1]['shopLimits']['1'],40000);self.assertEqual(payload['shopLimits']['1'],40000)
+ def test_an_account_cannot_borrow_another_accounts_unused_crystal_allowance(self):
+  accounts=[dict(allyCode='111111111',name='One'),dict(allyCode='222222222',name='Two')]
+  class Session:
+   def __init__(self,record):self.record=record
+   def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
+  def activity(path,payload,session,progress):return {},dict(crystalsSpent=751 if session.record['allyCode']=='111111111' else 0)
+  with patch.object(multi.session_store,'load',side_effect=lambda code:dict(allyCode=code)),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
+   result=multi.run('/api/action/smart.run',dict(crystalLimit=750),accounts,lambda *_:None)
+  self.assertLess(result['crystalsSpent'],result['totalCrystalLimit']);self.assertIsNotNone(result['error'])
+  self.assertFalse(result['accounts'][0]['ok']);self.assertIn('own crystal limit',result['accounts'][0]['error'])
  def test_every_saved_account_starts_on_its_own_thread_before_any_activity_finishes(self):
   accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,7)];entered=threading.Barrier(len(accounts));threads=set();phases=[];guard=threading.Lock()
   class Session:
@@ -18,9 +34,9 @@ class MultiAccountTests(unittest.TestCase):
   with patch.object(multi.session_store,'load',side_effect=lambda code:dict(allyCode=code)),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
    result=multi.run('/api/action/smart.run',dict(crystalLimit=300),accounts,lambda code,value:phases.append((code,value.get('current'))))
   self.assertIsNone(result['error'],result);self.assertEqual(len(threads),6);self.assertEqual(result['parallelLimit'],6)
-  self.assertEqual(result['crystalsSpent'],300);self.assertTrue(all(row['ok'] for row in result['accounts']))
+  self.assertEqual(result['crystalsSpent'],1800);self.assertTrue(all(row['ok'] for row in result['accounts']))
   for row in accounts:self.assertIn((row['allyCode'],'Loading saved session'),phases);self.assertIn((row['allyCode'],'Loading account snapshot'),phases)
- def test_crystal_budget_is_split_across_all_accounts(self):
+ def test_each_account_gets_the_full_crystal_budget(self):
   accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,6)];seen=[]
   class Session:
    def __init__(self,record):self.record=record
@@ -30,18 +46,18 @@ class MultiAccountTests(unittest.TestCase):
   def load(ally_code):return {'endpoint':'https://example.invalid','authid':'x','token':'x','allyCode':ally_code}
   with patch.object(multi.session_store,'load',side_effect=load),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
    result=multi.run('/api/action/smart.run',{'crystalLimit':300},accounts,lambda *_:None)
-  self.assertEqual(sorted(seen),[60]*5);self.assertEqual(sum(seen),300)
-  self.assertEqual(result['crystalLimit'],300);self.assertEqual(len(result['accounts']),5)
+  self.assertEqual(sorted(seen),[300]*5);self.assertEqual(sum(seen),1500)
+  self.assertEqual(result['crystalLimit'],300);self.assertEqual(result['totalCrystalLimit'],1500);self.assertEqual(len(result['accounts']),5)
 
  def test_no_saved_accounts_and_unsupported_routes_are_rejected(self):
   with self.assertRaises(ValueError):multi.run('/api/action/smart.run',{},[],lambda *_:None)
   with self.assertRaises(ValueError):multi.run('/api/accounts/switch',{},[dict(allyCode='123456789')],lambda *_:None)
 
- def test_nested_crystal_limits_are_divided_but_other_shop_currencies_are_preserved(self):
+ def test_nested_limits_remain_per_account_and_other_shop_currencies_are_preserved(self):
   payload={'shopLimits':{'1':500,'2':101,'17':300}}
   one=multi._per_account_payload('/api/action/smart.run',payload,101,2,0)
   two=multi._per_account_payload('/api/action/smart.run',payload,101,2,1)
-  self.assertEqual([one['shopLimits']['2'],two['shopLimits']['2']],[51,50])
+  self.assertEqual([one['shopLimits']['2'],two['shopLimits']['2']],[101,101])
   self.assertEqual(one['shopLimits']['1'],500);self.assertEqual(two['shopLimits']['17'],300)
 
  def test_cancel_stops_every_parallel_account_before_its_next_rpc(self):

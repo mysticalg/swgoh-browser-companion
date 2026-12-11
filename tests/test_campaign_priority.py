@@ -18,6 +18,23 @@ class Session:
  def rpc(self,*args):raise AssertionError('This scheduling check must not send a game request')
 
 class CampaignPriorityTests(unittest.TestCase):
+ def test_a_declined_node_stays_excluded_after_level_up_without_stopping_other_work(self):
+  s=Session(level=29);exclusions=[];level_calls=[]
+  def clear(session,payload,progress,excluded=None):
+   exclusions.append(set(excluded or ()))
+   return session.account(),dict(results=[dict(activity=KEY,status='server-declined')] if len(exclusions)==1 else [])
+  def level(session,profile,payload,progress,**kwargs):
+   level_calls.append(payload['targetLevel'])
+   if len(level_calls)==1:session.profile['level']+=1
+   return session.account(),dict(results=[],sims=1 if len(level_calls)==1 else 0,reason='No energy')
+  with patch.object(campaigns,'run',side_effect=clear),patch.object(campaigns,'level_player',side_effect=level):
+   _,r=campaigns.priority_run(s,{},lambda _:None)
+  self.assertEqual(exclusions,[set(),{KEY}]);self.assertEqual(level_calls,[30,31]);self.assertIsNone(r['error'])
+ def test_the_actual_clear_selector_does_not_retry_an_excluded_node(self):
+  s=Session(stars=3)
+  with patch.object(campaigns,'event_squad',return_value=b'team'),patch.object(campaigns,'enter_and_report_win') as battle:
+   _,r=campaigns.run(s,{},lambda _:None,excluded={KEY})
+  battle.assert_not_called();self.assertEqual(r['battlesStarted'],0);self.assertIn('declined',r['remaining'][0]['reason'])
  def test_star_totals_count_saved_missions_once_and_ignore_parent_ratings(self):
   s=Session();s._initial[62]+=[field(1,IDENT)+field(2,7),field(1,field(1,'C01H'))+field(2,7)]
   totals=campaigns.star_totals(s._initial)
@@ -50,7 +67,7 @@ class CampaignPriorityTests(unittest.TestCase):
 
  def test_level_up_returns_to_clears_with_one_shared_spend_and_sim_limit(self):
   s=Session(level=29);calls=[]
-  def clear(session,payload,progress):
+  def clear(session,payload,progress,**kwargs):
    calls.append(('clear',session.profile['level'],payload['crystalLimit'],payload['maxBattles']))
    session.profile['currencies'][0]['quantity']-=50
    return session.account(),dict(results=[],crystalsSpent=50,battlesStarted=1,remaining=[])
@@ -68,8 +85,8 @@ class CampaignPriorityTests(unittest.TestCase):
    s=Session(level=29);rows=[dict(status='server-declined')] if declined else []
    with self.subTest(declined=declined),patch.object(campaigns,'run',return_value=(s.account(),dict(results=rows))) as clear,patch.object(campaigns,'level_player',return_value=(s.account(),dict(results=[],sims=1,reason='Energy exhausted'))) as level:
     _,r=campaigns.priority_run(s,{},lambda _:None)
-   clear.assert_called_once();self.assertEqual(level.call_count,0 if declined else 1)
-   self.assertIn('declined' if declined else 'Energy exhausted',r['reason']);self.assertIsNone(r['error'])
+   clear.assert_called_once();self.assertEqual(level.call_count,1)
+   self.assertIn('Energy exhausted',r['reason']);self.assertIsNone(r['error'])
 
  def test_unverified_clear_stops_before_sim_spending(self):
   s=Session(level=29)

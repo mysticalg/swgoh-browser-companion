@@ -87,10 +87,10 @@ class EnergyRefillTests(unittest.TestCase):
  def test_bad_settings_fail_before_any_account_read(self):
   for payload in (dict(autoEnergyRefills=1),dict(energyRefillMax=True),dict(energyRefillMax=75),dict(cantinaRefillMax=50)):
    with self.subTest(payload=payload),self.assertRaises(ValueError):smart.run(None,payload,lambda _:None)
- def test_alt_budget_is_split_but_per_refill_prices_are_not_divided(self):
+ def test_alt_budget_and_refill_prices_are_independent_per_account(self):
   payload=dict(crystalLimit=300,autoEnergyRefills=True,energyRefillMax=150,cantinaRefillMax=200)
   rows=[multi_account._per_account_payload('/api/action/smart.run',payload,300,3,i) for i in range(3)]
-  self.assertEqual(sum(r['crystalLimit'] for r in rows),300)
+  self.assertEqual([r['crystalLimit'] for r in rows],[300,300,300])
   self.assertTrue(all(r['energyRefillMax']==150 and r['cantinaRefillMax']==200 for r in rows))
  def test_quests_run_first_then_enabled_farming_uses_remaining_shared_budget(self):
   s=Session();order=[];value=(s.profile,dict(results=[]))

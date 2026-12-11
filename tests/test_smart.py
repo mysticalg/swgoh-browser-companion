@@ -10,6 +10,21 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_explicit_credit_and_ship_caps_survive_automatic_resource_mode(self):
+  s=Session();s.profile.update(level=85,serverTime=1);s.profile['currencies']+=[dict(type=1,quantity=1000),dict(type=19,quantity=500)]
+  caps=[];value=(s.profile,dict(results=[]))
+  def upgrade(session,payload,*a):
+   caps.append(payload['creditLimit']);return s.profile,dict(results=[],creditsSpent=min(50,payload['creditLimit']))
+  with ExitStack() as stack:
+   for module,name in ((smart.questcombat,'run'),(smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.questmodlevels,'run'),(smart.questskills,'run'),(smart.questgear,'run'),(smart.questcollection,'run'),(smart.questshipments,'run'),(smart.scavenger,'run'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+   stack.enter_context(patch.object(smart.objective_resources,'needs',return_value={}))
+   stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=0))
+   stack.enter_context(patch.object(smart.upgrades,'run',side_effect=upgrade))
+   shipquest=stack.enter_context(patch.object(smart.fleet,'quest_upgrades',return_value=(s.profile,dict(results=[],shipCreditsSpent=10))))
+   fleet=stack.enter_context(patch.object(smart.fleet,'run',return_value=value))
+   _,result=smart.run(s,dict(steps=['quests','ships'],autoResources=True,autoUpgrades=True,autoFarming=False,prioritizeQuests=True,autoEnergyRefills=False,upgradeCreditLimit=100,shipCreditLimit=40),lambda _:None)
+  self.assertIsNone(result['error'],result);self.assertEqual(caps,[100,50])
+  self.assertEqual(shipquest.call_args.args[1]['shipCreditLimit'],40);self.assertEqual(fleet.call_args.args[1]['shipCreditLimit'],30)
  def test_gear_action_quests_use_remaining_upgrade_credits_with_farming_disabled(self):
   for enabled in (False,True):
    s=Session();s.profile.update(serverTime=1);s.profile['currencies'].append(dict(type=1,quantity=1000));value=(s.profile,dict(results=[]))
@@ -74,7 +89,7 @@ class SmartTests(unittest.TestCase):
    else:shipments.assert_not_called()
  def test_low_level_refills_share_the_remaining_run_crystal_budget(self):
   session=Session();session.profile['level']=7;allowances=[]
-  def campaigns(s,payload,*args):
+  def campaigns(s,payload,*args,**kwargs):
    allowances.append(('campaigns',payload['crystalLimit']));s.profile['currencies'][0]['quantity']-=50
    return s.profile,dict(results=[],crystalsSpent=50)
   def level(s,profile,payload,*args,**kwargs):

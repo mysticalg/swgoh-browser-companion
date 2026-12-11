@@ -26,17 +26,17 @@ def _crystal_spend(action,result):
  return 0
 
 def _per_account_payload(path,payload,total,count,index):
- value=copy.deepcopy(payload);base=int(total or 0);share=base//max(1,count);remainder=base%max(1,count);allowance=share+(1 if index<remainder else 0)
+ value=copy.deepcopy(payload);allowance=int(total or 0)
  action=path.removeprefix('/api/action/') if path.startswith('/api/action/') else ''
  if 'crystalLimit' in value or action in CRYSTAL_LIMIT_ACTIONS:value['crystalLimit']=allowance
  limits=value.get('limits')
  if action=='shop.buy' and isinstance(limits,dict):
   key=next((k for k in ('2',2) if k in limits),None)
-  if key is not None:limits[key]=allowance
+  if key is not None:limits[key]=min(limits[key],allowance)
  shop_limits=value.get('shopLimits')
  if isinstance(shop_limits,dict):
   key=next((k for k in ('2',2) if k in shop_limits),None)
-  if key is not None:shop_limits[key]=allowance
+  if key is not None:shop_limits[key]=min(shop_limits[key],allowance)
  return value
 
 def _run_activity(path,payload,session,progress):
@@ -121,7 +121,8 @@ def run(path,payload,accounts,progress):
     spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
     if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
     problem=result.get('error') if isinstance(result,dict) else None
-    entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem),current=(f"Needs attention · {problem}" if problem else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,result=result)
+    if spent>total:problem='This account exceeded its own crystal limit; stop and refresh before further actions'
+    entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem),current=(f"Needs attention · {problem}" if problem else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,crystalLimit=total,result=result)
     if problem:entry['error']=str(problem)[:240]
     return entry
    except job_control.JobCancelled:
@@ -142,7 +143,7 @@ def run(path,payload,accounts,progress):
     operation_log(f'{name}: {message}','warning')
     return dict(allyCode=account_id,name=name,ok=False,current='Failed · '+phase,error=message)
  failures=[]
- # Each account has an independent authenticated Session and budget share.
+ # Each account has an independent authenticated Session and full own budget.
  # Start all saved accounts together; don't leave later alts behind a fixed cap.
  with ThreadPoolExecutor(max_workers=len(accounts),thread_name_prefix='swgoh-alt') as pool:
   futures={pool.submit(one,row,i):row for i,row in enumerate(accounts)}
@@ -161,4 +162,4 @@ def run(path,payload,accounts,progress):
    if not entry.get('ok'):failures.append(entry['name'])
  rows=[results[row['allyCode']] for row in accounts if row['allyCode'] in results]
  spent=sum(row.get('crystalsSpent',0) for row in rows)
- return dict(path=path,accounts=rows,crystalLimit=total,crystalsSpent=spent,parallelLimit=len(accounts),error='Crystal limit was exceeded across accounts; stop and refresh before any further actions.' if spent>total else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)
+ return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)
