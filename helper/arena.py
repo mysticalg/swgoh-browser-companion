@@ -14,10 +14,12 @@ import objectives
 
 _QUEST_PATTERNS={
  1: (
+  re.compile(r'(?:Attempt|Win) (?:\d+|a) Squad Arena or Fleet Arena battles?\.?',re.I),
   re.compile(r'(?:Attempt|Win) (?:\d+|a) (?:Squad )?Arena battles?\.?',re.I),
   re.compile(r'Win (?:\d+|a) Arena battles?\.?',re.I),
  ),
  2: (
+  re.compile(r'(?:Attempt|Win) (?:\d+|a) Squad Arena or Fleet Arena battles?\.?',re.I),
   re.compile(r'(?:Attempt|Win) (?:\d+|a) Fleet Arena battles?\.?',re.I),
  )
 }
