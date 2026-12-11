@@ -87,6 +87,18 @@ header:has(#account){z-index:11}
 
 /* Make verified roster/resource changes easy to spot without constant motion. */
 @keyframes swgoh-change-glow{0%{box-shadow:0 0 0 0 rgba(101,224,255,0),0 0 0 rgba(101,224,255,0);border-color:#29495e}12%{box-shadow:0 0 0 3px rgba(101,224,255,.45),0 0 22px rgba(101,224,255,.72);border-color:#9beaff}62%{box-shadow:0 0 0 2px rgba(101,224,255,.2),0 0 11px rgba(101,224,255,.38);border-color:#70d8f6}100%{box-shadow:0 0 0 0 rgba(101,224,255,0),0 0 0 rgba(101,224,255,0);border-color:#29495e}}
+@keyframes swgoh-portrait-glow{0%{box-shadow:0 0 0 0 rgba(101,224,255,0),0 0 0 rgba(101,224,255,0);transform:scale(1)}18%{box-shadow:0 0 0 4px rgba(101,224,255,.75),0 0 24px rgba(101,224,255,.95);transform:scale(1.06)}64%{box-shadow:0 0 0 2px rgba(101,224,255,.35),0 0 12px rgba(101,224,255,.55);transform:scale(1.02)}100%{box-shadow:0 0 0 0 rgba(101,224,255,0),0 0 0 rgba(101,224,255,0);transform:scale(1)}}
 .rostercard.rosterchanged,.altbalancecard.balancechanged,.accounttile.balancechanged,.energytile.balancechanged,.balancerow.balancechanged{animation:swgoh-change-glow 2s ease-out both;position:relative;z-index:1}
-.rostercard.rosterchanged .rosterportrait{animation:swgoh-change-glow 2s ease-out both}
-@media(prefers-reduced-motion:reduce){.rostercard.rosterchanged,.altbalancecard.balancechanged,.accounttile.balancechanged,.energytile.balancechanged,.balancerow.balancechanged,.rostercard.rosterchanged .rosterportrait{animation:none;outline:2px solid #8ce8ff;outline-offset:2px}}
+.rostercard.rosterchanged .rosterportrait,.altbalancecard.balancechanged .accountavatar{animation:swgoh-portrait-glow 2s ease-out both;z-index:2}
+@media(prefers-reduced-motion:reduce){.rostercard.rosterchanged,.altbalancecard.balancechanged,.accounttile.balancechanged,.energytile.balancechanged,.balancerow.balancechanged{animation:none;outline:2px solid #8ce8ff;outline-offset:2px}.rostercard.rosterchanged .rosterportrait,.altbalancecard.balancechanged .accountavatar{animation:none;outline:2px solid #8ce8ff;outline-offset:2px}}
+
+/* Keep the saved-alt wallet compact, aligned, and expanded while balances stream in. */
+#altbalancerows .altbalancemoney{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;align-items:center}
+#altbalancerows .altbalancemoney span,#altbalancerows .altbalanceextra span{display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap}
+#altbalancerows .altbalanceextra{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 8px;align-items:center}
+#altbalancerows .altbalanceextra .gameicon{width:18px;height:18px;margin-right:0}
+#altbalancerows .altbalanceother>summary{margin-bottom:5px}
+#otherbalances{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 12px}
+#otherbalances .balancerow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 4px}
+#otherbalances .balancerow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){#altbalancerows .altbalancemoney{grid-template-columns:repeat(2,minmax(0,1fr))}#altbalancerows .altbalanceextra{grid-template-columns:repeat(2,minmax(0,1fr))}}
