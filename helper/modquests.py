@@ -2,7 +2,7 @@
 import gzip,json,re
 from pathlib import Path
 from protocol import decode,first,text,field,account_snapshot,finish_snapshot,ALLOWED_METHODS,RpcError
-import objectives,traincraft,farming
+import objectives,traincraft,farming,job_control
 from operation_log import emit
 with gzip.open(Path(__file__).with_name('mod-quest-recipes.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('mod-promotions.json.gz'),'rt',encoding='utf8') as f:PROMOTIONS=json.load(f)['definitions']
@@ -20,7 +20,7 @@ def generic_slice(initial,profile,owned,credit_limit=None):
   definition=DATA.get(text(mod,2),{});tier=first(mod,5,1)
   if definition.get('rarity') not in (5,6) or first(mod,4)<15 or first(mod,11):continue
   recipe=definition.get('tiers',{}).get(str(tier));speed=verified_speed(mod,secondary_only=True)
-  if not recipe or speed is None or speed<=0:continue
+  if not recipe or recipe.get('craftRequirement') or recipe.get('requiredEraLevel') or recipe.get('unlockLevel',0)>profile.get('level',0) or speed is None or speed<=0:continue
   materials=[];credits=0;valid=True
   for cost in recipe['ingredients']:
    quantity=cost['minQuantity']
@@ -64,7 +64,7 @@ def plans(initial,profile,credit_limit=None):
   tasks=q.get('tasks',[])
   if tasks and all(t.get('claimed') or t.get('target',0)>0 and t.get('current',0)>=t['target'] for t in tasks):continue
   if SLICE_ANY.fullmatch(q.get('description','')):
-   rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],**generic_slice(initial,profile,owned,credit_limit)));continue
+   rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],generic=True,**generic_slice(initial,profile,owned,credit_limit)));continue
   match=SLICE.search(q.get('description',''));counted=SLICE_TO.fullmatch(q.get('description',''))
   if counted:
    target_rarity=int(counted[1])
@@ -90,8 +90,10 @@ def plans(initial,profile,credit_limit=None):
   if not mod:
    reason='No unlocked level-15 owned mod of the required rarity and tier with verified positive speed'
    if promote:reason='No level-15 five-dot A mod with verified stats and an unequipped or gear-12+ owner'
-   rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],blocked=reason));continue
+   rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],rarity=rarity,tier=tier,target=target,targetRarity=target_rarity,method='PromoteMod' if promote else 'TierMod',blocked=reason));continue
   recipe=PROMOTIONS[text(mod,2)]['recipe'] if promote else DATA[text(mod,2)]['tiers'][str(tier)];materials=[];credits=0;valid=True
+  if not recipe.get('ingredients') or recipe.get('craftRequirement') or recipe.get('requiredEraLevel') or recipe.get('unlockLevel',0)>profile.get('level',0):
+   rows.append(dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],rarity=rarity,tier=tier,target=target,targetRarity=target_rarity,blocked='Native slicing recipe prerequisites are unavailable'));continue
   for c in recipe['ingredients']:
    qty=c['minQuantity']
    if qty<=0 or qty!=c['maxQuantity']:valid=False;break
@@ -99,7 +101,7 @@ def plans(initial,profile,credit_limit=None):
    elif c['type']==3 and c['id']=='GRIND':credits+=qty
    else:valid=False;break
   if valid:
-   row=dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],modId=text(mod,1),definition=text(mod,2),tier=tier,target=target,materials=materials,credits=credits,creditsAvailable=farming.balance(profile,1),blocked=None)
+   row=dict(id=q['id'],taskId=q.get('taskId'),activity=q['description'],modId=text(mod,1),definition=text(mod,2),rarity=rarity,tier=tier,target=target,targetRarity=target_rarity,materials=materials,credits=credits,creditsAvailable=farming.balance(profile,1),blocked=None)
    if promote:row.update(method='PromoteMod',targetDefinition=PROMOTIONS[text(mod,2)]['target'],selection='Highest verified speed among eligible mods; sell-lock preserved',speed=str(verified_speed(mod)))
    rows.append(row)
  return rows
@@ -120,6 +122,7 @@ def run(session,payload,progress):
  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid mod quest')
  profile=account_snapshot(session);results=[];error=None;spent=0;crystals_spent=0;budget=payload.get('creditLimit',farming.balance(profile,1))
  for _ in range(20):
+  job_control.checkpoint()
   rows=plans(session._initial,profile,budget-spent);materials=traincraft.counts(decode(first(session._initial,5,b'')),5)
   if quest_id is not None:rows=[r for r in rows if quest_id in (r['id'],r.get('taskId'))]
   row=next((r for r in rows if not r['blocked'] and r['credits']<=min(farming.balance(profile,1),budget-spent) and all(materials.get(m['id'],0)>=m['quantity'] for m in r['materials'])),None)
@@ -137,7 +140,8 @@ def run(session,payload,progress):
    after=next((m for m in mods(session._initial) if text(m,1)==row['modId']),{});after_m=traincraft.counts(decode(first(session._initial,5,b'')),5)
    spent+=max(0,before_currency.get(1,0)-farming.balance(profile,1))
    crystals_spent+=max(0,before_currency.get(2,0)-farming.balance(profile,2))
-   valid=first(after,5,1)==row['target'] and all(materials.get(m['id'],0)-after_m.get(m['id'],0)==m['quantity'] for m in row['materials']) and all(v-farming.balance(profile,k)==(row['credits'] if k==1 else 0) for k,v in before_currency.items())
+   quoted={m['id']:m['quantity'] for m in row['materials']}
+   valid=text(after,2)==row.get('targetDefinition',row['definition']) and first(after,5,1)==row['target'] and all(materials.get(id,0)-after_m.get(id,0)==quoted.get(id,0) for id in set(materials)|set(after_m)) and all(v-farming.balance(profile,k)==(row['credits'] if k==1 else 0) for k,v in before_currency.items())
    if row.get('targetDefinition'):valid=valid and text(after,2)==row['targetDefinition'] and first(after,4)==15
    after_q=next((q for q in objectives.overview(session._initial,profile['serverTime']) if q['id']==row['id']),{})
    before=quest_counter(before_q[row['id']],row.get('taskId'));after_count=quest_counter(after_q,row.get('taskId'))
@@ -148,6 +152,7 @@ def run(session,payload,progress):
    results.append(dict(activity=row['activity'],questId=row.get('taskId') or row['id'],modId=row['modId'],method=row.get('method','TierMod'),status='progress verified' if valid and advanced else 'unverified',before=before.get('current',0),current=after_count.get('current'),credits=row['credits']))
    emit(f"{row['activity']}: {before.get('current',0)} → {after_count.get('current',0)}/{after_count.get('target',0)} · {row['credits']:,} credits · "+('slice and quest progress verified' if valid and advanced else 'slice or quest progress unverified'),'success' if valid and advanced else 'warning')
    if not valid or not advanced:error='Mod slice or quest progress could not be confirmed; stopped without retrying';break
+  except job_control.JobCancelled:raise
   except RpcError as e:error=f'Mod slicing rejected by server code {e.code}; stopped without retrying';break
   except Exception:error='Mod slicing could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),running=True))

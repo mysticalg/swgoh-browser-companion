@@ -34,6 +34,21 @@ class PromotionSession(Session):
   self._initial[5]=[result]
 
 PROMOTION=dict(id='promote',description='Slice a Rarity 5 Tier A mod to Rarity 6 Tier E',current=0,target=1,claimed=False,ready=False,tasks=[])
+SLICE=dict(id='slice',description='Slice a Rarity 5 Tier C mod to Tier B',current=0,target=1,claimed=False,ready=False,tasks=[])
+
+class SliceSession(Session):
+ def __init__(self,materials=True,tier=3):
+  self.slice_count=0;self.tier=tier;self.materials={c['id']:c['minQuantity'] if materials else 0 for c in ml.modquests.DATA['151']['tiers']['3']['ingredients'] if c['type']==7};super().__init__()
+ def update(self):
+  super().update();inventory=decode(first(self._initial,5));mod=decode(first(inventory,13));mod[5]=[self.tier]
+  raw=b''.join(field(k,v) for k,values in mod.items() for v in values)
+  self._initial[5]=[field(13,raw)+b''.join(field(5,field(1,id)+field(2,q)) for id,q in self.materials.items())]
+ def rpc(self,service,method,payload):
+  if method!='TierMod':return super().rpc(service,method,payload)
+  assert service=='StatModRpc' and text(decode(payload),1)=='owned'
+  self.calls.append(payload);self.credits-=63000;self.tier+=1;self.slice_count+=1
+  for id in self.materials:self.materials[id]=0
+  self.update();return {}
 
 class ModLevelTests(unittest.TestCase):
  def setUp(self):
@@ -103,6 +118,30 @@ class ModLevelTests(unittest.TestCase):
   with patch.object(ml.objectives,'overview',return_value=[PROMOTION]):_,r=ml.run(s,dict(creditLimit=448400),lambda _:None)
   self.assertIsNone(r['error']);self.assertEqual(len(s.calls),1)
   self.assertEqual(ml.modmanage.inventory(s._initial)['owned'][1],'owner')
+ def test_ordinary_slice_levels_owned_mod_then_uses_reserved_recipe_and_counter(self):
+  s=SliceSession()
+  with patch.object(ml.objectives,'overview',side_effect=lambda *_:[dict(SLICE,current=s.slice_count,ready=s.slice_count>=1)]):
+   _,prepared=ml.run(s,dict(creditLimit=311400),lambda _:None)
+   self.assertIsNone(prepared['error'],prepared);self.assertEqual(prepared['creditsSpent'],248400)
+   self.assertEqual(prepared['results'][0]['status'],'prerequisite verified');self.assertEqual(s.slice_count,0)
+   _,sliced=ml.modquests.run(s,dict(creditLimit=311400-prepared['creditsSpent']),lambda _:None)
+  self.assertIsNone(sliced['error'],sliced);self.assertEqual((s.tier,s.slice_count,sliced['creditsSpent']),(4,1,63000))
+  self.assertEqual(len(s.calls),2);self.assertEqual(sliced['crystalsSpent'],0)
+ def test_ordinary_slice_never_prepares_wrong_tier_missing_materials_or_one_credit_short(self):
+  for s,budget in ((SliceSession(),311399),(SliceSession(materials=False),311400),(SliceSession(tier=2),311400)):
+   with patch.object(ml.objectives,'overview',return_value=[SLICE]):_,r=ml.run(s,dict(creditLimit=budget),lambda _:None)
+   self.assertEqual(s.calls,[]);self.assertEqual(r['creditsSpent'],0)
+ def test_slice_rejects_an_unquoted_material_debit_even_when_its_counter_advances(self):
+  s=SliceSession();s.xp=486000;s.materials['unrelated-material']=10;s.update()
+  with patch.object(ml.objectives,'overview',side_effect=lambda *_:[dict(SLICE,current=s.slice_count,ready=s.slice_count>=1)]):
+   _,r=ml.modquests.run(s,dict(creditLimit=63000),lambda _:None)
+  self.assertTrue(r['error']);self.assertEqual(s.slice_count,1);self.assertEqual(len(s.calls),1)
+  self.assertEqual(r['results'][0]['status'],'unverified')
+ def test_slice_preparation_preview_shows_full_credit_reserve_without_leveling(self):
+  s=SliceSession()
+  with patch.object(ml.objectives,'overview',return_value=[SLICE]):_,r=ml.run(s,dict(creditLimit=311400,previewOnly=True),lambda _:None)
+  self.assertEqual(s.calls,[]);self.assertEqual(r['creditsSpent'],0);self.assertTrue(r['previewOnly'])
+  self.assertEqual((r['results'][0]['creditsRequired'],r['results'][0]['sliceCreditsReserved']),(248400,63000))
 
 class RuntimeConfigTests(unittest.TestCase):
  def session(self):

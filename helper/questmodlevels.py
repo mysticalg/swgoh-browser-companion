@@ -52,53 +52,67 @@ def counter(initial,profile,id):
 def promotion_preparations(initial,profile):
  rows=[]
  for row in modquests.plans(initial,profile):
-  match=modquests.SLICE.search(row['activity']);counted=modquests.SLICE_TO.fullmatch(row['activity'])
-  promotion=bool(match and match.groups()==('5','A','6','E') or counted and counted[1]=='6' and counted[2]=='*')
-  if not promotion or not row.get('blocked') or not row['blocked'].startswith('No level-15 five-dot A mod'):continue
+  if not row.get('blocked'):continue
+  generic=bool(row.get('generic'));promotion=row.get('method')=='PromoteMod'
+  if not generic and (row.get('rarity') not in (5,6) or type(row.get('tier'))!=int):continue
   id=row.get('taskId') or row['id'];current,claimed=counter(initial,profile,id)
-  if current is not None and not claimed:rows.append(dict(id=id,parentId=row['id'],activity=row['activity'],current=current,target=current+1,preparation=True))
+  requirement=dict(generic=True) if generic else dict(rarity=row['rarity'],tier=row['tier'],method=row.get('method','TierMod'))
+  if current is not None and not claimed:rows.append(dict(id=id,parentId=row['id'],activity=row['activity'],current=current,target=current+1,preparation=True,promotion=promotion,sliceRequirement=requirement))
  return rows
 
-def quote(initial,profile,credits,xp_config,remaining=None,promotion=False):
+def quote(initial,profile,credits,xp_config,remaining=None,promotion=False,slice_requirement=None,diagnostics=None):
  choices=[]
+ def reject(reason):
+  if diagnostics is not None:diagnostics[reason]=diagnostics.get(reason,0)+1
  inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5)
  owner_gear={text(u,1):first(u,19,1) for u in map(decode,inventory.get(1,[]))}
  for id,(mod,owner) in modmanage.inventory(initial).items():
   definition=DATA['definitions'].get(text(mod,2),{});rarity=definition.get('rarity');speed=modquests.verified_speed(mod);cost=decode(first(mod,15,b''));amount=first(cost,2)
-  if not id or rarity not in (5,6) or not 1<=first(mod,4)<15 or speed is None or speed<=0 or first(cost,1,1)!=1 or amount<=0 or amount>min(credits,balance(profile,1)):continue
+  if slice_requirement and not slice_requirement.get('generic') and (rarity!=slice_requirement['rarity'] or first(mod,5,1)!=slice_requirement['tier']):continue
+  if not id or rarity not in (5,6) or not 1<=first(mod,4)<15:reject('Mod is not an owned five/six-dot candidate below level 15');continue
+  if speed is None or speed<=0:reject('Verified positive speed is unavailable');continue
+  if first(cost,1,1)!=1 or amount<=0:reject('Native credit cost per XP increment is unavailable');continue
+  if amount>min(credits,balance(profile,1)):reject('One XP increment exceeds the credit allowance');continue
   reserved=0
-  if promotion:
-   recipe=modquests.PROMOTIONS.get(text(mod,2),{}).get('recipe')
-   if rarity!=5 or first(mod,5,1)!=5 or not recipe or owner and owner_gear.get(owner,0)<12:continue
+  preparing=promotion or slice_requirement is not None
+  if preparing:
+   requirement=slice_requirement or dict(rarity=5,tier=5,method='PromoteMod')
+   if not requirement.get('generic') and (rarity!=requirement['rarity'] or first(mod,5,1)!=requirement['tier']):continue
+   if requirement.get('generic') and (modquests.verified_speed(mod,secondary_only=True) or 0)<=0:continue
+   promote=promotion or requirement.get('method')=='PromoteMod'
+   recipe=modquests.PROMOTIONS.get(text(mod,2),{}).get('recipe') if promote else modquests.DATA.get(text(mod,2),{}).get('tiers',{}).get(str(first(mod,5,1)))
+   if not recipe or not recipe.get('ingredients'):reject('Native slicing recipe is unavailable');continue
+   if promote and (rarity!=5 or first(mod,5,1)!=5 or owner and owner_gear.get(owner,0)<12):reject('Six-dot promotion needs an unequipped mod or gear-12 owner');continue
+   if not promote and first(mod,11):continue
    if recipe.get('craftRequirement') or recipe.get('requiredEraLevel') or recipe.get('unlockLevel',0)>profile.get('level',0):continue
    valid=True
    for ingredient in recipe.get('ingredients',[]):
     quantity=ingredient.get('minQuantity',0)
     if quantity<=0 or quantity!=ingredient.get('maxQuantity'):valid=False;break
     if ingredient['type']==7:
-     if materials.get(ingredient['id'],0)<quantity:valid=False;break
+     if materials.get(ingredient['id'],0)<quantity:reject('Owned slicing materials are insufficient');valid=False;break
     elif ingredient['type']==3 and ingredient['id']=='GRIND':reserved+=quantity
     else:valid=False;break
    if not valid:continue
   table={int(k)+1:v for k,v in DATA['tables'].get(definition.get('xpTable'),{}).items()};level=first(mod,4);xp=first(mod,14);gain=xp_config.get(rarity,0)
-  if set(table)!=set(range(1,16)) or gain<=0 or not table[level]<=xp<table[level+1]:continue
+  if set(table)!=set(range(1,16)) or gain<=0 or not table[level]<=xp<table[level+1]:reject('Current native XP state or table is inconsistent');continue
   target=min(15,level+remaining) if remaining else 15
   # Buy as many native XP increments as needed for the requested displayed
   # levels, bounded by owned credits. A partial level remains useful, but it
   # is not reported as quest completion until its real counter advances.
   count=min(math.ceil((table[target]-xp)/gain),min(credits,balance(profile,1))//amount)
-  if promotion and (count*gain+xp<table[15] or count*amount+reserved>min(credits,balance(profile,1))):continue
+  if preparing and (count*gain+xp<table[15] or count*amount+reserved>min(credits,balance(profile,1))):reject('Combined level-15 and slicing credit allowance is insufficient');continue
   if count<=0:continue
   expected=min(table[15],xp+count*gain);new_level=max(k for k,v in table.items() if v<=expected)
-  choices.append(dict(id=id,name=modfarm.mod_name(mod),definition=text(mod,2),level=level,xp=xp,tier=first(mod,5,1),owner=owner,speed=speed,cost=amount*count,unitCost=amount,count=count,gain=gain,expectedXp=expected,expectedLevel=new_level,promotionCreditsReserved=reserved))
+  choices.append(dict(id=id,name=modfarm.mod_name(mod),definition=text(mod,2),level=level,xp=xp,tier=first(mod,5,1),owner=owner,speed=speed,cost=amount*count,unitCost=amount,count=count,gain=gain,expectedXp=expected,expectedLevel=new_level,promotionCreditsReserved=reserved,sliceCreditsReserved=reserved))
  return min(choices,key=lambda r:(-r['speed'],r['cost'],-r['level'],r['id']),default=None)
 
 def run(session,payload,progress,enrich_result=True):
- if set(payload)-{'creditLimit','maxUpgrades','questOnly'}:raise ValueError('Unknown mod enhancement setting')
- limit=payload.get('creditLimit',0);maximum=payload.get('maxUpgrades',100);quest_only=payload.get('questOnly',True)
- if type(limit)!=int or not 0<=limit<=10**12 or type(maximum)!=int or not 1<=maximum<=1000 or type(quest_only)!=bool:raise ValueError('Choose valid owned-credit mod enhancement limits')
+ if set(payload)-{'creditLimit','maxUpgrades','questOnly','previewOnly'}:raise ValueError('Unknown mod enhancement setting')
+ limit=payload.get('creditLimit',0);maximum=payload.get('maxUpgrades',100);quest_only=payload.get('questOnly',True);preview_only=payload.get('previewOnly',False)
+ if type(limit)!=int or not 0<=limit<=10**12 or type(maximum)!=int or not 1<=maximum<=1000 or type(quest_only)!=bool or type(preview_only)!=bool:raise ValueError('Choose valid owned-credit mod enhancement limits')
  profile=account_snapshot(session);spent=0;crystals=0;results=[];error=None;telemetry=str(uuid.uuid4());config=None
- if profile.get('level',0)<50:return profile,dict(results=[],creditsSpent=0,creditLimit=limit,crystalsSpent=0,error=None,running=False,reason='Mods unlock at player level 50')
+ if profile.get('level',0)<50:return profile,dict(results=[],creditsSpent=0,creditLimit=limit,crystalsSpent=0,error=None,running=False,reason='Mods unlock at player level 50',previewOnly=preview_only)
  paused=getattr(session,'_mod_level_quests_paused',set());session._mod_level_quests_paused=paused
  for _ in range(maximum):
   job_control.checkpoint();lessons=plans(session._initial,profile);lesson=next((q for q in lessons if (q['id'],q['current']) not in paused),None)
@@ -107,16 +121,21 @@ def run(session,payload,progress,enrich_result=True):
   if min(limit-spent,balance(profile,1))<=0:break
   if config is None:
    try:config=runtime_config(session)
+   except job_control.JobCancelled:raise
    except Exception:error='Current mod XP configuration could not be confirmed; no enhancements attempted';break
   preparation=bool(lesson and lesson.get('preparation'))
-  row=quote(session._initial,profile,limit-spent,config,lesson['target']-lesson['current'] if lesson and not preparation else None,promotion=preparation)
+  diagnostics={}
+  row=quote(session._initial,profile,limit-spent,config,lesson['target']-lesson['current'] if lesson and not preparation else None,promotion=preparation and lesson.get('promotion',True),slice_requirement=lesson.get('sliceRequirement') if preparation else None,diagnostics=diagnostics)
   if row is None:
-   if lesson:results.append(dict(activity=lesson['activity'],status='blocked',reason='No useful owned five-dot A mod can reach level 15 with the promotion materials, owner requirements and full credit reserve already available' if preparation else 'No useful owned five/six-dot mod can be enhanced within the remaining credit limit'))
+   if lesson:results.append(dict(activity=lesson['activity'],status='blocked',reason='No useful owned mod of the required slice rarity/tier can reach level 15 with its native materials, owner requirements and full credit reserve already available' if preparation else 'No useful owned five/six-dot mod can be enhanced within the remaining credit limit',prerequisiteChecks=diagnostics))
    break
+  if preview_only:
+   results.append(dict(activity=lesson['activity'] if lesson else 'Owned mod enhancement',status='preview',modId=row['id'],definition=row['definition'],levelBefore=row['level'],level=row['expectedLevel'],creditsRequired=row['cost'],sliceCreditsReserved=row['sliceCreditsReserved'],increments=row['count'],preparation=preparation));break
   currencies={c['type']:c['quantity'] for c in profile['currencies']};materials=traincraft.counts(decode(first(session._initial,5,b'')),5);before=modmanage.inventory(session._initial)
   emit(f"Mod enhancement · {row['name']} · level {row['level']} → {row['expectedLevel']} · {row['count']} XP increments in one request · {row['cost']:,} credits"+(f" · {lesson['activity']} {lesson['current']}/{lesson['target']}" if lesson else ''))
   try:
    session.rpc('StatModRpc','LevelMod',field(1,row['id'])+field(3,telemetry)+field(4,row['count']));profile=account_snapshot(session)
+  except job_control.JobCancelled:raise
   except Exception:error='Mod enhancement could not be confirmed; stopped without retrying';break
   after=modmanage.inventory(session._initial);mod,owner=after.get(row['id'],({},None));debit=currencies.get(1,0)-balance(profile,1);spent+=max(0,debit);crystals+=max(0,currencies.get(2,0)-balance(profile,2))
   xp=first(mod,14);level=first(mod,4)
@@ -127,6 +146,7 @@ def run(session,payload,progress,enrich_result=True):
   if not valid or not advanced and not partial:
    if lesson:paused.add((lesson['id'],lesson['current']))
    error='Mod enhancement result, credit cost or quest counter did not match the preview; stopped without retrying';break
-  emit(f"Mod enhancement verified · {row['cost']:,} credits · XP {row['xp']} → {xp}"+(' · level-15 promotion prerequisite ready' if preparation else f" · quest {lesson['current']} → {current}/{lesson['target']}" if lesson else '')+(' · displayed level not reached yet' if partial else ''),'success')
+  emit(f"Mod enhancement verified · {row['cost']:,} credits · XP {row['xp']} → {xp}"+(' · level-15 slicing prerequisite ready' if preparation else f" · quest {lesson['current']} → {current}/{lesson['target']}" if lesson else '')+(' · displayed level not reached yet' if partial else ''),'success')
   progress(dict(results=list(results),creditsSpent=spent,running=True))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,creditsSpent=spent,creditLimit=limit,crystalsSpent=crystals,error=error,running=False)
+  if preparation:break # Yield to the reserved slice before another enhancement.
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,creditsSpent=spent,creditLimit=limit,crystalsSpent=crystals,error=error,running=False,previewOnly=preview_only)

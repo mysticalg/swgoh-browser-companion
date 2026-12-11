@@ -55,10 +55,10 @@ class JourneyQuestReportingTests(unittest.TestCase):
     s=Mock();s._initial={5:[b'']}
     before=dict(serverTime=1,currencies=[dict(type=1,quantity=100)])
     after=dict(serverTime=2,currencies=[dict(type=1,quantity=90)])
-    row=dict(id='parent',taskId='slice',activity='Slice mod',modId='mod',blocked=None,credits=10,materials=[],target=4)
+    row=dict(id='parent',taskId='slice',activity='Slice mod',modId='mod',definition='151',blocked=None,credits=10,materials=[],target=4)
     q1=dict(id='parent',current=0,tasks=[dict(id='other',current=0),dict(id='slice',current=0)])
     q2=dict(id='parent',current=1,tasks=[dict(id='other',current=1),dict(id='slice',current=count)])
-    with patch.object(modquests,'account_snapshot',side_effect=[before,after]),patch.object(modquests,'finish_snapshot',side_effect=lambda s,p:p),patch.object(modquests,'plans',side_effect=[[row],[]]),patch.object(modquests,'mods',return_value=[{1:[b'mod'],5:[4]}]),patch.object(modquests.objectives,'overview',side_effect=[[q1],[q2]]):
+    with patch.object(modquests,'account_snapshot',side_effect=[before,after]),patch.object(modquests,'finish_snapshot',side_effect=lambda s,p:p),patch.object(modquests,'plans',side_effect=[[row],[]]),patch.object(modquests,'mods',return_value=[{1:[b'mod'],2:[b'151'],5:[4]}]),patch.object(modquests.objectives,'overview',side_effect=[[q1],[q2]]):
      _,result=modquests.run(s,{},lambda _:None)
     s.rpc.assert_called_once_with('StatModRpc','TierMod',field(1,'mod'))
     self.assertEqual(result['results'][0]['status'],'progress verified' if count else 'unverified')

@@ -110,7 +110,7 @@ ACTIONS={
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'mods.farm':dict(label='Farm verified five-dot mods with mod energy',handler=modfarm.run),
  'mods.manage':dict(label='Sort stored and mailbox mods',handler=modmanage.run),
- 'mods.level-quests':dict(label='Enhance useful owned mods for quests',handler=questmodlevels.run,internal=True),
+ 'mods.level-quests':dict(label='Enhance useful owned mods for quests',handler=questmodlevels.run),
  'quests.missions':dict(label='Complete exact campaign quest nodes',handler=questmissions.run,internal=True),
  'quests.shipments':dict(label='Advance native Featured Shipment purchase quests',handler=questshipments.run,internal=True),
  'quests.collection':dict(label='Unlock owned-shard units for collection quests',handler=questcollection.run,internal=True),
