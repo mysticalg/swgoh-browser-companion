@@ -9,6 +9,7 @@ import journey_update_runtime as update
 import journey_speed_runtime as speed
 import journey_opening_runtime as opening
 import journey_encounter_end_runtime as ending
+import journey_encounter_route_runtime as routing
 
 class UnsupportedCombatUpdate(ValueError):pass
 
@@ -44,12 +45,13 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
                           loop_suspended, diagnostics_enabled,
                           npc_context_provider=None, npc_options=None,
                           weight_set=None, weight_queries=None, max_states=64,
-                          encounter_finish_profile=None, stop_timer=None, stop_before_states=()):
+                          encounter_finish_profile=None, stop_timer=None, stop_before_states=(),
+                          post_encounter_observer=None):
     """Dispatch admitted queued combat/encounter states with real providers.
 
     Player policy is mandatory, never an invented basic/enemy fallback. Active
     leaders still need their actual callback via opening_options. Death waits,
-    post-encounter stage selection and unknown states remain explicit boundaries.
+    next-wave loading and unknown states remain explicit boundaries.
     """
     if not callable(round_end_observer) or type(round_start_subscribers) is not tuple:
         raise UnsupportedCombatUpdate('Actual round subscriber list and record observer are required')
@@ -95,6 +97,13 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
             if type(observed) is not dict or not {'record_index','recording'}<=set(observed) or set(observed)-{'record_index','recording','battle_start_time','read_timestamp','add_round_record'}:
                 raise UnsupportedCombatUpdate('Actual round-record state/filter observations are required')
             ending.advance_character_round_end(shadow,round_profile,encounter_finish_profile if state==44 else None,stop_timer=stop_timer,**observed)
+        elif state==47:
+            if not callable(post_encounter_observer):raise UnsupportedCombatUpdate('Actual post-encounter controller observations/callbacks are required')
+            observed=post_encounter_observer(shadow)
+            required={'encounter_id','encounter_ids','number_of_encounters','encounter_over','callbacks'}
+            if type(observed) is not dict or not required<=set(observed) or set(observed)-required-{'recently_summoned'}:
+                raise UnsupportedCombatUpdate('Complete native post-encounter inputs are required')
+            routing.advance_encounter_route(shadow,finish_profile=encounter_finish_profile,stop_timer=stop_timer,**observed)
         elif state in (45,46):
             if encounter_finish_profile is None or (shadow.turn_machine.status not in (2,3,4) and shadow.turn_machine.override not in (2,3,4)):raise UnsupportedCombatUpdate('Actual terminal PvE encounter-end configuration is required')
             ending.advance_encounter_presentation(shadow,boundary_profile)

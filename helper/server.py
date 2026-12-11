@@ -337,7 +337,7 @@ def claim_free():
 def reload_features():
  try:
   # Fixed project modules only. No browser-supplied paths or code are accepted.
-  for name in ('energy_refills','receipt_state','rewards','unlocks','free_rewards','activities','battles','events','war','conquest','objectives','traincraft','modquests','modfarm','modmanage','questmodlevels','upgrade_inventory','datacrons','lightspeed','galactic_power','fleet','objective_resources','scavenger','upgrades','journey_state','journey_ability_grants','journey_npc_adapter','journey_runtime_state','journey_combat','journey_update_runtime','journey_combat_update','questcombat','verified_quest_battles','questmissions','questlevels','questshipments','questcollection','questskills','questgear','questcomplete','smart','account_updates','multi_account','actions','connection'):
+  for name in ('energy_refills','receipt_state','rewards','unlocks','free_rewards','activities','battles','events','war','conquest','objectives','traincraft','modquests','modfarm','modmanage','questmodlevels','upgrade_inventory','datacrons','lightspeed','galactic_power','fleet','objective_resources','scavenger','upgrades','journey_state','journey_ability_grants','journey_npc_adapter','journey_runtime_state','journey_combat','journey_update_runtime','journey_encounter_route_runtime','journey_combat_update','questcombat','verified_quest_battles','questmissions','questlevels','questshipments','questcollection','questskills','questgear','questcomplete','smart','account_updates','multi_account','actions','connection'):
    if name in sys.modules:importlib.reload(sys.modules[name])
    else:importlib.import_module(name)
   with lock:session=state.get('session');profile=state.get('profile')

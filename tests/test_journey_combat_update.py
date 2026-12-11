@@ -9,6 +9,7 @@ import journey_death_turns as tail
 import journey_round_end_stage as ending
 import journey_npc_adapter as npc
 import test_journey_encounter_end_runtime as end_fixture
+import test_journey_encounter_route_runtime as route_fixture
 from journey_rng import BattleRandomStreams
 from journey_targeting_data import weight_set
 from journey_target_selection import WeightQueries
@@ -91,6 +92,14 @@ class ConnectedCombatUpdateTests(unittest.TestCase):
   before=deepcopy((r.round_state,r.turn_machine,r.trace))
   with self.assertRaisesRegex(ValueError,'unsuspended'):connected.advance_combat_update(r,**options)
   self.assertEqual((r.round_state,r.turn_machine,r.trace),before)
+ def test_shared_update_routes_actual_completed_encounter_after_recovery(self):
+  source=route_fixture.EncounterRouteRuntimeTests();r=source.runtime();options=self.options()
+  route_options=source.options(2);route_options.pop('finish_profile')
+  options.update(encounter_finish_profile=end_fixture.EncounterEndRuntimeTests().module(),post_encounter_observer=lambda shadow:route_options,stop_before_states=(51,))
+  result=connected.advance_combat_update(r,**options)
+  self.assertEqual(result['states'],[47]);self.assertEqual(result['inspectionBoundary'],51)
+  self.assertEqual(r.native_current_encounter_id,'2');self.assertEqual(r.units['a'].health,6000)
+  self.assertFalse(r.full_encounter_ready)
  def test_player_policy_and_real_subscribers_cannot_be_omitted(self):
   for field,value in (('player_move_provider',None),('round_start_subscribers',None),('round_start_subscribers',('CountDownHeadlessTimer.OnRoundStarted',))):
    r=self.runtime();before=self.snapshot(r);options=self.options();options[field]=value

@@ -52,3 +52,48 @@ State47 common cleanup, recovery, encounter routing/loading, final-state and
 statistics capture, result submission and server-counter verification remain
 required before Smart Complete can run these Journey combat quests. No battle
 finish, invented win, quest count or account spending is produced by this module.
+
+
+## Runtime-bound State47 routing
+
+journey_encounter_route_runtime.advance_encounter_route now binds the source
+routing primitives to CombatRuntime and the shared queued dispatcher. It requires
+actual mode encounter ID/count and complete contiguous bucket metadata, current
+encounter-over observation, terminal runtime state, no pending death work, and
+an explicit PvE finish profile. It never treats the length of a partial battle
+packet as the campaign encounter count.
+
+The source common order is preserved: mark EncounterOver, reset time scale,
+turn off manual targeting, shut down pause, hide messaging, and invoke the
+actual modeled PvE OnEncounterFinish again (independently of State44). Common
+controller callbacks must be supplied as real synchronous transactional model
+operations. Effective status/override is read afterward. Recovery executes the
+existing native seeded recovery/reaction implementation; it is never an empty
+success hook. The mode ID/count are read again after recovery, while retaining
+the previously selected terminal status, before increment/continue selection.
+
+Continuing victory binds clean_player_carryover to actual player controllers,
+action states, bonus dictionaries and captured queues/recently-summoned flags.
+Ordinary players reset action counts/state/bonus counts; recently summoned
+players preserve them; every player's queue clears. Health, protection, meter
+and cooldowns are preserved except for the separately executed recovery.
+The runtime retains the native effective route status for record callbacks.
+Record/audio/EncounterEnded/event operations remain explicit required callbacks,
+not defaults that claim implementation by returning done. The diagnostic tests
+exercise those callback contracts; they do not prove native audio/event/record
+implementations or live capture of the common controller operations.
+
+The shared dispatcher accepts post_encounter_observer for these actual inputs.
+It can execute47 and stop before the selected51 (another encounter),50 (final
+victory),49 (defeat) or48 (draw) inspection boundary. The native final ID increments
+even beyond the last encounter; core victory is not set by47. Next-wave loading
+and terminal BattleEnd/result transport remain unsupported.
+
+Validation: 52 focused route, shared-update, recovery, stage, cleanup and reload
+checks passed; the six route tests passed again after final observation cleanup.
+Controlled native-graph fixtures verify real healing, unchanged cooldown/meter,
+carryover and recently-summoned exceptions, final/continuing routes, repeated
+module finish, post-common override precedence, missing-hook/metadata guards and
+rollback after a late record failure. These are offline model integrations,
+not live quest-counter advances, final wins, rewards or native-client parity.
+No account resources were spent.
