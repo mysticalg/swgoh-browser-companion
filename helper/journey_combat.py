@@ -2543,7 +2543,14 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
  by_id={u.id:u for u in units};units=[by_id[id] for id in order]
  runtime=CombatRuntime(units,data);runtime.initialization_blockers=blockers;runtime.native_input_connected=True
+ runtime.native_input_battle_type=state.get('battleType')
  runtime.native_battle_seed=state.get('seed');runtime.native_battle_data_encounter_id=encounter['id'];runtime.native_ability_context_order=deepcopy(context_orders);runtime.native_unit_do_stats=deepcopy(unit_do_stats);runtime.native_input_units=deepcopy(input_units);runtime.native_unscathed_latches=unscathed
+ # AssignSquad1D7F07D sorts role5 cells into the reinforcement list and
+ # passes that complete list to SetReinforcements at1D7F1DE (interface11).
+ # Retain constructor input separately from current main-side membership.
+ runtime.native_initial_reinforcement_membership={u.id:(u.side,u.squad_role) for u in units}
+ runtime.native_initial_reinforcements={side:tuple(u.id for u in units if u.side==side and u.squad_role==5) for side in ('player','opponent')}
+ runtime.native_reinforcement_input_encounter=encounter['id'] if encounter_index==0 and all(row.get('resumed') is False for row in input_units.values()) else None
  # Only fresh first-encounter input is sufficient to construct RNG state.
  # Replaying a later encounter from the seed would discard previous draws.
  if encounter_index==0 and state.get('seed') is not None:

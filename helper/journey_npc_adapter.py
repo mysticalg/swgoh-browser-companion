@@ -74,6 +74,37 @@ def retained_summon_available(runtime, owner, context):
     return False
 
 
+def retained_reinforce_available(runtime, owner, context):
+    """CanReinforce13F3BF0's proven fresh-empty-pool branch.
+
+    Missing/empty native owner lists return false before marker lookup. A
+    nonempty pool needs the actual remaining pool/marker controller state;
+    neither deployment availability nor successful reinforcement is inferred.
+    """
+    if runtime.data.get('version')!=npc.DATA_VERSION or getattr(runtime,'native_input_connected',False) is not True or type(getattr(runtime,'native_input_battle_type',None)) is not int or runtime.native_input_battle_type!=1 or not isinstance(context,npc.Context) or context.self_unit is not runtime.units.get(owner):
+        raise npc.UnsupportedNpcMove('Actual connected native reinforcement input/context is required')
+    membership=getattr(runtime,'native_initial_reinforcement_membership',None)
+    pools=getattr(runtime,'native_initial_reinforcements',None)
+    encounter=getattr(runtime,'native_reinforcement_input_encounter',None)
+    captured=getattr(runtime,'native_input_units',None)
+    if type(membership) is not dict or set(membership)!=set(runtime.units) or type(captured) is not dict or set(captured)!=set(runtime.units) or type(pools) is not dict or set(pools)!={'player','opponent'} or not isinstance(encounter,str) or not encounter:
+        raise npc.UnsupportedNpcMove('Complete fresh native reinforcement constructor inputs are unavailable')
+    if str(getattr(runtime,'native_current_encounter_id',encounter))!=encounter:
+        raise npc.UnsupportedNpcMove('Reinforcement availability requires current encounter pool capture')
+    for id,unit in runtime.units.items():
+        if membership[id]!=(unit.side,unit.squad_role) or type(unit.squad_role) is not int or unit.squad_role not in (1,2,3,4,5) or captured[id].get('resumed') is not False:
+            raise npc.UnsupportedNpcMove('Native reinforcement side/role/resume membership changed')
+    for side,pool in pools.items():
+        expected=tuple(id for id,(unit_side,role) in membership.items() if unit_side==side and role==5)
+        if type(pool) is not tuple or pool!=expected:
+            raise npc.UnsupportedNpcMove('Native reinforcement constructor pool membership is inconsistent')
+    side=runtime.units[owner].side
+    if side not in pools:raise npc.UnsupportedNpcMove('Actual reinforcement turn owner is unavailable')
+    if pools[side]:
+        raise npc.UnsupportedNpcMove('A nonempty native reinforcement pool needs its current deployment-marker query')
+    return False
+
+
 def _bool(value):
     if type(value) is not bool:
         raise npc.UnsupportedNpcMove('Explicit native current ability flag is required')
@@ -282,7 +313,7 @@ def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_t
     def availability(name):
         callback=None if availability_queries is None else getattr(availability_queries,name)
         if callback is None:
-            return (lambda context:retained_summon_available(runtime,owner,context)) if name=='summon_available' else None
+            return (lambda context:retained_summon_available(runtime,owner,context)) if name=='summon_available' else (lambda context:retained_reinforce_available(runtime,owner,context))
         return lambda context:_bool(callback(runtime,owner,context))
     hooks = npc.Hooks(lambda id: id in data['battleTargetingRule'], rule_executor,
         lambda unit: min(max(0, unit.health), int(f32(unit.stat(1)))), hp_percent,

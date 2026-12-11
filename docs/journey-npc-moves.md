@@ -354,3 +354,38 @@ controlled reinforcement query; reinforcement availability has not been inferred
 from character ownership or empty Python lists. Other live configuration,
 mechanics, records and transport requirements remain. Full encounter readiness
 is false, no account resources were spent and no new live counter is proven.
+
+## Retained empty reinforcement pools
+
+The actual CanReinforce methods are13F3BF0 (headless) and13F04F0 (rendered),
+lengthF2 in original build0.41.1. The headless method reads its owner dictionary
+at30, returns false for a missing/null/empty owner list at13F3C92..13F3C9B, and
+only then calls GetMarkerToReinforce13F52B0. A nonempty list is not itself proof
+of an available deployment marker.
+
+AssignSquad's role4 internal branch (protocol reinforcement5) separates reserves
+from main controllers. At1D7F1DE it calls IBattleReinforcementController interface
+slot11 SetReinforcements with the complete owner list. The addressed metadata
+confirms slot8 CanReinforce and slot11 SetReinforcements; display order in the
+flattened C# property declarations is not interface slot order.
+
+from_native_inputs now retains those complete initial per-side reserve lists,
+unit side/role membership and fresh encounter identity. The NPC adapter derives
+false only for a proven empty owner pool with unchanged complete membership,
+first-encounter provenance and no resumed units. Missing/changed pools, new
+units, changed roles, resumed inputs and later encounter identity do not default
+to empty. A nonempty pool still requires the current native marker/controller
+query. The other side's reserves do not make this side's pool nonempty.
+
+Four focused checks cover decoded empty inputs with unchanged RNG/state, actual
+protocol role5 reserve exclusion from main targeting, nonempty-pool refusal,
+stale/resumed/wave guards and a full original opponent special selected and
+executed using both retained absence proofs with no external availability hooks.
+The execution fixture is controlled offline; actual post-override AI constants,
+remaining native mechanics, record capture and transport still need their real
+inputs. No live quest completion or account spending is established.
+
+Static source observations are retained locally in reinforcement-can-headless,
+reinforcement-can-live and reinforcement-availability-addresses analysis files.
+These are disassembly/metadata checks, not an original native full-encounter
+execution comparison. Full encounter readiness remains false.
