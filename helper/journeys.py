@@ -34,12 +34,12 @@ def instance_matches(instance,mission):
  parent=decode(first(instance,7,b''));parts=mission.split(':')
  return len(parts)==5 and (text(parent,1),text(parent,2),text(parent,3),first(parent,4))==(parts[0],parts[1],parts[2],int(parts[3]))
 
-def gate(initial,id):
+def gate(initial,id,states=None):
  if not id:return None
  definition=DATA['requirements'].get(id)
  if not definition:return 'Unknown native activation requirement: '+id
  if definition.get('evalType',1)!=1:return 'Unsupported native requirement evaluation: '+id
- states={text(decode(r),1):decode(r) for r in initial.get(21,[])}
+ if states is None:states={text(decode(r),1):decode(r) for r in initial.get(21,[])}
  for r in definition.get('requirementItem',[]):
   if r.get('negate') or r['type']!=105:return 'Unimplemented native requirement type: '+str(r['type'])
   state=states.get(r['id'],{})
@@ -156,6 +156,7 @@ def prerequisite_targets(initial,profile):
  if not initial.get(62):return []
  import unlocks
  playable={u['base'] for u in unlocks.UNITS};inventory=decode(first(initial,5,b''));owned={text(decode(r),2).split(':')[0]:decode(r) for r in inventory.get(1,[])};states={mission_key(decode(first(decode(r),1,b''))):first(decode(r),2) for r in initial.get(62,[])};targets={}
+ quest_states={text(p,1):p for p in (decode(raw) for raw in initial.get(21,[]))}
  def add(base,kind,target):
   if base not in playable or target<=0:return
   key=(base,kind)
@@ -174,7 +175,7 @@ def prerequisite_targets(initial,profile):
   if guide_index%8==0:
    import job_control
    job_control.checkpoint()
-  if guide['preview'] or not guide['displayEnabled'] or gate(initial,guide['activationRequirement']):continue
+  if guide['preview'] or not guide['displayEnabled'] or gate(initial,guide['activationRequirement'],quest_states):continue
   for tier in guide['tiers']:
    if states.get(tier['id'])!=3:continue
    entry=tier['entry'];cells=entry.get('forcedSquad',{}).get('cell',[]);provided={c.get('inheritFromDefinitionId') or c['unitDefId'].split(':')[0] for c in cells}

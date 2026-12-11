@@ -6,7 +6,7 @@ from protocol import decode,first,text
 from inbox import localize
 from free_rewards import active,claim_all_free
 from rewards import item_name
-from quest_requirements import claim_block
+from quest_requirements import claim_block,collection_totals
 with gzip.open(Path(__file__).with_name('objective-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('quest-categories.json.gz'),'rt',encoding='utf8') as f:CATEGORIES=json.load(f)
 TYPE_CATEGORIES={1:'daily',2:'achievements',3:'quests',4:'journey',5:'feats',6:'episode',8:'character',9:'returning'}
@@ -23,12 +23,13 @@ def overview(initial,now,include_daily=False):
  rows=[]
  progress={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
  inventory=decode(first(initial,5,b''))
+ collected=collection_totals(inventory)
  for raw in initial.get(21,[]):
   p=decode(raw);id=text(p,1);meta=DATA.get(id,{})
   if not meta or (meta.get('type')==1 and not include_daily) or not active(0,first(p,5),now):continue
   current=first(p,2);target=first(p,3);claimed=bool(first(p,4))
   locks=[dict(base=i['id'],quantity=i['value'],type=i['type']) for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]) if i['type']==115]
-  blocked=claim_block(initial,meta,inventory)
+  blocked=claim_block(initial,meta,inventory,collected)
   pass_gated=any(i.get('type') in (119,120) and not i.get('negate') for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]))
   tasks=[]
   for t in meta.get('task',[]):
