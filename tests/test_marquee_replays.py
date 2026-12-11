@@ -36,7 +36,8 @@ class MarqueeReplaysTests(unittest.TestCase):
  def run_events(self,s,**kwargs):
   with patch.object(events,'event_squad',return_value=b''),patch.object(events,'claim_all_free',return_value=(s.profile,{})) as claim:
    value=events.run_events(s,**kwargs)
-   claim.assert_called_once_with(s)
+   if any(r.get('status') in ('completed','partial') for r in value[1]['results']):claim.assert_called_once_with(s)
+   else:claim.assert_not_called()
    return value[1]
  def test_saved_one_star_non_grind_marquee_is_replayed_for_three_stars(self):
   s=Session();result=self.run_events(s)

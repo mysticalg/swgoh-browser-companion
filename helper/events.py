@@ -1,5 +1,5 @@
 """Event simulations and user-requested client-reported win submissions."""
-import gzip,json
+import gzip,json,hashlib,job_control
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
 from activities import MISSIONS,mission_key,ENERGY_IDS
@@ -312,10 +312,23 @@ def scan_events(session):
 
 def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
+ token=job_control.current();job_id=token['id'] if token else None
+ if not job_id or getattr(session,'_event_declined_job',None)!=job_id:
+  session._event_declined_job=job_id;session._event_declined_entries=set()
+ paused=session._event_declined_entries
+ def entry_state(row):
+  units=decode(first(session._initial,5,b'')).get(1,[])
+  roster=hashlib.sha256(b''.join(sorted(units))).digest()
+  attempts=attempt_usage(session._initial,MISSIONS[mission_key(decode(row['identifier']))],profile['serverTime'])
+  return row['event'],row['instance'],row['identifier'],row.get('squad'),row['progress'],profile.get('level'),roster,attempts
  for _ in range(max_battles):
   rows=event_plan(session._initial,events,profile,seen);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
   if not row:break
   seen.add((row['event'],row['mission']))
+  key=entry_state(row)
+  if key in paused:
+   declined.add(row['event']);results.append(dict(name=row['name'],status='skipped',reason='This event entry was already rejected in this run; waiting for changed roster, level or event state'))
+   emit(row['name']+': unchanged rejected entry skipped for this run');continue
   if authentic_only and row['mode']!='sim':
    from journeys import TIERS
    if mission_key(decode(row['identifier'])) in TIERS:
@@ -362,12 +375,17 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    emit(label+': '+results[-1]['reason']+' · '+continuation,'success' if verified else 'warning')
   except RpcError as failure:
    declined.add(row['event'])
-   results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'));profile=session.account()
+   results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'))
+   if failure.code==9 and getattr(failure,'battle_started',None) is False:
+    paused.add(key)
+    emit(row['name']+': entry rejected before battle start; no outcome sent, unchanged entry paused for this run','warning')
+   else:profile=session.account()
    if failure.code in (4,5,6,11,12,50,51):break
   progress(dict(current=label,results=list(results),running=True,**totals.snapshot()))
  remaining=[r for r in event_plan(session._initial,events,profile,seen) if 'identifier' not in r]
  progress(dict(results=list(results),unavailable=public_events(remaining),phase='Claiming free rewards',running=True,**totals.snapshot()))
- profile,claims=claim_all_free(session)
+ if any(r.get('status') in ('completed','partial') for r in results):profile,claims=claim_all_free(session)
+ else:claims=dict(results=[],claimed=0,reason='No event progress confirmed; free rewards are handled by the selected reward stage')
  final_rows=event_plan(session._initial,events,profile)
  preview=dict(events=public_events(final_rows),eligible=sum('identifier' in r and r['event'] not in declined for r in final_rows),checkedAt=profile['serverTime'])
  return profile,dict(results=results,unavailable=public_events(remaining),preview=preview,running=False,**totals.snapshot()),claims
