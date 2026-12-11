@@ -92,6 +92,13 @@ header:has(#account){z-index:11}
 .rostercard.rosterchanged .rosterportrait,.altbalancecard.balancechanged .accountavatar{animation:swgoh-portrait-glow 2s ease-out both;z-index:2}
 @media(prefers-reduced-motion:reduce){.rostercard.rosterchanged,.altbalancecard.balancechanged,.accounttile.balancechanged,.energytile.balancechanged,.balancerow.balancechanged{animation:none;outline:2px solid #8ce8ff;outline-offset:2px}.rostercard.rosterchanged .rosterportrait,.altbalancecard.balancechanged .accountavatar{animation:none;outline:2px solid #8ce8ff;outline-offset:2px}}
 
+/* Show the exact resource delta above the value while its number interpolates. */
+.accounttile,.energytile,.balancerow,#altbalancerows .altbalancemoney span,#altbalancerows .altbalanceextra span{position:relative}
+.balancedelta{position:absolute;right:3px;top:2px;z-index:4;pointer-events:none;opacity:0;color:#9ff1ff;font-size:10px;font-weight:700;line-height:1;white-space:nowrap;text-shadow:0 0 8px #06131f}
+.balancedelta.balancedeltaactive{animation:swgoh-delta-float 1.8s ease-out both}
+@keyframes swgoh-delta-float{0%{opacity:0;transform:translateY(8px) scale(.9)}12%{opacity:.95;transform:translateY(0) scale(1)}72%{opacity:.7;transform:translateY(-18px) scale(1)}100%{opacity:0;transform:translateY(-28px) scale(.96)}}
+@media(prefers-reduced-motion:reduce){.balancedelta{opacity:.95;transform:none}.balancedelta.balancedeltaactive{animation:none}}
+
 /* Keep the saved-alt wallet compact, aligned, and expanded while balances stream in. */
 #altbalancerows .altbalancemoney{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;align-items:center}
 #altbalancerows .altbalancemoney span,#altbalancerows .altbalanceextra span{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:3px;min-width:0;white-space:nowrap}
