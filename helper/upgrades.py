@@ -1,5 +1,5 @@
 """Opt-in owned-gear and relic upgrades for the selected Legend's prerequisite units."""
-import gzip,json
+import gzip,json,hashlib
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot
 import legends
@@ -51,6 +51,17 @@ def mismatch_details(row,raw,verified,debit,crystals_before,crystals_after,expec
   for id,quantity in expected.items():
    if observed.get(id)!=quantity:reasons.append(f"{label} {id}: debit expected {quantity}, observed {observed.get(id,0)}")
  return reasons
+
+def rejected_training_unchanged(rejection,initial,profile):
+ """Require fresh unit/material/wallet equality before choosing another unit."""
+ if not rejection or rejection.get('serverCode')!=32 or rejection.get('kind')!='training':return False
+ inventory=decode(first(initial,5,b''));raw=next((decode(r) for r in inventory.get(1,[]) if hashlib.sha256(text(decode(r),1).encode()).hexdigest()==rejection['unitFingerprint']),None)
+ if raw is None or dict(level=first(raw,9),xp=first(raw,10))!=rejection['beforeUnit']:return False
+ wallet={str(c['type']):c['quantity'] for c in profile.get('currencies',[])}
+ if wallet!=rejection['beforeCurrencies']:return False
+ materials=traincraft.counts(inventory,5)
+ return all(materials.get(id,0)==quantity for id,quantity in rejection['beforeMaterials'].items())
+
 
 def aggregate_cost(rows):
  totals={}
@@ -134,7 +145,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
- profile=account_snapshot(session);results=[];spent=0;error=None;focus=None
+ profile=account_snapshot(session);results=[];spent=0;error=None;focus=None;rejection=None
  if requirements is None and payload['legendGoal']=='QUESTS':
   from objectives import upgrade_groups
   requirements=[]
@@ -213,7 +224,16 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
     error=f"Upgrade result or cost did not match the preview for {row['name']} ({row['kind']}): "+'; '.join(reasons)+'; stopped without retrying'
     progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True,error=error))
     break
-  except RpcError as failure:error=f'Upgrade rejected by the server (code {failure.code}); stopped without retrying';break
+  except RpcError as failure:
+   target=f"level {row['target']}" if row['kind']=='training' else str(row['target'])
+   meaning='RECORDNOTFOUND' if failure.code==32 else 'request rejected'
+   error=f"{row['name']} {row['kind']} to {target}: server code {failure.code} ({meaning}); stopped without retrying"
+   rejection=dict(serverCode=failure.code,base=row['base'],name=row['name'],kind=row['kind'],target=row['target'],expectedCredits=row['credits'],materials=aggregate_cost(row['materials']))
+   if row['kind']=='training':
+    raw=next((decode(r) for r in before_inventory.get(1,[]) if text(decode(r),1)==row['unitId']),{})
+    rejection.update(unitFingerprint=hashlib.sha256(row['unitId'].encode()).hexdigest(),beforeUnit=dict(level=first(raw,9),xp=first(raw,10)),beforeCurrencies={str(k):v for k,v in before_currencies.items()},beforeMaterials={id:before_materials.get(id,0) for id in rejection['materials']})
+   results.append(dict(activity=row['name']+' '+row['kind'],status='rejected',serverCode=failure.code,target=row['target'],expectedCredits=row['credits'],materials=rejection['materials']))
+   emit(error,'warning');break
   except Exception:error='Upgrade could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,focus=focus)
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,focus=focus,rejection=rejection)

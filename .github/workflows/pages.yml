@@ -25,6 +25,12 @@ jobs:
       - name: Verify objective player input and shared native turn loop
         run: |
           python -m unittest discover -s tests -p test_protocol_reload.py -q
+          python -m unittest discover -s tests -p test_free_rewards.py -q
+          python -m unittest discover -s tests -p test_cascading_free_offers.py -q
+          python -m unittest discover -s tests -p test_rewards.py -q
+          python -m unittest discover -s tests -p test_training_lesson_runs.py -q
+          python -m unittest discover -s tests -p test_quest_upgrade_priority.py -q
+          python -m unittest discover -s tests -p test_quest_upgrade_conditions.py -q
           python -m unittest discover -s tests -p test_native_vulnerable.py -q
           python -m unittest discover -s tests -p test_native_critical_modifiers.py -q
           python -m unittest discover -s tests -p test_native_health_steal_modifiers.py -q

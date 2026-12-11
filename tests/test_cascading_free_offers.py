@@ -68,7 +68,7 @@ class CascadingFreeOfferTests(unittest.TestCase):
    self.assertEqual(session.calls,1);self.assertEqual(result['claimed'],0);self.assertEqual(result['results'][0]['status'],'unverified')
  def test_purchase_counter_or_receipt_verifies_a_free_claim(self):
   after={19:[field(1,field(1,'pack')+field(2,1))]}
-  for session in (self.session(after),self.session({},response={1:[field(1,b'reward')]})):
+  for session in (self.session(after),self.session({},response={1:[field(1,field(1,field(1,1)+field(2,5)))]})):
    _,result=f.claim_all_free(session);self.assertEqual(result['claimed'],1);self.assertEqual(session.calls,1)
  def test_server_rejection_after_tier_changes_is_skipped_without_false_claim_or_retry(self):
   session=self.session({18:[field(1,item('pack',3))]},error=True)

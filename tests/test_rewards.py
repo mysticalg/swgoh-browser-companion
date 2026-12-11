@@ -32,8 +32,8 @@ class RewardTest(unittest.TestCase):
   r=RewardTotals(['GREEDO']);r.receive(response(field(2,field(2,'GREEDO:SEVEN_STAR')+field(8,7))+field(2,field(2,'K2SO:THREE_STAR')+field(8,3))))
   self.assertEqual({x['category'] for x in r.snapshot()['rewards']},{'Characters unlocked','Character updates'})
  def test_progress_snapshot_is_immutable_and_unknown_rewards_disclosed(self):
-  r=RewardTotals();r.receive(response(field(1,field(2,20))+field(16,field(1,'mod'))));before=r.snapshot();r.receive(response(field(1,field(2,30))))
-  self.assertEqual(before['rewards'][0]['quantity'],20);self.assertEqual(before['unparsedRewardFields'],[16])
+  r=RewardTotals();r.receive(response(field(1,field(2,20))+field(36,field(1,'unknown'))));before=r.snapshot();r.receive(response(field(1,field(2,30))))
+  self.assertEqual(before['rewards'][0]['quantity'],20);self.assertEqual(before['unparsedRewardFields'],[36])
  def test_purchase_rewards_survive_failed_balance_refresh(self):
   from activities import spend_ally_points
   class Session:

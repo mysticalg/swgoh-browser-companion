@@ -60,7 +60,7 @@ def promotion_actions(initial,profile,count,rarity,counter,characters_only=False
   candidates.append((sum(c['quantity'] for c in quote['materials']),-stars,-first(unit,9),base,desired))
  return [dict(base=base,name=item_name('character',base),kind='star',target=desired,questCounter=counter) for _,_,_,base,desired in sorted(candidates)[:count]]
 
-def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
+def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True,exclude_training_bases=()):
  targets={};unreleased=unreleased_era_units(initial,profile['serverTime'])
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
  name_groups={}
@@ -141,7 +141,7 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
     from events import UNITS as ENTRY_UNITS
     count=1 if group_level[1].lower()=='a' else int(group_level[1]);target=int(group_level[4]);combat=2 if group_level[3].lower().startswith('ship') else 1
     alignment='alignment_'+group_level[2].split()[0].lower() if group_level[2] else None
-    candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==combat and (not alignment or alignment in ENTRY_UNITS[u['definition']].get('categories',[]))]
+    candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==combat and (not alignment or alignment in ENTRY_UNITS[u['definition']].get('categories',[])) and (u.get('level',1)>=target or u['definition'] not in exclude_training_bases)]
     candidates.sort(key=lambda u:(-u.get('level',1),-u.get('gear',1),-u.get('stars',0),u['definition']))
     for u in candidates[:count]:
      if u.get('level',1)>=target:continue

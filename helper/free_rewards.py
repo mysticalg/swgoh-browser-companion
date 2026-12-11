@@ -39,15 +39,34 @@ def store_purchase_count(initial,item,now,counts=None):
  id=text(item,1);limit_id=text(item,63);purchased,pending=counts if counts is not None else store_purchase_counts(initial,now)
  return max(purchased.get(id,0),purchased.get(limit_id,0) if limit_id else 0)+pending.get(id,0)
 
-def store_show_requirement_met(raw,initial):
+def store_show_requirement_met(raw,initial,now=None):
+ """Evaluate only account-backed native gates; unknown gates stay excluded.
+
+ RequirementType 20/33 are inclusive player-level bounds, 112 is an active
+ login calendar, and 119/120 are the account's current Episode entitlements.
+ Negation is applied only after a recognized gate has been evaluated.
+ """
  if not raw:return True
  requirement=decode(raw)
- if first(requirement,1,1)!=1:return False # Unknown OR/other semantics stay excluded.
+ if first(requirement,1,1)!=1:return False
  level=first(decode(first(initial,2,b'')),3)
  for raw_item in requirement.get(2,[]):
-  item=decode(raw_item)
-  if first(item,1,28)!=20 or first(item,5) or text(item,2) or first(item,6) or first(item,7):return False
-  if level<first(item,3):return False
+  item=decode(raw_item);kind=first(item,1,28);id=text(item,2);value=first(item,3)
+  if first(item,6) or first(item,7):return False
+  if kind in (20,33) and not id:
+   met=level>=value if kind==20 else level<=value
+  elif kind==112 and id and value==1 and now is not None:
+   calendars=[decode(r) for r in initial.get(20,[])]
+   # An unverified expiry requirement cannot establish calendar activity.
+   if any(text(c,9)==id and first(c,16,b'') for c in calendars):return False
+   met=any(text(c,9)==id and active(first(c,3),first(c,4),now) for c in calendars)
+  elif kind in (119,120) and not id and value==1:
+   episode=decode(first(initial,83,b''))
+   if not text(episode,1):return False
+   met=bool(first(episode,4 if kind==119 else 5))
+  else:return False
+  if bool(first(item,5)):met=not met
+  if not met:return False
  return True
 
 def blocked_cascading_items(initial,store,now,counts=None):
@@ -59,7 +78,7 @@ def blocked_cascading_items(initial,store,now,counts=None):
  items={text(decode(raw),1):decode(raw) for raw in store.get(1,[])};blocked=set();counts=counts if counts is not None else store_purchase_counts(initial,now)
  for raw in store.get(21,[]):
   chain=decode(raw);order=[value.decode('utf8') for value in chain.get(2,[])];current=None
-  if active(first(chain,6),first(chain,7),now) and store_show_requirement_met(first(chain,3,b''),initial):
+  if active(first(chain,6),first(chain,7),now) and store_show_requirement_met(first(chain,3,b''),initial,now):
    current=next((id for id in order if store_purchase_count(initial,items.get(id),now,counts)<1),None)
   blocked.update(id for id in order if id!=current)
  return blocked
@@ -121,7 +140,7 @@ def plan(initial,now):
  purchase_counts=store_purchase_counts(initial,now);cascading_blocked=blocked_cascading_items(initial,store,now,purchase_counts)
  for raw in store.get(1,[]):
   item=decode(raw);id=text(item,1)
-  if not id or id in cascading_blocked or not active(first(item,11),first(item,12),now) or first(item,31,b'') or first(item,33,b'') or first(item,47,b''):continue
+  if not id or id in cascading_blocked or not active(first(item,11),first(item,12),now) or not store_show_requirement_met(first(item,31,b''),initial,now) or first(item,33,b'') or first(item,47,b''):continue
   limit=first(item,7);purchased=store_purchase_count(initial,item,now,purchase_counts)
   if limit>0 and purchased>=limit:continue
   for raw_offer in item.get(2,[]):
