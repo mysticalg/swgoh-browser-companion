@@ -10,6 +10,7 @@ import journey_speed_runtime as speed
 import journey_opening_runtime as opening
 import journey_encounter_end_runtime as ending
 import journey_encounter_route_runtime as routing
+import journey_battle_end_runtime as battle_end
 
 class UnsupportedCombatUpdate(ValueError):pass
 
@@ -46,7 +47,7 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
                           npc_context_provider=None, npc_options=None,
                           weight_set=None, weight_queries=None, max_states=64,
                           encounter_finish_profile=None, stop_timer=None, stop_before_states=(),
-                          post_encounter_observer=None):
+                          post_encounter_observer=None, battle_end_profile=None):
     """Dispatch admitted queued combat/encounter states with real providers.
 
     Player policy is mandatory, never an invented basic/enemy fallback. Active
@@ -104,6 +105,8 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
             if type(observed) is not dict or not required<=set(observed) or set(observed)-required-{'recently_summoned'}:
                 raise UnsupportedCombatUpdate('Complete native post-encounter inputs are required')
             routing.advance_encounter_route(shadow,finish_profile=encounter_finish_profile,stop_timer=stop_timer,**observed)
+        elif state in (134,135,90,108,114):
+            battle_end.advance_battle_outcome(shadow,battle_end_profile)
         elif state in (48,49,50):
             routing.advance_terminal_outcome(shadow)
         elif state in (45,46):

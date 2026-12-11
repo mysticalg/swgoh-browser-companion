@@ -197,3 +197,38 @@ isolates the separate tracking callback during TurnStarted. It excludes
 dictionary insertion, full category traversal, streak logic, complete wire
 serialization, Unity execution and live server outcomes. No game-process
 access, network request, account mutation or resource spending occurs.
+
+
+## Bound ordinary PvE outcome lifecycle
+
+journey_battle_end_runtime now executes native134 (captured-state+1 to135),
+135 (EvaluateOutcome) and the ordinary PvE outcome-start states90/108/114.
+It requires matching terminal core/State47 route fields, complete death work,
+the verified build and an explicit BattleControllerPveModule IsPvP=false /
+controller HeadlessMode profile. It does not infer those flags from the page.
+Invalid core status keeps the separate native fallback/OnBattleFinish path
+unimplemented rather than manufacturing a draw or a finish.
+
+The full EvaluateOutcome19ACE30 source confirms core1/2/3 select PvE90/114/108
+through IsPvP interface slot24. The original ProcessState jump table confirms
+134 at19AAF81 and135 at19AC9D9. Outcome-start90/108/114 query actual controller
+HeadlessMode through IBattleController slot27. True requests93/110/116 directly;
+false advances to91/109/115 for the actual presentation callbacks. These are
+send-request boundaries, not completed requests. Source audit files in the
+parent workspace: result-evaluate-outcome-complete.asm.txt and
+native-pve-outcome-jumps.asm.txt. Interface ordinals were checked against the
+addressed original managed metadata, not property-name ordering guesses.
+
+The shared dispatcher can execute a final47/50/134/135/90 sequence and inspect
+pending93. It sends nothing, creates no finish completion and leaves full
+encounter readiness false. Actual native finish metadata, final unit/statistics
+capture, lifecycle/record operations, transport admission and server verification
+remain required. Presentation paths outside the admitted headless branch remain
+explicit boundaries; PvP routing is not silently treated as PvE.
+
+Validation: 53 focused outcome, shared-update, route, cleanup, queued-pump,
+retreat/state-capture and reload checks passed. Controlled lethal fixtures cover
+all three terminal outcomes, exact headless and nonheadless branches, no third
+recovery/ID increment, wrong/missing core/route/module flags and refusal to consume
+the send stage as a completed result. No live battle result, quest count, reward
+claim or account spending occurred for this increment.
