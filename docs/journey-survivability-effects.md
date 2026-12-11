@@ -35,8 +35,9 @@ as a seeded triggered child, with current protection affecting the chosen enemy.
 Seven focused checks cover those graphs, exact inclusive/exclusive boundaries,
 unit-stat precedence refusal, source metadata, no-Sith gating, trigger roll count,
 and read-only planning followed by actual local healing/counter changes.
-Holdo's basic still needs its separate PREVIOUS-target selector; fleet-only
-abilities remain outside the character execution path. No full ability support
+The later `journey-previous-effect-targets.md` increment connects Holdo's basic
+through its PREVIOUS selector. Fleet-only abilities remain outside the character
+execution path. No full ability support
 is inferred just from admitting a targeting primitive.
 
 `verify_journey_survivability_native.py` now also executes the unmodified original

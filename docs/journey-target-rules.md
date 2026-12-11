@@ -30,7 +30,7 @@ requirements, and actual applied persistent-tag criteria. Base tags are not
 active effect tags. The shipped lowest/highest rules' ignore_me and category
 exclusions are therefore applied before choosing the extrema.
 
-Alignment/other stat filters, previous/reinforcement/summon selectors,
+Alignment/other stat filters, reinforcement/summon selectors,
 legacy group-negated category shapes and incomplete controller metadata remain
 guarded. This does not replace the later native weighted/current-target selector.
 The preferred evaluator now returns the native seeded choice from extrema ties.
@@ -105,3 +105,9 @@ The later `journey-survivability-effects.md` increment connects selectors7/8 to
 seeded effect modules and adds the native health-percentage range predicate.
 Other stat ranges remain guarded. The original isolated range-comparator checks
 are described there separately from the model's percentage computation.
+
+
+`journey-previous-effect-targets.md` connects protocol5 to explicit prior-target
+controller identity. Fresh AI contexts have null previousTargets; executing effect
+modules use the last effect-result dictionary keys. No selected-target fallback
+is substituted when that collection is empty.

@@ -306,7 +306,7 @@ def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_t
             # EvaluateTargetingRule1719960 constructs a NEW targeting context;
             # its selected enemy/ally fields are null, even if the unit has
             # a current attack target elsewhere in the controller.
-            native_context=SimpleNamespace(self_unit=current.self_unit,selected_enemy=None,selected_ally=None)
+            native_context=SimpleNamespace(self_unit=current.self_unit,selected_enemy=None,selected_ally=None,previous_targets=None)
             try:return evaluate_preferred_rule(runtime,data['battleTargetingRule'][id],potential,native_context,seed)
             except ValueError as error:raise npc.UnsupportedNpcMove('Native targeting rule '+id+': '+str(error)) from error
         return evaluate_rule(id, data['battleTargetingRule'][id], potential, current, seed)

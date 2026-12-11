@@ -1,4 +1,4 @@
-"""Native all/selected/self/random/survivability preferred targeting, build0.41.1.
+"""Native all/selected/self/previous/random/survivability preferred targeting, build0.41.1.
 
 Deterministic qualification/reduction over the actual supplied pool. The caller
 owns the genuine rule-seed draw; this module consumes no additional RNG.
@@ -85,8 +85,8 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     if runtime.data.get('version')!=DATA_VERSION or type(seed) is not int or not -(1<<31)<=seed<1<<31:
         raise UnsupportedTargetRule('Version-matched native rule seed is required')
     required={'unitClass','forceAlignment','statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria','unitSelect','battleSide','category','healthState','battleDeploymentState','id','excludeSelf','excludeSelectedTarget','requiredCategory'}
-    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,7,8):
-        raise UnsupportedTargetRule('Only complete native all/selected/self/random/survivability rules are implemented')
+    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,5,7,8):
+        raise UnsupportedTargetRule('Only complete native all/selected/self/previous/random/survivability rules are implemented')
     if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment']:
         raise UnsupportedTargetRule('Native alignment rule context is not implemented')
     ranges=_health_ranges(rule['statValue'])
@@ -106,6 +106,13 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         selected=getattr(context,key)
         if selected is not None and runtime.units.get(getattr(selected,'id',None)) is not selected:
             raise UnsupportedTargetRule('Selected-target controller is not the current native instance')
+    previous=()
+    if rule['unitSelect']==5:
+        if not hasattr(context,'previous_targets'):raise UnsupportedTargetRule('Actual native previous-target context is required')
+        previous=context.previous_targets
+        if previous is None:previous=()
+        if type(previous) is not tuple or any(runtime.units.get(getattr(unit,'id',None)) is not unit for unit in previous):
+            raise UnsupportedTargetRule('Previous-target controllers must be current native instances')
     matched=[]
     for unit in potential:
         if runtime.units.get(unit.id) is not unit or unit.side not in ('player','opponent') or type(unit.fled) is not bool or type(getattr(unit,'deployed',None)) is not bool or type(unit.unit_class) is not int or unit.unit_class not in (0,1) or type(getattr(unit,'categories',None)) is not set:
@@ -125,6 +132,7 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         matched.append(unit)
     selector=rule['unitSelect']
     if selector==2:return tuple(unit for unit in matched if unit is selected) if rule['battleSide'] in (1,2,3) else ()
+    if selector==5:return tuple(unit for unit in matched if any(unit is old for old in previous))
     if selector==4:return tuple(unit for unit in matched if unit is source)
     if selector==1:return tuple(matched)
     if not matched:return ()
