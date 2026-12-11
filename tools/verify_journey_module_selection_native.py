@@ -27,7 +27,9 @@ def main():
   code=pe.get_data(0x13df420,0x51);c.memmove(mem,code,len(code))
   # Getter1059E30 and its relative-image-base jump table are self-contained
   # when copied together: the image-base displacement and RVA entries cancel.
-  limit_code=pe.get_data(0x1059e30,0x48);c.memmove(mem+0x100,limit_code,len(limit_code));old=c.c_uint()
+  limit_code=pe.get_data(0x1059e30,0x48);c.memmove(mem+0x100,limit_code,len(limit_code))
+  c.memmove(mem+0x200,pe.get_data(0x1bcdbe0,0x13),0x13)
+  c.memmove(mem+0x240,pe.get_data(0x1bcdc00,0x1c),0x1c);old=c.c_uint()
   if not kernel.VirtualProtect(mem,4096,0x20,c.byref(old)):raise OSError('Local code protection failed')
   native=c.WINFUNCTYPE(None,c.c_void_p)(mem);randoms=random.Random(319462)
   states=[0,1,JavaRandom.MASK,JavaRandom.MASK//2]+[randoms.randrange(JavaRandom.MASK+1) for _ in range(9996)]
@@ -42,7 +44,12 @@ def main():
   for selector in range(256):
    struct.pack_into('<B',definition,0x11,selector)
    assert limit(c.addressof(definition))==(selector in (3,5,6,7,8,10)),selector
-  print(json.dumps(dict(cases=len(states),targetLimitCases=256,mismatches=0,gameProcessAccess=False,scope='Unmodified module-selection13DF420 and target-limit1059E30 bodies; battle RNG ownership and all selector-byte target limits; not complete combat or role-filter validation')))
+  from journey_target_rules import force_alignment_from_protocol
+  alignment=c.WINFUNCTYPE(c.c_ubyte,c.c_int)(mem+0x200)
+  protocol_alignment=c.WINFUNCTYPE(c.c_int,c.c_ubyte)(mem+0x240)
+  for value in (1,2,3):assert alignment(value)==force_alignment_from_protocol(value)
+  for value in (0,1,2):assert protocol_alignment(value)==value+1
+  print(json.dumps(dict(cases=len(states),targetLimitCases=256,alignmentTranslationCases=6,mismatches=0,gameProcessAccess=False,scope='Original module-selection13DF420, target-limit1059E30 and alignment translation1BCDBE0/1BCDC00 bodies; not complete combat or target-filter validation')))
  finally:kernel.VirtualFree(mem,0,0x8000);pe.close()
 
 

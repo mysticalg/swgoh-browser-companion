@@ -30,7 +30,7 @@ requirements, and actual applied persistent-tag criteria. Base tags are not
 active effect tags. The shipped lowest/highest rules' ignore_me and category
 exclusions are therefore applied before choosing the extrema.
 
-Alignment/other stat filters, reinforcement/summon selectors,
+Other stat filters, reinforcement/summon selectors,
 legacy group-negated category shapes and incomplete controller metadata remain
 guarded. This does not replace the later native weighted/current-target selector.
 The preferred evaluator now returns the native seeded choice from extrema ties.
@@ -117,3 +117,8 @@ is substituted when that collection is empty.
 and seeded effect targeting. Leader stops after the first qualified match;
 support preserves every qualified role match. Class metadata is only required
 when the rule supplies a class criterion, as in the native empty-list branch.
+
+
+`journey-alignment-targets.md` retains definition force alignment in the public
+catalogue and native input adapter and enables explicit alignment-list predicates.
+Missing required alignment remains guarded; categories never substitute for it.

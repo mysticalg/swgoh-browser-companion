@@ -31,6 +31,7 @@ jobs:
           python -m unittest discover -s tests -p test_native_reinforcement_availability.py -q
           python -m unittest discover -s tests -p test_journey_target_rules.py -q
           python -m unittest discover -s tests -p test_journey_role_targets.py -q
+          python -m unittest discover -s tests -p test_native_alignment_targets.py -q
           python -m unittest discover -s tests -p test_seeded_random_effects.py -q
           python -m unittest discover -s tests -p test_seeded_survivability_effects.py -q
           python -m unittest discover -s tests -p test_seeded_previous_targets.py -q

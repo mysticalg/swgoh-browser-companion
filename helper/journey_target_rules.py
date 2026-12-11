@@ -13,6 +13,12 @@ from journey_shields import UnitShieldPool, validate_generated_pools, integer, i
 class UnsupportedTargetRule(ValueError):pass
 
 
+def force_alignment_from_protocol(value):
+    if type(value) is not int or value not in (1,2,3):raise UnsupportedTargetRule('Actual native force alignment is required')
+    # ForceAlignmentEnum NEUTRAL0/LIGHT1/DARK2, protocol NEUTRAL1/LIGHT2/DARK3.
+    return value-1
+
+
 def current_survivability(unit):
     """CurrentSurvivability1C3DCB0 and CurrentShield1C3DBE0."""
     health=integer(unit.health);permanent=integer(unit.protection)
@@ -87,8 +93,9 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     required={'unitClass','forceAlignment','statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria','unitSelect','battleSide','category','healthState','battleDeploymentState','id','excludeSelf','excludeSelectedTarget','requiredCategory'}
     if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,5,7,8,9,10):
         raise UnsupportedTargetRule('Only complete native all/selected/self/previous/random/survivability/role rules are implemented')
-    if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment']:
-        raise UnsupportedTargetRule('Native alignment rule context is not implemented')
+    if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list:
+        raise UnsupportedTargetRule('Actual native alignment/stat criterion lists are required')
+    alignments={force_alignment_from_protocol(value) for value in rule['forceAlignment']}
     ranges=_health_ranges(rule['statValue'])
     if type(rule['excludeSelectedTarget']) is not bool or type(rule['excludeSelf']) is not bool or type(rule['unitClass']) is not list or any(type(value) is not int or value not in (6,7) for value in rule['unitClass']):
         raise UnsupportedTargetRule('Actual native class/self filters are required')
@@ -123,6 +130,9 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         if rule['excludeSelf'] and unit is source or rule['excludeSelectedTarget'] and unit is selected:continue
         if rule['unitClass'] and (type(unit.unit_class) is not int or unit.unit_class not in (0,1)):raise UnsupportedTargetRule('Actual candidate class is required by this rule')
         if rule['unitClass'] and unit.unit_class not in {value-6 for value in rule['unitClass']}:continue
+        if alignments:
+            if type(getattr(unit,'force_alignment',None)) is not int or unit.force_alignment not in (0,1,2):raise UnsupportedTargetRule('Current native unit alignment is unavailable')
+            if unit.force_alignment not in alignments:continue
         health=integer(unit.health);state=rule['healthState'];deployed=rule['battleDeploymentState']
         if state==2 and health<=0 or state==3 and health>0 or deployed==2 and not unit.deployed or deployed==3 and unit.deployed:continue
         if not _passes_health_ranges(unit,ranges):continue

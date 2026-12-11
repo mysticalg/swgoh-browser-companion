@@ -103,6 +103,7 @@ class CombatUnit(rules.UnitState):
  summoned:bool|None=None
  transformed:bool|None=None
  unit_class:int|None=None
+ force_alignment:int|None=None # Native NEUTRAL0/LIGHT1/DARK2; never guessed from categories.
  transformed_unit:str|None=None
  action_count_min:int|None=None
  action_count_max:int|None=None
@@ -242,6 +243,8 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==9 and not e.get('triggerCondition') and (e.get('descriptiveTag') or e.get('expirationCondition')):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
  for target in e.get('target',[]):
   copy=deepcopy(target);copy['statValue']=[]
+  if type(copy.get('forceAlignment',[])) is not list or any(type(value) is not int or value not in (1,2,3) for value in copy.get('forceAlignment',[])):raise UnsupportedCombat('Unknown native alignment criterion: '+id)
+  copy['forceAlignment']=[]
   if copy.get('unitSelect') in (3,5,7,8):
    if any(type(value) is not int or value not in (6,7) for value in copy.get('unitClass',[])):raise UnsupportedCombat('Unknown seeded-choice native class filter: '+id)
    copy['unitSelect']=1;copy['unitClass']=[]
@@ -977,13 +980,16 @@ class CombatRuntime:
   if any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[])):raise UnsupportedCombat('Seeded-choice effect targeting requires a retained native module selection seed')
   out=[]
   for t in e.get('target',[]):
-   simple=deepcopy(t);simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
+   simple=deepcopy(t);simple['forceAlignment']=[];simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
    role={9:2,10:4}.get(simple.get('unitSelect'))
    if role is not None:simple['unitSelect']=1
    for key in ('category','requiredCategory'):
     if simple.get(key):simple[key]['category']=[]
    for id in self.scripts._targets({'target':[simple]},owner,selected):
     u=self.units[id]
+    if t.get('forceAlignment'):
+     if type(u.force_alignment) is not int or u.force_alignment not in (0,1,2):raise UnsupportedCombat('Actual native unit alignment is required')
+     if u.force_alignment not in {value-1 for value in t['forceAlignment']}:continue
     # EvaluatePotentialTarget1C34D8D/1C34DA7 checks the stored squad role,
     # after the ordinary pool/side filters. Leader ability activation is separate.
     valid=True
@@ -2486,6 +2492,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
  import journey_ability_unlocks as ability_unlocks
  import journey_ability_grants as ability_grants
  from journey_state import signed64
+ from journey_target_rules import force_alignment_from_protocol
  from protocol import decode,first,text
  data=data or catalogue();preview=journey_stats.resolve(state,initial)
  if not preview['playerStatsReady'] or not preview['enemyPoolsReady']:raise UnsupportedCombat('Native starting stat/pool derivation is incomplete')
@@ -2530,7 +2537,8 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
   try:
    unlock_state=ability_unlocks.UnitUnlockState(current_gear-1,None if relic_proto is None else relic_proto-1,ability_unlocks.rarity_from_protocol(definition['rarity']),skill_tiers,purchased)
    unit_class=ability_unlocks.unit_class_from_protocol(definition['unitClass'])
-  except (ability_unlocks.UnsupportedAbilityUnlock,KeyError) as error:raise UnsupportedCombat('Native ability-unlock unit metadata is unavailable: '+str(error)) from error
+   force_alignment=force_alignment_from_protocol(definition['forceAlignment']) if definition.get('forceAlignment') is not None else None
+  except (ability_unlocks.UnsupportedAbilityUnlock,KeyError,ValueError) as error:raise UnsupportedCombat('Native ability-unlock unit metadata is unavailable: '+str(error)) from error
   active={}
   for ref in definition.get('abilityReferences',[]):
    id=ref['id'];ability=data['ability'].get(id)
@@ -2569,13 +2577,13 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    value=pools[key]
    if type(value) not in (int,float) or not math.isfinite(value) or int(value)!=value or not -(1<<31)<=value<(1<<31):raise UnsupportedCombat('Actual native integer pool is unavailable: '+key)
    native_pools[key]=int(value)
-  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=native_pools['currentHealth'],protection=native_pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,cooldowns={id:0 for id in active},squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),combat_type=definition.get('combatType'),unit_class=unit_class,death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
+  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=native_pools['currentHealth'],protection=native_pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,cooldowns={id:0 for id in active},squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),combat_type=definition.get('combatType'),unit_class=unit_class,force_alignment=force_alignment,death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   try:
    context_orders[u.id]=ability_grants.ordinary_context_order(definition,active,version=data.get('version'),empty_grants=empty_grants,additional_abilities=state.get('grantedAbilities'),equipped_mods=bool((raw or {}).get(21)) or bool((cell.get('statControls') or {}).get('mods')),inherited_source=bool(cell.get('inheritedSource')),resumed=resume is not None)
   except ability_grants.UnsupportedAbilityGrants as error:blockers.append(cell['definition']+' context order unavailable: '+str(error))
   unit_do_stats[u.id]={key:computed['nativeStats'][str(key)] for key in (1,28)}
-  input_units[u.id]=dict(definition=cell['definition'],side=side,unitClass=unit_class,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'))
+  input_units[u.id]=dict(definition=cell['definition'],side=side,unitClass=unit_class,forceAlignment=force_alignment,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'))
   if resume is None:unscathed[u.id]=final_state.UnscathedLatch.initialized()
   elif type(resume.get('unscathed')) is bool:unscathed[u.id]=final_state.UnscathedLatch.checkpoint(resume['unscathed'])
   else:blockers.append('Captured resume unscathed flag is unavailable for '+cell['definition'])
