@@ -301,8 +301,8 @@ def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_t
         raise npc.UnsupportedNpcMove('Runtime and native targeting data versions disagree')
     def rule_executor(id, potential, current, seed):
         if not callable(evaluate_rule):
-            from journey_target_rules import evaluate_survivability_rule
-            try:return evaluate_survivability_rule(runtime,data['battleTargetingRule'][id],potential,current,seed)
+            from journey_target_rules import evaluate_preferred_rule
+            try:return evaluate_preferred_rule(runtime,data['battleTargetingRule'][id],potential,current,seed)
             except ValueError as error:raise npc.UnsupportedNpcMove('Native targeting rule '+id+': '+str(error)) from error
         return evaluate_rule(id, data['battleTargetingRule'][id], potential, current, seed)
     def hp_percent(unit):

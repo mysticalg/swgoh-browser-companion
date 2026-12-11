@@ -1,4 +1,4 @@
-"""Native lowest/highest-survivability preferred targeting, build0.41.1.
+"""Native all/self/random/survivability preferred targeting, build0.41.1.
 
 Deterministic qualification/reduction over the actual supplied pool. The caller
 owns the genuine rule-seed draw; this module consumes no additional RNG.
@@ -45,13 +45,13 @@ def _tags(rows,active,required):
     return not any(tag in active for tag in excluded) and (all(tag in active for tag in positive) if required else not positive or any(tag in active for tag in positive))
 
 
-def evaluate_survivability_rule(runtime,rule,potential,context,seed):
+def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     from journey_npc_adapter import persistent_effect_active
     if runtime.data.get('version')!=DATA_VERSION or type(seed) is not int or not -(1<<31)<=seed<1<<31:
         raise UnsupportedTargetRule('Version-matched native rule seed is required')
     required={'unitClass','forceAlignment','statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria','unitSelect','battleSide','category','healthState','battleDeploymentState','id','excludeSelf','excludeSelectedTarget','requiredCategory'}
-    if type(rule) is not dict or set(rule)!=required or rule.get('unitSelect') not in (7,8):
-        raise UnsupportedTargetRule('Only complete native lowest/highest survivability rules are implemented')
+    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,3,4,7,8):
+        raise UnsupportedTargetRule('Only complete native all/self/random/survivability rules are implemented')
     if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment'] or rule['statValue'] or rule['excludeSelectedTarget'] is not False:
         raise UnsupportedTargetRule('Native alignment/stat/selected-target rule context is not implemented')
     if type(rule['excludeSelf']) is not bool or type(rule['unitClass']) is not list or any(type(value) is not int or value not in (6,7) for value in rule['unitClass']):
@@ -76,9 +76,23 @@ def evaluate_survivability_rule(runtime,rule,potential,context,seed):
         tags={row['tag'] for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria') for row in rule[key]}
         active={tag for tag in tags if persistent_effect_active(runtime,unit,tag)}
         if not _tags(rule['activeEffectTagCriteria'],active,False) or not _tags(rule['requiredActiveEffectTagCriteria'],active,True):continue
-        matched.append((unit,current_survivability(unit)))
+        matched.append(unit)
+    selector=rule['unitSelect']
+    if selector==4:return tuple(unit for unit in matched if unit is source)
+    if selector==1:return tuple(matched)
     if not matched:return ()
-    best=(min if rule['unitSelect']==7 else max)(value for _,value in matched)
-    # Native b__9_1/b__9_0 replace on better values and retain every equality;
-    # Evaluate traverses the original potential pool when producing output.
-    return tuple(unit for unit,value in matched if value==best)
+    if selector in (7,8):
+        values=[(unit,current_survivability(unit)) for unit in matched]
+        best=(min if selector==7 else max)(value for _,value in values)
+        matched=[unit for unit,value in values if value==best]
+    # Evaluate1C34150's jump table routes RANDOM and BOTH extrema to
+    # 1C343BA: Abs(signed remainder(RandomUnitIndex, qualifying.Count)).
+    # Python's negative modulo has different semantics; take abs(seed) first.
+    return (matched[abs(seed)%len(matched)],)
+
+
+def evaluate_survivability_rule(runtime,rule,potential,context,seed):
+    """Compatibility entry point restricted to survivability rules."""
+    if type(rule) is not dict or rule.get('unitSelect') not in (7,8):
+        raise UnsupportedTargetRule('A native lowest/highest survivability rule is required')
+    return evaluate_preferred_rule(runtime,rule,potential,context,seed)

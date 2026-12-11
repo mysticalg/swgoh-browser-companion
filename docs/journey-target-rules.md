@@ -1,6 +1,6 @@
-# Native preferred survivability targets
+# Native preferred targets
 
-The NPC adapter now executes supported lowest/highest-survivability preferred
+The NPC adapter now executes supported all/self/random and lowest/highest-survivability preferred
 rules through `helper/journey_target_rules.py` when no external rule evaluator
 is supplied. Unsupported rule kinds and missing metadata still stop; an empty
 native result is retained rather than replaced with an invented target.
@@ -19,8 +19,10 @@ bonus pools, preserving the native overflow and float-to-int conversion order.
 
 FilterUnitsBasePool1C36660 binds the original minimum/maximum callbacks
 1C37460/1C371E0. They retain every equality and replace the accumulated set only
-on a strictly better value. Evaluate1C34150 then traverses the original potential
-pool, preserving its output order. Qualification applies before the reduction.
+on a strictly better value. Evaluate1C34150 then chooses one of those ties using the existing signed rule
+seed. Its actual jump table routes native selectors2,6,7 (protocol3,7,8) to
+1C343BA. Qualification applies before the reduction. The prior implementation
+incorrectly returned all extrema ties; this increment corrects that behavior.
 
 The implemented predicates cover actual sides, raw alive/dead state, fled,
 deployment, standard/commander class mapping, ordinary category exclusions and
@@ -28,10 +30,10 @@ requirements, and actual applied persistent-tag criteria. Base tags are not
 active effect tags. The shipped lowest/highest rules' ignore_me and category
 exclusions are therefore applied before choosing the extrema.
 
-Alignment/stat filters, selected/previous/random/reinforcement/summon selectors,
+Alignment/stat filters, selected/previous/reinforcement/summon selectors,
 legacy group-negated category shapes and incomplete controller metadata remain
 guarded. This does not replace the later native weighted/current-target selector.
-Tied candidates remain available to that selector in their actual order.
+The preferred evaluator now returns the native seeded choice from extrema ties.
 
 ## Random streams and checks
 
@@ -41,7 +43,7 @@ RandomUnitIndex, even for a deterministic rule. The new evaluator receives that
 genuine signed seed and consumes no additional RNG. The normal ally choice and
 separate opponent-target stream remain with their existing native owners.
 
-Eight focused checks cover health-versus-shield preference, all ties and pool
+Eleven focused checks cover health-versus-shield preference, seeded ties and pool
 order, exclusions, caps, an executed Wampa bonus shield, current active-tag
 exclusion, empty results, incomplete-state refusal and Bad Batch Echo's actual
 modern preferred-rule metadata selected without an external callback.
@@ -56,3 +58,23 @@ account encounter or a newly saved quest-counter increase.
 Full encounter initialization, remaining battle mechanics, record capture and
 live transport are still required. Full encounter readiness remains false.
 No account resources were spent on this increment.
+
+## All, self and random selection
+
+Protocol1 returns the qualified pool in supplied order. Protocol4 selects the
+source only when it belongs to that qualified pool (native1C343E2 compares the
+source pointer). Protocol3 chooses one qualified target, without another random
+draw. Native1C343C4..1C343E0 uses signed division followed by Abs of its remainder:
+`abs(seed) % count`, not Python's negative-seed modulo. Empty pools stay empty.
+The same choice applies after the minimum/maximum reduction for protocol7/8.
+
+The complete installed jump table at1C345A4 maps entries0..10 to:
+1C34462,1C34390,1C343BA,1C343E2,1C343E8,1C34408,1C343BA,1C343BA,
+1C3441D,1C3442F,1C34441. Abs atD6DD40 uses neg/cmovs; the positive-count
+remainder cannot be INT_MIN. Tests include negative seeds, INT_MIN, excluded
+candidates before selection, and self absent from the supplied pool. All/self/
+random paths do not query unnecessary survivability/shield metadata.
+
+This expands preferred AI rules only. It does not enable generic random effect
+targets, unsupported encounter scripts or automatic live quest completion.
+No account mutation or resource consumption was used for these checks.

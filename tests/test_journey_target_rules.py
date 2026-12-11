@@ -30,10 +30,45 @@ class NativePreferredTargetTests(unittest.TestCase):
         self.assertEqual((rules.current_survivability(r.units['a']),rules.current_survivability(r.units['b'])),(110,20))
         self.assertEqual(before,(r.units,r.trace,r.criteria))
 
-    def test_ties_retain_all_candidates_in_actual_potential_order(self):
+    def test_ties_select_one_using_seed_and_actual_potential_order(self):
         r,context=self.runtime();r.units['a'].protection=10
-        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,ids=('b','a'))),('b','a'))
-        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,'target_highest_enemy')),('a','b'))
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,ids=('b','a'))),('b',))
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,'target_highest_enemy')),('a',))
+
+    def test_random_signed_seed_order_and_filtered_pool(self):
+        r,context=self.runtime()
+        rule=deepcopy(catalogue()['battleTargetingRule']['target_random_enemy'])
+        # Three candidates distinguish native signed remainder from Python modulo.
+        extra=unit('c',health=90);extra.unit_class=0;r.units['c']=extra
+        pool=tuple(r.units[id] for id in ('b','a','c'))
+        for seed,expected in [(0,'b'),(1,'a'),(-1,'a'),(2,'c'),(-2,'c'),(-2147483648,'c'),(2147483647,'a')]:
+            with self.subTest(seed=seed):
+                self.assertEqual(tuple(u.id for u in rules.evaluate_preferred_rule(r,rule,pool,context,seed)),(expected,))
+        r.units['a'].categories.add('targeting_sets_exclude')
+        self.assertEqual(tuple(u.id for u in rules.evaluate_preferred_rule(r,rule,pool,context,-1)),('c',))
+        r.units['b'].fled=True;r.units['c'].fled=True
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,pool,context,1),())
+
+    def test_all_and_self_need_no_survivability_stats_or_additional_randomness(self):
+        r,context=self.runtime()
+        pool=tuple(r.units[id] for id in ('b','npc','a'))
+        rule=deepcopy(catalogue()['battleTargetingRule']['target_random_enemy'])
+        rule['battleSide']=1;rule['unitSelect']=1
+        before=deepcopy((r.trace,r.criteria))
+        for u in pool:u.bonus_shields=None
+        self.assertEqual(tuple(u.id for u in rules.evaluate_preferred_rule(r,rule,pool,context,0)),('b','npc','a'))
+        rule['unitSelect']=4
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,pool,context,0),(r.units['npc'],))
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,(r.units['a'],),context,0),())
+        rule['excludeSelf']=True
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,pool,context,0),())
+        self.assertEqual(before,(r.trace,r.criteria))
+
+    def test_extrema_tie_break_uses_signed_seed_after_reduction(self):
+        r,context=self.runtime();r.units['a'].protection=10
+        rule=catalogue()['battleTargetingRule']['target_lowest_enemy']
+        for seed,expected in [(0,'a'),(1,'b'),(-1,'b'),(-2147483648,'a')]:
+            self.assertEqual(tuple(u.id for u in rules.evaluate_survivability_rule(r,rule,(r.units['a'],r.units['b']),context,seed)),(expected,))
 
     def test_exclusions_health_flee_and_deployment_apply_before_reduction(self):
         for mode in ('category','fled','dead','inactive','commander'):
