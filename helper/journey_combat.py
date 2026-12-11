@@ -172,7 +172,7 @@ MOD_STATS.update(ATTACK_CRITICAL_NEGATE_PERCENT_ADDITIVE=35,ABILITY_CRITICAL_NEG
 # Native16 is damage bonus; native59/protocol53 aliases both crit chances.
 MOD_STATS.update(CRITICAL_DAMAGE=16,CRITICAL_CHANCE_PERCENT_ADDITIVE=53)
 MOD_STATS.update(HEALTH_STEAL=27,EVASION_NEGATE_PERCENT_ADDITIVE=52)
-SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,26,27,42}
+SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,25,26,27,42}
 with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
 QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
@@ -185,6 +185,7 @@ PARAMS[2].add('UNRESISTABLE')
 # concrete-module dispatch, including Expose's type6 immunity marker.
 PARAMS[6].add('CONDITIONAL_FILTER')
 PARAMS[5].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
+PARAMS[25]=set()
 PARAMS[26]=unit_values.POOLS|set(unit_values.MODES)|unit_values.LEVELS
 RELATIONAL_QUERIES=('GREATER_THAN','LESS_THAN','GREATER_THAN_OR_EQUAL','LESS_THAN_OR_EQUAL')
 BLACKBOARD_COMPARISONS=('EQUAL',*RELATIONAL_QUERIES,'NOT_EQUAL')
@@ -248,6 +249,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
  if kind not in (1,2,5,8,18,20,21,22,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
+ if kind==25 and e.get('applyType',1)!=1:raise UnsupportedCombat('Only unavoidable native cooldown queries are implemented: '+id)
  if kind==26:
   selectors=params&(unit_values.POOLS|unit_values.LEVELS);modes=params&set(unit_values.MODES)
   if len(selectors)!=1 or (bool(modes) if selectors&unit_values.LEVELS else len(modes)!=1) or e.get('applyType',1)!=1:raise UnsupportedCombat('Only unambiguous unavoidable native unit-value queries are implemented: '+id)
@@ -1360,7 +1362,7 @@ class CombatRuntime:
   if isinstance(tape,SeededDecisions):
    # PARALYSIS3 uses the same native persistent-module chance/resistance
    # envelope as CURSE4; no stun-specific selection draw is introduced.
-   if kind not in (1,2,3,4,5,6,8,9,11,12,18,21,22,26) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   if kind not in (1,2,3,4,5,6,8,9,11,12,18,21,22,25,26) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1417,7 +1419,7 @@ class CombatRuntime:
    # BlackboardQuery13D7EFF..13D8111 does not read chanceRollFailures.
    # Its base chance draw is still consumed above, including at chance0.
    if target_id in failed_chances and kind not in (21,22):
-    if kind in (1,2,5,12,26):result[target_id]=0
+    if kind in (1,2,5,12,25,26):result[target_id]=0
     continue
    if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     # RecoveryModule13E7964..13E7AB2: unavoidable/unresistable bypass;
@@ -1456,7 +1458,19 @@ class CombatRuntime:
       roll=tape.integer(id,target_id,'resistanceRoll',100);resisted=resistance.resisted_roll(chance,roll)
       self.trace.append(dict(effect=id,action='native resistance roll',target=target_id,chance=chance,roll=roll,resisted=resisted))
     if resisted:continue
-   if kind==26:
+   if kind==25:
+    contexts=[]
+    for ability,available in target.abilities.items():
+     if available['kind'] not in ('special','unique'):continue
+     definition=self.data['ability'][ability]
+     try:maximum,_=turns.cooldown_definition(definition,available['tier'])
+     except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+     contexts.append(cooldown_recovery.CooldownContext(ability,available['kind'],maximum,target.cooldowns.get(ability,0),tuple(row['tag'] for row in definition.get('descriptiveTag',[]))))
+    try:value=cooldown_recovery.query(tuple(contexts),tuple(row['tag'] for row in e.get('effectedTag',[])))
+    except cooldown_recovery.UnsupportedCooldownRecovery as error:raise UnsupportedCombat(str(error)) from error
+    result[target_id]=value
+    self.trace.append(dict(effect=id,action='native ability cooldown queried',target=target_id,value=value,affectedTags=[row['tag'] for row in e.get('effectedTag',[])],countersChanged=False))
+   elif kind==26:
     try:value=unit_values.query(target,params)
     except (unit_values.UnsupportedUnitValue,shields.UnsupportedShield,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
     result[target_id]=value

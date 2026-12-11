@@ -1,4 +1,4 @@
-"""Static-source ability cooldown recovery, build0.41.1. No account calls.
+"""Source-backed ability cooldown recovery and queries, build0.41.1. No account calls.
 
 RecoveryModule.ApplyToTarget13E7407..7956 copies specials then only uniques
 tagged uniqueability_cooldown, filters using actual affected tags, applies
@@ -78,3 +78,26 @@ def recover(contexts,*,additive,multiplier,context_value,context_multiplier,
   decreased=requested<0
   changes.append(CooldownChange(row.id,row.counter,after,requested))
  return CooldownResult(tuple(changes),total,decreased)
+
+
+def query(contexts,affected_tags):
+ """QueryCooldown13E3FB0 + GetAbilityCooldownByDescriptiveTag1C52A00.
+
+ Each affected tag independently sums signed32 counters across ALL specials
+ then ALL uniques (no uniqueability_cooldown filter). Each per-tag integer is
+ converted to float32 and accumulated in tag order by the query module.
+ Excluded-tag metadata is not inspected by this native string lookup.
+ """
+ if type(contexts)!=tuple or type(affected_tags)!=tuple:raise UnsupportedCooldownRecovery('Actual ordered cooldown contexts and affected tags are required')
+ if any(type(tag)!=str or not tag for tag in affected_tags):raise UnsupportedCooldownRecovery('Actual nonempty affected tag strings are required')
+ for row in contexts:
+  if not isinstance(row,CooldownContext):raise UnsupportedCooldownRecovery('Actual special/unique cooldown context is required')
+  row.validate()
+ result=0.0
+ for tag in affected_tags:
+  total=0
+  for kind in ('special','unique'):
+   for row in contexts:
+    if row.kind==kind and tag in row.tags:total=turns.int32(total+row.counter)
+  result=f32(result+f32(total))
+ return result

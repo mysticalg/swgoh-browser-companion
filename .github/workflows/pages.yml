@@ -44,6 +44,7 @@ jobs:
           python -m unittest discover -s tests -p test_native_resistible_recovery.py -q
           python -m unittest discover -s tests -p test_native_filtered_dispel.py -q
           python -m unittest discover -s tests -p test_native_unit_values.py -q
+          python -m unittest discover -s tests -p test_native_cooldown_queries.py -q
           python -m unittest discover -s tests -p test_native_level_queries.py -q
           python -m unittest discover -s tests -p test_journey_timed_combat.py -q
           python -m unittest discover -s tests -p test_native_death_asset_bindings.py -q
