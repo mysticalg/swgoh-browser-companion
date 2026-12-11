@@ -25,14 +25,16 @@ class AbilityTargets:
   return [target for target in self.affected_candidates if target not in failed]
 
 
-def character_targets(modules,ally_pool,enemy_pool,qualify):
+def character_targets(modules,ally_pool,enemy_pool,qualify,*,rule_ordered=None):
  """Character SelectUnits1C48B20, using actual module-side pools.
 
  modules is ordered (module-key,protocol-apply-type) pairs. The runtime uses
  ordinal instance keys so repeated effect IDs remain separate modules.
  qualify(module-key,candidate-pool) must perform CanBeApplied's immunity filter
  and current native target predicates, preserving candidate-pool order for
- the admitted single-rule ALL/SELECTED/SELF/role predicates. Contextual and
+ single-rule predicates. Explicit rule_ordered(module-key) admits the native
+ rule-major order of multiple-rule modules. Duplicate controller occurrences
+ require a separate execution path and are still guarded. Contextual and
  CONDITIONAL_FILTER execution gates do not run during this prepass.
  """
  results=[]
@@ -41,7 +43,10 @@ def character_targets(modules,ally_pool,enemy_pool,qualify):
   for id,kind in modules:
    targets=list(qualify(id,list(pool)))
    if any(target not in pool for target in targets):raise ValueError('Native qualification returned a unit outside the candidate pool')
-   if len(targets)!=len(set(targets)) or targets!=[target for target in pool if target in targets]:raise ValueError('Restricted native qualification must preserve candidate-pool order')
+   if len(targets)!=len(set(targets)):raise ValueError('Repeated-target module execution is not implemented')
+   multiple=False if rule_ordered is None else rule_ordered(id)
+   if type(multiple) is not bool:raise ValueError('Native target-rule ordering must be explicit')
+   if not multiple and targets!=[target for target in pool if target in targets]:raise ValueError('Restricted native qualification must preserve candidate-pool order')
    result.add(targets,kind)
   results.append(result)
  return AbilityTargets(*results)

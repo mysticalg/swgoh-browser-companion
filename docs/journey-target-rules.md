@@ -130,3 +130,8 @@ Missing required alignment remains guarded; categories never substitute for it.
 `journey-class-targets.md` connects the shared standard/commander membership
 predicate to ordinary ALL/SELECTED/SELF effects. Class lookup is required only
 for nonempty criteria; actual definition class and squad role remain distinct.
+
+
+`journey-multiple-target-rules.md` adds rule-major multi-rule qualification and
+the effect-controller no-rule bypass. Duplicate occurrences are preserved by the
+selector and explicitly guarded by execution until occurrence bookkeeping exists.

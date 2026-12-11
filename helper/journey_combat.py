@@ -1275,7 +1275,7 @@ class CombatRuntime:
   if GATES&params:
    # CB0ED0 is the native absolute comparison, not relative Approximately.
    if 'CONTEXTUAL_EXECUTE' in params and abs(f32(scalar))<f32(.000001) or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
-  seeded_choice=any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[]))
+  seeded_choice=len(e.get('target',[]))!=1 or any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[]))
   if seeded_choice:
    if not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Choice effects require native seeded module targeting')
    targets=[] if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered else list((tape.target_checkpoint or {}).get('targets',[]))
@@ -2000,10 +2000,11 @@ class CombatRuntime:
 
  def _native_qualify(self,effect,owner,pool,selected,*,selection_seed=None,previous_targets=None):
   definition=self.data['effect'][effect]
-  if len(definition.get('target',[]))!=1:raise UnsupportedCombat('Seeded target qualification requires one native target rule: '+effect)
-  target_rule=definition['target'][0]
+  target_rules=definition.get('target',[])
+  if type(target_rules) is not list:raise UnsupportedCombat('Actual ordered native effect target rules are required')
+  target_rule=target_rules[0] if target_rules else None
   if selected is not None and selected not in self.units:raise UnsupportedCombat('Actual native selected controller is unavailable')
-  if target_rule.get('unitSelect',1)==2 and target_rule.get('battleSide',1) not in (1,3):raise UnsupportedCombat('Native selected-ally targeting is not implemented')
+  if any(rule.get('unitSelect',1)==2 and rule.get('battleSide',1) not in (1,3) for rule in target_rules):raise UnsupportedCombat('Native selected-ally targeting is not implemented')
   # CanBeApplied13DF747 filters through IsImmuneToEffect13E0820, which
   # queries each incoming descriptive tag. OnImmuneEffectAdd19A4D3A..
   # 19A4F1B indexes the installed effect's affected tags, not its mere type.
@@ -2016,14 +2017,17 @@ class CombatRuntime:
     validate_effect(self.data['effect'],tracker.id)
     if incoming&tracker.affected:immune.add(id)
   if any(self.units[id].fled or self.units[id].remove_on_turn_end or self.units[id].unload_on_turn_end for id in pool):raise UnsupportedCombat('Native fleeing/removal target qualification is not verified')
-  if target_rule.get('unitSelect') in (3,5,7,8,9,10):
+  if not target_rules:return [id for id in pool if id not in immune]
+  if len(target_rules)>1 or target_rule.get('unitSelect') in (3,5,7,8,9,10):
    if previous_targets is not None and (type(previous_targets) is not tuple or any(type(id) is not str or id not in self.units for id in previous_targets)):raise UnsupportedCombat('Actual native previous-target controllers are required')
    # ModuleCanBeApplied13DF675 copies the saved module roll to context38;
    # immunity removes candidates BEFORE Evaluate1034DB0 dispatches the rule.
    from types import SimpleNamespace
-   from journey_target_rules import evaluate_preferred_rule
+   from journey_target_rules import evaluate_preferred_rules
    try:
-    return [unit.id for unit in evaluate_preferred_rule(self,target_rule,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner],selected_enemy=self.units[selected] if selected is not None else None,selected_ally=None,previous_targets=None if previous_targets is None else tuple(self.units[id] for id in previous_targets)),selection_seed)]
+    matched=[unit.id for unit in evaluate_preferred_rules(self,target_rules,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner],selected_enemy=self.units[selected] if selected is not None else None,selected_ally=None,previous_targets=None if previous_targets is None else tuple(self.units[id] for id in previous_targets)),selection_seed)]
+    if len(matched)!=len(set(matched)):raise UnsupportedCombat('Overlapping native target rules require repeated-target execution: '+effect)
+    return matched
    except ValueError as error:raise UnsupportedCombat(str(error)) from error
   matches=set(self._targets(definition,owner,selected))
   return [id for id in pool if id in matches and id not in immune]
@@ -2039,7 +2043,7 @@ class CombatRuntime:
   tape.module_effects=tuple(effect for effect,_ in modules);tape.module_owner=owner
   tape.selection_seeds=tuple(tape.selection(effect,owner,'ability',module_index=index) for index,(effect,_) in enumerate(modules))
   indexed=[(index,kind) for index,(_,kind) in enumerate(modules)]
-  targets=ability_targets.character_targets(indexed,config['allies'][owner],config['enemies'][owner],lambda index,pool:self._native_qualify(tape.module_effects[index],owner,pool,selected,selection_seed=tape.selection_seeds[index]))
+  targets=ability_targets.character_targets(indexed,config['allies'][owner],config['enemies'][owner],lambda index,pool:self._native_qualify(tape.module_effects[index],owner,pool,selected,selection_seed=tape.selection_seeds[index]),rule_ordered=lambda index:len(self.data['effect'][tape.module_effects[index]]['target'])>1)
   try:self.attack_registrations.select(owner,targets.ally.affected,targets.enemy.affected)
   except attack_registrations.UnsupportedAttackRegistration as error:raise UnsupportedCombat(str(error)) from error
   self.trace.append(dict(action='native ability attacker registrations selected',unit=owner,affectedTargets=list(self.attack_registrations.affected_targets[owner]),enemyTargets=list(targets.enemy.affected)))

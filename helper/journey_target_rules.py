@@ -230,6 +230,14 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     return (matched[abs(seed)%len(matched)],)
 
 
+def evaluate_preferred_rules(runtime,rules,potential,context,seed):
+    """Evaluate(IEnumerable)1C345D0: rule-major order, no deduplication."""
+    if type(rules) is not list:raise UnsupportedTargetRule('Actual ordered native target rules are required')
+    output=[]
+    for rule in rules:output.extend(evaluate_preferred_rule(runtime,rule,potential,context,seed))
+    return tuple(output)
+
+
 def evaluate_survivability_rule(runtime,rule,potential,context,seed):
     """Compatibility entry point restricted to survivability rules."""
     if type(rule) is not dict or rule.get('unitSelect') not in (7,8):
