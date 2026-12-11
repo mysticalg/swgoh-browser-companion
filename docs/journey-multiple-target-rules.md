@@ -37,8 +37,9 @@ the two eligible controllers. The Tusken query ignores a base tag that has no
 installed persistent marker, as native effect-tag queries require.
 
 The catalogue contains52 multi-rule effect definitions; that does not establish
-52 fully executable abilities. Full specialability_marajade02 still fails its
-separate generic_delay_self_tagged parameter gate. Tusken Raider's whole passive
+52 fully executable abilities. The later journey-speed-removal.md increment closes the separate
+generic_delay_self_tagged gate and tests the complete specialability_marajade02
+tier6 graph and its triggered Stagger removal. Tusken Raider's whole passive
 activation/lifecycle remains separate from executing its query. Repeated-target
 execution and dual selected-ally selection remain outstanding.
 

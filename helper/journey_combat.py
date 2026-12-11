@@ -169,6 +169,7 @@ QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 PARAMS[8].add('CONTEXTUAL_FILTER')
+PARAMS[2].add('UNRESISTABLE')
 # Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
 # concrete-module dispatch, including Expose's type6 immunity marker.
 PARAMS[6].add('CONDITIONAL_FILTER')
@@ -233,6 +234,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind not in (1,2,5,8,18,20,21,22,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
  if kind==12 and (len(params&set(QUERY_STATS))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
+ if kind==2 and 'UNRESISTABLE' in params and ('SPEED_FILL' not in params or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable unresistable speed-fill recovery is verified: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
  if kind==2 and 'RECOVER_ABILITIES_TAG' in params and 'ABILITY_COOLDOWN' not in params:raise UnsupportedCombat('Ability-tag filtering requires native cooldown recovery: '+id)
  if kind==2 and 'ABILITY_COOLDOWN' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible cooldown recovery is not connected: '+id)
@@ -1083,6 +1085,22 @@ class CombatRuntime:
   self.trace.append(dict(effect=e['id'],action='native blackboard modified',target=target.id,name=name,before=old,storedBeforeReactions=value,after=target.blackboard[name],requested=delta,battleRecordImplemented=False))
   return 1.0
 
+ def _set_speed_recovery_blackboard(self,target,value,effect):
+  # SetBlackboardValue1C4F470 clamps an existing key, stores effect identity
+  # and emits no generic blackboard change conditions. Recovery emits its
+  # own actual-gain/removal condition after this synchronous write.
+  name='RECENT_RECOVER_VALUE';before=target.blackboard.get(name);value=f32(value)
+  if name in target.blackboard:
+   if self.native_blackboard_bounds is not None:minimum,maximum=self._native_blackboard_limits(target,name)
+   elif self.native_heal_mode is not None:minimum,maximum=self.native_heal_blackboard_bounds[target.id]
+   elif self.native_recovery_mode is not None and target.id in self.native_recovery_blackboard_bounds:minimum,maximum=self.native_recovery_blackboard_bounds[target.id]
+   elif target.blackboard_limit_trackers.get(name):raise UnsupportedCombat('Native recent-recovery limits require their current comparison profile')
+   else:minimum,maximum=None,None
+   if minimum is not None:value=max(f32(minimum),value)
+   if maximum is not None:value=min(f32(maximum),value)
+  target.blackboard[name]=value;target.blackboard_sources[name]=effect
+  self.trace.append(dict(action='native speed recovery blackboard set',unit=target.id,name=name,before=before,after=value,sourceEffect=effect))
+
  def _native_blackboard_limits(self,target,name):
   """Aggregate named limits as the native max/min getters do."""
   if self.native_blackboard_bounds is None or target.id not in self.native_blackboard_bounds:
@@ -1452,7 +1470,8 @@ class CombatRuntime:
      if any(p.kind==33 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native recovery modifier aggregation is not implemented')
      if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Native speed-recovery immunity is not implemented')
      values=recovery.speed_fill(target.speed_fill,target.speed_overflow,additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),context_value=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params)
-     if values.requested<0 or values.actual<0:raise UnsupportedCombat('Native negative speed-recovery aggregate bookkeeping is not connected')
+     enemy_removal=values.actual<0 and source.side=='player' and target.side=='opponent'
+     if enemy_removal and self.move_statistics is None:raise UnsupportedCombat('Native player turn-meter removal requires initialized statistics observers')
      target.speed_fill=values.after
      # Native SetSpeedFill notifies IBattleView here, before writing overflow.
      # This headless component records that boundary; it invents no combat event.
@@ -1461,7 +1480,10 @@ class CombatRuntime:
      args=dict(associated=source.id,event_tags=[r['tag'] for r in e.get('descriptiveTag',[])])
      if values.intended_condition:self._emit(values.intended_condition,target_id,**args)
      if values.actual:
-      target.blackboard['RECENT_RECOVER_VALUE']=values.actual;target.blackboard_sources['RECENT_RECOVER_VALUE']=id
+      if enemy_removal:
+       self.move_statistics.removed_turn_meter_from_enemy(-values.actual)
+       self.trace.append(dict(effect=id,action='native player turn-meter removal recorded',source=source.id,target=target_id,amount=-values.actual,total=self.move_statistics.turn_meter_removed))
+      self._set_speed_recovery_blackboard(target,values.actual,id)
       self._emit(values.actual_condition,target_id,**args)
      result[target_id]=values.actual
      continue
