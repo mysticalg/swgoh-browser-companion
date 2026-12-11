@@ -12,7 +12,8 @@ INVESTMENT=re.compile(r'(?:(?:Get|Power up) \d+ Characters? to Gear (?:tier )?(?
 
 def plans(initial,profile):
  rows=[]
- for q in objectives.overview(initial,profile['serverTime'],include_daily=True):
+ for index,q in enumerate(objectives.overview(initial,profile['serverTime'],include_daily=True)):
+  if index%8==0:job_control.checkpoint()
   if q.get('claimed') or q.get('ready') or q.get('passGated') or q.get('claimBlocked') or q.get('shardRequirements'):continue
   for task in q.get('tasks') or [q]:
    description=task.get('description','')
@@ -83,7 +84,8 @@ def input_plan(initial,profile,include_sources=False):
  rows=[];offers=shop.offers(initial,profile) if include_sources else [];nodes=farming.nodes(initial,profile) if include_sources and 'energy' in profile else []
  raw_units={text(decode(raw),2).split(':')[0]:decode(raw) for raw in decode(first(initial,5,b'')).get(1,[])}
  rules=legacy_entry(initial,dict(requirements=[]))['requirements']
- for lesson in plans(initial,profile):
+ for index,lesson in enumerate(plans(initial,profile)):
+  if index%4==0:job_control.checkpoint()
   if not lesson.get('investment'):continue
   candidates=[]
   for req in lesson['requirements']:

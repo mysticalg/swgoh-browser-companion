@@ -1,15 +1,15 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from protocol import field,decode,first
+from protocol import field,decode,first,text
 import grand_arena
 from unittest.mock import patch
 
-def status(phase=2,missing=0,home_player='me',joined=True):
+def status(phase=2,missing=0,home_player='me',joined=True,enemy_count=1):
  def zone(id,count,enemy=False):
-  squad=field(5,'enemy-squad')+field(6,1)
+  squad=field(1,'opponent')+field(2,'Opponent squad')+field(5,'enemy-squad')+field(6,1)
   return field(1,field(1,id)+field(2,2))+field(2,1)+field(4,count)+(field(3,squad) if enemy else b'')
- own=field(1,'me')+field(3,zone('home',1-missing));enemy=field(1,'opponent')+field(3,zone('away',1,True))
+ own=field(1,'me')+field(3,zone('home',1-missing));enemy=field(1,'opponent')+field(3,zone('away',enemy_count,True) if enemy_count else zone('away',0))
  home,away=(own,enemy) if home_player=='me' else (enemy,own)
  match=field(1,'map')+field(2,home)+field(3,away)+field(5,1)+field(6,2000)+field(8,7)+field(11,phase)
  return {4:[field(1,'event')+field(2,match)+field(3,7)+field(5,int(joined))]}
@@ -33,8 +33,8 @@ class GrandArenaTests(unittest.TestCase):
   self.assertFalse(grand_arena.overview(status(),'me',2001)[0]['active'])
   self.assertFalse(grand_arena.overview(status(joined=False),'me',1000)[0]['active'])
 
- def test_complete_defense_is_preserved_and_no_unimplemented_attack_is_sent(self):
-  for phase,missing in ((1,0),(2,0),(1,1),(3,0)):
+ def test_complete_defense_is_preserved_and_native_loss_is_confirmed(self):
+  for phase,missing in ((1,0),(1,1),(3,0)):
    class Session:
     _initial={1:[b'me']}
     calls=[]
@@ -45,6 +45,28 @@ class GrandArenaTests(unittest.TestCase):
    self.assertEqual(s.calls,['GetTerritoryMapStatuses']);self.assertIsNone(result['error'])
    if phase in (1,2):self.assertEqual(result['results'][0]['status'],'blocked' if missing else 'complete')
    else:self.assertEqual(result['results'][0]['status'],'skipped')
+
+  class BattleSession:
+   _initial={1:[b'me']};calls=[];status_calls=0
+   def account(self):return dict(serverTime=1000)
+   def rpc(self,service,method,request):
+    self.calls.append((service,method,request))
+    if method=='GetTerritoryMapStatuses':
+     self.status_calls+=1
+     return status(enemy_count=1 if self.status_calls==1 else 0)
+    if method=='GetPlayerArenaProfile':
+     squad=field(1,field(1,'unit')+field(2,'UNIT')+field(3,0)+field(12,2))+field(4,1)
+     return {5:[field(1,1)+field(3,squad)]}
+    if method=='BattleStart':return {1:[field(1,'battle')+field(10,0)]}
+    if method=='BattleFinish':return {}
+    raise AssertionError(method)
+  s=BattleSession();_,result=grand_arena.run(s,{},lambda _:None)
+  self.assertIsNone(result['error'])
+  methods=[method for _,method,_ in s.calls]
+  self.assertEqual(methods,['GetTerritoryMapStatuses','GetPlayerArenaProfile','BattleStart','BattleFinish','GetTerritoryMapStatuses'])
+  start=decode(s.calls[2][2]);self.assertEqual(first(start,7),9);self.assertEqual(text(start,8),'opponent');self.assertEqual(text(start,9),'away');self.assertEqual(first(start,11),7)
+  finish=decode(s.calls[3][2]);self.assertEqual(first(finish,3),3);self.assertEqual(first(finish,7),9)
+  self.assertEqual(next(row for row in result['results'] if row['activity']=='Grand Arena attacks')['status'],'attempted')
 
  def test_no_defense_zone_data_does_not_claim_defenses_complete(self):
   response=status();event=decode(response[4][0]);match=decode(event[2][0]);match[2]=[field(1,'me')]

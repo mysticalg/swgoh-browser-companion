@@ -17,7 +17,7 @@ import shipment_watcher
 import job_control
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
-state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None,'accountBalances':{'running':False,'accounts':[]}};lock=threading.Lock();ally_cancel=threading.Event()
+state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None,'linkStatus':None,'accountBalances':{'running':False,'accounts':[]}};lock=threading.Lock();ally_cancel=threading.Event()
 import account_updates
 account_updates.install();account_updates.bind(state,lock)
 job_control.install()
@@ -61,6 +61,24 @@ def connect(force_native=False,ally_code=None):
    same_target=ally_code is None or not state['profile'] or str(state['profile'].get('allyCode'))==str(ally_code)
    if state['connected'] and (force_native or same_target):state.update(busy=False,error=message)
    else:state.update(connected=False,busy=False,profile=None,session=None,error=message)
+
+def link_running_game():
+ """Save a newly linked native session without replacing an active run's session."""
+ try:
+  from connection import connect_account
+  session,profile=connect_account(force_native=True)
+  name=profile.get('name') or 'SWGoH account';ally_code=str(profile.get('allyCode') or '')
+  with lock:
+   state['linkStatus']=dict(running=False,ok=True,queued=True,name=name,allyCode=ally_code,message=f'Linked {name}; the current run keeps its fixed queue. This account will join the next run.')
+  operation_log.emit(f'Linked running game: {name} · queued for the next run','success')
+ except job_control.JobCancelled as failure:
+  message=str(failure)
+  with lock:state['linkStatus']=dict(running=False,ok=False,queued=False,error=message)
+  operation_log.emit('Running-game link cancelled','warning')
+ except Exception as failure:
+  message=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Could not link the running game. Confirm the official game is signed in and retry.'
+  with lock:state['linkStatus']=dict(running=False,ok=False,queued=False,error=message)
+  operation_log.emit(message,'warning')
 
 def saved_accounts():
  try:return session_store.list_accounts()
@@ -164,7 +182,7 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],linkStatus=state.get('linkStatus'),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -240,9 +258,14 @@ class Handler(SimpleHTTPRequestHandler):
     launch_worker(multi_action_worker,(path,payload['payload'],accounts))
    self.reply({'running':True,'accounts':len(accounts)},202)
   elif self.path in ('/api/connect','/api/session/link'):
-   with lock:
-    if not state['busy']:state.update(busy=True,error=None);launch_worker(connect,(self.path=='/api/session/link',))
-   self.reply({'connecting':True},202)
+   if self.path=='/api/session/link' and state['busy']:
+    with lock:state['linkStatus']=dict(running=True,queued=True,message='Linking the running game; the current run keeps its fixed queue.')
+    threading.Thread(target=link_running_game,daemon=True).start()
+    self.reply({'connecting':True,'queued':True},202)
+   else:
+    with lock:
+     if not state['busy']:state.update(busy=True,error=None);launch_worker(connect,(self.path=='/api/session/link',))
+    self.reply({'connecting':True},202)
   elif self.path=='/api/accounts/switch':
    try:
     payload=json.loads(self.rfile.read(size) or b'{}');ally_code=payload.get('allyCode') if isinstance(payload,dict) else None

@@ -35,13 +35,19 @@ trigger a repair warning when a saved defense already occupies the slot.
 Deleted/empty saved squads do not occupy slots. Complete existing defenses are reported unchanged. Missing zone data
 does not count as a complete defense.
 
-**Automatic defense repair and attacks are not implemented in this release.**
-Missing defenses and the native PvP execution gap are explicit blocked rows.
-The route makes no SaveTerritoryDefense, DeployUnits, BattleStart or BattleFinish
-calls. The next requirements are the original client's saved-defense update
-semantics and opponent-map refresh, followed by validated squad selection and
-native PvP battle execution. The shared combat engine remains incomplete;
-client-reported wins are not a substitute for implementing it.
+Automatic defense repair remains unsupported and missing defenses are explicit
+blocked rows. During an open attack phase, Smart Complete can now make one
+guarded native participation attempt by selecting a saved arena squad (or an
+owned fallback squad), sending `BattleStart` with battle type 9 and the native
+event/match/opponent/zone identifiers, then submitting a real retreat through
+`BattleFinish`. A fresh tournament-status read is required before the attempt
+is reported. This records a server-side loss/participation attempt only; it
+does not fabricate a win, feat counter, or banner result, and a server rejection
+stops the account without retrying.
+
+The next requirements are the original client's saved-defense update semantics
+and validated squad selection for real wins. The shared combat engine remains
+incomplete; client-reported wins are not a substitute for implementing it.
 
 Native schema sources: installed 0.41.1 `GameEventType`,
 `GetTerritoryMapStatusesResponse`, `TerritoryTournamentEventStatus`,

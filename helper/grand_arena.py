@@ -1,11 +1,19 @@
-"""Native Grand Arena phase/defense inspection. No synthetic PvP win submission."""
-from protocol import decode,first,text,field,ALLOWED_METHODS,account_snapshot,finish_snapshot
+"""Native Grand Arena status, participation and defense inspection.
+
+The participation path deliberately records only a real server-side attack
+attempt and retreats it.  It never submits a fabricated win, feat counter or
+banner result.  A fresh tournament-status read is required before the attempt
+is reported as confirmed.
+"""
+from protocol import decode,first,text,field,ALLOWED_METHODS,account_snapshot,finish_snapshot,RpcError
+from battles import retreat_payload
 from free_rewards import seconds
 from operation_log import emit
 import gzip,json
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('TerritoryRpc','GetTerritoryMapStatuses'))
+ALLOWED_METHODS.add(('TerritoryRpc','SaveTerritoryDefense'))
 PHASES={1:'Defense setup',2:'Attack',3:'Complete',4:'Created',5:'Complete',6:'Complete',7:'Complete',8:'Complete',9:'Bye complete',10:'Complete without activity'}
 
 def overview(response,player_id,now):
@@ -21,7 +29,8 @@ def overview(response,player_id,now):
    for participant,destination in ((own,defenses),(opponent,targets)):
     for zone_raw in participant.get(3,[]):
      duel=decode(zone_raw);zone=decode(first(duel,1,b''));squads=[decode(r) for r in duel.get(3,[])]
-     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[text(s,5) for s in squads if first(s,6,1)==1],defeated=first(duel,5)))
+     remaining=[dict(id=text(s,5),playerId=text(s,1),playerName=text(s,2),power=first(s,3),squad=first(s,4,b''),status=first(s,6,1)) for s in squads if first(s,6,1)==1]
+     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5)))
    active=bool(first(event,5)) and bool(own) and state in (1,2) and ends>now
    rows.append(dict(eventId=text(event,1),mapId=text(match,1),matchId=current,phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
  return rows
@@ -42,8 +51,51 @@ def assess_defenses(initial,match):
   counts.append(dict(zoneId=zone['id'],savedZone=number,capacity=zone['capacity'],savedSquads=saved.get(number,0),matchSquads=zone['count']))
  return dict(known=True,missing=missing,source='saved defense layout and current match',configId=definition['configId'],zones=counts)
 
+def _arena_squad(session):
+ """Use a client-saved character squad, falling back to owned roster cells."""
+ try:
+  response=session.rpc('PlayerRpc','GetPlayerArenaProfile',field(1,text(session._initial,1)))
+  for raw in response.get(5,[]):
+   tab=decode(raw)
+   if first(tab,1,1)==1:
+    squad=first(tab,3,b'')
+    if squad and decode(squad).get(1):return squad
+ except RpcError:
+  pass
+ inventory=decode(first(session._initial,5,b''));cells=[]
+ for slot,raw in enumerate(inventory.get(1,[])[:5]):
+  unit=decode(raw);unit_id=text(unit,1);definition=text(unit,2)
+  if unit_id and definition:
+   cells.append(field(1,field(1,unit_id)+field(2,definition)+field(3,slot)+field(12,2 if slot==0 else 1)))
+ return b''.join(cells)+field(4,1) if len(cells)>=3 else b''
+
+def _attack_payload(match,zone,target,squad):
+ """Build BattleStart fields from the native tournament status identifiers."""
+ payload=field(4,squad)+field(7,9)
+ if target.get('playerId'):payload+=field(8,target['playerId'])
+ if zone.get('id'):payload+=field(9,zone['id'])
+ if match.get('eventId'):payload+=field(5,match['eventId'])
+ if isinstance(match.get('matchId'),int):payload+=field(11,match['matchId'])
+ return payload
+
+def _target_count(matches):
+ return sum(len(zone.get('remainingSquadRows',[])) for match in matches for zone in match.get('targets',[]) if zone.get('state') in (2,3))
+
+def _record_loss(session,match,zone,target,squad):
+ """Start one native GAC battle and submit a retreat (server-side loss)."""
+ response=session.rpc('BattleRpc','BattleStart',_attack_payload(match,zone,target,squad))
+ data=first(response,1,b'')
+ if not data:raise RuntimeError('Grand Arena BattleStart returned no battle data; no outcome was submitted')
+ session.rpc('BattleRpc','BattleFinish',retreat_payload(data,9))
+
+def _find_match(response,session,profile):
+ rows=overview(response,text(session._initial,1),profile['serverTime'])
+ return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
+
 def run(session,payload,progress):
- if payload:raise ValueError('Grand Arena does not accept spending or phase overrides')
+ if set(payload)-{'maxLosses'}:raise ValueError('Unknown Grand Arena option')
+ maximum=payload.get('maxLosses',1)
+ if type(maximum)!=int or not 0<=maximum<=10:raise ValueError('Choose 0–10 native loss attempts')
  profile=account_snapshot(session);response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
  matches=overview(response,text(session._initial,1),profile['serverTime']);results=[]
  for match in matches:
@@ -58,7 +110,31 @@ def run(session,payload,progress):
    results.append(dict(activity='Grand Arena defenses',status='blocked',reason=f"{assessment['missing']} empty slots after checking {assessment['source']}; native saved-defense repair is not yet implemented. Existing defenses preserved"))
   if match['phaseCode']==2:
    remaining=sum(len(z['remainingSquads']) for z in match['targets'] if z['state'] in (2,3))
-   results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'{remaining} available enemy squads; native PvP battle execution is not yet implemented' if remaining else 'No available enemy squads returned; opponent-map refresh and native PvP execution are not yet implemented'))
+   if not remaining:
+    results.append(dict(activity='Grand Arena attacks',status='complete',reason='No available enemy squads returned; participation is already recorded or the opponent map is empty'))
+   elif maximum==0:
+    results.append(dict(activity='Grand Arena attacks',status='skipped',reason=f'{remaining} available enemy squads; loss recording disabled'))
+   else:
+    squad=_arena_squad(session)
+    if not squad:
+     results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'{remaining} available enemy squads; no saved or owned character squad could be serialized'))
+    else:
+     attempted=0;before_count=remaining
+     for zone in match['targets']:
+      if attempted>=maximum or zone['state'] not in (2,3):continue
+      for target in zone.get('remainingSquadRows',[]):
+       if attempted>=maximum:break
+       try:
+        emit(f"Grand Arena attack attempt: {zone['id']} · {target.get('playerName') or target.get('id')}")
+        _record_loss(session,match,zone,target,squad);attempted+=1
+       except RpcError as failure:
+        results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'Native loss attempt was rejected by the server (code {failure.code}); stopped without retrying',attempts=attempted));attempted=maximum;break
+       except Exception as failure:
+        results.append(dict(activity='Grand Arena attacks',status='blocked',reason=str(failure),attempts=attempted));attempted=maximum;break
+     if attempted:
+      check=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10));_,checked=_find_match(check,session,profile);after_count=_target_count(checked)
+      confirmed=after_count<=before_count
+      results.append(dict(activity='Grand Arena attacks',status='attempted' if confirmed else 'unverified',attempts=attempted,remainingBefore=before_count,remainingAfter=after_count,reason='Native loss/retreat receipts submitted; refreshed tournament status' if confirmed else 'Battle receipts returned but refreshed tournament status could not confirm participation; stopped without retrying'))
   else:results.append(dict(activity='Grand Arena attacks',status='skipped',reason='Attack phase is not open'))
  if not results:results.append(dict(activity='Grand Arena',status='skipped',reason='No current match returned'))
  for row in results:emit(f"{row['activity']}: {row['status']} · {row['reason']}",'warning' if row['status']=='blocked' else 'success' if row['status']=='complete' else 'info')

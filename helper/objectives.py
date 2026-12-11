@@ -22,12 +22,13 @@ def native_unit_target(link):
 def overview(initial,now,include_daily=False):
  rows=[]
  progress={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
+ inventory=decode(first(initial,5,b''))
  for raw in initial.get(21,[]):
   p=decode(raw);id=text(p,1);meta=DATA.get(id,{})
   if not meta or (meta.get('type')==1 and not include_daily) or not active(0,first(p,5),now):continue
   current=first(p,2);target=first(p,3);claimed=bool(first(p,4))
   locks=[dict(base=i['id'],quantity=i['value'],type=i['type']) for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]) if i['type']==115]
-  blocked=claim_block(initial,meta)
+  blocked=claim_block(initial,meta,inventory)
   pass_gated=any(i.get('type') in (119,120) and not i.get('negate') for i in (meta.get('claimRequirement') or {}).get('requirementItem',[]))
   tasks=[]
   for t in meta.get('task',[]):
@@ -61,6 +62,7 @@ def promotion_actions(initial,profile,count,rarity,counter,characters_only=False
  return [dict(base=base,name=item_name('character',base),kind='star',target=desired,questCounter=counter) for _,_,_,base,desired in sorted(candidates)[:count]]
 
 def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True,exclude_training_bases=()):
+ import job_control
  targets={};unreleased=unreleased_era_units(initial,profile['serverTime'])
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
  name_groups={}
@@ -69,7 +71,8 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True,exclude
  if 'ahsoka tano (fulcrum)' in names:names['ahsoka (fulcrum)']=names['ahsoka tano (fulcrum)']
  romans={'I':1,'II':2,'III':3,'IV':4,'V':5,'VI':6,'VII':7,'VIII':8,'IX':9,'X':10,'XI':11,'XII':12,'XIII':13}
 
- for raw in initial.get(21,[]):
+ for index,raw in enumerate(initial.get(21,[])):
+  if index%16==0:job_control.checkpoint()
   p=decode(raw);meta=DATA.get(text(p,1),{})
   if quest_ids is not None and text(p,1) not in quest_ids:continue
   if first(p,4) or first(p,3)<=0 or not active(0,first(p,5),profile['serverTime']):continue

@@ -170,7 +170,10 @@ def prerequisite_targets(initial,profile):
   elif rule.get('minimumUnitTier',1)>1:add(base,'gear',rule['minimumUnitTier'])
   if events.UNITS.get(base,{}).get('type')==1 and rule.get('minimumUnitLevel',0)>1:add(base,'level',rule['minimumUnitLevel'])
   for crew in events.UNITS.get(base,{}).get('crew',[]):add(crew,'star',1)
- for guide in DATA['guides']:
+ for guide_index,guide in enumerate(DATA['guides']):
+  if guide_index%8==0:
+   import job_control
+   job_control.checkpoint()
   if guide['preview'] or not guide['displayEnabled'] or gate(initial,guide['activationRequirement']):continue
   for tier in guide['tiers']:
    if states.get(tier['id'])!=3:continue

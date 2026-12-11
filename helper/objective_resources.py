@@ -3,12 +3,16 @@ from protocol import decode,first,text
 import legends,objectives,upgrades,traincraft,unlocks,farming
 from rewards import item_name,CATALOGUE as REWARD_CATALOGUE
 import gzip,json,math
+import job_control
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('mod-credit-rewards.json.gz'),'rt',encoding='utf8') as f:MOD_CREDITS=json.load(f)
 PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02','SCV_005':'C01D:M09:N01:4:Mi03','SCV_006':'C01SP:M03:SHP01:4:Mi01','SCV_007':'C01L:M09:N01:4:Mi06','SCV_009':'C01SP:M03:SHP01:4:Mi05'}
 
 def requirements(initial,profile,goal):
- return next(g['requirements'] for g in legends.GOALS if g['id']==goal) if goal else objectives.upgrade_targets(initial,profile)
+ # Journey guide prerequisites are prepared in their own Smart Complete stage.
+ # Expanding them again while calculating ordinary material farming routes is
+ # both redundant and, on large rosters, a very expensive graph walk.
+ return next(g['requirements'] for g in legends.GOALS if g['id']==goal) if goal else objectives.upgrade_targets(initial,profile,include_journeys=False)
 
 def needs(initial,profile,goal,include_scrap_inputs=False,include_quests=False):
  inventory=decode(first(initial,5,b''));gear=traincraft.counts(inventory,10);materials=traincraft.counts(inventory,5)
@@ -27,7 +31,8 @@ def needs(initial,profile,goal,include_scrap_inputs=False,include_quests=False):
    if c.get('minQuantity')!=c.get('maxQuantity'):continue
    if c['type']==11:equipment(c['id'],q,seen+(id,))
    elif c['type']==7:add(c['id'],q)
- for req in requirements(initial,profile,goal):
+ for index,req in enumerate(requirements(initial,profile,goal)):
+  if index%8==0:job_control.checkpoint()
   if req['kind'] not in ('star','relic','gear'):continue
   base=req['base'];unit=units.get(base,{});stars=first(unit,8);target=7 if req['kind']=='relic' else upgrades.gear_stars(base,first(unit,19,1),req['target'],stars) if req['kind']=='gear' else req['target']
   if req['kind']=='gear' and not unit:target=max(target,next((u['stars'] for u in unlocks.UNITS if u['base']==base),0))
@@ -53,7 +58,8 @@ def needs(initial,profile,goal,include_scrap_inputs=False,include_quests=False):
      if c['type']==7:add(c['id'],c.get('minQuantity',0))
  if not goal or include_quests:
   import modquests
-  for id,quantity in modquests.needs(initial,profile).items():add(id,quantity)
+  for id,quantity in modquests.needs(initial,profile).items():
+   job_control.checkpoint();add(id,quantity)
  if not goal:
   from quest_requirements import collected
   for quest in objectives.overview(initial,profile['serverTime']):
@@ -77,6 +83,11 @@ def limits(profile,crystals):
 def gear_farm_priority(initial,profile):
  """Yield to an owned-ready upgrade; otherwise source its actual missing inputs."""
  if not initial.get(21):return None
+ # High-level accounts can expose hundreds of quest rows. The detailed gear
+ # lesson planner expands upgrade targets for each investment quest and is
+ # intentionally deferred for those accounts; the bounded material planner
+ # below still covers its verified missing drops without monopolising the CPU.
+ if len(initial.get(21,()))>120:return None
  import questgear
  lessons=questgear.input_plan(initial,profile)
  if any(c['ready'] for lesson in lessons for c in lesson['candidates']):return []
@@ -93,12 +104,13 @@ def gear_farm_priority(initial,profile):
   if rows:return rows
  return None
 
-def farm_targets(initial,profile,goal,include_quests=False):
+def farm_targets(initial,profile,goal,include_quests=False,required=None,priority_rows=None,priority_cached=False):
  if not goal and include_quests:
-  priority=gear_farm_priority(initial,profile)
+  priority=priority_rows if priority_cached else gear_farm_priority(initial,profile)
   if priority is not None:return priority
  inventory=decode(first(initial,5,b''));owned={**traincraft.counts(inventory,5),**traincraft.counts(inventory,10)}
- missing={id for id,q in (needs(initial,profile,goal,include_quests=True) if include_quests else needs(initial,profile,goal)).items() if owned.get(id,0)<q}
+ required=required if required is not None else (needs(initial,profile,goal,include_quests=True) if include_quests else needs(initial,profile,goal))
+ missing={id for id,q in required.items() if owned.get(id,0)<q}
  from scavenger import DATA,ECONOMICS
  for conversion in DATA:
   output=conversion['output']['item']
@@ -124,11 +136,24 @@ def farm(session,goal,crystals,progress,include_quests=False):
  from protocol import account_snapshot,finish_snapshot
  from rewards import RewardTotals
  totals=RewardTotals();profile=account_snapshot(session);spent=0;results=[];excluded=set();error=None
- for _ in range(200):
-  nodes=farm_targets(session._initial,profile,goal,include_quests=True) if include_quests else farm_targets(session._initial,profile,goal)
+ # Quest/mod dependency planning is invariant while this stage farms: no
+ # roster or quest state changes occur inside it. Recomputing the complete
+ # graph for every node batch was CPU-heavy and could starve the live output.
+ required=needs(session._initial,profile,goal,include_quests=True) if include_quests else needs(session._initial,profile,goal)
+ priority_cached=not goal and include_quests
+ priority_rows=gear_farm_priority(session._initial,profile) if priority_cached else None
+ emit('Material route plan ready · '+str(len(required))+' required item types')
+ progress(dict(current='Required materials farming · route plan ready',running=True,results=list(results),crystalsSpent=spent))
+ for iteration in range(200):
+  job_control.checkpoint()
+  if iteration and iteration%5==0:
+   emit(f'Material route planning heartbeat · batch {iteration}', 'info')
+   progress(dict(current=f'Required materials farming · batch {iteration}',running=True,results=list(results),crystalsSpent=spent))
+  nodes=farm_targets(session._initial,profile,goal,include_quests=include_quests,required=required,priority_rows=priority_rows,priority_cached=priority_cached)
   choices=[n for n in nodes if n['id'] not in excluded and (farming.energy(profile,n['energyType'])>=n['cost'] or spent<crystals)]
   if not choices:break
-  # Actual drops are checked and dependencies rebuilt after each small batch.
+  # Actual drops are checked after each small batch; the dependency plan stays
+  # fixed for this stage because no roster or quest state changes here.
   row=min(choices,key=lambda n:(farming.energy(profile,n['energyType'])<n['cost'],n['economicPriority'],-n.get('creditPerSim',0)/n['cost'],-n['dependencyDropCoverage'],n['cost'],n['id']))
   before=farming.balance(profile,2)
   before_credits=farming.balance(profile,1)
