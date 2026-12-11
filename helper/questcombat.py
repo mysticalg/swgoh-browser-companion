@@ -67,6 +67,7 @@ UNIT_VERSION_BASES={
  'leia organa':('BOUSHH','GLLEIA','HOTHLEIA','LEIAJEDITRAINING','PRINCESSLEIA'),
  'boba fett':('BOBAFETT','BOBAFETTSCION'),
 }
+ENEMY_ALIGNMENTS={'dark side enemies':'alignment_dark','light side enemies':'alignment_light'}
 GROUP_PREFIXES=('affiliation_','profession_','species_','quest_','unaligned_force_user')
 def normalized_group(label):
  label=re.sub(r'^(?:any |a |an )','',label.lower().strip())
@@ -119,7 +120,7 @@ def candidates(initial,profile):
   if q['claimed'] or q['ready'] or q.get('passGated'):continue
   tasks=[t for t in q.get('tasks',[]) if t.get('id') and t.get('target',0)>0]
   if tasks:
-   rows.extend(dict(q,id=t['id'],parentId=q['id'],description=t['description'],current=t['current'],target=t['target']) for t in tasks if not t['claimed'])
+   rows.extend(dict(q,id=t['id'],parentId=q['id'],description=t['description'],link=t.get('link',''),current=t['current'],target=t['target']) for t in tasks if not t['claimed'])
   else:rows.append(q)
  return rows
 
@@ -147,6 +148,7 @@ def conditions(initial,profile):
   effect_count_first=re.fullmatch(r'(?:Attempt to inflict|Inflict|Attempt to apply)\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   buff_count_first=re.fullmatch(r'Gain\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
+  enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
   enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
   if full_squad or full_team:
    group=full_squad[1] if full_squad else full_team[1]
@@ -238,6 +240,9 @@ def conditions(initial,profile):
     else:reason=f'No verified cleared mission composition is available for {enemy_label}'
    else:reason=f'Required squad member is not present in the unit catalogue: {member_label}'
    if base:tag=enemy_category
+  elif enemy_defeat:
+   kind='enemy-defeat';label=enemy_defeat[1].lower().strip();enemy_category=ENEMY_ALIGNMENTS.get(label) or catalogue_group(label)
+   reason='Automatic enemy-defeat battles require a verified combat executor; full native combat execution is not implemented' if enemy_category else 'Native enemy category metadata is unavailable for '+label
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
@@ -256,13 +261,13 @@ def conditions(initial,profile):
   if base and base not in owned:
    character_name=DATA['units'].get(base,{}).get('name',base)
    reason=reason or f'Required character is not unlocked: {character_name}'
-  elif not base:reason=reason or 'Required character is not unlocked or this category objective is not supported'
+  elif not base and kind!='enemy-defeat':reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):

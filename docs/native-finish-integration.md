@@ -40,3 +40,46 @@ combat execution.
 
 Validation at this checkpoint: 36 final-state/result/retreat tests passed
 offline. No finish request was sent, and no live quest progress was verified.
+
+
+## Full runtime-statistics consistency
+
+The ordinary retreat builder now requires the exact CaptureInputs used for its
+statistics snapshot. Before encoding, prepare_retreat rebuilds the complete
+BattleCriteriaStats from runtime observers and compares every field with the
+outgoing capture. The prior guard compared only effect and ability tags; kill,
+death, damage, healing, critical, squad-size, turn and streak statistics now have
+the same consistency check. Incomplete callbacks and stale captures are rejected.
+The callback builder retains one capture-input object for both checks.
+
+Regression tests use an executed seeded Zam graph and real quit-controller
+transition. They reject altered category/scalar counts and verify that later
+native kill/death bookkeeping invalidates an older capture. An opponent without
+category tags does not acquire a fabricated faction death credit. Callback-only
+bookkeeping tests do not establish a fully simulated death lifecycle or a live
+quest-counter increase. Final-unit factory provenance, automatic battle phases,
+NPC behavior and actual account transport remain separate required work.
+
+Enemy-defeat task reporting now recognizes the native Dark/Light enemy labels,
+Jedi profession and Droid species, preserving each child task's navigation.
+These are victim-category requirements, distinct from kills credited to a
+specified attacker. They remain unavailable for automatic execution until a
+verified combat executor can play the battle; no kill criteria or win packet
+was submitted for this change.
+
+
+Validation for this increment: 40 focused finish, capture, quit, native-statistics,
+enemy-condition, effect-alias, speed and reload checks passed. The separate ten
+older Journey-reporting checks still have three failures and one error. Loading
+the pre-change e0ba1c2 questcombat source reproduced the identical four cases
+(thermal availability/word order, screenshot ordering and a missing blocked
+mod-slicing target field). They remain outstanding; this is not a passing full
+Python suite. Baseline receipt:
+work/validation/quest-reporting-prechange-baseline-20261211.json.
+
+A live zero-crystal Brill inspection through quests.combat recognized
+Combat_Elites_Bosses_1_1 as victim alignment_dark and preserved its native Light
+Side navigation. It reported the real 16/25 counter and the missing verified
+executor, with no battle submitted or progress claimed. Other active victim
+requirements now appear as well, including gated Moroff Empire/Trooper tasks.
+Receipt: work/validation/brill-enemy-defeat-reporting-live-20261211.json.

@@ -1,0 +1,31 @@
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import questcombat as quests
+
+class EnemyDefeatConditionsTests(unittest.TestCase):
+ def condition(self,description,owned=()):
+  parent=dict(id='parent',description=description,current=0,target=1,claimed=False,ready=False,shardRequirements=[],tasks=[dict(id='task',description=description,link='CAMPAIGN?element_id=C01D',current=2,target=25,claimed=False)])
+  profile=dict(serverTime=1,roster=[dict(definition=base) for base in owned])
+  with patch.object(quests,'overview',return_value=[parent]):return quests.conditions({},profile)[0]
+ def test_native_alignment_enemy_tasks_need_no_specific_owned_attacker(self):
+  for label,category in (('Dark Side enemies','alignment_dark'),('Light Side enemies','alignment_light')):
+   row=self.condition('Defeat 25 '+label)
+   self.assertEqual(row['kind'],'enemy-defeat');self.assertEqual(row['enemyCategory'],category)
+   self.assertEqual(row['requiredBases'],[]);self.assertEqual(row['link'],'CAMPAIGN?element_id=C01D')
+   self.assertFalse(row['available']);self.assertIn('verified combat executor',row['reason'])
+ def test_native_faction_and_species_are_victim_categories(self):
+  for label,category in (('Jedi','profession_jedi'),('Droids','species_droid')):
+   row=self.condition('Defeat 35 '+label)
+   self.assertEqual(row['enemyCategory'],category);self.assertIsNone(row['category'])
+ def test_unknown_victims_are_not_guessed_from_campaign_alignment(self):
+  row=self.condition('Defeat 25 Unmapped aliens')
+  self.assertIsNone(row['enemyCategory']);self.assertFalse(row['available']);self.assertIn('metadata is unavailable',row['reason'])
+ def test_killer_and_combined_conditions_keep_their_existing_meaning(self):
+  row=self.condition('Defeat 10 enemies with Baze Malbus',('BAZEMALBUS',))
+  self.assertEqual(row['kind'],'kills');self.assertEqual(row['base'],'BAZEMALBUS')
+  row=self.condition('Defeat 50 Imperial Remnant with any version of The Mandalorian present',('THEMANDALORIAN',))
+  self.assertEqual(row['kind'],'enemy-and-squad');self.assertEqual(row['base'],'THEMANDALORIAN')
+
+if __name__=='__main__':unittest.main()
