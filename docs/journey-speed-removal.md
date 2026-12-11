@@ -41,7 +41,8 @@ They also cover bounds, empty meters, owner gating and atomic refusal without
 required statistics observers.
 
 This closes the delay-module blocker reported in journey-multiple-target-rules.md.
-Mara Jade's first special still needs its separate dispel handling. Recovery-
+The later journey-dispel-groups.md increment adds the first special's original
+dispel module; its separate Vulnerable parameter is still guarded. Recovery-
 modifier aggregation, remaining resistible recovery paths and repeated-target
 execution remain outstanding. The noUI view boundary is traced, not rendered.
 

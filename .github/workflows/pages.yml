@@ -35,11 +35,14 @@ jobs:
           python -m unittest discover -s tests -p test_native_class_targets.py -q
           python -m unittest discover -s tests -p test_native_multiple_target_rules.py -q
           python -m unittest discover -s tests -p test_native_speed_removal_runtime.py -q
+          python -m unittest discover -s tests -p test_native_dispel_groups.py -q
           python -m unittest discover -s tests -p test_native_stat_target_ranges.py -q
           python -m unittest discover -s tests -p test_seeded_random_effects.py -q
           python -m unittest discover -s tests -p test_seeded_survivability_effects.py -q
           python -m unittest discover -s tests -p test_seeded_previous_targets.py -q
           python -m unittest discover -s tests -p test_journey_combat_update.py -q
+          python -m unittest discover -s tests -p test_journey_rounds.py -q
+          python -m unittest discover -s tests -p test_journey_defense.py -q
       - run: npm ci
       - run: npm test
       - run: npm run build

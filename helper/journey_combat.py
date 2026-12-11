@@ -20,6 +20,7 @@ import journey_persistent as persistent
 import journey_reactions as reactions
 import journey_targeting as targeting
 import journey_target_rules as target_rules
+import journey_dispel as dispel
 import journey_criteria as criteria
 import journey_turns as turns
 import journey_clock as clock
@@ -221,7 +222,9 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
  if kind not in (2,8,21,22) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind==5:
-  if e.get('applyType',1)!=1 or len(e.get('effectedTag',[]))!=1:raise UnsupportedCombat('Only unavoidable single-tag dispel is verified: '+id)
+  if e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:raise UnsupportedCombat('Resistible dispel requires native resistance execution: '+id)
+  affected=e.get('effectedTag',[])
+  if type(affected) is not list or any(type(row) is not dict or type(row.get('tag')) is not str or not row['tag'] or row.get('exclude',False) is not False for row in affected):raise UnsupportedCombat('Actual positive dispel tag criteria are required: '+id)
   quota=amount(e,'additiveAmountDecimal')
   if amount(e,'multiplierAmountDecimal') or quota<0 or quota!=int(quota) or quota>2147483647:raise UnsupportedCombat('Dispel quota/ordering needs verification: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
@@ -1293,7 +1296,10 @@ class CombatRuntime:
   if GATES&params:
    # CB0ED0 is the native absolute comparison, not relative Approximately.
    if 'CONTEXTUAL_EXECUTE' in params and abs(f32(scalar))<f32(.000001) or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
-  seeded_choice=len(e.get('target',[]))!=1 or any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[]))
+  # Local scripted resolution has no unit-target execution. Keep its
+  # explicit event-interpreter path independent of module selection seeds.
+  no_target_resolution=e['type']==27 and not e.get('target')
+  seeded_choice=(len(e.get('target',[]))!=1 and not no_target_resolution) or any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[]))
   if seeded_choice:
    if not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Choice effects require native seeded module targeting')
    targets=[] if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered else list((tape.target_checkpoint or {}).get('targets',[]))
@@ -1411,10 +1417,9 @@ class CombatRuntime:
     try:result[target_id]=self._damage(e,source,target,tape)
     finally:self._damage_critical_stack.pop()
    elif kind==5:
-    candidates=[p for p in target.effects if p.tags&tags(e,'effectedTag')]
     limit=2147483647 if 'DISPELL_ALL' in params else int(amount(e,'additiveAmountDecimal'))
-    if limit and len({(p.kind,p.stat) for p in candidates})>1:raise UnsupportedCombat('Cross-type dispel ordering is not verified')
-    candidates=candidates[:limit]
+    try:candidates=dispel.select_effects(target.effects,tags(e,'effectedTag'),limit,self.data['effect'])
+    except ValueError as error:raise UnsupportedCombat(str(error)) from error
     for p in candidates:
      if any(x is p for x in target.effects):self._remove_persistent(target,p,source.id)
     result[target_id]=len(candidates)

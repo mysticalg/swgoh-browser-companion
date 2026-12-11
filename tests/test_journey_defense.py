@@ -99,12 +99,12 @@ class TaggedDispelTests(unittest.TestCase):
   r.execute('owner','dispel')
   self.assertEqual([t['event'] for t in r.trace if t.get('value')=='purge'],[85,84,51,50,60,28,59,86,83,29])
   self.assertIn('purge',r.units['owner'].tags);self.assertEqual([p.id for p in r.units['owner'].effects],['renew','b'])
- def test_resistible_multitag_fractional_and_cross_type_disallows_are_explicit(self):
-  for change in (dict(applyType=2),dict(effectedTag=[dict(tag='purge'),dict(tag='other')]),dict(additiveAmountDecimal='15000')):
+ def test_resistible_and_fractional_dispels_remain_guarded(self):
+  for change in (dict(applyType=2),dict(additiveAmountDecimal='15000')):
    r=self.runtime();r.data['effect']['dispel'].update(change)
    with self.assertRaises(j.UnsupportedCombat):r.execute('owner','dispel')
   r=self.runtime();r.data['effect']['b']['param']=['TAUNT']
   r.execute('owner','a');r.execute('owner','b')
-  with self.assertRaises(j.UnsupportedCombat):r.execute('owner','dispel')
+  r.execute('owner','dispel');self.assertEqual([p.id for p in r.units['owner'].effects],['b'])
 
 if __name__=='__main__':unittest.main()
