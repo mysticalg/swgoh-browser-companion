@@ -90,6 +90,17 @@ def spend_ally_points(session,progress=lambda result:None,cancelled=lambda:False
    if bronzium_quote(session._initial,profile)['balance']!=expected_balance:error=error or 'Final ally-point balance did not match the purchase receipts. Refresh before resuming.'
   except Exception:error=error or 'Final balance refresh failed. Rewards are retained; refresh before resuming.'
  return profile,dict(cards=cards,spent=spent,budget=budget,error=error,cancelled=cancelled(),running=False,unverifiedCards=received_cards-cards,**totals.snapshot())
+DAILY_ENERGY_TYPES={
+ 'daily_spend_100_energy_pre_episodes':{1,5},'daily_spend_100_energy':{1,5},
+ 'daily_spend_200_energy':{1,5},'daily_spend_300_energy':{1,5},
+ 'daily_spend_400_energy':{1,5,6},'daily_spend_500_energy':{1,3,5,6},
+ 'daily_spend_600_energy_level_85':{1,3,5,6},
+}
+
+def daily_energy_targets(profile):
+ # Native daily descriptions specify which energies count at each level.
+ return [dict(id=d['id'],remaining=max(0,d['target']-d['current']),types=DAILY_ENERGY_TYPES[d['id']]) for d in profile.get('dailies',[]) if d['id'] in DAILY_ENERGY_TYPES and not d['claimed'] and d['current']<d['target']]
+
 def run_resource_dailies(session,progress=lambda result:None):
  profile=session.account();results=[];credit_budget=30000;sim_verified=False
  while remaining(profile,'purchase_shipments')>0:
@@ -101,14 +112,18 @@ def run_resource_dailies(session,progress=lambda result:None):
   advanced=remaining(profile,'purchase_shipments')<before;results.append(dict(activity='Shipments',status='completed' if advanced else 'unverified',credits=item['price']));progress(results)
   if not advanced:break
  for _ in range(150):
-  needed=remaining(profile,'spend_600_energy')
-  if not needed:break
-  options=sim_options(session._initial,profile)
+  targets=daily_energy_targets(profile)
+  if not targets:break
+  tickets=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==15),0)
+  if tickets<=0:results.append(dict(activity='Energy daily',status='blocked',reason='No SIM tickets remain'));break
+  options=[(o,t) for t in sorted(targets,key=lambda t:t['remaining']) for o in sim_options(session._initial,profile) if o['energyType'] in t['types']]
   if not options:results.append(dict(activity='Energy daily',status='blocked',reason='No affordable cleared mission with a verified energy cost'));break
-  o=options[0];count=min(20 if sim_verified else 1,o['balance']//o['cost'],math.ceil(needed/o['cost']))
+  o,target=options[0];needed=target['remaining'];count=min(20 if sim_verified else 1,tickets,o['balance']//o['cost'],math.ceil(needed/o['cost']))
   request=field(1,field(1,o['identifier'])+field(2,count))+field(2,1)
-  session.rpc('BattleRpc','RedeemGrindTicketsMulti',request);profile=session.account();advanced=remaining(profile,'spend_600_energy')<needed
-  results.append(dict(activity='Energy daily',status='completed' if advanced else 'unverified',mission=o['mission']['campaign']+':'+o['mission']['map']+':'+o['mission']['mission'],sims=count,energy=count*o['cost']));progress(results)
+  session.rpc('BattleRpc','RedeemGrindTicketsMulti',request);profile=session.account()
+  after=next((d for d in profile.get('dailies',[]) if d['id']==target['id']),None)
+  advanced=bool(after and after['target']-after['current']<needed)
+  results.append(dict(activity='Energy daily',questId=target['id'],status='completed' if advanced else 'unverified',mission=o['mission']['campaign']+':'+o['mission']['map']+':'+o['mission']['mission'],sims=count,energy=count*o['cost']));progress(results)
   if not advanced:break
   sim_verified=True
  return profile,results
