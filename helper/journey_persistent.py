@@ -11,13 +11,15 @@ UNIQUE_LINE='unique-stacking-line'
 DISTINCT_LINE='distinct-stacking-line'
 
 def fixed_persistent_is_buff(kind,params):
- """IsPersistentBuff1057150: paralysis0/curse1/apply-effect2 native cases.
+ """IsPersistentBuff1057150: admitted fixed persistent native cases.
 
- Protocol kinds3/4/9 default false. FORCE_BUFF wins when both flags exist;
+ Protocol kinds3/4/9 default false; immunity6 defaults true. FORCE_BUFF wins when both flags exist;
  this is the buff flag for resistance bypass, not an inferred debuff flag.
  """
- if type(kind) is not int or kind not in (3,4,9):raise ValueError('Native fixed persistent buff classification is unavailable')
- return 'FORCE_BUFF' in params
+ if type(kind) is not int or kind not in (3,4,6,9):raise ValueError('Native fixed persistent buff classification is unavailable')
+ if 'FORCE_BUFF' in params:return True
+ if 'FORCE_DEBUFF' in params:return False
+ return kind==6
 
 def numeric_flags(stat,add,multiplier,params,context_multiplier=0):
  """Factory1057150/10572D0, restricted to supported MODIFY_STAT inputs.

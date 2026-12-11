@@ -1411,7 +1411,7 @@ class CombatRuntime:
      elif kind==8:
       stat=MOD_STATS[next(p for p in params if p in MOD_STATS)]
       is_buff,_=persistent.numeric_flags(stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),params,amount(e,'contextMultiplierDecimal'))
-     elif kind in (3,4,9):is_buff=persistent.fixed_persistent_is_buff(kind,params)
+     elif kind in (3,4,6,9):is_buff=persistent.fixed_persistent_is_buff(kind,params)
      else:raise UnsupportedCombat('Native resistance buff classification is not implemented: '+id)
      bypass=is_buff or not self.native_allow_chance_mechanics or source.id in config['allies'][target_id]
      if bypass:resisted=False

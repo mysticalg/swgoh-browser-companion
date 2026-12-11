@@ -70,7 +70,7 @@ def main():
     if buff(definition)!=numeric_flags(stat,plus,coef,params,ctx)[0]:raise AssertionError('Native numeric classification mismatch')
     count+=1
   fixed=0
-  for kind,native_kind in ((3,0),(4,1),(9,2)):
+  for kind,native_kind in ((3,0),(4,1),(6,6),(9,2)):
    definition[0x20]=bytes([native_kind])
    for forced,params in ((0,set()),(0x4000,{'FORCE_BUFF'}),(0x8000,{'FORCE_DEBUFF'}),(0xc000,{'FORCE_BUFF','FORCE_DEBUFF'})):
     for _ in range(256):

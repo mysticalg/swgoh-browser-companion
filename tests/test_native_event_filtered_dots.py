@@ -86,7 +86,7 @@ class NativeEventFilteredDotTests(unittest.TestCase):
   for kind in (3,4,9):
    for flags,expected in ((set(),False),({'FORCE_DEBUFF'},False),({'FORCE_BUFF'},True),({'FORCE_BUFF','FORCE_DEBUFF'},True)):
     self.assertEqual(persistent.fixed_persistent_is_buff(kind,flags),expected)
-  for kind in (1,6,8,18,20,3.0):
+  for kind in (1,8,18,20,3.0):
    with self.assertRaises(ValueError):persistent.fixed_persistent_is_buff(kind,set())
 
 if __name__=='__main__':unittest.main()
