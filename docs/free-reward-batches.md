@@ -47,3 +47,14 @@ for Brill, 200 for Hando and 300 for HandSolo. Some receipt fields (including
 energy/calendar updates) are still disclosed as unparsed; their quantities are
 not inferred from previews. This is evidence for the supported gates, not proof
 that every possible native store requirement is implemented.
+
+## Additional account-backed gates (11 December 2026)
+
+Store visibility now also recognizes `PLAYERDAYSSINCERETURN` (protocol type
+141) from `Player.returning_status.lapsed_duration_days`, and
+`GALACTICBUNDLEREQUIREMENT` (type 95) from
+`Player.galactic_bundle_purchased`. Both are evaluated locally from the same
+account snapshot and honor native negation. Missing returning status, unknown
+targets, recursive requirements and event/roster gates remain conservative and
+are not treated as eligibility. Focused free-reward and cascading-offer tests
+pass after this change.

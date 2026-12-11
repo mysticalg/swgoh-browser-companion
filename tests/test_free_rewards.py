@@ -95,6 +95,24 @@ class FreeStoreRequirementTests(unittest.TestCase):
    req=self.requirement(self.item(kind))
    self.assertFalse(f.store_show_requirement_met(req,{83:[field(1,'episode')]},100))
    self.assertTrue(f.store_show_requirement_met(req,{83:[field(1,'episode')+field(tag,1)]},100))
+ def test_returning_player_days_gate_reads_native_returning_status(self):
+  req=self.requirement(self.item(141,14))
+  self.assertFalse(f.store_show_requirement_met(req,{2:[field(3,85)]},100))
+  initial={2:[field(3,85)+field(53,field(1,13))]}
+  self.assertFalse(f.store_show_requirement_met(req,initial,100))
+  initial[2]=[field(3,85)+field(53,field(1,14))]
+  self.assertTrue(f.store_show_requirement_met(req,initial,100))
+  negated=self.requirement(self.item(141,14,negate=True))
+  self.assertFalse(f.store_show_requirement_met(negated,initial,100))
+  initial[2]=[field(3,85)+field(53,field(1,13))]
+  self.assertTrue(f.store_show_requirement_met(negated,initial,100))
+ def test_galactic_bundle_gate_reads_player_ownership_flag(self):
+  req=self.requirement(self.item(95))
+  self.assertFalse(f.store_show_requirement_met(req,{2:[field(3,85)]},100))
+  self.assertTrue(f.store_show_requirement_met(req,{2:[field(3,85)+field(44,1)]},100))
+  negated=self.requirement(self.item(95,negate=True))
+  self.assertFalse(f.store_show_requirement_met(negated,{2:[field(3,85)+field(44,1)]},100))
+  self.assertTrue(f.store_show_requirement_met(negated,{2:[field(3,85)]},100))
  def test_visibility_never_changes_free_currency_requirement(self):
   req=self.requirement(self.item(20,1))
   for currency,price in ((2,0),(13,1),(4,100)):

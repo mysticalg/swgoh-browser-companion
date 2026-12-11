@@ -43,7 +43,10 @@ def store_show_requirement_met(raw,initial,now=None):
  """Evaluate only account-backed native gates; unknown gates stay excluded.
 
  RequirementType 20/33 are inclusive player-level bounds, 112 is an active
- login calendar, and 119/120 are the account's current Episode entitlements.
+ login calendar, 119/120 are the account's current Episode entitlements,
+ 141 is the native returning-status lapsed duration, and 95 is the native
+ Galactic Bundle ownership flag. These two fields are present in the account
+ snapshot, so they can be evaluated without another RPC or a guessed action.
  Negation is applied only after a recognized gate has been evaluated.
  """
  if not raw:return True
@@ -64,6 +67,18 @@ def store_show_requirement_met(raw,initial,now=None):
    episode=decode(first(initial,83,b''))
    if not text(episode,1):return False
    met=bool(first(episode,4 if kind==119 else 5))
+  elif kind==141 and not id:
+   # RequirementType.PLAYERDAYSSINCERETURN uses Player.returning_status.
+   # Missing status means the account is not a returning-player account; do
+   # not guess eligibility for a calendar intended for returning players.
+   returning=decode(first(decode(first(initial,2,b'')),53,b''))
+   if not returning:return False
+   met=first(returning,1,-1)>=value
+  elif kind==95 and not id and value==1:
+   # RequirementType.GALACTICBUNDLEREQUIREMENT is backed by the player's
+   # galactic_bundle_purchased bool. Other targets remain conservative.
+   player=decode(first(initial,2,b''))
+   met=bool(first(player,44))
   else:return False
   if bool(first(item,5)):met=not met
   if not met:return False
