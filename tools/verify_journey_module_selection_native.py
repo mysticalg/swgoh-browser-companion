@@ -24,7 +24,10 @@ def main():
  for offset,stream in zip((0x160,0x168,0x170,0x178,0x180),streams):struct.pack_into('<Q',context,offset,c.addressof(stream))
  try:
   # No hooks or edits: valid pointers avoid the original null-exception tail.
-  code=pe.get_data(0x13df420,0x51);c.memmove(mem,code,len(code));old=c.c_uint()
+  code=pe.get_data(0x13df420,0x51);c.memmove(mem,code,len(code))
+  # Getter1059E30 and its relative-image-base jump table are self-contained
+  # when copied together: the image-base displacement and RVA entries cancel.
+  limit_code=pe.get_data(0x1059e30,0x48);c.memmove(mem+0x100,limit_code,len(limit_code));old=c.c_uint()
   if not kernel.VirtualProtect(mem,4096,0x20,c.byref(old)):raise OSError('Local code protection failed')
   native=c.WINFUNCTYPE(None,c.c_void_p)(mem);randoms=random.Random(319462)
   states=[0,1,JavaRandom.MASK,JavaRandom.MASK//2]+[randoms.randrange(JavaRandom.MASK+1) for _ in range(9996)]
@@ -35,7 +38,11 @@ def main():
    assert struct.unpack_from('<i',module,0x44)[0]==roll
    assert struct.unpack_from('<Q',streams[0],0x10)[0]==expected.seed
    assert [struct.unpack_from('<Q',stream,0x10)[0] for stream in streams[1:]]==[601,602,603,604]
-  print(json.dumps(dict(cases=len(states),mismatches=0,gameProcessAccess=False,scope='Unmodified module-selection13DF420 body; retained signed roll and BattleRandom160 ownership, all AI streams untouched; not complete combat validation')))
+  limit=c.WINFUNCTYPE(c.c_bool,c.c_void_p)(mem+0x100);definition=c.create_string_buffer(0x18)
+  for selector in range(256):
+   struct.pack_into('<B',definition,0x11,selector)
+   assert limit(c.addressof(definition))==(selector in (3,5,6,7,8,10)),selector
+  print(json.dumps(dict(cases=len(states),targetLimitCases=256,mismatches=0,gameProcessAccess=False,scope='Unmodified module-selection13DF420 and target-limit1059E30 bodies; battle RNG ownership and all selector-byte target limits; not complete combat or role-filter validation')))
  finally:kernel.VirtualFree(mem,0,0x8000);pe.close()
 
 

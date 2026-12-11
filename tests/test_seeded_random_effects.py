@@ -54,13 +54,25 @@ class SeededRandomEffectTests(unittest.TestCase):
   self.assertEqual(r._native_qualify(id,'caster',['x','y','z'],'x',selection_seed=-1),['z'])
   self.assertEqual(before,(r.native_rng.seed,r.native_rng.calls,r.trace,r.criteria))
 
- def test_unseeded_random_and_unknown_class_fail_without_mutating_runtime(self):
+ def test_unseeded_random_and_required_metadata_fail_without_mutating_runtime(self):
   r=self.runtime();id='generic_target_lock_random_unresistable'
   with self.assertRaises(combat.UnsupportedCombat):r._targets(r.data['effect'][id],'caster','x')
   with self.assertRaises(combat.UnsupportedCombat):r._native_qualify(id,'caster',['x','y','z'],'x')
   r.units['y'].unit_class=None;before=deepcopy((r.units,r.trace,r.native_rng.seed))
+  with self.assertRaises(combat.UnsupportedCombat):r._native_qualify(id,'caster',['x','y','z'],'x',selection_seed=1)
+  self.assertEqual(before,(r.units,r.trace,r.native_rng.seed))
+  # Fulcrum has no class criterion; its actual deployment filter does
+  # require the current deployment state, including during the prepass.
+  r.units['ally1'].deployed=None;before=deepcopy((r.units,r.trace,r.native_rng.seed))
   with self.assertRaises(combat.UnsupportedCombat):r.execute_seeded_character_ability('caster','basicability_fulcrumahsoka',0,'x')
   self.assertEqual(before,(r.units,r.trace,r.native_rng.seed))
+
+ def test_empty_class_filter_does_not_invent_or_require_unused_class(self):
+  r=self.runtime()
+  for u in r.units.values():u.unit_class=None
+  r.execute_seeded_character_ability('caster','basicability_fulcrumahsoka',0,'x')
+  self.assertEqual(r.criteria.effects['featcounter_shield_buff'],2)
+  self.assertTrue(all(u.unit_class is None for u in r.units.values()))
 
  def test_triggered_random_child_consumes_one_fresh_battle_selection_roll(self):
   r=self.runtime();id='generic_target_lock_random_unresistable'

@@ -111,3 +111,9 @@ are described there separately from the model's percentage computation.
 controller identity. Fresh AI contexts have null previousTargets; executing effect
 modules use the last effect-result dictionary keys. No selected-target fallback
 is substituted when that collection is empty.
+
+
+`journey-role-targets.md` adds actual LEADER/SUPPORT role selectors to preferred
+and seeded effect targeting. Leader stops after the first qualified match;
+support preserves every qualified role match. Class metadata is only required
+when the rule supplies a class criterion, as in the native empty-list branch.

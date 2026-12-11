@@ -986,7 +986,6 @@ class CombatRuntime:
     u=self.units[id]
     # EvaluatePotentialTarget1C34D8D/1C34DA7 checks the stored squad role,
     # after the ordinary pool/side filters. Leader ability activation is separate.
-    if role is not None and u.squad_role!=role:continue
     valid=True
     for key in ('category','requiredCategory'):
      rows=(t.get(key) or {}).get('category',[]);positive=[r['categoryId'] for r in rows if not r.get('exclude')]
@@ -1006,7 +1005,12 @@ class CombatRuntime:
       if not bound:continue
       limit=f32(bound['value']/10000);inclusive=bound.get('inclusive',False)
       if name=='min' and (percent<limit or percent==limit and not inclusive) or name=='max' and (percent>limit or percent==limit and not inclusive):valid=False
-    if valid and id not in out:out.append(id)
+    if valid and role is not None:
+     if type(getattr(u,'squad_role',None)) is not int or u.squad_role not in (1,2,3,4,5):raise UnsupportedCombat('Actual native squad role is required')
+     if u.squad_role!=role:continue
+    if valid:
+     if id not in out:out.append(id)
+     if role==2:break
   return out
 
  def _limits(self,u):
@@ -2005,7 +2009,7 @@ class CombatRuntime:
     validate_effect(self.data['effect'],tracker.id)
     if incoming&tracker.affected:immune.add(id)
   if any(self.units[id].fled or self.units[id].remove_on_turn_end or self.units[id].unload_on_turn_end for id in pool):raise UnsupportedCombat('Native fleeing/removal target qualification is not verified')
-  if target_rule.get('unitSelect') in (3,5,7,8):
+  if target_rule.get('unitSelect') in (3,5,7,8,9,10):
    if previous_targets is not None and (type(previous_targets) is not tuple or any(type(id) is not str or id not in self.units for id in previous_targets)):raise UnsupportedCombat('Actual native previous-target controllers are required')
    # ModuleCanBeApplied13DF675 copies the saved module roll to context38;
    # immunity removes candidates BEFORE Evaluate1034DB0 dispatches the rule.

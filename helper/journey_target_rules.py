@@ -1,4 +1,4 @@
-"""Native all/selected/self/previous/random/survivability preferred targeting, build0.41.1.
+"""Native all/selected/self/previous/random/survivability/role preferred targeting, build0.41.1.
 
 Deterministic qualification/reduction over the actual supplied pool. The caller
 owns the genuine rule-seed draw; this module consumes no additional RNG.
@@ -85,8 +85,8 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     if runtime.data.get('version')!=DATA_VERSION or type(seed) is not int or not -(1<<31)<=seed<1<<31:
         raise UnsupportedTargetRule('Version-matched native rule seed is required')
     required={'unitClass','forceAlignment','statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria','unitSelect','battleSide','category','healthState','battleDeploymentState','id','excludeSelf','excludeSelectedTarget','requiredCategory'}
-    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,5,7,8):
-        raise UnsupportedTargetRule('Only complete native all/selected/self/previous/random/survivability rules are implemented')
+    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,5,7,8,9,10):
+        raise UnsupportedTargetRule('Only complete native all/selected/self/previous/random/survivability/role rules are implemented')
     if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment']:
         raise UnsupportedTargetRule('Native alignment rule context is not implemented')
     ranges=_health_ranges(rule['statValue'])
@@ -115,12 +115,13 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
             raise UnsupportedTargetRule('Previous-target controllers must be current native instances')
     matched=[]
     for unit in potential:
-        if runtime.units.get(unit.id) is not unit or unit.side not in ('player','opponent') or type(unit.fled) is not bool or type(getattr(unit,'deployed',None)) is not bool or type(unit.unit_class) is not int or unit.unit_class not in (0,1) or type(getattr(unit,'categories',None)) is not set:
+        if runtime.units.get(unit.id) is not unit or unit.side not in ('player','opponent') or type(unit.fled) is not bool or type(getattr(unit,'deployed',None)) is not bool or type(getattr(unit,'categories',None)) is not set:
             raise UnsupportedTargetRule('Actual current candidate class/deployment/category state is required')
         if unit.fled:continue
         side=rule['battleSide']
         if side==2 and unit.side!=source.side or side==3 and unit.side==source.side or side==4 and unit.side!='player' or side==5 and unit.side!='opponent':continue
         if rule['excludeSelf'] and unit is source or rule['excludeSelectedTarget'] and unit is selected:continue
+        if rule['unitClass'] and (type(unit.unit_class) is not int or unit.unit_class not in (0,1)):raise UnsupportedTargetRule('Actual candidate class is required by this rule')
         if rule['unitClass'] and unit.unit_class not in {value-6 for value in rule['unitClass']}:continue
         health=integer(unit.health);state=rule['healthState'];deployed=rule['battleDeploymentState']
         if state==2 and health<=0 or state==3 and health>0 or deployed==2 and not unit.deployed or deployed==3 and unit.deployed:continue
@@ -132,6 +133,16 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         matched.append(unit)
     selector=rule['unitSelect']
     if selector==2:return tuple(unit for unit in matched if unit is selected) if rule['battleSide'] in (1,2,3) else ()
+    if selector in (9,10):
+        chosen=[]
+        for unit in matched:
+            if type(getattr(unit,'squad_role',None)) is not int or unit.squad_role not in (1,2,3,4,5):raise UnsupportedTargetRule('Actual native squad roles are required')
+            if unit.squad_role==(2 if selector==9 else 4):
+                chosen.append(unit)
+                if selector==9:break
+        # Evaluate compares native Unit148 to LEADER0/SUPPORT1. Its
+        # IsTargetLimitOne1059E58 table stops only LEADER, not SUPPORT.
+        return tuple(chosen)
     if selector==5:return tuple(unit for unit in matched if any(unit is old for old in previous))
     if selector==4:return tuple(unit for unit in matched if unit is source)
     if selector==1:return tuple(matched)
