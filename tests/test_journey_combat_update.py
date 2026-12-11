@@ -100,6 +100,17 @@ class ConnectedCombatUpdateTests(unittest.TestCase):
   self.assertEqual(result['states'],[47]);self.assertEqual(result['inspectionBoundary'],51)
   self.assertEqual(r.native_current_encounter_id,'2');self.assertEqual(r.units['a'].health,6000)
   self.assertFalse(r.full_encounter_ready)
+ def test_shared_final_outcome_stops_before_result_handling_without_submission(self):
+  source=route_fixture.EncounterRouteRuntimeTests();r=source.runtime();options=self.options()
+  route_options=source.options(1);route_options.pop('finish_profile')
+  options.update(encounter_finish_profile=end_fixture.EncounterEndRuntimeTests().module(),post_encounter_observer=lambda shadow:route_options,stop_before_states=(134,))
+  result=connected.advance_combat_update(r,**options)
+  self.assertEqual(result['states'],[47,50]);self.assertEqual(result['inspectionBoundary'],134)
+  self.assertEqual(r.turn_machine.next_state,134);self.assertEqual(r.turn_machine.core_status,1)
+  self.assertEqual(r.units['a'].health,7000);self.assertEqual(r.native_current_encounter_id,'2')
+  terminal=[row for row in r.trace if row.get('action')=='native terminal outcome stage executed']
+  self.assertEqual(len(terminal),1);self.assertFalse(terminal[0]['resultSubmitted'])
+  self.assertFalse(r.full_encounter_ready)
  def test_player_policy_and_real_subscribers_cannot_be_omitted(self):
   for field,value in (('player_move_provider',None),('round_start_subscribers',None),('round_start_subscribers',('CountDownHeadlessTimer.OnRoundStarted',))):
    r=self.runtime();before=self.snapshot(r);options=self.options();options[field]=value

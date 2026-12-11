@@ -84,3 +84,37 @@ def advance_encounter_route(runtime, *, encounter_id, encounter_ids, number_of_e
     shadow.trace.append(dict(action='native encounter State47 routed',effectiveStatus=decision.status,nextState=int(decision.state),encounterId=shadow.native_current_encounter_id,continuing=decision.continuing,wholeBattleComplete=False))
     runtime.__dict__.update(shadow.__dict__)
     return dict(state=47,nextState=int(decision.state),encounterId=shadow.native_current_encounter_id,continuing=decision.continuing)
+
+
+def advance_terminal_outcome(runtime):
+    """Native queued48/49/50 ->134, without results or transport.
+
+    State50 writes core VICTORY before its second real encounter recovery.
+    The route must already have been selected at an admitted State47; no
+    caller-supplied desired win/status argument is accepted here.
+    """
+    machine=runtime.turn_machine
+    if runtime.data.get('version')!='0.41.1:e3_sd4ruRxmH3SwIiNsItA' or machine is None or machine.immediate_state is not None or machine.has_quit:
+        raise UnsupportedEncounterRoute('Actual version-matched native terminal dispatch is required')
+    phase=pending_state(machine)
+    expected={48:4,49:3,50:2}
+    route_status=getattr(runtime,'native_encounter_route_status',None)
+    if phase not in expected or type(route_status) is not int or route_status!=expected[phase]:
+        raise UnsupportedEncounterRoute('Actual native State47 outcome route is required')
+    if runtime._pending_death_lifecycle():raise UnsupportedEncounterRoute('Complete native death work before terminal dispatch')
+    if type(machine.core_status) is not int or machine.core_status not in (0,1,2,3):
+        raise UnsupportedEncounterRoute('Actual native core battle status is required')
+    if phase==50:
+        current=getattr(runtime,'native_current_encounter_id',None)
+        count=getattr(runtime,'native_number_of_encounters',None)
+        _,index=stages.encounter_parts(current)
+        if type(count) is not int or not 1<=count<=(1<<31)-1 or index<=count:
+            raise UnsupportedEncounterRoute('Native final encounter boundary has not been reached')
+    shadow=runtime._copy();consume_state(shadow.turn_machine)
+    shadow.turn_machine.core_status={48:3,49:2,50:1}[phase]
+    shadow.trace.append(dict(action='native terminal core status set',state=phase,coreStatus=shadow.turn_machine.core_status))
+    if phase==50:shadow.process_native_encounter_recovery(native_rolls=True)
+    shadow.turn_machine.next_state=134
+    shadow.trace.append(dict(action='native terminal outcome stage executed',state=phase,nextState=134,coreStatus=shadow.turn_machine.core_status,resultSubmitted=False,wholeBattleComplete=False))
+    runtime.__dict__.update(shadow.__dict__)
+    return dict(state=phase,nextState=134,coreStatus=shadow.turn_machine.core_status,resultSubmitted=False)

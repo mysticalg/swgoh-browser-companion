@@ -104,6 +104,8 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
             if type(observed) is not dict or not required<=set(observed) or set(observed)-required-{'recently_summoned'}:
                 raise UnsupportedCombatUpdate('Complete native post-encounter inputs are required')
             routing.advance_encounter_route(shadow,finish_profile=encounter_finish_profile,stop_timer=stop_timer,**observed)
+        elif state in (48,49,50):
+            routing.advance_terminal_outcome(shadow)
         elif state in (45,46):
             if encounter_finish_profile is None or (shadow.turn_machine.status not in (2,3,4) and shadow.turn_machine.override not in (2,3,4)):raise UnsupportedCombatUpdate('Actual terminal PvE encounter-end configuration is required')
             ending.advance_encounter_presentation(shadow,boundary_profile)

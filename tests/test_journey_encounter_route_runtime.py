@@ -65,6 +65,47 @@ class EncounterRouteRuntimeTests(unittest.TestCase):
   r=self.runtime();before=self.snapshot(r);options=self.options();options['callbacks']['record_encounter_result']=lambda shadow:False
   with self.assertRaisesRegex(routing.UnsupportedEncounterRoute,'record_encounter_result'):routing.advance_encounter_route(r,**options)
   self.assertEqual(self.snapshot(r),before)
+ def test_final_outcome_executes_second_recovery_after_setting_core_victory(self):
+  from unittest.mock import patch
+  import journey_combat as combat
+  r=self.runtime();routing.advance_encounter_route(r,**self.options(1))
+  original=combat.CombatRuntime._emit
+  def observe(shadow,event,*args,**kwargs):
+   if event in (27,14,70):shadow.trace.append(dict(terminalCoreObserved=shadow.turn_machine.core_status,recoveryEvent=event))
+   return original(shadow,event,*args,**kwargs)
+  with patch.object(combat.CombatRuntime,'_emit',observe):result=routing.advance_terminal_outcome(r)
+  self.assertEqual(result,dict(state=50,nextState=134,coreStatus=1,resultSubmitted=False))
+  self.assertEqual(r.units['a'].health,7000);self.assertEqual(r.native_current_encounter_id,'2')
+  self.assertEqual(sum(row.get('action')=='native encounter recovery executed' for row in r.trace),2)
+  self.assertTrue(all(row['terminalCoreObserved']==1 for row in r.trace if 'terminalCoreObserved' in row))
+  self.assertEqual([row['recoveryEvent'] for row in r.trace if 'terminalCoreObserved' in row],[27,14,70])
+  self.assertFalse(r.full_encounter_ready)
+ def test_defeat_and_draw_do_not_run_victory_recovery(self):
+  for status,state,core in ((3,49,2),(4,48,3)):
+   r=self.runtime();options=self.options()
+   def override(shadow):shadow.turn_machine.override=status;return True
+   options['callbacks']['hide_current_unit_messaging']=override
+   routing.advance_encounter_route(r,**options)
+   self.assertEqual(r.turn_machine.next_state,state)
+   routing.advance_terminal_outcome(r)
+   self.assertEqual(r.turn_machine.core_status,core);self.assertEqual(r.turn_machine.next_state,134)
+   self.assertEqual(r.units['a'].health,5000)
+   self.assertFalse(any(row.get('action')=='native encounter recovery executed' for row in r.trace))
+ def test_late_second_recovery_failure_rolls_back_core_status_and_state(self):
+  r=self.runtime();routing.advance_encounter_route(r,**self.options(1));r.native_recovery_mode=None
+  before=self.snapshot(r)
+  with self.assertRaisesRegex(ValueError,'recovery'):routing.advance_terminal_outcome(r)
+  self.assertEqual(self.snapshot(r),before)
+ def test_terminal_stage_cannot_be_requested_as_a_desired_win_or_continuing_boundary(self):
+  for change in ('missing route','continuing','wrong route'):
+   r=self.runtime()
+   if change=='missing route':r.turn_machine.next_state=50
+   else:
+    routing.advance_encounter_route(r,**self.options(2));r.turn_machine.next_state=50
+    if change=='wrong route':r.native_encounter_route_status=3
+   before=self.snapshot(r)
+   with self.subTest(change=change),self.assertRaises(ValueError):routing.advance_terminal_outcome(r)
+   self.assertEqual(self.snapshot(r),before)
  def test_incomplete_bucket_and_missing_callbacks_are_not_treated_as_completion(self):
   for change in ('metadata','callback','recovery'):
    r=self.runtime();options=self.options()
