@@ -73,6 +73,13 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(first(encoded[3],19),3)
   self.assertEqual(first(encoded[4],22),10)
   self.assertEqual(first(encoded[5],23),3)
+ def test_special_ability_limit_uses_native_zero_count(self):
+  quest=dict(id='basic-only',claimed=False,ready=False,target=1,current=0,description='Complete the battle without using more than 6 special abilities.',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))[0]
+  self.assertEqual((row['kind'],row['available']),('special-ability-limit',True))
+  encoded=decode(questcombat.stats(row,field(1,field(2,'ANAKINKNIGHT:SEVEN_STAR'))))
+  self.assertEqual(first(encoded,18),0)
  def test_common_debuff_names_resolve_to_shipped_native_counters(self):
   aliases={
    'Blind':'featcounter_blind_debuff','Breach':'featcounter_breach_debuff',
@@ -86,6 +93,15 @@ class TaskProgressTests(unittest.TestCase):
    'Target Lock':'featcounter_target_lock','Tenacity Down':'featcounter_tenacity_debuff',
    'Torture':'featcounter_torture_debuff','Undermine':'featcounter_undermine_debuff',
    'Vulnerable':'featcounter_vulnerable_debuff',
+  }
+  for label,tag in aliases.items():
+   self.assertEqual(questcombat.effect_counter(label)[0],tag,label)
+ def test_common_buff_names_resolve_to_shipped_native_counters(self):
+  aliases={
+   'Heal Over Time':'featcounter_heal_over_time',
+   'Potency Up':'featcounter_potency_buff',
+   'Retribution':'featcounter_retribution',
+   'Taunt':'featcounter_taunt_buff',
   }
   for label,tag in aliases.items():
    self.assertEqual(questcombat.effect_counter(label)[0],tag,label)
@@ -103,6 +119,12 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(rows[1]['categoryRequirements'],[('alignment_light',1),('alignment_dark',1)])
   self.assertEqual(rows[2]['categoryRequirements'],[('affiliation_imperialtrooper',3)])
   self.assertEqual(set(rows[3]['excludeCategories']),{'profession_jedi','profession_sith','unaligned_force_user'})
+ def test_effect_count_first_personalizes_at_least_wording(self):
+  quest=dict(id='dots',claimed=False,ready=False,target=100,current=0,description='Inflict at least 100 Damage Over Time effects on enemies with an ability',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='BOBAFETT')]))[0]
+  self.assertEqual((row['kind'],row['tag']),('effect-attempt','featcounter_dot_debuff'))
+  self.assertTrue(row['available'],row)
  def test_simple_character_presence_quests_use_mandatory_native_roster_units(self):
   quests=[
    dict(id='present',claimed=False,ready=False,target=1,current=0,description='Win with Mace Windu in your squad',shardRequirements=[]),
@@ -113,6 +135,14 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win'])
   self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT'])
   self.assertTrue(all(row['available'] for row in rows),rows)
+ def test_multi_character_presence_uses_every_named_roster_rule(self):
+  quest=dict(id='three',claimed=False,ready=False,target=1,current=0,description='Win 3 battles with Embo, Carson Teva, and The Mandalorian in your squad',shardRequirements=[])
+  owned=['EMBO','CARSONTEVA','THEMANDALORIAN']
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))[0]
+  self.assertEqual(row['kind'],'squad-win')
+  self.assertEqual(row['requiredBases'],owned)
+  self.assertTrue(row['available'],row)
  def test_unqualified_battle_completion_uses_an_owned_native_squad(self):
   quest=dict(id='complete',claimed=False,ready=False,target=1,current=0,description='Complete the battle',shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[quest]):

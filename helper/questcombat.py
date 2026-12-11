@@ -17,6 +17,17 @@ with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),
 NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
 ANY_ABILITY_TAGS={tag for rows in DATA['abilities'].values() for ability in rows for tag in ability.get('tags',[]) if tag.startswith('any_active_ability_')}
 
+def resolve_unit(label):
+ """Resolve abbreviated quest display names to one native unit definition."""
+ key=label.lower().strip().rstrip('.')
+ if key in NAMES:return NAMES[key]
+ normalized=re.sub(r'[^a-z0-9]','',key)
+ matches=[]
+ for base,meta in DATA['units'].items():
+  name=re.sub(r'[^a-z0-9]','',meta.get('name','').lower())
+  if name.endswith(normalized) or normalized.endswith(name):matches.append(base)
+ return matches[0] if len(matches)==1 else None
+
 # Native feat-counter tags are extracted from the game's shipped ability/effect graph.
 OBJECTIVE_EFFECTS={
  'thermal detonators':('featcounter_bomb_debuff',('ZAMWESELL','GREEDO','DENGAR')),
@@ -40,6 +51,10 @@ OBJECTIVE_EFFECTS={
  # Protection Up is represented by the game's shield buff counter rather than
  # a featcounter_protection_up_buff tag.
  'protection up':('featcounter_shield_buff',()),
+ 'heal over time':('featcounter_heal_over_time',()),
+ 'potency up':('featcounter_potency_buff',()),
+ 'retribution':('featcounter_retribution',()),
+ 'taunt':('featcounter_taunt_buff',()),
  # The client labels this effect Ability Block while its native effect and
  # feat counter use the stifle_debuff tag.
  'ability block':('featcounter_stifle_debuff',()),
@@ -195,6 +210,7 @@ def conditions(initial,profile):
   evade=re.fullmatch(r'Win after evading (\d+) attacks\.?',desc,re.I)
   turn_meter=re.fullmatch(r'Win after removing (\d+)%? Turn Meter from enemies\.?',desc,re.I)
   multi_kill_turn=re.fullmatch(r'Win after defeating (\d+) enemies in the same turn\.?',desc,re.I)
+  special_limit=re.fullmatch(r'Complete the battle without using more than (\d+) special abilities\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times\.?",desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
@@ -208,6 +224,7 @@ def conditions(initial,profile):
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
   buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
   effect_count_first=re.fullmatch(r'(?:Attempt to inflict|Inflict|Attempt to apply)\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
+  effect_at_least=re.fullmatch(r'Inflict at least \d+\s+(.+?) effects on enemies with an ability\.?',desc,re.I)
   buff_count_first=re.fullmatch(r'Gain\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
   enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
@@ -217,7 +234,7 @@ def conditions(initial,profile):
   elif only_using or explicit_using:
    text_value=(only_using[1] if only_using else explicit_using[1]).strip()
    names=[re.sub(r'^(?:and|or)\s+','',part.strip(),flags=re.I) for part in re.split(r'\s*,\s*|\s+and\s+',text_value,flags=re.I) if part.strip()]
-   required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
+   required_bases=[resolve_unit(name) for name in names]
    kind='squad-shape';shape_rule='exact-squad';base=next((b for b in required_bases if b),None)
    if not all(required_bases):
     missing=[name for name,b in zip(names,required_bases) if not b];reason='Required squad member is not present in the unit catalogue: '+', '.join(missing)
@@ -253,13 +270,14 @@ def conditions(initial,profile):
     extra=required_bases[len(owned_bases):]
     if extra:reason=f"Requires five unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires five unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
-  elif critical_hits or critical_streak or out_of_turn or evade or turn_meter or multi_kill_turn:
+  elif critical_hits or critical_streak or out_of_turn or evade or turn_meter or multi_kill_turn or special_limit:
    if critical_hits:kind='critical-hits'
    elif critical_streak:kind='critical-streak'
    elif out_of_turn:kind='out-of-turn'
    elif evade:kind='evasion'
    elif turn_meter:kind='turn-meter-removal'
-   else:kind='multi-kill-turn'
+   elif multi_kill_turn:kind='multi-kill-turn'
+   else:kind='special-ability-limit'
    base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
   elif no_loss or undersized or no_role or only_alignment:
    # These objectives are expressed directly by the native squad-entry rules.
@@ -276,7 +294,7 @@ def conditions(initial,profile):
     base=eligible[0] if eligible else None;required_bases=[base] if base else []
     if not base:reason=f'Requires an unlocked {only_alignment[1]} character'
   elif only_character:
-   label=only_character[1].strip();base=NAMES.get(label.lower().rstrip('.'));kind='squad-shape';shape_rule='exact-squad';required_bases=[base] if base else []
+   label=only_character[1].strip();base=resolve_unit(label);kind='squad-shape';shape_rule='exact-squad';required_bases=[base] if base else []
    maximum_squad_size=1
    if not base:reason=f'Required character is not present in the unit catalogue: {label}'
    elif base not in owned:reason=f'Required character is not unlocked: {DATA["units"].get(base,{}).get("name",base)}'
@@ -291,21 +309,30 @@ def conditions(initial,profile):
     if extra:reason=f"Requires {count} unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires {count} unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
   elif star_match:
-   label=star_match[2].strip();kind='squad-shape';shape_rule='minimum-rarity';base=NAMES.get(label.lower().rstrip('.'));required_bases=[base] if base else [];minimum_unit_rarity=int(star_match[1])
+   label=star_match[2].strip();kind='squad-shape';shape_rule='minimum-rarity';base=resolve_unit(label);required_bases=[base] if base else [];minimum_unit_rarity=int(star_match[1])
    if not base:reason=f'Required character is not present in the unit catalogue: {label}'
    elif base not in owned:reason=f'Required character is not unlocked: {DATA["units"].get(base,{}).get("name",base)}'
   elif match or present_match:
-   kind='squad-win';label=match[1] if match else present_match[1];names=re.split(r'\s+and\s+',label,flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
-   if len(names)>1 and all(required_bases):base=required_bases[0]
+   kind='squad-win';label=match[1] if match else present_match[1]
+   # Native quest text uses both comma-separated lists and an Oxford “and”
+   # for multi-character squads (for example “Embo, Carson Teva, and The
+   # Mandalorian”). Preserve every named unit as a mandatory roster rule.
+   names=[part.strip() for part in re.split(r'\s*,\s*|\s+and\s+',label,flags=re.I) if part.strip()]
+   required_bases=[resolve_unit(name) for name in names]
+   if len(names)>1:
+    base=required_bases[0] if all(required_bases) else None
+    if not all(required_bases):
+     missing=[name for name,b in zip(names,required_bases) if not b]
+     reason='Required squad member is not present in the unit catalogue: '+', '.join(missing)
    else:
-    required_bases=[];base=NAMES.get(label.lower().rstrip('.'))
+    required_bases=[];base=resolve_unit(label)
     if not base:base,group_category=group_unit(label,owned)
   elif simple_unit:
-   label=simple_unit[1].strip();kind='squad-win';base=NAMES.get(label.lower().rstrip('.'));required_bases=[base] if base else []
+   label=simple_unit[1].strip();kind='squad-win';base=resolve_unit(label);required_bases=[base] if base else []
    if not base:reason=f'Required character is not present in the unit catalogue: {label}'
    elif base not in owned:reason=f'Required character is not unlocked: {DATA["units"].get(base,{}).get("name",base)}'
   elif unit_abilities:
-   kind='ability-use';base=NAMES.get(unit_abilities[1].lower().strip())
+   kind='ability-use';base=resolve_unit(unit_abilities[1].strip())
    if base:
     generic_tag=f"any_active_ability_{base.lower()}"
     if generic_tag in ANY_ABILITY_TAGS:tag=generic_tag
@@ -316,12 +343,12 @@ def conditions(initial,profile):
    matches=DATA['abilities'].get(ability[1].lower(),[]);choice=next((a for a in matches if a['unit'] in owned and a['tags']),None)
    if choice:kind='ability-use';base=choice['unit'];tag=choice['ability'] if choice['ability'] in choice['tags'] else choice['tags'][0]
    else:kind='ability-use';reason='Required ability or its owner is not available'
-  elif damage:kind='damage';base=NAMES.get(damage[1].lower().rstrip('.'))
+  elif damage:kind='damage';base=resolve_unit(damage[1].strip())
   elif kills:
-   kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
+   kind='kills';base=resolve_unit(kills[1].strip())
    if not base:base,group_category=group_unit(kills[1],owned)
-  elif battle_effect or effect or effect_count_first or effect_or_gain:
-   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1] if effect_count_first else effect_or_gain[1]).lower()
+  elif battle_effect or effect or effect_count_first or effect_at_least or effect_or_gain:
+   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1] if effect_count_first else effect_at_least[1] if effect_at_least else effect_or_gain[1]).lower()
    label=re.sub(r'^stacks? of\s+','',label)
    label=re.sub(r'\s+effects? on enemies(?: with an ability)?$','',label)
    label=re.sub(r'\s+stacks?$','',label)
@@ -361,7 +388,7 @@ def conditions(initial,profile):
    if version_bases:
     alternatives=[b for b in version_bases if b in DATA['units']]
    else:
-    exact=NAMES.get(member_label.rstrip('.'));alternatives=[exact] if exact else []
+    exact=resolve_unit(member_label);alternatives=[exact] if exact else []
    if alternatives:
     base=next((b for b in alternatives if b in owned),None)
     if base is None:base=max(alternatives,key=lambda b:(collected(initial,b),b))
@@ -484,6 +511,10 @@ def stats(condition,squad=None):
  elif condition['kind']=='evasion':result+=field(19,amount)
  elif condition['kind']=='turn-meter-removal':result+=field(22,amount)
  elif condition['kind']=='multi-kill-turn':result+=field(23,amount)
+ elif condition['kind']=='special-ability-limit':
+  # This is a maximum, not a required count.  The supported campaign path
+  # submits a basic-only battle, so the native scalar is explicitly zero.
+  result+=field(18,0)
  return result
 
 def failure_stamp(profile,row):
