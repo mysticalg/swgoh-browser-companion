@@ -14,6 +14,15 @@ class NativeAbilityTargetOrderTests(unittest.TestCase):
   self.assertEqual(plan.evasion_result.affected,['b','a','owner'])
   self.assertEqual(plan.evasion_result.by_type,{1:['owner'],2:['b','a']})
   self.assertEqual(plan.affected_candidates,['owner','b','a'])
+ def test_ordinal_keys_preserve_repeated_module_identity_on_both_sides(self):
+  seen=[]
+  def qualify(index,pool):
+   seen.append((index,tuple(pool)))
+   return [pool[index%len(pool)]]
+  targets=character_targets([(0,1),(1,1),(2,1)],['friend','owner'],['a','b'],qualify)
+  self.assertEqual(seen,[(0,('friend','owner')),(1,('friend','owner')),(2,('friend','owner')),(0,('a','b')),(1,('a','b')),(2,('a','b'))])
+  self.assertEqual(targets.affected_candidates,['friend','owner','a','b'])
+
  def test_combine_rebuilds_union_by_type_key_order_not_global_union(self):
   first=TargetingResult();first.add(['a'],2);first.add(['b'],3);first.add(['c'],2)
   second=TargetingResult();second.add(['friend'],1)

@@ -144,13 +144,14 @@ class SeededDecisions:
   return roll
  def boolean(self,effect,target,key):raise UnsupportedCombat('Native decision/configuration is not implemented: '+key)
  def get(self,effect,target,key):raise UnsupportedCombat('Native draw scheduling is not implemented: '+key)
- def selection(self,effect,owner,phase):
+ def selection(self,effect,owner,phase,*,module_index=None):
   before=self.rng.seed;roll=self.rng.next(32)
   self.trace.append(dict(action='native random draw',effect=effect,target=owner,kind='moduleSelectionRoll',phase=phase,bits=32,roll=roll,stateBefore=before,stateAfter=self.rng.seed))
+  if module_index is not None:self.trace[-1]['moduleIndex']=module_index
   return roll
 
 class SeededAbilityDecisions(SeededDecisions):
- def __init__(self,rng,trace):super().__init__(rng,trace,None);self.targets=None;self.evasion_cache=None;self.root_effect=None;self.in_triggered=False;self.selection_seeds={}
+ def __init__(self,rng,trace):super().__init__(rng,trace,None);self.targets=None;self.evasion_cache=None;self.root_effect=None;self.in_triggered=False;self.module_effects=();self.module_owner=None;self.selection_seeds=()
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
@@ -1272,9 +1273,10 @@ class CombatRuntime:
   damage_tracking_current=None
   if kind==1 and self.battle_tracking is not None and self.turn_machine is not None and self.turn_machine.current_unit is not None:damage_tracking_current=self._statistics_unit(self.turn_machine.current_unit)
   if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:
-   if tape.root_effect!=(owner,id) or tape.targets is None:raise UnsupportedCombat('Native ability root-module context is absent')
+   root=tape.root_effect
+   if type(root) is not tuple or len(root)!=3 or root[:2]!=(owner,id) or type(root[2]) is not int or not 0<=root[2]<len(tape.module_effects) or tape.module_owner!=owner or tape.module_effects[root[2]]!=id or len(tape.selection_seeds)!=len(tape.module_effects) or tape.targets is None:raise UnsupportedCombat('Native ability root-module instance context is absent')
    pool=tape.targets.execution_candidates(e.get('applyType',1),tape.evasion_cache)
-   targets=self._native_qualify(id,owner,pool,selected,selection_seed=tape.selection_seeds.get(id))
+   targets=self._native_qualify(id,owner,pool,selected,selection_seed=tape.selection_seeds[root[2]])
    tape.target_checkpoint=dict(effect=id,owner=owner,targets=list(targets))
   # ApplyToValidTargets13DE744..13DE7D6 removes every candidate other
   # than conditionTarget, including all candidates when it is null. Keep
@@ -1287,7 +1289,9 @@ class CombatRuntime:
     for key,value in c.items():values[key]=f32(values.get(key,0)+f32(value))
    targets=[t for t in targets if t in values and not abs(values[t])<f32(.000001)]
   if 'CONDITIONAL_FILTER' in params:targets=[t for t in targets if t==condition_target]
-  if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:tape.target_checkpoint['targets']=list(targets)
+  if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:
+   tape.target_checkpoint['targets']=list(targets)
+   self.trace.append(dict(action='native ability module qualified',effect=id,owner=owner,moduleIndex=tape.root_effect[2],selectionRoll=tape.selection_seeds[tape.root_effect[2]],targets=list(targets)))
   failed_chances=None
   if isinstance(tape,SeededDecisions):
    # PARALYSIS3 uses the same native persistent-module chance/resistance
@@ -1539,8 +1543,8 @@ class CombatRuntime:
     self._emit(39,target,associated=owner,event_tags=ability_tags)
     if self.attack_registrations.affected_targets.get(owner) is not affected or tuple(affected)!=snapshot:raise UnsupportedCombat('Native pre-effect target enumeration reentry is not implemented')
    self._native_cached_evasion_notifications(owner,ability_tags,tape)
-  for ref in plan['references']:
-   if isinstance(tape,SeededAbilityDecisions):tape.root_effect=(owner,ref['id'])
+  for module_index,ref in enumerate(plan['references']):
+   if isinstance(tape,SeededAbilityDecisions):tape.root_effect=(owner,ref['id'],module_index)
    self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
   if isinstance(tape,SeededAbilityDecisions):self._finish_native_ability(owner,ability_tags)
   return context
@@ -2010,9 +2014,12 @@ class CombatRuntime:
   if self.data['ability'][id].get('allyTargetingRuleId'):raise UnsupportedCombat('Native dual-target ability selection is not implemented')
   if selected is not None and selected not in config['enemies'][owner]:raise UnsupportedCombat('Native selected enemy is outside the actual enemy pool')
   modules=[(ref['id'],self.data['effect'][ref['id']].get('applyType',1)) for ref in plan['references']]
-  if any(t.get('unitSelect')==3 for effect,_ in modules for t in self.data['effect'][effect]['target']) and len({effect for effect,_ in modules})!=len(modules):raise UnsupportedCombat('Repeated random effect modules need distinct native instance identities')
-  tape.selection_seeds={effect:tape.selection(effect,owner,'ability') for effect,_ in modules}
-  targets=ability_targets.character_targets(modules,config['allies'][owner],config['enemies'][owner],lambda effect,pool:self._native_qualify(effect,owner,pool,selected,selection_seed=tape.selection_seeds[effect]))
+  # Initialize18D133B/AddEffect18D1470 append a fresh module for EVERY
+  # reference, even repeated definition IDs. Roll18D3BDF walks that list.
+  tape.module_effects=tuple(effect for effect,_ in modules);tape.module_owner=owner
+  tape.selection_seeds=tuple(tape.selection(effect,owner,'ability',module_index=index) for index,(effect,_) in enumerate(modules))
+  indexed=[(index,kind) for index,(_,kind) in enumerate(modules)]
+  targets=ability_targets.character_targets(indexed,config['allies'][owner],config['enemies'][owner],lambda index,pool:self._native_qualify(tape.module_effects[index],owner,pool,selected,selection_seed=tape.selection_seeds[index]))
   try:self.attack_registrations.select(owner,targets.ally.affected,targets.enemy.affected)
   except attack_registrations.UnsupportedAttackRegistration as error:raise UnsupportedCombat(str(error)) from error
   self.trace.append(dict(action='native ability attacker registrations selected',unit=owner,affectedTargets=list(self.attack_registrations.affected_targets[owner]),enemyTargets=list(targets.enemy.affected)))

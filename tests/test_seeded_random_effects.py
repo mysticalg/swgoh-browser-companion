@@ -122,12 +122,65 @@ class SeededRandomEffectTests(unittest.TestCase):
   self.assertEqual(r.criteria.effects['featcounter_shock_debuff'],1)
   self.assertEqual(r.criteria.effects['featcounter_paralysis_debuff'],1)
 
- def test_repeated_random_modules_remain_guarded_and_atomic(self):
-  ability='specialability_dengar02';r=self.runtime(ability)
+ def test_repeated_original_damage_modules_keep_distinct_seeds_and_instances(self):
+  for ability,effect,hits in (
+   ('specialability_dengar02','specialability_dengar02_damage_random_u01',2),
+   ('specialability_hothleia01','specialability_hothleia01_damage_u01',6)):
+   with self.subTest(ability=ability):
+    r=self.runtime(ability);plan=combat.ability_plan(ability,0,r.data)
+    reference=raw_rng(r.native_rng.seed)
+    expected=[reference.next(32) for _ in plan['references']]
+    r.execute_seeded_character_ability('caster',ability,0,'x')
+    rolls=[row for row in r.trace if row.get('kind')=='moduleSelectionRoll' and row.get('phase')=='ability']
+    self.assertEqual([row['moduleIndex'] for row in rolls],list(range(len(plan['references']))))
+    self.assertEqual([row['roll'] for row in rolls],expected)
+    phase=next(row for row in r.trace if row.get('action')=='native ability targeting and evasion replayed')
+    enemy_pool=[id for id in phase['executionCandidates'] if r.units[id].side=='opponent']
+    qualified=[row for row in r.trace if row.get('action')=='native ability module qualified' and row['effect']==effect]
+    self.assertEqual(len(qualified),hits)
+    self.assertEqual(len({row['moduleIndex'] for row in qualified}),hits)
+    for row in qualified:
+     self.assertEqual(row['selectionRoll'],expected[row['moduleIndex']])
+     self.assertEqual(row['targets'],[enemy_pool[abs(expected[row['moduleIndex']])%len(enemy_pool)]])
+    self.assertEqual(len([row for row in r.trace if row.get('action')=='damage' and row.get('effect')==effect]),hits)
+    self.assertFalse(r.full_encounter_ready)
+
+ def test_hoth_leia_original_hit_markers_drive_ability_block_followup(self):
+  from collections import Counter
+  ability='specialability_hothleia01';r=self.runtime(ability)
+  r.execute_seeded_character_ability('caster',ability,0,'x')
+  hits=Counter(target for row in r.trace if row.get('action')=='native ability module qualified' and row.get('effect')==ability+'_damage_u01' for target in row['targets'])
+  repeated={id for id,count in hits.items() if count>=2}
+  followup=next(row for row in r.trace if row.get('action')=='native ability module qualified' and row.get('effect')==ability+'_abilityblock')
+  self.assertEqual(set(followup['targets']),repeated)
+  self.assertEqual(r.criteria.effects['featcounter_stifle_debuff'],len(repeated))
+  self.assertEqual(r.criteria.effects['physical_damage'],6)
+
+ def test_player_provider_executes_repeated_graph_for_ability_use_objective(self):
+  import test_journey_player_policy as fixture
+  import journey_player_policy as policy
+  import test_native_split_attack_phase as opening
+  ability='specialability_hothleia01'
+  helper=fixture.ObjectivePlayerPolicyTests();r=helper.runtime(ability,0)
+  provider=policy.objective_player_provider(objective_provider=lambda r,owner:(policy.ObjectiveCounter('abilities',ability,1),),evaluation=opening.frame,auto_status=1,allow_basic_fallback=False,context_provider=fixture.captures)
+  choice=provider(r,'a',lambda move:None)
+  self.assertEqual(choice.ability,ability)
+  self.assertEqual(r.criteria.abilities[ability],1)
+  self.assertEqual(r.criteria.effects['physical_damage'],6)
+  self.assertEqual(r.criteria.effects['featcounter_stifle_debuff'],1)
+  self.assertEqual(r.turn_machine.next_state,35)
+
+ def test_corrupted_root_instance_identity_is_rejected_before_execution(self):
+  r=self.runtime('specialability_dengar02');plan=combat.ability_plan('specialability_dengar02',0,r.data)
+  tape=combat.SeededAbilityDecisions(r.native_rng,r.trace)
+  r._prepare_native_ability('caster',plan['id'],plan,'x',tape)
+  effect='specialability_dengar02_damage_random_u01'
   before=deepcopy((r.units,r.trace,r.native_rng.seed))
-  with self.assertRaisesRegex(combat.UnsupportedCombat,'distinct native instance identities'):
-   r.execute_seeded_character_ability('caster',ability,0,'x')
-  self.assertEqual(before,(r.units,r.trace,r.native_rng.seed))
+  for root in (('caster',effect),('caster',effect,100),('caster',effect,0),('other',effect,2)):
+   tape.root_effect=root
+   with self.assertRaisesRegex(combat.UnsupportedCombat,'instance context'):
+    r._effect(effect,'caster','x',[],[],tape)
+   self.assertEqual(before,(r.units,r.trace,r.native_rng.seed))
 
 
 if __name__=='__main__':unittest.main()

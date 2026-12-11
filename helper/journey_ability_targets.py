@@ -28,8 +28,9 @@ class AbilityTargets:
 def character_targets(modules,ally_pool,enemy_pool,qualify):
  """Character SelectUnits1C48B20, using actual module-side pools.
 
- modules is ordered (effect-id,protocol-apply-type) pairs.
- qualify(effect-id,candidate-pool) must perform CanBeApplied's immunity filter
+ modules is ordered (module-key,protocol-apply-type) pairs. The runtime uses
+ ordinal instance keys so repeated effect IDs remain separate modules.
+ qualify(module-key,candidate-pool) must perform CanBeApplied's immunity filter
  and current native target predicates, preserving candidate-pool order for
  the admitted single-rule ALL/SELECTED/SELF/role predicates. Contextual and
  CONDITIONAL_FILTER execution gates do not run during this prepass.
