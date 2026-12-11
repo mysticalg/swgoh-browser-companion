@@ -7,7 +7,7 @@ import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
-import modquests,questmodlevels,questshipments,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
+import modquests,questmodlevels,questshipments,queststores,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
 import territory,grand_arena
 import operation_progress as op
 import operation_log,energy_refills
@@ -24,7 +24,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  if auto and 'quests' in steps:n+=15
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
- if resources and 'quests' in steps:n+=2
+ if resources and 'quests' in steps:n+=3
  n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
  n+=int('campaigns' in steps and ('free' in steps or 'quests' in steps))
  n+=int('campaigns' in steps and ('quests' in steps or auto))
@@ -161,6 +161,8 @@ def run(session,payload,progress):
   stage('Data-card quests',lambda:questpacks.run(session,dict(maxCards=100 if repeat_combat else 1),op.observe))
  if not error and resources and 'quests' in steps:
   stage('Shipment purchase quests',lambda:questshipments.run(session,dict(creditLimit=max(0,farming.balance(profile,1)-modquests.credit_reserve(session._initial,profile))),op.observe))
+ if not error and resources and 'quests' in steps and queststores.plans(session._initial,profile):
+  stage('Guild Store spending quests',lambda:queststores.run(session,{},op.observe))
  if not error and auto and (goal or 'quests' in steps) and (not prioritize_quests or energy_refills.current() is not None):
   if resources:
    needed=objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps)
