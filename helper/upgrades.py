@@ -43,6 +43,7 @@ def mismatch_details(row,raw,verified,debit,crystals_before,crystals_after,expec
   elif row['kind']=='relic':reasons.append(f"relic tier expected at least {row['protoTier']}, observed {first(decode(first(raw,22,b'')),1)}")
   elif row['kind']=='gear-tier':reasons.append(f"gear tier expected at least {row['target']}, observed {first(raw,19)}")
   elif row['kind']=='gear-slot':reasons.append(f"gear {row['item']} not confirmed in slot {row['slot']+1}")
+  elif row['kind']=='gear-slots':reasons.append('not all gear pieces were confirmed in their requested slots: '+', '.join(f"{s['id']} in slot {s['slot']+1}" for s in row['slots']))
   else:reasons.append(f"crafted item {row['item']} did not increase by 1")
  if debit!=row['credits']:reasons.append(f"credits expected {row['credits']}, observed {debit}")
  if crystals_before!=crystals_after:reasons.append(f"crystal balance expected {crystals_before}, observed {crystals_after}")
@@ -56,6 +57,21 @@ def aggregate_cost(rows):
  for row in rows:
   totals[row['id']]=totals.get(row['id'],0)+row['quantity']
  return totals
+
+def owned_slot_batch(initial,row):
+ """Reserve eligible owned pieces for one unit's repeated Equipment field."""
+ if row['kind']!='gear-slot' or row.get('questCounter'):return row
+ inventory=decode(first(initial,5,b''));unit=next((decode(r) for r in inventory.get(1,[]) if text(decode(r),1)==row['unitId']),None)
+ if unit is None:return row
+ owned=traincraft.counts(inventory,10);occupied={first(decode(r),2) for r in unit.get(18,[]) if text(decode(r),1)}
+ pieces=DATA['units'].get(row['base'],{}).get(str(first(unit,19,1)),[]);slots=[]
+ if len(pieces)!=6:return row
+ for slot,item in enumerate(pieces):
+  meta=DATA['equipment'].get(item,{})
+  if slot in occupied or owned.get(item,0)<=0 or first(unit,9)<meta.get('level',999) or meta.get('rarity',8) not in (0,8) and first(unit,8)<meta['rarity']:continue
+  slots.append(dict(id=item,slot=slot));owned[item]-=1
+ if len(slots)<2:return row
+ return dict(row,kind='gear-slots',slots=slots,equipment=[dict(id=s['id'],quantity=1) for s in slots])
 
 def quotes(initial,profile,goal,requirements=None):
  if requirements is not None:selected=dict(requirements=requirements)
@@ -114,7 +130,7 @@ def quotes(initial,profile,goal,requirements=None):
   if req:row['questCounter']=req['questCounter']
  return rows
 
-def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True):
+def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True,batch_slots=False):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
@@ -152,6 +168,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
      candidate['target']=min(candidate['target'],max((int(index)+1 for index,value in table.items() if value<=candidate['expectedXp']),default=first(unit,9)))
   row=next((r for r in candidates if r['credits']<=budget-spent),None)
   if not row:break
+  if batch_slots:row=owned_slot_batch(session._initial,row)
   before=balance(profile,1);before_crystals=balance(profile,2);before_currencies={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   request=field(1,row['unitId'])
   service='UnitRpc';before_inventory=decode(first(session._initial,5,b''));before_materials=traincraft.counts(before_inventory,5);before_gear=traincraft.counts(before_inventory,10)
@@ -160,12 +177,14 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
   elif row['kind']=='craft':service='CraftingRpc';method='Craft';request=field(1,row['recipe'])
   elif row['kind']=='relic':method='PromoteRelic';request+=field(2,row['protoTier'])
   elif row['kind']=='gear-tier':method='TierUpUnit';request+=field(2,row['target'])
+  elif row['kind']=='gear-slots':method='SlotEquipment';request+=b''.join(field(2,field(1,s['id'])+field(2,s['slot'])) for s in row['slots'])
   else:method='SlotEquipment';request+=field(2,field(1,row['item'])+field(2,row['slot']))
   try:
    response=session.rpc(service,method,request);profile=account_snapshot(session);debit=before-balance(profile,1);spent+=max(0,debit)
    raw=next((decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==row['unitId']),{})
    inventory=decode(first(session._initial,5,b''));after_materials=traincraft.counts(inventory,5);after_gear=traincraft.counts(inventory,10)
    verified=first(raw,10)>=row['expectedXp'] if row['kind']=='training' else first(raw,8)==row['target'] if row['kind']=='star' else after_gear.get(row['item'],0)==before_gear.get(row['item'],0)+1 if row['kind']=='craft' else first(decode(first(raw,22,b'')),1)>=row['protoTier'] if row['kind']=='relic' else first(raw,19)>=row['target'] if row['kind']=='gear-tier' else any(first(decode(r),2)==row['slot'] and text(decode(r),1)==row['item'] for r in raw.get(18,[]))
+   if row['kind']=='gear-slots':verified=all(any(first(decode(r),2)==s['slot'] and text(decode(r),1)==s['id'] for r in raw.get(18,[])) for s in row['slots'])
    expected_material_debits=aggregate_cost(row['materials']);expected_equipment_debits=aggregate_cost(row['equipment'])
    observed_material_debits={id:before_materials.get(id,0)-after_materials.get(id,0) for id in expected_material_debits}
    observed_equipment_debits={id:before_gear.get(id,0)-after_gear.get(id,0) for id in expected_equipment_debits}
@@ -179,6 +198,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
    other_currency_changes={k:v-balance(profile,k) for k,v in before_currencies.items() if k not in (1,2) and v!=balance(profile,k)}
    confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals and counter_advanced and not other_currency_changes
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
+   if row['kind']=='gear-slots':receipt['slotsEquipped']=len(row['slots'])
    if counter:receipt.update(questId=counter['id'],questBefore=counter['current'],questCurrent=first(counter_after,2),questTarget=counter['target'],questProgressVerified=counter_advanced)
    if not confirmed:
     reasons=mismatch_details(row,raw,verified,debit,before_crystals,balance(profile,2),expected_material_debits,observed_material_debits,expected_equipment_debits,observed_equipment_debits)

@@ -87,6 +87,7 @@ def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'quests.gear-investments':dict(label='Complete owned-material gear-tier investment quests',handler=questgear.run_investments),
  'quests.training':dict(label='Complete owned-material training lessons',handler=questtraining.run),
  'quests.era-levels':dict(label='Apply owned-material Era level quest upgrades',handler=questera.run),
  'upgrades.inspect-consumables':dict(label='Inspect owned Datacrons and Lightspeed tokens',handler=upgrade_inventory.scan),
