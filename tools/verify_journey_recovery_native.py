@@ -39,6 +39,9 @@ def main():
   0x1C3D8E0:bytes.fromhex('31c0c3'), # both sides0; no hostile PVE aggregate
   0x83C0:bytes.fromhex('31c0c3'), # controlled metadata getter
   0x1C2AC00:b'\xc3', # recovery-record callback
+  0x1C4F0D0:bytes.fromhex('0fb681f0020000ff81f4020000c3'), # controlled resistance result/count
+  0x1C4C3D0:b'\xc3', # controlled resist-view observer
+  0x1C51800:bytes.fromhex('8b81800200000fb6d289948184020000ff8180020000c3'), # tagless condition observer
  })
  k=c.WinDLL('kernel32',use_last_error=True)
  k.VirtualAlloc.argtypes=[c.c_void_p,c.c_size_t,c.c_uint,c.c_uint];k.VirtualAlloc.restype=c.c_void_p
@@ -85,7 +88,34 @@ def main():
    if callback_count!=1 or callback_overflow!=overflow:raise AssertionError('View callback did not precede overflow write')
    if bb_count!=int(expected.actual!=0) or bb_count and bb!=expected.actual:raise AssertionError('Native recent-recovery blackboard mismatch')
    counts['gain' if expected.requested>0 else 'remove' if expected.requested<0 else 'zero']+=1;counts['full']+=expected.after==1000;counts['clampedLow']+=expected.after==0
-  print(json.dumps(dict(cases=args.cases,branches=counts,mismatches=0,sourceSHA256=HASH,gameProcessAccess=False,scope='Original SPEED_FILL arithmetic, overflow, actual result, and callback order with controlled modifier/clamp/UI/blackboard/condition dependencies. Excludes resistance, immunity, priority queue, hostile PVE aggregates, general recovery and battle scheduling.')))
+  resistance_cases=0
+  # Native concrete branch; ProcessResistance itself is an explicit hook.
+  # Check unavoidable, UNRESISTABLE, resist success/failure and both signs.
+  for unavoidable in (False,True):
+   for unresistable in (False,True):
+    for resisted in (False,True):
+     for multiplier in (-.3,.3):
+      effect[0x10]=bytes([int(unavoidable)])
+      struct.pack_into('<Q',definition,0xF0,0x40 if unresistable else 0)
+      struct.pack_into('<fff',definition,0x24,multiplier,0,0)
+      struct.pack_into('<ff',target,0x208,750,900);struct.pack_into('<f',owner,0x300,1)
+      c.memset(c.addressof(target)+0x280,0,0x80);c.memset(c.addressof(owner)+0x280,0,0x80)
+      target[0x2F0]=bytes([int(resisted)])
+      result=native(c.addressof(module),c.addressof(owner),c.addressof(target),0,None,False,False)
+      checked=not unavoidable and not unresistable
+      calls=struct.unpack_from('<i',target,0x2F4)[0]
+      if calls!=int(checked):raise AssertionError('Native recovery resistance bypass mismatch')
+      actual=struct.unpack_from('<ff',target,0x208)
+      tc=struct.unpack_from('<i',target,0x280)[0];oc=struct.unpack_from('<i',owner,0x280)[0]
+      te=struct.unpack_from('<'+'i'*tc,target,0x284);oe=struct.unpack_from('<'+'i'*oc,owner,0x284)
+      if checked and resisted:
+       if actual!=(750,900) or result!=0 or te!=(34,) or oe!=(35,):raise AssertionError('Native resisted recovery changed state or lost ordered conditions')
+       if struct.unpack_from('<i',target,0x2DC)[0] or struct.unpack_from('<i',target,0x2D4)[0]:raise AssertionError('Resisted recovery invoked fill/blackboard callback')
+      else:
+       expected=speed_fill(750,900,multiplier=f32(multiplier))
+       if actual!=(expected.after,expected.after_overflow) or result!=expected.actual or oc:raise AssertionError('Native passed recovery mismatch')
+      resistance_cases+=1
+  print(json.dumps(dict(cases=args.cases,resistanceBranchCases=resistance_cases,branches=counts,mismatches=0,sourceSHA256=HASH,gameProcessAccess=False,scope='Original SPEED_FILL arithmetic, overflow, actual result, and callback order with controlled modifier/clamp/UI/blackboard/condition dependencies. Includes concrete resistance bypass and resist-event branches with a controlled ProcessResistance result; excludes real resistance decision, immunity, priority queue, hostile PVE aggregates, general recovery and battle scheduling.')))
  finally:k.VirtualFree(mem,0,0x8000);pe.close()
 
 if __name__=='__main__':main()

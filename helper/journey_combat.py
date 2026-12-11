@@ -196,7 +196,7 @@ def validate_condition(row):
  try:state=conditions.Status(row)
  except conditions.UnsupportedCondition as error:raise UnsupportedCombat(str(error)) from error
  if state.kind==5:raise UnsupportedCombat('Automatic chance-condition RNG consumption is not verified')
- if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,35,36,37,38,39,40,41,42,43,44,45,48,49,50,51,58,59,60,61,62,63,64,65,66,67,68,69,70,71,83,84,85,86,98,99,100,101}|GUARDED_EVENT_PRODUCERS):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
+ if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,48,49,50,51,58,59,60,61,62,63,64,65,66,67,68,69,70,71,83,84,85,86,98,99,100,101}|GUARDED_EVENT_PRODUCERS):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
  return state
 
 def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
@@ -244,11 +244,10 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind not in (1,2,5,8,18,20,21,22,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
  if kind==12 and (len(params&set(QUERY_STATS))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
- if kind==2 and 'UNRESISTABLE' in params and ('SPEED_FILL' not in params or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable unresistable speed-fill recovery is verified: '+id)
+ if kind==2 and 'UNRESISTABLE' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Only unresistable speed-fill recovery is verified: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
  if kind==2 and 'RECOVER_ABILITIES_TAG' in params and 'ABILITY_COOLDOWN' not in params:raise UnsupportedCombat('Ability-tag filtering requires native cooldown recovery: '+id)
  if kind==2 and 'ABILITY_COOLDOWN' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible cooldown recovery is not connected: '+id)
- if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible speed-fill recovery is not connected: '+id)
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
  if kind==20 and ('MAX_HEALTH' not in params or len(params&{'MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'})!=1):raise UnsupportedCombat('Unsupported health limit: '+id)
  if kind==27 and len(params&{'VICTORY','DEFEAT','DRAW'})!=1:raise UnsupportedCombat('Ambiguous scripted resolution: '+id)
@@ -1404,6 +1403,25 @@ class CombatRuntime:
    if target_id in failed_chances and kind not in (21,22):
     if kind in (1,2,5,12):result[target_id]=0
     continue
+   if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
+    # RecoveryModule13E7964..13E7AB2: unavoidable/unresistable bypass;
+    # otherwise ProcessResistance, then RESISTED/WAS_RESISTED before return0.
+    # Recovery has no persistent IsBuff bypass, even for a positive amount.
+    if self.native_resistance_config is None:resisted=tape.boolean(id,target_id,'resisted')
+    else:
+     config=self.native_resistance_config
+     bypass=not self.native_allow_chance_mechanics or source.id in config['allies'][target_id]
+     if bypass:resisted=False
+     else:
+      chance=resistance.unit_resistance_chance(source,target,config['constants'])
+      roll=tape.integer(id,target_id,'resistanceRoll',100);resisted=resistance.resisted_roll(chance,roll)
+      self.trace.append(dict(effect=id,action='native recovery resistance roll',target=target_id,chance=chance,roll=roll,resisted=resisted))
+    if resisted:
+     directed=[r['tag'] for r in e.get('descriptiveTag',[])] or None
+     self._emit(33,target_id,associated=source.id,event_tags=directed)
+     self._emit(34,source.id,associated=target_id,event_tags=directed)
+     result[target_id]=0.0
+     continue
    if kind in (3,4,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     if self.native_resistance_config is None:resisted=tape.boolean(id,target_id,'resisted')
     else:

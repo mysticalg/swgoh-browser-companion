@@ -91,7 +91,7 @@ class NativeSpeedRemovalRuntimeTests(unittest.TestCase):
 
  def test_unverified_recovery_flag_combinations_still_fail(self):
   r=self.runtime();base=r.data['effect'][DELAY]
-  for apply_type,param in ((2,['SPEED_FILL','UNRESISTABLE']),(1,['HEALTH','UNRESISTABLE'])):
+  for apply_type,param in ((2,['HEALTH','UNRESISTABLE']),(1,['HEALTH','UNRESISTABLE'])):
    row=deepcopy(base);row['applyType']=apply_type;row['param']=param
    effects=dict(r.data['effect']);effects['unsupported-recovery']=row
    with self.assertRaises(combat.UnsupportedCombat):combat.validate_effect(effects,'unsupported-recovery')

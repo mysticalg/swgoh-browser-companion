@@ -9,8 +9,9 @@ No artificial sleep or skipped module is introduced.
 ## Native evidence
 
 RecoveryModule.ApplyToTarget13E795B..13E7AB7 bypasses the concrete resistance
-check for unavoidable application or the unresistable flag40. Other resistible
-recovery paths remain guarded.13E7AEE..13E7BC4 calculates requested recovery,
+check for unavoidable application or the unresistable flag40. Resistible SPEED_FILL recovery is now connected as documented in
+[journey-resistible-recovery.md](journey-resistible-recovery.md); other recovery
+types retain their existing guards.13E7AEE..13E7BC4 calculates requested recovery,
 clamps current fill to0..UnitSpeedFillMax1000, invokes the view boundary before
 writing overflow and resets overflow to the new fill below maximum.
 
