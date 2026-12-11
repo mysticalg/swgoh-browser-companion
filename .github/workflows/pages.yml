@@ -29,6 +29,7 @@ jobs:
           python -m unittest discover -s tests -p test_native_critical_modifiers.py -q
           python -m unittest discover -s tests -p test_native_health_steal_modifiers.py -q
           python -m unittest discover -s tests -p test_native_heal_over_time.py -q
+          python -m unittest discover -s tests -p test_native_conditional_planning.py -q
           python -m unittest discover -s tests -p test_journey_player_policy.py -q
           python -m unittest discover -s tests -p test_journey_effect_objectives.py -q
           python -m unittest discover -s tests -p test_native_opponent_specials.py -q

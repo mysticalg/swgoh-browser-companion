@@ -6,6 +6,8 @@ increment: execution and native statistics alone determine actual progress.
 No battle result or account request is produced here.
 """
 from dataclasses import dataclass
+from journey_damage import f32
+from journey_dispel import select_effects, UnsupportedDispel
 
 from journey_criteria import descriptive, signed32
 from journey_npc_adapter import ContextSnapshot, retained_runtime_contexts, _active_effects
@@ -67,6 +69,89 @@ def _contexts(runtime, owner, primary, specials):
     if len({row.definition_id for row in rows}) != len(rows) or {row.definition_id for row in rows} != {id for id, row in unit.abilities.items() if row.get('kind') in ('basic', 'special')}:
         raise UnsupportedPlayerPolicy('Native player active-context capture is incomplete')
     return rows
+
+
+def _root_counter_potential(runtime, owner, selected, config, references):
+    """Forecast direct counters and deterministic query/dispel contexts only.
+
+    This never applies a graph or rolls RNG. Unknown results keep their old
+    upper-bound potential; they are not converted into known zero/success.
+    Virtual dispel lists prevent repeated roots from counting removed stacks
+    twice. Added effects/reactions invalidate affected forecasts instead.
+    """
+    counts = {}; results = []
+    available = {id:list(unit.effects) for id,unit in runtime.units.items()}
+    unknown_tags = {id:set() for id in runtime.units}
+    reachable = {tag for unit in runtime.units.values() for tag in unit.categories}
+    reachable.update(tag for unit in runtime.units.values() for effect in unit.effects for tag in effect.tags)
+    reachable.update(tag for ref in references for tag in descriptive(runtime.data['effect'][ref['id']].get('descriptiveTag',[])))
+    def reacts(definition):
+        for row in definition.get('triggerCondition',[]):
+            kind = row.get('conditionType'); value = row.get('conditionValue','')
+            if kind in (25,32,49):continue # No turn-boundary dispatch in this forecast.
+            if kind in (28,29,51,83,84,85,86) and value and not value.lstrip('+-').isdigit() and value not in reachable:continue
+            return True
+        return False
+    reactive = any(effect.kind == 9 and reacts(runtime.data['effect'].get(effect.id,{}))
+                   for unit in runtime.units.values() for effect in unit.effects)
+    changed = False; uncertain_state = False
+    for ref in references:
+        id = ref['id']; effect = runtime.data['effect'][id]
+        params = set(effect.get('param',[])); kind = effect['type']
+        seeded = len(effect['target']) > 1 or any(row.get('unitSelect') in (3,5,7,8,9,10) for row in effect['target'])
+        qualified = runtime._native_qualify(id,owner,config['main'],selected,selection_seed=0 if seeded else None)
+        indices = ref.get('contextIndex') or effect.get('contextIndex',[])
+        if any(type(index) is not int or not 0 <= index < len(results) for index in indices):
+            raise UnsupportedPlayerPolicy('Native planning result context index is unavailable: '+id)
+        contexts = [results[index] for index in indices] if indices else results[-1:]
+        known = all(context is not None for context in contexts)
+        values = {}; scalar = 0.0
+        if known:
+            for context in contexts:
+                for target,value in context.items():
+                    values[target] = f32(values.get(target,0)+f32(value))
+                    scalar = f32(scalar+f32(value))
+            if ('CONTEXTUAL_EXECUTE' in params and abs(scalar) < f32(.000001) or
+                'CONTEXTUAL_SKIP' in params and scalar > 0):
+                results.append({}); continue
+            if 'CONTEXTUAL_FILTER' in params:
+                qualified = [target for target in qualified if target in values and not abs(values[target]) < f32(.000001)]
+        # Direct ability roots have no directed-trigger condition associate.
+        if 'CONDITIONAL_FILTER' in params:qualified = []
+        for tag in descriptive(effect.get('descriptiveTag',[])):
+            counts[tag] = counts.get(tag,0)+len(qualified)
+        if not qualified:
+            results.append({}); continue
+        wanted = set(descriptive(effect.get('effectedTag',[])))
+        static_selection = all(row.get('unitSelect',1) in (1,2,4) for row in effect['target'])
+        sensitive = any(row.get(key) for row in effect['target'] for key in ('statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria'))
+        context_resolved = known or not params&{'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP','CONTEXTUAL_FILTER'}
+        stable = (context_resolved and static_selection and not uncertain_state and not (changed and sensitive)
+                  and effect.get('chance',100) == 100 and (effect.get('applyType',1) == 1 or 'UNRESISTABLE' in params))
+        if kind == 5 and stable and not reactive and not any(unknown_tags[target]&wanted for target in qualified):
+            quota = 2147483647 if 'DISPELL_ALL' in params else int(int(effect.get('additiveAmountDecimal') or 0)/10000)
+            result = {}
+            for target in qualified:
+                try:removed = select_effects(available[target],wanted,quota,runtime.data['effect'])
+                except UnsupportedDispel as error:raise UnsupportedPlayerPolicy(str(error)) from error
+                result[target] = len(removed)
+                changed = changed or bool(removed)
+                available[target] = [effect for effect in available[target] if not any(effect is old for old in removed)]
+            results.append(result)
+        elif kind == 11 and stable and not reactive and ('COUNT_ACTIVE_EFFECTS' not in params or not any(unknown_tags[target]&wanted if wanted else unknown_tags[target] for target in qualified)):
+            results.append({target:sum(len(effect.tags&wanted) if wanted else len(effect.tags) for effect in available[target])
+                            if 'COUNT_ACTIVE_EFFECTS' in params else 1.0 for target in qualified})
+        else:
+            results.append(None)
+            if kind in (3,4,6,8,9,18,20):
+                added = set(descriptive(effect.get('descriptiveTag',[])))
+                for target in qualified:unknown_tags[target].update(added)
+                changed = True
+                if kind == 9 and reacts(effect):reactive = True
+            elif kind in (1,2):uncertain_state = True
+            elif kind == 5:
+                for target in qualified:unknown_tags[target].update(wanted)
+    return counts
 
 
 def choose_player_move(runtime, owner, objectives, *, auto_status,
@@ -132,21 +217,7 @@ def choose_player_move(runtime, owner, objectives, *, auto_status,
             if definition.get('allyTargetingRuleId'):
                 raise UnsupportedPlayerPolicy('Selected-ally native input is not implemented')
             ability_tags = descriptive(definition.get('descriptiveTag', []))
-            counts = {}
-            for ref in plan['references']:
-                effect = runtime.data['effect'][ref['id']]
-                # A persistent handler root is itself attempted now, even
-                # when its children run on a future trigger (e.g. Thermal).
-                # Only direct roots are inspected, never those future children.
-                # Qualification does not execute, roll chance, install effects
-                # or promise that a contextual/conditional module will fire.
-                # A fixed seed is used for planning cardinality only: no execution
-                # stream is consumed or predicted. PREVIOUS has no earlier
-                # execution result during planning and contributes no recipients.
-                seeded_choice_root = len(effect['target']) > 1 or any(row.get('unitSelect') in (3,5,7,8,9,10) for row in effect['target'])
-                qualified = runtime._native_qualify(ref['id'], owner, config['main'], selected, selection_seed=0 if seeded_choice_root else None)
-                for tag in descriptive(effect.get('descriptiveTag', [])):
-                    counts[tag] = counts.get(tag, 0) + len(qualified)
+            counts = _root_counter_potential(runtime,owner,selected,config,plan['references'])
             potential = tuple(min(row.remaining, counts.get(row.tag, 0) if row.family == 'effects' else int(row.tag in ability_tags)) for row in objectives)
             candidates.append((potential, index, id, graph_tier))
         except (UnsupportedCombat, UnsupportedPlayerPolicy) as error:
