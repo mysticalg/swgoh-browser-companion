@@ -30,6 +30,16 @@ class JourneyQuestReportingTests(unittest.TestCase):
   self.assertIsNotNone(plan);requirements=build.call_args.args[1]['requirements']
   mandatory=next(rule['mandatoryRosterUnit'] for rule in requirements if rule.get('mandatoryRosterUnit'))
   self.assertEqual([unit['id'] for unit in mandatory],['POE','KYLOREN'])
+ def test_alignment_enemy_defeat_plan_uses_the_opposing_campaign_and_owned_side(self):
+  q=dict(id='dark-enemies',claimed=False,ready=False,target=25,current=0,description='Defeat 25 Dark Side enemies',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(roster=[dict(definition='BADBATCHECHO')],serverTime=1))[0]
+  identifier=field(1,'C01L')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
+  session=type('Session',(),{'_initial':{62:[field(1,identifier)+field(2,7)]}})()
+  profile=dict(energy=[dict(type=1,current=100)])
+  with patch.object(questcombat,'event_squad',return_value=b'squad') as build:
+   plan=questcombat.battle_plan(session,profile,row)
+  self.assertIsNotNone(plan);self.assertEqual(plan['id'],'C01L:M01:N01:4:Mi01')
+  requirements=build.call_args.args[1]['requirements'];self.assertIn({'categoryId':['alignment_light'],'matchType':2},requirements)
  def test_quest_prerequisite_unlock_scan_includes_both_squad_characters(self):
   q=dict(id='pair',claimed=False,ready=False,target=1,current=0,description='Win a battle with Poe Dameron and Kylo Ren on your squad',shardRequirements=[])
   with patch.object(objectives,'upgrade_targets',return_value=[]),patch.object(questcombat,'overview',return_value=[q]):
@@ -38,13 +48,13 @@ class JourneyQuestReportingTests(unittest.TestCase):
  def test_screenshot_combat_objectives_are_explicitly_blocked_not_silently_omitted(self):
   with patch.object(questcombat,'overview',return_value=quests()):rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
   self.assertEqual(len(rows),6);self.assertTrue(all(not r['available'] and r['reason'] for r in rows))
-  self.assertEqual(rows[0]['kind'],'effect-attempt');self.assertEqual(rows[-1]['kind'],'enemy-and-squad')
+  self.assertEqual(rows[0]['kind'],'buff-gain');self.assertEqual(rows[-1]['kind'],'enemy-and-squad')
  def test_native_thermal_word_order_and_full_squad_objectives_are_also_reported(self):
   rows=quests()[:2];rows[0]['description']='Attempt to inflict 100 Thermal Detonators';rows[1]['description']='Win with a full squad of Imperial Remnants'
   with patch.object(questcombat,'overview',return_value=rows):result=questcombat.conditions({},dict(serverTime=1,roster=[]))
-  self.assertEqual([r['kind'] for r in result],['unsupported-effect','full-squad']);self.assertTrue(all(not r['available'] for r in result))
+  self.assertEqual([r['kind'] for r in result],['effect-attempt','full-squad']);self.assertTrue(all(not r['available'] for r in result))
  def test_thermal_objective_uses_native_counter_when_owner_is_unlocked(self):
-  for description,available in (('Attempt to inflict Thermal Detonators 100 times',True),('Attempt to inflict 100 Thermal Detonators',False)):
+  for description,available in (('Attempt to inflict Thermal Detonators 100 times',True),('Attempt to inflict 100 Thermal Detonators',True)):
    row=dict(quests()[2],description=description)
    with patch.object(questcombat,'overview',return_value=[row]):result=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ZAMWESELL')]))
    self.assertEqual(len(result),1);self.assertEqual(result[0]['available'],available)

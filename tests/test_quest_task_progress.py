@@ -10,6 +10,10 @@ class TaskProgressTests(unittest.TestCase):
   row=dict(kind='effect-attempt',tag='armorshred_effect',category='selftag_moffgideons1',remaining=50)
   stats=decode(questcombat.stats(row));effects=[decode(r) for r in stats[3]]
   self.assertEqual([(text(r,1),first(r,2)) for r in effects],[('featcounter_armorshred_effect',10)])
+ def test_alignment_enemy_defeat_reports_the_native_victim_counter(self):
+  row=dict(kind='enemy-defeat',enemyCategory='alignment_dark',remaining=25,category=None)
+  encoded=decode(questcombat.stats(row,field(1,field(2,'BADBATCHECHO:SEVEN_STAR'))));kills=decode(first(encoded,7))
+  self.assertEqual((text(kills,1),first(kills,2)),('alignment_dark',10))
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}

@@ -14,7 +14,11 @@ class EnemyDefeatConditionsTests(unittest.TestCase):
    row=self.condition('Defeat 25 '+label)
    self.assertEqual(row['kind'],'enemy-defeat');self.assertEqual(row['enemyCategory'],category)
    self.assertEqual(row['requiredBases'],[]);self.assertEqual(row['link'],'CAMPAIGN?element_id=C01D')
-   self.assertFalse(row['available']);self.assertIn('verified combat executor',row['reason'])
+   self.assertFalse(row['available']);self.assertIn('Requires an unlocked',row['reason'])
+  dark=self.condition('Defeat 25 Dark Side enemies',('BADBATCHECHO',))
+  self.assertTrue(dark['available'],dark);self.assertEqual((dark['playerCategory'],dark['battleCampaign']),('alignment_light','C01L'))
+  light=self.condition('Defeat 25 Light Side enemies',('GREEDO',))
+  self.assertTrue(light['available'],light);self.assertEqual((light['playerCategory'],light['battleCampaign']),('alignment_dark','C01D'))
  def test_native_faction_and_species_are_victim_categories(self):
   for label,category in (('Jedi','profession_jedi'),('Droids','species_droid')):
    row=self.condition('Defeat 35 '+label)

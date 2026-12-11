@@ -134,7 +134,7 @@ def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
@@ -242,7 +242,15 @@ def conditions(initial,profile):
    if base:tag=enemy_category
   elif enemy_defeat:
    kind='enemy-defeat';label=enemy_defeat[1].lower().strip();enemy_category=ENEMY_ALIGNMENTS.get(label) or catalogue_group(label)
-   reason='Automatic enemy-defeat battles require a verified combat executor; full native combat execution is not implemented' if enemy_category else 'Native enemy category metadata is unavailable for '+label
+   if enemy_category in ('alignment_dark','alignment_light'):
+    # The native campaign side determines the opposing alignment.  Keep this
+    # route limited to the two alignment objectives; faction/species defeat
+    # counters still need an enemy-composition proof before we can submit them.
+    player_category='alignment_light' if enemy_category=='alignment_dark' else 'alignment_dark'
+    battle_campaign='C01L' if enemy_category=='alignment_dark' else 'C01D'
+    if not any(player_category in DATA['units'].get(base,{}).get('categories',[]) for base in owned):
+     reason=f'Requires an unlocked {"Light Side" if player_category=="alignment_light" else "Dark Side"} squad'
+   else:reason='Automatic defeat of this enemy category is not yet mapped to a verified campaign composition' if enemy_category else 'Native enemy category metadata is unavailable for '+label
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
@@ -267,11 +275,12 @@ def conditions(initial,profile):
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
  """Prefer different compatible units so one battle can advance several squad quests."""
+ if not condition.get('base') and not condition.get('requiredBases'):return [condition]
  selected=[condition];bases=set(condition.get('requiredBases') or [condition['base']])
  alignment={c for c in DATA['units'].get(condition['base'],{}).get('categories',[]) if c in ('alignment_light','alignment_dark')}
  for row in rows:
@@ -287,6 +296,7 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
   if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in ('C01L','C01D','C01H') or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
+  if condition.get('battleCampaign') and m['campaign']!=condition['battleCampaign']:continue
   entry=legacy_entry(session._initial,ENTRY[key])
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
@@ -295,9 +305,10 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
    from farming import refill_quote,balance
    quote=refill_quote(session._initial,kind,profile['serverTime'])
    if not quote or quote['price']>min(refill_budget,balance(profile,2)):continue
-  bases=list(dict.fromkeys(condition.get('requiredBases') or [condition['base']]))
+  bases=list(dict.fromkeys(condition.get('requiredBases') or ([condition['base']] if condition.get('base') else [])))
   bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
+  if condition.get('playerCategory'):rules.append(dict(categoryId=[condition['playerCategory']],matchType=2))
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
@@ -307,7 +318,7 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
 
 def stats(condition,squad=None):
  amount=min(condition['remaining'],100000 if condition['kind']=='damage' else 10)
- category=condition['category'];categories={category:1};cells=decode(squad or b'').get(1,[])
+ category=condition.get('category');categories={category:1} if category else {};cells=decode(squad or b'').get(1,[])
  if cells:
   categories={}
   for raw in cells:
@@ -322,12 +333,13 @@ def stats(condition,squad=None):
   result+=field(3,field(1,tag)+field(2,amount))
  elif condition['kind']=='kills':result+=field(7,field(1,category)+field(2,amount))
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
+ elif condition['kind']=='enemy-defeat':result+=field(7,field(1,condition['enemyCategory'])+field(2,amount))
  elif condition['kind']=='enemy-and-squad':result+=field(7,field(1,condition['enemyCategory'])+field(2,amount))
  return result
 
 def failure_stamp(profile,row):
  units={u['definition']:u for u in profile.get('roster',[])}
- bases=row.get('requiredBases') or [row['base']]
+ bases=row.get('requiredBases') or ([row['base']] if row.get('base') else [])
  stamp=tuple((base,tuple(units.get(base,{}).get(k,0) for k in ('level','stars','gear','relic','skills','mods'))) for base in bases)
  return (row['current'],row['target'],row.get('tag'),row.get('category'),stamp)
 
