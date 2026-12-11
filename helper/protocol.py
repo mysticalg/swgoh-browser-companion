@@ -2,7 +2,10 @@
 import gzip,time,uuid,urllib.request,urllib.parse,math
 from operation_log import emit as log_operation
 ALLOWED_HOSTS={'sw-live.cgswprod.com','swgoh-api.akamaized.net'}
-ALLOWED_METHODS={('AuthRpc','IsSessionActive'),('PlayerRpc','GetInitialData'),('PlayerRpc','UpdateInbox')}
+# Activity modules retain this set during idle feature reloads. Preserve its
+# identity and registered methods when the RPC client itself is reloaded.
+if 'ALLOWED_METHODS' not in globals():ALLOWED_METHODS=set()
+ALLOWED_METHODS.update({('AuthRpc','IsSessionActive'),('PlayerRpc','GetInitialData'),('PlayerRpc','UpdateInbox')})
 ALLOWED_METHODS.update({('PlayerRpc','ClaimDailyReward'),('PlayerRpc','ClaimEnergyReward'),('ChallengeRpc','ClaimChallenge'),('SagaRpc','ClaimQuestsAndHeadlines'),('SagaRpc','ClaimEpisodeTrackReward'),('StoreRpc','BuyItem')})
 ALLOWED_METHODS.update({('StoreRpc','BuyShipmentItem'),('BattleRpc','RedeemGrindTicketsMulti'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard')})
 ALLOWED_METHODS.update({('BattleRpc','BattleStart'),('BattleRpc','BattleFinish')})
@@ -64,7 +67,7 @@ class Session:
  def rpc(self,service,method,payload=b''):
   import job_control
   job_control.checkpoint()
-  if (service,method) not in ALLOWED_METHODS:raise ValueError('Helper does not allow this method')
+  if (service,method) not in ALLOWED_METHODS:raise ValueError(f'Helper does not allow this method: {service}.{method}')
   log_operation(f'{service}.{method}: requesting')
   now=int(time.time()*1000)
   vals={4:service,5:method,6:payload,7:self._authid,8:self._token,9:5150,11:now,12:'StandaloneWindows64',13:'ROW',14:'0.41.1',15:'0.41.2125546',16:str(uuid.uuid4()),20:now,22:'Europe/London',37:'Heroes'}

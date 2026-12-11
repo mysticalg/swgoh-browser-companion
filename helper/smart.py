@@ -119,8 +119,12 @@ def run(session,payload,progress):
      error='The free reward claim could not be confirmed and its account state could not be safely reconciled; stopped before continuing'
    elif uncertain or problem and any(t in problem.lower() for t in ('could not be confirmed','did not match','session','without retrying')):error=problem or 'An action could not be verified; stopped before more spending'
    if spent>budget:error='Observed crystal spending exceeded the allowance; stopped for review'
-  except Exception:
-   error=f'{label} could not be confirmed; stopped before continuing';results.append(dict(activity=label,status='unverified',reason=error))
+  except Exception as failure:
+   cause=str(failure)[:300] if isinstance(failure,(RuntimeError,ValueError)) else type(failure).__name__
+   error=f'{label} could not be confirmed: {cause}; stopped before continuing'
+   details[label]=dict(results=[],error=cause,errorType=type(failure).__name__)
+   operation_log.emit(f'{label}: {cause}','warning')
+   results.append(dict(activity=label,status='unverified',reason=error))
   emit(label)
  def daily_calls():
   nonlocal profile
