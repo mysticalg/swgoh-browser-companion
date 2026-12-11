@@ -70,3 +70,8 @@ It does not complete the remaining native initialization, full encounter
 mechanics, record capture or live transport/claim integration. Full encounter
 readiness and terminal submission remain disabled. No account resources were
 spent and no new live quest-counter increase is established by this work.
+
+Additional [effect-objective graph checks](journey-effect-objectives.md) cover
+Target Lock, Daze, Ability Block, Expose, Tenacity Down and Protection Up,
+including chance failures and later Expose damage. They extend offline native
+execution coverage and do not establish new account quest progress.

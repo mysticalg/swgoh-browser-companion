@@ -157,12 +157,18 @@ def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not 
 MOD_STATS={'TAUNT':59,'COUNTER_ATTACK_RATING':58,'ACCURACY':17,'SPEED':5,'ARMOR':8,'SUPPRESSION':9,'DEFENSE_PERCENT_ADDITIVE':49,'OFFENSE_PERCENT_ADDITIVE':48,'CRITICAL_NEGATE_CHANCE_PERCENT_ADDITIVE':54,'MAX_HEALTH':1,'MAX_SHIELD':28,'ATTACK_DAMAGE':6,'ABILITY_POWER':7,'ATTACK_CRITICAL_PERCENT_ADDITIVE':21,'ABILITY_CRITICAL_PERCENT_ADDITIVE':22,'DODGE_PERCENT_ADDITIVE':19,'SHIELD_PENETRATION':29}
 MOD_STATS['DEFLECTION_PERCENT_ADDITIVE']=20
 MOD_STATS.update(ARMOR_PENETRATION=10,SUPPRESSION_PENETRATION=11)
+# Tenacity is native UnitStatEnum.RESISTANCE19, protocol stat18. It is
+# distinct from SUPPRESSION9 (special defensive rating), and remains decimal.
+MOD_STATS['RESISTANCE']=18
 SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,27,42}
 with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
 QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 PARAMS[8].add('CONTEXTUAL_FILTER')
+# Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
+# concrete-module dispatch, including Expose's type6 immunity marker.
+PARAMS[6].add('CONDITIONAL_FILTER')
 RELATIONAL_QUERIES=('GREATER_THAN','LESS_THAN','GREATER_THAN_OR_EQUAL','LESS_THAN_OR_EQUAL')
 BLACKBOARD_COMPARISONS=('EQUAL',*RELATIONAL_QUERIES,'NOT_EQUAL')
 PARAMS[22].update(BLACKBOARD_COMPARISONS)
@@ -1275,7 +1281,9 @@ class CombatRuntime:
   if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:tape.target_checkpoint['targets']=list(targets)
   failed_chances=None
   if isinstance(tape,SeededDecisions):
-   if kind not in (1,2,4,5,6,8,9,11,12,18,21,22) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   # PARALYSIS3 uses the same native persistent-module chance/resistance
+   # envelope as CURSE4; no stun-specific selection draw is introduced.
+   if kind not in (1,2,3,4,5,6,8,9,11,12,18,21,22) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])

@@ -40,8 +40,8 @@ class ObjectivePlayerPolicyTests(unittest.TestCase):
             allow(actor, BASIC, 5); actor.action_count_min = actor.action_count_max = 1
             actor.death_required_for_encounter = True
             actor.unit_class = 0
-        if ability == CAL:
-            caster.abilities.clear(); allow(caster, CAL, tier)
+        if ability.startswith('basicability_'):
+            caster.abilities.clear(); allow(caster, ability, tier)
         else:
             allow(caster, ability, tier, 'special')
         r = configure(combat.CombatRuntime([*allies, enemy]), allow_chance=False)
