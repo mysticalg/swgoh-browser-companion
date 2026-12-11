@@ -19,6 +19,13 @@ the full-read path to obtain native unlocks and quest state. Final XP, currencie
 items and energy are checked against projected receipts. This is selective
 refresh scheduling, not an unverified smaller server endpoint.
 
+Minimum player-level quest requirements now also use up to 20 SIMs per request,
+bounded by the quest run's SIM ceiling, owned energy and tickets. A batch may
+pass a minimum-level target; the saved quest counter must still confirm it.
+Smart Complete rechecks campaign eligibility after quest XP or roster upgrades
+change the account, before optional farming, retaining the remaining crystal,
+battle and SIM allowances from the initial campaign stage.
+
 Complete all quests also handles first clears for exact linked campaign lessons
 and native Fleet stage Normal/Hard objectives. It restricts those battles to
 the quest's mission or stage and separately checks the quest counter. Saved

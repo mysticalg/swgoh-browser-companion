@@ -18,6 +18,26 @@ class Session:
  def rpc(self,*args):raise AssertionError('This scheduling check must not send a game request')
 
 class CampaignPriorityTests(unittest.TestCase):
+ def test_quest_level_unlocks_resume_campaigns_before_farming_with_remaining_limits(self):
+  s=Session(level=29);order=[];budgets=[];limits=[]
+  def clear(session,payload,*args):
+   order.append('campaign');budgets.append(payload['crystalLimit']);limits.append((payload['maxBattles'],payload['maxSims']))
+   session.profile['currencies'][0]['quantity']-=50
+   return session.account(),dict(results=[],battlesStarted=2,sims=3,crystalsSpent=50)
+  def quest(session,*args,**kwargs):
+   order.append('quests');session.profile['level']=30;return session.account(),dict(results=[])
+  def farm(session,payload,*args):
+   order.append('farm');self.assertEqual(payload['crystalLimit'],200);return session.account(),dict(results=[])
+  with ExitStack() as stack:
+   stack.enter_context(patch.object(smart.campaigns,'priority_run',side_effect=clear))
+   stack.enter_context(patch.object(smart.questcombat,'run',side_effect=lambda session,*a,**k:(session.account(),dict(results=[]))))
+   stack.enter_context(patch.object(questcomplete,'run',side_effect=quest))
+   stack.enter_context(patch.object(smart.free_rewards,'claim_all_free',side_effect=lambda session:(session.account(),dict(results=[]))))
+   stack.enter_context(patch.object(smart.farming,'run',side_effect=farm))
+   _,r=smart.run(s,dict(steps=['campaigns','quests','farming'],farmNode='fixture',autoResources=False,autoFarming=True,autoEnergyRefills=True,prioritizeQuests=True,crystalLimit=300),lambda _:None)
+  self.assertIsNone(r['error'],r);self.assertEqual(order,['campaign','quests','campaign','farm'])
+  self.assertEqual(budgets,[300,250]);self.assertEqual(limits,[(1000,1000),(998,997)])
+  self.assertEqual(r['crystalsSpent'],100)
  def test_a_declined_node_stays_excluded_after_level_up_without_stopping_other_work(self):
   s=Session(level=29);exclusions=[];level_calls=[]
   def clear(session,payload,progress,excluded=None):

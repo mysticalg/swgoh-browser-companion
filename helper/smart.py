@@ -27,6 +27,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  if resources and 'quests' in steps:n+=1
  n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+int('quests' in steps)
  n+=int('campaigns' in steps and ('free' in steps or 'quests' in steps))
+ n+=int('campaigns' in steps and ('quests' in steps or auto))
  return max(1,n)
 
 def relic_plan(initial,profile):
@@ -84,6 +85,8 @@ def run(session,payload,progress):
    costs=result.get('spent',{})
    if isinstance(costs,dict):used+=costs.get(19,costs.get('19',0))
   return max(0,min(farming.balance(profile,19),ship_limit-used))
+ def campaign_state():
+  return (profile.get('level'),tuple(sorted((u.get('definition',''),u.get('level',0),u.get('stars',0),u.get('gear',0),u.get('relic',0)) for u in profile.get('roster',[]))))
  stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))
  def stage(label,callback):
   nonlocal stage_index
@@ -133,6 +136,7 @@ def run(session,payload,progress):
  # Each alt uses its own native star ratings; low-level SIMs yield back to
  # the clear queue after a level-up instead of draining energy until level 85.
  if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=1000,maxSims=1000),op.observe))
+ campaign_checked_state=campaign_state()
  campaign_changes=details.get('Campaign three-star clears',{})
  if not error and (campaign_changes.get('sims') or campaign_changes.get('battlesStarted')) and ('free' in steps or 'quests' in steps):
   stage('Campaign unlock reward pickup',lambda:free_rewards.claim_all_free(session))
@@ -169,6 +173,13 @@ def run(session,payload,progress):
   if not error and details.get('Owned-shard collection quests',{}).get('unlocked'):
    from questcomplete import run as complete_quests
    stage('Quest progress after collection',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,autoFarming=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),op.observe))
+ # Quest XP and newly acquired/upgraded units can open modes or make a squad
+ # eligible after the initial scan. Resume before optional farming consumes
+ # the remaining energy, with the same account's remaining run limits.
+ if not error and 'campaigns' in steps and campaign_state()!=campaign_checked_state:
+  previous=details.get('Campaign three-star clears',{});battles_left=max(0,1000-previous.get('battlesStarted',0));sims_left=max(0,1000-previous.get('sims',0))
+  if battles_left and sims_left:
+   stage('Campaign clears after quest and roster progress',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=battles_left,maxSims=sims_left),op.observe))
  if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),energy_refills.shopping_allowance(allowance()))

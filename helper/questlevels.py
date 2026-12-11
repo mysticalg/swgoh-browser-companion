@@ -28,7 +28,10 @@ def run(session,payload,progress):
  if qid is not None:rows=[r for r in rows if qid in (r['parentId'],r['id'])]
  if not rows:return profile,dict(results=[],sims=0,crystalsSpent=0,running=False,error=None)
  row=rows[0];emit('Player-level quest: '+row['activity'])
- profile,result=campaigns.level_player(session,profile,dict(maxSims=maximum,targetLevel=row['targetLevel'],batchSize=1,crystalLimit=budget),progress,enrich_result=False)
+ # Use the same bounded native SIM batches as campaign leveling. Reaching
+ # beyond a minimum-level requirement is valid; confirm its actual counter
+ # afterward instead of forcing one network round trip per SIM ticket.
+ profile,result=campaigns.level_player(session,profile,dict(maxSims=maximum,targetLevel=row['targetLevel'],batchSize=min(20,maximum),crystalLimit=budget),progress,enrich_result=False)
  parent=next((q for q in objectives.overview(session._initial,profile['serverTime']) if q['id']==row['parentId']),{})
  after=next((t for t in parent.get('tasks',[]) if t['id']==row['id']),{}) if parent.get('tasks') else parent
  reached=profile.get('level',0)>=row['targetLevel'];verified=bool(after.get('claimed')) or after.get('current',0)>=row['target']

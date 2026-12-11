@@ -39,8 +39,8 @@ class RefillSession(Session):
 class PlayerLevelQuestTests(unittest.TestCase):
  def test_stops_at_native_quest_target_and_accounts_for_receipted_levelup_energy(self):
   session=Session();profile,result=questlevels.run(session,{},lambda _:None)
-  self.assertIsNone(result['error'],result);self.assertEqual(session.calls,[1]*8)
-  self.assertEqual((profile['level'],profile['xp'],profile['energy'][0]['current']),(6,162,152))
+  self.assertIsNone(result['error'],result);self.assertEqual(session.calls,[16])
+  self.assertEqual((profile['level'],profile['xp'],profile['energy'][0]['current']),(6,210,54))
   self.assertEqual(result['results'][-1]['status'],'progress verified');self.assertEqual(result['results'][-1]['current'],6)
   self.assertEqual(result['crystalsSpent'],0)
  def test_no_energy_is_a_visible_block_without_a_request_or_refill(self):
@@ -48,20 +48,20 @@ class PlayerLevelQuestTests(unittest.TestCase):
   self.assertIsNone(result['error']);self.assertEqual(session.calls,[]);self.assertEqual(result['results'][-1]['status'],'blocked')
  def test_no_xp_progress_stops_after_one_sim(self):
   session=Session(advance=False);_,result=questlevels.run(session,{},lambda _:None)
-  self.assertEqual(session.calls,[1]);self.assertIn('XP did not advance',result['error'])
+  self.assertEqual(session.calls,[16]);self.assertIn('XP did not advance',result['error'])
  def test_level_target_without_saved_quest_counter_is_not_completion(self):
   session=Session(counter=False);_,result=questlevels.run(session,{},lambda _:None)
   self.assertEqual(session.level,6);self.assertIn('quest counter could not be confirmed',result['error'])
   self.assertEqual(result['results'][-1]['status'],'unverified')
  def test_unreceipted_energy_increase_is_not_assumed_to_be_a_free_levelup_reward(self):
   session=Session(receipt=False);_,result=questlevels.run(session,{},lambda _:None)
-  self.assertEqual(session.calls,[1]);self.assertIn('energy use did not match',result['error'])
+  self.assertEqual(session.calls,[16]);self.assertIn('energy use did not match',result['error'])
  def test_unexpected_crystal_debit_stops_and_is_reported(self):
   session=Session(crystal_debit=1);_,result=questlevels.run(session,{},lambda _:None)
-  self.assertEqual(session.calls,[1]);self.assertEqual(result['crystalsSpent'],1);self.assertIn('crystals unexpectedly',result['error'])
+  self.assertEqual(session.calls,[16]);self.assertEqual(result['crystalsSpent'],1);self.assertIn('crystals unexpectedly',result['error'])
  def test_sim_limit_preserves_partial_xp_and_does_not_claim_completion(self):
   session=Session();_,result=questlevels.run(session,dict(maxSims=2),lambda _:None)
-  self.assertIsNone(result['error']);self.assertEqual((session.level,len(session.calls)),(5,2));self.assertEqual(result['results'][-1]['status'],'in progress')
+  self.assertIsNone(result['error']);self.assertEqual((session.level,len(session.calls)),(5,1));self.assertEqual(session.calls,[2]);self.assertEqual(result['results'][-1]['status'],'in progress')
  def test_unit_training_is_not_misclassified_as_player_leveling(self):
   self.assertIsNone(questlevels.LEVEL.fullmatch('Train a character to Level 50 to qualify them for Mods'))
  def test_batch_is_capped_to_owned_sim_tickets_instead_of_server_code_40(self):
@@ -84,8 +84,8 @@ class PlayerLevelQuestTests(unittest.TestCase):
   session=RefillSession(energy=0)
   with patch.object(campaigns,'refill_quote',return_value=dict(price=50)):
    profile,result=questlevels.run(session,dict(crystalLimit=50),lambda _:None)
-  self.assertIsNone(result['error'],result);self.assertEqual(session.refill_calls,[1]);self.assertEqual(len(session.calls),8)
-  self.assertEqual(result['crystalsSpent'],50);self.assertEqual(profile['level'],6);self.assertEqual(profile['energy'][0]['current'],172)
+  self.assertIsNone(result['error'],result);self.assertEqual(session.refill_calls,[1]);self.assertEqual(session.calls,[20])
+  self.assertEqual(result['crystalsSpent'],50);self.assertEqual(profile['level'],6);self.assertEqual(profile['energy'][0]['current'],50)
   self.assertEqual(result['results'][-1]['status'],'progress verified')
  def test_does_not_refill_until_owned_energy_has_been_used(self):
   session=RefillSession(energy=6,level_bonus=0)
@@ -119,7 +119,7 @@ class PlayerLevelQuestTests(unittest.TestCase):
    for module,name in ((questcomplete.objectives,'run'),(questcomplete.questcombat,'run'),(questcomplete.questmissions,'run'),(questcomplete.smart,'run')):stack.enter_context(patch.object(module,name,side_effect=empty))
    for module,name in ((questcomplete.objective_resources,'farm'),(questcomplete.shop,'buy'),(questcomplete.upgrades,'run')):stack.enter_context(patch.object(module,name,side_effect=AssertionError('Optional preparation is disabled')))
    _,result=questcomplete.run(session,dict(prioritizeQuests=True,autoUpgrades=False,autoFarming=False,autoResources=False,maxPasses=1),lambda _:None)
-  self.assertIsNone(result['error'],result);self.assertEqual(session.level,6);self.assertEqual(len(session.calls),8)
+  self.assertIsNone(result['error'],result);self.assertEqual(session.level,6);self.assertEqual(session.calls,[16])
   self.assertEqual(result['details']['Pass 1: player-level quest requirements']['results'][-1]['status'],'progress verified')
  def test_complete_all_shares_remaining_budget_between_leveling_and_later_steps(self):
   session=RefillSession(energy=0);session.crystals=125;claimed=False;later_limits=[]
