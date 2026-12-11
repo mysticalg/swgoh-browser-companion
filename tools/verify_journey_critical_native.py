@@ -112,6 +112,12 @@ def main():
     for index in range(2):
      for id in (14,15,39,40,21,22,35,36):stats[index][id]=0.;struct.pack_into('<f',actors[index],0x300+PROTOCOL_TO_INTERNAL[id]*4,0.)
     id=21 if dtype==2 else 22;value=damage.f32((case%101)/100);stats[0][id]=value;struct.pack_into('<f',actors[0],0x300+PROTOCOL_TO_INTERNAL[id]*4,value)
+   # Original Vulnerable is -5000 avoidance; immunity/combined modifiers
+   # can be positive. These remain explicit queried values, not a stat-getter
+   # or effect-application parity claim.
+   if case%7 in (1,2):
+    for id,value in ((35,(-5000.,0.,5000.,10000.)[(case//7)%4]),(36,(10000.,5000.,0.,-5000.)[(case//7)%4])):
+     stats[1][id]=value;struct.pack_into('<f',actors[1],0x300+PROTOCOL_TO_INTERNAL[id]*4,value)
    definition[0x1D]=bytes([dtype-1]);seed=randomizer.randrange(1<<48);struct.pack_into('<Q',rng_object,0x10,seed);struct.pack_into('<f',view,chance_slot,-999)
    expected_chance=damage.unit_critical_chance(Unit(levels[0],stats[0]),Unit(levels[1],stats[1]),dtype,families[family])
    reference=JavaRandom(0);reference.seed=seed

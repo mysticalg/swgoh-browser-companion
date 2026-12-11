@@ -101,6 +101,20 @@ class ObjectivePlayerPolicyTests(unittest.TestCase):
         self.assertEqual((r.units['b'].stat(8),r.units['b'].stat(9)),(750,300))
         self.assertIn('armor_debuff',r.units['b'].tags)
 
+    def test_vulnerable_multi_rule_plan_is_read_only_then_executes_one_actual_attempt(self):
+        r = self.runtime('specialability_marajade01',6)
+        r.units['a'].categories.add('selftag_marajade')
+        before = self.snapshot(r)
+        choice = self.choose(r,'featcounter_vulnerable_debuff')
+        self.assertEqual((choice.ability,choice.potential),('specialability_marajade01',(1,)))
+        self.assertEqual(self.snapshot(r),before)
+        self.provider('featcounter_vulnerable_debuff')(r,'a',lambda move:None)
+        self.assertEqual(r.criteria.effects['featcounter_vulnerable_debuff'],1)
+        self.assertEqual((r.units['b'].stat(35),r.units['b'].stat(36)),(-5000,-5000))
+        row = next(row for row in r.trace if row.get('action') == 'objective player move executed')
+        self.assertFalse(row['accountProgressVerified'])
+        self.assertFalse(r.full_encounter_ready)
+
     def test_cooldown_basic_only_and_ungranted_special_cannot_be_chosen(self):
         for mode in ('cooldown','basic-only','ungranted'):
             r = self.runtime(); kwargs = {}

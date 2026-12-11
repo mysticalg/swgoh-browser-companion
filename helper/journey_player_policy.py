@@ -143,7 +143,7 @@ def choose_player_move(runtime, owner, objectives, *, auto_status,
                 # A fixed seed is used for planning cardinality only: no execution
                 # stream is consumed or predicted. PREVIOUS has no earlier
                 # execution result during planning and contributes no recipients.
-                seeded_choice_root = any(row.get('unitSelect') in (3,5,7,8,9,10) for row in effect['target'])
+                seeded_choice_root = len(effect['target']) > 1 or any(row.get('unitSelect') in (3,5,7,8,9,10) for row in effect['target'])
                 qualified = runtime._native_qualify(ref['id'], owner, config['main'], selected, selection_seed=0 if seeded_choice_root else None)
                 for tag in descriptive(effect.get('descriptiveTag', [])):
                     counts[tag] = counts.get(tag, 0) + len(qualified)
