@@ -80,6 +80,11 @@ header:has(#account){z-index:11}
 /* Keep account portraits square across global image rules and flexible log rows. */
 .multirunaccount>.accountavatar,.altbalancecardhead>.accountavatar{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;min-height:34px!important;max-height:34px!important;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;flex:0 0 34px!important;padding:0}
 .altbalancecardhead>.accountavatar{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important;flex-basis:40px!important}
+.altportraitwrap{position:relative;width:40px;height:40px;min-width:40px;flex:0 0 40px;z-index:3}.altportraitwrap>.accountavatar{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important;flex-basis:40px!important}
+.altportraitdeltas{position:absolute;left:50%;top:-8px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;transform:translateX(-50%);white-space:nowrap}
+.altportraitdelta{display:flex;align-items:center;gap:2px;padding:1px 3px;border-radius:7px;background:#06131fe8;font-size:11px;font-weight:700;line-height:1;text-shadow:0 1px 2px #06131f,0 0 7px #06131f;animation:swgoh-delta-float 1.8s ease-out both}
+.altportraitdeltaicon{width:14px;height:14px;object-fit:contain}.altportraitdelta.positive{color:#81f0a5}.altportraitdelta.negative{color:#ff8f8f}
+@media(prefers-reduced-motion:reduce){.altportraitdelta{opacity:.95;animation:none}}
 .operationaccount>.operationavatar{width:16px!important;height:16px!important;min-width:16px!important;max-width:16px!important;min-height:16px!important;max-height:16px!important;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;flex:0 0 16px!important;padding:0}
 .operationaccount>.operationavatar-fallback{display:grid;place-items:center;background:#183b50;color:#bceeff;font-size:7px;font-weight:700;line-height:1;border:1px solid #4a778d}
 .operationreward.spent{color:#ffc0ae;border-color:#68453d}
