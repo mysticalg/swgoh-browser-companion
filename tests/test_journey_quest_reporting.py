@@ -58,6 +58,26 @@ class JourneyQuestReportingTests(unittest.TestCase):
     self.assertIsNotNone(plan)
     requirements=build.call_args.args[1]['requirements']
     self.assertIn({'categoryId':[category],'matchType':2},requirements)
+ def test_combined_enemy_and_category_objectives_use_native_enemy_and_squad_rules(self):
+  q=dict(id='ewok-stormtrooper',claimed=False,ready=False,target=10,current=0,description='Defeat 10 Stormtroopers with Ewoks',shardRequirements=[])
+  enemy_mission='C01D:M01:N01:4:Mi01'
+  catalogue={enemy_mission:dict(categories=['quest_stormtrooper'],campaign='C01D')}
+  profile=dict(roster=[dict(definition='CHIEFCHIRPA')],serverTime=1,_campaignEnemyCatalogue=catalogue)
+  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},profile)[0]
+  self.assertTrue(row['available'],row)
+  self.assertEqual(row['kind'],'enemy-and-squad')
+  self.assertEqual(row['enemyCategory'],'quest_stormtrooper')
+  self.assertEqual(row['enemyMission'],enemy_mission)
+  self.assertEqual(row['category'],'species_ewok')
+  self.assertEqual(row['categoryRequirements'],[('species_ewok',1)])
+  self.assertEqual(row['requiredBases'],['CHIEFCHIRPA'])
+  identifier=field(1,'C01D')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
+  session=type('Session',(),{'_initial':{62:[field(1,identifier)+field(2,7)]}})()
+  with patch.object(questcombat,'event_squad',return_value=b'squad') as build:
+   plan=questcombat.battle_plan(session,dict(energy=[dict(type=1,current=100)],serverTime=1),row)
+  self.assertIsNotNone(plan)
+  requirements=build.call_args.args[1]['requirements']
+  self.assertIn({'categoryId':['species_ewok'],'matchType':2,'minimumRequiredUnitQuantity':1},requirements)
  def test_quest_prerequisite_unlock_scan_includes_both_squad_characters(self):
   q=dict(id='pair',claimed=False,ready=False,target=1,current=0,description='Win a battle with Poe Dameron and Kylo Ren on your squad',shardRequirements=[])
   with patch.object(objectives,'upgrade_targets',return_value=[]),patch.object(questcombat,'overview',return_value=[q]):

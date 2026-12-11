@@ -263,7 +263,12 @@ def conditions(initial,profile):
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
   direct_effect=re.fullmatch(r'Attempt to (.+?) enemies \d+ times\.?',desc,re.I)
   enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
-  enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
+  # Native quest text uses both “... with X present” and the shorter
+  # “... with X” form (for example, “Defeat 10 Stormtroopers with Ewoks”).
+  # Treat both as the same combined enemy/squad objective so the enemy must
+  # come from a server-proven campaign composition and the squad keeps the
+  # required native unit/category rule.
+  enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?)(?: present| in your squad)?\.?',desc,re.I)
   # Grand Arena achievements use a separate PvP criteria stream.  They must
   # never be sent through the ordinary campaign BattleStart/BattleFinish
   # path: that can consume energy while leaving the achievement unchanged.
@@ -483,16 +488,22 @@ def conditions(initial,profile):
    kind='enemy-and-squad';enemy_label=enemy_and_squad[1].lower().strip();member_label=enemy_and_squad[2].lower().strip()
    enemy_category=ENEMY_GROUPS.get(normalized_group(enemy_label)) or catalogue_group(enemy_label)
    campaign_category=campaign_enemy_group(enemy_label) or enemy_category
-   version_bases=UNIT_VERSION_BASES.get(member_label)
+   version_bases=UNIT_VERSION_BASES.get(member_label);member_category=None
    if version_bases:
     alternatives=[b for b in version_bases if b in DATA['units']]
    else:
     exact=resolve_unit(member_label);alternatives=[exact] if exact else []
+    if not alternatives:
+     group_bases,member_category=group_units(member_label,owned)
+     if not group_bases:group_bases,member_category=group_units(member_label)
+     alternatives=group_bases
    if alternatives:
     base=next((b for b in alternatives if b in owned),None)
     if base is None:base=max(alternatives,key=lambda b:(collected(initial,b),b))
     required_bases=[base]
-    category=next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
+    category=member_category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
+    if member_category:
+     shape_rule='category-minimum';category_requirements=[(member_category,1)]
     if not enemy_category:reason=f'No native enemy category is mapped for {enemy_label}'
     elif base not in owned:reason=f'Requires one eligible {DATA["units"].get(base,{}).get("name",base)} variant in the squad'
     else:
