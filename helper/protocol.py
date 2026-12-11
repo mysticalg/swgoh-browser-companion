@@ -1,5 +1,5 @@
 """Bounded SWGoH account/inbox RPC client. Authentication never reaches browser JS."""
-import gzip,time,uuid,urllib.request,urllib.parse,math
+import calendar,gzip,time,uuid,urllib.request,urllib.parse,math
 from operation_log import emit as log_operation
 ALLOWED_HOSTS={'sw-live.cgswprod.com','swgoh-api.akamaized.net'}
 # Activity modules retain this set during idle feature reloads. Preserve its
@@ -115,13 +115,18 @@ class Session:
   # current daily window. Preserve the earliest active boundary so the UI
   # can show a countdown without another polling request or a guessed local
   # midnight. Older/partial snapshots simply omit this optional field.
+  # Field 21 also contains long-lived episode/event expirations. Only use a
+  # nearby boundary as a daily reset; otherwise derive the next server reset
+  # at 06:00 UTC so an event expiry can never become a 59-day countdown.
   daily_reset_candidates=[]
   for raw_daily in initial.get(21,[]):
    daily=decode(raw_daily);expiry=first(daily,5,0)
    if int(expiry or 0)>0:
     expiry=int(expiry);expiry=expiry/1000 if expiry>10**12 else expiry
-    if expiry>now:daily_reset_candidates.append(int(expiry))
-  daily_reset_at=min(daily_reset_candidates) if daily_reset_candidates else 0
+    if now<expiry<=now+2*24*60*60:daily_reset_candidates.append(int(expiry))
+  utc=time.gmtime(now);daily_reset_at=calendar.timegm((utc.tm_year,utc.tm_mon,utc.tm_mday,6,0,0,0,0,0))
+  if daily_reset_at<=now:daily_reset_at+=24*60*60
+  if daily_reset_candidates:daily_reset_at=min(daily_reset_candidates)
   guild=decode(first(initial,40,b''));guild_profile=decode(first(guild,1,b''))
   from inbox import messages
   from free_rewards import public_plan

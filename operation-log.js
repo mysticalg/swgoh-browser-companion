@@ -156,11 +156,12 @@ export function renderOperationLog(data,request){
  const active=Object.entries(data.actionResults||{}).find(([,v])=>v?.running),current=active?.[1]?.current;
  let cancel=box.querySelector('#operationcancel');
  if(!cancel){
-  cancel=document.createElement('button');cancel.id='operationcancel';cancel.textContent='Cancel';
+  cancel=document.createElement('button');cancel.id='operationcancel';cancel.textContent='Cancel run';
   box.querySelector('#operationtoggle').before(cancel);
   cancel.onclick=async()=>{
    const job=lastData?.jobControl;
    if(!lastData?.busy||!job?.id||!sendCancel)return;
+   if(!window.confirm('Cancel the current run? The active game request will finish first.'))return;
    cancelPending=job.id;cancel.disabled=true;cancel.textContent='Cancelling…';
    try{await sendCancel('/api/cancel',{jobId:job.id});}
    finally{cancelPending=null;}
@@ -168,7 +169,7 @@ export function renderOperationLog(data,request){
  }
  const cancelling=data.jobControl?.cancelRequested||Boolean(data.jobControl?.id&&cancelPending===data.jobControl.id);
  cancel.disabled=!data.busy||!data.jobControl?.id||cancelling;
- cancel.textContent=cancelling?'Cancelling…':'Cancel';
+ cancel.textContent=cancelling?'Cancelling…':'Cancel run';
  cancel.title=data.jobControl?.supported?'Stops before the next game request after the current request finishes':'Restart the local companion to enable cancellation';
  const key=active?.[0]||'account activity';if(data.busy&&(!observedAt||key!==observedKey)){observedAt=Date.now();observedKey=key;}if(!data.busy)observedAt=0;lastData=data;
  box.querySelector('#operationcurrent').textContent=data.busy?(data.jobControl?.cancelRequested?`Cancelling · waiting for active requests to finish`:`Running · ${current||active?.[0]||'account activity'}`):data.error?data.error:data.connected?'Connected · idle':'Disconnected';

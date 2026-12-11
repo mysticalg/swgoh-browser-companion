@@ -17,3 +17,10 @@ dialog{color:#eef7fc;background:#0b1c2c;border:1px solid #4c809b;border-radius:8
 #questcategories button,#questfilters button,#smartobjectivecategories button,#smartobjectivefilters button{white-space:nowrap}
 .refillsettings{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0;padding:10px 12px;border:1px solid #345469;border-radius:8px;min-width:0}.refillsettings legend{font-weight:600;padding:0 5px}.refillsettings label{display:flex!important;align-items:center;gap:6px;margin:0!important;font-size:.9rem}.refillsettings select{min-width:70px;padding:5px 8px}.refillsettings img{width:18px!important;height:18px!important;object-fit:contain;flex:none}
 @media(max-width:700px){.questcard,.smartobjective-row{grid-template-columns:minmax(0,1fr)}.questcard-main,.smartobjective-main,.quest-reward,.questcard-action{grid-column:1;grid-row:auto}.quest-reward{align-items:flex-start;text-align:left;max-width:none}}
+/* Cantina-themed startup state. */
+#loading{gap:14px;background:radial-gradient(circle at 50% 35%,#3b2419 0,#120f16 45%,#080f19 100%)}
+.loadcantinaart{position:relative;width:170px;height:170px;border:1px solid #d59b5a88;border-radius:50%;overflow:hidden;box-shadow:0 0 36px #e1a15955,0 0 0 8px #21151a88;background:#160f15}
+.loadcantinaart img{width:100%;height:100%;object-fit:cover;filter:saturate(.8) sepia(.35) brightness(.68);transform:scale(1.25)}
+.loadcantinaart:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#f2bd7540,transparent 62%),linear-gradient(#0b091066,#160e18aa)}
+.loadcantinaart span{position:absolute;left:0;right:0;bottom:20px;text-align:center;color:#ffd18a;font-size:13px;letter-spacing:5px;font-weight:700;text-shadow:0 2px 6px #000;z-index:1}
+#loading h2{margin:0;color:#f5d39d}
