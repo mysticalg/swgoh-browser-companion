@@ -1,4 +1,4 @@
-"""Native all/self/random/survivability preferred targeting, build0.41.1.
+"""Native all/selected/self/random/survivability preferred targeting, build0.41.1.
 
 Deterministic qualification/reduction over the actual supplied pool. The caller
 owns the genuine rule-seed draw; this module consumes no additional RNG.
@@ -50,17 +50,26 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     if runtime.data.get('version')!=DATA_VERSION or type(seed) is not int or not -(1<<31)<=seed<1<<31:
         raise UnsupportedTargetRule('Version-matched native rule seed is required')
     required={'unitClass','forceAlignment','statValue','activeEffectTagCriteria','requiredActiveEffectTagCriteria','unitSelect','battleSide','category','healthState','battleDeploymentState','id','excludeSelf','excludeSelectedTarget','requiredCategory'}
-    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,3,4,7,8):
-        raise UnsupportedTargetRule('Only complete native all/self/random/survivability rules are implemented')
-    if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment'] or rule['statValue'] or rule['excludeSelectedTarget'] is not False:
-        raise UnsupportedTargetRule('Native alignment/stat/selected-target rule context is not implemented')
-    if type(rule['excludeSelf']) is not bool or type(rule['unitClass']) is not list or any(type(value) is not int or value not in (6,7) for value in rule['unitClass']):
+    if type(rule) is not dict or set(rule)!=required or type(rule.get('unitSelect')) is not int or rule.get('unitSelect') not in (1,2,3,4,7,8):
+        raise UnsupportedTargetRule('Only complete native all/selected/self/random/survivability rules are implemented')
+    if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list or rule['forceAlignment'] or rule['statValue']:
+        raise UnsupportedTargetRule('Native alignment/stat rule context is not implemented')
+    if type(rule['excludeSelectedTarget']) is not bool or type(rule['excludeSelf']) is not bool or type(rule['unitClass']) is not list or any(type(value) is not int or value not in (6,7) for value in rule['unitClass']):
         raise UnsupportedTargetRule('Actual native class/self filters are required')
     if any(type(rule[key]) is not int for key in ('battleSide','healthState','battleDeploymentState')) or rule['battleSide'] not in (1,2,3,4,5) or rule['healthState'] not in (1,2,3) or rule['battleDeploymentState'] not in (1,2,3):
         raise UnsupportedTargetRule('Native side/health/deployment rule state is unknown')
     source=context.self_unit
     if runtime.units.get(source.id) is not source or type(potential) is not tuple or len({unit.id for unit in potential})!=len(potential):
         raise UnsupportedTargetRule('Actual native source and ordered candidate pool are required')
+    selected=None
+    if rule['excludeSelectedTarget'] or rule['unitSelect']==2 and rule['battleSide'] in (1,2,3):
+        # PassesAllChecks1C34ECB selects ally28 only for ALLY_SIDE2;
+        # every other side uses enemy20. Explicit null is a native value.
+        key='selected_ally' if rule['battleSide']==2 else 'selected_enemy'
+        if not hasattr(context,key):raise UnsupportedTargetRule('Actual native selected-target context is required')
+        selected=getattr(context,key)
+        if selected is not None and runtime.units.get(getattr(selected,'id',None)) is not selected:
+            raise UnsupportedTargetRule('Selected-target controller is not the current native instance')
     matched=[]
     for unit in potential:
         if runtime.units.get(unit.id) is not unit or unit.side not in ('player','opponent') or type(unit.fled) is not bool or type(getattr(unit,'deployed',None)) is not bool or type(unit.unit_class) is not int or unit.unit_class not in (0,1) or type(getattr(unit,'categories',None)) is not set:
@@ -68,7 +77,7 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         if unit.fled:continue
         side=rule['battleSide']
         if side==2 and unit.side!=source.side or side==3 and unit.side==source.side or side==4 and unit.side!='player' or side==5 and unit.side!='opponent':continue
-        if rule['excludeSelf'] and unit is source:continue
+        if rule['excludeSelf'] and unit is source or rule['excludeSelectedTarget'] and unit is selected:continue
         if rule['unitClass'] and unit.unit_class not in {value-6 for value in rule['unitClass']}:continue
         health=integer(unit.health);state=rule['healthState'];deployed=rule['battleDeploymentState']
         if state==2 and health<=0 or state==3 and health>0 or deployed==2 and not unit.deployed or deployed==3 and unit.deployed:continue
@@ -78,6 +87,7 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
         if not _tags(rule['activeEffectTagCriteria'],active,False) or not _tags(rule['requiredActiveEffectTagCriteria'],active,True):continue
         matched.append(unit)
     selector=rule['unitSelect']
+    if selector==2:return tuple(unit for unit in matched if unit is selected) if rule['battleSide'] in (1,2,3) else ()
     if selector==4:return tuple(unit for unit in matched if unit is source)
     if selector==1:return tuple(matched)
     if not matched:return ()

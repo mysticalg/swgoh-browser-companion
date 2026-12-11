@@ -37,7 +37,7 @@ triggers, chance, resistance and execution determine local counters.
 Original character graphs checked offline include Fulcrum Ahsoka's basic granting
 self and one other ally Protection Up, Rose's random Resistance Tenacity Up,
 Magmatrooper's secondary random hit, and Chirrut's random heal-over-time attempt.
-Eight focused checks include objective-policy execution, immunity before selection,
+Eleven focused checks include objective-policy execution, immunity before selection,
 triggered random Target Lock, single-draw reuse, rollback on unknown metadata and
 explicit refusal of repeated random modules without distinct instance identities.
 
@@ -49,7 +49,23 @@ game process access or account mutation. This is a component comparison, not pro
 of full encounter parity or live quest-counter advancement.
 
 Repeated instances such as Dengar's multi-hit roots remain guarded until distinct
-native instance identities are retained. Selected-target exclusion and alignment/
-stat filters on Dooku's random follow-ups remain unsupported on this path. Full
+native instance identities are retained. Selected-target exclusion is now connected to the native pointer context (see
+`journey-target-rules.md`). Alignment/stat predicates remain guarded. Full
 encounter initialization, remaining mechanics and verified records/transport are
 still required. Full encounter readiness and live result submission stay false.
+
+## Dooku selected-exclusion increment
+
+The original rank1 `specialability_countdooku01` now marks one other enemy by
+excluding the selected enemy before its random choice. Its original instant
+Republic query selects the corresponding follow-up branch. Subsequent module
+qualification finds the actually applied marker; stun/shock chance rolls name
+that marked enemy. Tests cover both Republic and non-Republic branches and a
+battle with no other eligible enemy. No extra recipient is invented in that case.
+Local effect-attempt counters include the selected and random follow-up attempts,
+while applied tags still depend on the actual chance results.
+
+The objective player provider can now select and execute this original ability
+for Shock objectives with its current squad/target metadata. Planning is unchanged
+in being read-only potential coverage; the original graph determines actual local
+attempt counts. No account counter has been submitted or verified by these tests.

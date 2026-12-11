@@ -5,6 +5,7 @@ AbilityContext construction/grant flags are explicit: a missing mapped skill
 can fail UnitDO.IsAbilityUnlocked even though constructed contexts default0.
 """
 from dataclasses import dataclass
+from types import SimpleNamespace
 from journey_damage import f32
 from journey_final_state import health_percent
 from journey_target_selection import valid_targets, calculate_and_set, TargetHooks
@@ -302,7 +303,11 @@ def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_t
     def rule_executor(id, potential, current, seed):
         if not callable(evaluate_rule):
             from journey_target_rules import evaluate_preferred_rule
-            try:return evaluate_preferred_rule(runtime,data['battleTargetingRule'][id],potential,current,seed)
+            # EvaluateTargetingRule1719960 constructs a NEW targeting context;
+            # its selected enemy/ally fields are null, even if the unit has
+            # a current attack target elsewhere in the controller.
+            native_context=SimpleNamespace(self_unit=current.self_unit,selected_enemy=None,selected_ally=None)
+            try:return evaluate_preferred_rule(runtime,data['battleTargetingRule'][id],potential,native_context,seed)
             except ValueError as error:raise npc.UnsupportedNpcMove('Native targeting rule '+id+': '+str(error)) from error
         return evaluate_rule(id, data['battleTargetingRule'][id], potential, current, seed)
     def hp_percent(unit):

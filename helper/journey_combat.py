@@ -1979,6 +1979,7 @@ class CombatRuntime:
   definition=self.data['effect'][effect]
   if len(definition.get('target',[]))!=1:raise UnsupportedCombat('Seeded target qualification requires one native target rule: '+effect)
   target_rule=definition['target'][0]
+  if selected is not None and selected not in self.units:raise UnsupportedCombat('Actual native selected controller is unavailable')
   if target_rule.get('unitSelect',1)==2 and target_rule.get('battleSide',1) not in (1,3):raise UnsupportedCombat('Native selected-ally targeting is not implemented')
   # CanBeApplied13DF747 filters through IsImmuneToEffect13E0820, which
   # queries each incoming descriptive tag. OnImmuneEffectAdd19A4D3A..
@@ -1998,7 +1999,7 @@ class CombatRuntime:
    from types import SimpleNamespace
    from journey_target_rules import evaluate_preferred_rule
    try:
-    return [unit.id for unit in evaluate_preferred_rule(self,target_rule,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner]),selection_seed)]
+    return [unit.id for unit in evaluate_preferred_rule(self,target_rule,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner],selected_enemy=self.units[selected] if selected is not None else None,selected_ally=None),selection_seed)]
    except ValueError as error:raise UnsupportedCombat(str(error)) from error
   matches=set(self._targets(definition,owner,selected))
   return [id for id in pool if id in matches and id not in immune]

@@ -7,8 +7,8 @@ import journey_combat as combat
 
 
 class SeededRandomEffectTests(unittest.TestCase):
- def runtime(self,ability='basicability_fulcrumahsoka'):
-  actors=[unit('caster'),unit('ally1'),unit('ally2'),*(unit(id,'opponent',health=1000000,**{'1':1000000}) for id in ('x','y','z'))]
+ def runtime(self,ability='basicability_fulcrumahsoka',enemies=('x','y','z')):
+  actors=[unit('caster'),unit('ally1'),unit('ally2'),*(unit(id,'opponent',health=1000000,**{'1':1000000}) for id in enemies)]
   for u in actors:u.unit_class=0;u.categories.add('affiliation_resistance')
   allow(actors[0],ability,0,'special' if ability.startswith('special') else 'basic')
   return configure(combat.CombatRuntime(actors),allow_chance=False)
@@ -86,6 +86,41 @@ class SeededRandomEffectTests(unittest.TestCase):
   helper.provider('featcounter_shield_buff')(r,'a',lambda move:None)
   self.assertEqual(r.criteria.effects['featcounter_shield_buff'],2)
   self.assertEqual(len([u for u in r.units.values() if 'shield_buff' in u.tags]),2)
+
+ def test_original_dooku_marks_other_enemy_then_attempts_shock_and_stun(self):
+  ability='specialability_countdooku01'
+  for republic in (False,True):
+   with self.subTest(republic=republic):
+    r=self.runtime(ability)
+    if republic:r.units['x'].categories.add('affiliation_republic')
+    r.execute_seeded_character_ability('caster',ability,0,'x')
+    marker=[id for id,u in r.units.items() if 'specialability_countdooku01_marker' in u.tags]
+    self.assertEqual(len(marker),1);self.assertNotEqual(marker[0],'x')
+    path='republic' if republic else 'nonrepublic'
+    for effect in ('stun','shock'):
+     rolls=[row for row in r.trace if row.get('kind')=='chanceRoll' and row.get('effect')==f'specialability_countdooku01_{effect}_{path}_followup_BASE']
+     self.assertEqual([row['target'] for row in rolls],marker)
+    self.assertEqual(r.criteria.effects['featcounter_shock_debuff'],2)
+    self.assertEqual(r.criteria.effects['featcounter_paralysis_debuff'],2)
+    self.assertFalse(r.full_encounter_ready)
+
+ def test_objective_policy_executes_dooku_for_actual_shock_counter(self):
+  import test_journey_player_policy as fixture
+  helper=fixture.ObjectivePlayerPolicyTests();r=helper.runtime('specialability_countdooku01',0)
+  # The objective still has a useful selected-target attempt with only one foe.
+  before=helper.snapshot(r)
+  choice=helper.choose(r,'featcounter_shock_debuff')
+  self.assertEqual(choice.ability,'specialability_countdooku01')
+  self.assertEqual(helper.snapshot(r),before)
+  helper.provider('featcounter_shock_debuff')(r,'a',lambda move:None)
+  self.assertEqual(r.criteria.effects['featcounter_shock_debuff'],1)
+
+ def test_dooku_with_only_selected_enemy_never_invents_followup_target(self):
+  ability='specialability_countdooku01';r=self.runtime(ability,enemies=('x',))
+  r.execute_seeded_character_ability('caster',ability,0,'x')
+  self.assertFalse(any('specialability_countdooku01_marker' in u.tags for u in r.units.values()))
+  self.assertEqual(r.criteria.effects['featcounter_shock_debuff'],1)
+  self.assertEqual(r.criteria.effects['featcounter_paralysis_debuff'],1)
 
  def test_repeated_random_modules_remain_guarded_and_atomic(self):
   ability='specialability_dengar02';r=self.runtime(ability)

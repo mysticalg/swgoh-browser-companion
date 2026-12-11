@@ -30,7 +30,7 @@ requirements, and actual applied persistent-tag criteria. Base tags are not
 active effect tags. The shipped lowest/highest rules' ignore_me and category
 exclusions are therefore applied before choosing the extrema.
 
-Alignment/stat filters, selected/previous/reinforcement/summon selectors,
+Alignment/stat filters, previous/reinforcement/summon selectors,
 legacy group-negated category shapes and incomplete controller metadata remain
 guarded. This does not replace the later native weighted/current-target selector.
 The preferred evaluator now returns the native seeded choice from extrema ties.
@@ -43,7 +43,7 @@ RandomUnitIndex, even for a deterministic rule. The new evaluator receives that
 genuine signed seed and consumes no additional RNG. The normal ally choice and
 separate opponent-target stream remain with their existing native owners.
 
-Eleven focused checks cover health-versus-shield preference, seeded ties and pool
+Fourteen focused checks cover health-versus-shield preference, seeded ties and pool
 order, exclusions, caps, an executed Wampa bonus shield, current active-tag
 exclusion, empty results, incomplete-state refusal and Bad Batch Echo's actual
 modern preferred-rule metadata selected without an external callback.
@@ -79,3 +79,23 @@ The later `journey-random-effect-targets.md` increment connects retained module
 rolls to supported generic random effect targets. Unsupported encounter scripts
 and automatic live quest completion remain guarded.
 No account mutation or resource consumption was used for these checks.
+
+## Selected-target context and exclusion
+
+PassesAllChecks1C34ECB..1C34EF1 selects the ally pointer only for ALLY_SIDE2;
+every other battle side selects the enemy pointer. ExcludeSelectedTarget tests
+controller identity against that one pointer before ordinary qualification and
+random/minimum/maximum reduction. It does not exclude both pointers. Explicit
+null excludes nothing; missing context and stale controller objects are guarded.
+
+Evaluate1C34390..1C343B5 (and EvaluatePotentialTarget1C34C79..1C34CCE) chooses the
+selected enemy for BOTH_SIDES1 / ENEMY_SIDE3, the selected ally for ALLY_SIDE2,
+and no selected result for PLAYER_SIDE4 / OPPONENT_SIDE5. This selector now uses
+those explicit pointer semantics and still requires membership in the qualified
+candidate pool. The original source/controller must belong to the current runtime.
+
+The ordinary AI adapter builds a fresh native rule context with both selected
+pointers explicitly null, as EvaluateTargetingRule1719960 does; the current attack
+target elsewhere in the unit controller is not substituted. Effect-module random
+qualification receives its actual selected enemy and explicit null ally; dual
+selected-ally ability execution remains a separately guarded path.

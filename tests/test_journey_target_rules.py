@@ -114,6 +114,38 @@ class NativePreferredTargetTests(unittest.TestCase):
         self.assertEqual(r.native_random_streams.opponent_ability.calls,2)
         self.assertEqual(r.native_random_streams.opponent_target.calls,0)
 
+    def test_selected_exclusion_uses_ally_only_for_ally_side(self):
+        r,context=self.runtime();context.selected_enemy=r.units['a'];context.selected_ally=r.units['npc']
+        rule=deepcopy(catalogue()['battleTargetingRule']['target_random_enemy']);rule['excludeSelectedTarget']=True
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,(r.units['a'],r.units['b']),context,0),(r.units['b'],))
+        rule['battleSide']=2
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,tuple(r.units.values()),context,0),())
+        context.selected_ally=None
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,tuple(r.units.values()),context,0),(r.units['npc'],))
+        # BOTH_SIDE uses selected enemy, not both pointers.
+        rule['battleSide']=1;rule['unitSelect']=1;context.selected_ally=r.units['npc']
+        self.assertEqual(tuple(u.id for u in rules.evaluate_preferred_rule(r,rule,tuple(r.units.values()),context,0)),('npc','b'))
+
+    def test_selected_null_is_distinct_from_missing_or_stale_context(self):
+        r,context=self.runtime();rule=deepcopy(catalogue()['battleTargetingRule']['target_random_enemy']);rule['excludeSelectedTarget']=True
+        with self.assertRaises(ValueError):rules.evaluate_preferred_rule(r,rule,(r.units['a'],r.units['b']),context,0)
+        context.selected_enemy=None
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,(r.units['a'],r.units['b']),context,0),(r.units['a'],))
+        context.selected_enemy=deepcopy(r.units['a'])
+        with self.assertRaises(ValueError):rules.evaluate_preferred_rule(r,rule,(r.units['a'],r.units['b']),context,0)
+
+    def test_selected_selector_uses_explicit_native_pointer_and_pool(self):
+        r,context=self.runtime();rule=deepcopy(catalogue()['battleTargetingRule']['target_enemy_without_distracted'])
+        context.selected_enemy=r.units['b'];context.selected_ally=r.units['npc']
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,(r.units['a'],r.units['b']),context,0),(r.units['b'],))
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,(r.units['a'],),context,0),())
+        for side in (1,2,3,4,5):
+            rule['battleSide']=side
+            expected=(r.units['npc'],) if side==2 else (r.units['b'],) if side in (1,3) else ()
+            self.assertEqual(rules.evaluate_preferred_rule(r,rule,tuple(r.units.values()),context,0),expected)
+        context.selected_enemy=None;rule['battleSide']=3
+        self.assertEqual(rules.evaluate_preferred_rule(r,rule,tuple(r.units.values()),context,0),())
+
     def test_unknown_filters_or_incomplete_candidate_state_are_not_guessed(self):
         for mode in ('alignment','selected','unknown-deployed','unknown-shield'):
             r,context=self.runtime();rule=deepcopy(catalogue()['battleTargetingRule']['target_lowest_enemy'])
