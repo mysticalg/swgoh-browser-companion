@@ -45,3 +45,38 @@ Single-tag unavoidable dispels may carry native UNRESISTABLE metadata. This admi
 - `tools/verify_journey_cooldowns_native.py` checks the installed binary hash and exact copied bytes, executes only original non-null setter/decrement paths against local dummy buffers, and never opens the game process. **60,192 setter/type-filter comparisons and10,032 decrement comparisons passed, with zero mismatches.** One shim supplies the decrement block's original RAX/RDX inputs and appends a return; null-error paths trap rather than calling an uninitialized native runtime. This verifies arithmetic/filtering, not callback timing or complete encounters.
 - Twelve round regressions cover separate priority passes and newly installed handlers, unchanged native delayed dispelling, acting-side counts, duplicate starts, pending-round barriers, atomic failure, script resolution signals, signed32-bit counter overflow and unsupported death/cleanup flags.
 - Eleven additional [turn-start regressions](journey-turn-start.md) connect the ready state and normal/stunned opening paths to these continuations. Native component comparisons and fixture tests do not establish live quest-counter, Journey-tier or reward advancement.
+
+
+## Shared queued combat dispatcher
+
+journey_combat_update.advance_combat_update now binds the production queued
+update pump to ordinary states29..41: round start, speed selection, opening
+prelude/input, real opponent AI selection/execution, deferred counters,
+turn cooldowns, native round recording/cleanup and cutscene/camera boundaries.
+The actual headless frame-skip branch yields between turns; no sleep or invented
+animation completion is inserted. Unsupported terminal/death stages still stop.
+
+Opening target acquisition uses each acting side's dedicated native target RNG,
+actual main-controller membership, captured current target, and configured tactic.
+Weighted selection requires real weight definitions and category/health queries,
+even for a singleton pool. The old test-local fixed RNG is not used. Opponent AI
+can then refine the target; that write updates native_opening_targets before its
+ability/evaluator runs, not after damage. The current-target checkpoint must
+agree with the opening controller capture.
+
+All configuration remains explicit: source-validated speed/opening/round/boundary
+profiles, current evaluator, actual round-start subscriber list, record observer,
+leader contexts/callbacks, and a functional player move policy. There is no
+invented default player basic or fabricated empty timer/record subscription.
+NPCs use retained native constructor contexts or an explicit complete capture;
+unknown special rules/AI configuration remain guarded by the existing selector.
+
+Validation: 72 focused update, speed, opening, opponent execution, NPC/input,
+round and reload checks passed. The shared dispatcher completed two real local
+nonlethal ability turns with speed-selected actors, player damage, native NPC
+choice, opponent damage, cooldowns, round count/record-index updates and genuine
+frame yields. Missing context provenance, record state, player policy, weight
+data, unknown subscribers or terminal State44 roll back the entire attempted
+update including damage and all RNG streams. No account resources were spent.
+This establishes a connected offline ordinary-turn loop, not original-client
+parity, live quest advancement or complete encounter/stage/result automation.

@@ -2215,10 +2215,12 @@ class CombatRuntime:
   if owner not in self.units or self.units[owner].side!='opponent':raise UnsupportedCombat('Actual opponent move owner is required')
   if self.turn_machine is None or self.turn_machine.current_unit!=owner or self.round_state.turn_owner!=owner or not self.round_state.move_started:raise UnsupportedCombat('Actual native opponent opening checkpoint is required')
   if current_enemy_target is not None and (current_enemy_target not in self.units or self.units[current_enemy_target].side!='player'):raise UnsupportedCombat('Actual current opponent enemy target is required')
+  if hasattr(self,'native_opening_targets') and (owner not in self.native_opening_targets or self.native_opening_targets[owner]!=current_enemy_target):raise UnsupportedCombat('Actual opening target checkpoint disagrees with current capture')
   shadow=self._copy();current=[shadow.units[current_enemy_target] if current_enemy_target is not None else None]
   def set_target(unit):
    if unit is not None and shadow.units.get(unit.id) is not unit:raise UnsupportedCombat('Target choice substituted another controller')
    current[0]=unit
+   if hasattr(shadow,'native_opening_targets'):shadow.native_opening_targets[owner]=None if unit is None else unit.id
   hooks=TargetHooks(lambda unit,stat:unit.stat(stat),lambda:current[0],set_target)
   try:move,trace=select_runtime_move(shadow,owner,primary=primary,specials=specials,battle_type=1,target_hooks=hooks,tree=tree,evaluate_rule=evaluate_rule,other_module=other_module,weight_set=weight_set,weight_queries=weight_queries)
   except (UnsupportedNpcMove,UnsupportedTargetSelection) as error:raise UnsupportedCombat(str(error)) from error
