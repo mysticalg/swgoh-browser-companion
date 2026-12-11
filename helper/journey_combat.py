@@ -367,6 +367,10 @@ class CombatRuntime:
 
  def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
 
+ def advance_timed_combat(self,**observations):
+  from journey_timed_combat import advance_timed_combat
+  return advance_timed_combat(self,**observations)
+
  def _require_round_finished(self):
   if self.round_state.pending_owner is not None:raise UnsupportedCombat('Finish the pending native round before another combat operation')
 

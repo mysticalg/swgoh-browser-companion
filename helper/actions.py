@@ -24,6 +24,7 @@ import quest_battle_inputs
 import journey_native_stats
 import journey_damage
 import journey_unit_values
+import journey_timed_combat
 import journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,journey_evasion,journey_ability_targets,journey_death_turns,journey_death_callbacks,journey_encounter_recovery,journey_death_scheduler,journey_health_limits,journey_character_death_profile,journey_attack_registrations,journey_results,journey_final_state
 import journey_turns
 import journey_runtime_state,journey_statistics_capture,journey_quit_runtime,journey_finish_request
@@ -82,7 +83,7 @@ for module in (
  journey_turn_statistics,journey_move_finish,journey_opening_stage,
  journey_opening_runtime,journey_speed_stage,journey_round_end_stage,
  journey_ability_unlocks,journey_ability_grants,journey_npc_moves,journey_npc_adapter,
- journey_combat,journey_runtime_state,journey_statistics_capture,journey_quit_runtime,journey_finish_request,journeys,
+ journey_combat,journey_timed_combat,journey_runtime_state,journey_statistics_capture,journey_quit_runtime,journey_finish_request,journeys,
 ):importlib.reload(module)
 
 def war_handler(mode):
