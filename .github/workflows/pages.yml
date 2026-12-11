@@ -27,6 +27,7 @@ jobs:
           python -m unittest discover -s tests -p test_protocol_reload.py -q
           python -m unittest discover -s tests -p test_native_vulnerable.py -q
           python -m unittest discover -s tests -p test_native_critical_modifiers.py -q
+          python -m unittest discover -s tests -p test_native_health_steal_modifiers.py -q
           python -m unittest discover -s tests -p test_journey_player_policy.py -q
           python -m unittest discover -s tests -p test_journey_effect_objectives.py -q
           python -m unittest discover -s tests -p test_native_opponent_specials.py -q
