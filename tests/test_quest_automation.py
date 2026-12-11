@@ -106,6 +106,8 @@ class QuestAutomationTests(unittest.TestCase):
    'Gain 20 bonus moves or assists in Grand Arena',
    'Remove Turn Meter 15 times in Grand Arena',
    'Gain Protection Up 10 times in Grand Arena',
+   'Win 10 battles on offense in Grand Arena with Han Solo in your squad',
+   'Attack 3 times in the Grand Arena',
   )
   quests=[dict(id=str(i),claimed=False,ready=False,target=1,current=0,description=description,shardRequirements=[]) for i,description in enumerate(descriptions)]
   with patch.object(questcombat,'overview',return_value=quests):
