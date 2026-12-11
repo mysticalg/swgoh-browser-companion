@@ -9,16 +9,20 @@ import journey_round_end_stage as end
 import journey_death_turns as tail
 
 class EncounterEndRuntimeTests(unittest.TestCase):
- def fixture(self,*,enter=True):
+ def fixture(self,*,enter=True,capture_state=False):
   source=attacks.SplitNativeAttackTests();r=source.runtime();r.units['b'].health=1000
   r.configure_native_headless_death_callbacks(attacks.death.CallbackMode(1,'BattleUnitControllerPvePlayerModule','BattleUnitControllerPveOpponentModule',1,'NoOpBattleView','HeadlessUnitComponent','GameObjectHeadless'),{id:dict(summoned=False,transformed=False,active=True) for id in r.units})
-  r.configure_native_battle_statistics({id:attacks.results.StatisticsUnit(id,'native-unit-'+id,0 if u.side=='player' else 1,tuple(sorted(u.categories))) for id,u in r.units.items()})
+  r.configure_native_battle_statistics({id:attacks.results.StatisticsUnit(id,'native-unit-'+id,0 if u.side=='player' else 1,tuple(sorted(u.categories))) for id,u in r.units.items()},**({'original_basic_ids':{id:attacks.BASIC for id in r.units}} if capture_state else {}))
   r.configure_native_death_wait_profiles({'b':attacks.scheduler.WaitProfile(.15,.7,True,0)})
   r.configure_native_death_frame(now=0)
   def frame(runtime):
    data=attacks.frame(runtime)
    data['views']={id:lifecycle.view_from_fsm_state(fsm_present=True,state_name=runtime.native_character_schedulers[id].state if id in runtime.native_character_schedulers else 'Idle-Battle',destroyed=False,playing_hit=False) for id in runtime.units}
    return data
+  if capture_state:
+   r.configure_native_unscathed(fresh_units=True)
+   for unit in r.units.values():unit.unit_class=0;unit.summoned=False;unit.transformed=False
+   r.native_battle_seed=123;r.native_battle_data_encounter_id='1'
   source.opening(r);r.execute_seeded_native_opening_move('a',attacks.BASIC,5,'b',evaluation=frame)
   r.advance_native_character_death('b',now=1,scaled_delta=1,evaluation=frame,native_rolls=True)
   r.advance_native_character_death('b',now=2,scaled_delta=1,evaluation=frame,native_rolls=True)

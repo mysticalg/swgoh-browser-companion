@@ -2531,7 +2531,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
  by_id={u.id:u for u in units};units=[by_id[id] for id in order]
  runtime=CombatRuntime(units,data);runtime.initialization_blockers=blockers;runtime.native_input_connected=True
- runtime.native_ability_context_order=deepcopy(context_orders);runtime.native_unit_do_stats=deepcopy(unit_do_stats);runtime.native_input_units=deepcopy(input_units);runtime.native_unscathed_latches=unscathed
+ runtime.native_battle_seed=state.get('seed');runtime.native_battle_data_encounter_id=encounter['id'];runtime.native_ability_context_order=deepcopy(context_orders);runtime.native_unit_do_stats=deepcopy(unit_do_stats);runtime.native_input_units=deepcopy(input_units);runtime.native_unscathed_latches=unscathed
  # Only fresh first-encounter input is sufficient to construct RNG state.
  # Replaying a later encounter from the seed would discard previous draws.
  if encounter_index==0 and state.get('seed') is not None:

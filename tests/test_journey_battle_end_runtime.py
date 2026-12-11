@@ -6,8 +6,8 @@ import journey_encounter_route_runtime as route
 import journey_battle_end_runtime as ending
 
 class BattleEndRuntimeTests(unittest.TestCase):
- def runtime(self,status=2):
-  source=route_fixture.EncounterRouteRuntimeTests();r=source.runtime();options=source.options(1)
+ def runtime(self,status=2,*,capture_state=False):
+  source=route_fixture.EncounterRouteRuntimeTests();r=source.runtime(capture_state=capture_state);options=source.options(1)
   if status!=2:
    def override(shadow):shadow.turn_machine.override=status;return True
    options['callbacks']['hide_current_unit_messaging']=override
