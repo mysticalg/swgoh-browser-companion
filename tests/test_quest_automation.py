@@ -99,6 +99,20 @@ class QuestAutomationTests(unittest.TestCase):
   self.assertTrue(row['available']);self.assertEqual(row['tag'],'basicability_moroff');stats=decode(questcombat.stats(row));self.assertEqual(first(decode(first(stats,5)),2),5)
   initial[5]=[b'']
   with patch.object(questcombat,'overview',return_value=[quest]):self.assertFalse(questcombat.conditions(initial,profile)[0]['available'])
+
+ def test_grand_arena_achievement_conditions_never_use_campaign_battles(self):
+  descriptions=(
+   'Inflict 100 debuffs in Grand Arena',
+   'Gain 20 bonus moves or assists in Grand Arena',
+   'Remove Turn Meter 15 times in Grand Arena',
+   'Gain Protection Up 10 times in Grand Arena',
+  )
+  quests=[dict(id=str(i),claimed=False,ready=False,target=1,current=0,description=description,shardRequirements=[]) for i,description in enumerate(descriptions)]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))
+  self.assertEqual([row['kind'] for row in rows],['manual-gac']*len(descriptions))
+  self.assertTrue(all(not row['available'] for row in rows),rows)
+  self.assertTrue(all('Grand Arena battle execution' in row['reason'] for row in rows),rows)
  def test_quest_pass_stops_when_no_progress_and_never_recurses_into_quest_steps(self):
   class Session:
    _initial={}

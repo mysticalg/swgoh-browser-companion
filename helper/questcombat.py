@@ -234,7 +234,15 @@ def conditions(initial,profile):
   direct_effect=re.fullmatch(r'Attempt to (.+?) enemies \d+ times\.?',desc,re.I)
   enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
   enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
-  if generic_battle:
+  # Grand Arena achievements use a separate PvP criteria stream.  They must
+  # never be sent through the ordinary campaign BattleStart/BattleFinish
+  # path: that can consume energy while leaving the achievement unchanged.
+  # Keep them visible as an explicit official-battle requirement until the
+  # native GAC battle transport and result schema are captured.
+  gac_condition=re.fullmatch(r'(?:Inflict \d+ debuffs|Gain \d+ bonus moves or assists|Remove Turn Meter \d+ times|Stun enemies \d+ times|Dispel allies \d+ times|Gain (?:Protection Up|Retribution|Unique buffs) \d+ times) in Grand Arena\.?',desc,re.I)
+  if gac_condition:
+   kind='manual-gac';reason='Grand Arena battle execution and its native achievement counters are not implemented; complete this in the official game, then refresh.'
+  elif generic_battle:
    kind='battle-win';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
   elif only_using or explicit_using:
    text_value=(only_using[1] if only_using else explicit_using[1]).strip()
@@ -435,7 +443,7 @@ def conditions(initial,profile):
   if base and base not in owned:
    character_name=DATA['units'].get(base,{}).get('name',base)
    reason=reason or f'Required character is not unlocked: {character_name}'
-  elif not base and kind not in ('enemy-defeat','squad-shape'):reason=reason or 'Required character is not unlocked or this category objective is not supported'
+  elif not base and kind not in ('enemy-defeat','squad-shape','manual-gac'):reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:
@@ -582,7 +590,7 @@ def run(session,payload,progress,enrich_result=True):
  remaining=conditions(session._initial,profile)
  for row in remaining:
   if not row['available'] and (quest_id is None or quest_id==row['id']):
-   status='official battle required' if row['kind']=='manual-effect' else 'blocked'
+   status='official battle required' if row['kind'] in ('manual-effect','manual-gac') else 'blocked'
    results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=row['reason'],before=row['current'],current=row['current']))
    emit(row['description']+': '+status+' — '+row['reason'],'info' if status=='official battle required' else 'warning')
  return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
