@@ -766,6 +766,10 @@ class CombatRuntime:
   except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
 
+ def configure_native_asset_death_profiles(self,**bindings):
+  from journey_character_death_profile import bind_renderer_free_profiles
+  return bind_renderer_free_profiles(self,**bindings)
+
  def configure_native_death_wait_profiles(self,profiles):
   """Supply resolved native bindings and verified zero successful tween jobs."""
   if self.native_death_mode is None:raise UnsupportedCombat('Native functional death callbacks must be configured first')
@@ -2666,7 +2670,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    context_orders[u.id]=ability_grants.ordinary_context_order(definition,active,version=data.get('version'),empty_grants=empty_grants,additional_abilities=state.get('grantedAbilities'),equipped_mods=bool((raw or {}).get(21)) or bool((cell.get('statControls') or {}).get('mods')),inherited_source=bool(cell.get('inheritedSource')),resumed=resume is not None)
   except ability_grants.UnsupportedAbilityGrants as error:blockers.append(cell['definition']+' context order unavailable: '+str(error))
   unit_do_stats[u.id]={key:computed['nativeStats'][str(key)] for key in (1,28)}
-  input_units[u.id]=dict(definition=cell['definition'],side=side,unitClass=unit_class,forceAlignment=force_alignment,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'),nativeRelicTier=u.native_relic_tier,nativeEraLevel=u.native_era_level)
+  input_units[u.id]=dict(definition=cell['definition'],prefab=definition.get('prefab'),side=side,unitClass=unit_class,forceAlignment=force_alignment,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'),nativeRelicTier=u.native_relic_tier,nativeEraLevel=u.native_era_level)
   if resume is None:unscathed[u.id]=final_state.UnscathedLatch.initialized()
   elif type(resume.get('unscathed')) is bool:unscathed[u.id]=final_state.UnscathedLatch.checkpoint(resume['unscathed'])
   else:blockers.append('Captured resume unscathed flag is unavailable for '+cell['definition'])

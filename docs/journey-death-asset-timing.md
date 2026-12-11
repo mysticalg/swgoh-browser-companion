@@ -92,7 +92,9 @@ suppression input or verified later variable mutation.
 
 `helper/journey_character_death_profile.py` exposes
 `profile_for(actual_prefab_identifier, captured_source_sha256)`. It accepts
-only the four exact prefab/hash pairs above. The immutable result contains
+the original four exact prefab/hash pairs above. The registry and runtime binding
+API have since been extended with BB-8 and TK Stormtrooper revisions; see
+[journey-death-asset-bindings.md](journey-death-asset-bindings.md). The immutable result contains
 exact float32 timing, play_sequence=true, real_time=false, suppression and
 original object IDs. Four regression tests check known revisions, bit-exact
 floats, mismatched identities and immutable/limited evidence. Unknown prefab
