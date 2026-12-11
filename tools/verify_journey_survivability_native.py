@@ -7,7 +7,7 @@ import capstone,pefile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from journey_damage import f32
 from journey_shields import Shield,i32
-from journey_target_rules import current_survivability, _health_ranges, _passes_health_ranges
+from journey_target_rules import current_survivability, current_shield_percent, _health_ranges, _passes_health_ranges
 from journey_final_state import health_percent
 
 
@@ -45,7 +45,7 @@ def main():
             address=c.cast(callback,c.c_void_p).value
             blob[offset:offset+12]=b'\x48\xb8'+struct.pack('<Q',address)+b'\xff\xe0';targets[rva]=mem+offset
         md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_64);md.detail=True
-        for rva,size,offset in ((0x1c3dcb0,0x51,0),(0x1c3dbe0,0x99,0x100)):
+        for rva,size,offset in ((0x1c3dcb0,0x51,0),(0x1c3dbe0,0x99,0x100),(0x1c3de20,0x155,0x300)):
             code=bytearray(pe.get_data(rva,size))
             for ins in md.disasm(code,rva):
                 if ins.mnemonic=='call':
@@ -57,14 +57,21 @@ def main():
                     if target not in targets:raise AssertionError('Unknown original getter callee')
                     at=ins.address-rva
                     struct.pack_into('<i',code,at+ins.imm_offset,targets[target]-(mem+offset+at+ins.size))
-                if any(op.type==capstone.x86.X86_OP_MEM and op.mem.base==capstone.x86.X86_REG_RIP for op in ins.operands):
-                    raise AssertionError('Unexpected original RIP-relative getter data')
+                for op in ins.operands:
+                    if op.type==capstone.x86.X86_OP_MEM and op.mem.base==capstone.x86.X86_REG_RIP:
+                        if rva!=0x1c3de20 or ins.mnemonic!='mulss':raise AssertionError('Unexpected original RIP-relative getter data')
+                        original=ins.address+ins.size+op.mem.disp
+                        if struct.unpack('<f',pe.get_data(original,4))[0]!=100:raise AssertionError('Unexpected percentage constant')
+                        blob[0x580:0x584]=pe.get_data(original,4)
+                        at=ins.address-rva
+                        struct.pack_into('<i',code,at+ins.disp_offset,(mem+0x580)-(mem+offset+at+ins.size))
             blob[offset:offset+size]=code
         # Pure IsWithinRange106F7D0..106F829 has no external callees/data.
         blob[0x200:0x25a]=pe.get_data(0x106f7d0,0x5a)
         c.memmove(mem,bytes(blob),len(blob));old=c.c_uint()
         if not kernel.VirtualProtect(mem,4096,0x20,c.byref(old)):raise OSError('Local getter protection failed')
         getter=c.WINFUNCTYPE(c.c_int,c.c_void_p,c.c_void_p)(mem)
+        percentage_getter=c.WINFUNCTYPE(c.c_float,c.c_void_p,c.c_void_p)(mem+0x300)
         rng=random.Random(804332);count=0
         for _ in range(10000):
             health=rng.randrange(-1000,2000000001);permanent=rng.randrange(-1000,2000000001)
@@ -80,6 +87,8 @@ def main():
             struct.pack_into('<i',unit,0xc0,health);struct.pack_into('<i',pool,0x20,permanent)
             expected=current_survivability(model);actual=getter(c.addressof(unit),None)
             if errors or actual!=expected:raise AssertionError({'native':actual,'model':expected,'errors':errors})
+            expected_pct=current_shield_percent(model);actual_pct=percentage_getter(c.addressof(unit),None)
+            if errors or actual_pct!=expected_pct:raise AssertionError({'nativePercent':actual_pct,'modelPercent':expected_pct,'errors':errors})
             count+=1
         range_getter=c.WINFUNCTYPE(c.c_bool,c.c_void_p,c.c_float)(mem+0x200)
         range_object=c.create_string_buffer(0x28);minimum=c.create_string_buffer(0x18);maximum=c.create_string_buffer(0x18)
@@ -99,8 +108,8 @@ def main():
             expected=_passes_health_ranges(model,ranges);actual=range_getter(c.addressof(range_object),value)
             if actual!=expected:raise AssertionError({'range':row,'value':value,'native':actual,'model':expected})
             range_count+=1
-        print(json.dumps(dict(cases=count,rangeCases=range_count,mismatches=0,gameProcessAccess=False,
-            scope='Original survivability/shield getters (controlled stat/bonus-sum hooks) and unmodified IsWithinRange comparator over model-supplied percentages; not native percentage computation or whole combat parity')))
+        print(json.dumps(dict(cases=count,shieldPercentageCases=count,rangeCases=range_count,mismatches=0,gameProcessAccess=False,
+            scope='Original survivability/shield/total-shield-percentage getters (controlled stat/bonus-sum hooks) and unmodified IsWithinRange comparator over model-supplied percentages; not native HP percentage computation or whole combat parity')))
     finally:
         kernel.VirtualFree(mem,0,0x8000);pe.close()
 

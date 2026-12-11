@@ -6,7 +6,7 @@ owns the genuine rule-seed draw; this module consumes no additional RNG.
 import math
 from journey_targeting_data import DATA_VERSION
 from journey_damage import f32
-from journey_final_state import health_percent
+from journey_final_state import health_percent, turn_percent
 from journey_encounter_recovery import cvttss2si
 from journey_shields import UnitShieldPool, validate_generated_pools, integer, i32
 
@@ -63,9 +63,9 @@ def stat_ranges(rows):
         # Factory106F8B7 checks recognized battle-state queries FIRST.
         # The UnitStat field is ignored in those cases (including its default
         # MAX_HEALTH1). Only undefined BattleStat1 falls back to UnitStat.
-        if row['battleStat'] in (2,3,4):kind,key='battle',row['battleStat']
+        if row['battleStat'] in (2,3,4,5,6):kind,key='battle',row['battleStat']
         elif row['battleStat']==1 and 1<=row['stat']<=62:kind,key='unit',row['stat']
-        else:raise UnsupportedTargetRule('Native speed/shield percentage or unknown stat-range query is not implemented')
+        else:raise UnsupportedTargetRule('Unknown native stat-range query is not implemented')
         limits=[]
         for name in ('min','max'):
             bound=row[name]
@@ -87,6 +87,20 @@ def _finite_stat(value):
     return value
 
 
+def current_shield_percent(unit):
+    """CurrentShieldPercent1C3DE20, including generated bonus pools."""
+    if type(getattr(unit,'bonus_shields',None)) is not list:
+        raise UnsupportedTargetRule('Actual bonus-shield state is required')
+    validate_generated_pools(unit);pool=UnitShieldPool(unit)
+    maximum=lambda:i32(cvttss2si(_finite_stat(unit.stat(28)))+pool.maximum_bonus)
+    if maximum()<=0:return 0.0
+    permanent=max(0,integer(unit.protection));bonus=pool.bonus
+    current=min(max(0,i32(permanent+bonus)),max(0,maximum()))
+    denominator=maximum()
+    if denominator<=0:raise UnsupportedTargetRule('Positive current native shield denominator is required')
+    return f32(f32(f32(current)/f32(denominator))*100.0)
+
+
 def stat_range_value(unit,kind,key):
     if kind=='unit':
         if type(key) is not int or not 1<=key<=62:raise UnsupportedTargetRule('Actual protocol unit-stat ID is required')
@@ -98,6 +112,8 @@ def stat_range_value(unit,kind,key):
         return f32(min(max(0,integer(unit.health)),cvttss2si(_finite_stat(unit.stat(1)))))
     if key==3:return health_percent(integer(unit.health),unit.stat(1),unit.stat(1))
     if key==4:return _finite_stat(unit.speed_fill) # Stored float208, not a percentage.
+    if key==5:return turn_percent(_finite_stat(unit.speed_fill),unit_speed_fill_max=1000.0) # Verified build0.41.1 constant.
+    if key==6:return current_shield_percent(unit)
     raise UnsupportedTargetRule('Native stat-range battle query is not implemented')
 
 

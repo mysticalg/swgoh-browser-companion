@@ -65,13 +65,46 @@ class NativeStatTargetRangeTests(unittest.TestCase):
   rows[1]['max']['inclusive']=False
   self.assertFalse(ranges.passes_stat_ranges(u,ranges.stat_ranges(rows)))
 
- def test_unknown_percent_queries_nonfinite_values_and_bad_unit_stats_are_guarded(self):
-  for row in (self.row(battle=5),self.row(battle=6),self.row(stat=0),self.row(stat=63),self.row(stat=True)):
+ def test_unknown_queries_nonfinite_values_and_bad_unit_stats_are_guarded(self):
+  for row in (self.row(battle=0),self.row(battle=7),self.row(stat=0),self.row(stat=63),self.row(stat=True)):
    with self.assertRaises(ValueError):ranges.stat_ranges([row])
   r=self.runtime();u=r.units['caster'];u.speed_fill=float('nan')
   with self.assertRaises(ValueError):ranges.stat_range_value(u,'battle',4)
   u.stats['6']=float('inf')
   with self.assertRaises(ValueError):ranges.stat_range_value(u,'unit',6)
+
+ def test_turn_meter_percentage_uses_fill_not_overflow_and_does_not_clamp(self):
+  r=self.runtime();u=r.units['caster'];u.speed_overflow=9999
+  for fill,expected in ((0,0),(250,25),(500,50),(1000,100),(1500,150)):
+   u.speed_fill=fill
+   self.assertEqual(ranges.stat_range_value(u,'battle',5),expected)
+  id='generic_query_below_25pct_turnmeter'
+  for fill,expected in ((249,['x']),(250,[]),(1000,[])):
+   r.units['x'].speed_fill=fill
+   self.assertEqual(r._native_qualify(id,'caster',list(r.units),'x'),expected)
+
+ def test_protection_percentage_counts_real_executed_bonus_grants(self):
+  r=self.runtime();u=r.units['caster'];u.stats['28']=10000;u.protection=0
+  self.assertEqual(ranges.stat_range_value(u,'battle',6),0)
+  query='aimarker_needprotection_ally_check'
+  self.assertEqual(r._native_qualify(query,'caster',['caster'],None),['caster'])
+  ability='specialability_wampa01';allow(u,ability,0,'special')
+  r.execute_seeded_character_ability('caster',ability,0,'x')
+  u=r.units['caster'] # Execution commits a validated replacement state.
+  self.assertEqual(len(u.bonus_shields),1)
+  self.assertEqual(ranges.stat_range_value(u,'battle',6),50)
+  self.assertEqual(r._native_qualify(query,'caster',['caster'],None),[]) # Strictly below50%, not permanent protection alone.
+  self.assertTrue(ranges.passes_stat_ranges(u,ranges.stat_ranges([self.row(battle=6,low=0,inclusive=False)])))
+  u.protection=10000
+  self.assertEqual(ranges.stat_range_value(u,'battle',6),100)
+
+ def test_protection_zero_maximum_overfull_and_signed_overflow(self):
+  r=self.runtime();u=r.units['caster'];u.protection=100
+  for maximum,expected in ((0,0),(-1,0),(50,100),(200,50),(2147483648,0)):
+   u.stats['28']=maximum
+   self.assertEqual(ranges.stat_range_value(u,'battle',6),expected)
+  u.stats['28']=float('nan')
+  with self.assertRaises(ValueError):ranges.stat_range_value(u,'battle',6)
 
  def test_empty_ranges_never_query_unneeded_stats(self):
   class Unit:
