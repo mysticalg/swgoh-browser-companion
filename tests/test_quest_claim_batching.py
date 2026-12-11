@@ -16,6 +16,38 @@ class Session:
  def plan(self,*args):return [dict(key='objective:'+id,category='Completed objectives',title=id,service='SagaRpc',method='ClaimQuestsAndHeadlines',payload=field(1,id)) for id in self.ids if id not in self.claimed]
 
 class QuestClaimBatchingTests(unittest.TestCase):
+ def test_singular_challenge_claims_send_twelve_requests_then_one_snapshot(self):
+  s=Session()
+  def ordinary_plan(*args):return [dict(a,service='ChallengeRpc',method='ClaimChallenge') for a in s.plan()]
+  def claim(service,method,payload):
+   self.assertEqual((service,method),('ChallengeRpc','ClaimChallenge'))
+   ids=[x.decode() for x in decode(payload).get(1,[])];self.assertEqual(len(ids),1)
+   s.calls.append(ids);s.claimed.update(ids)
+   return {1:[field(1,field(1,field(1,1)+field(2,10)))]}
+  s.rpc=claim
+  with patch.object(rewards,'plan',side_effect=ordinary_plan):_,r=rewards.claim_all_free(s)
+  self.assertEqual((len(s.calls),s.reads,r['claimed']),(12,2,12))
+  self.assertEqual(r['verificationRefreshes'],1);self.assertEqual(r['claimRequests'],12)
+  self.assertEqual(sum(row['quantity'] for row in r['rewards']),120)
+ def test_singular_claim_group_is_bounded_to_twenty_and_never_replays_stalled_ids(self):
+  s=Session(25)
+  def ordinary_plan(*args):return [dict(a,service='ChallengeRpc',method='ClaimChallenge') for a in s.plan()]
+  def claim(service,method,payload):
+   ids=[x.decode() for x in decode(payload).get(1,[])];s.calls.append(ids);return {}
+  s.rpc=claim
+  with patch.object(rewards,'plan',side_effect=ordinary_plan):_,r=rewards.claim_all_free(s)
+  self.assertEqual((len(s.calls),s.reads),(25,3));self.assertEqual(r['claimed'],0)
+  self.assertEqual(len({id for ids in s.calls for id in ids}),25)
+ def test_unknown_response_stops_subsequent_claims_and_verifies_prior_success_once(self):
+  s=Session(12)
+  def ordinary_plan(*args):return [dict(a,service='ChallengeRpc',method='ClaimChallenge') for a in s.plan()]
+  def claim(service,method,payload):
+   ids=[x.decode() for x in decode(payload).get(1,[])];s.calls.append(ids)
+   if len(s.calls)==2:raise TimeoutError()
+   s.claimed.update(ids);return {}
+  s.rpc=claim
+  with patch.object(rewards,'plan',side_effect=ordinary_plan):_,r=rewards.claim_all_free(s)
+  self.assertEqual((len(s.calls),s.reads,r['claimed']),(2,2,1));self.assertTrue(r['error'])
  def test_twelve_ready_quests_use_one_native_claim_and_one_verification(self):
   s=Session()
   with patch.object(rewards,'plan',side_effect=s.plan):_,r=rewards.claim_all_free(s)

@@ -152,63 +152,68 @@ def filter_unavailable(initial,profile):
 def claim_all_free(session,categories=None,enrich_result=True):
  if not hasattr(session,'_free_declined'):session._free_declined={}
  from rewards import RewardTotals
- results=[];seen=set();failure=None;profile=account_snapshot(session);totals=RewardTotals(u['definition'] for u in profile.get('roster',[]))
+ results=[];seen=set();failure=None;profile=account_snapshot(session);totals=RewardTotals(u['definition'] for u in profile.get('roster',[]));refreshes=0;requests=0
  for _ in range(100):
   available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
   if not available:break
-  a=available[0];batch=[a]
-  # The native Saga request has repeated challenge_id and quest_block_id
-  # fields. Claim already-ready quests/headlines together, then verify every
-  # individual flag in one snapshot. Newly unlocked claims are planned later.
-  if (a['service'],a['method'])==('SagaRpc','ClaimQuestsAndHeadlines'):
-   batch=[x for x in available if (x['service'],x['method'])==('SagaRpc','ClaimQuestsAndHeadlines')][:50]
-  seen.update(x['key'] for x in batch)
-  emit('Claim: '+a['title'])
-  try:
-   before_initial=session._initial
-   response=session.rpc(a['service'],a['method'],b''.join(x['payload'] for x in batch));single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);totals.receive(response);profile=account_snapshot(session)
-   if len(batch)>1:
-    still_ready={x['key'] for x in plan(session._initial,profile['serverTime'])}
-    if all(claim['key'] not in still_ready for claim in batch) and single.unknown and not single.rows:
-     single.receive_inventory_delta(before_initial,session._initial)
-     for reward in single.snapshot()['rewards']:totals.add(reward['category'],reward['id'],reward['name'],reward['quantity'],reward.get('bonus',0))
-    for index,claim in enumerate(batch):
-     verified=claim['key'] not in still_ready
-     row=dict(title=claim['title'],category=claim['category'],status='claimed' if verified else 'unverified',rewards=single.snapshot()['rewards'] if index==0 else [])
-     if index==0:row['rewardSource']=f'Combined native receipt for {len(batch)} quest/headline claims'
-     if claim['key'].startswith('objective:'):row['questId']=claim['key'].removeprefix('objective:')
-     results.append(row);emit(claim['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')
-    continue
-   granted=a['method']=='BuyItem' and any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
-   if a['method']=='BuyItem':
-    id=text(decode(a['payload']),1)
-    item=next((decode(r) for r in decode(first(session._initial,18,b'')).get(1,[]) if text(decode(r),1)==id),{1:[id.encode()],63:[a.get('purchaseLimitId','').encode()]})
-    verified=granted or store_purchase_count(session._initial,item,profile['serverTime'])>a.get('purchaseCount',0)
-   else:verified=a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}
-   inventory_fallback=verified and bool(single.unknown) and not single.rows
-   if inventory_fallback:
-    single.receive_inventory_delta(before_initial,session._initial)
-    for reward in single.snapshot()['rewards']:
-     totals.add(reward['category'],reward['id'],reward['name'],reward['quantity'],reward.get('bonus',0))
-   row=dict(title=a['title'],category=a['category'],status='claimed' if verified else 'unverified',rewards=single.snapshot()['rewards'])
-   if inventory_fallback and row['rewards']:row['rewardSource']='Verified inventory increase after claim'
-   if a['key'].startswith('objective:'):row['questId']=a['key'].removeprefix('objective:')
-   results.append(row)
-   emit(a['title']+(': claim verified' if verified else ': claim not yet verified'),'success' if verified else 'warning')
-  except RpcError as e:
-   for claim in batch[1:]:results.append(dict(title=claim['title'],category=claim['category'],status='not-claimed',code=e.code))
-   if e.code not in (4,5,6,11,12,50,51):
-    try:profile=account_snapshot(session)
-    except Exception:
-     failure='The declined claim could not be checked. Processing stopped without retrying.';break
-    if e.code==9 and a['method']=='BuyItem' and a['key'] not in {x['key'] for x in plan(session._initial,profile['serverTime'])}:
-     results.append(dict(title=a['title'],category=a['category'],status='skipped',reason='Offer is no longer free or unlocked'))
-     emit(a['title']+': no longer a free, unlocked offer; skipped');continue
-   emit(a['title']+f': server declined (code {e.code})','warning')
-   results.append(dict(title=a['title'],category=a['category'],status='not-claimed',code=e.code))
-   if e.code==9:session._free_declined[a['key']]=dict(key=a['key'],title=a['title'],category=a['category'],code=e.code,until=profile['serverTime']+900)
-   if e.code in (4,5,6,11,12,50,51):failure='The game session needs attention. Refresh or reconnect before continuing.';break
+  saga=('SagaRpc','ClaimQuestsAndHeadlines')
+  if (available[0]['service'],available[0]['method'])==saga:
+   batch=[x for x in available if (x['service'],x['method'])==saga][:50]
+   groups=[batch]
+  else:
+   # Ordinary claim APIs have singular IDs. Send each distinct ready claim
+   # once, without a full snapshot between requests, then verify together.
+   batch=[x for x in available if (x['service'],x['method'])!=saga][:20]
+   groups=[[x] for x in batch]
+  before_initial=session._initial;completed=[];declined=[];combined=RewardTotals(u['definition'] for u in profile.get('roster',[]))
+  emit(f'Claim batch: {len(batch)} ready rewards · account check after the batch')
+  for group in groups:
+   a=group[0];seen.update(x['key'] for x in group);emit('Claim: '+a['title'])
+   try:
+    requests+=1;response=session.rpc(a['service'],a['method'],b''.join(x['payload'] for x in group))
+    single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);combined.receive(response);totals.receive(response)
+    completed.append((group,response,single))
+   except RpcError as e:
+    declined.extend((claim,e.code) for claim in group)
+    emit(a['title']+f': server declined (code {e.code})','warning')
+    if e.code in (4,5,6,11,12,50,51):
+     failure='The game session needs attention. Refresh or reconnect before continuing.';break
+   except Exception:
+    failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.';break
+  try:profile=account_snapshot(session);refreshes+=1
   except Exception:
-   failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.';break
+   failure=failure or 'The claim batch could not be checked. Processing stopped without retrying.'
+   for group,_,single in completed:
+    for index,claim in enumerate(group):results.append(dict(title=claim['title'],category=claim['category'],status='unverified',rewards=single.snapshot()['rewards'] if index==0 else []))
+   break
+  still_ready={x['key'] for x in plan(session._initial,profile['serverTime'])}
+  def verified(claim,response):
+   if claim['method']!='BuyItem':return claim['key'] not in still_ready
+   granted=any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
+   id=text(decode(claim['payload']),1)
+   item=next((decode(r) for r in decode(first(session._initial,18,b'')).get(1,[]) if text(decode(r),1)==id),{1:[id.encode()],63:[claim.get('purchaseLimitId','').encode()]})
+   return granted or store_purchase_count(session._initial,item,profile['serverTime'])>claim.get('purchaseCount',0)
+  fallback=bool(completed) and bool(combined.unknown) and not combined.rows and all(verified(claim,response) for group,response,_ in completed for claim in group)
+  if fallback:
+   combined.receive_inventory_delta(before_initial,session._initial)
+   for reward in combined.snapshot()['rewards']:totals.add(reward['category'],reward['id'],reward['name'],reward['quantity'],reward.get('bonus',0))
+  fallback_assigned=False
+  for group,response,single in completed:
+   for index,claim in enumerate(group):
+    confirmed=verified(claim,response);rewards=single.snapshot()['rewards'] if index==0 else []
+    row=dict(title=claim['title'],category=claim['category'],status='claimed' if confirmed else 'unverified',rewards=rewards)
+    if fallback and not fallback_assigned:
+     row['rewards']=combined.snapshot()['rewards'];fallback_assigned=True
+     row['rewardSource']='Verified inventory increase after claim' if len(completed)==1 and len(group)==1 else 'Combined verified inventory increase after claim batch'
+    elif len(group)>1 and index==0:row['rewardSource']=f'Combined native receipt for {len(group)} quest/headline claims'
+    if claim['key'].startswith('objective:'):row['questId']=claim['key'].removeprefix('objective:')
+    results.append(row);emit(claim['title']+(': claim verified' if confirmed else ': claim not yet verified'),'success' if confirmed else 'warning')
+  for claim,code in declined:
+   if code==9 and claim['method']=='BuyItem' and claim['key'] not in still_ready:
+    results.append(dict(title=claim['title'],category=claim['category'],status='skipped',reason='Offer is no longer free or unlocked'));continue
+   results.append(dict(title=claim['title'],category=claim['category'],status='not-claimed',code=code))
+   if code==9:session._free_declined[claim['key']]=dict(key=claim['key'],title=claim['title'],category=claim['category'],code=code,until=profile['serverTime']+900)
+  emit(f'Claim batch checked · {sum(len(group) for group,_,_ in completed)} claims · one account refresh','success' if not failure else 'warning')
+  if failure:break
  if enrich_result:profile=finish_snapshot(session,profile)
- return profile,dict(claimed=sum(r['status']=='claimed' for r in results),results=results,error=failure,remaining=len(profile.get('freeClaims',[])),**totals.snapshot())
+ return profile,dict(claimed=sum(r['status']=='claimed' for r in results),results=results,error=failure,remaining=len(profile.get('freeClaims',[])),verificationRefreshes=refreshes,claimRequests=requests,**totals.snapshot())
