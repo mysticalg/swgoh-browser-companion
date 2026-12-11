@@ -23,6 +23,7 @@ import journey_stats
 import quest_battle_inputs
 import journey_native_stats
 import journey_damage
+import journey_unit_values
 import journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,journey_evasion,journey_ability_targets,journey_death_turns,journey_death_callbacks,journey_encounter_recovery,journey_death_scheduler,journey_health_limits,journey_character_death_profile,journey_attack_registrations,journey_results,journey_final_state
 import journey_turns
 import journey_runtime_state,journey_statistics_capture,journey_quit_runtime,journey_finish_request
@@ -70,7 +71,7 @@ for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
- journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
+ journey_damage,journey_unit_values,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
  journey_rng,journey_clock,journey_conditions,journey_persistent,
  journey_targeting,journey_target_selection,journey_targeting_data,

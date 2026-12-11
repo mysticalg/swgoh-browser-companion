@@ -21,6 +21,7 @@ import journey_reactions as reactions
 import journey_targeting as targeting
 import journey_target_rules as target_rules
 import journey_dispel as dispel
+import journey_unit_values as unit_values
 import journey_criteria as criteria
 import journey_turns as turns
 import journey_clock as clock
@@ -169,7 +170,7 @@ MOD_STATS.update(ATTACK_CRITICAL_NEGATE_PERCENT_ADDITIVE=35,ABILITY_CRITICAL_NEG
 # Native16 is damage bonus; native59/protocol53 aliases both crit chances.
 MOD_STATS.update(CRITICAL_DAMAGE=16,CRITICAL_CHANCE_PERCENT_ADDITIVE=53)
 MOD_STATS.update(HEALTH_STEAL=27,EVASION_NEGATE_PERCENT_ADDITIVE=52)
-SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,27,42}
+SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,26,27,42}
 with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
 QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
@@ -182,6 +183,7 @@ PARAMS[2].add('UNRESISTABLE')
 # concrete-module dispatch, including Expose's type6 immunity marker.
 PARAMS[6].add('CONDITIONAL_FILTER')
 PARAMS[5].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
+PARAMS[26]=unit_values.POOLS|set(unit_values.MODES)
 RELATIONAL_QUERIES=('GREATER_THAN','LESS_THAN','GREATER_THAN_OR_EQUAL','LESS_THAN_OR_EQUAL')
 BLACKBOARD_COMPARISONS=('EQUAL',*RELATIONAL_QUERIES,'NOT_EQUAL')
 PARAMS[22].update(BLACKBOARD_COMPARISONS)
@@ -244,6 +246,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
  if kind not in (1,2,5,8,18,20,21,22,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
+ if kind==26 and (len(params&unit_values.POOLS)!=1 or len(params&set(unit_values.MODES))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable native health/shield/meter value queries are implemented: '+id)
  if kind==12 and (len(params&set(QUERY_STATS))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
  if kind==2 and 'UNRESISTABLE' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Only unresistable speed-fill recovery is verified: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
@@ -1345,7 +1348,7 @@ class CombatRuntime:
   if isinstance(tape,SeededDecisions):
    # PARALYSIS3 uses the same native persistent-module chance/resistance
    # envelope as CURSE4; no stun-specific selection draw is introduced.
-   if kind not in (1,2,3,4,5,6,8,9,11,12,18,21,22) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   if kind not in (1,2,3,4,5,6,8,9,11,12,18,21,22,26) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1402,7 +1405,7 @@ class CombatRuntime:
    # BlackboardQuery13D7EFF..13D8111 does not read chanceRollFailures.
    # Its base chance draw is still consumed above, including at chance0.
    if target_id in failed_chances and kind not in (21,22):
-    if kind in (1,2,5,12):result[target_id]=0
+    if kind in (1,2,5,12,26):result[target_id]=0
     continue
    if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     # RecoveryModule13E7964..13E7AB2: unavoidable/unresistable bypass;
@@ -1441,7 +1444,12 @@ class CombatRuntime:
       roll=tape.integer(id,target_id,'resistanceRoll',100);resisted=resistance.resisted_roll(chance,roll)
       self.trace.append(dict(effect=id,action='native resistance roll',target=target_id,chance=chance,roll=roll,resisted=resisted))
     if resisted:continue
-   if kind==12:
+   if kind==26:
+    try:value=unit_values.query(target,params)
+    except (unit_values.UnsupportedUnitValue,shields.UnsupportedShield,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+    result[target_id]=value
+    self.trace.append(dict(effect=id,action='native unit value queried',target=target_id,pool=next(iter(params&unit_values.POOLS)),mode=next(iter(params&set(unit_values.MODES))),value=value))
+   elif kind==12:
     stat=QUERY_STATS[next(p for p in params if p in QUERY_STATS)]
     if str(stat) not in target.stats:raise UnsupportedCombat('Native queried stat input is absent: '+str(stat))
     value=f32(target.stat(stat));result[target_id]=value
