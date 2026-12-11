@@ -22,6 +22,9 @@ class Unit:
     effects: list = field(default_factory=list)
     abilities: dict = field(default_factory=dict)
     cooldowns: dict = field(default_factory=dict)
+    deployed: bool = True
+    categories: set = field(default_factory=set)
+    bonus_shields: list = field(default_factory=list)
 
     def stat(self, id):
         return {1: 100, 59: 0}.get(id, 0)
@@ -64,6 +67,7 @@ class NativeNpcAdapterTests(unittest.TestCase):
         ability = adapter.ability_snapshot(runtime.data, primary, active_effects=())
         self.assertEqual(ability.preferred_enemy_rules, ('target_lowest_enemy',))
         self.assertTrue(ability.require_enemy_preferred_targets)
+        runtime.units['a'].deployed=None
         with self.assertRaisesRegex(npc.UnsupportedNpcMove, 'target_lowest_enemy'):
             adapter.select_runtime_move(runtime, 'npc', primary=primary, specials=(), battle_type=1, target_hooks=hooks)
         self.assertEqual(runtime.native_random_streams.opponent_ability.calls, 1)

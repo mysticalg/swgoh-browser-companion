@@ -389,3 +389,8 @@ Static source observations are retained locally in reinforcement-can-headless,
 reinforcement-can-live and reinforcement-availability-addresses analysis files.
 These are disassembly/metadata checks, not an original native full-encounter
 execution comparison. Full encounter readiness remains false.
+
+The [preferred target-rule adapter](journey-target-rules.md) now handles the
+shipped lowest/highest survivability selectors from actual current pools,
+including shields, ties, exclusions and the genuine rule-seed boundary. Other
+selectors and missing metadata remain guarded; no new live clear is claimed.

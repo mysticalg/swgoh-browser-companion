@@ -1,0 +1,93 @@
+"""Native preferred survivability rules over genuine pools; no account calls."""
+import sys,unittest
+from pathlib import Path
+from copy import deepcopy
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+import journey_combat as combat
+import journey_target_rules as rules
+import journey_npc_adapter as adapter
+from journey_targeting_data import catalogue
+import test_journey_npc_adapter as adapter_fixture
+from test_journey_combat import unit,allow
+from test_seeded_thermal_ability import configure
+
+
+class NativePreferredTargetTests(unittest.TestCase):
+    def runtime(self):
+        owner=unit('npc','opponent',health=1000000,**{'1':1000000})
+        a=unit('a',health=10,protection=100,**{'28':100});b=unit('b',health=20)
+        for actor in (owner,a,b):actor.unit_class=0
+        r=combat.CombatRuntime([owner,a,b]);return r,SimpleNamespace(self_unit=r.units['npc'])
+
+    def evaluate(self,r,context,id='target_lowest_enemy',ids=('a','b')):
+        return rules.evaluate_survivability_rule(r,catalogue()['battleTargetingRule'][id],tuple(r.units[id] for id in ids),context,-2147483648)
+
+    def test_lowest_and_highest_compare_health_plus_shields_not_health_only(self):
+        r,context=self.runtime();before=deepcopy((r.units,r.trace,r.criteria))
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context)),('b',))
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,'target_highest_enemy')),('a',))
+        self.assertEqual((rules.current_survivability(r.units['a']),rules.current_survivability(r.units['b'])),(110,20))
+        self.assertEqual(before,(r.units,r.trace,r.criteria))
+
+    def test_ties_retain_all_candidates_in_actual_potential_order(self):
+        r,context=self.runtime();r.units['a'].protection=10
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,ids=('b','a'))),('b','a'))
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context,'target_highest_enemy')),('a','b'))
+
+    def test_exclusions_health_flee_and_deployment_apply_before_reduction(self):
+        for mode in ('category','fled','dead','inactive','commander'):
+            r,context=self.runtime();r.units['a'].protection=0
+            if mode=='category':r.units['a'].categories.add('targeting_sets_exclude')
+            if mode=='fled':r.units['a'].fled=True
+            if mode=='dead':r.units['a'].health=0
+            if mode=='inactive':r.units['a'].deployed=False
+            if mode=='commander':r.units['a'].unit_class=1
+            with self.subTest(mode=mode):self.assertEqual(tuple(u.id for u in self.evaluate(r,context)),('b',))
+
+    def test_current_health_and_shield_are_capped_before_comparison(self):
+        r,_=self.runtime();a=r.units['a'];a.stats['1']=100;a.stats['28']=50;a.health=200;a.protection=250
+        self.assertEqual(rules.current_survivability(a),150)
+
+    def test_ignore_me_requires_an_actual_active_effect_and_empty_results_stay_empty(self):
+        r,context=self.runtime();a=r.units['a'];a.protection=0
+        a.base_tags.add('ignore_me');a.refresh_tags()
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context)),('a',))
+        id=next(id for id,row in r.data['effect'].items() if row['type']==6 and 'ignore_me' in combat.tags(row))
+        a.effects.append(combat.Persistent(id,combat.tags(r.data['effect'][id]),kind=6))
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context)),('b',))
+        r.units['b'].fled=True
+        self.assertEqual(self.evaluate(r,context),())
+
+    def test_actual_executed_wampa_bonus_shield_affects_preference(self):
+        r,_=self.runtime();allow(r.units['a'],'specialability_wampa01',0,'special')
+        configure(r,allow_chance=False)
+        r.execute_seeded_character_ability('a','specialability_wampa01',0,'npc')
+        self.assertEqual(sum(shield.amount for shield in r.units['a'].bonus_shields),10000)
+        context=SimpleNamespace(self_unit=r.units['npc'])
+        self.assertGreater(rules.current_survivability(r.units['a']),10000)
+        self.assertEqual(tuple(u.id for u in self.evaluate(r,context)),('b',))
+
+    def test_native_adapter_executes_character_preference_without_external_callback(self):
+        fixture=adapter_fixture.NativeNpcAdapterTests();fixture.data=combat.catalogue()
+        r,primary,hooks,writes=fixture.runtime('basicability_badbatchecho')
+        r.units['a'].health=30;r.units['b'].health=80
+        move,trace=adapter.select_runtime_move(r,'npc',primary=primary,specials=(),battle_type=1,target_hooks=hooks)
+        self.assertIs(move['enemy'],r.units['a'])
+        self.assertEqual(writes,[r.units['a']])
+        self.assertEqual([row['operation'] for row in trace],['AI targeting rule seed','AI ally choice'])
+        self.assertEqual(r.native_random_streams.opponent_ability.calls,2)
+        self.assertEqual(r.native_random_streams.opponent_target.calls,0)
+
+    def test_unknown_filters_or_incomplete_candidate_state_are_not_guessed(self):
+        for mode in ('alignment','selected','unknown-deployed','unknown-shield'):
+            r,context=self.runtime();rule=deepcopy(catalogue()['battleTargetingRule']['target_lowest_enemy'])
+            if mode=='alignment':rule['forceAlignment']=[2]
+            if mode=='selected':rule['excludeSelectedTarget']=True
+            if mode=='unknown-deployed':r.units['a'].deployed=None
+            if mode=='unknown-shield':r.units['a'].bonus_shields=None
+            with self.subTest(mode=mode),self.assertRaises(ValueError):
+                rules.evaluate_survivability_rule(r,rule,(r.units['a'],r.units['b']),context,1)
+
+
+if __name__=='__main__':unittest.main()
