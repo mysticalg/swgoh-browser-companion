@@ -7,6 +7,12 @@ from protocol import field
 from test_campaign_priority import Session,KEY,IDENT
 
 class QuestFirstClearTests(unittest.TestCase):
+ def test_focused_node_filter_does_not_start_other_unfinished_nodes(self):
+  s=Session(stars=3)
+  with patch.object(campaigns,'event_squad',return_value=b'team'),patch.object(campaigns,'enter_and_report_win') as enter:
+   _,r=campaigns.run(s,dict(nodeId='C01L:M01:N01:4:Mi02'),lambda _:None)
+  enter.assert_not_called();self.assertEqual(r['battlesStarted'],0)
+  with self.assertRaises(ValueError):campaigns.run(s,dict(nodeId='unknown'),lambda _:None)
  def test_native_fleet_stage_scope_excludes_other_maps_and_difficulties(self):
   qid='complete_whole_ship_stage01';definition=objectives.DATA[qid]
   parent=dict(id=qid,description=objectives.localize(definition['descKey']),current=0,target=1)

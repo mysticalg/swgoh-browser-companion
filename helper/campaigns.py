@@ -3,7 +3,7 @@ import gzip,json
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
 from activities import MISSIONS,mission_key,ENERGY_IDS
-from events import event_squad,entry_limit
+from events import event_squad,entry_limit,legacy_entry
 from farming import refill_quote,balance,energy,mission_energy_bonus as level_energy_bonus
 from rewards import RewardTotals
 from battles import enter_and_report_win
@@ -71,7 +71,7 @@ def options(session,profile):
   if not m or m['conditionalCost'] or len(m['cost'])!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity'):continue
-  entry=dict(ENTRY[key]);entry['requirements']=list(entry['requirements'])
+  entry=dict(legacy_entry(session._initial,ENTRY[key]));entry['requirements']=list(entry['requirements'])
   if m['campaign'] in ('C01L','C01D'):entry['requirements'].append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   locked=scope_lock(m,scopes);limit=entry_limit(session._initial,m,profile['serverTime']);squad=None if locked else event_squad(session._initial,entry,7 if entry['supplied'] else 31 if m['campaign']=='C01MB' else 2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1)
   rows.append(dict(id=key,identifier=identifier,squad=squad,energyType=kind,cost=cost,progress=progress,reason=locked or (limit['reason'] if limit else 'No eligible squad' if squad is None else None)))
@@ -123,9 +123,13 @@ def priority_run(session,payload,progress):
  return finish_snapshot(session,profile),dict(results=results,passes=passes,remaining=remaining,crystalsSpent=spent,crystalLimit=budget,sims=sims,battlesStarted=battles,running=False,error=error,reason=reason,**totals.snapshot())
 
 def run(session,payload,progress,excluded=None,included=None):
- if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown campaign option')
+ if set(payload)-{'crystalLimit','maxBattles','nodeId'}:raise ValueError('Unknown campaign option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
+ node_id=payload.get('nodeId')
+ if node_id is not None:
+  if not isinstance(node_id,str) or node_id not in ENTRY or node_id not in MISSIONS:raise ValueError('Choose a known campaign mission')
+  included={node_id} if included is None else set(included)&{node_id}
  import copy
  profile=account_snapshot(session);seen=set(excluded or ());results=[];spent=0;started=0;totals=RewardTotals();error=None;pending=[];refreshes=0
  def selected_options():return [r for r in options(session,profile) if included is None or r['id'] in included]

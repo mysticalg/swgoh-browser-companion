@@ -45,6 +45,15 @@ def eligible_unit(unit,rules,commander=False):
   if first(unit,8)<minimum or first(unit,9)<r.get('minimumUnitLevel',0) or first(unit,19,1)<r.get('minimumUnitTier',0) or first(decode(first(unit,22,b'')),1,1)<r.get('minimumRelicTier',1):return False
  return True
 
+def legacy_entry(initial,entry):
+ """Standard battles cannot use the account's currently active Era roster."""
+ if any(r.get('eraExclusive') for r in entry.get('requirements',[])):return entry
+ from activities import ERAS
+ era=ERAS.get(text(decode(first(initial,84,b'')),1),{})
+ tags={tag for base in era.get('units',[]) for tag in UNITS.get(base,{}).get('categories',[]) if tag.startswith('release_era_') and tag!='release_era_00_legacy'}
+ if not tags:return entry
+ return dict(entry,requirements=list(entry.get('requirements',[]))+[dict(excludeCategoryId=sorted(tags))])
+
 def fleet_squad(initial,rules,squad_type,forced_capital=None,forced_cells=None):
  forced_cells=forced_cells or ([forced_capital] if forced_capital else []);fixed={c['cellIndex']:c for c in forced_cells};forced_capital=fixed.get(0,forced_capital)
  roster=[decode(raw) for raw in decode(first(initial,5,b'')).get(1,[])];owned={text(u,2).split(':')[0] for u in roster};capitals=[];ships=[]
@@ -282,6 +291,7 @@ def event_plan(initial,events,profile,excluded=()):
     squad=None
     if mode=='win':
      entry=ENTRY.get(mission_key(decode(identifier)),{})
+     if challenge:entry=legacy_entry(initial,entry)
      squad=event_squad(initial,entry,first(event,14,4))
      if squad is None:
       shortfalls.extend(dict(tier=localize(m['nameKey']),requirement=r) for r in squad_shortfalls(initial,entry))

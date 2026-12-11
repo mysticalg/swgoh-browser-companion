@@ -4,7 +4,7 @@ import gzip,json,re
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
 from objectives import overview
-from events import event_squad,entry_limit
+from events import event_squad,entry_limit,legacy_entry
 from campaigns import ENTRY
 from activities import MISSIONS,mission_key,ENERGY_IDS
 from farming import energy
@@ -282,7 +282,7 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
   if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in ('C01L','C01D','C01H') or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
-  entry=ENTRY[key]
+  entry=legacy_entry(session._initial,ENTRY[key])
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or require_energy and energy(profile,kind)<cost:continue
