@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,questcollection,questskills,questgear,lightspeed,questpacks,questera
+import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,questcollection,questskills,questgear,lightspeed,questpacks,questera,questtraining
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -37,7 +37,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=8+4*int(resources)+int(auto_farming)+int(auto_farming and resources)+9*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=8+4*int(resources)+int(auto_farming)+int(auto_farming and resources)+10*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -73,6 +73,7 @@ def run(session,payload,progress):
    if error:break
    if auto:record(f'Pass {iteration+1}: owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
    if auto and not error:record(f'Pass {iteration+1}: owned-material Era level quests',lambda:questera.run(session,{},op.observe))
+   if auto and not error:record(f'Pass {iteration+1}: training lessons',lambda:questtraining.run(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
    if error:break
    if resources:
     record(f'Pass {iteration+1}: data-card quests',lambda:questpacks.run(session,dict(maxCards=100 if repeat_combat else 1),op.observe))

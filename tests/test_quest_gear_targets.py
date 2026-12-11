@@ -15,12 +15,17 @@ def targets(description,roster):
 class QuestGearTargetTests(unittest.TestCase):
  def test_general_investment_wordings_count_existing_qualified_characters(self):
   roster=[dict(definition='COUNTDOOKU',gear=10,level=85,stars=7),dict(definition='ANAKINKNIGHT',gear=9,level=80,stars=7),dict(definition='JEDIKNIGHTCONSULAR',gear=8,level=75,stars=7),dict(definition='AHSOKATANO',gear=7,level=70,stars=6),dict(definition='REY',gear=6,level=60,stars=5),dict(definition='KYLORENUNMASKED',gear=5,level=50,stars=4),dict(definition='SITHINFILTRATOR',gear=13,level=85,stars=7)]
-  for description in ('Power up 5 Characters to Gear tier X','Reach Gear X with 5 Characters','Power up 5 Characters to Gear 10.'):
+  for description in ('Power up 5 Characters to Gear tier X','Reach Gear X with 5 Characters','Power up 5 Characters to Gear 10.','Get 5 Characters to Gear tier X'):
    rows=targets(description,roster)
    self.assertEqual({r['base'] for r in rows},{'ANAKINKNIGHT','JEDIKNIGHTCONSULAR','AHSOKATANO','REY'});self.assertTrue(all(r['target']==10 for r in rows))
  def test_completed_investment_does_not_prepare_extra_characters(self):
   roster=[dict(definition=base,gear=4,level=40,stars=4) for base in ('COUNTDOOKU','ANAKINKNIGHT','JEDIKNIGHTCONSULAR','AHSOKATANO','REY')]+[dict(definition='KYLORENUNMASKED',gear=1,level=1,stars=1)]
   self.assertEqual(targets('Power up 5 Characters to Gear tier IV',roster),[])
+ def test_alignment_training_counts_only_matching_characters_and_keeps_qualified_members(self):
+  roster=[dict(definition='COUNTDOOKU',level=25),dict(definition='VADER',level=20),dict(definition='DARKTROOPER',level=1),dict(definition='ANAKINKNIGHT',level=36),dict(definition='SITHINFILTRATOR',level=36)]
+  rows=targets('Train 3 Dark Side Characters to level 25',roster)
+  self.assertEqual({r['base'] for r in rows},{'VADER','DARKTROOPER'});self.assertTrue(all(r['kind']=='level' and r['target']==25 for r in rows))
+  self.assertEqual(targets('Train 1 Light Side character to level 33',roster),[])
  def test_invalid_tiers_counts_and_unsupported_ship_wording_do_not_upgrade(self):
   roster=[dict(definition='COUNTDOOKU',gear=1,level=85,stars=7)]
   for description in ('Power up 0 Characters to Gear tier IV','Reach Gear XIV with 5 Characters','Reach Gear X with 5 Ships'):

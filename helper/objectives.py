@@ -127,17 +127,18 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True):
      if unit and unit.get('stars',0)>=rarity:continue
      key=(member,'star')
      if rarity>targets.get(key,{}).get('target',0):targets[key]=dict(base=member,name=item_name('character',member),kind='star',target=rarity)
-   group_level=re.fullmatch(r'(?:Train|Level|Upgrade) (a|\d+) (characters?|ships?) to level (\d+)(?: to qualify them for Mods)?\.?',description,re.I)
-   if group_level and 1<=int(group_level[3])<=85:
+   group_level=re.fullmatch(r'(?:Train|Level|Upgrade) (a|\d+) (?:(light side|dark side) )?(characters?|ships?) to level (\d+)(?: to qualify them for Mods)?\.?',description,re.I)
+   if group_level and 1<=int(group_level[4])<=85:
     from events import UNITS as ENTRY_UNITS
-    count=1 if group_level[1].lower()=='a' else int(group_level[1]);target=int(group_level[3]);combat=2 if group_level[2].lower().startswith('ship') else 1
-    candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==combat]
+    count=1 if group_level[1].lower()=='a' else int(group_level[1]);target=int(group_level[4]);combat=2 if group_level[3].lower().startswith('ship') else 1
+    alignment='alignment_'+group_level[2].split()[0].lower() if group_level[2] else None
+    candidates=[u for u in profile.get('roster',[]) if ENTRY_UNITS.get(u['definition'],{}).get('type')==combat and (not alignment or alignment in ENTRY_UNITS[u['definition']].get('categories',[]))]
     candidates.sort(key=lambda u:(-u.get('level',1),-u.get('gear',1),-u.get('stars',0),u['definition']))
     for u in candidates[:count]:
      if u.get('level',1)>=target:continue
      key=(u['definition'],'level')
      if target>targets.get(key,{}).get('target',0):targets[key]=dict(base=u['definition'],name=item_name('character',u['definition']),kind='level',target=target)
-   investment=re.fullmatch(r'(?:Power up (\d+) Characters? to Gear (?:tier )?([IVX]+|\d+)|Reach Gear ([IVX]+|\d+) with (\d+) Characters?)\.?',description,re.I)
+   investment=re.fullmatch(r'(?:(?:Power up|Get) (\d+) Characters? to Gear (?:tier )?([IVX]+|\d+)|Reach Gear ([IVX]+|\d+) with (\d+) Characters?)\.?',description,re.I)
    if investment:
     from events import UNITS as ENTRY_UNITS
     count=int(investment[1] or investment[4]);value=(investment[2] or investment[3]).upper();tier=int(value) if value.isdigit() else romans.get(value,0)
