@@ -118,6 +118,11 @@ class TaskProgressTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=[quest]):
    row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))[0]
   self.assertEqual((row['kind'],row['base'],row['requiredBases'],row['available']),('battle-win','ANAKINKNIGHT',['ANAKINKNIGHT'],True))
+ def test_only_character_quests_use_a_single_mandatory_native_unit(self):
+  quest=dict(id='only',claimed=False,ready=False,target=1,current=0,description='Win with only Commander Luke Skywalker',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='COMMANDERLUKESKYWALKER')]))[0]
+  self.assertEqual((row['kind'],row['base'],row['maximumSquadSize'],row['available']),('squad-shape','COMMANDERLUKESKYWALKER',1,True))
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}

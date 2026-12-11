@@ -181,6 +181,7 @@ def conditions(initial,profile):
   undersized=re.fullmatch(r'Complete the battle with an undersized squad\.?',desc,re.I)
   no_role=re.fullmatch(r'Win the battle with no (Tanks?|Attackers?|Supports?) in your squad\.?',desc,re.I)
   only_alignment=re.fullmatch(r'Win with only (Light Side|Dark Side) characters\.?',desc,re.I)
+  only_character=re.fullmatch(r'Win with only (.+?)\.?',desc,re.I)
   both_alignment=re.fullmatch(r'Win with at least 1 Light Side and 1 Dark Side character surviving\.?',desc,re.I)
   presence=re.fullmatch(r'Win with at least (\d+) (.+?)(?: in your squad)?\.?',desc,re.I)
   only_using=re.fullmatch(r'Win using only (.+?)\.?',desc,re.I)
@@ -272,6 +273,11 @@ def conditions(initial,profile):
     eligible=[candidate for candidate in sorted(owned) if category in DATA['units'].get(candidate,{}).get('categories',[])]
     base=eligible[0] if eligible else None;required_bases=[base] if base else []
     if not base:reason=f'Requires an unlocked {only_alignment[1]} character'
+  elif only_character:
+   label=only_character[1].strip();base=NAMES.get(label.lower().rstrip('.'));kind='squad-shape';shape_rule='exact-squad';required_bases=[base] if base else []
+   maximum_squad_size=1
+   if not base:reason=f'Required character is not present in the unit catalogue: {label}'
+   elif base not in owned:reason=f'Required character is not unlocked: {DATA["units"].get(base,{}).get("name",base)}'
   elif minimum_group:
    count={'one':1,'two':2,'three':3,'four':4,'five':5}.get(minimum_group[1].lower())
    count=int(minimum_group[1]) if count is None else count
