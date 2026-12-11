@@ -42,6 +42,12 @@ class EraArenaTests(unittest.TestCase):
  def test_native_battle_type_and_verified_victory(self):
   s,r=self.run_fake();self.assertEqual(s.battleType,12);self.assertEqual(s.reroll,0)
   self.assertEqual(s.calls,['EraArenaMatchmaking','BattleStart','BattleFinish']);self.assertEqual(r['results'][0]['status'],'victory verified')
+ def test_era_arena_reconciles_quest_counter_after_native_win(self):
+  before=[dict(id='era-quest',description='Win 2 Era Arena Battles',current=0,target=2,claimed=False)]
+  after=[dict(id='era-quest',description='Win 2 Era Arena Battles',current=1,target=2,claimed=False)]
+  with patch.object(era_arena,'_quest_rows',side_effect=[before,after]):
+   _,r=self.run_fake()
+  row=r['results'][0];self.assertEqual(row['questStatus'],'progress verified');self.assertEqual(row['questProgress'][0]['delta'],1)
  def test_attempt_points_alone_do_not_verify_a_victory(self):
   s,r=self.run_fake(victory=False);self.assertTrue(r['error']);self.assertEqual(s.calls.count('BattleStart'),1)
  def test_no_repeat_without_fresh_attempt_consumption(self):

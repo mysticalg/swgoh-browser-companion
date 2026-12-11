@@ -1,4 +1,5 @@
 """Era Arena matchmaking and verified free attempts; never buy resets or rerolls."""
+import re
 from protocol import decode,first,text,field,account_snapshot,finish_snapshot,ALLOWED_METHODS,RpcError
 from activities import ERAS
 from events import era_squad
@@ -6,7 +7,36 @@ from battles import win_payload
 from free_rewards import CATALOGUE,seconds
 from rewards import RewardTotals
 from operation_log import emit
+import objectives
 ALLOWED_METHODS.update({('SagaRpc','EraArenaMatchmaking'),('SagaRpc','EraArenaDailyReward')})
+
+_QUEST_PATTERNS=(
+ re.compile(r'(?:Win|Finish) (?:\d+|a) Era Arena(?: or Fleet Arena)? battles?\.?',re.I),
+ re.compile(r'(?:Win|Finish) (?:\d+|a) Era Arena(?: or Fleet Arena)? battle\.?',re.I),
+)
+
+def _quest_rows(initial,now):
+ """Return native Era Arena objective/task counters from the last snapshot."""
+ try: rows=objectives.overview(initial,now,include_daily=True)
+ except Exception:return []
+ found=[]
+ for quest in rows:
+  for row in [quest,*quest.get('tasks',[])]:
+   description=(row.get('description') or '').strip()
+   if any(pattern.fullmatch(description) for pattern in _QUEST_PATTERNS):
+    found.append(dict(id=row.get('id') or quest.get('id'),description=description,
+                      current=int(row.get('current') or 0),target=int(row.get('target') or 0),
+                      claimed=bool(row.get('claimed'))))
+ return found
+
+def _quest_delta(before,after):
+ prior={row['id']:row for row in before};changes=[]
+ for row in after:
+  old=prior.get(row['id'])
+  if old and row['current']>old['current']:
+   changes.append(dict(id=row['id'],description=row['description'],before=old['current'],
+                       current=row['current'],target=row['target'],delta=row['current']-old['current']))
+ return changes
 
 def status(initial,now):
  arena=decode(first(decode(first(initial,87,b'')),4,b''));used=0;found=False;reset=None
@@ -38,7 +68,7 @@ def run(session,payload,progress):
   except Exception:error='Era Arena reward could not be confirmed; stopped without retrying'
  for _ in range(maximum):
   if error:break
-  before=status(session._initial,profile['serverTime']);era=ERAS.get(text(decode(first(session._initial,84,b'')),1),{})
+  before=status(session._initial,profile['serverTime']);quest_before=_quest_rows(session._initial,profile['serverTime']);era=ERAS.get(text(decode(first(session._initial,84,b'')),1),{})
   if not era or not int(era['start'])<=profile['serverTime']*1000<int(era['end']):results.append(dict(activity='Era Arena',status='blocked',reason='No active Era'));break
   if before['remaining']<=0:
    reason=f"All {before['used']} free Era Arena attempts used; waiting for the daily server reset"
@@ -58,7 +88,11 @@ def run(session,payload,progress):
    if not data:raise RuntimeError()
    response=session.rpc('BattleRpc','BattleFinish',win_payload(data,12));totals.receive(response);banners=decode(first(response,27,b''));profile=account_snapshot(session)
    after=status(session._initial,profile['serverTime']);verified=first(banners,7)>0 and first(banners,8)>0
-   results.append(dict(activity='Era Arena',status='victory verified' if verified else 'unverified',banners=first(banners,7),rankBefore=before['rank'],rankAfter=after['rank']))
+   quest_after=_quest_rows(session._initial,profile['serverTime']);quest_changes=_quest_delta(quest_before,quest_after)
+   result=dict(activity='Era Arena',status='victory verified' if verified else 'unverified',banners=first(banners,7),rankBefore=before['rank'],rankAfter=after['rank'])
+   if quest_before:
+    result.update(questStatus='progress verified' if quest_changes else 'no quest progress',questProgress=quest_changes)
+   results.append(result)
    if not verified:error='Era Arena victory could not be confirmed; stopped without retrying';break
    if not after['counterKnown'] or after['used']<=before['used']:
     results.append(dict(activity='Era Arena attempts',status='stopped',reason='Fresh free-attempt consumption was not confirmed; no repeat battle'));break
