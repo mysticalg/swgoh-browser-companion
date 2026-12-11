@@ -12,7 +12,7 @@ importlib.reload(conquest)
 importlib.reload(smart)
 import legends
 import upgrades,campaigns,arena,objectives
-import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear
+import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questpacks
 import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power
@@ -67,7 +67,7 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questcomplete,fleet,coliseum,era_arena,multi_account,
+ traincraft,questcombat,questmissions,questlevels,questshipments,questcollection,questskills,questgear,questpacks,questcomplete,fleet,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,

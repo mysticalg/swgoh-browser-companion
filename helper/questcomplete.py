@@ -4,7 +4,7 @@ from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
-import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,questcollection,questskills,questgear,lightspeed
+import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,questcollection,questskills,questgear,lightspeed,questpacks
 import verified_quest_battles
 from farming import balance
 from operation_log import emit
@@ -37,7 +37,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=8+3*int(resources)+int(auto_farming)+int(auto_farming and resources)+8*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=8+4*int(resources)+int(auto_farming)+int(auto_farming and resources)+8*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
@@ -74,6 +74,8 @@ def run(session,payload,progress):
    if auto:record(f'Pass {iteration+1}: owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),op.observe))
    if error:break
    if resources:
+    record(f'Pass {iteration+1}: data-card quests',lambda:questpacks.run(session,dict(maxCards=100 if repeat_combat else 1),op.observe))
+    if error:break
     record(f'Pass {iteration+1}: shipment purchase quests',lambda:questshipments.run(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
     if error:break
     needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
