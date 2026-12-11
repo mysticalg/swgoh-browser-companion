@@ -1,8 +1,8 @@
 """Exact-node and counted campaign quests through native SIMs and counter checks."""
 import re
 from urllib.parse import urlsplit,parse_qs
-import farming,objectives,job_control
-from protocol import account_snapshot,finish_snapshot
+import farming,objectives,job_control,campaigns
+from protocol import account_snapshot,finish_snapshot,decode,first
 from operation_log import emit
 from rewards import RewardTotals
 
@@ -11,6 +11,62 @@ COUNTED_BATTLES=re.compile(r'(?:Win|Complete|Finish) (?:\d+|an?) (Light Side|Dar
 HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ battles on Hard difficulty\.?',re.I)
 CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
 DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}
+FLEET_STAGE=re.compile(r'Complete Fleet Battles Stage (\d+) \((Normal|Hard)\)')
+
+def clear_plans(initial,profile):
+ """Exact mission lessons and whole Fleet stages; never arbitrary battle counts."""
+ rows=[]
+ for parent in objectives.overview(initial,profile['serverTime']):
+  if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
+  tasks=parent.get('tasks') or [dict(parent,link=(objectives.DATA.get(parent['id'],{}).get('actionLinkDef') or {}).get('link',''))]
+  for task in tasks:
+   if task.get('claimed') or task.get('target',0)<=0 or task.get('current',0)>=task['target']:continue
+   description=task.get('description','');link=task.get('link','');node=linked_node(description,link)
+   if node:ids={node}
+   else:
+    match=FLEET_STAGE.fullmatch(description)
+    if not match:continue
+    map_id=f'M{int(match[1]):02}';difficulty=4 if match[2]=='Normal' else 5
+    # Current Normal stage links include SHP01, Hard links address the map.
+    expected=f'CAMPAIGN?element_id=C01SP:{map_id}:{match[2].upper()}_DIFF'
+    if link not in (expected,expected+':SHP01'):continue
+    ids={key for key,m in farming.MISSIONS.items() if m['campaign']=='C01SP' and m['map']==map_id and m['difficulty']==difficulty}
+   if ids:rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeIds=ids,current=task.get('current',0),target=task['target']))
+ return rows
+
+def clear_required(session,payload,progress):
+ """First clears using the authorized campaign outcome path and server checks."""
+ if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown quest first-clear option')
+ budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
+ if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Set valid quest first-clear limits')
+ profile=account_snapshot(session);results=[];spent=battles=0;totals=RewardTotals();error=None;seen=set()
+ for row in clear_plans(session._initial,profile):
+  job_control.checkpoint()
+  ids=row['nodeIds']-seen
+  if not ids or battles>=maximum:continue
+  seen.update(ids)
+  options=[r for r in campaigns.options(session,profile) if r['id'] in ids]
+  if not any(not r['reason'] for r in options):continue
+  before=farming.balance(profile,2);emit('Quest campaign first clear: '+row['activity'])
+  profile,receipt=campaigns.run(session,dict(crystalLimit=max(0,budget-spent),maxBattles=maximum-battles),progress,included=ids)
+  spent+=max(0,before-farming.balance(profile,2),receipt.get('crystalsSpent',0));battles+=receipt.get('battlesStarted',0)
+  previous=totals.receipts;totals.restore(receipt);totals.receipts+=previous
+  results.extend(receipt.get('results',[]))
+  if receipt.get('error') or spent>budget:
+   error=receipt.get('error') or 'Quest first-clear spending exceeded the allowance; stopped for review';break
+  after=counter(session._initial,profile,row)
+  verified=after.get('claimed') or after.get('current',0)>=row['target']
+  ratings={farming.mission_key(decode(first(decode(raw),1,b''))):first(decode(raw),2) for raw in session._initial.get(62,[])}
+  complete=all(ratings.get(key)==7 for key in row['nodeIds'])
+  if complete and not verified:
+   reason='Required mission stars are saved but the quest counter did not advance; further attempts paused'
+   results.append(dict(activity=row['activity'],questId=row['id'],status='blocked',reason=reason))
+   emit(row['activity']+': '+reason,'warning')
+  elif verified:
+   results.append(dict(activity=row['activity'],questId=row['id'],status='progress verified',before=row['current'],current=after.get('current'),target=row['target']))
+   emit(f"{row['activity']}: {row['current']} → {after.get('current',0)}/{row['target']} · quest first clear verified",'success')
+  progress(dict(results=list(results),battlesStarted=battles,crystalsSpent=spent,running=True,**totals.snapshot()))
+ return profile,dict(results=results,battlesStarted=battles,crystalsSpent=spent,crystalLimit=budget,error=error,running=False,**totals.snapshot())
 
 def counted_scope(description,link):
  """Preserve the native navigation scope instead of substituting another mode."""

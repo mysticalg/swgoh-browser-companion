@@ -21,8 +21,8 @@ def win_payload(battle_data,battle_type=1,stars=1):
  state=field(3,max(0,last-1))+field(4,minimal)
  return field(2,state)+field(3,1)+field(7,battle_type)+field(11,4+stars)+field(13,1)
 
-def enter_and_report_win(session,start_payload,battle_type=1,stars=1):
+def enter_and_report_win(session,start_payload,battle_type=1,stars=1,refresh=True):
  response=session.rpc('BattleRpc','BattleStart',start_payload);battle_data=first(response,1,b'')
  if not battle_data:raise RuntimeError('Battle entry returned no data; no win was submitted.')
  response=session.rpc('BattleRpc','BattleFinish',win_payload(battle_data,battle_type,stars))
- return session.account(),response
+ return (session.account() if refresh else None),response

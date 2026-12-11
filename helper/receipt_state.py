@@ -53,6 +53,16 @@ def sim_resources(profile,response,kind,cost,count):
   return working,items
  except (ValueError,TypeError,KeyError):return None
 
+def sim_level_resources(profile,response,kind,cost,count):
+ """Only explicit same-level player XP permits deferred leveling reads."""
+ try:
+  player=decode(first(response,3,b''));level=first(player,3);xp=first(player,2,-1)
+  if type(level)!=int or level!=profile.get('level') or type(xp)!=int or xp<=profile.get('xp',0):return None
+  projected=sim_resources(profile,response,kind,cost,count)
+  if projected:projected[0]['xp']=xp
+  return projected
+ except (ValueError,TypeError):return None
+
 def shape(response,delta_field=2):
  """Safe diagnostics: field numbers and resource amounts, never raw records."""
  rows=[]

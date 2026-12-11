@@ -14,7 +14,7 @@ class ProgressionTests(unittest.TestCase):
    def account(self):return dict(energy=[dict(type=1,current=100)],currencies=[])
   s=Session();row=dict(id='node',identifier=ident,squad=b'team',energyType=1,cost=6,progress=3,reason=None)
   def options(session,profile):return [] if first(decode(session._initial[62][0]),2)==7 else [row]
-  def win(session,start,battle_type,stars):
+  def win(session,start,battle_type,stars,**kwargs):
    self.assertEqual(stars,3);self.assertEqual(battle_type,1);session._initial[62]=[field(1,ident)+field(2,7)];return session.account(),{}
   with patch.object(campaigns,'options',side_effect=options),patch.object(campaigns,'enter_and_report_win',side_effect=win):_,r=campaigns.run(s,{},lambda _:None)
   self.assertEqual(r['results'][0]['status'],'three stars');self.assertIsNone(r['error'])

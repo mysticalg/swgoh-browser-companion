@@ -8,7 +8,7 @@ from farming import refill_quote,balance,energy,mission_energy_bonus as level_en
 from rewards import RewardTotals
 from battles import enter_and_report_win
 from operation_log import emit
-import job_control,energy_refills
+import job_control,energy_refills,receipt_state
 with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
@@ -122,60 +122,90 @@ def priority_run(session,payload,progress):
  else:reason='Campaign progression pass limit reached'
  return finish_snapshot(session,profile),dict(results=results,passes=passes,remaining=remaining,crystalsSpent=spent,crystalLimit=budget,sims=sims,battlesStarted=battles,running=False,error=error,reason=reason,**totals.snapshot())
 
-def run(session,payload,progress,excluded=None):
+def run(session,payload,progress,excluded=None,included=None):
  if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown campaign option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
- profile=account_snapshot(session);seen=set(excluded or ());results=[];spent=0;started=0;totals=RewardTotals();error=None
- initial_options=options(session,profile);battleable=[r for r in initial_options if not r['reason'] and r['id'] not in seen]
+ import copy
+ profile=account_snapshot(session);seen=set(excluded or ());results=[];spent=0;started=0;totals=RewardTotals();error=None;pending=[];refreshes=0
+ def selected_options():return [r for r in options(session,profile) if included is None or r['id'] in included]
+ def report(current):progress(dict(current=current,results=list(results),crystalsSpent=spent,crystalLimit=budget,battlesStarted=started,pendingVerification=len(pending),verificationRefreshes=refreshes,running=True,**totals.snapshot()))
+ def reconcile():
+  nonlocal profile,error,spent,refreshes
+  if not pending:return
+  before=balance(profile,2)
+  try:profile=account_snapshot(session);refreshes+=1
+  except Exception:
+   error='Campaign batch could not be confirmed; stopped without retrying';return
+  debit=max(0,before-balance(profile,2));spent+=debit
+  if debit:error='Campaign battles spent crystals unexpectedly; stopped without retrying'
+  for row,result in pending:
+   after=stored_progress(session,row['identifier']);verified=after==7
+   result.update(status='three stars' if verified else 'unverified',stars=3 if verified else None,serverProgressAfter=after)
+   if not verified:error=error or 'Three-star completion was not confirmed by the server; stopped without retrying'
+  count=len(pending);pending.clear()
+  emit(f'Campaign batch verified · {count} battle outcomes checked in one account refresh' if not error else error,'success' if not error else 'warning')
+  report('Campaign batch stars verified' if not error else 'Campaign batch needs attention')
+ initial_options=selected_options();battleable=[r for r in initial_options if not r['reason'] and r['id'] not in seen]
  if not initial_options:
   reason='No unlocked campaign mission currently needs a higher star rating'
   emit('Campaign scan · '+reason+'; no battles started','success')
-  return profile,dict(results=[dict(activity='Campaign three-star clears',status='skipped',reason=reason)],remaining=[],crystalsSpent=spent,crystalLimit=budget,running=False,error=None,**totals.snapshot())
- emit(f"Campaign scan · {len(initial_options)} incomplete nodes · {len(battleable)} battleable · 3-starred nodes excluded")
+  return profile,dict(results=[dict(activity='Campaign three-star clears',status='skipped',reason=reason)],remaining=[],battlesStarted=0,crystalsSpent=spent,crystalLimit=budget,running=False,error=None,**totals.snapshot())
+ emit(f'Campaign scan · {len(initial_options)} incomplete nodes · {len(battleable)} battleable · checking stars after batches of up to 20 battles')
  for _ in range(maximum):
-  row=next((r for r in options(session,profile) if not r['reason'] and r['id'] not in seen),None)
-  if not row:break
-  seen.add(row['id']);kind=row['energyType'];available=energy(profile,kind)
-  if available<row['cost']:
-   quote=refill_quote(session._initial,kind,profile['serverTime'])
-   if not quote or quote['price']>min(budget-spent,balance(profile,2)):results.append(dict(activity=row['id'],status='blocked',reason=energy_refills.reason(kind,'Energy exhausted or next refill exceeds remaining crystal limit')));continue
-   before=balance(profile,2)
-   try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);debit=before-balance(profile,2);spent+=max(0,debit)
-    if debit!=quote['price'] or energy(profile,kind)<=available:error='Campaign refill cost or energy did not match the preview; stopped without retrying';break
-   except Exception:error='Campaign refill could not be confirmed; stopped without retrying';break
   job_control.checkpoint()
-  # RefreshEnergy also refreshes the complete server snapshot. Recheck that
-  # exact mission after any wait/refill and immediately before starting a
-  # battle, so another client cannot make us replay an already three-star node.
-  before_progress=stored_progress(session,row['identifier'])
+  row=next((r for r in selected_options() if not r['reason'] and r['id'] not in seen),None)
+  if not row and pending:
+   reconcile()
+   if error:break
+   row=next((r for r in selected_options() if not r['reason'] and r['id'] not in seen),None)
+  if not row:break
+  kind=row['energyType'];available=energy(profile,kind)
+  if available<row['cost']:
+   if pending:
+    reconcile()
+    if error:break
+    available=energy(profile,kind)
+   if available<row['cost']:
+    quote=refill_quote(session._initial,kind,profile['serverTime'])
+    if not quote or quote['price']>min(budget-spent,balance(profile,2)):
+     seen.add(row['id']);results.append(dict(activity=row['id'],status='blocked',reason=energy_refills.reason(kind,'Energy exhausted or next refill exceeds remaining crystal limit')));continue
+    before=balance(profile,2)
+    try:
+     session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);refreshes+=1;debit=before-balance(profile,2);spent+=max(0,debit)
+     if debit!=quote['price'] or energy(profile,kind)<=available:error='Campaign refill cost or energy did not match the preview; stopped without retrying';break
+    except Exception:error='Campaign refill could not be confirmed; stopped without retrying';break
+  seen.add(row['id']);before_progress=stored_progress(session,row['identifier'])
   if before_progress>=7:
-   results.append(dict(activity=row['id'],status='already three stars',stars=3,serverProgress=before_progress))
-   progress(dict(results=list(results),current=f"Skipped {row['id']} · already three stars",crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
-   continue
+   results.append(dict(activity=row['id'],status='already three stars',stars=3,serverProgress=before_progress));continue
   emit(f"Campaign battle · {row['id']} · stored progress {before_progress}/7 · target 3 stars")
   try:
    start=field(1,row['identifier'])+field(7,1)
    if row['squad']:start+=field(4,row['squad'])
    started+=1
-   profile,response=enter_and_report_win(session,start,1,3);totals.receive(response)
-   after=stored_progress(session,row['identifier']);verified=after==7
-   results.append(dict(activity=row['id'],status='three stars' if verified else 'unverified',stars=3 if verified else None,serverProgressBefore=before_progress,serverProgressAfter=after))
-   if not verified:error='Three-star completion was not confirmed by the server; stopped without retrying';break
-   mission=MISSIONS.get(row['id'])
-   if mission:
-    from inbox import localize
-    counts=next(r for r in star_totals(session._initial) if (r['campaign'],r['difficulty'])==(mission['campaign'],mission['difficulty']))
-    label=f"{counts['name']} {'Hard' if mission['difficulty']==5 else 'Normal'} {localize(mission['nameKey'])}"
-    emit(f"{label} · 3 stars saved by server · {counts['threeStars']}/{counts['total']} nodes at three stars ({counts['percent']}%)",'success')
-    progress(dict(current=label+' · 3 stars saved',campaignProgress=star_totals(session._initial),results=list(results),crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
+   _,response=enter_and_report_win(session,start,1,3,refresh=False);totals.receive(response)
+   # Only the known energy cost is reserved locally. Stars and newly unlocked
+   # missions remain unconfirmed until the next batch read, never fabricated.
+   profile=copy.deepcopy(profile)
+   for e in profile.get('energy',[]):
+    if e['type']==kind:e['current']=max(0,e['current']-row['cost'])
+   result=dict(activity=row['id'],status='awaiting verification',stars=None,serverProgressBefore=before_progress)
+   results.append(result);pending.append((row,result));report(f"{row['id']} · submitted · {len(pending)} awaiting star check")
+   if len(pending)>=20:
+    reconcile()
+    if error:break
   except RpcError as failure:
    results.append(dict(activity=row['id'],status='server-declined',reason=f'Server code {failure.code}'))
    if failure.code in (4,5):error='The game session needs attention';break
-  progress(dict(results=list(results),crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
- remaining=[dict(id=r['id'],reason='Server declined this node earlier in this run; paused without retrying' if r['id'] in (excluded or ()) else r['reason'] or 'Awaiting energy or another run') for r in options(session,profile)]
- return profile,dict(results=results,remaining=remaining,battlesStarted=started,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
+   if pending:
+    reconcile()
+    if error:break
+  except job_control.JobCancelled:raise
+  except Exception:
+   error='Campaign battle could not be confirmed; stopped without retrying';break
+ if pending:reconcile()
+ remaining=[dict(id=r['id'],reason='Server declined this node earlier in this run; paused without retrying' if r['id'] in (excluded or ()) else r['reason'] or 'Awaiting energy or another run') for r in selected_options()]
+ return profile,dict(results=results,remaining=remaining,battlesStarted=started,verificationRefreshes=refreshes,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
 
 def level_mission_options(initial,profile,require_energy=True):
  """Find already three-starred story missions which can award player XP via SIM."""
@@ -196,7 +226,14 @@ def level_player(session,profile,payload,progress,enrich_result=True):
  if set(payload)-{'maxSims','targetLevel','batchSize','crystalLimit'}:raise ValueError('Unknown player-level mission option')
  maximum=payload.get('maxSims',1000);target=payload.get('targetLevel',PLAYER_LEVEL_CAP);batch=payload.get('batchSize',20);budget=payload.get('crystalLimit',0)
  if type(maximum)!=int or not 1<=maximum<=1000 or type(target)!=int or not 1<=target<=PLAYER_LEVEL_CAP or type(batch)!=int or not 1<=batch<=20 or type(budget)!=int or not 0<=budget<=100000:raise ValueError('Set a valid mission SIM limit, player-level target, batch size and crystal limit')
- start_level=profile.get('level');start_xp=profile.get('xp',0);results=[];sims=0;crystals=0;refills=0;totals=RewardTotals();error=None;reason=None
+ start_level=profile.get('level');start_xp=profile.get('xp',0);results=[];sims=0;crystals=0;refills=0;totals=RewardTotals();error=None;reason=None;pending=0;expected_items={};pending_kinds=set();refreshes=0
+ def reconcile():
+  nonlocal profile,pending,expected_items,error,crystals,refreshes
+  expected=profile;profile=account_snapshot(session);refreshes+=1
+  crystals+=max(0,balance(expected,2)-balance(profile,2))
+  if profile.get('level')!=expected.get('level') or profile.get('xp')!=expected.get('xp') or not all(receipt_state.verify_resources(expected,profile,expected_items,session._initial,k) for k in pending_kinds):
+   error='Player-level mission state did not match the batch receipts; stopped without retrying'
+  pending=0;expected_items={};pending_kinds.clear()
  if type(start_level)!=int or start_level>=target:
   return profile,dict(results=[dict(activity='Player-level mission loop',status='skipped',reason='Player level target is already met or unavailable')],sims=0,crystalsSpent=0,crystalLimit=budget,refills=0,targetLevel=target,running=False,error=None,**totals.snapshot())
  while profile.get('level',start_level)<target and sims<maximum:
@@ -206,6 +243,10 @@ def level_player(session,profile,payload,progress,enrich_result=True):
   tickets=balance(profile,15)
   if tickets<=0:reason='No SIM tickets remain; no energy refill purchased';break
   if not options_now:
+   if pending:
+    reconcile()
+    if error:break
+    continue
    eligible=level_mission_options(session._initial,profile,require_energy=False)
    if not eligible:reason='No already three-starred eligible mission is available for player XP';break
    refill_options=[]
@@ -235,7 +276,19 @@ def level_player(session,profile,payload,progress,enrich_result=True):
   try:
    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
    totals.receive({1:response.get(2,[])})
-   refreshed=account_snapshot(session)
+   projected=receipt_state.sim_level_resources(profile,response,row['energyType'],row['cost'],count)
+   if projected:
+    if not pending:
+     from shop import inventory_counts
+     expected_items=inventory_counts(session._initial)
+    refreshed,drops=projected
+    for key,quantity in drops.items():expected_items[key]=expected_items.get(key,0)+quantity
+    pending+=1;pending_kinds.add(row['energyType'])
+   else:
+    refreshed=account_snapshot(session);refreshes+=1
+    # Level changes require native unlock/quest state. The current receipt's
+    # energy bonus and XP checks below still apply to the complete batch.
+    pending=0;expected_items={};pending_kinds.clear()
   except RpcError as failure:
    error=f'Player-level mission SIM was rejected by the server (code {failure.code}); stopped without retrying'
    results.append(dict(activity=row['id'],status='server-declined',reason=error));break
@@ -265,10 +318,16 @@ def level_player(session,profile,payload,progress,enrich_result=True):
   row_result=dict(activity=row['id'],status='level progress',simCount=count,energy=expected_energy,energyBonus=bonus,energyType=row['energyType'],levelFrom=before_level,levelTo=after_level,xpFrom=before_xp,xpTo=after_xp)
   results.append(row_result);emit(f"⚔️ Mission leveling · Lv {before_level} → {after_level} · {count} SIMs · ⚡ {expected_energy} energy",'success')
   progress(dict(current='Player-level mission loop',level=after_level,xp=after_xp,sims=sims,results=list(results),crystalsSpent=crystals,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
+  if pending>=10:
+   reconcile()
+   if error:break
+ if pending:
+  try:reconcile()
+  except Exception:error=error or 'The final player-level batch could not be confirmed; stopped without retrying'
  if not error and profile.get('level',start_level)<target:
   reason=reason or ('Mission SIM limit reached before the player-level target' if sims>=maximum else 'No currently cleared eligible mission or no energy left; resumes from the next available mission on a later run')
   results.append(dict(activity='Player-level mission loop',status='paused',reason=reason,level=profile.get('level',start_level),xp=profile.get('xp',start_xp)))
   emit('Player-level mission loop paused · '+reason)
  elif not error:
   results.append(dict(activity='Player-level mission loop',status='complete',reason='Player level target reached',level=profile.get('level',target),xp=profile.get('xp',start_xp)))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,crystalsSpent=crystals,crystalLimit=budget,refills=refills,targetLevel=target,running=False,error=error,reason=reason,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,crystalsSpent=crystals,crystalLimit=budget,refills=refills,verificationRefreshes=refreshes,targetLevel=target,running=False,error=error,reason=reason,**totals.snapshot())
