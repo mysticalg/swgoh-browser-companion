@@ -11,6 +11,8 @@ from operation_log import emit
 with gzip.open(Path(__file__).with_name('skill-upgrade-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('UnitRpc','CraftSkill'))
 LESSON=re.compile(r'Upgrade (\d+) Abilities to level ([234])\.?',re.I)
+MATERIAL_LESSON=re.compile(r'Use (\d+) (Mk I|Mk II|Mk III|Omega|Zeta|Omicron) ability materials\.?',re.I)
+ABILITY_MATERIAL_IDS={'mk i':'ability_mat_A','mk ii':'ability_mat_B','mk iii':'ability_mat_C','omega':'ability_mat_D','zeta':'ability_mat_E','omicron':'ability_mat_F'}
 
 def plans(initial,profile):
  rows=[]
@@ -18,9 +20,56 @@ def plans(initial,profile):
   if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
   for task in parent.get('tasks') or [parent]:
    match=LESSON.fullmatch(task.get('description',''))
-   if not match or task.get('claimed') or task.get('target',0)<=task.get('current',0):continue
-   rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],current=task.get('current',0),target=task['target'],rank=int(match[2])))
- return sorted(rows,key=lambda r:(r['rank'],r['target']-r['current'],r['id']))
+   material=MATERIAL_LESSON.fullmatch(task.get('description',''))
+   if task.get('claimed') or task.get('target',0)<=task.get('current',0):continue
+   if match:
+    rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],current=task.get('current',0),target=task['target'],rank=int(match[2]),kind='rank'))
+   elif material:
+    material_id=ABILITY_MATERIAL_IDS.get(material[2].lower())
+    if material_id:
+     rows.append(dict(parentId=parent['id'],id=task['id'],activity=task['description'],current=task.get('current',0),target=task['target'],kind='material',materialId=material_id,materialLabel=material[2],requested=int(material[1])))
+ return sorted(rows,key=lambda r:(0 if r.get('kind')=='material' else 1,r.get('rank',0),r['target']-r['current'],r['id']))
+
+def material_quote(initial,profile,material_id,credit_limit):
+ """Quote one native ability-rank step that consumes the requested material.
+
+ Material-use quests are server counters tied to the exact material debit, so
+ this path never substitutes a different tier or sends a synthetic counter.
+ """
+ inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5);choices=[]
+ if materials.get(material_id,0)<=0:return None
+ for raw in inventory.get(1,[]):
+  unit=decode(raw);definition=text(unit,2);base=definition.split(':')[0];meta=DATA['units'].get(definition,{})
+  if meta.get('type')!=1 or 'release_era_00_legacy' not in meta.get('categories',[]):continue
+  tiers=skill_tiers(unit)
+  if tiers is None:continue
+  relic=first(decode(first(unit,22,b'')),1,1)
+  for reference in meta.get('abilities',[]):
+   if reference.get('requiredSkillTier')!=-1 or reference.get('unlockRecipeId') or reference.get('inheritMappingId'):continue
+   if reference.get('requiredTier',1)>first(unit,19,1) or (reference.get('requiredRarity',8) not in (8,0) and reference['requiredRarity']>first(unit,8)):continue
+   if reference.get('requiredRelicTier',1)>relic:continue
+   matches=[s for s in meta.get('skills',[]) if s['skillId'] in DATA['skills'] and DATA['skills'][s['skillId']]['abilityReference']==reference['abilityId']]
+   if len(matches)!=1:continue
+   skill_ref=matches[0]
+   if skill_ref.get('requiredTier',1)>first(unit,19,1) or (skill_ref.get('requiredRarity',8) not in (8,0) and skill_ref['requiredRarity']>first(unit,8)) or skill_ref.get('requiredRelicTier',1)>relic:continue
+   skill=DATA['skills'][skill_ref['skillId']];current=tiers.get(skill['id'],-1)
+   for tier in range(current+1,len(skill.get('tier',[]))):
+    gate=skill['tier'][tier];recipe=DATA['recipes'].get(gate.get('recipeId'),{})
+    if gate.get('requiredUnitLevel',1)>first(unit,9) or gate.get('requiredUnitTier',1)>first(unit,19,1) or gate.get('requiredUnitRarity',1)>first(unit,8) or gate.get('requiredUnitRelicTier',1)>relic:continue
+    if recipe.get('type')!=6 or recipe.get('craftRequirement') or recipe.get('unlockLevel',0)>profile.get('level',0) or not recipe.get('ingredients'):continue
+    cost=0;debits={};valid=True
+    for item in recipe['ingredients']:
+     qty=item.get('minQuantity',0)
+     if type(qty)!=int or qty<=0 or qty!=item.get('maxQuantity'):valid=False;break
+     if item['type']==3 and item['id']=='GRIND':cost+=qty
+     elif item['type']==7:debits[item['id']]=debits.get(item['id'],0)+qty
+     else:valid=False;break
+    if not valid or material_id not in debits or any(materials.get(id,0)<qty for id,qty in debits.items()):continue
+    if cost>min(credit_limit,balance(profile,1)):continue
+    ability=DATA['abilities'].get(reference['abilityId'],{})
+    choices.append(dict(unitId=text(unit,1),base=base,name=UNITS.get(base,{}).get('name',base),skillId=skill['id'],ability=localize(ability.get('nameKey','')) or skill['id'],beforeRank=current+2,rank=tier+2,credits=cost,steps=[dict(tier=tier,credits=cost,materials=debits)],level=first(unit,9),materialQuantity=debits[material_id],materialId=material_id))
+    break
+ return min(choices,key=lambda r:(r['materialQuantity'],r['credits'],-r['level'],r['base'],r['skillId']),default=None)
 
 def skill_tiers(unit):
  rows=[decode(r) for r in unit.get(16,[])]
@@ -87,9 +136,9 @@ def run(session,payload,progress):
   job_control.checkpoint()
   lesson=next((r for r in plans(session._initial,profile) if r['id'] not in excluded and (r['id'],r['current']) not in paused),None)
   if not lesson:break
-  row=quote(session._initial,profile,lesson['rank'],max(0,limit-spent))
+  row=(material_quote(session._initial,profile,lesson['materialId'],max(0,limit-spent)) if lesson.get('kind')=='material' else quote(session._initial,profile,lesson['rank'],max(0,limit-spent)))
   if not row:
-   excluded.add(lesson['id']);results.append(dict(activity=lesson['activity'],questId=lesson['id'],status='blocked',reason='No eligible legacy basic/special ability can reach this rank with owned materials and the remaining credit limit'));continue
+   excluded.add(lesson['id']);reason=('No eligible ability-rank recipe consumes the requested material with owned materials and the remaining credit limit' if lesson.get('kind')=='material' else 'No eligible legacy basic/special ability can reach this rank with owned materials and the remaining credit limit');results.append(dict(activity=lesson['activity'],questId=lesson['id'],status='blocked',reason=reason));continue
   emit(f"Ability quest: {lesson['activity']} · {row['name']} · {row['ability']} rank {row['beforeRank']} → {row['rank']}")
   for step in row['steps']:
    job_control.checkpoint();before={c['type']:c['quantity'] for c in profile['currencies']};materials=traincraft.counts(decode(first(session._initial,5,b'')),5)

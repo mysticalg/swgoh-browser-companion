@@ -10,11 +10,11 @@ def catalogue():
  return dict(units={'A:ONE_STAR':dict(type=1,categories=['release_era_00_legacy'],skills=[dict(skillId='basic')],abilities=[dict(abilityId='attack',requiredSkillTier=-1)])},skills={'basic':dict(id='basic',abilityReference='attack',tier=[dict(recipeId='recipe'+str(n)) for n in range(3)])},abilities={'attack':dict(nameKey='Attack')},recipes={'recipe'+str(n):dict(type=6,requiredEraLevel=10*(n+1),ingredients=[dict(id='GRIND',type=3,minQuantity=10*(n+1),maxQuantity=10*(n+1)),dict(id='ability_A',type=7,minQuantity=n+1,maxQuantity=n+1)]) for n in range(3)})
 
 class Session:
- def __init__(self,rank=2,advance=True,materials=100,credits=1000,wrong=None):
-  self.rank=rank;self.tiers={};self.current=0;self.advance=advance;self.materials=materials;self.credits=credits;self.crystals=50;self.calls=[];self.wrong=wrong;self.update()
+ def __init__(self,rank=2,advance=True,materials=100,credits=1000,wrong=None,material_id='ability_A'):
+  self.rank=rank;self.tiers={};self.current=0;self.advance=advance;self.materials=materials;self.credits=credits;self.crystals=50;self.calls=[];self.wrong=wrong;self.material_id=material_id;self.update()
  def update(self):
   unit=field(1,'owned-A')+field(2,'A:ONE_STAR')+field(8,1)+field(9,1)+field(19,1)+b''.join(field(16,field(1,s)+field(2,t)) for s,t in self.tiers.items())
-  self._initial={21:[field(1,'lesson')+field(2,self.current)+field(3,2)],5:[field(1,unit)+field(5,field(1,'ability_A')+field(2,self.materials))]}
+  self._initial={21:[field(1,'lesson')+field(2,self.current)+field(3,2)],5:[field(1,unit)+field(5,field(1,self.material_id)+field(2,self.materials))]}
  def account(self):return dict(level=10,serverTime=1,currencies=[dict(type=1,quantity=self.credits),dict(type=2,quantity=self.crystals)],roster=[])
  def rpc(self,service,method,payload):
   assert (service,method)==('UnitRpc','CraftSkill')
@@ -38,6 +38,9 @@ class SkillQuestTests(unittest.TestCase):
  def test_rank_four_plans_and_executes_exact_three_step_chain_then_checks_counter(self):
   self.row['description']='Upgrade 4 Abilities to level 4';s=Session(rank=4);r=self.run_quest(s)
   self.assertEqual(s.calls,[0,1,2]);self.assertEqual((s.current,r['abilitiesUpgraded'],r['creditsSpent'],s.materials),(1,1,60,94));self.assertEqual(r['results'][0]['status'],'progress verified')
+ def test_material_lesson_uses_the_exact_native_material_debit(self):
+  self.row['description']='Use 1 Mk I ability materials';self.row['target']=1;self.data['recipes']['recipe0']['ingredients'][1]['id']='ability_mat_A';s=Session(material_id='ability_mat_A');r=self.run_quest(s)
+  self.assertEqual(s.calls,[0]);self.assertEqual((s.current,r['abilitiesUpgraded'],r['creditsSpent'],s.materials),(1,1,10,99));self.assertEqual(r['results'][0]['status'],'progress verified')
  def test_existing_native_tier_zero_is_rank_two_not_rank_one(self):
   self.row['description']='Upgrade 3 Abilities to level 3';s=Session(rank=3);s.tiers['basic']=0;s.update();r=self.run_quest(s)
   self.assertEqual(s.calls,[1]);self.assertEqual((s.current,r['creditsSpent']),(1,20))
