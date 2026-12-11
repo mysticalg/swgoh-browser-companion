@@ -123,6 +123,16 @@ class TaskProgressTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=[quest]):
    row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='COMMANDERLUKESKYWALKER')]))[0]
   self.assertEqual((row['kind'],row['base'],row['maximumSquadSize'],row['available']),('squad-shape','COMMANDERLUKESKYWALKER',1,True))
+ def test_star_qualified_and_short_presence_quests_use_native_roster_rules(self):
+  quests=[
+   dict(id='star',claimed=False,ready=False,target=1,current=0,description='Win the battle with a 3-star Mace Windu on your squad',shardRequirements=[]),
+   dict(id='short',claimed=False,ready=False,target=1,current=0,description='Win with Cal Kestis',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MACEWINDU'),dict(definition='CALKESTIS')]))
+  self.assertEqual((rows[0]['kind'],rows[0]['base'],rows[0]['minimumUnitRarity']),('squad-shape','MACEWINDU',3))
+  self.assertEqual((rows[1]['kind'],rows[1]['base']),('squad-win','CALKESTIS'))
+  self.assertTrue(all(row['available'] for row in rows),rows)
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}

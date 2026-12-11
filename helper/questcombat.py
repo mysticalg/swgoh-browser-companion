@@ -170,10 +170,12 @@ def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None;minimum_unit_rarity=None
   match=re.fullmatch(r'Win (?:(?:a battle|\d+ battles) )?with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   present_match=re.fullmatch(r'Win with (.+?) present\.?',desc,re.I)
   generic_battle=re.fullmatch(r'(?:Complete|Win) the battle\.?',desc,re.I)
+  star_match=re.fullmatch(r'Win (?:the battle )?with a (\d+)-star (.+?) on your squad\.?',desc,re.I)
+  simple_unit=re.fullmatch(r'Win with (?!at least |only |a full squad|a \d+-star )(.+?)\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
@@ -288,12 +290,20 @@ def conditions(initial,profile):
     extra=required_bases[len(owned_bases):]
     if extra:reason=f"Requires {count} unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires {count} unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
+  elif star_match:
+   label=star_match[2].strip();kind='squad-shape';shape_rule='minimum-rarity';base=NAMES.get(label.lower().rstrip('.'));required_bases=[base] if base else [];minimum_unit_rarity=int(star_match[1])
+   if not base:reason=f'Required character is not present in the unit catalogue: {label}'
+   elif base not in owned:reason=f'Required character is not unlocked: {DATA["units"].get(base,{}).get("name",base)}'
   elif match or present_match:
    kind='squad-win';label=match[1] if match else present_match[1];names=re.split(r'\s+and\s+',label,flags=re.I);required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]
    if len(names)>1 and all(required_bases):base=required_bases[0]
    else:
     required_bases=[];base=NAMES.get(label.lower().rstrip('.'))
     if not base:base,group_category=group_unit(label,owned)
+  elif simple_unit:
+   label=simple_unit[1].strip();kind='squad-win';base=NAMES.get(label.lower().rstrip('.'));required_bases=[base] if base else []
+   if not base:reason=f'Required character is not present in the unit catalogue: {label}'
+   elif base not in owned:reason=f'Required character is not unlocked: {DATA["units"].get(base,{}).get("name",base)}'
   elif unit_abilities:
    kind='ability-use';base=NAMES.get(unit_abilities[1].lower().strip())
    if base:
@@ -397,7 +407,7 @@ def conditions(initial,profile):
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
@@ -436,6 +446,7 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   for excluded in condition.get('excludeCategories',[]):rules.append(dict(excludeCategoryId=[excluded]))
   for required_category,minimum in condition.get('categoryRequirements',[]):rules.append(dict(categoryId=[required_category],matchType=2,minimumRequiredUnitQuantity=minimum))
   if condition.get('maximumSquadSize'):rules.append(dict(maximumAllowedUnitQuantity=condition['maximumSquadSize']))
+  if condition.get('minimumUnitRarity'):rules.append(dict(minimumUnitRarity=condition['minimumUnitRarity']))
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
