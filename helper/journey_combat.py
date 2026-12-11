@@ -2413,7 +2413,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
  encounter=state['encounters'][encounter_index];enemy_rows=[r for r in preview['enemies'] if r['encounter']==encounter['id']]
  cells=[('player',cell,row) for cell,row in zip(state['playerCells'],preview['players'])]+[('opponent',cell,row) for cell,row in zip(encounter['cells'],enemy_rows)]
  if len(cells)!=len(state['playerCells'])+len(encounter['cells']):raise UnsupportedCombat('Ambiguous encounter cell/stat correspondence')
- units=[];unit_do_stats={};input_units={};unscathed={};blockers=['Native opening effects, reactions, RNG draw order and automatic turns/stages remain incomplete']
+ units=[];unit_do_stats={};input_units={};context_orders={};unscathed={};blockers=['Native opening effects, reactions, RNG draw order and automatic turns/stages remain incomplete']
  try:empty_grants=ability_grants.empty_ordinary_collector(state,definition_map,data)
  except ability_grants.UnsupportedAbilityGrants as error:
   empty_grants=False;blockers.append('Native grant collector unavailable: '+str(error))
@@ -2479,6 +2479,9 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    active[id]=dict(tier=tier,nativeSkillTier=native_tier,kind=ref['kind'],tierSource='explicit native skill' if mapped in skill_tiers else 'native AbilityContext default',cooldownCounter=0,hasBeenGranted=granted,freshContext=True,unlockVerified=True)
   u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,cooldowns={id:0 for id in active},squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),combat_type=definition.get('combatType'),unit_class=unit_class,death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
+  try:
+   context_orders[u.id]=ability_grants.ordinary_context_order(definition,active,version=data.get('version'),empty_grants=empty_grants,additional_abilities=state.get('grantedAbilities'),equipped_mods=bool((raw or {}).get(21)) or bool((cell.get('statControls') or {}).get('mods')),inherited_source=bool(cell.get('inheritedSource')),resumed=resume is not None)
+  except ability_grants.UnsupportedAbilityGrants as error:blockers.append(cell['definition']+' context order unavailable: '+str(error))
   unit_do_stats[u.id]={key:computed['nativeStats'][str(key)] for key in (1,28)}
   input_units[u.id]=dict(definition=cell['definition'],side=side,unitClass=unit_class,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'))
   if resume is None:unscathed[u.id]=final_state.UnscathedLatch.initialized()
@@ -2491,7 +2494,7 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
  except targeting.UnsupportedTargeting as error:raise UnsupportedCombat(str(error)) from error
  by_id={u.id:u for u in units};units=[by_id[id] for id in order]
  runtime=CombatRuntime(units,data);runtime.initialization_blockers=blockers;runtime.native_input_connected=True
- runtime.native_unit_do_stats=deepcopy(unit_do_stats);runtime.native_input_units=deepcopy(input_units);runtime.native_unscathed_latches=unscathed
+ runtime.native_ability_context_order=deepcopy(context_orders);runtime.native_unit_do_stats=deepcopy(unit_do_stats);runtime.native_input_units=deepcopy(input_units);runtime.native_unscathed_latches=unscathed
  # Only fresh first-encounter input is sufficient to construct RNG state.
  # Replaying a later encounter from the seed would discard previous draws.
  if encounter_index==0 and state.get('seed') is not None:

@@ -53,6 +53,18 @@ class NativeInputUnlockTests(unittest.TestCase):
         with self.assertRaises(UnsupportedResult):
             queries_from_native_inputs(runtime, ability_order={}, unit_speed_fill_max=1000)
 
+    def test_native_input_retains_constructor_context_order_and_binds_final_queries(self):
+        from journey_runtime_state import input_summary, queries_from_native_inputs
+        from types import SimpleNamespace
+        state, initial = self.inputs()
+        runtime = combat.from_native_inputs(state, initial, self.data)
+        self.assertTrue(input_summary(runtime)['abilityContextOrderCaptured'])
+        self.assertEqual(runtime.native_ability_context_order['owned']['special'], ('specialability_zamwesell01','specialability_zamwesell02'))
+        self.assertEqual(runtime.native_ability_context_order['owned']['unique'], ('uniqueability_zamwesell01','contractability_zamwesell01'))
+        queries = queries_from_native_inputs(runtime,unit_speed_fill_max=1000)
+        self.assertEqual(queries.ability_contexts(SimpleNamespace(unit=runtime.units['owned']),'special'), (('specialability_zamwesell01',0),('specialability_zamwesell02',0)))
+        self.assertFalse(input_summary(runtime)['fullCombatReady'])
+
     def test_resumed_damage_history_is_not_reset_and_cooldowns_stay_guarded(self):
         state, initial = self.inputs()
         fresh = combat.from_native_inputs(state, initial, self.data)

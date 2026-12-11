@@ -141,3 +141,30 @@ flags and original ability-context order are still unavailable, and fullCombatRe
 remains false. Validation: 71 focused decoder, actual-input, runtime query, finish,
 retreat, factory, statistics and reload checks passed. No live encounter clear,
 quest-counter advance or resource spending was performed for this increment.
+
+
+## Native constructor context order
+
+Fresh ordinary modless controllers now retain native special/unique context
+order after the actual unlock filter. The UnitDO limit-break/unique iterators
+preserve definition reference order; no ID sorting or AI eligibility sorting is
+used. The adapter admits this only with proven empty ordinary grants, an explicit
+empty mission-additional list, no equipped mods, no inheritance and no resume.
+The retained order binds directly through queries_from_native_inputs; missing
+controllers or current context membership changes still fail validation.
+
+Source audit: Unit.Initialize 1C4127B..1C418E4 builds the special list, and
+1C41B34..1C41BA5 appends ordinary unique contexts. StatModEquipmentSetDO
+GetLimitBreakAbilities 1D01220 returns a static collection without reading the
+receiver. GetUniqueAbilities 1D01280 enumerates GetActiveSets 1D014F0 and appends
+set abilities at 1D01419..1D01449. Equipped-mod sets therefore require their
+actual additional unique construction; they are not presumed empty. Retained
+source disassemblies: work/analysis/mod-context-order.asm.txt and
+work/analysis/mod-context-active-sets.asm.txt in the parent workspace.
+
+Validation: 78 focused native-input, grant, context, final-state, retreat and
+reload checks passed, including Zam's actual special/unique order, locked
+reference filtering, reversed dictionary order, unknown addition membership and
+duplicate/unlisted contexts. These are offline source-backed component tests.
+FullCombatReady remains false; this increment does not establish full encounter
+execution or live quest-counter advancement. No account resources were spent.

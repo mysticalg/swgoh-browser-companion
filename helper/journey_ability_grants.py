@@ -39,3 +39,32 @@ def empty_ordinary_collector(state, definitions, data):
                 if effect.get('type') == 19:
                     return False
     return True
+
+
+def ordinary_context_order(definition, active, *, version, empty_grants,
+                           additional_abilities, equipped_mods, inherited_source,
+                           resumed):
+    """Native base iterator order for the proven ordinary modless fresh case.
+
+    UnitDO limit-break/unique iterators preserve definition reference order.
+    StatModEquipmentSetDO can add unique contexts; nonempty sets need their
+    actual ability construction. Grants/additional contexts remain separate.
+    Never sort by ID, cooldown, AI eligibility or display priority here.
+    """
+    if version != '0.41.1:e3_sd4ruRxmH3SwIiNsItA':
+        raise UnsupportedAbilityGrants('Native context-order version is not verified')
+    if type(additional_abilities) not in (tuple, list) or any(type(flag) is not bool for flag in (empty_grants, equipped_mods, inherited_source, resumed)):
+        raise UnsupportedAbilityGrants('Explicit native addition membership and lifecycle inputs are required')
+    if empty_grants is not True or additional_abilities or equipped_mods or inherited_source or resumed:
+        raise UnsupportedAbilityGrants('Fresh ordinary context order requires proven empty additions/mods/grants and no inherited or resumed state')
+    refs = definition.get('abilityReferences')
+    if type(refs) is not list:
+        raise UnsupportedAbilityGrants('Complete native ability references are required')
+    result = {}
+    for kind in ('special', 'unique'):
+        ids = tuple(row['id'] for row in refs if row.get('kind') == kind and row['id'] in active)
+        expected = {id for id, row in active.items() if row.get('kind') == kind}
+        if len(ids) != len(set(ids)) or set(ids) != expected or any(active[id].get('kind') != kind for id in ids):
+            raise UnsupportedAbilityGrants('Native context references are duplicated, incomplete or inconsistent')
+        result[kind] = ids
+    return result
