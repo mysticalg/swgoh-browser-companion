@@ -31,7 +31,7 @@ def stat_rows(raw):
 
 def unit_state(raw):
  state=decode(raw)
- return dict(currentHealth=first(state,8) if 8 in state else None,maxHealth=first(state,11) if 11 in state else None,currentProtection=first(state,16) if 16 in state else None,maxProtection=first(state,13) if 13 in state else None,healthPercent=text(state,5) or None,protectionPercent=text(state,9) or None,turnPercent=text(state,10) or None,deployed=bool(first(state,15)) if 15 in state else None,fled=bool(first(state,12)),hasAbilityState=bool(state.get(6))) if state else None
+ return dict(currentHealth=first(state,8) if 8 in state else None,maxHealth=first(state,11) if 11 in state else None,currentProtection=first(state,16) if 16 in state else None,maxProtection=first(state,13) if 13 in state else None,healthPercent=text(state,5) or None,protectionPercent=text(state,9) or None,turnPercent=text(state,10) or None,deployed=bool(first(state,15)) if 15 in state else None,fled=bool(first(state,12)),isCommander=bool(first(state,14)),unscathed=bool(first(state,20)),unscathedExplicit=20 in state,abilityStates=[dict(id=text(decode(row),1),cooldown=signed32(first(decode(row),2))) for row in state.get(6,[])],hasAbilityState=bool(state.get(6))) if state else None
 
 def cell(raw):
  c=decode(raw);stats=decode(first(c,6,b''))

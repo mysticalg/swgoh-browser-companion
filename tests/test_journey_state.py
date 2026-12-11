@@ -5,6 +5,13 @@ from protocol import field
 import journey_state
 
 class NativeBattleInputTests(unittest.TestCase):
+ def test_saved_lifecycle_and_signed_cooldowns_are_retained(self):
+  row=journey_state.unit_state(field(8,100)+field(14,1)+field(20,1)+field(6,field(1,'move')+field(2,(1<<64)-1)))
+  self.assertTrue(row['isCommander']);self.assertTrue(row['unscathed']);self.assertTrue(row['unscathedExplicit'])
+  self.assertEqual(row['abilityStates'],[dict(id='move',cooldown=-1)]);self.assertTrue(row['hasAbilityState'])
+  default=journey_state.unit_state(field(8,100))
+  self.assertFalse(default['unscathed']);self.assertFalse(default['unscathedExplicit']);self.assertEqual(default['abilityStates'],[])
+  self.assertIsNone(journey_state.unit_state(b''))
  def test_squad_position_priority_preserves_proto_default_and_signed_int32(self):
   for raw,expected in [(b'',0),(field(79,0),0),(field(79,7),7),(field(79,2147483647),2147483647),(field(79,(1<<64)-1),-1),(field(79,(1<<64)-2147483648),-2147483648)]:
    definition=field(1,'HERO:SEVEN_STAR')+raw

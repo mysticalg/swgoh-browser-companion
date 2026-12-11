@@ -35,6 +35,39 @@ class NativeInputUnlockTests(unittest.TestCase):
         ref.update(updates)
         return dict(self.data, unit=dict(self.data['unit'], **{'ZAMWESELL:FOUR_STAR': definition}))
 
+    def test_native_input_baselines_and_damage_history_are_retained_without_readiness_claim(self):
+        from journey_runtime_state import input_summary, queries_from_native_inputs
+        from journey_results import UnsupportedResult
+        state, initial = self.inputs()
+        runtime = combat.from_native_inputs(state, initial, self.data)
+        summary = input_summary(runtime)
+        self.assertEqual((summary['controllers'], summary['unitDoMaximaCount'], summary['unscathedLatchCount']), (2, 2, 2))
+        self.assertFalse(summary['fullCombatReady']); self.assertFalse(summary['lifecycleFlagsCaptured'])
+        self.assertTrue(runtime.native_unscathed_latches['owned'].value)
+        baseline = runtime.native_unit_do_stats['owned'][1]
+        runtime.units['owned'].stats['1'] = baseline * 2
+        self.assertEqual(runtime.native_unit_do_stats['owned'][1], baseline)
+        with self.assertRaises(UnsupportedResult):
+            queries_from_native_inputs(runtime, ability_order={}, unit_speed_fill_max=1000)
+        runtime.native_input_connected = False
+        with self.assertRaises(UnsupportedResult):
+            queries_from_native_inputs(runtime, ability_order={}, unit_speed_fill_max=1000)
+
+    def test_resumed_damage_history_is_not_reset_and_cooldowns_stay_guarded(self):
+        state, initial = self.inputs()
+        fresh = combat.from_native_inputs(state, initial, self.data)
+        u = fresh.units['owned']
+        saved = dict(currentHealth=u.health, maxHealth=u.health, currentProtection=u.protection, maxProtection=u.protection, turnPercent='0', hasAbilityState=False, fled=False, unscathed=False)
+        state['playerCells'][0]['state'] = saved
+        resumed = combat.from_native_inputs(state, initial, self.data)
+        self.assertFalse(resumed.native_unscathed_latches['owned'].value)
+        del saved['unscathed']
+        unknown = combat.from_native_inputs(state, initial, self.data)
+        self.assertNotIn('owned', unknown.native_unscathed_latches)
+        self.assertTrue(any('unscathed' in row for row in unknown.initialization_blockers))
+        saved['hasAbilityState'] = True
+        with self.assertRaises(combat.UnsupportedCombat):combat.from_native_inputs(state, initial, self.data)
+
     def test_owned_level_one_zam_missing_skills_has_genuinely_unlocked_special_tier_zero(self):
         state, initial = self.inputs()
         runtime = combat.from_native_inputs(state, initial, self.data, player_targeting_tactic=3)

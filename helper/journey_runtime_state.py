@@ -36,6 +36,15 @@ def runtime_queries(runtime,*,unit_do_stats,ability_order,unit_speed_fill_max):
   return tuple((id,unit.cooldowns[id]) for id in ids)
  queries=StateQueries(modified,base,contexts,unit_speed_fill_max);queries.validate();return queries
 
+def queries_from_native_inputs(runtime,*,ability_order,unit_speed_fill_max):
+ """Bind retained input maxima; caller must still capture actual context order."""
+ if not getattr(runtime,'native_input_connected',False):raise UnsupportedResult('Actual native input derivation is required')
+ return runtime_queries(runtime,unit_do_stats=getattr(runtime,'native_unit_do_stats',None),ability_order=ability_order,unit_speed_fill_max=unit_speed_fill_max)
+
+def input_summary(runtime):
+ units=set(runtime.units);baseline=getattr(runtime,'native_unit_do_stats',{});latches=getattr(runtime,'native_unscathed_latches',{})
+ return dict(unitDoMaximaCount=len(units.intersection(baseline)),unscathedLatchCount=len(units.intersection(latches)),controllers=len(units),lifecycleFlagsCaptured=all(type(u.summoned) is bool and type(u.transformed) is bool for u in runtime.units.values()),abilityContextOrderCaptured=False,fullCombatReady=False)
+
 def capture_runtime_state(runtime,*,main_players,main_opponents,**factory_inputs):
  if set(factory_inputs)!=CAPTURE_FIELDS-{'main_players','main_opponents'}:raise UnsupportedResult('Every native factory input must be captured explicitly')
  if runtime.native_targeting is None:raise UnsupportedResult('Native factory list membership is absent')

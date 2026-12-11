@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from dataclasses import replace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from journey_runtime_state import capture_runtime_state,runtime_queries
+from journey_runtime_state import capture_runtime_state,runtime_queries,queries_from_native_inputs
 from journey_final_state import FactoryEntry,StateQueries,UnscathedLatch
 from journey_results import UnsupportedResult
 from protocol import decode,first,text
@@ -58,3 +58,11 @@ class RuntimeStateTests(unittest.TestCase):
    with self.assertRaises(UnsupportedResult):runtime_queries(runtime,unit_do_stats=values,ability_order=order,unit_speed_fill_max=1000)
   queries=runtime_queries(runtime,unit_do_stats=base,ability_order=order,unit_speed_fill_max=1000)
   with self.assertRaises(UnsupportedResult):queries.modified_stat(SimpleNamespace(id='u'),1)
+
+ def test_native_binding_requires_input_provenance_and_preserves_observed_maxima(self):
+  runtime,unit,base,order=self.query_fixture()
+  with self.assertRaises(UnsupportedResult):queries_from_native_inputs(runtime,ability_order=order,unit_speed_fill_max=1000)
+  runtime.native_input_connected=True;runtime.native_unit_do_stats=base
+  queries=queries_from_native_inputs(runtime,ability_order=order,unit_speed_fill_max=1000)
+  self.assertEqual(queries.unit_do_stat(SimpleNamespace(unit=unit),1),100)
+  self.assertEqual(queries.modified_stat(unit,1),200)

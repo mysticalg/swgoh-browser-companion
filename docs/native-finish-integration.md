@@ -118,3 +118,26 @@ encounter, native-client comparison for this new binding or a live quest clear.
 No battle entry/finish or resource write was sent for this increment. The
 ordinary retreat sender still requires an actual admitted transport/provider;
 this change does not enable unsupported automatic quest battles.
+
+
+## Retained native input binding
+
+The actual BattleStart input adapter now retains separate UnitDO health and
+protection maxima and per-controller source metadata. `queries_from_native_inputs`
+binds those values to current runtime queries, while still requiring explicit
+special/unique ability context order and the native speed-fill maximum. Modified
+battle stats cannot silently replace the retained baseline.
+
+Native BattleUnitState decoding retains commander/unscathed flags, flag presence,
+and signed ability cooldowns (BattleUnitAbilityState tags 1/2). Missing unscathed
+in a present protobuf state uses its native false default. Older cached dictionaries
+without that decoded flag remain unknown; they are never reset to fresh/true.
+Fresh initialization creates the native unscathed latch; a resumed capture restores
+its saved value. Nonempty resumed ability state remains rejected because restoring
+cooldowns and effects is not yet implemented.
+
+Input previews report baseline/latch coverage separately from readiness. Lifecycle
+flags and original ability-context order are still unavailable, and fullCombatReady
+remains false. Validation: 71 focused decoder, actual-input, runtime query, finish,
+retreat, factory, statistics and reload checks passed. No live encounter clear,
+quest-counter advance or resource spending was performed for this increment.
