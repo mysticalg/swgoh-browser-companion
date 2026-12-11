@@ -134,11 +134,15 @@ def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;maximum_squad_size=None
   match=re.fullmatch(r'Win (?:a battle|\d+ battles) with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
+  no_loss=re.fullmatch(r'(?:Win|Complete the battle) without losing (?:a|any) units?\.?',desc,re.I)
+  undersized=re.fullmatch(r'Complete the battle with an undersized squad\.?',desc,re.I)
+  no_role=re.fullmatch(r'Win the battle with no (Tanks?|Attackers?|Supports?) in your squad\.?',desc,re.I)
+  only_alignment=re.fullmatch(r'Win with only (Light Side|Dark Side) characters\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times\.?",desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
@@ -164,6 +168,20 @@ def conditions(initial,profile):
     extra=required_bases[len(owned_bases):]
     if extra:reason=f"Requires five unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires five unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
+  elif no_loss or undersized or no_role or only_alignment:
+   # These objectives are expressed directly by the native squad-entry rules.
+   # Keep one owned unit mandatory so a valid battle cannot degrade to an empty
+   # party while preserving the requested shape constraint.
+   kind='squad-shape';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
+   if no_loss:shape_rule='no-loss'
+   elif undersized:shape_rule='undersized';maximum_squad_size=4
+   elif no_role:
+    shape_rule='exclude-role';exclude_category={'tank':'role_tank','tanks':'role_tank','attacker':'role_attacker','attackers':'role_attacker','support':'role_support','supports':'role_support'}[no_role[1].lower()]
+   else:
+    shape_rule='only-alignment';category={'light side':'alignment_light','dark side':'alignment_dark'}[only_alignment[1].lower()];battle_campaign='C01L' if category=='alignment_light' else 'C01D'
+    eligible=[candidate for candidate in sorted(owned) if category in DATA['units'].get(candidate,{}).get('categories',[])]
+    base=eligible[0] if eligible else None;required_bases=[base] if base else []
+    if not base:reason=f'Requires an unlocked {only_alignment[1]} character'
   elif minimum_group:
    count={'one':1,'two':2,'three':3,'four':4,'five':5}.get(minimum_group[1].lower())
    count=int(minimum_group[1]) if count is None else count
@@ -280,7 +298,7 @@ def conditions(initial,profile):
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,maximumSquadSize=maximum_squad_size,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
@@ -314,6 +332,9 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
   if condition.get('playerCategory'):rules.append(dict(categoryId=[condition['playerCategory']],matchType=2))
+  if condition.get('shapeRule')=='only-alignment' and condition.get('category'):rules.append(dict(categoryId=[condition['category']],matchType=2))
+  if condition.get('excludeCategory'):rules.append(dict(excludeCategoryId=[condition['excludeCategory']]))
+  if condition.get('maximumSquadSize'):rules.append(dict(maximumAllowedUnitQuantity=condition['maximumSquadSize']))
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):

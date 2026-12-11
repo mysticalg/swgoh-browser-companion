@@ -26,6 +26,21 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([r['kind'] for r in rows],['effect-attempt','effect-attempt','buff-gain'])
   self.assertTrue(all(r['available'] for r in rows),rows)
   self.assertEqual([r['tag'] for r in rows],['featcounter_dot_debuff','featcounter_bomb_debuff','featcounter_attack_buff'])
+ def test_native_squad_shape_conditions_are_resolved_without_fabricated_combat(self):
+  quests=[
+   dict(id='small',claimed=False,ready=False,target=1,current=0,description='Complete the battle with an undersized squad.',shardRequirements=[]),
+   dict(id='no-tank',claimed=False,ready=False,target=1,current=0,description='Win the battle with no Tanks in your squad.',shardRequirements=[]),
+   dict(id='light',claimed=False,ready=False,target=1,current=0,description='Win with only Light Side characters.',shardRequirements=[]),
+   dict(id='safe',claimed=False,ready=False,target=1,current=0,description='Complete the battle without losing a unit.',shardRequirements=[]),
+  ]
+  owned=['ANAKINKNIGHT','BOBAFETT','AHSOKATANO']
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))
+  self.assertEqual([r['kind'] for r in rows],['squad-shape']*4)
+  self.assertTrue(all(r['available'] for r in rows),rows)
+  self.assertEqual(rows[0]['maximumSquadSize'],4)
+  self.assertEqual(rows[1]['excludeCategory'],'role_tank')
+  self.assertEqual((rows[2]['shapeRule'],rows[2]['category'],rows[2]['battleCampaign']),('only-alignment','alignment_light','C01L'))
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
