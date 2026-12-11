@@ -10,7 +10,7 @@ Ordinary damage scales the source factor by1 + contextMultiplier * contextValue.
 - Vader Culling Blade, context tier0, nonlethal path: queries countable debuffs, dispels clearable debuffs, then uses the saved query at index1 for damage. A controlled original Morgan Elsbeth suppression-companion module adds a clearable but non-countable instance, making the count query differ from the later dispel result. The full original Vader graph uses the former, while leaving other opponents' debuffs intact. This module setup does not establish Morgan's entire unique ability.
 - A controlled native-shape percentage-damage graph verifies context scaling, maximum-health truncation and replacement of a deliberately large source factor. It is labelled a fixture, not an original ability clear.
 
-A malformed result index rolls back preceding query/dispel changes, trace and RNG. CONTEXT_MAX_MULTIPLIER damage flags and other unsupported parameters remain guarded. Vader's kill-triggered extra-turn/death continuation is not established by the nonlethal test. Full encounter readiness remains disabled.
+A malformed result index rolls back preceding query/dispel changes, trace and RNG. CONTEXT_MAX_MULTIPLIER damage flags and other unsupported parameters remain guarded. The separate kill-turn-meter integration checks described in [journey-kill-turn-meter.md](journey-kill-turn-meter.md) now exercise the lethal path with controlled death observers; the nonlethal damage test alone does not establish it. Full encounter readiness remains disabled.
 
 ## Native arithmetic evidence
 
