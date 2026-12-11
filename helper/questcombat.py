@@ -578,6 +578,14 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
   if condition.get('playerCategory'):rules.append(dict(categoryId=[condition['playerCategory']],matchType=2))
+  # Faction/species kill and damage objectives count the enemy-facing native
+  # category stats for the selected squad.  Keep that category in the battle
+  # requirements as well, so the selector does not quietly choose an unrelated
+  # squad and leave the server counter unchanged.
+  if condition.get('kind') in ('kills','damage') and condition.get('category'):
+   categories=list(condition['category']) if isinstance(condition['category'],(tuple,list)) else [condition['category']]
+   if not any(set(rule.get('categoryId',[])) & set(categories) for rule in rules):
+    rules.append(dict(categoryId=categories,matchType=2))
   if condition.get('shapeRule')=='only-alignment' and condition.get('category'):rules.append(dict(categoryId=[condition['category']],matchType=2))
   if condition.get('excludeCategory'):rules.append(dict(excludeCategoryId=[condition['excludeCategory']]))
   for excluded in condition.get('excludeCategories',[]):rules.append(dict(excludeCategoryId=[excluded]))

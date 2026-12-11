@@ -40,6 +40,24 @@ class JourneyQuestReportingTests(unittest.TestCase):
    plan=questcombat.battle_plan(session,profile,row)
   self.assertIsNotNone(plan);self.assertEqual(plan['id'],'C01L:M01:N01:4:Mi01')
   requirements=build.call_args.args[1]['requirements'];self.assertIn({'categoryId':['alignment_light'],'matchType':2},requirements)
+ def test_faction_kill_and_damage_plans_keep_the_native_category_rule(self):
+  cases=(
+   ('kill','Defeat 10 enemies with Baze Malbus','BAZEMALBUS','selftag_bazemalbus'),
+   ('damage','Deal 10 damage with Baze Malbus','BAZEMALBUS','selftag_bazemalbus'),
+  )
+  identifier=field(1,'C01L')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
+  session=type('Session',(),{'_initial':{62:[field(1,identifier)+field(2,7)]}})()
+  profile=dict(energy=[dict(type=1,current=100)])
+  for _,description,owner,category in cases:
+   with self.subTest(description=description):
+    q=dict(id=description,claimed=False,ready=False,target=10,current=0,description=description,shardRequirements=[])
+    with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
+    self.assertTrue(row['available'],row);self.assertEqual(row['category'],category)
+    with patch.object(questcombat,'event_squad',return_value=b'squad') as build:
+     plan=questcombat.battle_plan(session,profile,row)
+    self.assertIsNotNone(plan)
+    requirements=build.call_args.args[1]['requirements']
+    self.assertIn({'categoryId':[category],'matchType':2},requirements)
  def test_quest_prerequisite_unlock_scan_includes_both_squad_characters(self):
   q=dict(id='pair',claimed=False,ready=False,target=1,current=0,description='Win a battle with Poe Dameron and Kylo Ren on your squad',shardRequirements=[])
   with patch.object(objectives,'upgrade_targets',return_value=[]),patch.object(questcombat,'overview',return_value=[q]):
