@@ -47,7 +47,9 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
                           npc_context_provider=None, npc_options=None,
                           weight_set=None, weight_queries=None, max_states=64,
                           encounter_finish_profile=None, stop_timer=None, stop_before_states=(),
-                          post_encounter_observer=None, battle_end_profile=None):
+                          post_encounter_observer=None, battle_end_profile=None,
+                          player_objective_provider=None, player_context_provider=None,
+                          allow_player_basic_fallback=None):
     """Dispatch admitted queued combat/encounter states with real providers.
 
     Player policy is mandatory, never an invented basic/enemy fallback. Active
@@ -56,10 +58,19 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
     """
     if not callable(round_end_observer) or type(round_start_subscribers) is not tuple:
         raise UnsupportedCombatUpdate('Actual round subscriber list and record observer are required')
-    if not callable(player_move_provider) or not callable(evaluation):
-        raise UnsupportedCombatUpdate('Actual player move and evaluator providers are required')
     if type(opening_options) is not dict or not {'auto_status','encounter_start_leader_delay','suppress_death_by_unit','leader_contexts','spotlight_type'}<=set(opening_options) or set(opening_options)-{'auto_status','encounter_start_leader_delay','suppress_death_by_unit','leader_contexts','spotlight_type','perform_leader_phase'}:
         raise UnsupportedCombatUpdate('Complete actual opening configuration is required')
+    if player_objective_provider is not None:
+        if player_move_provider is not None:
+            raise UnsupportedCombatUpdate('Supply either explicit player moves or objective-directed input, not both')
+        from journey_player_policy import objective_player_provider
+        player_move_provider=objective_player_provider(objective_provider=player_objective_provider,
+            evaluation=evaluation,auto_status=opening_options['auto_status'],
+            allow_basic_fallback=allow_player_basic_fallback,context_provider=player_context_provider)
+    elif player_context_provider is not None or allow_player_basic_fallback is not None:
+        raise UnsupportedCombatUpdate('Player objective options require the objective-directed input provider')
+    if not callable(player_move_provider) or not callable(evaluation):
+        raise UnsupportedCombatUpdate('Actual player move and evaluator providers are required')
     options={} if npc_options is None else dict(npc_options)
     if set(options)-{'tree','evaluate_rule','other_module'}:
         raise UnsupportedCombatUpdate('Unknown native NPC provider option')

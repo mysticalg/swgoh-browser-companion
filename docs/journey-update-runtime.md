@@ -44,3 +44,13 @@ and each update yields with State29 queued and byte108 cleared. Additional
 tests cover asynchronous WAIT1, suspended updates, callback-triggered
 suspension, late-failure rollback and dispatch limits. The controlled fixture
 has no active leader and no lethal result; these are not live battle proofs.
+
+## Objective-directed player input
+
+The shared loop now accepts a native-tag objective provider and binds the
+[player choice policy](journey-player-policy.md) to its actual opening auto
+setting. It selects current-rank ready graphs and executes them through the
+existing native opening pipeline, with observed local counter deltas and
+whole-update rollback. This replaces the need for a hard-coded player move in
+admitted offline runs; it does not enable account submission or prove live
+quest completion.

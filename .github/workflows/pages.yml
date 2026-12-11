@@ -19,6 +19,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify objective player input and shared native turn loop
+        run: |
+          python -m unittest discover -s tests -p test_journey_player_policy.py -q
+          python -m unittest discover -s tests -p test_journey_combat_update.py -q
       - run: npm ci
       - run: npm test
       - run: npm run build
