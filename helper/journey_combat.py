@@ -106,6 +106,8 @@ class CombatUnit(rules.UnitState):
  summoned:bool|None=None
  transformed:bool|None=None
  unit_class:int|None=None
+ native_relic_tier:int|None=None # Native UnitDO relic enum, not protocol tier or displayed level.
+ native_era_level:int|None=None # Captured UnitDO.CurrentEraLevel; unknown is not zero.
  force_alignment:int|None=None # Native NEUTRAL0/LIGHT1/DARK2; never guessed from categories.
  transformed_unit:str|None=None
  action_count_min:int|None=None
@@ -183,7 +185,7 @@ PARAMS[2].add('UNRESISTABLE')
 # concrete-module dispatch, including Expose's type6 immunity marker.
 PARAMS[6].add('CONDITIONAL_FILTER')
 PARAMS[5].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
-PARAMS[26]=unit_values.POOLS|set(unit_values.MODES)
+PARAMS[26]=unit_values.POOLS|set(unit_values.MODES)|unit_values.LEVELS
 RELATIONAL_QUERIES=('GREATER_THAN','LESS_THAN','GREATER_THAN_OR_EQUAL','LESS_THAN_OR_EQUAL')
 BLACKBOARD_COMPARISONS=('EQUAL',*RELATIONAL_QUERIES,'NOT_EQUAL')
 PARAMS[22].update(BLACKBOARD_COMPARISONS)
@@ -246,7 +248,9 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
  if kind not in (1,2,5,8,18,20,21,22,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
- if kind==26 and (len(params&unit_values.POOLS)!=1 or len(params&set(unit_values.MODES))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable native health/shield/meter value queries are implemented: '+id)
+ if kind==26:
+  selectors=params&(unit_values.POOLS|unit_values.LEVELS);modes=params&set(unit_values.MODES)
+  if len(selectors)!=1 or (bool(modes) if selectors&unit_values.LEVELS else len(modes)!=1) or e.get('applyType',1)!=1:raise UnsupportedCombat('Only unambiguous unavoidable native unit-value queries are implemented: '+id)
  if kind==12 and (len(params&set(QUERY_STATS))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
  if kind==2 and 'UNRESISTABLE' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Only unresistable speed-fill recovery is verified: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
@@ -1448,7 +1452,7 @@ class CombatRuntime:
     try:value=unit_values.query(target,params)
     except (unit_values.UnsupportedUnitValue,shields.UnsupportedShield,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
     result[target_id]=value
-    self.trace.append(dict(effect=id,action='native unit value queried',target=target_id,pool=next(iter(params&unit_values.POOLS)),mode=next(iter(params&set(unit_values.MODES))),value=value))
+    self.trace.append(dict(effect=id,action='native unit value queried',target=target_id,pool=next(iter(params&(unit_values.POOLS|unit_values.LEVELS))),mode=next(iter(params&set(unit_values.MODES)),None),value=value))
    elif kind==12:
     stat=QUERY_STATS[next(p for p in params if p in QUERY_STATS)]
     if str(stat) not in target.stats:raise UnsupportedCombat('Native queried stat input is absent: '+str(stat))
@@ -2652,12 +2656,13 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    if type(value) not in (int,float) or not math.isfinite(value) or int(value)!=value or not -(1<<31)<=value<(1<<31):raise UnsupportedCombat('Actual native integer pool is unavailable: '+key)
    native_pools[key]=int(value)
   u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=native_pools['currentHealth'],protection=native_pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,cooldowns={id:0 for id in active},squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),combat_type=definition.get('combatType'),unit_class=unit_class,force_alignment=force_alignment,death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
+  u.native_relic_tier=None if relic_proto is None else relic_proto-1
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   try:
    context_orders[u.id]=ability_grants.ordinary_context_order(definition,active,version=data.get('version'),empty_grants=empty_grants,additional_abilities=state.get('grantedAbilities'),equipped_mods=bool((raw or {}).get(21)) or bool((cell.get('statControls') or {}).get('mods')),inherited_source=bool(cell.get('inheritedSource')),resumed=resume is not None)
   except ability_grants.UnsupportedAbilityGrants as error:blockers.append(cell['definition']+' context order unavailable: '+str(error))
   unit_do_stats[u.id]={key:computed['nativeStats'][str(key)] for key in (1,28)}
-  input_units[u.id]=dict(definition=cell['definition'],side=side,unitClass=unit_class,forceAlignment=force_alignment,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'))
+  input_units[u.id]=dict(definition=cell['definition'],side=side,unitClass=unit_class,forceAlignment=force_alignment,combatType=definition.get('combatType'),resumed=resume is not None,statSource=computed.get('source'),nativeRelicTier=u.native_relic_tier,nativeEraLevel=u.native_era_level)
   if resume is None:unscathed[u.id]=final_state.UnscathedLatch.initialized()
   elif type(resume.get('unscathed')) is bool:unscathed[u.id]=final_state.UnscathedLatch.checkpoint(resume['unscathed'])
   else:blockers.append('Captured resume unscathed flag is unavailable for '+cell['definition'])

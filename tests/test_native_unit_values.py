@@ -56,7 +56,7 @@ class NativeUnitValueTests(unittest.TestCase):
   self.assertEqual((r.units,r.trace,r.native_rng.seed,r.criteria),before)
  def test_unsupported_level_queries_and_ambiguous_pool_modes_remain_guarded(self):
   r=self.runtime()
-  for params in (['RELIC_LEVEL'],['HEALTH','SHIELD','CURRENT_NUMERICAL'],['HEALTH','CURRENT_NUMERICAL','MISSING_NUMERICAL']):
+  for params in (['ABILITY_LEVEL'],['HEALTH','SHIELD','CURRENT_NUMERICAL'],['HEALTH','CURRENT_NUMERICAL','MISSING_NUMERICAL']):
    e=dict(r.data['effect']['generic_query_health_current_percentage_self'],param=params)
    with self.assertRaises(j.UnsupportedCombat):j.validate_effect({'fixture':e},'fixture')
  def test_chance_failure_returns_zero_without_querying_missing_stat(self):

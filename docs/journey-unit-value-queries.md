@@ -1,6 +1,6 @@
 # Native unit-value queries
 
-The offline combat engine now supports QUERY_UNIT_VALUE protocol26 (native25) for HEALTH, SHIELD and SPEED_FILL with CURRENT_NUMERICAL, CURRENT_PERCENTAGE, MISSING_NUMERICAL and MISSING_PERCENTAGE. Exactly one pool and one mode are required. Other selectors (relic/era/ability ranks, ultimate charge and stamina) retain their guards until their actual native inputs are connected.
+The offline combat engine now supports QUERY_UNIT_VALUE protocol26 (native25) for HEALTH, SHIELD and SPEED_FILL with CURRENT_NUMERICAL, CURRENT_PERCENTAGE, MISSING_NUMERICAL and MISSING_PERCENTAGE. Exactly one pool and one mode are required. Relic and Era selectors are now implemented with explicit native inputs as described in [journey-level-queries.md](journey-level-queries.md). Ability ranks, ultimate charge and stamina retain their guards.
 
 ## Original rules
 
@@ -20,4 +20,4 @@ Eight tests cover original health/protection query modules; real Wampa bonus-pro
 
 The hash-checked Windows-only tools/verify_journey_unit_values_native.py copies the original health query family13E5A08..13E5BAA into its own process. Controlled structures provide actual integer HP, finite modified maxHP and mode flags; GetStatValue is an explicit stand-in. Nonvolatile Win64 state is preserved and unknown relative control flow fails validation.20,000 comparisons across all four health modes, fractional maxima, negative HP and over-max HP had zero differences. This does not verify the real stat getter, module targeting, shield/meter original execution or whole encounters; those paths have source-backed/component checks instead. No running game process is accessed.
 
-Full Vane special support is not claimed: a separate application-triggered profit module remains guarded. Level/ability/era/stamina/ultimate queries, complete encounter execution and live quest-counter advancement remain unfinished. No account requests, spending or synthetic win submissions occurred.
+Full Vane special support is not claimed: a separate application-triggered profit module remains guarded. Ability-rank/stamina/ultimate queries, live Era-field capture, complete encounter execution and live quest-counter advancement remain unfinished. No account requests, spending or synthetic win submissions occurred.
