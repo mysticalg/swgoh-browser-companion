@@ -48,7 +48,11 @@ class TaskProgressTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=quests):
    rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))
   self.assertEqual([r['kind'] for r in rows],['squad-shape']*4)
-  self.assertTrue(all(r['available'] for r in rows),rows)
+  self.assertTrue(rows[0]['available'],rows[0])
+  self.assertTrue(rows[1]['available'],rows[1])
+  self.assertTrue(rows[2]['available'],rows[2])
+  self.assertFalse(rows[3]['available'],rows[3])
+  self.assertIn('survival',rows[3]['reason'].lower())
   self.assertEqual(rows[0]['maximumSquadSize'],4)
   self.assertEqual(rows[1]['excludeCategory'],'role_tank')
   self.assertEqual((rows[2]['shapeRule'],rows[2]['category'],rows[2]['battleCampaign']),('only-alignment','alignment_light','C01L'))
@@ -138,7 +142,11 @@ class TaskProgressTests(unittest.TestCase):
   ]
   with patch.object(questcombat,'overview',return_value=quests):
    rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in questcombat.DATA['units']]))
-  self.assertTrue(all(row['available'] for row in rows),rows)
+  self.assertTrue(rows[0]['available'],rows[0])
+  self.assertFalse(rows[1]['available'],rows[1])
+  self.assertIn('survival',rows[1]['reason'].lower())
+  self.assertTrue(rows[2]['available'],rows[2])
+  self.assertTrue(rows[3]['available'],rows[3])
   self.assertEqual(rows[0]['kind'],'squad-shape');self.assertEqual(len(rows[0]['requiredBases']),5);self.assertEqual(rows[0]['maximumSquadSize'],5)
   self.assertEqual(rows[1]['categoryRequirements'],[('alignment_light',1),('alignment_dark',1)])
   self.assertEqual(rows[2]['categoryRequirements'],[('affiliation_imperialtrooper',3)])

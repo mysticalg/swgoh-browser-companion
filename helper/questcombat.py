@@ -248,6 +248,7 @@ def conditions(initial,profile):
    maximum_squad_size=1 if only_using else len(required_bases)
   elif both_alignment:
    kind='squad-shape';shape_rule='mixed-alignment';category_requirements=[('alignment_light',1),('alignment_dark',1)]
+   reason='Survival of both alignments is not yet verified by the native battle result'
    if not any('alignment_light' in DATA['units'].get(b,{}).get('categories',[]) for b in owned) or not any('alignment_dark' in DATA['units'].get(b,{}).get('categories',[]) for b in owned):reason='Requires at least one unlocked Light Side and Dark Side character'
   elif presence:
    count=int(presence[1]);label=presence[2].strip();resolved=catalogue_group(label)
@@ -289,7 +290,8 @@ def conditions(initial,profile):
    # Keep one owned unit mandatory so a valid battle cannot degrade to an empty
    # party while preserving the requested shape constraint.
    kind='squad-shape';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
-   if no_loss:shape_rule='no-loss'
+   if no_loss:
+    shape_rule='no-loss';reason='No-loss survival is not yet verified by the native battle result'
    elif undersized:shape_rule='undersized';maximum_squad_size=4
    elif no_role:
     shape_rule='exclude-role';exclude_category={'tank':'role_tank','tanks':'role_tank','attacker':'role_attacker','attackers':'role_attacker','support':'role_support','supports':'role_support'}[no_role[1].lower()]
