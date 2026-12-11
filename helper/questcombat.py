@@ -173,6 +173,7 @@ def conditions(initial,profile):
   desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None
   match=re.fullmatch(r'Win (?:(?:a battle|\d+ battles) )?with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   present_match=re.fullmatch(r'Win with (.+?) present\.?',desc,re.I)
+  generic_battle=re.fullmatch(r'(?:Complete|Win) the battle\.?',desc,re.I)
   full_squad=re.fullmatch(r'Win with a full squad of (.+?)\.?',desc,re.I)
   full_team=re.fullmatch(r'(?:Win|Complete the battle) with a full team of (.+?)\.?',desc,re.I)
   minimum_group=re.fullmatch(r'(?:Complete the battle )?with (?:at least )?(one|two|three|four|five|\d+) (.+?) (?:units?|characters?)(?: in the party)?\.?',desc,re.I)
@@ -208,7 +209,9 @@ def conditions(initial,profile):
   expose=re.fullmatch(r'Attempt to Expose enemies \d+ times\.?',desc,re.I)
   enemy_defeat=re.fullmatch(r'Defeat \d+ (.+?)\.?',desc,re.I)
   enemy_and_squad=re.fullmatch(r'Defeat \d+ (.+?) with (?:any version of )?(.+?) present\.?',desc,re.I)
-  if only_using or explicit_using:
+  if generic_battle:
+   kind='battle-win';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
+  elif only_using or explicit_using:
    text_value=(only_using[1] if only_using else explicit_using[1]).strip()
    names=[re.sub(r'^(?:and|or)\s+','',part.strip(),flags=re.I) for part in re.split(r'\s*,\s*|\s+and\s+',text_value,flags=re.I) if part.strip()]
    required_bases=[NAMES.get(name.lower().rstrip('.')) for name in names]

@@ -113,6 +113,11 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win'])
   self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT'])
   self.assertTrue(all(row['available'] for row in rows),rows)
+ def test_unqualified_battle_completion_uses_an_owned_native_squad(self):
+  quest=dict(id='complete',claimed=False,ready=False,target=1,current=0,description='Complete the battle',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))[0]
+  self.assertEqual((row['kind'],row['base'],row['requiredBases'],row['available']),('battle-win','ANAKINKNIGHT',['ANAKINKNIGHT'],True))
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
