@@ -143,6 +143,11 @@ def conditions(initial,profile):
   unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times\.?",desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
+  # Episode/Journey objectives often wrap an otherwise ordinary effect or
+  # buff counter in a battle-completion clause.  Keep the native counter
+  # semantics identical to the shorter player-facing wording.
+  battle_effect=re.fullmatch(r'Complete the battle after attempting to (?:inflict|apply) (.+?) \d+ times\.?',desc,re.I)
+  battle_buff=re.fullmatch(r'Complete the battle after gaining (.+?) \d+ times\.?',desc,re.I)
   effect=re.fullmatch(r'(?:Attempt to inflict|Inflict) (.+?) \d+ times\.?',desc,re.I)
   buff=re.fullmatch(r'Gain (.+?) \d+ times\.?',desc,re.I)
   effect_count_first=re.fullmatch(r'(?:Attempt to inflict|Inflict|Attempt to apply)\s+\d+\s+(.+?)(?:\s+times)?\.?',desc,re.I)
@@ -191,8 +196,8 @@ def conditions(initial,profile):
   elif kills:
    kind='kills';base=NAMES.get(kills[1].lower().rstrip('.'))
    if not base:base,group_category=group_unit(kills[1],owned)
-  elif effect or effect_count_first:
-   label=(effect[1] if effect else effect_count_first[1]).lower()
+  elif battle_effect or effect or effect_count_first:
+   label=(battle_effect[1] if battle_effect else effect[1] if effect else effect_count_first[1]).lower()
    if label in ('healing immunity','armor shred'):
     kind='effect-attempt';tag='health_recovery_immunity' if label=='healing immunity' else 'armorshred_effect'
     choice=next((a for a in DATA.get('effectAbilities',[]) if a['unit'] in owned and a.get('effect')==tag),None)
@@ -207,8 +212,8 @@ def conditions(initial,profile):
      if choice:base=choice['unit']
      else:reason=f'No unlocked character with a native {label} effect'
     else:kind='unsupported-effect';reason=f'No verified native battle counter is mapped for {label}'
-  elif buff or buff_count_first:
-   label=buff[1] if buff else buff_count_first[1]
+  elif battle_buff or buff or buff_count_first:
+   label=battle_buff[1] if battle_buff else buff[1] if buff else buff_count_first[1]
    tag,preferred=effect_counter(label)
    if tag:
     kind='buff-gain';choices=EFFECT_ABILITIES.get(tag,[])

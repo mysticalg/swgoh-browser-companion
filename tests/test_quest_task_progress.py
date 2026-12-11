@@ -14,6 +14,18 @@ class TaskProgressTests(unittest.TestCase):
   row=dict(kind='enemy-defeat',enemyCategory='alignment_dark',remaining=25,category=None)
   encoded=decode(questcombat.stats(row,field(1,field(2,'BADBATCHECHO:SEVEN_STAR'))));deaths=decode(first(encoded,8))
   self.assertEqual((text(deaths,1),first(deaths,2)),('alignment_dark',10))
+ def test_battle_completion_effect_wording_uses_the_native_effect_counter(self):
+  quests=[
+   dict(id='dot',claimed=False,ready=False,target=30,current=0,description='Complete the battle after attempting to inflict Damage Over Time 30 times.',shardRequirements=[]),
+   dict(id='bomb',claimed=False,ready=False,target=40,current=0,description='Complete the battle after attempting to apply Thermal Detonators 40 times.',shardRequirements=[]),
+   dict(id='offense',claimed=False,ready=False,target=20,current=0,description='Complete the battle after gaining Offense Up 20 times.',shardRequirements=[]),
+  ]
+  owners=['BOBAFETT','GREEDO','ANAKINKNIGHT']
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owners]))
+  self.assertEqual([r['kind'] for r in rows],['effect-attempt','effect-attempt','buff-gain'])
+  self.assertTrue(all(r['available'] for r in rows),rows)
+  self.assertEqual([r['tag'] for r in rows],['featcounter_dot_debuff','featcounter_bomb_debuff','featcounter_attack_buff'])
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
