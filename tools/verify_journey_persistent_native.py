@@ -64,9 +64,9 @@ def main():
    if amount(effect,base)!=numeric_amount(base,add,mult):raise AssertionError('Native numeric amount mismatch')
    count+=1
    cm=f32(rng.randrange(-100000,100001)/10000)
-   cases=((17,0x4000,{'FORCE_BUFF'},mult,cm,add),(17,0x8000,{'FORCE_DEBUFF'},mult,cm,add),(17,0xc000,{'FORCE_BUFF','FORCE_DEBUFF'},mult,cm,add),(59,0,set(),mult,cm,add),(17,0,set(),mult,cm,add),(49,0,set(),mult,cm,add),(49,0,set(),0,cm,add),(49,0,set(),0,0,add),(49,0,set(),0,0,0),(48,0,set(),mult,cm,add),(54,0,set(),mult,cm,add),(18,0,set(),mult,cm,add),(18,0,set(),0,0,-9999))
+   cases=((17,0x4000,{'FORCE_BUFF'},mult,cm,add),(17,0x8000,{'FORCE_DEBUFF'},mult,cm,add),(17,0xc000,{'FORCE_BUFF','FORCE_DEBUFF'},mult,cm,add),(59,0,set(),mult,cm,add),(17,0,set(),mult,cm,add),(49,0,set(),mult,cm,add),(49,0,set(),0,cm,add),(49,0,set(),0,0,add),(49,0,set(),0,0,0),(48,0,set(),mult,cm,add),(54,0,set(),mult,cm,add),(18,0,set(),mult,cm,add),(18,0,set(),0,0,-9999),(16,0,set(),mult,cm,add),(16,0,set(),0,0,.5),(16,0,set(),0,0,-.5),(53,0,set(),0,0,.25))
    for stat,flags,params,coef,ctx,plus in cases:
-    definition[0x21]={59:62,17:18,18:19,49:54,48:53,54:60}[stat];struct.pack_into('<Q',definition,0xf0,flags);struct.pack_into('<fff',definition,0x24,coef,plus,ctx)
+    definition[0x21]={59:62,17:18,18:19,49:54,48:53,54:60,16:16,53:59}[stat];struct.pack_into('<Q',definition,0xf0,flags);struct.pack_into('<fff',definition,0x24,coef,plus,ctx)
     if buff(definition)!=numeric_flags(stat,plus,coef,params,ctx)[0]:raise AssertionError('Native numeric classification mismatch')
     count+=1
   print(json.dumps(dict(cases=count,mismatches=0,gameProcessAccess=False,scope='numeric amount and coefficient/forced/taunt classification only')))

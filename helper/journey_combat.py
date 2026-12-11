@@ -166,6 +166,8 @@ MOD_STATS.update(ARMOR_PENETRATION=10,SUPPRESSION_PENETRATION=11)
 MOD_STATS['RESISTANCE']=18
 # Native physical/special critical avoidance are separate decimal stats.
 MOD_STATS.update(ATTACK_CRITICAL_NEGATE_PERCENT_ADDITIVE=35,ABILITY_CRITICAL_NEGATE_PERCENT_ADDITIVE=36)
+# Native16 is damage bonus; native59/protocol53 aliases both crit chances.
+MOD_STATS.update(CRITICAL_DAMAGE=16,CRITICAL_CHANCE_PERCENT_ADDITIVE=53)
 SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,27,42}
 with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
 QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
