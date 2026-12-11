@@ -167,6 +167,27 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win'])
   self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT'])
   self.assertTrue(all(row['available'] for row in rows),rows)
+
+ def test_category_presence_quests_use_a_native_category_rule(self):
+  """Category wording must remain runnable when no single base ID is named."""
+  rows_to_check=[
+   dict(id='kx',claimed=False,ready=False,target=1,current=0,description='Win with any KX-series Droid in your squad',shardRequirements=[]),
+   dict(id='admiral',claimed=False,ready=False,target=1,current=0,description='Win with any Rebel Admiral in your squad',shardRequirements=[]),
+  ]
+  kx=next(base for base,meta in questcombat.DATA['units'].items() if 'selftag_kxsecuritydroid' in meta.get('categories',[]))
+  admiral=next(base for base,meta in questcombat.DATA['units'].items() if 'affiliation_rebeladmiral' in meta.get('categories',[]))
+  with patch.object(questcombat,'overview',return_value=rows_to_check):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=kx),dict(definition=admiral)]))
+  self.assertEqual([row['shapeRule'] for row in rows],['category-minimum','category-minimum'])
+  self.assertEqual([row['categoryRequirements'] for row in rows],[[ (('selftag_k2so','selftag_kxsecuritydroid'),1) ],[('affiliation_rebeladmiral',1)]])
+  self.assertTrue(all(row['available'] for row in rows),rows)
+
+ def test_category_presence_without_an_owned_member_is_explained(self):
+  quest=dict(id='kx',claimed=False,ready=False,target=1,current=0,description='Win with any KX-series Droid in your squad',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))[0]
+  self.assertFalse(row['available'],row)
+  self.assertIn('Requires an unlocked',row['reason'])
  def test_multi_character_presence_uses_every_named_roster_rule(self):
   quest=dict(id='three',claimed=False,ready=False,target=1,current=0,description='Win 3 battles with Embo, Carson Teva, and The Mandalorian in your squad',shardRequirements=[])
   owned=['EMBO','CARSONTEVA','THEMANDALORIAN']

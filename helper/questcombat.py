@@ -347,7 +347,37 @@ def conditions(initial,profile):
      reason='Required squad member is not present in the unit catalogue: '+', '.join(missing)
    else:
     required_bases=[];base=resolve_unit(label)
-    if not base:base,group_category=group_unit(label,owned)
+    if not base:
+     # A number of native quest rows intentionally name a category instead of
+     # one fixed character (for example, "any KX-series Droid" or "any Rebel
+     # Admiral").  Resolve the category from the shipped roster metadata, then
+     # let the native squad selector choose any owned member.  Previously these
+     # rows were left with no base and fell through to the generic unsupported
+     # message even when the account had a qualifying unit.
+     base,group_category=group_unit(label,owned)
+     if group_category is None and normalized_group(label) in ('kxseriesdroid','xxseriesdroid'):
+      # The catalogue represents these two labels as an OR over the legacy
+      # K2SO and KX-security-droid tags.  Keep both native categories so the
+      # selector accepts either member.
+      group_category=('selftag_k2so','selftag_kxsecuritydroid')
+     if base is None and group_category:
+      shape_rule='category-minimum';category_requirements=[(group_category,1)]
+      all_bases,_=group_units(label)
+      if all_bases:
+       reason=f'Requires an unlocked {label} unit'
+      else:
+       reason=f'Native unit category metadata is unavailable for {label}'
+    elif normalized_group(label) in ('kxseriesdroid','xxseriesdroid'):
+     group_category=('selftag_k2so','selftag_kxsecuritydroid')
+    if group_category:
+     # Preserve the category rule even when we also picked one owned member
+     # for the mandatory roster seed.  The seed keeps squad selection stable;
+     # the category rule is what makes the objective accept any valid member.
+     shape_rule='category-minimum';category_requirements=[(group_category,1)]
+    elif group_category is None:
+     # Exact character names do not need a category constraint; keep the
+     # mandatory roster-unit rule used by the existing single-character path.
+     group_category=None
   elif simple_unit:
    label=simple_unit[1].strip();kind='squad-win';base=resolve_unit(label);required_bases=[base] if base else []
    if not base:reason=f'Required character is not present in the unit catalogue: {label}'
@@ -449,7 +479,7 @@ def conditions(initial,profile):
   if base and base not in owned:
    character_name=DATA['units'].get(base,{}).get('name',base)
    reason=reason or f'Required character is not unlocked: {character_name}'
-  elif not base and kind not in ('enemy-defeat','squad-shape','manual-gac'):reason=reason or 'Required character is not unlocked or this category objective is not supported'
+  elif not base and kind not in ('enemy-defeat','squad-shape','squad-win','manual-gac'):reason=reason or 'Required character is not unlocked or this category objective is not supported'
   category=category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
   if group_category:category=group_category
   if base and not category:
@@ -492,7 +522,9 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   if condition.get('shapeRule')=='only-alignment' and condition.get('category'):rules.append(dict(categoryId=[condition['category']],matchType=2))
   if condition.get('excludeCategory'):rules.append(dict(excludeCategoryId=[condition['excludeCategory']]))
   for excluded in condition.get('excludeCategories',[]):rules.append(dict(excludeCategoryId=[excluded]))
-  for required_category,minimum in condition.get('categoryRequirements',[]):rules.append(dict(categoryId=[required_category],matchType=2,minimumRequiredUnitQuantity=minimum))
+  for required_category,minimum in condition.get('categoryRequirements',[]):
+   categories=list(required_category) if isinstance(required_category,(tuple,list)) else [required_category]
+   rules.append(dict(categoryId=categories,matchType=2,minimumRequiredUnitQuantity=minimum))
   if condition.get('maximumSquadSize'):rules.append(dict(maximumAllowedUnitQuantity=condition['maximumSquadSize']))
   if condition.get('minimumUnitRarity'):rules.append(dict(minimumUnitRarity=condition['minimumUnitRarity']))
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))

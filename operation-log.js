@@ -130,8 +130,13 @@ export function renderOperationLog(data,request){
    if(!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,accountName,category:rewardItems.length?'Rewards':categoryOf(message),rewardItems,level:/unverified|not-claimed|declined|blocked/.test(row.status)?'warning':'info'});}
    else if(rewardItems.length)entries.push({id:`reward-${++sequence}`,time:Date.now()/1000,message:`${path}: ${label} · additional rewards`,accountName,category:'Rewards',rewardItems,level:'success'});
   }
-   if(!aggregateOnly)for(const [index,row] of (value.claims||[]).entries()){
-    const label=row.title||row.activity||row.name||`Claim ${index+1}`,rewards=Array.isArray(row.rewards)?row.rewards:row.reward?[row.reward]:[];
+    // Older helper receipts expose claims as a keyed object (for example
+    // {claimed: 3, results: [...]}) while newer receipts use an array.  The
+    // live log is observational, so normalize both shapes instead of letting
+    // one account's receipt abort the entire account panel render.
+    const claimValue=value.claims,claimEntries=Array.isArray(claimValue)?claimValue.entries():claimValue&&typeof claimValue==='object'?Object.entries(claimValue):[];
+    if(!aggregateOnly)for(const [indexKey,claimRow] of claimEntries){
+     const index=Number.isFinite(Number(indexKey))?Number(indexKey):indexKey,row=claimRow&&typeof claimRow==='object'?claimRow:{title:String(claimRow??indexKey)},label=row.title||row.activity||row.name||`Claim ${typeof index==='number'?index+1:index}`,rewards=Array.isArray(row.rewards)?row.rewards:row.reward?[row.reward]:[];
     const rewardItems=rewardDelta(JSON.stringify(['claim',scope,accountName,label,index]),rewards);
     if(rewardItems.length)entries.push({id:`claim-${++sequence}`,time:Date.now()/1000,message:`${path}: ${label} · ${row.status||'claimed'}`,accountName,category:'Rewards',rewardItems,level:'success'});
    }
