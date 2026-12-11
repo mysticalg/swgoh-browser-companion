@@ -98,6 +98,17 @@ class GearActionQuestTests(unittest.TestCase):
    self.assertEqual(quests.tier_cost(s._initial,s.account(),unit,'A',target=3,allow_training=True),15);self.assertEqual(training.call_args.args[2],2)
   with patch.dict(self.data['equipment']['gear'],dict(level=2)),patch.object(quests.traincraft,'training',return_value=dict(target=1,credits=5)):
    self.assertIsNone(quests.tier_cost(s._initial,s.account(),unit,'A',target=3,allow_training=True))
+ def test_missing_path_reports_exact_owned_input_and_recipe_ancestry(self):
+  s=Session(gear=0,parts=1);unit=decode(first(decode(first(s._initial,5,b'')),1));missing=[]
+  self.assertIsNone(quests.tier_cost(s._initial,s.account(),unit,'A',missing=missing))
+  self.assertEqual((missing[0]['kind'],missing[0]['id']),('equipment','part'));self.assertEqual(missing[0]['path'],['gear'])
+ def test_read_only_inspector_reports_only_affordable_non_crystal_offers(self):
+  import shop
+  s=Session(gear=0,parts=1);lesson=dict(id='lesson',activity='Get 1 Character to Gear tier III',current=0,target=1,investment=True,requirements=[dict(base='A',name='Character A',kind='gear',target=2)])
+  offers=[dict(key='credits',iconId='part',name='Part',quantity=5,currency=1,price=20,iconType=11),dict(key='crystals',iconId='gear',name='Gear',quantity=5,currency=2,price=1,iconType=11),dict(key='expensive',iconId='part',name='Part',quantity=5,currency=1,price=101,iconType=11)]
+  with patch.object(quests,'plans',return_value=[lesson]),patch.object(shop,'offers',return_value=offers):_,result=quests.inspect_investments(s,{},lambda _:None)
+  self.assertEqual(s.calls,[]);self.assertTrue(result['readOnly']);self.assertEqual(result['results'][0]['candidates'][0]['missing'][0]['offers'][0]['key'],'credits')
+  self.assertEqual(len(result['results'][0]['candidates'][0]['missing'][0]['offers']),1)
  def test_ready_quest_and_action_bound_prevent_extra_operations(self):
   s=Session();s.current=1;s.update();self.run_quest(s);self.assertEqual(s.calls,[])
   s=Session(description="Upgrade a character's gear level 1 time.");r=self.run_quest(s,maximum=1);self.assertEqual(s.calls,['SlotEquipment']);self.assertIsNone(r['error'])

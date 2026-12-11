@@ -87,6 +87,7 @@ def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'quests.gear-inputs':dict(label='Inspect exact gear investment inputs and current offers',handler=questgear.inspect_investments),
  'quests.promotions':dict(label='Complete owned-shard promotion quests',handler=questpromotions.run),
  'quests.gear-investments':dict(label='Complete owned-material gear-tier investment quests',handler=questgear.run_investments),
  'quests.training':dict(label='Complete owned-material training lessons',handler=questtraining.run),

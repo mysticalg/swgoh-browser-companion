@@ -61,3 +61,40 @@ is not claimed as complete. Local receipts are retained under work/validation/
 brill-gear-investment-first-live-20261211.json, brill-gear-batches-live-20261211.json
 and brill-gear-full-path-live-20261211.json. Complete-path training is tested;
 this account did not have an eligible route for a live training dependency.
+
+
+## Exact missing inputs and execution priority
+
+`quests.gear-inputs` is a read-only inspection action. It reports each active
+counted gear investment, eligible owned candidates and the first dependency that
+prevents each candidate's complete path. It includes recipe ancestor IDs, owned
+quantity, affordable non-crystal current offers and eligible cleared farming
+nodes with native energy cost and current affordability. This is a first-blocker
+diagnosis, not a complete shopping bill or an assumed drop guarantee.
+
+When quest farming is enabled and no explicit Legend goal is selected, actual
+missing gear inputs take priority over unrelated future dependencies. Any
+owned-ready investment yields to upgrades before more material farming. Smart
+Complete and Complete All execute affordable owned-material investments before
+generic upgrades; Smart Complete rechecks after preparation and optional
+farming. Execution retains the account's remaining upgrade credit allowance.
+Disabled farming stays disabled, and explicit Legend goals retain their scope.
+No additional account read is made just to decide whether an investment is ready.
+
+Six priority tests and five preparation-option tests cover ready candidates,
+remaining credits, later ready lessons, exact drop matching, explicit goals and
+owned upgrades with farming disabled. Related gear, Smart Complete, resource
+policy and refill checks bring this focused validation to 79 passing tests.
+
+The live read-only Brill inspection found Gear III still at 4/5, no owned-ready
+candidate and no affordable matching current non-crystal offer. It resolved
+cleared routes including Light Side 3-C/3-B and 1-D/1-E, each costing six regular
+energy. Farming was disabled: no farming or shipment purchase was performed or
+claimed as live-proven. The retained receipt is
+work/validation/brill-gear-input-sources-live-20261211.json.
+
+A separate campaign continuation saved ten new three-star clears at zero crystal
+cost (owned energy was consumed). These use the existing client-reported campaign
+outcome path and do not establish authentic turn-by-turn encounter mechanics.
+The receipt is work/validation/brill-campaign-followup-live-20261211.json. A
+subsequent gear retry made no writes and left the quest at 4/5.

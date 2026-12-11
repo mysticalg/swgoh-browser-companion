@@ -74,7 +74,29 @@ def needs(initial,profile,goal,include_scrap_inputs=False,include_quests=False):
 def limits(profile,crystals):
  return {str(c['type']):(min(c['quantity'],crystals) if c['type']==2 else c['quantity']) for c in profile.get('currencies',[]) if c['type'] not in (3,13)}
 
+def gear_farm_priority(initial,profile):
+ """Yield to an owned-ready upgrade; otherwise source its actual missing inputs."""
+ if not initial.get(21):return None
+ import questgear
+ lessons=questgear.input_plan(initial,profile)
+ if any(c['ready'] for lesson in lessons for c in lesson['candidates']):return []
+ for lesson in lessons:
+  names=set()
+  for candidate in lesson['candidates']:
+   for missing in candidate['missing']:
+    if missing['kind'] not in ('equipment','material'):continue
+    names.add(missing['name']);names.update(item_name('equipment',id) for id in missing['path'])
+  rows=[]
+  for node in farming.nodes(initial,profile):
+   coverage=names.intersection(farming.DROPS.get(node['id'],[]))
+   if not node['blocked'] and coverage:rows.append(dict(node,economicPriority=-2,dependencyDropCoverage=len(coverage),questId=lesson['questId'],preparationFor=lesson['activity']))
+  if rows:return rows
+ return None
+
 def farm_targets(initial,profile,goal,include_quests=False):
+ if not goal and include_quests:
+  priority=gear_farm_priority(initial,profile)
+  if priority is not None:return priority
  inventory=decode(first(initial,5,b''));owned={**traincraft.counts(inventory,5),**traincraft.counts(inventory,10)}
  missing={id for id,q in (needs(initial,profile,goal,include_quests=True) if include_quests else needs(initial,profile,goal)).items() if owned.get(id,0)<q}
  from scavenger import DATA,ECONOMICS

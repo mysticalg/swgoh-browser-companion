@@ -98,6 +98,9 @@ def run(session,payload,progress):
      if debit!=cost or not valid_cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
      emit('Quest prerequisite unlocked · '+unit['name'],'success',[dict(category='Ships' if unit['type']==2 else 'Characters',id=unit['base'],name=unit['name'],quantity=1)],'Rewards')
     if error:break
+    if not goal and questgear.ready_investment(session._initial,profile,max(0,credits-credit_spent)):
+     record(f'Pass {iteration+1}: owned-material gear investments',lambda:questgear.run_investments(session,dict(creditLimit=max(0,credits-credit_spent)),op.observe))
+     if error:break
     record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),op.observe))
     if auto and not error:record(f'Pass {iteration+1}: ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,min(balance(profile,1),credits-credit_spent)-modquests.credit_reserve(session._initial,profile))),op.observe))
     if auto and not error:record(f'Pass {iteration+1}: gear action quests',lambda:questgear.run(session,dict(creditLimit=max(0,min(balance(profile,1),credits-credit_spent)-modquests.credit_reserve(session._initial,profile))),op.observe))

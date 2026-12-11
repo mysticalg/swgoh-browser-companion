@@ -21,7 +21,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=int('ships' in steps and not(resources and goal))
  if auto:n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=12
+ if auto and 'quests' in steps:n+=15
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=2
@@ -135,6 +135,8 @@ def run(session,payload,progress):
  if not error and auto and 'quests' in steps:stage('Owned-material Era level quests',lambda:questera.run(session,{},op.observe))
  if not error and auto and 'quests' in steps:stage('Owned-material training lessons',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),op.observe))
  if not error and auto and 'quests' in steps:stage('Owned-shard promotion lessons',lambda:questpromotions.run(session,{},op.observe))
+ if not error and auto and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
+  stage('Owned-material gear investments',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),op.observe))
  # Campaign unlocks come before repeated quest battles or optional farms.
  # Each alt uses its own native star ratings; low-level SIMs yield back to
  # the clear queue after a level-up instead of draining energy until level 85.
@@ -164,6 +166,8 @@ def run(session,payload,progress):
    needed=objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps)
    stage('Objective scavenger materials',lambda:scavenger.run(session,needed,op.observe))
    if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,energy_refills.shopping_allowance(allowance()))),op.observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
+  if not error and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
+   stage('Gear investments after resource preparation',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),op.observe))
   if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,upgrade_allowance()-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),op.observe))
  if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_allowance()),op.observe))
  if not error and auto and 'quests' in steps:
@@ -207,6 +211,8 @@ def run(session,payload,progress):
  if not error and auto_farming and resources and (goal or 'quests' in steps) and (not prioritize_quests or energy_refills.current() is not None):
   stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),op.observe,include_quests='quests' in steps))
   if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps),op.observe))
+  if not error and auto and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
+   stage('Gear investments after farming',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),op.observe))
   if not error and auto:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,upgrade_allowance()-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),op.observe))
  if not error and auto and 'quests' in steps:stage('Mod enhancement quests',lambda:questmodlevels.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))-modquests.credit_reserve(session._initial,profile))),op.observe,enrich_result=False))
  if not error and auto and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,dict(creditLimit=max(0,upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))),op.observe))
