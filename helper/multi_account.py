@@ -103,6 +103,8 @@ def run(path,payload,accounts,progress):
     record=session_store.load(account_id)
     if not record:raise RuntimeError('No saved session for this account')
     session=Session(record);session.connection_source='saved-game-session';session.saved_session=True
+    phase='checking saved session'
+    if not session.active():raise RuntimeError('The saved game session is inactive; link the running game before continuing')
     phase='refreshing account snapshot'
     progress(account_id,dict(name=name,current='Loading account snapshot'))
     profile=session.account(compact=True);actual=str(profile.get('allyCode') or '').replace('-','')

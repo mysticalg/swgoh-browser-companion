@@ -6,6 +6,26 @@ import multi_account as multi
 import job_control
 
 class MultiAccountTests(unittest.TestCase):
+ def test_saved_session_handshake_precedes_snapshot_and_activity(self):
+  calls=[]
+  class Session:
+   def __init__(self,record):self.ready=False
+   def active(self):calls.append('handshake');self.ready=True;return True
+   def account(self,compact=True):
+    if not self.ready:raise AssertionError('Snapshot before session handshake')
+    calls.append('snapshot');return dict(allyCode='123456789')
+  def activity(*args):calls.append('activity');return {},dict(crystalsSpent=0)
+  with patch.object(multi.session_store,'load',return_value={'saved':True}),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
+   result=multi.run('/api/refresh',{},[dict(allyCode='123456789')],lambda *_:None)
+  self.assertIsNone(result['error']);self.assertEqual(calls,['handshake','snapshot','activity'])
+ def test_inactive_saved_session_never_sends_snapshot_or_activity(self):
+  class Session:
+   def __init__(self,record):pass
+   def active(self):return False
+   def account(self,**kwargs):raise AssertionError('Inactive account read')
+  with patch.object(multi.session_store,'load',return_value={'saved':True}),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity') as activity:
+   result=multi.run('/api/refresh',{},[dict(allyCode='123456789')],lambda *_:None)
+  activity.assert_not_called();self.assertIn('inactive',result['accounts'][0]['error'])
  def test_all_budget_inputs_are_copied_per_account_without_pooling_or_increasing_shop_caps(self):
   payload=dict(crystalLimit=750,upgradeCreditLimit=10000000,shipCreditLimit=2000000,shopLimits={'1':40000,'2':100})
   rows=[multi._per_account_payload('/api/action/smart.run',payload,750,6,i) for i in range(6)]
@@ -15,6 +35,7 @@ class MultiAccountTests(unittest.TestCase):
  def test_an_account_cannot_borrow_another_accounts_unused_crystal_allowance(self):
   accounts=[dict(allyCode='111111111',name='One'),dict(allyCode='222222222',name='Two')]
   class Session:
+   def active(self):return True
    def __init__(self,record):self.record=record
    def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
   def activity(path,payload,session,progress):return {},dict(crystalsSpent=751 if session.record['allyCode']=='111111111' else 0)
@@ -25,6 +46,7 @@ class MultiAccountTests(unittest.TestCase):
  def test_every_saved_account_starts_on_its_own_thread_before_any_activity_finishes(self):
   accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,7)];entered=threading.Barrier(len(accounts));threads=set();phases=[];guard=threading.Lock()
   class Session:
+   def active(self):return True
    def __init__(self,record):self.record=record
    def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
   def activity(path,payload,session,progress):
@@ -39,6 +61,7 @@ class MultiAccountTests(unittest.TestCase):
  def test_each_account_gets_the_full_crystal_budget(self):
   accounts=[dict(allyCode=f'{i:09d}',name=f'Alt {i}') for i in range(1,6)];seen=[]
   class Session:
+   def active(self):return True
    def __init__(self,record):self.record=record
    def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
   def activity(path,payload,session,progress):
@@ -63,6 +86,7 @@ class MultiAccountTests(unittest.TestCase):
  def test_cancel_stops_every_parallel_account_before_its_next_rpc(self):
   entered=threading.Barrier(7);release=threading.Event();calls=[];stopped=threading.Event()
   class Session:
+   def active(self):return True
    def __init__(self,record):self.record=record
    def account(self,compact=True):return dict(allyCode=self.record['allyCode'])
    def rpc(self,service,method):
