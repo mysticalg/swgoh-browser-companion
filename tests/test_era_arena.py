@@ -15,6 +15,15 @@ class EraArenaTests(unittest.TestCase):
  def test_invalid_maximum_never_touches_session(self):
   for maximum in [True,0,6,-1]:
    with self.assertRaises(ValueError):era_arena.run(None,dict(maxBattles=maximum),lambda _:None)
+ def test_exhausted_attempts_and_short_cooldown_have_distinct_retry_times(self):
+  for used,cooldown,fragment,retry in ((5,NOW+10,'daily server reset',NOW+1000),(1,NOW+10,'cooldown',NOW+10)):
+   class Session:
+    _initial=initial(used)
+    def account(self):return dict(serverTime=NOW,currencies=[],roster=[])
+    def rpc(self,*args):raise AssertionError('A blocked Arena must not request a battle or matchmaking')
+   s=Session();s._initial[31]=[field(1,'ERAARENA')+field(2,cooldown*1000)]
+   with patch.dict(era_arena.ERAS,{'test':dict(start=0,end=(NOW+1000)*1000)}):_,result=era_arena.run(s,{},lambda _:None)
+   self.assertIn(fragment,result['results'][0]['reason']);self.assertEqual(result['results'][0]['retryAt'],retry)
  def run_fake(self,victory=True,consume=True):
   class Session:
    _initial=initial();calls=[]

@@ -41,4 +41,10 @@ Episode quest moved 0 to 1/1. The verified debit was 100 Era upgrade currency an
 work/validation/brill-era-level-quest-live-20261211.json. The initial live probe
 also exposed and corrected a future-release unit selection; that rejection did
 not spend resources. Higher named/shard-gated objectives are not claimed as
-live-proven by this one generic objective.
+live-proven by this one generic objective. A subsequent native quest-claim request
+was confirmed, and the final account snapshot marks the Episode quest claimed.
+
+Brill's remaining Era Arena daily has zero progress but all five free attempts
+are already consumed. The helper now distinguishes daily attempt exhaustion
+from a short battle cooldown, reports the appropriate native retry time and
+makes no matchmaking or battle requests while either limit applies.

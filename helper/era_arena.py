@@ -40,7 +40,12 @@ def run(session,payload,progress):
   if error:break
   before=status(session._initial,profile['serverTime']);era=ERAS.get(text(decode(first(session._initial,84,b'')),1),{})
   if not era or not int(era['start'])<=profile['serverTime']*1000<int(era['end']):results.append(dict(activity='Era Arena',status='blocked',reason='No active Era'));break
-  if before['cooldownUntil'] or before['remaining']<=0:results.append(dict(activity='Era Arena',status='blocked',reason='Waiting for cooldown or free attempt reset'));break
+  if before['remaining']<=0:
+   reason=f"All {before['used']} free Era Arena attempts used; waiting for the daily server reset"
+   results.append(dict(activity='Era Arena',status='blocked',reason=reason,retryAt=before['resetAt']));emit(reason);break
+  if before['cooldownUntil']:
+   reason='Era Arena battle cooldown is active; free attempts remain'
+   results.append(dict(activity='Era Arena',status='blocked',reason=reason,retryAt=before['cooldownUntil']));emit(reason);break
   squad=team(session._initial)
   if not squad:results.append(dict(activity='Era Arena',status='blocked',reason='No eligible released Era squad and unexpired loaned allies'));break
   try:
