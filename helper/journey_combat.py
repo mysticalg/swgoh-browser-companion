@@ -175,6 +175,8 @@ QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 PARAMS[8].add('CONTEXTUAL_FILTER')
+# The shared base filter precedes concrete persistent-handler dispatch too.
+PARAMS[9].add('CONTEXTUAL_FILTER')
 PARAMS[2].add('UNRESISTABLE')
 # Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
 # concrete-module dispatch, including Expose's type6 immunity marker.
@@ -389,11 +391,14 @@ class CombatRuntime:
     payload=tuple(event_tags) if event_tags else (value,) if value else None
     signal=conditions.Event(event,payload,frozenset(category_source.categories),before,after,maximum,associated is not None)
     snapshot=list(u.effects)
+    for p in snapshot:self._prepare_conditions(p)
+    if isinstance(self._active_tape,SeededDecisions):
+     identities=[id_builtin(status) for p in snapshot for status in p.trigger_states]
+     if len(identities)!=len(set(identities)):raise UnsupportedCombat('Shared native condition-instance registration requires grouped completion')
     # Native Initialize registers each owner's trigger tracker before expiration
     # (1AE8864/1AE8885). Stable descending priority preserves that tie order.
     for expire in (False,True):
      for p in snapshot:
-      self._prepare_conditions(p)
       for status in (p.expiry_states if expire else p.trigger_states):
        if status.consume(signal):pending.append((status.priority,u,p,status,expire,event))
   self._event_depth+=1
@@ -404,9 +409,11 @@ class CombatRuntime:
     else:
      e=self.data['effect'][p.id];self.trace.append(dict(effect=p.id,action='triggered',target=u.id,event=event))
      context=[];tape=self._active_tape or DecisionTape()
-     key=(u.id,p.id,status.kind,status.value)
+     # PersistentData.Initialize clones each BattleConditionDO. Equal
+     # effect IDs/type/value do not make those distinct trackers one group.
+     key=(u.id,id_builtin(status))
      if isinstance(tape,SeededDecisions):
-      if key in self._seeded_trigger_keys or sum(not row[4] and (row[1].id,row[2].id,row[3].kind,row[3].value)==key for row in pending)>1:raise UnsupportedCombat('Native shared trigger-group completion is not implemented')
+      if key in self._seeded_trigger_keys or sum(not row[4] and row[1].id==u.id and row[3] is status for row in pending)>1:raise UnsupportedCombat('Native shared condition-instance completion is not implemented')
       self._seeded_trigger_keys.append(key)
      # Native SortAndFireConditions1730598..17305BE forwards the directed
      # event's associate. It is independent of the UI-selected target.
