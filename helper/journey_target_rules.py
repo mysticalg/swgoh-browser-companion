@@ -3,6 +3,7 @@
 Deterministic qualification/reduction over the actual supplied pool. The caller
 owns the genuine rule-seed draw; this module consumes no additional RNG.
 """
+import math
 from journey_targeting_data import DATA_VERSION
 from journey_damage import f32
 from journey_final_state import health_percent
@@ -53,37 +54,70 @@ def _tags(rows,active,required):
     return not any(tag in active for tag in excluded) and (all(tag in active for tag in positive) if required else not positive or any(tag in active for tag in positive))
 
 
-def _health_ranges(rows):
+def stat_ranges(rows):
     if type(rows) is not list:raise UnsupportedTargetRule('Actual native stat ranges are required')
     result=[]
     for row in rows:
-        # Protocol stat1 is UNDEFINED0. A defined unit stat would override
-        # BattleUnitStateStat; do not confuse stat1 with native max-health1.
-        if type(row) is not dict or set(row)!={'stat','battleStat','min','max'} or type(row['stat']) is not int or row['stat']!=1 or type(row['battleStat']) is not int or row['battleStat']!=3:
-            raise UnsupportedTargetRule('Only native health-percentage battle-stat ranges are implemented')
+        if type(row) is not dict or set(row)!={'stat','battleStat','min','max'} or type(row['stat']) is not int or not -(1<<31)<=row['stat']<1<<31 or type(row['battleStat']) is not int:
+            raise UnsupportedTargetRule('Actual native stat-range query is required')
+        # Factory106F8B7 checks recognized battle-state queries FIRST.
+        # The UnitStat field is ignored in those cases (including its default
+        # MAX_HEALTH1). Only undefined BattleStat1 falls back to UnitStat.
+        if row['battleStat'] in (2,3,4):kind,key='battle',row['battleStat']
+        elif row['battleStat']==1 and 1<=row['stat']<=62:kind,key='unit',row['stat']
+        else:raise UnsupportedTargetRule('Native speed/shield percentage or unknown stat-range query is not implemented')
         limits=[]
-        for key in ('min','max'):
-            bound=row[key]
+        for name in ('min','max'):
+            bound=row[name]
             if bound is None:limits.append(None);continue
             if type(bound) is not dict or set(bound)!={'value','inclusive'} or type(bound['value']) is not int or not -(1<<31)<=bound['value']<1<<31 or type(bound['inclusive']) is not bool:
                 raise UnsupportedTargetRule('Actual native signed range value/inclusivity is required')
-            # Factory106F9B0..106F9D3: four DOUBLE divisions by10,
-            # captured build0.41.1 DecimalScale4, then CVTSD2SS.
             value=float(bound['value'])
             for _ in range(4):value/=10.0
             limits.append((f32(value),bound['inclusive']))
-        result.append(tuple(limits))
+        result.append((kind,key,*limits))
     return result
 
 
-def _passes_health_ranges(unit,ranges):
-    for minimum,maximum in ranges:
-        # GetStatValue1C3F175 -> CurrentHPPercent1C3D990. It clamps HP
-        # and performs native Decimal division/multiply before ToSingle.
-        value=health_percent(integer(unit.health),unit.stat(1),unit.stat(1))
+def _finite_stat(value):
+    if type(value) not in (int,float):raise UnsupportedTargetRule('Actual finite native query value is required')
+    try:value=f32(value)
+    except (ValueError,OverflowError):raise UnsupportedTargetRule('Actual finite native query value is required') from None
+    if not math.isfinite(value):raise UnsupportedTargetRule('Nonfinite native query value is not admitted')
+    return value
+
+
+def stat_range_value(unit,kind,key):
+    if kind=='unit':
+        if type(key) is not int or not 1<=key<=62:raise UnsupportedTargetRule('Actual protocol unit-stat ID is required')
+        return _finite_stat(unit.stat(key)) # Protocol IDs, not native enum ordinals.
+    if kind!='battle':raise UnsupportedTargetRule('Unknown native stat-range query family')
+    if key==2:
+        # GetStatValue1C3F189..1C3F1B8: current nonnegative HP clamped to
+        # CVTTSS2SI(modified max HP), then CVTDQ2PS. Preserve overflow.
+        return f32(min(max(0,integer(unit.health)),cvttss2si(_finite_stat(unit.stat(1)))))
+    if key==3:return health_percent(integer(unit.health),unit.stat(1),unit.stat(1))
+    if key==4:return _finite_stat(unit.speed_fill) # Stored float208, not a percentage.
+    raise UnsupportedTargetRule('Native stat-range battle query is not implemented')
+
+
+def passes_stat_ranges(unit,ranges):
+    for kind,key,minimum,maximum in ranges:
+        value=stat_range_value(unit,kind,key)
         if minimum is not None and (value<minimum[0] or value==minimum[0] and not minimum[1]):return False
         if maximum is not None and (value>maximum[0] or value==maximum[0] and not maximum[1]):return False
     return True
+
+
+def _health_ranges(rows):
+    """Compatibility helper limited to native HEALTH_PERCENT predicates."""
+    ranges=stat_ranges(rows)
+    if any(kind!='battle' or key!=3 for kind,key,_,_ in ranges):raise UnsupportedTargetRule('A native health-percentage range is required')
+    return [row[2:] for row in ranges]
+
+
+def _passes_health_ranges(unit,ranges):
+    return passes_stat_ranges(unit,[('battle',3,*limits) for limits in ranges])
 
 
 def evaluate_preferred_rule(runtime,rule,potential,context,seed):
@@ -96,7 +130,7 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
     if type(rule['forceAlignment']) is not list or type(rule['statValue']) is not list:
         raise UnsupportedTargetRule('Actual native alignment/stat criterion lists are required')
     alignments={force_alignment_from_protocol(value) for value in rule['forceAlignment']}
-    ranges=_health_ranges(rule['statValue'])
+    ranges=stat_ranges(rule['statValue'])
     if type(rule['excludeSelectedTarget']) is not bool or type(rule['excludeSelf']) is not bool or type(rule['unitClass']) is not list or any(type(value) is not int or value not in (6,7) for value in rule['unitClass']):
         raise UnsupportedTargetRule('Actual native class/self filters are required')
     if any(type(rule[key]) is not int for key in ('battleSide','healthState','battleDeploymentState')) or rule['battleSide'] not in (1,2,3,4,5) or rule['healthState'] not in (1,2,3) or rule['battleDeploymentState'] not in (1,2,3):
@@ -135,7 +169,7 @@ def evaluate_preferred_rule(runtime,rule,potential,context,seed):
             if unit.force_alignment not in alignments:continue
         health=integer(unit.health);state=rule['healthState'];deployed=rule['battleDeploymentState']
         if state==2 and health<=0 or state==3 and health>0 or deployed==2 and not unit.deployed or deployed==3 and unit.deployed:continue
-        if not _passes_health_ranges(unit,ranges):continue
+        if not passes_stat_ranges(unit,ranges):continue
         if not _category(rule['category'],unit.categories,False) or not _category(rule['requiredCategory'],unit.categories,True):continue
         tags={row['tag'] for key in ('activeEffectTagCriteria','requiredActiveEffectTagCriteria') for row in rule[key]}
         active={tag for tag in tags if persistent_effect_active(runtime,unit,tag)}

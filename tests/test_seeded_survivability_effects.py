@@ -51,10 +51,9 @@ class SeededSurvivabilityEffectTests(unittest.TestCase):
     self.assertEqual(targeting._passes_health_ranges(u,ranges),inclusive)
   self.assertEqual(targeting._health_ranges([dict(stat=1,battleStat=3,min=dict(value=333333,inclusive=True),max=None)])[0][0][0],combat.f32(33.3333))
 
- def test_unit_stat_precedence_and_unknown_range_encodings_are_guarded(self):
-  for change in ('stat','battleStat','inclusive','value'):
+ def test_non_health_queries_and_unknown_range_encodings_are_guarded(self):
+  for change in ('battleStat','inclusive','value'):
    row=dict(stat=1,battleStat=3,min=None,max=dict(value=1000000,inclusive=False))
-   if change=='stat':row['stat']=2
    if change=='battleStat':row['battleStat']=2
    if change=='inclusive':row['max']['inclusive']=0
    if change=='value':row['max']['value']=1<<31

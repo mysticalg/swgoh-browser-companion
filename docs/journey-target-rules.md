@@ -30,7 +30,7 @@ requirements, and actual applied persistent-tag criteria. Base tags are not
 active effect tags. The shipped lowest/highest rules' ignore_me and category
 exclusions are therefore applied before choosing the extrema.
 
-Other stat filters, reinforcement/summon selectors,
+Unsupported stat filters, reinforcement/summon selectors,
 legacy group-negated category shapes and incomplete controller metadata remain
 guarded. This does not replace the later native weighted/current-target selector.
 The preferred evaluator now returns the native seeded choice from extrema ties.
@@ -103,7 +103,9 @@ selected-ally ability execution remains a separately guarded path.
 
 The later `journey-survivability-effects.md` increment connects selectors7/8 to
 seeded effect modules and adds the native health-percentage range predicate.
-Other stat ranges remain guarded. The original isolated range-comparator checks
+The later `journey-stat-target-ranges.md` increment adds current-HP, raw-turn-meter
+and unit-stat ranges. Speed-fill/shield percentage queries remain guarded.
+The original isolated range-comparator checks
 are described there separately from the model's percentage computation.
 
 

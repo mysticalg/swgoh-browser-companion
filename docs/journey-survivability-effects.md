@@ -7,9 +7,11 @@ actual execution candidates. Lowest/highest means current clamped HP plus curren
 permanent/bonus protection. It does not mean the lowest/highest HP percentage.
 Extrema ties use the native signed-remainder choice already implemented.
 
-The supported stat-range predicate is protocol stat1 (UNDEFINED) with battleStat3
-(HEALTH_PERCENT). PassesStatChecks1C36DBA uses a defined unit stat in preference
-to the battle stat, so any other unit-stat value is explicitly guarded here.
+The health-percentage predicate uses protocol battleStat3 (HEALTH_PERCENT).
+The native factory106F8B7 checks a recognized battle-state query before the
+unit-stat field. Protocol stat1 is MAX_HEALTH, not UNDEFINED; its value is
+ignored when the battle query is recognized. The runtime's separate internal
+unit-stat branch does not reverse that factory precedence.
 GetStatValue1C3F175 routes HEALTH_PERCENT to CurrentHPPercent1C3D990. The
 implementation reuses its existing Decimal-based percentage model and two max-HP
 queries, not a replacement float32 ratio or an invented positive denominator.
@@ -17,8 +19,9 @@ queries, not a replacement float32 ratio or an invented positive denominator.
 StatValueRangeDO.Factory106F9B0..106F9D3 converts signed32 bounds by repeated
 DOUBLE division by10, then CVTSD2SS, using captured build0.41.1 DecimalScale4.
 IsWithinRange106F7D0..106F829 applies the explicit min/max inclusivity flags.
-All ranges must pass before the survivability reduction. Other stat predicates,
-malformed encodings and missing native maximum-health state remain guarded.
+All ranges must pass before the survivability reduction. The later
+`journey-stat-target-ranges.md` increment adds raw HP, raw turn meter and unit-stat
+queries. Malformed encodings and missing native maximum-health state remain guarded.
 
 ## Original graphs and evidence
 
@@ -33,7 +36,7 @@ Dengar's original highest-survivability contract assistance marker also executes
 as a seeded triggered child, with current protection affecting the chosen enemy.
 
 Seven focused checks cover those graphs, exact inclusive/exclusive boundaries,
-unit-stat precedence refusal, source metadata, no-Sith gating, trigger roll count,
+query validation, source metadata, no-Sith gating, trigger roll count,
 and read-only planning followed by actual local healing/counter changes.
 The later `journey-previous-effect-targets.md` increment connects Holdo's basic
 through its PREVIOUS selector. Fleet-only abilities remain outside the character

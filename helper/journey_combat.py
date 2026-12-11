@@ -19,6 +19,7 @@ import journey_conditions as conditions
 import journey_persistent as persistent
 import journey_reactions as reactions
 import journey_targeting as targeting
+import journey_target_rules as target_rules
 import journey_criteria as criteria
 import journey_turns as turns
 import journey_clock as clock
@@ -258,10 +259,8 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
    if category and not category.get('exclude') and not category.get('categoryId'):category['category']=[]
   try:rules.validate_target(copy)
   except rules.UnsupportedRule as error:raise UnsupportedCombat(str(error))
-  for constraint in target.get('statValue',[]):
-   if constraint.get('battleStat')!=3:raise UnsupportedCombat('Unsupported target stat predicate: '+id)
-   for bound in ('min','max'):
-    if constraint.get(bound) and not isinstance(constraint[bound].get('value'),int):raise UnsupportedCombat('Unknown target stat bound: '+id)
+  try:target_rules.stat_ranges(target.get('statValue',[]))
+  except ValueError as error:raise UnsupportedCombat(str(error)+': '+id) from error
  for ref in e.get('effectReference',[]):
   if any(type(i)!=int or i<0 for i in ref.get('contextIndex',[])):raise UnsupportedCombat('Invalid reference context: '+id)
   if ref['id'] not in effects:raise UnsupportedCombat('Missing native effect: '+ref['id'])
@@ -985,6 +984,8 @@ class CombatRuntime:
    if role is not None:simple['unitSelect']=1
    for key in ('category','requiredCategory'):
     if simple.get(key):simple[key]['category']=[]
+   try:ranges=target_rules.stat_ranges(t.get('statValue',[]))
+   except ValueError as error:raise UnsupportedCombat(str(error)) from error
    for id in self.scripts._targets({'target':[simple]},owner,selected):
     u=self.units[id]
     if t.get('forceAlignment'):
@@ -1003,14 +1004,8 @@ class CombatRuntime:
      missing=(not positive<=u.tags) if key=='requiredActiveEffectTagCriteria' else (bool(positive) and not positive&u.tags)
      if missing or any(r['tag'] in u.tags for r in rows if r.get('exclude')):valid=False
     if not valid:continue
-    percent=f32(f32(u.health/max(1,u.stat(1)))*100)
-    valid=True
-    for constraint in t.get('statValue',[]):
-     for name in ('min','max'):
-      bound=constraint.get(name)
-      if not bound:continue
-      limit=f32(bound['value']/10000);inclusive=bound.get('inclusive',False)
-      if name=='min' and (percent<limit or percent==limit and not inclusive) or name=='max' and (percent>limit or percent==limit and not inclusive):valid=False
+    try:valid=target_rules.passes_stat_ranges(u,ranges)
+    except ValueError as error:raise UnsupportedCombat(str(error)) from error
     if valid and role is not None:
      if type(getattr(u,'squad_role',None)) is not int or u.squad_role not in (1,2,3,4,5):raise UnsupportedCombat('Actual native squad role is required')
      if u.squad_role!=role:continue
