@@ -27,5 +27,11 @@ def enter_and_report_win(session,start_payload,battle_type=1,stars=1,refresh=Tru
   failure.battle_started=False;raise
  battle_data=first(response,1,b'')
  if not battle_data:raise RuntimeError('Battle entry returned no data; no win was submitted.')
+ # Keep the native entry packet available to the caller.  Campaign quest
+ # routing uses the server's returned enemy definitions to learn which
+ # already-cleared node can actually advance a faction-defeat counter; it
+ # never guesses an enemy composition from the node name or reward table.
+ session._last_battle_start_data=battle_data
+ session._last_battle_start_payload=start_payload
  response=session.rpc('BattleRpc','BattleFinish',win_payload(battle_data,battle_type,stars))
  return (session.account() if refresh else None),response

@@ -14,6 +14,49 @@ LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
 CAMPAIGN_LABELS={'C01L':'Light Side','C01D':'Dark Side','C01H':'Cantina','C01SP':'Fleet','C01MB':'Mod Battles'}
 
+def _native_unit_tokens(value):
+ """Collect unit definition tokens from a native BattleStart wire packet."""
+ try:
+  from questcombat import DATA
+  known=set(DATA.get('units',{}))
+ except Exception:
+  known=set()
+ found=[]
+ def visit(node):
+  if isinstance(node,dict):
+   for child in node.values():visit(child)
+  elif isinstance(node,(list,tuple)):
+   for child in node:visit(child)
+  elif isinstance(node,(bytes,bytearray)):
+   direct=node.decode('utf8','ignore').strip()
+   base=direct.split(':',1)[0].upper()
+   if base in known:found.append(base)
+   try:decoded=decode(bytes(node))
+   except Exception:return
+   if decoded and decoded!={}:visit(decoded)
+ visit(value)
+ return found
+
+def _capture_enemy_composition(session,mission_id,campaign,squad):
+ """Cache only enemy categories returned by the server's native entry packet."""
+ data=getattr(session,'_last_battle_start_data',b'')
+ if not data:return None
+ tokens=_native_unit_tokens(data)
+ player=set(_native_unit_tokens(squad or b''))
+ remaining=list(tokens)
+ for base in player:
+  if base in remaining:remaining.remove(base)
+ if not remaining:return None
+ try:
+  from questcombat import DATA
+  rows=[dict(base=base,name=DATA['units'].get(base,{}).get('name',base),categories=list(DATA['units'].get(base,{}).get('categories',[]))) for base in remaining]
+ except Exception:return None
+ categories=sorted({category for row in rows for category in row['categories']})
+ cache=getattr(session,'_campaign_enemy_catalogue',{})
+ cache[mission_id]=dict(id=mission_id,campaign=campaign,units=rows,categories=categories)
+ session._campaign_enemy_catalogue=cache
+ return cache[mission_id]
+
 def star_totals(initial):
  """Count native saved ratings against the complete pinned mission catalogue."""
  ratings={}
@@ -188,12 +231,17 @@ def run(session,payload,progress,excluded=None,included=None):
    if row['squad']:start+=field(4,row['squad'])
    started+=1
    _,response=enter_and_report_win(session,start,1,3,refresh=False);totals.receive(response)
+   mission_meta=row.get('mission') or MISSIONS.get(row['id']) or {}
+   composition=_capture_enemy_composition(session,row['id'],mission_meta.get('campaign','unknown'),row['squad'])
    # Only the known energy cost is reserved locally. Stars and newly unlocked
    # missions remain unconfirmed until the next batch read, never fabricated.
    profile=copy.deepcopy(profile)
    for e in profile.get('energy',[]):
     if e['type']==kind:e['current']=max(0,e['current']-row['cost'])
    result=dict(activity=row['id'],status='awaiting verification',stars=None,serverProgressBefore=before_progress)
+   if composition:
+    result['enemyCategories']=composition['categories']
+    result['enemyUnits']=[unit['name'] for unit in composition['units']]
    results.append(result);pending.append((row,result));report(f"{row['id']} · submitted · {len(pending)} awaiting star check")
    if len(pending)>=20:
     reconcile()

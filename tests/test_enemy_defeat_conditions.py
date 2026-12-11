@@ -3,6 +3,8 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import questcombat as quests
+import campaigns
+from protocol import field
 
 class EnemyDefeatConditionsTests(unittest.TestCase):
  def condition(self,description,owned=()):
@@ -31,5 +33,19 @@ class EnemyDefeatConditionsTests(unittest.TestCase):
   self.assertEqual(row['kind'],'kills');self.assertEqual(row['base'],'BAZEMALBUS')
   row=self.condition('Defeat 50 Imperial Remnant with any version of The Mandalorian present',('THEMANDALORIAN',))
   self.assertEqual(row['kind'],'enemy-and-squad');self.assertEqual(row['base'],'THEMANDALORIAN')
+ def test_campaign_entry_caches_native_enemy_categories(self):
+  session=type('Session',(),{})()
+  session._last_battle_start_data=field(1,'STORMTROOPER:SEVEN_STAR')+field(2,'JEDIKNIGHTGUARDIAN:SEVEN_STAR')
+  composition=campaigns._capture_enemy_composition(session,'C01D:M01:N01:4:Mi01','C01D',field(1,field(2,'BADBATCHECHO:SEVEN_STAR')))
+  self.assertIsNotNone(composition)
+  self.assertIn('quest_stormtrooper',composition['categories'])
+  self.assertIn('profession_jedi',composition['categories'])
+  self.assertEqual([unit['name'] for unit in composition['units']],['Stormtrooper','Jedi Knight Guardian'])
+ def test_cached_campaign_composition_opens_enemy_category_quests(self):
+  parent=dict(id='parent',description='Defeat 10 Jedi',current=0,target=1,claimed=False,ready=False,shardRequirements=[],tasks=[dict(id='task',description='Defeat 10 Jedi',link='CAMPAIGN?element_id=C01D',current=0,target=10,claimed=False)])
+  profile=dict(serverTime=1,roster=[dict(definition='BADBATCHECHO')],_campaignEnemyCatalogue={'C01D:M01:N01:4:Mi01':dict(campaign='C01D',categories=['profession_jedi'],units=[])})
+  with patch.object(quests,'overview',return_value=[parent]):row=quests.conditions({},profile)[0]
+  self.assertTrue(row['available'],row)
+  self.assertEqual((row['enemyMission'],row['battleCampaign'],row['enemyCategory']),('C01D:M01:N01:4:Mi01','C01D','profession_jedi'))
 
 if __name__=='__main__':unittest.main()
