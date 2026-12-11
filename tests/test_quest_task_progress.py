@@ -41,6 +41,27 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(rows[0]['maximumSquadSize'],4)
   self.assertEqual(rows[1]['excludeCategory'],'role_tank')
   self.assertEqual((rows[2]['shapeRule'],rows[2]['category'],rows[2]['battleCampaign']),('only-alignment','alignment_light','C01L'))
+ def test_native_scalar_battle_conditions_encode_explicit_stats(self):
+  quests=[
+   dict(id='crit',claimed=False,ready=False,target=12,current=0,description='Complete the battle after scoring at least 12 critical hits.',shardRequirements=[]),
+   dict(id='streak',claimed=False,ready=False,target=4,current=0,description='Win after scoring 4 critical hits in a row during ally turns.',shardRequirements=[]),
+   dict(id='oot',claimed=False,ready=False,target=6,current=0,description='Complete the battle after attacking out of turn 6 or more times.',shardRequirements=[]),
+   dict(id='evade',claimed=False,ready=False,target=3,current=0,description='Win after evading 3 attacks.',shardRequirements=[]),
+   dict(id='tm',claimed=False,ready=False,target=25,current=0,description='Win after removing 25% Turn Meter from enemies.',shardRequirements=[]),
+   dict(id='multi',claimed=False,ready=False,target=3,current=0,description='Win after defeating 3 enemies in the same turn.',shardRequirements=[]),
+  ]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))
+  self.assertEqual([r['kind'] for r in rows],['critical-hits','critical-streak','out-of-turn','evasion','turn-meter-removal','multi-kill-turn'])
+  self.assertTrue(all(r['available'] for r in rows),rows)
+  encoded=[decode(questcombat.stats(row,field(1,field(2,'ANAKINKNIGHT:SEVEN_STAR')))) for row in rows]
+  crit=decode(first(encoded[0],17))
+  self.assertEqual((text(crit,1),first(crit,2)),('all',10))
+  self.assertEqual(first(encoded[1],20),4)
+  self.assertEqual(first(encoded[2],21),6)
+  self.assertEqual(first(encoded[3],19),3)
+  self.assertEqual(first(encoded[4],22),10)
+  self.assertEqual(first(encoded[5],23),3)
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
   initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}

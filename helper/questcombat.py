@@ -143,6 +143,12 @@ def conditions(initial,profile):
   undersized=re.fullmatch(r'Complete the battle with an undersized squad\.?',desc,re.I)
   no_role=re.fullmatch(r'Win the battle with no (Tanks?|Attackers?|Supports?) in your squad\.?',desc,re.I)
   only_alignment=re.fullmatch(r'Win with only (Light Side|Dark Side) characters\.?',desc,re.I)
+  critical_hits=re.fullmatch(r'(?:Complete|Win) the battle after scoring at least (\d+) critical hits\.?',desc,re.I)
+  critical_streak=re.fullmatch(r'Win after scoring (\d+) critical hits in a row during ally turns\.?',desc,re.I)
+  out_of_turn=re.fullmatch(r'Complete the battle after attacking out of turn (\d+) or more times\.?',desc,re.I)
+  evade=re.fullmatch(r'Win after evading (\d+) attacks\.?',desc,re.I)
+  turn_meter=re.fullmatch(r'Win after removing (\d+)%? Turn Meter from enemies\.?',desc,re.I)
+  multi_kill_turn=re.fullmatch(r'Win after defeating (\d+) enemies in the same turn\.?',desc,re.I)
   ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
   unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times\.?",desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
@@ -168,6 +174,14 @@ def conditions(initial,profile):
     extra=required_bases[len(owned_bases):]
     if extra:reason=f"Requires five unlocked {group} units; {len(owned_bases)} owned and {len(extra)} eligible to unlock"
     else:reason=f"Requires five unlocked {group} units; only {len(owned_bases)} exist in the game catalogue"
+  elif critical_hits or critical_streak or out_of_turn or evade or turn_meter or multi_kill_turn:
+   if critical_hits:kind='critical-hits'
+   elif critical_streak:kind='critical-streak'
+   elif out_of_turn:kind='out-of-turn'
+   elif evade:kind='evasion'
+   elif turn_meter:kind='turn-meter-removal'
+   else:kind='multi-kill-turn'
+   base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
   elif no_loss or undersized or no_role or only_alignment:
    # These objectives are expressed directly by the native squad-entry rules.
    # Keep one owned unit mandatory so a valid battle cannot degrade to an empty
@@ -365,6 +379,13 @@ def stats(condition,squad=None):
  # actor (for example faction kills).
  elif condition['kind'] in ('enemy-defeat','enemy-and-squad'):
   result+=field(8,field(1,condition['enemyCategory'])+field(2,amount))
+ elif condition['kind']=='critical-hits':
+  result+=field(17,field(1,'all')+field(2,amount))
+ elif condition['kind']=='critical-streak':result+=field(20,amount)
+ elif condition['kind']=='out-of-turn':result+=field(21,amount)
+ elif condition['kind']=='evasion':result+=field(19,amount)
+ elif condition['kind']=='turn-meter-removal':result+=field(22,amount)
+ elif condition['kind']=='multi-kill-turn':result+=field(23,amount)
  return result
 
 def failure_stamp(profile,row):
