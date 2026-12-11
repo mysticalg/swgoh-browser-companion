@@ -36,6 +36,7 @@ jobs:
           python -m unittest discover -s tests -p test_native_damage_context.py -q
           python -m unittest discover -s tests -p test_native_kill_turn_meter.py -q
           python -m unittest discover -s tests -p test_native_resistible_recovery.py -q
+          python -m unittest discover -s tests -p test_native_filtered_dispel.py -q
           python -m unittest discover -s tests -p 'test_thermal*.py' -q
           python -m unittest discover -s tests -p test_journey_player_policy.py -q
           python -m unittest discover -s tests -p test_journey_effect_objectives.py -q

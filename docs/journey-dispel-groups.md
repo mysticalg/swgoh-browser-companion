@@ -3,7 +3,9 @@
 The engine now handles positive multi-tag dispel filters and native cross-group
 ordering. Unresistable physical/special dispels are admitted while retaining
 ordinary ability evasion. Resistible dispel without the unresistable flag and
-fractional/contextual quota calculation remain guarded.
+fractional/contextual quota calculation remain guarded. Contextual and directed
+conditional target filters are now admitted for dispels as described in
+[journey-filtered-dispel.md](journey-filtered-dispel.md).
 
 ## Native selection and ordering
 
