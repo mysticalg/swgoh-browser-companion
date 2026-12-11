@@ -28,16 +28,34 @@ class ProgressionTests(unittest.TestCase):
  def test_arena_uses_saved_team_and_only_confirms_rank_improvement(self):
   class Session:
    _initial={1:[b'self']}
-   def __init__(self):self.rank=100;self.profile=dict(energy=[dict(type=2,current=1)],currencies=[])
-   def account(self):return self.profile
+   def __init__(self):self.rank=100;self.profile=dict(serverTime=1,energy=[dict(type=2,current=1)],currencies=[]);self.account_calls=0
+   def account(self):self.account_calls+=1;return self.profile
    def rpc(self,service,method,payload=b''):
     if method=='GetPlayerArenaProfile':return {5:[field(1,1)+field(2,self.rank)+field(3,b'team')]}
     if method=='FindPlayer':return {1:[field(1,'opponent')]}
     raise AssertionError(method)
   s=Session()
-  def win(session,start,battle_type):self.assertEqual(battle_type,2);session.rank=90;return session.profile,{}
+  def win(session,start,battle_type,**kwargs):self.assertEqual(battle_type,2);self.assertFalse(kwargs.get('refresh',True));session.rank=90;return None,{}
   with patch.object(arena,'enter_and_report_win',side_effect=win):_,r=arena.run(s,dict(maxBattles=1),lambda _:None)
   self.assertEqual(r['results'][0]['status'],'rank improved');self.assertIsNone(r['error'])
+  self.assertEqual(s.account_calls,2,'one initial and one end-of-batch snapshot, not one per battle')
+
+ def test_arena_reconciles_native_win_quest_counters_after_batch(self):
+  class Session:
+   _initial={1:[b'self']}
+   def __init__(self):self.rank=100;self.profile=dict(serverTime=1,energy=[dict(type=2,current=1)],currencies=[])
+   def account(self):return self.profile
+   def rpc(self,service,method,payload=b''):
+    if method=='GetPlayerArenaProfile':return {5:[field(1,1)+field(2,self.rank)+field(3,b'team')]}
+    if method=='FindPlayer':return {1:[field(1,'opponent')]}
+    raise AssertionError(method)
+  s=Session();before=[dict(id='arena-quest',description='Win 1 Arena battle',current=0,target=1,claimed=False)];after=[dict(id='arena-quest',description='Win 1 Arena battle',current=1,target=1,claimed=False)]
+  with patch.object(arena,'_quest_rows',side_effect=[before,after]),patch.object(arena,'enter_and_report_win',return_value=(None,{})) as win:
+   def lower(*args,**kwargs):s.rank=90;return None,{}
+   win.side_effect=lower
+   _,r=arena.run(s,dict(maxBattles=1),lambda _:None)
+  row=next(item for item in r['results'] if item['activity']=='Squad Arena quest counters')
+  self.assertEqual(row['status'],'progress verified');self.assertEqual(row['progress'][0]['delta'],1)
  def test_relic_upgrade_cost_and_target_are_verified_and_budgeted(self):
   class Session:
    def __init__(self):
