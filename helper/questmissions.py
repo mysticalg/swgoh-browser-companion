@@ -12,9 +12,34 @@ HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ battles on Hard difficulty
 CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
 DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}
 FLEET_STAGE=re.compile(r'Complete Fleet Battles Stage (\d+) \((Normal|Hard)\)')
+CAMPAIGN_STAGE=re.compile(r'(?:Finish (Light Side|Dark Side) stage (\d+) \((Normal|Hard)\)|Finish Cantina Battles stage (\d+)|Finish Mod Battles stage (\d+)|Complete Fleet Battles Stage (\d+) \((Normal|Hard)\))\.?',re.I)
+
+def stage_scope(description,link):
+ """Resolve a native whole-stage lesson to its exact campaign mission set.
+
+ Whole-stage objectives are first-clear work: every mission in the linked map
+ must be completed by the campaign battle path before the server can advance
+ the lesson.  The link is validated against the native map/difficulty so a
+ similarly worded quest can never spend energy in another campaign.
+ """
+ match=CAMPAIGN_STAGE.fullmatch(description.strip())
+ if not match:return None
+ if match[1]:campaign='C01L' if match[1].lower()=='light side' else 'C01D';stage=int(match[2]);difficulty=match[3]
+ elif match[4]:campaign='C01H';stage=int(match[4]);difficulty='Normal'
+ elif match[5]:campaign='C01MB';stage=int(match[5]);difficulty='Hard'
+ else:campaign='C01SP';stage=int(match[6]);difficulty=match[7]
+ map_id=f'M{stage:02}';difficulty_id=DIFFICULTIES.get((difficulty+'_DIFF').upper())
+ if not link:return dict(campaign=campaign,map=map_id,difficulty=difficulty_id,nodeIds=set(),blocked='No native campaign navigation scope is available for this quest')
+ parsed=urlsplit(link);values=parse_qs(parsed.query).get('element_id',[])
+ if parsed.scheme or parsed.netloc or parsed.path!='CAMPAIGN' or len(values)!=1:return dict(campaign=campaign,map=map_id,difficulty=difficulty_id,nodeIds=set(),blocked='Quest navigation is not a supported native campaign scope')
+ parts=values[0].split(':')
+ if len(parts)<3 or parts[0]!=campaign or parts[1]!=map_id or DIFFICULTIES.get(parts[2])!=difficulty_id:return dict(campaign=campaign,map=map_id,difficulty=difficulty_id,nodeIds=set(),blocked='Quest navigation does not match the requested stage')
+ if any(part not in ('N01','SHP01') and not part.startswith('Mi') for part in parts[3:]):return dict(campaign=campaign,map=map_id,difficulty=difficulty_id,nodeIds=set(),blocked='Quest navigation contains an unsupported stage selector')
+ ids={key for key,mission in farming.MISSIONS.items() if mission['campaign']==campaign and mission['map']==map_id and mission['difficulty']==difficulty_id}
+ return dict(campaign=campaign,map=map_id,difficulty=difficulty_id,nodeIds=ids,blocked=None if ids else 'The native campaign catalogue has no missions for this stage')
 
 def clear_plans(initial,profile):
- """Exact mission lessons and whole Fleet stages; never arbitrary battle counts."""
+ """Exact mission lessons and native whole-stage lessons; never arbitrary counts."""
  rows=[]
  for parent in objectives.overview(initial,profile['serverTime']):
   if parent.get('claimed') or parent.get('ready') or parent.get('passGated') or parent.get('claimBlocked') or parent.get('shardRequirements'):continue
@@ -22,16 +47,12 @@ def clear_plans(initial,profile):
   for task in tasks:
    if task.get('claimed') or task.get('target',0)<=0 or task.get('current',0)>=task['target']:continue
    description=task.get('description','');link=task.get('link','');node=linked_node(description,link)
-   if node:ids={node}
+   if node:ids={node};blocked=None
    else:
-    match=FLEET_STAGE.fullmatch(description)
-    if not match:continue
-    map_id=f'M{int(match[1]):02}';difficulty=4 if match[2]=='Normal' else 5
-    # Current Normal stage links include SHP01, Hard links address the map.
-    expected=f'CAMPAIGN?element_id=C01SP:{map_id}:{match[2].upper()}_DIFF'
-    if link not in (expected,expected+':SHP01'):continue
-    ids={key for key,m in farming.MISSIONS.items() if m['campaign']=='C01SP' and m['map']==map_id and m['difficulty']==difficulty}
-   if ids:rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeIds=ids,current=task.get('current',0),target=task['target']))
+    stage=stage_scope(description,link)
+    if not stage:continue
+    ids=stage['nodeIds'];blocked=stage['blocked']
+   if ids or blocked:rows.append(dict(parentId=parent['id'],id=task['id'],activity=description,nodeIds=ids,current=task.get('current',0),target=task['target'],blocked=blocked))
  return rows
 
 def clear_required(session,payload,progress):

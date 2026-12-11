@@ -7,6 +7,30 @@ from protocol import field
 from test_campaign_priority import Session,KEY,IDENT
 
 class QuestFirstClearTests(unittest.TestCase):
+ def test_native_whole_stage_scopes_use_only_the_linked_campaign_map(self):
+  cases=(
+   ('complete_whole_light_node','C01L','M01',4),
+   ('lt-hard-diff-lightstage2-complete','C01L','M02',5),
+   ('cantina-stage3-complete','C01H','M03',4),
+   ('mod_battle_stage_2_complete','C01MB','M02',5),
+  )
+  for qid,campaign,map_id,difficulty in cases:
+   definition=objectives.DATA[qid]
+   parent=dict(id=qid,description=objectives.localize(definition['descKey']),current=0,target=1)
+   with self.subTest(quest=qid),patch.object(objectives,'overview',return_value=[parent]):
+    rows=questmissions.clear_plans({},dict(serverTime=1))
+   self.assertEqual(len(rows),1)
+   self.assertTrue(rows[0]['nodeIds'])
+   self.assertIsNone(rows[0]['blocked'])
+   self.assertTrue(all((questmissions.farming.MISSIONS[k]['campaign'],questmissions.farming.MISSIONS[k]['map'],questmissions.farming.MISSIONS[k]['difficulty'])==(campaign,map_id,difficulty) for k in rows[0]['nodeIds']))
+
+ def test_whole_stage_scope_rejects_a_link_for_a_different_map(self):
+  qid='complete_whole_light_node';definition=objectives.DATA[qid]
+  description=objectives.localize(definition['descKey'])
+  scope=questmissions.stage_scope(description,'CAMPAIGN?element_id=C01L:M02:NORMAL_DIFF:N01')
+  self.assertTrue(scope['blocked'])
+  self.assertEqual(scope['nodeIds'],set())
+
  def test_focused_node_filter_does_not_start_other_unfinished_nodes(self):
   s=Session(stars=3)
   with patch.object(campaigns,'event_squad',return_value=b'team'),patch.object(campaigns,'enter_and_report_win') as enter:
