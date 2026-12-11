@@ -20,16 +20,32 @@ class Session:
 class EnergyRefillTests(unittest.TestCase):
  def tearDown(self):self.assertIsNone(refills.current())
  def test_native_fifty_and_cantina_hundred_defaults_and_higher_price_ceiling(self):
-  for kind,purchases,cap,allowed in ((1,0,50,True),(1,3,50,False),(1,3,100,True),(3,3,50,False),(6,3,50,False),(5,0,100,True),(5,3,100,False),(5,3,150,False),(5,3,200,True)):
+  for kind,purchases,cap,allowed in ((1,0,50,True),(1,3,50,False),(1,3,100,False),(3,3,50,False),(6,3,50,False),(5,0,100,True),(5,3,100,False),(5,3,150,False),(5,3,200,False)):
    s=Session(kind,purchases);settings=dict(autoEnergyRefills=True,**({'cantinaRefillMax':cap} if kind==5 else {'energyRefillMax':cap}))
    with self.subTest(kind=kind,cap=cap),refills.policy(settings):
     _,r=refills.refill(s,s.account(),kind,6,300)
    self.assertEqual(bool(s.calls),allowed);self.assertIsNone(r['error']);self.assertLessEqual(r['spent'],300)
  def test_total_budget_is_independent_of_per_refill_ceiling(self):
-  s=Session(purchases=3)
+  s=Session(purchases=1)
   with refills.policy(dict(autoEnergyRefills=True,energyRefillMax=200)):
-   _,r=refills.refill(s,s.account(),1,6,99)
+   _,r=refills.refill(s,s.account(),1,6,49)
   self.assertEqual(s.calls,[]);self.assertEqual(r['spent'],0);self.assertIn('total crystal budget',r['reason'])
+ def test_three_per_server_day_applies_to_every_energy_type_and_survives_policy_restarts(self):
+  for kind in (1,3,5,6,7):
+   s=Session(kind,purchases=3)
+   for _ in range(2):
+    with self.subTest(kind=kind),refills.policy(dict(autoEnergyRefills=True,energyRefillMax=200,cantinaRefillMax=200)):
+     self.assertIsNone(farming.refill_quote(s._initial,kind,100));self.assertIn('daily refill limit',refills.reason(kind,''))
+   # The native reset timestamp, not local midnight or a new run, resets use.
+   with refills.policy(dict(autoEnergyRefills=True)):
+    self.assertEqual(farming.refill_quote(s._initial,kind,1000001)['purchases'],0)
+   self.assertIsNone(farming.refill_quote(s._initial,kind,100))
+ def test_other_account_and_other_energy_type_keep_their_own_daily_allowance(self):
+  exhausted=Session(1,purchases=3);fresh=Session(1,purchases=0)
+  with refills.policy(dict(autoEnergyRefills=True,energyRefillMax=200)):
+   self.assertIsNone(farming.refill_quote(exhausted._initial,1,100))
+   self.assertEqual(farming.refill_quote(fresh._initial,1,100)['purchases'],0)
+   self.assertEqual(farming.refill_quote(exhausted._initial,5,100)['purchases'],0)
  def test_farming_stops_before_a_hundred_crystal_regular_refill(self):
   from test_commerce import FarmSession,KEY,fake_nodes
   s=FarmSession()

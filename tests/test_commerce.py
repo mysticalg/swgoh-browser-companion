@@ -32,9 +32,9 @@ class CommerceTests(unittest.TestCase):
    with patch.object(farming,'nodes',fake_nodes),patch.dict(farming.MISSIONS,{KEY:dict(cap='',cooldown='')}):
     _,result=farming.run(session,dict(nodeId=KEY,crystalLimit=limit,maxSims=40),lambda _:None)
    self.assertEqual(result['refills'],refills);self.assertEqual(result['sims'],sims);self.assertLessEqual(result['spent'],limit)
- def test_refill_quote_changes_after_three_purchases_and_expired_counter_resets(self):
+ def test_daily_three_refill_cap_and_expired_counter_resets(self):
   initial={33:[field(1,farming.REFILL_CAPS[1])+field(3,3)+field(4,1700001000000)]}
-  self.assertEqual(farming.refill_quote(initial,1,1700000000)['price'],100)
+  self.assertIsNone(farming.refill_quote(initial,1,1700000000))
   self.assertEqual(farming.refill_quote(initial,1,1700002000)['price'],50)
  def test_invalid_farming_budget_never_calls_session(self):
   for budget in (-1,1.5,True,100001):

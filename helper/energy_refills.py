@@ -5,6 +5,7 @@ import functools,threading
 KEYS={'autoEnergyRefills','energyRefillMax','cantinaRefillMax'}
 _local=globals().get('_local') or threading.local()
 NAMES={1:'Regular',3:'Fleet',5:'Cantina',6:'Mod',7:'Conquest'}
+DAILY_LIMIT=3
 
 def current():return getattr(_local,'policy',None)
 def enabled():return bool(current() and current()['enabled'])
@@ -28,13 +29,15 @@ def configured(fn):
 
 def filter_quote(quote,kind):
  value=current()
- if value is None:return quote
+ if value is None:return None if quote and quote.get('purchases',0)>=DAILY_LIMIT else quote
  value['blocked'].pop(kind,None)
  if not value['enabled']:
   value['blocked'][kind]='Automatic energy refills are disabled';return None
  cap=value['cantina'] if kind==5 else value['normal']
  if quote and quote['price']>cap:
   value['blocked'][kind]=f"{NAMES.get(kind,'Energy')} refill costs {quote['price']} crystals; the per-refill limit is {cap}";return None
+ if quote and quote.get('purchases',0)>=DAILY_LIMIT:
+  value['blocked'][kind]=f"{NAMES.get(kind,'Energy')} daily refill limit reached ({DAILY_LIMIT}/{DAILY_LIMIT}); waiting for the server reset";return None
  return quote
 
 def reason(kind,fallback):

@@ -12,6 +12,21 @@ import job_control,energy_refills
 with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
+CAMPAIGN_LABELS={'C01L':'Light Side','C01D':'Dark Side','C01H':'Cantina','C01SP':'Fleet','C01MB':'Mod Battles'}
+
+def star_totals(initial):
+ """Count native saved ratings against the complete pinned mission catalogue."""
+ ratings={}
+ for raw in initial.get(62,[]):
+  status=decode(raw);key=mission_key(decode(first(status,1,b'')))
+  ratings[key]=max(ratings.get(key,0),first(status,2,1))
+ totals={}
+ for key,mission in MISSIONS.items():
+  mode=mission['campaign'];difficulty=mission['difficulty']
+  if mode not in LEVEL_MISSION_CAMPAIGNS:continue
+  row=totals.setdefault((mode,difficulty),dict(campaign=mode,difficulty=difficulty,name=CAMPAIGN_LABELS[mode],threeStars=0,total=0))
+  row['total']+=1;row['threeStars']+=int(ratings.get(key)==7)
+ return [dict(row,percent=round(100*row['threeStars']/row['total'],1)) for _,row in sorted(totals.items())]
 
 def locked_scopes(initial):
  """Native parent states also gate a mission whose own state says unlocked."""
@@ -149,6 +164,13 @@ def run(session,payload,progress):
    after=stored_progress(session,row['identifier']);verified=after==7
    results.append(dict(activity=row['id'],status='three stars' if verified else 'unverified',stars=3 if verified else None,serverProgressBefore=before_progress,serverProgressAfter=after))
    if not verified:error='Three-star completion was not confirmed by the server; stopped without retrying';break
+   mission=MISSIONS.get(row['id'])
+   if mission:
+    from inbox import localize
+    counts=next(r for r in star_totals(session._initial) if (r['campaign'],r['difficulty'])==(mission['campaign'],mission['difficulty']))
+    label=f"{counts['name']} {'Hard' if mission['difficulty']==5 else 'Normal'} {localize(mission['nameKey'])}"
+    emit(f"{label} · 3 stars saved by server · {counts['threeStars']}/{counts['total']} nodes at three stars ({counts['percent']}%)",'success')
+    progress(dict(current=label+' · 3 stars saved',campaignProgress=star_totals(session._initial),results=list(results),crystalsSpent=spent,crystalLimit=budget,running=True,**totals.snapshot()))
   except RpcError as failure:
    results.append(dict(activity=row['id'],status='server-declined',reason=f'Server code {failure.code}'))
    if failure.code in (4,5):error='The game session needs attention';break

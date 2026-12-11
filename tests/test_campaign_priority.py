@@ -18,6 +18,12 @@ class Session:
  def rpc(self,*args):raise AssertionError('This scheduling check must not send a game request')
 
 class CampaignPriorityTests(unittest.TestCase):
+ def test_star_totals_count_saved_missions_once_and_ignore_parent_ratings(self):
+  s=Session();s._initial[62]+=[field(1,IDENT)+field(2,7),field(1,field(1,'C01H'))+field(2,7)]
+  totals=campaigns.star_totals(s._initial)
+  light=next(r for r in totals if r['campaign']=='C01L' and r['difficulty']==4)
+  cantina=next(r for r in totals if r['campaign']=='C01H')
+  self.assertEqual(light['threeStars'],1);self.assertEqual(cantina['threeStars'],0);self.assertEqual(cantina['total'],63)
  def test_locked_native_parent_is_respected_and_other_accounts_and_modes_are_unaffected(self):
   for state in (1,2,3):
    s=Session(stars=3);s._initial[62].append(field(1,field(1,'C01L')+field(2,'M01'))+field(2,state))
