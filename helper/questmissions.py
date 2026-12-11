@@ -8,6 +8,8 @@ from rewards import RewardTotals
 
 NAMED_NODE=re.compile(r'(?:Complete|Win) (Light Side|Dark Side|Cantina|Fleet|Mod) Battles? (\d+)-([A-Z])( Hard)?\.?',re.I)
 COUNTED_BATTLES=re.compile(r'(?:Win|Complete|Finish) (?:\d+|an?) (Light Side|Dark Side|Cantina|Fleet|Mod|Campaign) Battles?\.?',re.I)
+COUNTED_HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) (?:\d+|an?) (Light Side|Dark Side) Hard Battles?\.?',re.I)
+SIM_BATTLE=re.compile(r'Sim \d+ Battles?\.?',re.I)
 HARD_BATTLES=re.compile(r'(?:Win|Complete|Finish) \d+ battles on Hard difficulty\.?',re.I)
 CAMPAIGNS={'light side':'C01L','dark side':'C01D','cantina':'C01H','fleet':'C01SP','mod':'C01MB'}
 DIFFICULTIES={'NORMAL_DIFF':4,'HARD_DIFF':5,'NIGHTMARE_DIFF':6,'SPECIAL_DIFF':7}
@@ -91,12 +93,22 @@ def clear_required(session,payload,progress):
 
 def counted_scope(description,link):
  """Preserve the native navigation scope instead of substituting another mode."""
- match=COUNTED_BATTLES.fullmatch(description);hard=bool(HARD_BATTLES.fullmatch(description))
- if not match and not hard:return None
- label=match[1] if match else 'Hard difficulty';campaign=CAMPAIGNS.get(label.lower())
- scope=dict(label=label,campaign=campaign,difficulty=5 if hard else None,map=None,node=None,mission=None,blocked=None)
+ match=COUNTED_BATTLES.fullmatch(description);hard_match=COUNTED_HARD_BATTLES.fullmatch(description);hard=bool(HARD_BATTLES.fullmatch(description));sim=SIM_BATTLE.fullmatch(description)
+ if not match and not hard_match and not hard and not sim:return None
+ if hard_match:
+  label=hard_match[1];campaign=CAMPAIGNS.get(label.lower());difficulty=5
+ elif match:
+  label=match[1];campaign=CAMPAIGNS.get(label.lower());difficulty=5 if hard else None
+ elif hard:
+  label='Hard difficulty';campaign=None;difficulty=5
+ else:
+  # Generic SIM lessons still carry a native campaign link.  They are
+  # allowed to choose an eligible cleared node only inside that linked scope;
+  # without the link we refuse to spend energy on an arbitrary battle.
+  label='SIM battle';campaign=None;difficulty=None
+ scope=dict(label=label,campaign=campaign,difficulty=difficulty,map=None,node=None,mission=None,blocked=None)
  if not link:
-  if campaign:return scope
+  if campaign and not sim:return scope
   return dict(scope,blocked='No native campaign navigation scope is available for this quest')
  if link=='SHIP_PVE' and campaign=='C01SP':return scope
  parsed=urlsplit(link);query=parse_qs(parsed.query);values=query.get('element_id',[])
@@ -111,7 +123,7 @@ def counted_scope(description,link):
   scope['map']=parts[1]
  if len(parts)>2:
   difficulty=DIFFICULTIES.get(parts[2])
-  if difficulty not in (4,5) or hard and difficulty!=5:return dict(scope,blocked='Unrecognized or mismatched native quest difficulty')
+  if difficulty not in (4,5) or hard and difficulty!=5 or hard_match and difficulty!=5:return dict(scope,blocked='Unrecognized or mismatched native quest difficulty')
   scope['difficulty']=difficulty
  if len(parts)>3:
   if not re.fullmatch(r'(?:N|SHP)\d+',parts[3]):return dict(scope,blocked='Unrecognized native quest node')

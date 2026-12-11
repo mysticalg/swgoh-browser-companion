@@ -61,6 +61,24 @@ class CountedMissionQuestTests(unittest.TestCase):
  def test_native_root_navigation_links_are_available_for_campaign_fleet_and_mod_quests(self):
   for id,expected in [('Ships_PvE_1','SHIP_PVE'),('Mods_Challenges_2_1','CAMPAIGN?element_id=C01MB')]:
    self.assertEqual(quests.objectives.DATA[id]['actionLinkDef']['link'],expected)
+ def test_native_dark_side_hard_battle_uses_hard_campaign_scope(self):
+  id='Main_Dark_Battles_5';description=quests.objectives.localize(quests.objectives.DATA[id]['task'][0]['descKey'])
+  self.assertEqual(description,'Win 1 Dark Side Hard Battle')
+  scope=quests.counted_scope(description,quests.objectives.DATA[id]['task'][0]['actionLinkDef']['link'])
+  self.assertEqual((scope['campaign'],scope['difficulty'],scope['map']),('C01D',5,'M01'))
+  session=Session(id,'C01D',target=1,difficulty=5)
+  _,result=quests.run(session,dict(questId=id),lambda _:None)
+  self.assertIsNone(result['error'],result);self.assertEqual(result['sims'],1)
+  self.assertTrue(all(key.startswith('C01D:') and ':5:' in key for key in session.calls))
+ def test_generic_sim_lesson_uses_only_its_native_campaign_link(self):
+  id='Protocol_Sim_Battles_9';description=quests.objectives.localize(quests.objectives.DATA[id]['task'][0]['descKey'])
+  self.assertEqual(description,'Sim 1 Battle')
+  scope=quests.counted_scope(description,quests.objectives.DATA[id]['task'][0]['actionLinkDef']['link'])
+  self.assertEqual(scope['campaign'],'C01L');self.assertIsNone(scope['blocked'])
+  session=Session(id,'C01L',target=1)
+  _,result=quests.run(session,dict(questId=id),lambda _:None)
+  self.assertIsNone(result['error'],result);self.assertEqual(result['sims'],1)
+  self.assertTrue(all(key.startswith('C01L:') for key in session.calls))
  def test_light_and_dark_side_journey_counters_repeat_only_their_own_campaign(self):
   for id,campaign in [('Win_LS_Battles_1','C01L'),('Win_DS_Battles_2','C01D')]:
    session=Session(id,campaign)
