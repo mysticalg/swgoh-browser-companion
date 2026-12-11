@@ -176,7 +176,7 @@ GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
 PARAMS[8].add('CONTEXTUAL_FILTER')
 # The shared base filter precedes concrete persistent-handler dispatch too.
-PARAMS[9].add('CONTEXTUAL_FILTER')
+PARAMS[9].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
 PARAMS[2].add('UNRESISTABLE')
 # Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
 # concrete-module dispatch, including Expose's type6 immunity marker.
@@ -1411,6 +1411,7 @@ class CombatRuntime:
      elif kind==8:
       stat=MOD_STATS[next(p for p in params if p in MOD_STATS)]
       is_buff,_=persistent.numeric_flags(stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),params,amount(e,'contextMultiplierDecimal'))
+     elif kind in (3,4,9):is_buff=persistent.fixed_persistent_is_buff(kind,params)
      else:raise UnsupportedCombat('Native resistance buff classification is not implemented: '+id)
      bypass=is_buff or not self.native_allow_chance_mechanics or source.id in config['allies'][target_id]
      if bypass:resisted=False

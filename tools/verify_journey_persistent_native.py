@@ -8,7 +8,7 @@ import ctypes as c,hashlib,json,random,struct,sys
 from pathlib import Path
 import pefile,capstone
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from journey_persistent import numeric_amount,numeric_flags
+from journey_persistent import numeric_amount,numeric_flags,fixed_persistent_is_buff
 from journey_damage import f32
 
 def main():
@@ -69,7 +69,16 @@ def main():
     definition[0x21]={59:62,17:18,18:19,49:54,48:53,54:60,16:16,53:59,27:24,52:58}[stat];struct.pack_into('<Q',definition,0xf0,flags);struct.pack_into('<fff',definition,0x24,coef,plus,ctx)
     if buff(definition)!=numeric_flags(stat,plus,coef,params,ctx)[0]:raise AssertionError('Native numeric classification mismatch')
     count+=1
-  print(json.dumps(dict(cases=count,mismatches=0,gameProcessAccess=False,scope='numeric amount and coefficient/forced/taunt classification only')))
+  fixed=0
+  for kind,native_kind in ((3,0),(4,1),(9,2)):
+   definition[0x20]=bytes([native_kind])
+   for forced,params in ((0,set()),(0x4000,{'FORCE_BUFF'}),(0x8000,{'FORCE_DEBUFF'}),(0xc000,{'FORCE_BUFF','FORCE_DEBUFF'})):
+    for _ in range(256):
+     flags=(rng.getrandbits(64)&~0xc000)|forced;struct.pack_into('<Q',definition,0xf0,flags)
+     if buff(definition)!=fixed_persistent_is_buff(kind,params):raise AssertionError('Native fixed persistent buff classification mismatch')
+     count+=1;fixed+=1
+  print(json.dumps(dict(cases=count,fixedPersistentBuffComparisons=fixed,mismatches=0,gameProcessAccess=False,scope='numeric amount, coefficient/forced/taunt and admitted fixed persistent buff classification only')))
+
  finally:
   for mem in allocated:k.VirtualFree(mem,0,0x8000)
   pe.close()
