@@ -65,6 +65,34 @@ class NativeInputUnlockTests(unittest.TestCase):
         self.assertEqual(queries.ability_contexts(SimpleNamespace(unit=runtime.units['owned']),'special'), (('specialability_zamwesell01',0),('specialability_zamwesell02',0)))
         self.assertFalse(input_summary(runtime)['fullCombatReady'])
 
+    def test_native_input_opponent_move_selection_uses_retained_contexts(self):
+        import journey_npc_adapter as adapter
+        import journey_target_selection as targets
+        import journey_turns as turns
+        state, initial = self.inputs()
+        runtime = combat.from_native_inputs(state, initial, self.data, player_targeting_tactic=3)
+        primary, specials = adapter.retained_runtime_contexts(runtime, 'enemy')
+        self.assertEqual(primary.definition_id, 'basicability_rancor'); self.assertEqual(specials, ())
+        self.assertIs(type(runtime.units['enemy'].health), int)
+        enemy = runtime.units['enemy']
+        runtime.action_states['enemy'] = turns.ready_state(runtime.action_states['enemy'], enemy.action_count_min, enemy.action_count_max, 0)
+        current = [None]
+        hooks = targets.TargetHooks(lambda unit, stat:unit.stat(stat), lambda:current[0], lambda unit:current.__setitem__(0,unit))
+        move, trace = adapter.select_runtime_move(runtime,'enemy',battle_type=1,target_hooks=hooks)
+        self.assertEqual(move['ability'].definition_id,'basicability_rancor')
+        self.assertIs(move['enemy'],runtime.units['owned'])
+        self.assertEqual(move['move_type'],0)
+        self.assertGreater(runtime.native_random_streams.opponent_ability.calls,0)
+        self.assertEqual(runtime.native_random_streams.battle.calls,0)
+
+    def test_fractional_resume_pool_is_not_silently_truncated_into_native_health(self):
+        state, initial = self.inputs()
+        fresh = combat.from_native_inputs(state, initial, self.data)
+        u = fresh.units['owned']
+        state['playerCells'][0]['state'] = dict(currentHealth=u.health-0.5,maxHealth=u.health,currentProtection=u.protection,maxProtection=u.protection,turnPercent='0',hasAbilityState=False,fled=False,unscathed=False)
+        with self.assertRaisesRegex(combat.UnsupportedCombat,'integer pool'):
+            combat.from_native_inputs(state, initial, self.data)
+
     def test_resumed_damage_history_is_not_reset_and_cooldowns_stay_guarded(self):
         state, initial = self.inputs()
         fresh = combat.from_native_inputs(state, initial, self.data)

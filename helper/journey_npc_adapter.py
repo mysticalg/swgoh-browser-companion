@@ -90,6 +90,39 @@ def ability_snapshot(data, snapshot, *, active_effects):
     return result
 
 
+def retained_runtime_contexts(runtime, owner):
+    """Read actual constructed input contexts in retained native list order.
+
+    Local context identities identify the runtime objects, not native pointers.
+    Ultimate charge restoration is not inferred: any ultimate-bearing ability
+    requires the explicit capture path until its current charge is available.
+    """
+    if not getattr(runtime, 'native_input_connected', False) or runtime.data.get('version') != npc.DATA_VERSION:
+        raise npc.UnsupportedNpcMove('Actual version-matched native input contexts are required')
+    unit = runtime.units.get(owner)
+    order = getattr(runtime, 'native_ability_context_order', {}).get(owner)
+    if unit is None or type(order) is not dict or set(order) != {'special', 'unique'}:
+        raise npc.UnsupportedNpcMove('Verified native constructor context order is unavailable')
+    basics = tuple(id for id, row in unit.abilities.items() if row.get('kind') == 'basic')
+    if len(basics) != 1:
+        raise npc.UnsupportedNpcMove('Exactly one actual constructed primary context is required')
+    for kind in ('special', 'unique'):
+        ids = order[kind]
+        if type(ids) is not tuple or len(ids) != len(set(ids)) or set(ids) != {id for id, row in unit.abilities.items() if row.get('kind') == kind}:
+            raise npc.UnsupportedNpcMove('Native constructed context membership changed')
+    def snapshot(id, kind, index):
+        row = unit.abilities[id]; definition = runtime.data.get('ability', {}).get(id)
+        if not definition or definition.get('ultimateChargeRequired'):
+            raise npc.UnsupportedNpcMove('Actual current ultimate charge capture is required')
+        if row.get('unlockVerified') is not True or row.get('freshContext') is not True:
+            raise npc.UnsupportedNpcMove('Native constructed context provenance is unavailable')
+        tier = row.get('nativeSkillTier')
+        if type(tier) is not int or type(unit.cooldowns.get(id)) is not int or type(row.get('hasBeenGranted')) is not bool:
+            raise npc.UnsupportedNpcMove('Actual current context tier, cooldown and grant flag are required')
+        return ContextSnapshot(f'{owner}/{kind}/{index}', id, tier, unit.cooldowns[id], row['hasBeenGranted'], 0)
+    return snapshot(basics[0], 'primary', 0), tuple(snapshot(id, 'special', index) for index, id in enumerate(order['special']))
+
+
 def runtime_context(runtime, owner, *, primary, specials, battle_type):
     """Build genuine AI context from current actor/pools and explicit contexts.
 
@@ -149,7 +182,7 @@ def runtime_context(runtime, owner, *, primary, specials, battle_type):
         chance=npc.pve_opponent_node_chance(npc.DATA_VERSION, reduce_coliseum_random=False, coliseum_module=False))
 
 
-def select_runtime_move(runtime, owner, *, primary, specials, battle_type,
+def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_type,
                         target_hooks, tree=None, evaluate_rule=None, other_module=None,
                         weight_set=None, weight_queries=None):
     """Offline authentic NPC move selection, without executing/submitting it.
@@ -159,6 +192,10 @@ def select_runtime_move(runtime, owner, *, primary, specials, battle_type,
     a supplied full tree must be the reconstructed actual native default graph.
     Needed but unsupported targeting rules raise, never return invented pools.
     """
+    if primary is None and specials is None:
+        primary, specials = retained_runtime_contexts(runtime, owner)
+    elif primary is None or specials is None:
+        raise npc.UnsupportedNpcMove('Supply both explicit primary/special captures or use retained native contexts')
     context = runtime_context(runtime, owner, primary=primary, specials=specials, battle_type=battle_type)
     streams = getattr(runtime, 'native_random_streams', None)
     if streams is None:

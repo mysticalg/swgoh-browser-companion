@@ -2477,7 +2477,12 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
    # player/encounter UnitDO definitions, independently of mission grants.
    granted=True if ref['kind']!='special' or empty_grants else None
    active[id]=dict(tier=tier,nativeSkillTier=native_tier,kind=ref['kind'],tierSource='explicit native skill' if mapped in skill_tiers else 'native AbilityContext default',cooldownCounter=0,hasBeenGranted=granted,freshContext=True,unlockVerified=True)
-  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=pools['currentHealth'],protection=pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,cooldowns={id:0 for id in active},squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),combat_type=definition.get('combatType'),unit_class=unit_class,death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
+  native_pools={}
+  for key in ('currentHealth','currentProtection'):
+   value=pools[key]
+   if type(value) not in (int,float) or not math.isfinite(value) or int(value)!=value or not -(1<<31)<=value<(1<<31):raise UnsupportedCombat('Actual native integer pool is unavailable: '+key)
+   native_pools[key]=int(value)
+  u=CombatUnit(id=cell['id'],side=side,categories=set(definition.get('categories',[])),alive=pools['alive'],deployed=pools.get('deployed') is not False,stats=dict(computed['nativeStats']),health=native_pools['currentHealth'],protection=native_pools['currentProtection'],level=cell.get('level') or (first(raw,9) if raw else 1),abilities=active,cooldowns={id:0 for id in active},squad_role=cell.get('role',1),squad_position_priority=definition.get('squadPositionPriority'),combat_type=definition.get('combatType'),unit_class=unit_class,death_required_for_encounter=cell.get('deathRequiredForEncounter'),action_count_min=definition.get('actionCountMin'),action_count_max=definition.get('actionCountMax'))
   if u.stats['1']!=pools['maxHealth'] or u.stats['28']!=pools['maxProtection']:raise UnsupportedCombat('Resumed pool modifiers require effect restoration')
   try:
    context_orders[u.id]=ability_grants.ordinary_context_order(definition,active,version=data.get('version'),empty_grants=empty_grants,additional_abilities=state.get('grantedAbilities'),equipped_mods=bool((raw or {}).get(21)) or bool((cell.get('statControls') or {}).get('mods')),inherited_source=bool(cell.get('inheritedSource')),resumed=resume is not None)

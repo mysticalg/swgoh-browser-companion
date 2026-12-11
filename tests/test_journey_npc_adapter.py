@@ -127,6 +127,51 @@ class NativeNpcAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(npc.UnsupportedNpcMove, 'cannot perform'):
             adapter.runtime_context(runtime, 'npc', primary=primary, specials=(), battle_type=1)
 
+    def retained(self):
+        runtime, primary, hooks, writes = self.runtime()
+        runtime.native_input_connected = True
+        runtime.native_ability_context_order = {'npc':dict(special=(),unique=())}
+        row=runtime.units['npc'].abilities[primary.definition_id]
+        row.update(unlockVerified=True,freshContext=True,hasBeenGranted=True)
+        runtime.units['npc'].cooldowns[primary.definition_id]=0
+        return runtime, primary, hooks, writes
+
+    def test_retained_native_contexts_read_current_cooldowns_without_consuming_random(self):
+        runtime, primary, hooks, writes=self.retained()
+        runtime.units['npc'].cooldowns[primary.definition_id]=7
+        captured,specials=adapter.retained_runtime_contexts(runtime,'npc')
+        self.assertEqual(captured.cooldown,7);self.assertEqual(specials,())
+        self.assertEqual(runtime.native_random_streams.opponent_ability.calls,0)
+        del runtime.units['npc'].cooldowns[primary.definition_id]
+        with self.assertRaisesRegex(npc.UnsupportedNpcMove,'cooldown'):adapter.retained_runtime_contexts(runtime,'npc')
+
+    def test_retained_special_order_and_grant_flags_are_current_not_dictionary_order(self):
+        runtime, primary, hooks, writes=self.retained()
+        unit=runtime.units['npc']
+        ids=('specialability_zamwesell01','specialability_zamwesell02')
+        for id in reversed(ids):
+            unit.abilities[id]=dict(kind='special',nativeSkillTier=0,unlockVerified=True,freshContext=True,hasBeenGranted=True)
+            unit.cooldowns[id]=0
+        runtime.native_ability_context_order['npc']['special']=ids
+        unit.cooldowns[ids[0]]=2;unit.abilities[ids[1]]['hasBeenGranted']=False
+        _,captured=adapter.retained_runtime_contexts(runtime,'npc')
+        self.assertEqual(tuple(row.definition_id for row in captured),ids)
+        self.assertEqual(tuple(row.cooldown for row in captured),(2,0))
+        self.assertEqual(tuple(row.has_been_granted for row in captured),(True,False))
+        self.assertEqual(len({row.context_id for row in captured}),2)
+
+    def test_retained_context_unknown_provenance_membership_and_ultimate_charge_are_guarded(self):
+        for change in ('provenance','order','unknown flag','ultimate'):
+            runtime, primary, hooks, writes=self.retained()
+            if change=='provenance':runtime.native_input_connected=False
+            if change=='order':runtime.native_ability_context_order['npc']['special']=('invented',)
+            if change=='unknown flag':runtime.units['npc'].abilities[primary.definition_id]['hasBeenGranted']=None
+            if change=='ultimate':
+                definition=dict(runtime.data['ability'][primary.definition_id],ultimateChargeRequired=[100])
+                runtime.data=dict(runtime.data,ability=dict(runtime.data['ability'],**{primary.definition_id:definition}))
+            with self.subTest(change=change),self.assertRaises(npc.UnsupportedNpcMove):adapter.select_runtime_move(runtime,'npc',battle_type=1,target_hooks=hooks)
+            self.assertEqual(runtime.native_random_streams.opponent_ability.calls,0);self.assertEqual(writes,[])
+
     def test_actual_targeting_catalogue_preserves_verified_default_pve_weights(self):
         data = targeting_data.catalogue()
         self.assertEqual(data['version'], self.data['version'])

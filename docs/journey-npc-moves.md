@@ -220,3 +220,36 @@ unsupported-path refusal, the exact twenty-node graph/fallback, forty chance
 draws for a full chance100 traversal, median health and dead-summon exclusion.
 They establish model behavior, not original native
 execution parity, end-to-end whole-battle replay or live quest advancement.
+
+
+## Retained native inputs to opponent selection
+
+select_runtime_move can now read its primary/special snapshots from the actual
+from_native_inputs runtime when no explicit pair is supplied. It requires the
+verified constructor order for that controller, exactly one constructed primary,
+matching current special/unique membership, original unlock/context provenance,
+explicit grant flags and actual integer cooldown counters. It never uses ability
+dictionary enumeration as the special move order. Snapshot identities identify
+local constructed contexts; they are not reported as captured native pointers.
+
+Ultimate-bearing abilities still require explicit current-charge capture. The
+retained path cannot invent charge zero for them. Missing/changed order, missing
+cooldowns or unknown grant flags fail before any selection RNG draw. Explicit
+primary/special captures remain available together; mixed partial inputs fail.
+The caller still supplies the real ready/action checkpoint and target callbacks.
+The default adapter continues to use the verified basic-only provider path;
+eligible specials need the actual full tree and post-override constants.
+
+An integrated decoded-input fixture (owned Zam, native Revan Rancor definition)
+now initializes integer controller pools, applies the native ready-state action
+budget, selects Rancor's actual primary and the actual player target, and leaves
+the battle RNG untouched while consuming opponent selection streams. Previously
+integer-valued float pools failed native int32 eligibility despite having the
+right numeric value. The input boundary now accepts only exact finite signed
+int32 values, converts their representation to int, and rejects fractional or
+out-of-range pools rather than silently truncating them.
+
+Validation: 104 focused input, NPC, grant, final-state/retreat and reload checks
+passed. This is an offline input-to-move-selection integration, not full combat,
+a live native-client execution comparison or a saved quest-counter advance.
+No account entry, finish or spending was sent for this increment.
