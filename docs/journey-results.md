@@ -232,3 +232,53 @@ all three terminal outcomes, exact headless and nonheadless branches, no third
 recovery/ID increment, wrong/missing core/route/module flags and refusal to consume
 the send stage as a completed result. No live battle result, quest count, reward
 claim or account spending occurred for this increment.
+
+## Typed native record filtering and first translations
+
+journey_record_translation now handles eight concrete native record forms:
+
+| Native record | Wire type | Retained payload beyond timestamp/index |
+| --- | --- | --- |
+| BattleAbilityRecordDO | 1 | Actual source UnitDO.Id and AbilityDefinition.Id |
+| BattleConditionRecordDO | 2 | None |
+| BattlePlayerAutoToggleRecordDO | 7 | Actual AutoBattleOn boolean |
+| BattlePlayerManualAbilityRecordDO | 8 | Actual selected UnitDO.Id and ability ID |
+| BattlePlayerManualSelectRecordDO | 9 | Nullable selected UnitDO.Id |
+| BattleEncounterStartedRecordDO | 11 | Native parsed encounter index |
+| BattleEncounterEndedRecordDO | 12 | Native parsed encounter index |
+| BattleRoundIncrementedRecordDO | 16 | None |
+
+The service calls GameConstants.ShouldLogRecordToServer1251300 on the concrete
+CLR type before BattleTranslator.TranslateF98500. Logging flags are explicit
+current native observations, separate from local diagnostic logging. Disabled
+known types skip without reading/validating their payload. Unknown flags never
+default false; enabled unsupported types fail. The implementation preserves
+source list order and signed64 timestamp/signed32 record-index values, including
+wrap values; it never sorts or renumbers records. Diagnostic encounter result
+text, round unit/owner/count, FromCheat and ability evasion dictionaries are not
+invented protobuf fields. Null manual selection leaves SourceUnitId absent.
+
+Source review used the original complete Translate/ShouldLogRecordToServer
+methods plus read-only loaded class/type metadata identity comparisons, with no
+account RPCs or writes. Verified simple input flag cases include1343 auto-toggle,
+1344 manual ability,1345 manual select,1322 encounter end,1324 encounter start
+and1326 round increment. The full original service and translator disassembly,
+loaded type-reference observations and whitelist type-handle matches are retained
+under parent work/analysis/record-*. Loaded type verification does not capture
+current flag values; a live flag-capture adapter is still required. Two other
+native type-handle cases remain unbound; they are not silently filtered as known.
+
+Terminal preview metadata can now contain these actual typed records. A separate
+capture_record_logging_flags provider is mandatory for a nonempty list; the
+filtered translated records go into BattleFinishRequest field8. Native round
+increment diagnostics do not become field1 BattleRound data. Nonempty BattleRound
+translation remains guarded. The preview still has can_submit=false and no sender.
+
+Validation: 50 focused translator/preview/retreat/outcome/round/reload checks
+passed. An actual local EndRound-produced RoundIncrementRecord encoded as type16,
+timestamp1 in field8 when enabled and was omitted when disabled. Tests cover all
+eight simple forms, nullable selection, source order, disabled invalid payloads,
+signed-width guards, missing/nonboolean flags, enabled unsupported records and
+unmapped concrete subclasses. These are source-backed offline model/encoding
+checks, not original native translator execution parity or live quest/reward
+progress. No account spending or battle-finish submission occurred.

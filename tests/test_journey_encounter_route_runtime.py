@@ -9,9 +9,12 @@ import journey_death_turns as boundary
 import journey_opening_runtime as opening
 
 class EncounterRouteRuntimeTests(unittest.TestCase):
- def runtime(self,*,capture_state=False):
+ def runtime(self,*,capture_state=False,record_round=False):
   fixture=ending_fixture.EncounterEndRuntimeTests();r=fixture.fixture(capture_state=capture_state)
-  ending.advance_encounter_round_end(r,fixture.profile(),fixture.module(),record_index=0,recording=False)
+  if record_round:
+   r.native_round_records=[]
+   ending.advance_encounter_round_end(r,fixture.profile(),fixture.module(),record_index=0,recording=True,battle_start_time=100,read_timestamp=lambda:101,add_round_record=lambda shadow,record:shadow.native_round_records.append(record))
+  else:ending.advance_encounter_round_end(r,fixture.profile(),fixture.module(),record_index=0,recording=False)
   profile=boundary.TurnBoundaryProfile('BattleCinematicNoOpController','BattleLayout',False,False,False,True)
   ending.advance_encounter_presentation(r,profile);ending.advance_encounter_presentation(r,profile)
   r.units['a'].health=5000

@@ -94,7 +94,7 @@ class TerminalFinishPreview:
  can_submit: bool=dataclass_field(default=False,init=False)
 
 
-def preview_terminal_finish(runtime,*,profile,capture_state_inputs,capture_statistics_inputs,capture_metadata):
+def preview_terminal_finish(runtime,*,profile,capture_state_inputs,capture_statistics_inputs,capture_metadata,capture_record_logging_flags=None):
  """Build an offline candidate from actual terminal observers; never send it.
 
  This preview is deliberately not a transport-admission token. Incomplete
@@ -135,7 +135,12 @@ def preview_terminal_finish(runtime,*,profile,capture_state_inputs,capture_stati
  state=capture_runtime_state(shadow,**state_inputs)
  inputs=TerminalFinishInputs(state=state,state_inputs=state_inputs,statistics=statistics,statistics_inputs=statistics_inputs,**metadata)
  _validate_finish_capture(shadow,inputs)
- if inputs.rounds or inputs.records:raise UnsupportedResult('Nonempty terminal round/record whitelist translation is not implemented')
- envelope=encode('BattleFinishRequest',dict(battleOutcome=proto,isEditor=inputs.is_editor,battleTimedOut=inputs.timed_out,type=1,appCrashRecovery=inputs.crash_recovery,progress=inputs.progress,submitResults=True,battleRound=inputs.rounds,battleRecord=inputs.records,raidScore=inputs.raid_scores))
+ if inputs.rounds:raise UnsupportedResult('Nonempty terminal BattleRound translation is not implemented')
+ records=()
+ if inputs.records:
+  if not callable(capture_record_logging_flags):raise UnsupportedResult('Actual native server record-logging flags are required')
+  from journey_record_translation import translate_records
+  records=translate_records(inputs.records,logging_flags=capture_record_logging_flags(shadow),version=shadow.data['version'])
+ envelope=encode('BattleFinishRequest',dict(battleOutcome=proto,isEditor=inputs.is_editor,battleTimedOut=inputs.timed_out,type=1,appCrashRecovery=inputs.crash_recovery,progress=inputs.progress,submitResults=True,battleRound=inputs.rounds,battleRecord=records,raidScore=inputs.raid_scores))
  payload=envelope+field(2,state.proto(battle_type=1,won=outcome==0,pending_operations=inputs.pending_operations))+field(10,encode('BattleCriteriaStats',statistics))
  return TerminalFinishPreview(payload,outcome,proto,pending_state(machine),tuple(blockers)+('Terminal transport admission and full encounter verification are not implemented',))

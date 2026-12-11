@@ -11,8 +11,8 @@ from protocol import decode,first
 from journey_wire import SCHEMA,normalized
 
 class TerminalFinishPreviewTests(unittest.TestCase):
- def runtime(self,status=2):
-  source=end_fixture.BattleEndRuntimeTests();r=source.runtime(status,capture_state=True)
+ def runtime(self,status=2,*,record_round=False):
+  source=end_fixture.BattleEndRuntimeTests();r=source.runtime(status,capture_state=True,record_round=record_round)
   for _ in range(3):ending.advance_battle_outcome(r,source.profile())
   r.initialization_blockers=['Controlled component fixture is not a fully verified captured encounter']
   return r
@@ -57,6 +57,17 @@ class TerminalFinishPreviewTests(unittest.TestCase):
    else:
     capture=options['capture_metadata'];options['capture_metadata']=lambda shadow:dict(capture(shadow),**({'records':({'invented':1},)} if change=='records' else {'pending_operations':('callback',)}))
    with self.subTest(change=change),self.assertRaises(UnsupportedResult):preview_terminal_finish(r,**options)
+ def test_actual_round_end_record_is_filtered_and_translated_into_record_field(self):
+  r=self.runtime(record_round=True);options=self.options();capture=options['capture_metadata']
+  options['capture_metadata']=lambda shadow:dict(capture(shadow),records=tuple(shadow.native_round_records))
+  options['capture_record_logging_flags']=lambda shadow:{'LogRoundIncrementedRecordsToServer':True}
+  preview=preview_terminal_finish(r,**options);wire=decode(preview.payload)
+  self.assertEqual(len(wire.get(8,[])),1)
+  record=decode(first(wire,8));self.assertEqual(first(record,1),16);self.assertEqual(first(record,2),1)
+  self.assertNotIn(3,record);self.assertNotIn(1,wire) # no invented source-unit or BattleRound
+  self.assertFalse(preview.can_submit)
+  options['capture_record_logging_flags']=lambda shadow:{'LogRoundIncrementedRecordsToServer':False}
+  self.assertNotIn(8,decode(preview_terminal_finish(r,**options).payload))
  def test_inprogress_or_inconsistent_outcome_is_not_converted_to_desired_win(self):
   for change in ('ongoing','conflicting outcome','unknown blockers'):
    r=self.runtime()
