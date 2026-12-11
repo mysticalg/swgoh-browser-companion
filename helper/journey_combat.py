@@ -2208,7 +2208,7 @@ class CombatRuntime:
   frame=reactions.CounterFrame(owner,{},order,targeting=self.native_targeting)
   return self._replay_phase(owner,id,tier,selected,decisions,frame,end_turn=end_turn,end_round=end_round)
 
- def execute_seeded_native_opponent_move(self,owner,*,current_enemy_target,evaluation,primary=None,specials=None,tree=None,evaluate_rule=None,other_module=None,weight_set=None,weight_queries=None):
+ def execute_seeded_native_opponent_move(self,owner,*,current_enemy_target,evaluation,primary=None,specials=None,tree=None,evaluate_rule=None,other_module=None,weight_set=None,weight_queries=None,provider_constants=None,availability_queries=None):
   """Select and execute one opponent opening transactionally at its real checkpoint.
 
   The current target is an explicit controller checkpoint, never a guessed
@@ -2230,7 +2230,7 @@ class CombatRuntime:
    current[0]=unit
    if hasattr(shadow,'native_opening_targets'):shadow.native_opening_targets[owner]=None if unit is None else unit.id
   hooks=TargetHooks(lambda unit,stat:unit.stat(stat),lambda:current[0],set_target)
-  try:move,trace=select_runtime_move(shadow,owner,primary=primary,specials=specials,battle_type=1,target_hooks=hooks,tree=tree,evaluate_rule=evaluate_rule,other_module=other_module,weight_set=weight_set,weight_queries=weight_queries)
+  try:move,trace=select_runtime_move(shadow,owner,primary=primary,specials=specials,battle_type=1,target_hooks=hooks,tree=tree,evaluate_rule=evaluate_rule,other_module=other_module,weight_set=weight_set,weight_queries=weight_queries,provider_constants=provider_constants,availability_queries=availability_queries)
   except (UnsupportedNpcMove,UnsupportedTargetSelection) as error:raise UnsupportedCombat(str(error)) from error
   ability=move['ability'].definition_id;target=move['enemy'];ally=move['ally']
   if ally is not None and ally is not shadow.units[owner]:raise UnsupportedCombat('Native distinct ally-target execution is not implemented')

@@ -26,6 +26,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_journey_player_policy.py -q
           python -m unittest discover -s tests -p test_journey_effect_objectives.py -q
+          python -m unittest discover -s tests -p test_native_opponent_specials.py -q
           python -m unittest discover -s tests -p test_journey_combat_update.py -q
       - run: npm ci
       - run: npm test

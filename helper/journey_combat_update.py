@@ -72,7 +72,7 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
     if not callable(player_move_provider) or not callable(evaluation):
         raise UnsupportedCombatUpdate('Actual player move and evaluator providers are required')
     options={} if npc_options is None else dict(npc_options)
-    if set(options)-{'tree','evaluate_rule','other_module'}:
+    if set(options)-{'tree','evaluate_rule','other_module','provider_constants','availability_queries'}:
         raise UnsupportedCombatUpdate('Unknown native NPC provider option')
     if npc_context_provider is not None and not callable(npc_context_provider):
         raise UnsupportedCombatUpdate('Actual NPC context capture provider is required')

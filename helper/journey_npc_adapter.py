@@ -22,6 +22,32 @@ class ContextSnapshot:
     ultimate_charge: float
 
 
+@dataclass(frozen=True)
+class AvailabilityQueries:
+    """Actual current controller queries, not desired decision outcomes.
+
+    Each callback receives (runtime, owner, native_ai_context). Missing queries
+    remain unknown; the full native tree must not replace them with false.
+    """
+    reinforce_available: object = None
+    summon_available: object = None
+
+
+def persistent_effect_active(runtime, unit, tag):
+    """IsEffectActive's positive live tag count, never category/base tags."""
+    if runtime.units.get(unit.id) is not unit or not isinstance(tag,str) or not tag:
+        raise npc.UnsupportedNpcMove('Actual native persistent-tag controller/query is required')
+    found=False
+    for effect in _active_effects(unit,runtime.data):
+        rows=runtime.data['effect'][effect.id].get('descriptiveTag',[])
+        if any(row.get('exclude') or not isinstance(row.get('tag'),str) or not row['tag'] for row in rows):
+            raise npc.UnsupportedNpcMove('Native persistent descriptive-tag metadata is unavailable')
+        if effect.tags!={row['tag'] for row in rows}:
+            raise npc.UnsupportedNpcMove('Native applied persistent-tag identity is unavailable')
+        if tag in effect.tags:found=True
+    return found
+
+
 def _bool(value):
     if type(value) is not bool:
         raise npc.UnsupportedNpcMove('Explicit native current ability flag is required')
@@ -184,18 +210,29 @@ def runtime_context(runtime, owner, *, primary, specials, battle_type):
 
 def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_type,
                         target_hooks, tree=None, evaluate_rule=None, other_module=None,
-                        weight_set=None, weight_queries=None):
+                        weight_set=None, weight_queries=None, provider_constants=None,
+                        availability_queries=None):
     """Offline authentic NPC move selection, without executing/submitting it.
 
     Uses actual runtime.native_random_streams owner ability/target generators.
     The default profile supports the proven no-eligible-special provider path;
-    a supplied full tree must be the reconstructed actual native default graph.
-    Needed but unsupported targeting rules raise, never return invented pools.
+    Supplying actual post-override provider_constants constructs the original
+    full tree. An explicit tree is the alternative, not an additional override.
+    Needed but unsupported targeting/availability queries raise, never return
+    invented pools or default availability to false.
     """
     if primary is None and specials is None:
         primary, specials = retained_runtime_contexts(runtime, owner)
     elif primary is None or specials is None:
         raise npc.UnsupportedNpcMove('Supply both explicit primary/special captures or use retained native contexts')
+    if provider_constants is not None and tree is not None:
+        raise npc.UnsupportedNpcMove('Supply actual default-provider constants or an explicit native tree, not both')
+    if availability_queries is not None and not isinstance(availability_queries,AvailabilityQueries):
+        raise npc.UnsupportedNpcMove('Actual native reinforcement/summon query bindings are required')
+    if availability_queries is not None and any(value is not None and not callable(value) for value in (availability_queries.reinforce_available,availability_queries.summon_available)):
+        raise npc.UnsupportedNpcMove('Native availability queries must be functional, not captured desired booleans')
+    if provider_constants is not None:
+        tree=npc.default_provider_tree(runtime.data['version'],constants=provider_constants)
     context = runtime_context(runtime, owner, primary=primary, specials=specials, battle_type=battle_type)
     streams = getattr(runtime, 'native_random_streams', None)
     if streams is None:
@@ -216,9 +253,15 @@ def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_t
         # SINGLE_HEALTH equality uses CB0ED0, the same absolute comparator as
         # controller taunt priority, not relative Mathf.Approximately.
         return abs(f32(f32(a) - f32(b))) < f32(.000001)
+    def availability(name):
+        callback=None if availability_queries is None else getattr(availability_queries,name)
+        if callback is None:return None
+        return lambda context:_bool(callback(runtime,owner,context))
     hooks = npc.Hooks(lambda id: id in data['battleTargetingRule'], rule_executor,
         lambda unit: min(max(0, unit.health), int(f32(unit.stat(1)))), hp_percent,
-        approximately=equal, other_module=other_module)
+        approximately=equal, other_module=other_module,
+        persistent_effect_active=lambda unit,tag:persistent_effect_active(runtime,unit,tag),
+        reinforce_available=availability('reinforce_available'),summon_available=availability('summon_available'))
     ai = npc.NativeAI(streams.opponent_ability, hooks)
     choice = ai.evaluate(context, npc.basic_only_provider_tree(runtime.data['version']) if tree is None else tree)
     if choice.ability is None:

@@ -287,3 +287,37 @@ not a complete captured-account encounter, native-client comparison, live quest
 counter increase or account result submission. No account resources were spent.
 Full encounter readiness remains false pending opening passives, unsupported AI
 rules/configuration, remaining FSM/lifecycle stages and the live transport adapter.
+
+## Full provider connected to special execution
+
+The runtime adapter accepts `provider_constants` containing the actual complete
+post-override default-provider configuration. It builds the original twenty-node
+tree using those values. An explicitly supplied tree is an alternative; combining
+both is rejected. Omitted constants/tree retain the original basic-only guard,
+not invented constructor settings for a live account.
+
+The full tree now queries applied persistent descriptive tags through the actual
+runtime controller/effect list. Base affiliation/category tags and bare base_tags
+do not count as active effects. Changed controller identities, unknown definitions
+or mismatched applied tags remain guarded. This follows the native persistent
+node's positive live-tag-count query, independently of its modifier field.
+
+`AvailabilityQueries` binds functional reinforcement and summon controller queries
+through selection, opening execution and the shared dispatcher. Each receives the
+same copied runtime, actual owner and current native AI context. These are local
+controller queries, not account calls. Missing callbacks and unknown/non-boolean
+results are not treated as false. A node queries them only when its genuine chance
+and traversal reach it; an earlier priority result does not invent later queries.
+
+Eight focused offline checks cover a real Luminara special chosen by the full
+tree, actual damage and cooldown start, a real Zam priority special, shared-update
+execution, current applied-tag query calls, missing/unknown availability, invalid
+configuration and late-failure rollback of effects, callbacks and RNG. Opponent
+effects do not increment player quest counters. Controlled availability hooks in
+these fixtures explicitly return false; they are not proof that live native
+reinforcement/summon capture is connected or that every availability path is
+implemented. Native preferred-target execution and unknown profiles remain guarded.
+
+This is another connected engine component, not a completed captured-account
+encounter. Full encounter readiness and transport remain disabled; no live quest
+counter increase or account resource spending is established by these checks.
