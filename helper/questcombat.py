@@ -282,7 +282,11 @@ def conditions(initial,profile):
   # path or disappear as an unclassified condition.
   gac_combat=re.search(r'\bGrand Arena\b',desc,re.I) and re.search(r'\b(?:attempt|inflict|gain|remove|stun|dispel|win|defeat|attack|play|enter|conquer|revive|clear|use)\b',desc,re.I)
   if gac_condition or gac_combat:
-   kind='manual-gac';reason='Grand Arena battle execution and its native achievement counters are not implemented; complete this in the official game, then refresh.'
+   from grand_arena_quests import requirement
+   from gac_quest_requirements import blocked_reason
+   kind='manual-gac';gac_requirement=requirement(desc,owned)
+   reason=('Grand Arena battle execution: handled by quest attacks; requires a joined attack phase and available locked-roster units' if gac_requirement and gac_requirement.get('supported') else blocked_reason(gac_requirement))
+   if gac_requirement and gac_requirement.get('unitDefinition') and not gac_requirement.get('owned'):reason=f"Requires an unlocked {gac_requirement['unitName']} in the attacking squad; Grand Arena battle execution will skip this quest until eligible"
   elif generic_battle:
    kind='battle-win';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
   elif only_using or explicit_using:
@@ -553,7 +557,7 @@ def conditions(initial,profile):
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
  return rows
 
 def shared_targets(condition,rows):
@@ -663,8 +667,11 @@ def run(session,payload,progress,enrich_result=True):
  budget=payload.get('crystalLimit',0)
  if type(budget)!=int or not 0<=budget<=100000:raise ValueError('Choose a valid quest battle crystal limit')
  if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
- profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{});paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0
- for _ in range(maximum):
+ profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{});paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0;gac_battles=0
+ import grand_arena_quests
+ if grand_arena_quests.pending(session,profile,quest_id):
+  profile,gac_result=grand_arena_quests.run(session,profile,maximum,quest_id,progress);results.extend(gac_result['results']);gac_battles=gac_result['battles'];error=gac_result.get('error');totals.restore(gac_result)
+ for _ in range(0 if error else max(0,maximum-gac_battles)):
   rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id) and (quest_id is not None or paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)))),None)
   if not row:break
   seen.add(row['id']);targets=shared_targets(row,rows) if quest_id is None else [row]
@@ -706,7 +713,7 @@ def run(session,payload,progress,enrich_result=True):
  remaining=conditions(session._initial,profile)
  for row in remaining:
   if not row['available'] and (quest_id is None or quest_id==row['id']):
-   status='official battle required' if row['kind'] in ('manual-effect','manual-gac') else 'blocked'
+   status='handled by Grand Arena' if row['kind']=='manual-gac' and (row.get('gacRequirement') or {}).get('supported') else 'official battle required' if row['kind'] in ('manual-effect','manual-gac') else 'blocked'
    results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=row['reason'],before=row['current'],current=row['current']))
-   emit(row['description']+': '+status+' — '+row['reason'],'info' if status=='official battle required' else 'warning')
+   emit(row['description']+': '+status+' — '+row['reason'],'info' if status in ('official battle required','handled by Grand Arena') else 'warning')
  return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())

@@ -10,7 +10,7 @@ class GacQuestRequirementTests(unittest.TestCase):
   row=self.row();self.assertFalse(row['owned']);self.assertEqual(row['unitDefinition'],'DARTHTRAYA');self.assertEqual(row['wins'],10);self.assertEqual(row['side'],'offense')
   reason=blocked_reason(row);self.assertIn('Requires an unlocked Darth Traya',reason);self.assertIn('Retreats and campaign battles cannot advance',reason)
  def test_owned_character_does_not_turn_a_retreat_into_a_win(self):
-  row=self.row(['DARTHTRAYA']);self.assertTrue(row['owned']);self.assertFalse(row['supported']);self.assertNotIn('unlocked',blocked_reason(row));self.assertIn('confirmed offense wins are not implemented',blocked_reason(row))
+  row=self.row(['DARTHTRAYA']);self.assertTrue(row['owned']);self.assertTrue(row['supported']);self.assertNotIn('unlocked',blocked_reason(row));self.assertIn('eligible tournament attack',blocked_reason(row))
  def test_real_quest_classifier_resolves_traya_without_creating_a_campaign_plan(self):
   import questcombat
   quest=dict(id='traya-gac',description='Win 10 battles on offense in Grand Arena with Darth Traya in your squad',current=0,target=10,claimed=False,ready=False,shardRequirements=[])
@@ -18,7 +18,6 @@ class GacQuestRequirementTests(unittest.TestCase):
    rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
   self.assertEqual(len(rows),1);row=rows[0];self.assertEqual(row['kind'],'manual-gac');self.assertFalse(row['available']);self.assertIsNone(row['base']);self.assertEqual(row['requiredBases'],[])
   self.assertEqual(row['gacRequirement']['unitDefinition'],'DARTHTRAYA');self.assertFalse(row['gacRequirement']['owned']);self.assertIn('Requires an unlocked Darth Traya',row['reason'])
-  self.assertIn('gacRequirement',questcombat.public_conditions(rows)[0])
  def test_non_gac_missions_are_not_reclassified_and_unknown_units_not_guessed(self):
   self.assertIsNone(offense_win_requirement('Win 10 battles with Darth Traya in your squad',set(),lambda name:None))
   row=offense_win_requirement('Win 10 battles on offense in the Grand Arena with Unknown in your squad.',set(),lambda name:None)

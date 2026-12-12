@@ -45,9 +45,7 @@ is reported. This records a server-side loss/participation attempt only; it
 does not fabricate a win, feat counter, or banner result, and a server rejection
 stops the account without retrying.
 
-The next requirements are the original client's saved-defense update semantics
-and validated squad selection for real wins. The shared combat engine remains
-incomplete; client-reported wins are not a substitute for implementing it.
+A separate automatic quest route now prioritizes supported named-character offense-win and Protection Up objectives over the participation fallback. It uses locked-roster eligibility and the existing user-requested client-reported result path, with persisted quest-counter verification and no repeated failed objectives. This is not a completed turn simulator, and no live GAC quest gain has been verified for that route. See [Grand Arena quest attacks](grand-arena-quest-attacks.md). Saved-defense repair and the remaining combat engine stay incomplete.
 
 Native schema sources: installed 0.41.1 `GameEventType`,
 `GetTerritoryMapStatusesResponse`, `TerritoryTournamentEventStatus`,
