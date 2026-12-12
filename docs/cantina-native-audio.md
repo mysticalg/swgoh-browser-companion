@@ -26,7 +26,7 @@ Test automatic Cantina playback after one click, volume, loop toggles, individua
 
 ## Pending integration
 
-The separate quest-overlay checkout is unavailable on this computer. No provisional overlay art was integrated. Transfer the exact patch and reverse-engineering report before review.
+The separate quest-overlay evidence pass completed on dave-desktop at commit `414461b` on `codex/quest-overlay-cantina`. That isolated report remains available for review; its provisional overlay art has not been integrated into the active Cantina.
 
 The room includes 12 native patrons at native placements, with table-playing, drinking, cleaning, look/talk idles and nine native fidgets. Cross-character relaxed/seated clip reuse still needs rig, prop and contact validation. Current roster snapshots do not prove historical unlock order; future confirmed inactive-to-active changes need a persistent per-account event record. No recent unlock history was invented.
 

@@ -148,6 +148,7 @@ async function loadNativePatrons(){
 }
 function makeCantinaStand(account,index,total,template=null,patron=null){
  const bounds=template?new THREE.Box3().setFromObject(template):null,size=bounds?.getSize(new THREE.Vector3());
+ if(patron&&size)patron={...patron,radius:Math.max(patron.radius,Math.hypot(size.x,size.z)/2)};
  const spot=chooseCantinaSpot(index,{halfX:size?size.x/2:.55,halfZ:size?size.z/2:.55},cantinaObstacles,cantinaPlacements,point=>!patron||cantinaNavigation?.isWalkable(point,patron.radius));
  if(!spot)return false;
  if(patron&&!cantinaNavigation?.isWalkable(spot,patron.radius))return false;
