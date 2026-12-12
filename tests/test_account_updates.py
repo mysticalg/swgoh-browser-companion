@@ -49,6 +49,15 @@ class AccountUpdateTests(unittest.TestCase):
   self.now+=120;self.session.account(compact=True);self.assertEqual(self.session.reads,1)
   self.now+=180;self.session.account(compact=True);self.assertEqual(self.session.reads,2)
   self.scope='run2';self.session.account(compact=True);self.assertEqual(self.session.reads,3)
+ def test_confirmed_toast_feed_survives_public_resource_merge_and_cached_return(self):
+  evidence=dict(source='confirmed-objectives',allyCode='123',revision='test',complete=True,quests=[])
+  def attach(session,profile):profile['questToasts']=copy.deepcopy(evidence)
+  with patch('quest_toast_feed.attach',side_effect=attach) as observe:
+   first=self.session.account(compact=True);cached=self.session.account(compact=True)
+  self.assertEqual(observe.call_count,1);self.assertEqual(self.session.reads,1)
+  for profile in (first,cached,self.state['profile'],self.state['accountBalances']['accounts'][0]):self.assertEqual(profile['questToasts'],evidence)
+  import account_balances
+  self.assertEqual(account_balances.summary(first)['questToasts'],evidence)
  def test_no_cache_outside_run_and_full_refresh_reuses_only_within_operation(self):
   self.scope=None
   self.session.account(compact=True);self.session.account(compact=True)

@@ -9,7 +9,7 @@ import account_inspection
 
 _state=None
 _lock=None
-_INSTALL_VERSION=3
+_INSTALL_VERSION=4
 RESOURCE_FIELDS=('currencies','energy','serverTime','dailyResetAt','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -28,6 +28,8 @@ def bind(state,lock):
  if session is not None and hasattr(session,'account') and hasattr(session,'rpc'):install(type(session))
 
 def publish(session,profile):
+ import quest_toast_feed
+ quest_toast_feed.attach(session,profile)
  import cantina_unlock_history
  history=cantina_unlock_history.record_snapshot(profile)
  if history is not None:profile['cantinaUnlockHistory']=history
@@ -42,6 +44,7 @@ def publish(session,profile):
  if not code:return
  profile_values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
  if 'cantinaUnlockHistory' in profile:profile_values['cantinaUnlockHistory']=copy.deepcopy(profile['cantinaUnlockHistory'])
+ if 'questToasts' in profile:profile_values['questToasts']=copy.deepcopy(profile['questToasts'])
  # Clear an expired/missing boundary instead of leaving a stale countdown in
  # the saved-alt balance row after the next server snapshot.
  profile_values['dailyResetAt']=int(profile.get('dailyResetAt') or 0)
@@ -119,7 +122,7 @@ def install(session_class=None):
   @functools.wraps(base_summary)
   def summary(profile):
    result=base_summary(profile)
-   for key in ('roster','rosterCount','snapshotRevision','cantinaUnlockHistory'):
+   for key in ('roster','rosterCount','snapshotRevision','cantinaUnlockHistory','questToasts'):
     if key in profile:result[key]=copy.deepcopy(profile[key])
    return result
   summary._cantina_roster_summary=True

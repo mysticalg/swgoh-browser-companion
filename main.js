@@ -47,6 +47,9 @@ const patronFiles=import.meta.glob('./assets/cantina/patrons/*.{glb,json}',{eage
 const avatarFiles=import.meta.glob('./assets/cantina/avatars/*.glb',{eager:true,query:'?url',import:'default'});
 const $=s=>document.querySelector(s),asset=p=>new URL(`./assets/${p}`,import.meta.url).href;
 const resourceHud=mountCantinaResourceHud({host:document.body,iconFactory:gameIcon});
+import {mountQuestToasts} from './quest-toast.js';
+import './quest-toast.css';
+mountQuestToasts();
 const canvas=$('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 let maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio);renderer.setPixelRatio(maxPixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.matrixAutoUpdate=false;scene.background=new THREE.Color('#171a1d');scene.fog=new THREE.Fog('#171a1d',35,75);
