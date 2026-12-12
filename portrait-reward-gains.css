@@ -1,0 +1,13 @@
+.altportraitreward{position:relative;z-index:2}.portraitrewardfallback,.rewardiconfallback{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid #668c9d;border-radius:3px;color:#d5eaf2;font-size:10px;flex:none}.operationreward{white-space:nowrap}.operationreward .operationrewardicon{object-fit:contain}
+
+/* Header actions reserve header space only; every resource row uses full width. */
+#altbalancerows .altbalancecardhead{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:6px}
+#altbalancerows .altbalanceactions{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#altbalancerows .altbalanceactions small{margin:0}
+#altbalancerows .altbalanceactions .altinspect{float:none;margin:0;padding:4px 8px;font-size:11px}
+#altbalancerows .altbalancecardbody{width:100%;clear:both}
+#altbalancerows .altbalancecard .altbalancemoney,#altbalancerows .altbalancecard .altbalanceextra{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 4px;width:100%}
+#altbalancerows .altbalancemoney>span,#altbalancerows .altbalanceextra>span,#altbalancerows .energybalancebutton>span{grid-template-columns:16px minmax(0,1fr);gap:2px;min-width:0;white-space:normal}
+#altbalancerows .altbalancemoney .gameicon,#altbalancerows .altbalanceextra .gameicon{width:16px;height:16px;margin:0;object-fit:contain}
+#altbalancerows .altbalancecard .balancevalue{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.25}
+#altbalancerows .energybalancebutton{min-width:0;width:100%}
