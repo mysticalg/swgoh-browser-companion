@@ -73,7 +73,7 @@ function makeCantinaLabel(account,anchor){
  const button=document.createElement('button');button.type='button';button.className='cantinalabel';button.setAttribute('aria-label',`Inspect ${account.name}`);button.title=`Inspect ${account.name}`;
  const portrait=account.portraitId?gameIcon(`playerportrait:${account.portraitId}`):account.fallbackPortrait?gameIcon(`portrait:${account.fallbackPortrait}`):null;
  if(portrait){portrait.className='cantinaportrait';portrait.alt='';button.append(portrait);}const identity=document.createElement('span');identity.className='cantinaidentity';const name=document.createElement('strong');name.textContent=account.name;const detail=document.createElement('small');detail.textContent=`Level ${account.level||'—'} · GP ${Number(account.highestGalacticPower||0).toLocaleString('en-GB')}`;identity.append(name,detail);button.append(identity);
- button.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('swgoh:inspect-account',{detail:{allyCode:account.allyCode}})));$('#labels').append(button);cantinaLabels.push({element:button,anchor});
+ button.dataset.cantinaAccount=String(account.allyCode||'').replace(/\D/g,'');button.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('swgoh:inspect-account',{detail:{allyCode:account.allyCode}})));$('#labels').append(button);cantinaLabels.push({element:button,anchor});
 }
 const dynamicAvatarFiles=new Map(),dynamicAnimationFiles=new Map();let avatarManifestPromise=null,lastAvatarManifestRead=-Infinity;
 async function refreshAvatarManifest(){

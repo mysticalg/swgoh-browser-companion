@@ -24,6 +24,9 @@ import {gameIcon,iconForText,rewardIcon} from './game-icons.js';
 import {mountPortraitRewardGains} from './portrait-reward-gains.js';
 import './portrait-reward-gains.css';
 const portraitRewardGains=mountPortraitRewardGains({icon:rewardIcon,storage:(()=>{try{return localStorage;}catch{return undefined;}})()});
+import {mountCantinaRunStatus} from './cantina-run-status.js';
+import './cantina-run-status.css';
+mountCantinaRunStatus();
 
 
 import {renderStatistics,recordAccountStatistics} from './statistics-ui.js';
@@ -325,7 +328,7 @@ function show(raw){lastStatus=raw;registerPrivateAccounts([...(raw.savedAccounts
 
  }}
 
-function schedulePoll(delay){clearTimeout(timer);if(dialog.open&&!requesting)timer=setTimeout(poll,delay);}
+function schedulePoll(delay){clearTimeout(timer);if((dialog.open||lastStatus?.busy)&&!requesting)timer=setTimeout(poll,delay);}
 
 async function poll(){
 
@@ -391,7 +394,7 @@ async function request(path,payload={},allowMulti=true,targetOverride=''){
 
 $('#account').onclick=()=>{dialog.showModal();if(supported){$('#opencompanion').hidden=local;if(!local)logLocal('Connecting to the companion on this PC. Allow local network access if your browser asks.');poll();}else{connectButton.hidden=true;$('#accountrefresh').hidden=true;$('#accountreload').hidden=true;$('#accountlink').hidden=true;$('#accountforget').hidden=true;status.textContent='Start the local companion on your PC to browse your account.';}};
 
-$('#accountclose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{pollGeneration++;clearTimeout(timer);unitModelCleanup?.();unitModelCleanup=null;selected=null;$('#unitdetail').hidden=true;});connectButton.onclick=()=>request(viewCode?'/api/refresh':'/api/connect');$('#accountrefresh').onclick=()=>request('/api/refresh');$('#accountreload').onclick=()=>request('/api/helper/reload');$('#accountlink').onclick=()=>request('/api/session/link');$('#accountforget').onclick=()=>request('/api/session/forget');
+$('#accountclose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{pollGeneration++;schedulePoll(1000);unitModelCleanup?.();unitModelCleanup=null;selected=null;$('#unitdetail').hidden=true;});connectButton.onclick=()=>request(viewCode?'/api/refresh':'/api/connect');$('#accountrefresh').onclick=()=>request('/api/refresh');$('#accountreload').onclick=()=>request('/api/helper/reload');$('#accountlink').onclick=()=>request('/api/session/link');$('#accountforget').onclick=()=>request('/api/session/forget');
 
 $('#accountswitch').onchange=()=>inspectAccount($('#accountswitch').value);
 
