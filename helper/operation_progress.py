@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 _lock=threading.RLock();_local=globals().get('_local') or threading.local();_run=globals().get('_run')
 _requests=globals().get('_requests',{});_previous=globals().get('_previous',{})
-_CALLERS={'smart','questcomplete','questcombat','objectives','objective_resources','upgrades','scavenger','shop','farming','campaigns','activities','events','conquest','fleet','coliseum','era_arena','arena','guild','territory','free_rewards','inbox','traincraft','modquests','questmodlevels','modmanage','modfarm','datacrons','lightspeed','shipment_watcher','connection','server'}
+_CALLERS={'smart','questcomplete','questcombat','objectives','objective_resources','upgrades','scavenger','shop','farming','campaigns','activities','events','conquest','fleet','coliseum','era_arena','arena','guild','territory','free_rewards','inbox','traincraft','modquests','questmodlevels','modmanage','modfarm','datacrons','lightspeed','shipment_watcher','connection','server','grand_arena','grand_arena_quests','quest_battle_inputs'}
 _RPC=re.compile(r'^([A-Za-z]+Rpc)\.([A-Za-z0-9]+): (requesting|response received|server code \d+)$')
 
 def _emit(message,level='info'):
@@ -17,7 +17,8 @@ def _caller():
  for _ in range(18):
   if frame is None:break
   module=frame.f_globals.get('__name__','').split('.')[-1]
-  if module in _CALLERS:return module+'.'+frame.f_code.co_name
+  transport_wrapper=module=='questcombat' and frame.f_code.co_qualname=='_install_battle_start_capture.<locals>.capture'
+  if module in _CALLERS and not transport_wrapper:return module+'.'+frame.f_code.co_name
   frame=frame.f_back
  return None
 

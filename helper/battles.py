@@ -7,10 +7,14 @@ def retreat_payload(battle_data,battle_type):
  return field(2,state)+field(3,3)+field(7,battle_type)+field(13,1)
 
 def enter_and_retreat(session,start_payload,battle_type=1):
- response=session.rpc('BattleRpc','BattleStart',start_payload)
+ try:response=session.rpc('BattleRpc','BattleStart',start_payload)
+ except RpcError as failure:
+  failure.battle_started=False;raise
  battle_data=first(response,1,b'')
  if not battle_data:raise RuntimeError('Battle entry returned no battle data. Stopped without submitting an outcome.')
- session.rpc('BattleRpc','BattleFinish',retreat_payload(battle_data,battle_type))
+ try:session.rpc('BattleRpc','BattleFinish',retreat_payload(battle_data,battle_type))
+ except RpcError as failure:
+  failure.battle_started=True;raise
  return session.account()
 
 def win_payload(battle_data,battle_type=1,stars=1):

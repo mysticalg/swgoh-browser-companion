@@ -226,9 +226,14 @@ def run_coliseum_daily(session):
  if not remaining(profile,'coliseum_battle'):return profile,[]
  request=coliseum_plan(session._initial,profile['serverTime'])
  if not request:return profile,[dict(activity='Coliseum',status='blocked',reason='No current boss and eligible loaned squad could be verified')]
+ import battle_entry_rejections as entry_rejections
+ skipped=entry_rejections.reason(session,'Coliseum',request)
+ if skipped:return profile,[dict(activity='Coliseum',status='blocked',reason=skipped)]
  from battles import enter_and_retreat
  try:profile=enter_and_retreat(session,request,11)
  except RpcError as failure:
+  if failure.code==9 and getattr(failure,'battle_started',True) is False:
+   return profile,[dict(activity='Coliseum',status='blocked',reason=entry_rejections.remember(session,'Coliseum',request,9))]
   profile=session.account()
   return profile,[dict(activity='Coliseum',status='unverified',reason=f'Battle request returned server code {failure.code}; no automatic retry')]
  return profile,[dict(activity='Coliseum',status='completed' if not remaining(profile,'coliseum_battle') else 'unverified')]
