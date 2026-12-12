@@ -21,13 +21,13 @@ export function avatarFootprint(spot,halfX=.55,halfZ=.55,padding=.15){
  return {minX:spot.x-x,maxX:spot.x+x,minZ:spot.z-z,maxZ:spot.z+z,yaw};
 }
 export function overlaps(a,b){return a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;}
-export function chooseCantinaSpot(index,footprint,obstacles,placed){
+export function chooseCantinaSpot(index,footprint,obstacles,placed,accept=()=>true){
  const preferred=CANTINA_SPOTS.map((_,i)=>CANTINA_SPOTS[(i+index)%CANTINA_SPOTS.length]);
  // Overflow uses clear floor areas rather than stacking actors into furniture.
  const fallback=[];for(let z=-13;z<=4;z+=2.8)for(let x=-18;x<=11;x+=2.8)fallback.push({name:'Cantina floor',x,z,lookX:0,lookZ:6});
  for(const spot of [...preferred,...fallback]){
   const bounds=avatarFootprint(spot,footprint?.halfX,footprint?.halfZ);
-  if(![...obstacles,...placed].some(other=>overlaps(bounds,other)))return {...spot,bounds,yaw:bounds.yaw};
+  if(accept(spot)&&![...obstacles,...placed].some(other=>overlaps(bounds,other)))return {...spot,bounds,yaw:bounds.yaw};
  }
  return null;
 }

@@ -34,3 +34,12 @@ export function createNativeIdle(root,data,seed=0){
   mixer.update(delta);
  },dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);}};
 }
+
+/** One mixer per actor; reuse decoded actions and blend without extra timers. */
+export function createNativeMotion(root,idleData,walkData,seed=0){
+ const mixer=new THREE.AnimationMixer(root),clips=[idleData,walkData].map(data=>nativeAnimationClip(root,data)),actions=new Map(clips.map(clip=>[clip.name,mixer.clipAction(clip)]));
+ let active=null,previous=null;
+ function play(name,duration=.25){const next=actions.get(name);if(!next||next===active)return false;next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();if(active)active.crossFadeTo(next,duration,false);active=next;return true;}
+ play(idleData.name);mixer.setTime((seed*.371)%clips[0].duration);
+ return {name:idleData.name,mixer,play,sample(seconds){const dt=previous===null?0:Math.max(0,Math.min(.1,seconds-previous));previous=seconds;mixer.update(dt);},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);}};
+}

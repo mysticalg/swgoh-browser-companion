@@ -126,13 +126,13 @@ function publishCantinaRoster(raw){
 
  const accounts=(raw.savedAccounts||[]).map(saved=>{
 
-  const code=accountCode(saved.allyCode),row=balances.get(code)||{},profile=code===active?raw.profile||{}:{},roster=row.roster||profile.roster||[];
+  const code=accountCode(saved.allyCode),row=balances.get(code)||{},profile=code===active?raw.profile||{}:{},roster=profile.roster?.length?profile.roster:row.roster||[];
 
   const best=roster.filter(unit=>catalogue.units[unit.definition]?.type===1).sort((a,b)=>Number(b.galacticPower||0)-Number(a.galacticPower||0))[0],meta=best?catalogue.units[best.definition]:null;
 
   const portraitId=row.portraitId||profile.portraitId||'',portraitTexture=playerPortraitCatalogue.definitions[portraitId]?.texture||'';
 
-  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||''};
+  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.map(unit=>unit.definition).filter(Boolean).sort()};
 
  });
 
