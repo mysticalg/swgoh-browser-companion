@@ -1,6 +1,6 @@
 from protocol import account_snapshot,finish_snapshot
 """Cost-free reward planning from fresh account state; no paid or generic transactions."""
-import gzip,json,time
+import gzip,json,time,uuid
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
 from inbox import localize,messages
@@ -199,7 +199,7 @@ def claim_all_free(session,categories=None,enrich_result=True):
    # once, without a full snapshot between requests, then verify together.
    batch=[x for x in available if (x['service'],x['method'])!=saga][:20]
    groups=[[x] for x in batch]
-  before_initial=session._initial;completed=[];declined=[];combined=RewardTotals(u['definition'] for u in profile.get('roster',[]))
+  before_initial=session._initial;claim_batch_id=uuid.uuid4().hex;completed=[];declined=[];combined=RewardTotals(u['definition'] for u in profile.get('roster',[]))
   emit(f'Claim batch: {len(batch)} ready rewards · account check after the batch')
   for group in groups:
    a=group[0];seen.update(x['key'] for x in group);emit('Claim: '+a['title'])
@@ -241,6 +241,9 @@ def claim_all_free(session,categories=None,enrich_result=True):
      row['rewardSource']='Verified inventory increase after claim' if len(completed)==1 and len(group)==1 else 'Combined verified inventory increase after claim batch'
     elif len(group)>1 and index==0:row['rewardSource']=f'Combined native receipt for {len(group)} quest/headline claims'
     if claim['key'].startswith('objective:'):row['questId']=claim['key'].removeprefix('objective:')
+    if confirmed and row['rewards']:
+     import telemetry_history
+     telemetry_history.record_grants(profile.get('allyCode'),claim_batch_id+':'+str(len(results)),row['rewards'],revision=profile.get('snapshotRevision'))
     results.append(row);emit(claim['title']+(': claim verified' if confirmed else ': claim not yet verified'),'success' if confirmed else 'warning')
   for claim,code in declined:
    if code==9 and claim['method']=='BuyItem' and claim['key'] not in still_ready:

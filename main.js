@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './multi-account.css';
 import './style.css';
 import './roster.css';
+import './statistics.css';
 import './inbox.css';
 import './settings-persistence.js';
 import './account-roster.js';

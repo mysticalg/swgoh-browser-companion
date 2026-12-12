@@ -9,7 +9,7 @@ import json,threading,secrets,sys,webbrowser
 import importlib
 from session_reader import Reader
 from protocol import Session,ALLOWED_HOSTS
-from urllib.parse import urlparse
+from urllib.parse import urlparse,parse_qs
 import session_store
 import operation_log
 import operation_progress as op
@@ -186,6 +186,12 @@ class Handler(SimpleHTTPRequestHandler):
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
+  elif self.path.startswith('/api/telemetry-history'):
+   try:
+    query=parse_qs(urlparse(self.path).query)
+    import telemetry_history
+    self.reply(telemetry_history.instance().history(int(query.get('after',['0'])[0]),int(query.get('limit',['1000'])[0]),query.get('account',[None])[0]))
+   except (ValueError,TypeError):self.reply({'error':'Invalid telemetry history filter'},400)
   elif self.path.startswith('/api/'):self.reply({'error':'Unknown endpoint'},404)
   else:super().do_GET()
  def do_POST(self):

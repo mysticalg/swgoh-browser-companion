@@ -81,6 +81,8 @@ def publish(session,profile):
    row=dict(allyCode=code);rows.append(row)
   row.update(profile_values)
   balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(profile_values['syncedAt']))
+ import telemetry_history
+ telemetry_history.record_snapshot(profile)
  if gained or spent:
   import operation_log
   if gained:operation_log.emit('Account balance increased · confirmed after refresh','success',gained,'Rewards')
@@ -98,6 +100,8 @@ def enriched_snapshot(session,profile,scope):
  cached=getattr(session,'_account_enriched_cache',None)
  if scope and cached and cached[0]==key:return copy.deepcopy(cached[1])
  result=session.enrich_profile(profile)
+ import telemetry_history
+ telemetry_history.record_snapshot(result)
  session._account_enriched_cache=(key,copy.deepcopy(result)) if scope else None
  return result
 
