@@ -82,7 +82,9 @@ class Session:
   if self.server_time>10**12:self.server_time/=1000
   if code!=1:
    log_operation(f'{service}.{method}: server code {code}','warning')
-   raise RpcError(code)
+   failure=RpcError(code)
+   failure.rpc_service=service;failure.rpc_method=method
+   raise failure
   log_operation(f'{service}.{method}: response received')
   for raw_message in envelope.get(9,[]):
    message=decode(raw_message)

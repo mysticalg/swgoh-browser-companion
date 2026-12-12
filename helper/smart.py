@@ -122,7 +122,8 @@ def run(session,payload,progress):
   except Exception as failure:
    cause=str(failure)[:300] if isinstance(failure,(RuntimeError,ValueError)) else type(failure).__name__
    error=f'{label} could not be confirmed: {cause}; stopped before continuing'
-   details[label]=dict(results=[],error=cause,errorType=type(failure).__name__)
+   from rpc_diagnostics import failure_context
+   details[label]=dict(results=[],error=cause,errorType=type(failure).__name__,**failure_context(failure))
    operation_log.emit(f'{label}: {cause}','warning')
    results.append(dict(activity=label,status='unverified',reason=error))
   emit(label)
