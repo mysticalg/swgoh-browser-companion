@@ -135,7 +135,7 @@ function publishCantinaRoster(raw){
 
   const portraitId=row.portraitId||profile.portraitId||'',portraitTexture=playerPortraitCatalogue.definitions[portraitId]?.texture||'';
 
-  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.map(unit=>unit.definition).filter(Boolean).sort()};
+  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
 
  });
 

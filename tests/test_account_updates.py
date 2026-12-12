@@ -32,6 +32,16 @@ class AccountUpdateTests(unittest.TestCase):
   self.assertEqual(self.session.observed['snapshotRevision'],'old')
   self.assertEqual(profile['balanceRevision'],profile['snapshotRevision'])
   self.assertEqual(self.session.reads,1)
+ def test_cantina_history_uses_existing_read_and_reaches_profile_balance_and_cached_returns(self):
+  evidence=dict(source='confirmed-owned-additions',baselineEstablished=True,events=[])
+  with patch('cantina_unlock_history.record_snapshot',return_value=evidence) as observe:
+   first=self.session.account(compact=True);cached=self.session.account(compact=True)
+  self.assertEqual(observe.call_count,1);self.assertEqual(self.session.reads,1)
+  for profile in [first,cached,self.state['profile'],self.state['accountBalances']['accounts'][0]]:
+   self.assertEqual(profile['cantinaUnlockHistory'],evidence)
+  import account_balances
+  row=account_balances.summary({**first,'roster':[dict(definition='VADER')],'rosterCount':1})
+  self.assertEqual(row['cantinaUnlockHistory'],evidence);self.assertEqual(row['roster'],[dict(definition='VADER')]);self.assertEqual(row['snapshotRevision'],first['snapshotRevision'])
  def test_unchanged_compact_reads_reuse_a_copy_across_planning_but_expire(self):
   a=self.session.account(compact=True);a['currencies'][0]['quantity']=999
   self.assertEqual(self.session.account(compact=True)['currencies'][0]['quantity'],100)

@@ -9,8 +9,16 @@ import {createCantinaFloor} from './cantina-floor.js';
 import {createCantinaNavigation} from './cantina-navigation.js';
 import {createCantinaWander} from './cantina-wander.js';
 import {selectWanderingPatrons} from './cantina-roster-patrons.js';
+import {attachNativeCups,nativePatronActions} from './cantina-native-props.js';
+const nativeDrinkFiles=import.meta.glob('./assets/cantina/poses/*-drink.json',{eager:true,query:'?url',import:'default'});
 const walkFiles=import.meta.glob('./assets/cantina/locomotion/*.json',{eager:true,query:'?url',import:'default'});
 const idleFiles=import.meta.glob('./assets/cantina/animations/*.json',{eager:true,query:'?url',import:'default'});
+const poseFiles=import.meta.glob('./assets/cantina/poses/*-hmn_*.json',{eager:true,query:'?url',import:'default'}),poseData=new Map();
+const standingPoseNames=['hmn_cantina_standingfidget_shoulder','hmn_cantina_standingfidget_lookleft'];
+async function loadStandingPoses(key){
+ if(!poseData.has(key))poseData.set(key,Promise.all(Object.entries(poseFiles).filter(([path])=>standingPoseNames.some(name=>path.endsWith(`/poses/${key}-${name}.json`))).map(async([,url])=>{const response=await fetch(url);if(!response.ok)throw Error('Native standing pose unavailable');return response.json();})).catch(()=>[]));
+ return poseData.get(key);
+}
 const walkData=new Map();let cantinaNavigation=null,cantinaWander=null,wanderingActors=new Map(),wanderFrame=0;
 import {registerPrivateAccounts} from './privacy-mode.js';
 import * as THREE from 'three';
@@ -138,9 +146,13 @@ async function loadNativePatrons(){
  for(const [index,actor] of nativePatrons.actors.entries()){
   try{
    const gltf=await gltfLoader.loadAsync(patronFiles[`./assets/cantina/patrons/${actor.model}`]);await prepareNativeAvatarRender(gltf);
-   const response=await fetch(patronFiles[`./assets/cantina/patrons/${actor.animation}`]);if(!response.ok)throw Error('Native patron idle unavailable');const data=await response.json();
+   const response=await fetch(patronFiles[`./assets/cantina/patrons/${actor.animation}`]);if(!response.ok)throw Error('Native patron idle unavailable');let data=await response.json();
+   const cups=attachNativeCups(gltf.scene,gltf.parser),drinkUrl=nativeDrinkFiles[`./assets/cantina/poses/${actor.key}-drink.json`];let drink=null;
+   if(cups&&drinkUrl){const response=await fetch(drinkUrl);if(response.ok)drink=await response.json();}
+   data=nativePatronActions(data,{cups,drink});
    const placement=new THREE.Group();placement.name=actor.name;placement.matrix.fromArray(actor.matrix);placement.matrixAutoUpdate=false;placement.add(gltf.scene);cantinaRoot.add(placement);placement.updateMatrixWorld(true);
-   const idle=createNativeIdle(gltf.scene,data,index);nativePatronIdles.push(idle);placement.userData.nativeIdle=idle.name;
+   const idleSeed=cups?index*(data.alternates?.length||1):index;
+   const idle=createNativeIdle(gltf.scene,data,idleSeed);idle.actorName=actor.name;nativePatronIdles.push(idle);placement.userData.nativeIdle=idle.name;
    const bounds=new THREE.Box3().setFromObject(gltf.scene);idle.bounds=bounds.getBoundingSphere(new THREE.Sphere());idle.bounds.radius*=1.1;cantinaObstacles.push({minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z,name:actor.name});
    gltf.scene.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;}});
   }catch(error){console.warn(`Could not load native Cantina patron ${actor.name}`,error);}
@@ -148,7 +160,7 @@ async function loadNativePatrons(){
 }
 function makeCantinaStand(account,index,total,template=null,patron=null){
  const bounds=template?new THREE.Box3().setFromObject(template):null,size=bounds?.getSize(new THREE.Vector3());
- if(patron&&size)patron={...patron,radius:Math.max(patron.radius,Math.hypot(size.x,size.z)/2)};
+ if(patron&&size)patron={...patron,radius:Math.max(patron.radius,Math.hypot(size.x,size.z)/2)+.25};
  const spot=chooseCantinaSpot(index,{halfX:size?size.x/2:.55,halfZ:size?size.z/2:.55},cantinaObstacles,cantinaPlacements,point=>!patron||cantinaNavigation?.isWalkable(point,patron.radius));
  if(!spot)return false;
  if(patron&&!cantinaNavigation?.isWalkable(spot,patron.radius))return false;
@@ -157,9 +169,9 @@ function makeCantinaStand(account,index,total,template=null,patron=null){
  ring.name='cantina-alt-ring';ring.rotation.x=-Math.PI/2;ring.position.y=.025;stand.position.set(spot.x,0,spot.z);stand.rotation.y=spot.yaw;stand.userData={location:spot.name,allyCode:account.allyCode,footprint:spot.bounds,modelKey:patron?.modelKey||modelForAccount(account)};
  const model=template?cloneSkeleton(template):null;if(model)stand.add(model);stand.add(ring);avatarRoot.add(stand);stand.updateMatrix();stand.matrixAutoUpdate=false;stand.updateMatrixWorld(true);
  if(model){
-  const motion=patron&&model.userData.nativeAnimation?createNativeMotion(model,model.userData.nativeAnimation,patron.walk,index):null;
+  const motion=patron&&model.userData.nativeAnimation?createNativeMotion(model,model.userData.nativeAnimation,patron.walk,index,patron.poses||[]):null;
   cantinaIdles.push(motion||(model.userData.nativeAnimation?createNativeIdle(model,model.userData.nativeAnimation,index):createCantinaIdle(model,index)));
-  if(motion)wanderingActors.set(`${account.allyCode}:${patron.id}`,{stand,motion,descriptor:{id:patron.id,accountId:account.allyCode,modelKey:patron.modelKey,confirmedRoster:true,x:spot.x,z:spot.z,yaw:spot.yaw,radius:patron.radius,speed:.7,idleClip:model.userData.nativeAnimation.name,walkClip:{name:patron.walk.name,verified:true}}});
+  if(motion){stand.userData.selectionReason=patron.selectionReason;wanderingActors.set(`${account.allyCode}:${patron.id}`,{stand,motion,descriptor:{id:patron.id,accountId:account.allyCode,modelKey:patron.modelKey,confirmedRoster:true,x:spot.x,z:spot.z,yaw:spot.yaw,radius:patron.radius,speed:.7,idleClip:model.userData.nativeAnimation.name,walkClip:{name:patron.walk.name,verified:true},contexts:(patron.poses||[]).map(clip=>({key:'relaxed-standing',verified:true,contactFree:true,pose:'standing',clip:clip.name,duration:clip.duration}))}});}
  }
  if(!patron)makeCantinaLabel(account,stand);return true;
 }
@@ -170,8 +182,8 @@ function clearCantinaRoster(){
  avatarRoot.clear();
 }
 async function renderCantinaRoster(accounts){
- accounts=Array.isArray(accounts)?accounts:[];registerPrivateAccounts(accounts);cantinaRoster=accounts;if(!cantinaReady)return;await refreshAvatarManifest();
- const modelKey=cantinaModelKey(accounts,modelForAccount)+'|'+JSON.stringify(selectWanderingPatrons(accounts).map(row=>[row.account.allyCode,row.modelKey]))+'|'+accounts.map(account=>Number(avatarModelKeys.has(modelForAccount(account)))).join('');
+ accounts=Array.isArray(accounts)?accounts.slice(0,8):[];registerPrivateAccounts(accounts);cantinaRoster=accounts;if(!cantinaReady)return;const version=++cantinaRosterVersion;await refreshAvatarManifest();if(version!==cantinaRosterVersion)return;
+ const modelKey=cantinaModelKey(accounts,modelForAccount)+'|'+JSON.stringify(selectWanderingPatrons(accounts).map(row=>[row.account.allyCode,row.modelKey,row.selectionReason]))+'|'+accounts.map(account=>Number(avatarModelKeys.has(modelForAccount(account)))).join('');
  if(modelKey===cantinaBuiltKey&&cantinaLabels.length===accounts.length){
   for(let i=0;i<accounts.length;i++){
    const account=accounts[i],button=cantinaLabels[i].element,name=button.querySelector('strong'),detail=button.querySelector('small');
@@ -181,7 +193,7 @@ async function renderCantinaRoster(accounts){
   }
   return;
  }
- const version=++cantinaRosterVersion;clearCantinaRoster();cantinaBuiltKey='';const status=$('#cantina-roster-status');status.textContent=cantinaRoster.length?`${cantinaRoster.length} saved accounts · select a player to inspect that account`:'Link a game account to bring your roster into the Cantina.';if(!cantinaRoster.length)return;
+ clearCantinaRoster();cantinaBuiltKey='';const status=$('#cantina-roster-status');status.textContent=cantinaRoster.length?`${cantinaRoster.length} saved accounts · select a player to inspect that account`:'Link a game account to bring your roster into the Cantina.';if(!cantinaRoster.length)return;
  let missingModels=0;
  for(let i=0;i<cantinaRoster.length;i++){if(version!==cantinaRosterVersion)return;const account=cantinaRoster[i],key=modelForAccount(account);if(!key||!avatarModelKeys.has(key)){makeCantinaStand(account,i,cantinaRoster.length);missingModels++;continue;}
   try{const template=await loadAvatarTemplate(key);if(version!==cantinaRosterVersion)return;makeCantinaStand(account,i,cantinaRoster.length,template);
@@ -191,17 +203,22 @@ async function renderCantinaRoster(accounts){
   if(version!==cantinaRosterVersion)return;
   const url=walkFiles[`./assets/cantina/locomotion/${patron.modelKey}.json`];if(!url)continue;
   try{if(!walkData.has(patron.modelKey)){const response=await fetch(url);if(!response.ok)continue;walkData.set(patron.modelKey,await response.json());}
-   const template=await loadAvatarTemplate(patron.modelKey);if(version!==cantinaRosterVersion)return;
-   makeCantinaStand(patron.account,cantinaPlacements.length,accounts.length,template,{...patron,walk:walkData.get(patron.modelKey),radius:.55});
+   const template=await loadAvatarTemplate(patron.modelKey),poses=await loadStandingPoses(patron.modelKey);if(version!==cantinaRosterVersion)return;
+   makeCantinaStand(patron.account,cantinaPlacements.length,accounts.length,template,{...patron,walk:walkData.get(patron.modelKey),poses,radius:.55});
   }catch(error){console.warn('Cantina roster patron unavailable',error);}
  }
  if(wanderingActors.size){
   const stationary=avatarRoot.children.filter(stand=>![...wanderingActors.values()].some(actor=>actor.stand===stand)).map(stand=>stand.userData.footprint);
   const navigation=createCantinaNavigation({floorRegions:[{minX:-19,maxX:12,minZ:-14,maxZ:6.5}],obstacles:[...cantinaObstacles,...stationary],floorContains:(point,radius)=>cantinaNavigation.floor.contains(point,radius),cellSize:.65,maxNodes:4096});
-  cantinaWander=createCantinaWander({navigation,targets:CANTINA_SPOTS,maxMoving:2,onTransition:(state,change)=>wanderingActors.get(state.key)?.motion.play(change.to,change.duration)});
+  // Sparse named areas can all be reserved. Additional standing destinations
+  // come only from collision-tested native floor, never seat/contact guesses.
+  const floorTargets=[];for(let z=-12;z<=3;z+=3)for(let x=-17;x<=10;x+=3)floorTargets.push({x,z});
+  const targets=navigation.safeTargets([...CANTINA_SPOTS,...floorTargets],.55);
+  cantinaWander=createCantinaWander({navigation,targets:targets.map(spot=>({...spot,contextKey:'relaxed-standing',verifiedAnchor:true,pose:'standing'})),maxMoving:2,onTransition:(state,change)=>wanderingActors.get(state.key)?.motion.play(change.to,change.duration)});
   cantinaWander.setActors([...wanderingActors.values()].map(actor=>actor.descriptor));
  }
  if(missingModels)status.textContent=`${cantinaRoster.length} saved accounts · ${missingModels} shown by portrait; matching 3D models are not in this cache`;
+ if(wanderingActors.size)status.textContent+=' · '+(selectWanderingPatrons(accounts).some(row=>row.selectionReason.startsWith('Owned-roster'))?'Owned-roster fallback; recent supported unlock evidence unavailable':'Confirmed recent owned additions');
  if(version===cantinaRosterVersion)cantinaBuiltKey=modelKey;
 }
 window.addEventListener('swgoh:alt-roster',event=>renderCantinaRoster(event.detail?.accounts||[]));
@@ -300,7 +317,7 @@ async function init(){try{
  cantinaReady=true;const bartender=cantinaRoot.children.find(node=>node.name==='unit.char_bartender_pre');if(bartender){bartender.getWorldPosition(cantinaFocus);cantinaFocus.add(new THREE.Vector3(0,1.6,-3.8));}else cantinaFocus.set(-3,2.4,2);cantinaSpan=Math.min(50,Math.max(size.x,size.z));cantinaDepth=size.z;camera.fov=innerWidth<750?70:43;camera.updateProjectionMatrix();
  cameraActiveUntil=performance.now()+2500;$('#loading').hidden=true;showMenu();const initialView=cameraBase();camera.position.copy(initialView.target).add(new THREE.Vector3().setFromSpherical(initialView.spherical));camera.lookAt(initialView.target);requestAnimationFrame(render);
  }catch(e){console.error(e);$('#loadstatus').textContent=`Unable to load Cantina: ${e.message}. Please reload.`;$('#loading .spinner').hidden=true;}}
-window.__game={get battle(){return battle;},get mode(){return mode;},get units(){return units;},get renderer(){return renderer;},get camera(){return camera;},get scene(){return scene;},get cantinaRoster(){return cantinaRoster;},get cantinaPlacements(){return avatarRoot.children.map(stand=>({...stand.userData,position:stand.position.toArray()}));},get cantinaObstacles(){return cantinaObstacles;},get cantinaWander(){return cantinaWander?.getStates().map(({key,x,z,yaw,phase,clip})=>({key,x,z,yaw,phase,clip}))||[];},get rosterPreview(){const v=rosterModelViewer;return v?.host?{key:v.key,animation:v.animation?.name,time:v.animation?.mixer.time||0,paused:v.paused,camera:v.camera.position.toArray(),target:v.controls.target.toArray()}:null;},get graphics(){return {pixelRatio:renderer.getPixelRatio(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frameMeanMs:graphicsFrameMean,staticBatches:cantinaEffects?.batches,lightmappedMeshes:cantinaEffects?.lightmappedMeshes,nativePatrons:nativePatronIdles.length};},startMission,perform,advance,choose,showMenu,get progress(){return progress;}};
+window.__game={get battle(){return battle;},get mode(){return mode;},get units(){return units;},get renderer(){return renderer;},get camera(){return camera;},get scene(){return scene;},get cantinaRoster(){return cantinaRoster;},get cantinaPlacements(){return avatarRoot.children.map(stand=>({...stand.userData,position:stand.position.toArray()}));},get cantinaNativeActions(){return nativePatronIdles.map(idle=>({actor:idle.actorName,clip:idle.currentClip}));},get cantinaObstacles(){return cantinaObstacles;},get cantinaWander(){return cantinaWander?.getStates().map(({key,x,z,yaw,phase,clip})=>({key,x,z,yaw,phase,clip}))||[];},get rosterPreview(){const v=rosterModelViewer;return v?.host?{key:v.key,animation:v.animation?.name,time:v.animation?.mixer.time||0,paused:v.paused,camera:v.camera.position.toArray(),target:v.controls.target.toArray()}:null;},get graphics(){return {pixelRatio:renderer.getPixelRatio(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frameMeanMs:graphicsFrameMean,staticBatches:cantinaEffects?.batches,lightmappedMeshes:cantinaEffects?.lightmappedMeshes,nativePatrons:nativePatronIdles.length};},startMission,perform,advance,choose,showMenu,get progress(){return progress;}};
 init();
 
 $('#sound').textContent=sound?'Sound on':'Sound off';initNativeSounds();void initCantinaAudio({isActive:()=>mode==='menu'});

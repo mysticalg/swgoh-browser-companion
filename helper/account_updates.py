@@ -9,7 +9,7 @@ import account_inspection
 
 _state=None
 _lock=None
-_INSTALL_VERSION=2
+_INSTALL_VERSION=3
 RESOURCE_FIELDS=('currencies','energy','serverTime','dailyResetAt','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -28,6 +28,9 @@ def bind(state,lock):
  if session is not None and hasattr(session,'account') and hasattr(session,'rpc'):install(type(session))
 
 def publish(session,profile):
+ import cantina_unlock_history
+ history=cantina_unlock_history.record_snapshot(profile)
+ if history is not None:profile['cantinaUnlockHistory']=history
  initial=getattr(session,'_initial',{})
  if initial.get(5) and profile.get('roster'):
   from galactic_power import attach
@@ -38,6 +41,7 @@ def publish(session,profile):
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return
  profile_values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
+ if 'cantinaUnlockHistory' in profile:profile_values['cantinaUnlockHistory']=copy.deepcopy(profile['cantinaUnlockHistory'])
  # Clear an expired/missing boundary instead of leaving a stale countdown in
  # the saved-alt balance row after the next server snapshot.
  profile_values['dailyResetAt']=int(profile.get('dailyResetAt') or 0)
@@ -106,6 +110,20 @@ def enriched_snapshot(session,profile,scope):
  return result
 
 def install(session_class=None):
+ # Balance refresh summaries otherwise replace the published row with a
+ # currency-only object. Carry the same confirmed roster/history forward;
+ # this is serialization of this read, never another account request.
+ import account_balances
+ if not getattr(account_balances.summary,'_cantina_roster_summary',False):
+  base_summary=account_balances.summary
+  @functools.wraps(base_summary)
+  def summary(profile):
+   result=base_summary(profile)
+   for key in ('roster','rosterCount','snapshotRevision','cantinaUnlockHistory'):
+    if key in profile:result[key]=copy.deepcopy(profile[key])
+   return result
+  summary._cantina_roster_summary=True
+  account_balances.summary=summary
  if session_class is None:
   from protocol import Session
   session_class=Session
@@ -144,6 +162,7 @@ def install(session_class=None):
   profile.update(snapshotRevision=revision,balanceRevision=revision,balanceSyncedAt=profile.get('syncedAt',time.time()))
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   publish(self,profile)
+  self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   return profile if compact else enriched_snapshot(self,profile,scope)
 
  session_class.rpc=rpc;session_class.account=account

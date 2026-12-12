@@ -24,7 +24,7 @@ export function createNativeIdle(root,data,seed=0){
  action.play();mixer.setTime((seed*.371)%clip.duration);root.updateMatrixWorld(true);
  const fidgets=(data.alternates||[]).map(alternate=>nativeAnimationClip(root,alternate));
  let previous=null,elapsed=0,nextFidget=8+(seed%5)*2.7,activeFidget=null,fidgetNumber=0;
- return {name:clip.name,clip,mixer,sample(seconds){
+ return {name:clip.name,clip,mixer,get currentClip(){return activeFidget?.action.getClip().name||clip.name;},sample(seconds){
   const delta=previous===null?0:Math.max(0,Math.min(.1,seconds-previous));previous=seconds;elapsed+=delta;
   if(fidgets.length&&!activeFidget&&elapsed>=nextFidget){
    const variation=fidgets[(seed+fidgetNumber++)%fidgets.length],next=mixer.clipAction(variation);next.reset().setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;next.play();action.crossFadeTo(next,.35,false);activeFidget={action:next,until:elapsed+Math.max(.4,variation.duration-.35)};
@@ -36,10 +36,10 @@ export function createNativeIdle(root,data,seed=0){
 }
 
 /** One mixer per actor; reuse decoded actions and blend without extra timers. */
-export function createNativeMotion(root,idleData,walkData,seed=0){
- const mixer=new THREE.AnimationMixer(root),clips=[idleData,walkData].map(data=>nativeAnimationClip(root,data)),actions=new Map(clips.map(clip=>[clip.name,mixer.clipAction(clip)]));
+export function createNativeMotion(root,idleData,walkData,seed=0,extras=[]){
+ const mixer=new THREE.AnimationMixer(root),clips=[idleData,walkData,...extras].map(data=>nativeAnimationClip(root,data)),actions=new Map(clips.map(clip=>[clip.name,mixer.clipAction(clip)]));
  let active=null,previous=null;
- function play(name,duration=.25){const next=actions.get(name);if(!next||next===active)return false;next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();if(active)active.crossFadeTo(next,duration,false);active=next;return true;}
+ function play(name,duration=.25){const next=actions.get(name);if(!next||next===active)return false;next.stopFading().reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();if(active)active.crossFadeTo(next,duration,false);active=next;return true;}
  play(idleData.name);mixer.setTime((seed*.371)%clips[0].duration);
  return {name:idleData.name,mixer,play,sample(seconds){const dt=previous===null?0:Math.max(0,Math.min(.1,seconds-previous));previous=seconds;mixer.update(dt);},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);}};
 }
