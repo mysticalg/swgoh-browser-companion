@@ -1,4 +1,4 @@
-import sys,unittest
+import sys,unittest,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from protocol import field,decode,first,text
@@ -66,7 +66,8 @@ class GrandArenaTests(unittest.TestCase):
   self.assertEqual(methods,['GetTerritoryMapStatuses','GetPlayerArenaProfile','BattleStart','BattleFinish','GetTerritoryMapStatuses'])
   start=decode(s.calls[2][2]);self.assertEqual(first(start,7),9);self.assertEqual(text(start,8),'opponent');self.assertEqual(text(start,9),'away');self.assertEqual(text(start,11),'7');self.assertEqual(text(start,6),'enemy-squad')
   finish=decode(s.calls[3][2]);self.assertEqual(first(finish,3),3);self.assertEqual(first(finish,7),9)
-  self.assertEqual(next(row for row in result['results'] if row['activity']=='Grand Arena attacks')['status'],'attempted')
+  self.assertEqual(next(row for row in result['results'] if row['activity']=='Grand Arena attacks')['status'],'attempted');json.dumps(result)
+  self.assertNotIn('squad',result['matches'][0]['targets'][0]['remainingSquadRows'][0])
 
  def test_no_defense_zone_data_does_not_claim_defenses_complete(self):
   response=status();event=decode(response[4][0]);match=decode(event[2][0]);match[2]=[field(1,'me')]

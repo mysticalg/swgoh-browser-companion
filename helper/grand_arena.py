@@ -60,6 +60,9 @@ def assess_defenses(initial,match):
   counts.append(dict(zoneId=zone['id'],savedZone=number,capacity=zone['capacity'],savedSquads=saved.get(number,0),matchSquads=zone['count']))
  return dict(known=True,missing=missing,source='saved defense layout and current match',configId=definition['configId'],zones=counts)
 
+def public_matches(matches):
+ return [dict(match,**{key:[dict(zone,remainingSquadRows=[{k:v for k,v in squad.items() if k!='squad'} for squad in zone.get('remainingSquadRows',[])]) for zone in match.get(key,[])] for key in ('defenses','targets')}) for match in matches]
+
 def _arena_squad(session):
  """Use a client-saved character squad, falling back to owned roster cells."""
  try:
@@ -154,4 +157,4 @@ def run(session,payload,progress):
   else:results.append(dict(activity='Grand Arena attacks',status='skipped',reason='Attack phase is not open'))
  if not results:results.append(dict(activity='Grand Arena',status='skipped',reason='No current match returned'))
  for row in results:emit(f"{row['activity']}: {row['status']} · {row['reason']}",'warning' if row['status']=='blocked' else 'success' if row['status']=='complete' else 'info')
- return finish_snapshot(session,profile),dict(results=results,matches=matches,running=False,error=None)
+ return finish_snapshot(session,profile),dict(results=results,matches=public_matches(matches),running=False,error=None)

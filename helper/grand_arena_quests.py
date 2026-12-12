@@ -94,9 +94,13 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
  rows=pending(session,profile,quest_id);results=[];totals=RewardTotals();battles=0;error=None
  if not rows:return profile,dict(results=[],battles=0,error=None)
  failed=failed_in_run(session);rows=[row for row in rows if row['id'] not in failed]
- if not rows:return profile,dict(results=[],battles=0,error=None)
+ unavailable=[row for row in rows if row['gacRequirement'].get('unitDefinition') and not row['gacRequirement'].get('owned')]
+ for row in unavailable:
+  failed.add(row['id']);results.append(dict(activity=row['description'],questId=row['id'],status='waiting',reason=f"Requires an unlocked {row['gacRequirement']['unitName']}; no Grand Arena request sent"))
+ rows=[row for row in rows if row not in unavailable]
+ if not rows:return profile,dict(results=results,battles=0,error=None)
  token=job_control.current();key=token.get('id') if token else None
- if key and getattr(session,'_gac_quest_no_phase_run',None)==key:return profile,dict(results=[],battles=0,error=None)
+ if key and getattr(session,'_gac_quest_no_phase_run',None)==key:return profile,dict(results=results,battles=0,error=None)
  try:response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
  except RpcError as failure:
   if failure.code!=9:raise
@@ -104,7 +108,7 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
  match,_=ga._find_match(response,session,profile)
  if not match:
   if key:session._gac_quest_no_phase_run=key
-  return profile,dict(results=[dict(activity=r['description'],questId=r['id'],status='waiting',reason='No joined Grand Arena attack phase is open') for r in rows],battles=0,error=None)
+  return profile,dict(results=results+[dict(activity=r['description'],questId=r['id'],status='waiting',reason='No joined Grand Arena attack phase is open') for r in rows],battles=0,error=None)
  attempted=set();used=set();limit=min(maximum,100)
  while battles<limit and rows:
   job_control.checkpoint()

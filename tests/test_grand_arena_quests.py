@@ -58,6 +58,11 @@ class GacQuestTests(unittest.TestCase):
  def test_used_units_are_excluded_and_han_variants_do_not_substitute(self):
   match=ga.overview(tournament(used=['han-id']),'me',1000)[0];self.assertNotIn('HANSOLO',[u['base'] for u in gac.eligible_roster(match)])
   han=gac.requirement(DESCRIPTIONS['han'],{'STORMTROOPERHAN'});self.assertEqual(han['unitDefinition'],'HANSOLO');self.assertFalse(han['owned'])
+ def test_missing_named_hero_skips_even_the_tournament_status_request(self):
+  self.session=Session();profile=self.session.account();profile['roster']=[dict(definition='STORMTROOPERHAN')]
+  with patch.object(qc,'conditions',return_value=rows()[:1]):
+   _,result=gac.run(self.session,profile)
+  self.assertEqual(self.session.calls,[]);self.assertEqual(result['battles'],0);self.assertIn('Requires an unlocked Han Solo',result['results'][0]['reason'])
  def test_complete_quests_routes_gac_before_campaigns_and_obeys_total_battle_limit(self):
   self.session=Session();profile=self.session.account();entry=dict(results=[],battles=1,error=None)
   with patch.object(gac,'pending',return_value=rows()),patch.object(gac,'run',return_value=(profile,entry)) as run,patch.object(qc,'battle_plan',side_effect=AssertionError('Battle allowance already used by GAC')):
