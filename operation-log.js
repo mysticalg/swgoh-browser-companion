@@ -1,3 +1,4 @@
+import {observeRefillSounds} from './ui-sfx.js';
 import {progressView,readableMessage} from './operation-progress.js';
 import {gameIcon,iconForText} from './game-icons.js';
 import rosterCatalogue from './assets/roster/catalogue.json';
@@ -112,6 +113,7 @@ function syncCategoryFilter(details){
  positionFilter(details);
 }
 export function renderOperationLog(data,request){
+ observeRefillSounds(data.operationLog);
  sendCancel=request;
  let box=document.querySelector('#operationdock');
  if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div id="operationresize" role="separator" aria-orientation="horizontal" aria-label="Resize live output log" aria-valuemin="100" tabindex="0"></div><div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationcolumns" aria-hidden="true"><span>Time</span><span>Account</span><span>Type</span><span>Output</span></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';const bar=box.querySelector('.operationbar');bar.insertBefore(buildCategoryFilter(box),box.querySelector('#operationtoggle'));document.querySelector('#accountdialog').append(box);setupResize(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}

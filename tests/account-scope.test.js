@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accountCode,scopedAccountData,activityRequest} from '../account-scope.js';
+import {accountCode,scopedAccountData,activityRequest,liveControlRequest} from '../account-scope.js';
 const fixture=()=>({connected:true,busy:true,accountScopedActions:true,profile:{name:'First',allyCode:'123456789',roster:[{definition:'FIRST'}],currencies:[{type:2,quantity:999}],objectives:[{id:'first'}],legendGoals:[{id:'goal',name:'Goal',met:8,requirements:[{name:'First only'}]}]},savedAccounts:[{name:'First',allyCode:'123456789'},{name:'Second',allyCode:'987654321'}],actionResults:{'quests.complete':{account:'First'}},accountBalances:{accounts:[{name:'Second',allyCode:'987654321',currencies:[{type:2,quantity:42}],energy:[{type:1,current:80}],roster:[{definition:'SECOND'}]}]}});
 test('all-alts summary contains no selected-player balances, roster, quest list or results',()=>{
  const data=fixture(),view=scopedAccountData(data,{all:true});
@@ -48,4 +48,15 @@ test('individual results and balances belong to that account and never replace g
  const data=fixture();data.busy=false;data.accountRuns={'987654321':{path:'/api/action/quests.complete',accounts:[{result:{completed:3}}]}};
  const view=scopedAccountData(data,{code:'987654321'});assert.equal(view.actionResults['quests.complete'].completed,3);assert.equal(view.profile.currencies[0].quantity,42);assert.equal(view.busy,false);
  assert.deepEqual(scopedAccountData(data,{code:'123456789'}).actionResults,{'quests.complete':{account:'First'}});
+});
+
+
+test('live controls queue refreshes and single-account refills without starting a second job',()=>{
+ const context={supported:true,busy:true,all:true,codes:['123-456-789','987654321'],target:'123456789',requestId:'one'};
+ const refresh=liveControlRequest('/api/refresh',{},context);
+ assert.deepEqual(refresh.payload.allyCodes,['123456789','987654321']);assert.equal(refresh.payload.kind,'refresh');
+ const refill=liveControlRequest('/api/action/energy.refill',{energyType:5,expectedPrice:100},context);
+ assert.deepEqual(refill.payload.allyCodes,['123456789']);assert.equal(refill.payload.payload.expectedPrice,100);
+ assert.equal(liveControlRequest('/api/action/smart.run',{},context),null);
+ assert.equal(liveControlRequest('/api/refresh',{}, {...context,supported:false}),null);
 });

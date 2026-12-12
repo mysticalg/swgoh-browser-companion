@@ -1,5 +1,12 @@
 export const accountCode=value=>value==='legacy'?'legacy':String(value||'').replace(/\D/g,'');
-const resourceFields=['name','level','xp','roster','rosterCount','currencies','energy','dailyResetAt','portraitId','balanceRevision','balanceSyncedAt'];
+export function liveControlRequest(path,payload,{supported=false,busy=false,all=false,codes=[],target='',requestId=''}={}){
+ if(!supported)return null;
+ const refill=path==='/api/action/energy.refill',refresh=path==='/api/refresh'||path==='/api/accounts/balances';
+ if(!refill&&!(refresh&&busy))return null;
+ const allyCodes=refill||!all?[accountCode(target)]:codes.map(accountCode);
+ return {path:'/api/live-controls',payload:{allyCodes:[...new Set(allyCodes.filter(Boolean))],kind:refill?'energy.refill':'refresh',payload:refill?payload:{},requestId}};
+}
+const resourceFields=['name','level','xp','roster','rosterCount','currencies','energy','energyRefillQuotes','dailyResetAt','portraitId','balanceRevision','balanceSyncedAt'];
 
 export function scopedAccountData(data,{all=false,code='',cached}={}){
  if(all){

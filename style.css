@@ -24,3 +24,44 @@ dialog{color:#eef7fc;background:#0b1c2c;border:1px solid #4c809b;border-radius:8
 .loadcantinaart:after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#f2bd7540,transparent 62%),linear-gradient(#0b091066,#160e18aa)}
 .loadcantinaart span{position:absolute;left:0;right:0;bottom:20px;text-align:center;color:#ffd18a;font-size:13px;letter-spacing:5px;font-weight:700;text-shadow:0 2px 6px #000;z-index:1}
 #loading h2{margin:0;color:#f5d39d}
+
+/* Cantina home: keep the room as the permanent main-window scene. */
+body.menu:after{display:none}
+#menu.panel{left:28px;top:104px;bottom:auto;width:min(330px,calc(100vw - 36px));padding:18px 20px;background:linear-gradient(135deg,#07131de8,#10283ad6);border:1px solid #80bdd055;border-radius:10px;box-shadow:0 12px 36px #0008;justify-content:flex-start;backdrop-filter:blur(8px)}
+#menu .intro h1{font-size:34px;line-height:1.02;margin:8px 0 10px;letter-spacing:-.7px}
+#menu .intro p:not(.chapter){font-size:13px;line-height:1.5;margin:8px 0;color:#c7dce8}
+#menu .chapter{margin:0;font-size:9px;letter-spacing:3px;color:#f2c785}
+.cantina-actions{display:flex;gap:8px;margin:5px 0 3px}
+.cantina-actions button{padding:8px 12px;font-size:12px}
+#cantina-account{background:#14516a;border-color:#74d9f7}
+#menu .controls{font-size:10px;line-height:1.4;margin:8px 0 0;color:#b5cbd8}
+#labels{z-index:2;overflow:visible}
+.cantinalabel{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:7px;width:max-content;max-width:min(220px,30vw);padding:6px 10px 6px 6px;border:1px solid #81dfff88;border-radius:8px;background:linear-gradient(135deg,#081725ed,#123b50e8);box-shadow:0 3px 14px #0009;color:#f3fbff;text-align:left;pointer-events:auto;z-index:2}
+.cantinalabel:hover,.cantinalabel:focus-visible{background:linear-gradient(135deg,#153b51f5,#206580f5);border-color:#8de4ff;z-index:4}
+.cantinaportrait{width:28px;height:28px;flex:none;object-fit:cover;border:1px solid #b6eaff;border-radius:50%;background:#08131c}
+.cantinaidentity{display:flex;min-width:0;flex-direction:column;gap:2px}
+.cantinaidentity strong{overflow:hidden;font-size:11px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+.cantinaidentity small{color:#b5e4f5;font-size:9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:750px){#menu.panel{left:12px;top:82px;width:min(270px,calc(100vw - 24px));padding:12px}.cantina-actions button{font-size:10px;padding:7px 9px}#menu .intro h1{font-size:27px}.cantinalabel{max-width:42vw;padding:4px 7px 4px 4px;gap:5px}.cantinaportrait{width:22px;height:22px}.cantinaidentity strong{font-size:9px}.cantinaidentity small{font-size:8px}}
+
+.privacytoggle{display:inline-flex;align-items:center;gap:6px;padding:8px;color:#c8dfed;font-size:12px;white-space:nowrap}.privacytoggle input{accent-color:#61d7f5}.privacy-mode .privacytoggle{color:#82e5b0}
+
+/* Brief holotable panel transitions; no continuous layout or filter animation. */
+@keyframes holotable-open{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes holotable-backdrop{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #accountdialog[open]{animation:holotable-open .2s cubic-bezier(.2,.8,.2,1)}
+ #accountdialog[open]::backdrop{animation:holotable-backdrop .18s ease-out}
+ #unitdetail:not([hidden]){animation:holotable-open .18s ease-out}
+ .cantinalabel{transition:background .15s,border-color .15s,opacity .15s}
+}
+.unitmodelpreview canvas{touch-action:none;cursor:grab}
+.unitmodelpreview canvas:active{cursor:grabbing}
+
+.unitmodelpreview{position:relative}
+.modelviewtools{position:absolute;bottom:6px;right:6px;display:flex;gap:4px;z-index:1}
+.modelviewtools button{min-width:28px;padding:3px 7px;font-size:15px;background:#071724ce;border-color:#5795ad80}
+
+.unitmodelpreview{position:relative}
+.modelviewtools{position:absolute;bottom:6px;right:6px;display:flex;gap:4px;z-index:1}
+.modelviewtools button{min-width:28px;padding:3px 7px;font-size:15px;background:#071724ce;border-color:#5795ad80}

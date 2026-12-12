@@ -1,21 +1,15 @@
-let context=null;
-
-function enabled(){
- try{return localStorage.getItem('swgoh-sound-enabled')!=='false';}catch{return true;}
-}
-
-/** A short game-style confirmation cue for a verified energy refill. */
-export function playEnergyRefillCue(){
- if(!enabled())return;
- try{
-  context ||= new (window.AudioContext||window.webkitAudioContext)();
-  const start=()=>{
-   const now=context.currentTime,master=context.createGain();
-   master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.075,now+.015);master.gain.exponentialRampToValueAtTime(.0001,now+.42);master.connect(context.destination);
-   for(const [offset,frequency] of [[0,440],[.09,660],[.18,880]]){
-    const oscillator=context.createOscillator();oscillator.type='triangle';oscillator.frequency.setValueAtTime(frequency,now+offset);oscillator.frequency.exponentialRampToValueAtTime(frequency*1.08,now+offset+.16);oscillator.connect(master);oscillator.start(now+offset);oscillator.stop(now+.44);
-   }
-  };
-  if(context.state==='suspended')context.resume().then(start).catch(()=>{});else start();
- }catch{}
+import {createNativeAudio,createRefillObserver} from './native-audio-controller.js';
+const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
+const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+const cue=name=>new URL(`./local-native-audio/${name}.wav`,location.href).href;
+const enabled=()=>local&&read('swgoh-sound-enabled','true')!=='false';
+const audio=createNativeAudio({contextFactory:()=>new (window.AudioContext||window.webkitAudioContext)(),fetchBuffer:async url=>{const response=await fetch(url);if(!response.ok)throw Error('Audio unavailable');return response.arrayBuffer();},urls:{'energy-refill':cue('energy-refill'),'menu-open':cue('menu-open'),'menu-close':cue('menu-close')},enabled,volume:Number(read('swgoh-sfx-volume','.45'))});
+export const playEnergyRefillCue=()=>audio.play('energy-refill');
+export const observeRefillSounds=createRefillObserver(name=>audio.play(name));
+export function setSfxVolume(value){audio.setVolume(value);try{localStorage.setItem('swgoh-sfx-volume',String(audio.volume));}catch{}}
+export function updateSoundEnabled(){if(!enabled())audio.stop();window.dispatchEvent(new Event('swgoh:sound-settings'));}
+export function initNativeSounds(){
+ const gesture=event=>{if(event.isTrusted)void audio.unlock();};document.addEventListener('pointerdown',gesture,{passive:true});document.addEventListener('keydown',gesture);
+ const dialog=document.querySelector('#accountdialog');if(dialog){let wasOpen=dialog.open;new MutationObserver(()=>{if(dialog.open===wasOpen)return;wasOpen=dialog.open;void audio.play(wasOpen?'menu-open':'menu-close');}).observe(dialog,{attributes:true,attributeFilter:['open']});}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 }
