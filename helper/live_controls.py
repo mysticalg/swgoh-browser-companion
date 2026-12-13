@@ -65,15 +65,15 @@ def boundary(session,profile):
     operation_log.emit('Queued live command · '+command['kind'])
     phase='account-refresh' if command['kind']=='refresh' else 'refill-import';result=None;mutation_possible=False
     try:
-     session._account_read_cache=None;session._account_enriched_cache=None
      if command['kind']=='refresh':
+      session._account_read_cache=None;session._account_enriched_cache=None
       profile=session.account(compact=True);result=dict(refreshed=True)
       if str(profile.get('allyCode') or '').replace('-','')!=code:raise RuntimeError('Refresh returned a different account')
       with _lock:_reconciliation.pop(code,None)
      else:
       from energy_refills import manual_refill
       phase='manual-refill';mutation_possible=True
-      profile,result=manual_refill(session,command['payload'],lambda value:None)
+      profile,result=manual_refill(session,command['payload'],lambda value:None,confirmed_profile=profile)
       spent=result.get('crystalsSpent')
       if type(spent) is int:session._manual_crystals_spent=getattr(session,'_manual_crystals_spent',0)+spent
       if result.get('costUnconfirmed') or result.get('status')=='needs attention':
@@ -110,6 +110,24 @@ def boundary(session,profile):
  finally:
   with _lock:_processing.discard(code)
 
+def _foreground_account(code):
+ """Called only by the existing queue owner, never by an HTTP request."""
+ server=sys.modules.get('__main__')
+ if not hasattr(server,'state') or not hasattr(server,'lock'):return None
+ from manual_energy_receipt import matches_initial
+ from protocol import native_session
+ with server.lock:
+  session=server.state.get('session');profile=server.state.get('profile')
+  if session is None or not isinstance(profile,dict) or str(profile.get('allyCode') or '').replace('-','')!=str(code):return None
+  if not native_session(session) or not matches_initial(session,profile):return None
+  cached=getattr(session,'_account_read_cache',None)
+  # Writes (including ambiguous failures) invalidate this marker. Never use
+  # a published stale profile merely because its Ally Code still matches.
+  if not cached or not 0<=time.monotonic()-cached[1]<300 or not matches_initial(session,cached[2]):return None
+  if profile.get('balanceRevision')!=cached[2].get('balanceRevision') or profile.get('snapshotRevision')!=cached[2].get('snapshotRevision'):return None
+  return session,copy.deepcopy(cached[2])
+
+
 def finish_pending():
  """After the owning run exits, handle queued accounts absent from that run."""
  import job_control
@@ -123,7 +141,9 @@ def finish_pending():
  for code in codes:
   from connection import connect_account
   try:
-   session,profile=connect_account(saved_only=True,account_id=code)
+   reused=_foreground_account(code)
+   session,profile=reused if reused else connect_account(saved_only=True,account_id=code)
+   if str(profile.get('allyCode') or '').replace('-','')!=str(code):raise RuntimeError('Saved session returned a different account; no command was sent')
    boundary(session,profile)
   except job_control.JobCancelled:raise
   except Exception:

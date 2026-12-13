@@ -75,17 +75,18 @@ def quest_energy(session,profile,quest_id,budget):
  if not kind or price.get('type')!=8 or cost<=0 or cost!=price.get('maxQuantity'):return profile,dict(spent=0,refills=0,error=None,reason='Quest energy cost is not supported')
  return refill(session,profile,kind,cost,budget)
 
-def manual_refill(session,payload,progress):
+def manual_refill(session,payload,progress,*,confirmed_profile=None):
  """Buy one explicitly requested energy refill at the server's current price."""
  from farming import balance,energy,refill_quote
  from protocol import account_snapshot,finish_snapshot,field
  from operation_log import emit
+ import manual_energy_receipt as receipt
  kind=payload.get('energyType')
  if type(kind) is not int or kind not in NAMES:raise ValueError('Choose a supported energy type')
  expected=payload.get('expectedPrice')
  if type(expected) is not int or expected<=0:raise ValueError('Refresh the account to see the current refill price')
  label=NAMES[kind]
- profile=session.account()
+ profile=receipt.baseline(session,kind,confirmed_profile)
  quote=refill_quote(session._initial,kind,profile['serverTime'],apply_policy=False)
  if not quote:
   message=f'No {label} refill is available; its daily refill allowance may be used up'
@@ -104,9 +105,15 @@ def manual_refill(session,payload,progress):
  emit(f'Manual {label} refill requested · current price {price} crystals')
  phase='energy-refill-submission'
  try:
-  session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
+  initial=session._initial
+  response=session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
   phase='energy-refill-confirmation'
-  fresh=account_snapshot(session)
+  projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0))
+  if projected:
+   fresh=receipt.publish(session,*projected)
+  else:
+   session._account_read_cache=None;session._account_enriched_cache=None
+   fresh=account_snapshot(session)
  except Exception as failure:
   from quest_donation_diagnostics import failure_details
   diagnostic=failure_details(failure,phase,mutation_possible=True)
@@ -116,7 +123,7 @@ def manual_refill(session,payload,progress):
  after_energy=energy(fresh,kind);after_crystals=balance(fresh,2)
  debit=max(0,before_crystals-after_crystals);gain=max(0,after_energy-before_energy)
  verified=debit==price and gain>0 and str(fresh.get('allyCode'))==str(profile.get('allyCode'))
- updated=finish_snapshot(session,fresh)
+ updated=fresh if projected else finish_snapshot(session,fresh)
  if not verified:
   message=f'{label} refill result did not match the quoted price; stopped without retrying'
   emit(f'{message} · energy +{gain} · {debit} crystals spent','warning')
