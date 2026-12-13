@@ -3,6 +3,7 @@ import {createConstantBladePlayer} from '../assets/roster-room-native-weapons-fa
 
 export const WEAPON_IDLE_CATALOGUE_SHA256='6488ee6e1c84dd23e3b3ee4975e1b7da1ef9bd835f33bb73ea64006eeb0adfae';
 export const WEAPON_RECOVERY_CATALOGUE_SHA256='dc71c9e5451af73757e37413325103fe461ebfa8b93ccde460ae33ecbc66097a';
+export const WEAPON_OWNED_BINDINGS_CATALOGUE_SHA256='91a6a1e7414a1571c22673436f351b3476a4f46ccd7088be4f5892fd20bd5607';
 const HASH=/^[a-f0-9]{64}$/;
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
 const unavailable=(reason,detail={})=>({ready:false,available:false,reason,...detail,dispose(){}});
@@ -28,9 +29,9 @@ export function createRosterNativeWeaponsRuntime({THREE:T,resolveAsset,fetcher=g
  if(maxConcurrentFetches>4)throw TypeError('Native weapon fetch concurrency must be1–4');
  if(!['source-on-for-roster','native-autoplay'].includes(presentation))throw TypeError('Explicit native weapon presentation policy required');
  const controller=new AbortController(),fetchGate=gate(maxConcurrentFetches),metadata=new Map(),textures=new Map(),actors=new Map(),objects=new WeakMap(),reasons=new Map(),attempted=new Set();
- let dead=false,generation=0,metadataBytes=0,textureBytes=0,fetches=0,basePromise=null,recoveryPromise=null,baseLeases=[];
+ let dead=false,generation=0,metadataBytes=0,textureBytes=0,fetches=0,basePromise=null,recoveryPromise=null,ownedPromise=null,baseLeases=[];
  const digest=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(v=>v.toString(16).padStart(2,'0')).join('');
- const assetKey=p=>{if(typeof p!=='string'||!/^assets\/roster-room-(native-weapons(?:-families)?|animated-idles|skin-recovery)\/[A-Za-z0-9_./-]+$/.test(p)||p.split('/').includes('..'))fail('native-weapon-asset-path-invalid');return p;};
+ const assetKey=p=>{if(typeof p!=='string'||!/^assets\/roster-room-(native-weapons(?:-families)?|animated-idles|skin-recovery|owned-idle-bindings)\/[A-Za-z0-9_./-]+$/.test(p)||p.split('/').includes('..'))fail('native-weapon-asset-path-invalid');return p;};
  const jsonBytes=b=>{try{return JSON.parse(new TextDecoder().decode(b));}catch{fail('native-weapon-source-json-invalid');}};
  async function raw(path,sha){
   assetKey(path);if(!HASH.test(sha||''))fail('native-weapon-source-fingerprint-invalid');await fetchGate.enter();
@@ -65,6 +66,9 @@ export function createRosterNativeWeaponsRuntime({THREE:T,resolveAsset,fetcher=g
  async function recoveryBase(){
   if(!recoveryPromise)recoveryPromise=(async()=>{const held=await acquireMetadata('assets/roster-room-skin-recovery/catalogue.json',WEAPON_RECOVERY_CATALOGUE_SHA256,'json',controller.signal);if(held.value.schema!=='roster-native-skin-recovery/1'){held.release();fail('native-weapon-recovery-schema-invalid');}if(dead){held.release();fail('native-weapons-disposed');}baseLeases.push(held);return held.value;})();return recoveryPromise;
  }
+ async function ownedBase(){
+  if(!ownedPromise)ownedPromise=(async()=>{const held=await acquireMetadata('assets/roster-room-owned-idle-bindings/catalogue.json',WEAPON_OWNED_BINDINGS_CATALOGUE_SHA256,'json',controller.signal);if(held.value.schema!=='roster-owned-idle-bindings/1'){held.release();fail('native-weapon-owned-schema-invalid');}if(dead){held.release();fail('native-weapons-disposed');}baseLeases.push(held);return held.value;})();return ownedPromise;
+ }
  function note(reason){reasons.set(reason,(reasons.get(reason)||0)+1);}
  function basic(lease,definition){
   if(!lease?.exact||!lease.object?.isObject3D||!HASH.test(lease.modelSha256||''))return 'native-weapon-exact-model-lease-required';
@@ -72,6 +76,7 @@ export function createRosterNativeWeaponsRuntime({THREE:T,resolveAsset,fetcher=g
   const receipt=lease.animation?.sourceReceipt;
   if(!lease.dynamic||!lease.animation?.verified||receipt?.verified!==true||receipt.originalWeightedSkinRestored!==true||receipt.binding!=='exact-source-transform-ids'||receipt.matrixSpace!=='original-unity-prefab-local'||receipt.modelSha256!==lease.modelSha256||receipt.catalogueSha256!==WEAPON_IDLE_CATALOGUE_SHA256)return 'native-weapon-exact-dynamic-source-attachment-unavailable';
   if(receipt.recoveryCatalogueSha256&&receipt.recoveryCatalogueSha256!==WEAPON_RECOVERY_CATALOGUE_SHA256)return 'native-weapon-recovery-catalogue-fingerprint-mismatch';
+  if(receipt.ownedBindingCatalogueSha256&&(receipt.ownedBindingCatalogueSha256!==WEAPON_OWNED_BINDINGS_CATALOGUE_SHA256||receipt.bindingInputsInstalled!==true||!HASH.test(receipt.bindingProofSha256||'')||receipt.recoveryCatalogueSha256))return 'native-weapon-owned-binding-receipt-mismatch';
   return null;
  }
  async function prepareLease({lease,definition,signal}={}){
@@ -79,13 +84,17 @@ export function createRosterNativeWeaponsRuntime({THREE:T,resolveAsset,fetcher=g
   if(actors.has(lease)){const prior=actors.get(lease);return wait(prior.promise,signal).catch(e=>unavailable(e.code||'native-weapons-cancelled'));}
   if(objects.has(lease.object))return unavailable('native-weapon-actor-already-owned');
   const state={id:++generation,controller:new AbortController(),players:[],group:new T.Group(),metadata:null,closed:false};state.group.name='native-roster-weapons';actors.set(lease,state);objects.set(lease.object,state);
-  const stop=()=>{if(state.closed)return;state.closed=true;state.controller.abort();signal?.removeEventListener('abort',stop);for(const p of state.players)p.dispose();state.players=[];state.group.removeFromParent();state.metadata?.release();state.recoveryMetadata?.release();state.metadata=null;state.recoveryMetadata=null;if(actors.get(lease)===state)actors.delete(lease);if(objects.get(lease.object)===state)objects.delete(lease.object);};state.stop=stop;signal?.addEventListener('abort',stop,{once:true});
+  const stop=()=>{if(state.closed)return;state.closed=true;state.controller.abort();signal?.removeEventListener('abort',stop);for(const p of state.players)p.dispose();state.players=[];state.group.removeFromParent();state.metadata?.release();state.recoveryMetadata?.release();state.ownedMetadata?.release();state.metadata=null;state.recoveryMetadata=null;state.ownedMetadata=null;if(actors.get(lease)===state)actors.delete(lease);if(objects.get(lease.object)===state)objects.delete(lease.object);};state.stop=stop;signal?.addEventListener('abort',stop,{once:true});
   state.promise=(async()=>{try{
    const {source,audit,idles}=await wait(base(),state.controller.signal);abort(state.controller.signal);const candidates=audit.models.filter(m=>m.modelSha256===lease.modelSha256);if(candidates.length!==1)fail('native-weapon-audit-model-identity-unavailable');const auditRow=candidates[0];attempted.add(auditRow.modelKey);if(lease.scaleContract?.modelKey&&lease.scaleContract.modelKey!==auditRow.modelKey)fail('native-weapon-source-model-key-mismatch');
-   if(!auditRow.effects.length)fail('native-weapon-no-matching-effect-in-bounded-source-audit');const original=source.models.find(m=>m.modelKey===auditRow.modelKey&&m.modelSha256===lease.modelSha256);if(!original)fail('native-weapon-effect-family-source-not-recovered');const proof=lease.animation.sourceReceipt,recovered=Boolean(proof.recoveryCatalogueSha256),registry=recovered?await wait(recoveryBase(),state.controller.signal):idles,idle=registry.models[auditRow.modelKey],idlePrefix=recovered?'assets/roster-room-skin-recovery/':'assets/roster-room-animated-idles/';
+   if(!auditRow.effects.length)fail('native-weapon-no-matching-effect-in-bounded-source-audit');const original=source.models.find(m=>m.modelKey===auditRow.modelKey&&m.modelSha256===lease.modelSha256);if(!original)fail('native-weapon-effect-family-source-not-recovered');const proof=lease.animation.sourceReceipt,owned=Boolean(proof.ownedBindingCatalogueSha256),recovered=Boolean(proof.recoveryCatalogueSha256),registry=owned?await wait(ownedBase(),state.controller.signal):recovered?await wait(recoveryBase(),state.controller.signal):idles,idle=registry.models[auditRow.modelKey],idlePrefix=owned?'assets/roster-room-owned-idle-bindings/':recovered?'assets/roster-room-skin-recovery/':'assets/roster-room-animated-idles/';
    if(idle?.status!=='source-cycle-ready'||idle.modelSha256!==lease.modelSha256||!idle.definitions.includes(definition)||idle.sha256!==proof.sourceCycleSha256)fail('native-weapon-idle-cycle-fingerprint-mismatch');
    state.metadata=await acquireMetadata(idlePrefix+idle.file,idle.sha256,'json',state.controller.signal);const m=state.metadata.value;
    if(m.schema!=='roster-native-idle-cycle/1'||m.modelSha256!==lease.modelSha256||m.modelKey!==auditRow.modelKey||m.sourceBundleSha256!==original.sourceBundleSha256||m.sourceAssetsFile!==original.sourceAssetsFile||!m.definitions.includes(definition)||!m.variants.some(v=>v.modelSha256===lease.modelSha256&&v.receiptSha256===proof.basisReceiptSha256&&v.priorSourcePoseSha256===proof.priorSourcePoseSha256))fail('native-weapon-source-binding-metadata-mismatch');
+   if(owned){
+    if(proof.bindingProofSha256!==idle.proofSha256)fail('native-weapon-owned-binding-receipt-mismatch');state.ownedMetadata=await acquireMetadata(idlePrefix+idle.proofFile,idle.proofSha256,'json',state.controller.signal);const r=state.ownedMetadata.value;
+    if(r.schema!=='roster-owned-idle-binding-proof/1'||r.modelSha256!==lease.modelSha256||r.modelKey!==m.modelKey||!r.definitions.includes(definition)||['sourceBundleSha256','sourceAssetsFile','avatarTreeSha256','controllerTreeSha256','clipTreeSha256'].some(k=>r[k]!==m[k]))fail('native-weapon-owned-source-binding-mismatch');
+   }
    const nodeMap=new Map();lease.object.traverse(n=>{const i=n.userData?.nativeIdleNodeIndex;if(i!==undefined){if(!nodeMap.has(i))nodeMap.set(i,[]);nodeMap.get(i).push(n);}});const bySource=new Map();for(const b of m.exportNodeBindings){const found=(nodeMap.get(b.nodeIndex)||[]).filter(o=>o.userData.nativeBoneName===b.bone);if(found.length===1){if(!bySource.has(b.transformPathId))bySource.set(b.transformPathId,[]);bySource.get(b.transformPathId).push(found[0]);}}
    if(recovered){
     if(proof.recoveredSkinsInstalled!==true||proof.recoveryOverlaySha256!==idle.skinReceiptSha256)fail('native-weapon-recovered-skin-receipt-mismatch');state.recoveryMetadata=await acquireMetadata(idlePrefix+idle.skinReceiptFile,idle.skinReceiptSha256,'json',state.controller.signal);const r=state.recoveryMetadata.value;
