@@ -78,6 +78,21 @@ class LocalNativeAudioRestoreTests(unittest.TestCase):
             self.assertEqual(audio.restore(self.root, self.base / 'absent'), 'already valid')
         self.assertEqual(self.snapshot(), before)
 
+    def test_local_staged_build_junction_inside_checkout_is_supported(self):
+        stage = self.root / 'work' / 'served-build'
+        stage.mkdir(parents=True)
+        link = self.root / 'dist'
+        try:
+            link.symlink_to(stage, target_is_directory=True)
+        except OSError:
+            if os.name != 'nt':
+                raise
+            subprocess.run(['cmd', '/c', 'mklink', '/J', str(link), str(stage)],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(audio.restore(self.root, self.source), 'restored')
+        audio.validated_files(stage / 'local-native-audio', audio.cue_hashes(self.root))
+        self.assertEqual(audio.restore(self.root), 'already valid')
+
     def test_repairs_only_needed_media_preserving_healthy_files_and_unrelated(self):
         audio.restore(self.root, self.source)
         (self.destination / 'menu-open.wav').write_bytes(b'corrupt destination')

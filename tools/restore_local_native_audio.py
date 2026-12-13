@@ -159,7 +159,13 @@ def _publish(destination, files):
 
 def restore(root=ROOT, source=None):
     root = _directory(root)
-    destination = root / 'dist' / 'local-native-audio'
+    # The local launcher deliberately serves dist through an in-repository
+    # junction to its staged build. Follow that owned directory, while keeping
+    # both the served root and audio destination inside this checkout.
+    served_root = (root / 'dist').resolve()
+    if not served_root.is_relative_to(root):
+        raise AudioUnavailable('Unsafe served directory')
+    destination = served_root / 'local-native-audio'
     if destination.resolve() != destination:
         raise AudioUnavailable('Unsafe audio destination directory')
     hashes = cue_hashes(root)
