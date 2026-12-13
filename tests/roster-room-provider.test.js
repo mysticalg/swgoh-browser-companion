@@ -17,7 +17,7 @@ function makeScene() {
   const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial());mesh.name = 'test_body';scene.add(mesh);scene.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton([foot, head]));scene.updateMatrixWorld(true);
   return {scene, asset: {extras: {sourceBundle: 'char_test_pre', nativeRig: true}}};
 }
-function setup({posePatch, modelDocument, reference = true, snapshot, urlOverride, badHash = false} = {}) {
+function setup({posePatch, modelDocument, reference = true, snapshot, urlOverride, badHash = false, providerOptions = {}} = {}) {
   const model = binaryDocument(modelDocument), pose = {version: 1, name: 'fixture_homescreen_idle', source: 'Native AnimationClip and character Avatar', humanoid: false, duration: 1,
     tracks: [{bone: 'headJNT', property: 'quaternion', times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1]}], ...posePatch}, poseBytes = Buffer.from(JSON.stringify(pose)), modelHash = digest(model), poseHash = digest(poseBytes), requested = [];
   const baseURL = 'http://127.0.0.1/character-models/manifest.json', modelFile = `test-${modelHash.slice(0, 16)}.glb`, poseFile = `test-idle-${poseHash.slice(0, 16)}.json`;
@@ -28,7 +28,7 @@ function setup({posePatch, modelDocument, reference = true, snapshot, urlOverrid
     records: urlOverride ? {TEST: {modelURL: urlOverride}} : {}, crypto: webcrypto, maxTemplates: 0,
     referenceFor: ctx => reference ? {verified: true, unitBasisVerified: true, forDefinition: ctx.definition, forModelSha256: ctx.modelSha256, nativeActorScale: 2.752976417541504, roomScale: .72, nativeActorId: 'test-reference', sourceRef: 'synthetic test reference'} : null,
     poseSnapshotFor: snapshot ? () => ({verified: true, modelSha256: modelHash, poseSha256: poseHash, time: 0, ...snapshot}) : undefined,
-    loader: {async parseAsync() {parsed++;return makeScene();}},
+    ...providerOptions,loader: {async parseAsync() {parsed++;return makeScene();}},
     async fetcher(url) {requested.push(url);return new Response(url.endsWith('.glb') ? badHash ? Buffer.from('wrong bytes') : model : poseBytes, {status: 200});}});
   return {provider, requested, parsed: () => parsed};
 }
@@ -68,4 +68,17 @@ test('only local static asset URLs and embedded verified GLB resources can be re
     const s = setup({urlOverride});assert.equal((await s.provider.acquire({definition: 'TEST'})).reason, 'non-asset-or-cross-origin-url-refused');assert.ok(s.requested.every(url => url.endsWith('.json')));s.provider.destroy();
   }
   const linked = setup({modelDocument: {images: [{uri: 'https://outside.invalid/texture.png'}]}});assert.equal((await linked.provider.acquire({definition: 'TEST'})).reason, 'unverified-external-native-buffer-or-texture-refused');assert.equal(linked.parsed(), 0);linked.provider.destroy();
+});
+
+
+test('cache eviction cannot dispose templates reserved by concurrent acquire continuations',async()=>{
+ const definitions=Array.from({length:24},(_,i)=>'TEST'+i),prepared=[];
+ const s=setup({providerOptions:{catalogue:{units:Object.fromEntries(definitions.map(k=>[k,{type:1}]))},bindings:{units:Object.fromEntries(definitions.map(k=>[k,'test']))},maxTemplates:2,
+  animatedPoseAdmissionFor:()=>true,async animatedPoseFor({record}){let released=false;const row={clones:0,released:()=>released};prepared.push(row);return {available:true,envelope:{min:[-.2,0,0],max:[.2,1.8,.1],body:{min:[-.2,0,0],max:[.2,1.8,.1]}},nativePose:{verified:true,applied:true,source:'native-home',name:'synthetic-lifetime-only',sha256:'3'.repeat(64),modelSha256:record.modelSha256,legacyPoseSha256:record.poseSha256,time:0,clipStart:0,clipStop:1},
+   async createAnimation(){if(released)throw Object.assign(new Error('template disposed before acquire continuation'),{code:'native-idle-template-released'});row.clones++;let dead=false;return {update(){assert(!released,'live clone template disposed');},setPaused(){},setVisible(){},dispose(){if(!dead){dead=true;row.clones--;}}};},release(){assert.equal(row.clones,0,'template released with live clone');released=true;}};}}});
+ const held=await Promise.all(definitions.map(definition=>s.provider.acquire({definition})));assert(held.every(l=>!l.pending),JSON.stringify(held.filter(l=>l.pending)));assert.equal(s.provider.diagnostics().activeLeases,24);assert.equal(s.provider.diagnostics().acquiring,0);held.forEach(l=>l.animation.update(.1));assert(prepared.every(p=>!p.released()));
+ // Scope subset leaves the remaining live clones safe while evicting retired
+ // templates; reacquisition of the subset is a separate independent clone.
+ held.slice(0,12).forEach(l=>l.release());const reused=await s.provider.acquire({definition:definitions[23]});reused.animation.update(.1);reused.release();held.slice(12).forEach(l=>l.animation.update(.1));held.slice(12).forEach(l=>l.release());
+ assert(s.provider.diagnostics().templates<=2);s.provider.destroy();assert(prepared.every(p=>p.released()));assert.equal(s.provider.diagnostics().retainedBytes,0);
 });

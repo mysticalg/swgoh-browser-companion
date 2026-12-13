@@ -4,26 +4,71 @@
   "animatedCount": 198,
   "staticCount": 16,
   "pendingCount": 0,
-  "animated": [
-    {
-      "definition": "50RT",
-      "modelSha256": "0ae25f602d4e2fdc54ef70c6541546e7170832296dcba9f71ff51126b9419763",
-      "frame": 65
+  "concurrentLoaders": 2,
+  "heldDiagnostics": {
+    "templates": 214,
+    "activeLeases": 214,
+    "loading": 0,
+    "acquiring": 0,
+    "loadHighWater": 2,
+    "maxTemplates": 8,
+    "retainedBytes": 98854308,
+    "maxBytes": 402653184,
+    "animatedTemplates": 198,
+    "animatedLeases": 198,
+    "destroyed": false,
+    "idlePayload": {
+      "models": 201,
+      "bytes": 41557416,
+      "loads": 201,
+      "maxBytes": 134217728,
+      "activeLeases": 396,
+      "gpuResources": 0,
+      "concurrentLoads": 1,
+      "recoveredCycles": {
+        "models": 11,
+        "bytes": 2490273,
+        "loads": 11,
+        "maxBytes": 33554432,
+        "activeLeases": 20,
+        "gpuResources": 0,
+        "concurrentLoads": 1
+      },
+      "recoveredSkins": {
+        "models": 11,
+        "bytes": 459261,
+        "maxBytes": 8388608,
+        "loads": 11,
+        "leases": 0,
+        "concurrentLoads": 1,
+        "gpuResources": 0
+      },
+      "destroyed": false,
+      "allowLoopSeams": false
     },
+    "totalBudgetBytes": 536870912,
+    "estimatedCombinedBytes": 140411724
+  },
+  "animated": [
     {
       "definition": "AAYLASECURA",
       "modelSha256": "5d7c7cd9555852be23aecf6fa0cb6f06ce58ba93ed29e3a96830cc729ae4a6cb",
       "frame": 11
     },
     {
-      "definition": "ADELPHIRANGER",
-      "modelSha256": "7868cb1b97b7bf961ba5055f74e667c267ea8017392af5ad972876676afacb78",
-      "frame": 80
+      "definition": "50RT",
+      "modelSha256": "0ae25f602d4e2fdc54ef70c6541546e7170832296dcba9f71ff51126b9419763",
+      "frame": 65
     },
     {
       "definition": "ADMINISTRATORLANDO",
       "modelSha256": "075a7f5f45035b32cb05a356533d3dae4b9ecbbef2847839a7110e9ed42f30a0",
       "frame": 16
+    },
+    {
+      "definition": "ADELPHIRANGER",
+      "modelSha256": "7868cb1b97b7bf961ba5055f74e667c267ea8017392af5ad972876676afacb78",
+      "frame": 80
     },
     {
       "definition": "ADMIRALACKBAR",
@@ -116,14 +161,14 @@
       "frame": 22
     },
     {
-      "definition": "CAPTAINREX",
-      "modelSha256": "96c5087ef19d742283e2a6616042617ee70187a1787cc82bfc2840b3ec20360f",
-      "frame": 107
-    },
-    {
       "definition": "CARADUNE",
       "modelSha256": "6c2efb247cfb90e3d981f8db5e61b07b3fd56520a6f00b9055d96622f2023763",
       "frame": 66
+    },
+    {
+      "definition": "CAPTAINREX",
+      "modelSha256": "96c5087ef19d742283e2a6616042617ee70187a1787cc82bfc2840b3ec20360f",
+      "frame": 107
     },
     {
       "definition": "CARTHONASI",
@@ -146,14 +191,14 @@
       "frame": 6
     },
     {
-      "definition": "CHEWBACCALEGENDARY",
-      "modelSha256": "8ca4b3e411f2f814363e6b38b42eb218c5634a4bd2b8ebbdd7ff3900d9bac257",
-      "frame": 131
-    },
-    {
       "definition": "CHIEFCHIRPA",
       "modelSha256": "c445e9d591aa8c3c12ad0e3b93a6ff57620dc2e3336e6ba04fec868c1a013276",
       "frame": 82
+    },
+    {
+      "definition": "CHEWBACCALEGENDARY",
+      "modelSha256": "8ca4b3e411f2f814363e6b38b42eb218c5634a4bd2b8ebbdd7ff3900d9bac257",
+      "frame": 131
     },
     {
       "definition": "CHIEFNEBIT",
@@ -176,14 +221,14 @@
       "frame": 80
     },
     {
-      "definition": "COMMANDERLUKESKYWALKER",
-      "modelSha256": "fa90442caa6dbf5fb39f4d3cbe8cb763eab85f9eac2852ff046762e3cd61ecf0",
-      "frame": 19
-    },
-    {
       "definition": "CORUSCANTUNDERWORLDPOLICE",
       "modelSha256": "a1312debf86877fbf9e900ede2bcfb97aa9cc7420dbbb638a03ad8c1fec9bd1e",
       "frame": 13
+    },
+    {
+      "definition": "COMMANDERLUKESKYWALKER",
+      "modelSha256": "fa90442caa6dbf5fb39f4d3cbe8cb763eab85f9eac2852ff046762e3cd61ecf0",
+      "frame": 19
     },
     {
       "definition": "CT210408",
@@ -226,14 +271,14 @@
       "frame": 99
     },
     {
-      "definition": "EPIXPOE",
-      "modelSha256": "a0bacc3e46de8e3769f25dfdd061bb51f98fe5a8e8264d44794cfeefad278224",
-      "frame": 217
-    },
-    {
       "definition": "EWOKELDER",
       "modelSha256": "5b6268409f1e5058d4ce9892757cf9c1d67334ccdfba7a0b02d21b7e2795bef3",
       "frame": 164
+    },
+    {
+      "definition": "EPIXPOE",
+      "modelSha256": "a0bacc3e46de8e3769f25dfdd061bb51f98fe5a8e8264d44794cfeefad278224",
+      "frame": 217
     },
     {
       "definition": "EWOKSCOUT",
@@ -321,24 +366,24 @@
       "frame": 77
     },
     {
-      "definition": "JAXXON",
-      "modelSha256": "c60484c9c56a180c0f33f986b086287c35828e59ae44151384513f9027cca26d",
-      "frame": 58
-    },
-    {
       "definition": "JEDIKNIGHTCONSULAR",
       "modelSha256": "cc847ab1f861a8313f3525dd08d97e2e90ee5a6bf0029bd4c154688f0540d2f6",
       "frame": 82
     },
     {
-      "definition": "JEDIKNIGHTGUARDIAN",
-      "modelSha256": "73754bd1c59ac4074e8f770424c00817bed02de5dc003434456196e6949729fc",
-      "frame": 44
+      "definition": "JAXXON",
+      "modelSha256": "c60484c9c56a180c0f33f986b086287c35828e59ae44151384513f9027cca26d",
+      "frame": 58
     },
     {
       "definition": "JOLEEBINDO",
       "modelSha256": "2029e867ff66cc6f253a00dae559f7c2af67a648239d67415430fe0d145cc346",
       "frame": 45
+    },
+    {
+      "definition": "JEDIKNIGHTGUARDIAN",
+      "modelSha256": "73754bd1c59ac4074e8f770424c00817bed02de5dc003434456196e6949729fc",
+      "frame": 44
     },
     {
       "definition": "JUHANI",
@@ -351,11 +396,6 @@
       "frame": 90
     },
     {
-      "definition": "K2SO",
-      "modelSha256": "4944ab317a8b8233ee7e81bf50f7bcf9378cc8feb3ecbab922431252ab90496b",
-      "frame": 1
-    },
-    {
       "definition": "KANANJARRUSS3",
       "modelSha256": "257bf0e1dcc29dc2f2c918ef827da43438318e2425b7a16e10a8a1b41309fb03",
       "frame": 61
@@ -364,6 +404,11 @@
       "definition": "KITFISTO",
       "modelSha256": "9909dc6bee6fd8292085913d03e94d33a5f0741268364d814b07d2c944a27944",
       "frame": 0
+    },
+    {
+      "definition": "K2SO",
+      "modelSha256": "4944ab317a8b8233ee7e81bf50f7bcf9378cc8feb3ecbab922431252ab90496b",
+      "frame": 1
     },
     {
       "definition": "KUIIL",
@@ -391,14 +436,14 @@
       "frame": 20
     },
     {
-      "definition": "LUKESTARKILLER",
-      "modelSha256": "7f63126c3ae9e7d71ef2f1c73a7931a8d410a3bebbd754c7b563266a136ab6dc",
-      "frame": 98
-    },
-    {
       "definition": "LUMINARAUNDULI",
       "modelSha256": "170f9c635b42f746121cbba0501f115b8a103aab3c752174d82194e6b9ac7a41",
       "frame": 15
+    },
+    {
+      "definition": "LUKESTARKILLER",
+      "modelSha256": "7f63126c3ae9e7d71ef2f1c73a7931a8d410a3bebbd754c7b563266a136ab6dc",
+      "frame": 98
     },
     {
       "definition": "MACEWINDU",
@@ -631,24 +676,24 @@
       "frame": 7
     },
     {
-      "definition": "COUNTDOOKU",
-      "modelSha256": "1df4c72fb1bd6992c1697c3b0ae77f14f9a0995553b943c3500a87d032c7791b",
-      "frame": 45
-    },
-    {
       "definition": "DAKA",
       "modelSha256": "12267e739ab9c654348cb11fb2c873dafd49850f72ce51a25ab8c62cc5e8dfc7",
       "frame": 46
     },
     {
-      "definition": "DARKTROOPER",
-      "modelSha256": "0c003f79f6b3bfdb80f3208330be18482bcc4d36f221e537af4afe0d6b9f599d",
-      "frame": 28
+      "definition": "COUNTDOOKU",
+      "modelSha256": "1df4c72fb1bd6992c1697c3b0ae77f14f9a0995553b943c3500a87d032c7791b",
+      "frame": 45
     },
     {
       "definition": "DARTHSIDIOUS",
       "modelSha256": "cd42a33001ebdbb55306f68d2e7c59c15da23eaaa8f876b25248bdb2fda2eb42",
       "frame": 18
+    },
+    {
+      "definition": "DARKTROOPER",
+      "modelSha256": "0c003f79f6b3bfdb80f3208330be18482bcc4d36f221e537af4afe0d6b9f599d",
+      "frame": 28
     },
     {
       "definition": "DARTHTALON",
@@ -691,14 +736,14 @@
       "frame": 130
     },
     {
-      "definition": "FIFTHBROTHER",
-      "modelSha256": "4017d1ba371fac3b1027e1e666c58bb8759007dc7fdbb1a7cbb5eebb85eea108",
-      "frame": 80
-    },
-    {
       "definition": "FIRSTORDEREXECUTIONER",
       "modelSha256": "d1e5a23ecd82606406d12658e69caa0d260747865717aa8462886ad2a3d0d592",
       "frame": 130
+    },
+    {
+      "definition": "FIFTHBROTHER",
+      "modelSha256": "4017d1ba371fac3b1027e1e666c58bb8759007dc7fdbb1a7cbb5eebb85eea108",
+      "frame": 80
     },
     {
       "definition": "FIRSTORDEROFFICERMALE",
@@ -1067,8 +1112,9 @@
     "templates": 0,
     "activeLeases": 0,
     "loading": 0,
-    "loadHighWater": 1,
-    "maxTemplates": 0,
+    "acquiring": 0,
+    "loadHighWater": 2,
+    "maxTemplates": 8,
     "retainedBytes": 0,
     "maxBytes": 402653184,
     "animatedTemplates": 0,

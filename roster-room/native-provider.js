@@ -55,6 +55,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
   if (!crypto?.subtle || typeof fetcher !== 'function' || typeof loader?.parseAsync !== 'function' || !Number.isInteger(maxTemplates) || maxTemplates < 0 || maxTemplates > 32
       || !Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 4 * 1024 ** 3) throw TypeError('Bounded exact native provider dependencies required');
   const coverage = enumerateRosterModelCoverage({catalogue, bindings, manifest, baseURL}), byDefinition = new Map(coverage.map(row => [row.definition, row]));
+  const acquireReservations = new Map();
   const templates = new Map(), activeLeases = new Set(), promises = new Map();let dead = false, loads = 0, highWater = 0, retainedBytes = 0;
   const originProof = provenance?.verified === true && provenance.originalCharacterAnimator === true && provenance.ownAvatar === true && HASH.test(provenance.exporterSha256 || '') && HASH.test(provenance.converterSha256 || '') && typeof provenance.sourceRef === 'string';
   const record = definition => {
@@ -82,7 +83,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
   }
   function evict() {
     for (const [key, template] of templates) {
-      if (templates.size <= maxTemplates) break;if (template.refs > 0) continue;
+      if (templates.size <= maxTemplates) break;if (template.refs > 0 || acquireReservations.get(key) > 0) continue;
       templates.delete(key);disposeTemplate(template);
     }
   }
@@ -190,7 +191,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
       if (!Number.isFinite(radius) || radius <= 0) fail('native-static-pose-footprint-unavailable');
       if (signal?.aborted || dead) fail('load-cancelled');
       const estimatedBytes = estimateBytes(dynamic ? gltf.scene : baked);
-      for (const [key, template] of templates) if (retainedBytes + estimatedBytes > maxBytes && template.refs === 0) {templates.delete(key);disposeTemplate(template);}
+      for (const [key, template] of templates) if (retainedBytes + estimatedBytes > maxBytes && template.refs === 0 && !(acquireReservations.get(key)>0)) {templates.delete(key);disposeTemplate(template);}
       if (retainedBytes + estimatedBytes > maxBytes) fail('native-static-view-memory-budget');
       // Baked geometry owns new position/index buffers. Native materials/textures
       // are retained by this template; original rig geometry can now be released.
@@ -219,6 +220,8 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
     const row = record(entry.definition), identity = typeof poseIdentityFor === 'function' ? poseIdentityFor({...row, definition: entry.definition}) : row.poseSha256;
     if (!HASH.test(identity || '')) return {pending: true, reason: 'native-source-pose-cache-identity-invalid'};
     const key = `${entry.definition}:${row.modelSha256}:${row.poseSha256}:${identity}`;
+    acquireReservations.set(key,(acquireReservations.get(key)||0)+1);
+    try {
     let template = templates.get(key);
     if (!template) {
       if (!promises.has(key)) promises.set(key, build(entry, row, signal).then(value => {if (dead) {disposeTemplate(value);fail('load-cancelled');}templates.set(key, value);return value;}).finally(() => promises.delete(key)));
@@ -240,8 +243,9 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
       template.refs--;activeLeases.delete(lease);if(dead&&template.refs===0){templates.delete(key);disposeTemplate(template);}else evict();
     }};
     activeLeases.add(lease);evict();return lease;
+    }finally{const count=acquireReservations.get(key)-1;if(count)acquireReservations.set(key,count);else acquireReservations.delete(key);evict();}
   }
   function destroy() {if (dead) return;dead = true;for (const lease of [...activeLeases]) lease.release();for (const template of templates.values()) disposeTemplate(template);templates.clear();}
   return Object.freeze({supports, acquire, destroy, coverage: () => coverage.map(row => ({...row})),
-    diagnostics: () => ({templates: templates.size, activeLeases: activeLeases.size, loading: loads, loadHighWater: highWater, maxTemplates, retainedBytes, maxBytes, animatedTemplates:[...templates.values()].filter(t=>t.dynamic).length,animatedLeases:[...activeLeases].filter(l=>l.animation).length, destroyed: dead})});
+    diagnostics: () => ({templates: templates.size, activeLeases: activeLeases.size, loading: loads, acquiring:[...acquireReservations.values()].reduce((a,b)=>a+b,0), loadHighWater: highWater, maxTemplates, retainedBytes, maxBytes, animatedTemplates:[...templates.values()].filter(t=>t.dynamic).length,animatedLeases:[...activeLeases].filter(l=>l.animation).length, destroyed: dead})});
 }

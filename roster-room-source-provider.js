@@ -251,7 +251,7 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
   }
   const provider = createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL, loader, fetcher, crypto, maxTemplates, maxBytes: animateNativeIdles ? maxBytes-nativeIdleMaxBytes : maxBytes,
     animatedPoseAdmissionFor: idleRuntime ? record=>idleRuntime.admissionFor(record) : undefined,
-    animatedPoseFor: idleRuntime ? context=>idleRuntime.prepare({...context,basis:rowFor({...context.record,definition:context.entry.definition})}) : undefined,
+    animatedPoseFor: idleRuntime ? async context=>{const candidate=await idleRuntime.prepare({...context,basis:rowFor({...context.record,definition:context.entry.definition})});if(candidate.available===true)try{candidate.resizedTextures=resizeOverviewTextures(context.gltf.scene,maxTextureSize);}catch(error){candidate.release();throw error;}return candidate;} : undefined,
     referenceFor: evidence.referenceFor, semanticFor: evidence.semanticFor, poseAdmissionFor, sourcePoseFor,
     poseIdentityFor(record) {return remainingFor(record)?.sha256 || overlayFor(record)?.sha256 || rowFor(record).poseEvidence.sha256;}});
   return Object.freeze({...provider, diagnostics:()=>({...provider.diagnostics(),...(idleRuntime?{idlePayload:idleRuntime.diagnostics(),totalBudgetBytes:maxBytes,estimatedCombinedBytes:provider.diagnostics().retainedBytes+idleRuntime.diagnostics().bytes}: {})}),nativeIdleCoverage:()=>idleRuntime?.coverage()||[], basis: ROSTER_STAGE_BASIS,
