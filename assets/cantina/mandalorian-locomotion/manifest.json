@@ -1,0 +1,2616 @@
+{
+  "version": 1,
+  "definition": "THEMANDALORIAN",
+  "modelKey": "mandalorian",
+  "prefab": "unit.char_mandalorian_pre",
+  "baseCommit": "51d76a87dd92c9a94ecbd49ac1eb753904594526",
+  "ownerBinding": {
+    "status": "confirmed-owned-roster fallback, three representatives, per owner handoff",
+    "selectedNativePortrait": null,
+    "ownership": "caller-confirmed owned THEMANDALORIAN only",
+    "excluded": [
+      "THEMANDALORIANBESKARARMOR",
+      "PLAYERPORTRAIT_KELDOR portrait-only proxy"
+    ]
+  },
+  "model": {
+    "file": "mandalorian.glb",
+    "sha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+    "ownerRigSha256": "b01c7b57ba622314c3555853d3c670dfaab18dd9829c53675c3a9fa3304860f9",
+    "ownerIdleSha256": "d953a9056ee2751ffa0f4133953fa86d9e9e1e1b7a14459092dea34b5737c184",
+    "ownerVerifiedArchiveSha256": "1de8b6770f944732619566e17b2a6bb63224835d1a5d354084daa08fecb0de5b",
+    "ownerGlbSha256": "53912c2f726ba6dcdd24440e9b291c73a99329e3b11378402864b23192e0886f",
+    "originalSkinRestored": true
+  },
+  "source": {
+    "bundle": "char_mandalorian_pre",
+    "bundleSha256": "5ffc55905af3a99e4aa37fd8d8cd0d55fd705ad58f5e9415d4ea438b7c87351c",
+    "animator": "unit.char_mandalorian_pre",
+    "avatar": "-1418653098093040224",
+    "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+    "controller": "3161179701736615174",
+    "controllerTreeSha256": "851c8cf46e1978d64745f5eb7d7fe596b456126d79d12f33578ba0ce427c9803",
+    "controllerClips": [
+      {
+        "name": "hmn_hurt_idle",
+        "pathId": "8095517517281013844",
+        "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19"
+      },
+      {
+        "name": "hmn_pst_mandalorian_idle",
+        "pathId": "-7317484289143856621",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_run",
+        "pathId": "-5257989826055437004",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_hipshot",
+        "pathId": "6125611116953311678",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_homescreen_idle",
+        "pathId": "7887617724267976189",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_dth_01",
+        "pathId": "-1414035757376003321",
+        "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19"
+      },
+      {
+        "name": "hmn_pst_mandalorian_shockstrike_end",
+        "pathId": "8958804373803576407",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_disintegrate",
+        "pathId": "-5408353076105634812",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_shockstrike_start",
+        "pathId": "-1332351239388767775",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_hit_01",
+        "pathId": "-6234430718897645586",
+        "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19"
+      }
+    ],
+    "hasNativeSlowWalk": false,
+    "homeTransitions": [
+      {
+        "label": "Idle -> Homescreen Idle",
+        "sourceState": "Idle",
+        "sourceStateSpeed": 1,
+        "raw": {
+          "m_ConditionConstantArray": [
+            {
+              "data": {
+                "m_ConditionMode": 1,
+                "m_EventID": 1056518016,
+                "m_EventThreshold": 0,
+                "m_ExitTime": 0
+              }
+            }
+          ],
+          "m_DestinationState": 3,
+          "m_FullPathID": 507619474,
+          "m_ID": 256171660,
+          "m_UserID": 0,
+          "m_TransitionDuration": 0.0165135245770216,
+          "m_TransitionOffset": 0,
+          "m_ExitTime": 0.8999999761581421,
+          "m_HasExitTime": false,
+          "m_HasFixedDuration": false,
+          "m_InterruptionSource": 0,
+          "m_OrderedInterruption": true,
+          "m_CanTransitionToSelf": false
+        },
+        "conditions": [
+          {
+            "parameter": "HomeScreenIdle",
+            "raw": {
+              "m_ConditionMode": 1,
+              "m_EventID": 1056518016,
+              "m_EventThreshold": 0,
+              "m_ExitTime": 0
+            }
+          }
+        ]
+      },
+      {
+        "label": "Homescreen Idle -> Idle",
+        "sourceState": "Homescreen Idle",
+        "sourceStateSpeed": 1,
+        "raw": {
+          "m_ConditionConstantArray": [
+            {
+              "data": {
+                "m_ConditionMode": 1,
+                "m_EventID": 2081823275,
+                "m_EventThreshold": 0,
+                "m_ExitTime": 0
+              }
+            }
+          ],
+          "m_DestinationState": 0,
+          "m_FullPathID": 2787621051,
+          "m_ID": 3812473336,
+          "m_UserID": 0,
+          "m_TransitionDuration": 0.021208563819527626,
+          "m_TransitionOffset": 0.010456585325300694,
+          "m_ExitTime": 0.8999999761581421,
+          "m_HasExitTime": false,
+          "m_HasFixedDuration": false,
+          "m_InterruptionSource": 0,
+          "m_OrderedInterruption": true,
+          "m_CanTransitionToSelf": false
+        },
+        "conditions": [
+          {
+            "parameter": "Idle",
+            "raw": {
+              "m_ConditionMode": 1,
+              "m_EventID": 2081823275,
+              "m_EventThreshold": 0,
+              "m_ExitTime": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "ownerCompatibility": {
+    "status": "Exact same 32 reference bones/placement, images and weapons. Original source skin vertices/normals/bind poses restored; owner rebaked skin must be replaced with this exact model.",
+    "boneCount": 32,
+    "fingerprint": {
+      "boneCount": 32,
+      "boneTreeSha256": "cd46d2e9e7bfa567d9a1c34f52d4742b13d510a6bdbdff78167442b0db4b0c01",
+      "geometrySkinSha256": "c91c27cfd9245aed4699ee0489628b91caa6c18a8bdd62f45b331416f214bbbd",
+      "imagesSha256": "9aaef09cc427b43307a2356d6f41cbb9e8028be4aa738a6ef302eb2053c9093c",
+      "embeddedImages": 12
+    },
+    "bindings": {
+      "Right_clavJNT": {
+        "position": [
+          -0.2257540673017504,
+          -0.007752895355224609,
+          -0.03500000014901161
+        ],
+        "quaternion": [
+          0.41541626403774723,
+          0.42351628798566293,
+          -0.6024049736072967,
+          0.5340145936899418
+        ],
+        "scale": [
+          1.0000000556655542,
+          1.0000000549679735,
+          1.0000000361281154
+        ],
+        "parent": "spine2JNT"
+      },
+      "cape_low_JNT": {
+        "position": [
+          -0.4066865146160127,
+          5.551115123125783e-16,
+          4.163336342344337e-17
+        ],
+        "quaternion": [
+          -0.03625922012030139,
+          0.0025887226987860845,
+          -0.053440423391711886,
+          0.9979091585005222
+        ],
+        "scale": [
+          1.000000000338758,
+          1.00000000049355,
+          1.0000000001563785
+        ],
+        "parent": "cape_mid_JNT"
+      },
+      "rfl_mandalorian_pre": {
+        "position": [
+          -0.21299999952316329,
+          -0.2169999927282333,
+          0.06100000068545346
+        ],
+        "quaternion": [
+          -0.5663013638547859,
+          0.6127740788869908,
+          -0.46609075344361023,
+          0.2942279998142335
+        ],
+        "scale": [
+          0.9999999591726525,
+          0.9999999629469147,
+          0.9999999520465725
+        ],
+        "parent": "spine2JNT"
+      },
+      "Left_hipJNT": {
+        "position": [
+          0.048776809126138576,
+          -0.012522954493761035,
+          -0.0939999967813492
+        ],
+        "quaternion": [
+          0.1080655388339496,
+          -0.2452469325670115,
+          0.933701219800124,
+          0.2374401262149959
+        ],
+        "scale": [
+          0.999999988163708,
+          0.9999999887792818,
+          0.9999999990877859
+        ],
+        "parent": "pelvicJNT"
+      },
+      "Right_wpn_offsetJNT": {
+        "position": [
+          1.1102230246251565e-16,
+          5.551115123125783e-16,
+          -1.1102230246251565e-16
+        ],
+        "quaternion": [
+          -6.999908435158489e-18,
+          6.999908441041005e-18,
+          0.13174587642106753,
+          0.9912835235421018
+        ],
+        "scale": [
+          1.0000000008403704,
+          1.0000000008403704,
+          1
+        ],
+        "parent": "Right_wrstJNT"
+      },
+      "Left_shldrJNT": {
+        "position": [
+          -0.16197219491004938,
+          1.0011717677116394e-8,
+          1.7535058405293569e-9
+        ],
+        "quaternion": [
+          0.07265004285680524,
+          0.4451161859644862,
+          0.2878655741365543,
+          0.844823627394651
+        ],
+        "scale": [
+          0.9999999766063129,
+          0.9999999926616931,
+          0.9999999830657961
+        ],
+        "parent": "Left_clavJNT"
+      },
+      "Right_kneeJNT": {
+        "position": [
+          0.41112661361694325,
+          5.9604644719879474e-8,
+          -4.9360096426864786e-8
+        ],
+        "quaternion": [
+          0.9128017658492916,
+          0.4002859696796471,
+          0.027034820470699515,
+          -0.07637537061564918
+        ],
+        "scale": [
+          0.9999999833699224,
+          0.9999999138389918,
+          0.9999998973599398
+        ],
+        "parent": "Right_hipJNT"
+      },
+      "headJNT": {
+        "position": [
+          -0.08697697520256042,
+          -7.450580596923828e-9,
+          2.7755575615628914e-17
+        ],
+        "quaternion": [
+          0.4234123885562436,
+          -0.5543152771506364,
+          0.3749926471918715,
+          0.6106038447883169
+        ],
+        "scale": [
+          1.000000024315674,
+          1.0000000173672388,
+          1.000000026414448
+        ],
+        "parent": "neckJNT"
+      },
+      "Left_wrstJNT": {
+        "position": [
+          -0.2500000298023224,
+          -4.2564351820928437e-8,
+          -5.820770254683083e-11
+        ],
+        "quaternion": [
+          -0.01649246419994013,
+          -0.11292598005622746,
+          -0.16997145632648467,
+          0.9788183824072082
+        ],
+        "scale": [
+          1.0000000053640636,
+          1.0000000037564543,
+          1.0000000016776835
+        ],
+        "parent": "Left_elbwJNT"
+      },
+      "Left_ballJNT": {
+        "position": [
+          -0.11951994895935063,
+          1.4901161221603232e-8,
+          1.4901161273644936e-8
+        ],
+        "quaternion": [
+          1.4532410822257128e-9,
+          -1.935133295778626e-8,
+          -0.3744694536744249,
+          0.9272392508219102
+        ],
+        "scale": [
+          1.0000000508349054,
+          1.0000000508349054,
+          1
+        ],
+        "parent": "Left_ankleJNT"
+      },
+      "Left_ankleJNT": {
+        "position": [
+          -0.42300018668174744,
+          1.192092896062924e-7,
+          -8.56816768403379e-8
+        ],
+        "quaternion": [
+          0.8084008494070142,
+          0.5879830572443299,
+          -0.018735536999183972,
+          0.020321680703524938
+        ],
+        "scale": [
+          1.0000000342246227,
+          1.0000000646628802,
+          1.0000000988180735
+        ],
+        "parent": "Left_kneeJNT"
+      },
+      "spine1JNT": {
+        "position": [
+          -0.09885853528976418,
+          7.450580624679404e-9,
+          -4.163336342344337e-17
+        ],
+        "quaternion": [
+          0.0452947287856899,
+          0.02754760800669081,
+          0.023289481574952114,
+          0.9983221508543781
+        ],
+        "scale": [
+          1.0000000005055003,
+          1.0000000010076873,
+          1.000000001091779
+        ],
+        "parent": "pelvicJNT"
+      },
+      "Left_wpnJNT": {
+        "position": [
+          -0.0880568027496339,
+          2.5882800347432067e-9,
+          -6.250527873064016e-11
+        ],
+        "quaternion": [
+          1.3999816870316978e-17,
+          -2.799963376416402e-17,
+          -0.13174587642106753,
+          0.9912835235421018
+        ],
+        "scale": [
+          1.0000000008403704,
+          1.0000000008403704,
+          1
+        ],
+        "parent": "Left_wpn_offsetJNT"
+      },
+      "spine2JNT": {
+        "position": [
+          -0.17100292444229126,
+          -1.4901161179969868e-8,
+          1.3877787807814457e-17
+        ],
+        "quaternion": [
+          0.9918996709600144,
+          0.09885697263168404,
+          -0.04703542234172013,
+          -0.06442057708126409
+        ],
+        "scale": [
+          1.0000000028178055,
+          1.0000002318370071,
+          1.0000002336145284
+        ],
+        "parent": "spine1JNT"
+      },
+      "cape_mid_JNT": {
+        "position": [
+          -0.43329828977584883,
+          -3.885780586188048e-16,
+          -3.5388358909926865e-16
+        ],
+        "quaternion": [
+          -0.025680512474692888,
+          -0.012748553553456403,
+          -0.012078844090584327,
+          0.999515926429811
+        ],
+        "scale": [
+          1.0000000001033011,
+          1.0000000002697502,
+          1.0000000002753193
+        ],
+        "parent": "cape_top_JNT"
+      },
+      "Right_elbwJNT": {
+        "position": [
+          0.2860020697116852,
+          0.0000013131648302078247,
+          7.088871711857792e-10
+        ],
+        "quaternion": [
+          -0.05144486893122576,
+          0.7152524032693317,
+          0.34781105083644803,
+          0.6039825409783787
+        ],
+        "scale": [
+          1.000000042884088,
+          1.0000000083807146,
+          1.0000000348622216
+        ],
+        "parent": "Right_shldrJNT"
+      },
+      "Right_shldrJNT": {
+        "position": [
+          0.1619721949100495,
+          -8.381902949494702e-9,
+          3.725290353973065e-9
+        ],
+        "quaternion": [
+          0.3210594356119944,
+          -0.021966004744683087,
+          0.32054498792286,
+          0.8908923864074804
+        ],
+        "scale": [
+          1.0000000000093314,
+          1.0000000000186053,
+          1.0000000000093612
+        ],
+        "parent": "Right_clavJNT"
+      },
+      "pelvicJNT": {
+        "position": [
+          -0.14249162375926971,
+          0.9032579660415649,
+          -0.1737080514431
+        ],
+        "quaternion": [
+          -0.5424862804712975,
+          0.4885764967428936,
+          -0.4427106661851441,
+          0.5205852373130281
+        ],
+        "scale": [
+          1.000000292989978,
+          1.0000002999679367,
+          1.0000000669116111
+        ],
+        "parent": "Scaler"
+      },
+      "Left_elbwJNT": {
+        "position": [
+          -0.28599998354911815,
+          -9.222278496423542e-10,
+          1.1548844103259626e-9
+        ],
+        "quaternion": [
+          0.08726063553262974,
+          0.3930212314171888,
+          0.03452213155889156,
+          0.9147284382296493
+        ],
+        "scale": [
+          1.0000000125232331,
+          1.0000000007084917,
+          1.000000013039959
+        ],
+        "parent": "Left_shldrJNT"
+      },
+      "cape_top_JNT": {
+        "position": [
+          -0.1825578957796099,
+          -0.1576254069805145,
+          -1.942890293094024e-16
+        ],
+        "quaternion": [
+          0.016942033006169175,
+          0.003301014243552171,
+          0.9975950395580978,
+          0.06712829412147023
+        ],
+        "scale": [
+          1.0000001297991434,
+          1.0000001298351582,
+          1.0000000000388571
+        ],
+        "parent": "spine2JNT"
+      },
+      "Left_kneeJNT": {
+        "position": [
+          -0.41112661361694336,
+          5.960464466436832e-8,
+          4.563480622207794e-8
+        ],
+        "quaternion": [
+          0.9020115180441982,
+          0.4315954182313083,
+          -0.006080985108463343,
+          -0.00797733635845
+        ],
+        "scale": [
+          1.0000000456713218,
+          1.0000001994562255,
+          1.0000002451094092
+        ],
+        "parent": "Left_hipJNT"
+      },
+      "pst_mandalorian_pre": {
+        "position": [
+          -0.06880000233650208,
+          0.008100000210106373,
+          0.12569999694824222
+        ],
+        "quaternion": [
+          0.689285411192736,
+          -0.017981319187292996,
+          0.7196772835129296,
+          -0.08140578416850128
+        ],
+        "scale": [
+          0.9999999589484693,
+          0.9999999213400322,
+          0.9999999623403428
+        ],
+        "parent": "Right_hipJNT"
+      },
+      "Left_wpn_offsetJNT": {
+        "position": [
+          -4.3021142204224816e-16,
+          -4.440892098500626e-16,
+          2.7755575615628914e-17
+        ],
+        "quaternion": [
+          -2.0999725323123013e-17,
+          -1.3999816870316978e-17,
+          0.13174587642106755,
+          0.9912835235421018
+        ],
+        "scale": [
+          1.0000000008403704,
+          1.0000000008403702,
+          1
+        ],
+        "parent": "Left_wrstJNT"
+      },
+      "neckJNT": {
+        "position": [
+          -0.3314890265464785,
+          -2.7755575615628914e-17,
+          -1.3877787807814457e-17
+        ],
+        "quaternion": [
+          0.9942875224493516,
+          -0.10194843109207559,
+          0.003223665835227535,
+          -0.031439594112176304
+        ],
+        "scale": [
+          1.000000003673922,
+          1.0000003491108083,
+          1.0000003527773893
+        ],
+        "parent": "spine2JNT"
+      },
+      "unit.char_mandalorian_pre": {
+        "position": [
+          0.09462610541083265,
+          0.014264830573804798,
+          -0.3148876619739749
+        ],
+        "quaternion": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "scale": [
+          -0.9583063303619814,
+          0.9583063303619814,
+          0.9583063303619814
+        ],
+        "parent": null
+      },
+      "Right_ankleJNT": {
+        "position": [
+          0.4230003058910371,
+          1.788139343122941e-7,
+          1.9371509540899723e-7
+        ],
+        "quaternion": [
+          0.8715704605591253,
+          0.48753684344366116,
+          0.030671728088782022,
+          0.041617347966550776
+        ],
+        "scale": [
+          1.0000000081261253,
+          1.000000025899755,
+          1.0000000339618094
+        ],
+        "parent": "Right_kneeJNT"
+      },
+      "Scaler": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "parent": "unit.char_mandalorian_pre"
+      },
+      "Right_hipJNT": {
+        "position": [
+          0.04877680912613869,
+          -0.012522954493761035,
+          0.09399999678134917
+        ],
+        "quaternion": [
+          -0.1601350785820614,
+          -0.09467251043778006,
+          -0.17715537887576657,
+          0.9664418473066873
+        ],
+        "scale": [
+          1.0000000033005512,
+          1.000000004665076,
+          1.0000000028309302
+        ],
+        "parent": "pelvicJNT"
+      },
+      "Right_wrstJNT": {
+        "position": [
+          0.24999797344207753,
+          -9.400537237663764e-7,
+          -0.000001367181539757567
+        ],
+        "quaternion": [
+          -0.22235413027778259,
+          -0.38236119091171716,
+          -0.4674839892690865,
+          0.7653870266456284
+        ],
+        "scale": [
+          1.0000000869810148,
+          1.0000000639066593,
+          1.0000000466552272
+        ],
+        "parent": "Right_elbwJNT"
+      },
+      "Right_ballJNT": {
+        "position": [
+          0.1195199936628342,
+          4.470348358154297e-8,
+          -8.940696716308594e-8
+        ],
+        "quaternion": [
+          2.790012541325295e-8,
+          1.3857515578131062e-8,
+          -0.3744695074272308,
+          0.9272392291136125
+        ],
+        "scale": [
+          0.9999999766136105,
+          0.9999999766136103,
+          0.9999999999999999
+        ],
+        "parent": "Right_ankleJNT"
+      },
+      "Left_clavJNT": {
+        "position": [
+          -0.2257540673017504,
+          -0.007752895355224609,
+          0.0350000001490116
+        ],
+        "quaternion": [
+          -0.447960561058863,
+          0.43442743970608666,
+          0.5145367121825962,
+          0.5880953923225158
+        ],
+        "scale": [
+          1.0000000926674812,
+          1.000000095107714,
+          1.0000000795728883
+        ],
+        "parent": "spine2JNT"
+      },
+      "Right_wpnJNT": {
+        "position": [
+          0.08805678784847304,
+          -5.414727863861657e-7,
+          2.103522973584404e-7
+        ],
+        "quaternion": [
+          -0.054115929411053504,
+          -0.407179539536989,
+          -0.12011845642683364,
+          0.9037963517615077
+        ],
+        "scale": [
+          1.000000013378274,
+          1.0000000012884347,
+          1.000000012524618
+        ],
+        "parent": "Right_wpn_offsetJNT"
+      }
+    },
+    "priorDiagnosticBoneCount": 28,
+    "sharedMaxWorldMatrixError": 6.106226635438361e-16,
+    "restGeometryAndSemanticSkinIdentical": true,
+    "ownerSemanticGeometrySkin": "9cee7f245b26745b81e3752b747bde6854493e2c48e3d4e7da75d3dd339fb225",
+    "priorSemanticGeometrySkin": "9cee7f245b26745b81e3752b747bde6854493e2c48e3d4e7da75d3dd339fb225",
+    "extraNativeBones": [
+      "Right_wpn_offsetJNT",
+      "Left_wpnJNT",
+      "Left_wpn_offsetJNT",
+      "Right_wpnJNT"
+    ],
+    "extraNativeAvatarPaths": {
+      "Right_wpn_offsetJNT": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+      "Left_wpnJNT": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+      "Left_wpn_offsetJNT": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+      "Right_wpnJNT": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT"
+    },
+    "normalization": "Identical native unit-root matrix, original mesh bounds and nominal 1.75 m placement; no added offset or animated floor correction",
+    "originalOwnerFingerprint": {
+      "boneCount": 32,
+      "boneTreeSha256": "cd46d2e9e7bfa567d9a1c34f52d4742b13d510a6bdbdff78167442b0db4b0c01",
+      "geometrySkinSha256": "ae3a952f89619b953b77397bb36e3d46e3e4a7c88afa3a807246640d60841a16",
+      "imagesSha256": "9aaef09cc427b43307a2356d6f41cbb9e8028be4aa738a6ef302eb2053c9093c",
+      "embeddedImages": 12
+    },
+    "ownerRunSkinPerVertexErrorBefore": 0.031812375312403836
+  },
+  "headNeck": {
+    "headJNT": {
+      "parent": "neckJNT",
+      "localAxesInActor": [
+        [
+          0.9746107837657675,
+          -0.16842969854012396,
+          -0.14753052842432116
+        ],
+        [
+          0.1486976114320309,
+          0.9794956837607691,
+          -0.13593095985989406
+        ],
+        [
+          -0.16740031679153441,
+          -0.11054255843027276,
+          -0.9796721271495804
+        ]
+      ],
+      "actorRightInParent": [
+        0.023849423947657315,
+        0.1985400924988286,
+        0.9798025498272197
+      ],
+      "lookDownEnabled": false,
+      "reason": "Native axes proved; no owner gaze overlay or bounded gaze sweep is certified here"
+    },
+    "neckJNT": {
+      "parent": "spine2JNT",
+      "localAxesInActor": [
+        [
+          0.023849414742347426,
+          -0.8861656571428562,
+          0.4627543987008845
+        ],
+        [
+          0.19854010448103343,
+          0.4578642940888254,
+          0.8665691634896789
+        ],
+        [
+          0.9798025414007074,
+          -0.07120812597777688,
+          -0.18685925896098407
+        ]
+      ],
+      "actorRightInParent": [
+        -0.004295057780183373,
+        -0.1382472010752428,
+        -0.9903884409026219
+      ],
+      "lookDownEnabled": false,
+      "reason": "Native axes proved; no owner gaze overlay or bounded gaze sweep is certified here"
+    }
+  },
+  "placement": {
+    "nominalHeight": 1.75,
+    "forward": [
+      0,
+      0,
+      -1
+    ],
+    "rootMotion": "In-place original clips, source average speed zero. Nav translates/turns an external wrapper; internal RootT/RootQ remain unchanged.",
+    "outerScaleExample": 1.982143,
+    "scaleContract": "Positive uniform outer scale only. World bounds, contact, stride and speeds multiply by this scale. No clip/root/skin offset."
+  },
+  "evaluation": {
+    "engineSha256": "3b2f029955ee8fe5db452ef46ac61284a1fd805f9406cb9346f6ddccdc90a324",
+    "settingsConstructor": "0xB5F810",
+    "prepare": "0xBB33C0 -> 0xBB1D10 (each foot)",
+    "solve": "0xBB35A0 -> 0xBCC0E0 hints -> 0xBD6F10",
+    "post": "0xBB38F0 -> 0xBD8790 twist -> 0xBB9130 full Avatar",
+    "defaultSettings": "00000000000000000000803f000000000000000000010000000080bf00000000",
+    "feetIK": "Native serialized state m_IKOnFeet=true supplies byte 0x13. Original prepass writes foot T/R weights 1; hands 0, hint weights 0. Native default byte 0x10=0, clamp byte 0x15=1.",
+    "goalSpace": "Inverse native BD53A0 body-relative serialization; BB33C0/BD6450 apply exact human scale and foot-bottom relation. No floor input.",
+    "limits": [
+      "Offline isolated single-state/default preparation, not complete Animator/game parity. Default stabilization/history option is off; alternate live graph settings are not certified.",
+      "No native direct home/run social transition. Local crossfade is an explicit Cantina adaptation.",
+      "Original loop root-blend stage is not separately replayed; full unmodified endpoint is retained.",
+      "Native toe skin can overlap floor: exact source mesh/bindpose comparison recorded, not corrected. Donor slow walk remains disabled."
+    ],
+    "executedBlockRvas": [
+      "0x360680",
+      "0x3606c1",
+      "0x3606dd",
+      "0x3607fc",
+      "0xb5f810",
+      "0xb7faa0",
+      "0xb7fcf0",
+      "0xb7fdf0",
+      "0xb7fef0",
+      "0xb7ff23",
+      "0xb80146",
+      "0xb801f1",
+      "0xb801fc",
+      "0xb80208",
+      "0xbb1d10",
+      "0xbb1f8c",
+      "0xbb1f97",
+      "0xbb1fa3",
+      "0xbb2578",
+      "0xbb33c0",
+      "0xbb33f0",
+      "0xbb3407",
+      "0xbb3436",
+      "0xbb343a",
+      "0xbb3445",
+      "0xbb345f",
+      "0xbb3482",
+      "0xbb34b2",
+      "0xbb354f",
+      "0xbb3569",
+      "0xbb3583",
+      "0xbb35a0",
+      "0xbb35bd",
+      "0xbb35d3",
+      "0xbb3602",
+      "0xbb3615",
+      "0xbb3664",
+      "0xbb366d",
+      "0xbb36ad",
+      "0xbb36c2",
+      "0xbb36d1",
+      "0xbb36df",
+      "0xbb36ea",
+      "0xbb3706",
+      "0xbb371f",
+      "0xbb373e",
+      "0xbb3757",
+      "0xbb3776",
+      "0xbb378f",
+      "0xbb37ae",
+      "0xbb37c1",
+      "0xbb37d0",
+      "0xbb37f0",
+      "0xbb38f0",
+      "0xbb390f",
+      "0xbb3921",
+      "0xbb3937",
+      "0xbb3942",
+      "0xbb395a",
+      "0xbb396c",
+      "0xbb9130",
+      "0xbb916b",
+      "0xbb917e",
+      "0xbb91b4",
+      "0xbb91d1",
+      "0xbb91db",
+      "0xbb91f3",
+      "0xbb9236",
+      "0xbb924e",
+      "0xbb9263",
+      "0xbb9280",
+      "0xbb92bf",
+      "0xbc98a0",
+      "0xbc9b6e",
+      "0xbc9c10",
+      "0xbc9c90",
+      "0xbca5c0",
+      "0xbcaba0",
+      "0xbcac60",
+      "0xbcad30",
+      "0xbcad91",
+      "0xbcad96",
+      "0xbcae63",
+      "0xbcaebf",
+      "0xbcaf0b",
+      "0xbcb0c0",
+      "0xbcb142",
+      "0xbcb150",
+      "0xbcb1c1",
+      "0xbcb1ce",
+      "0xbcb23e",
+      "0xbcb24c",
+      "0xbcb2bc",
+      "0xbcb2ca",
+      "0xbcb33b",
+      "0xbcb359",
+      "0xbcb36c",
+      "0xbcb3c0",
+      "0xbcb3cd",
+      "0xbcb414",
+      "0xbcb47b",
+      "0xbcb48d",
+      "0xbcb50a",
+      "0xbcb541",
+      "0xbcb700",
+      "0xbcb71d",
+      "0xbcb735",
+      "0xbcb78f",
+      "0xbcb79d",
+      "0xbcb853",
+      "0xbcb864",
+      "0xbcb884",
+      "0xbcb8a0",
+      "0xbcb8aa",
+      "0xbcb8b7",
+      "0xbcb8c0",
+      "0xbcbaa2",
+      "0xbcbab3",
+      "0xbcbac4",
+      "0xbcbad5",
+      "0xbcbaec",
+      "0xbcbb27",
+      "0xbcbb62",
+      "0xbcbb97",
+      "0xbcbbcc",
+      "0xbcbc07",
+      "0xbcbc43",
+      "0xbcbc5a",
+      "0xbcbdd0",
+      "0xbcbfb4",
+      "0xbcc0e0",
+      "0xbcc11d",
+      "0xbcc24f",
+      "0xbcc261",
+      "0xbcc750",
+      "0xbcc75f",
+      "0xbcc792",
+      "0xbcc7e5",
+      "0xbcc966",
+      "0xbcc9b9",
+      "0xbd32e0",
+      "0xbd3384",
+      "0xbd33cf",
+      "0xbd33fe",
+      "0xbd3417",
+      "0xbd342c",
+      "0xbd3460",
+      "0xbd3e90",
+      "0xbd3f06",
+      "0xbd3f96",
+      "0xbd4180",
+      "0xbd418d",
+      "0xbd419f",
+      "0xbd422c",
+      "0xbd4237",
+      "0xbd4243",
+      "0xbd4278",
+      "0xbd4287",
+      "0xbd428b",
+      "0xbd434a",
+      "0xbd435f",
+      "0xbd4464",
+      "0xbd447a",
+      "0xbd44a5",
+      "0xbd44b8",
+      "0xbd4520",
+      "0xbd465d",
+      "0xbd6450",
+      "0xbd64e7",
+      "0xbd6683",
+      "0xbd67cf",
+      "0xbd68c9",
+      "0xbd68e4",
+      "0xbd68ef",
+      "0xbd690a",
+      "0xbd6914",
+      "0xbd691f",
+      "0xbd692d",
+      "0xbd6967",
+      "0xbd6972",
+      "0xbd6988",
+      "0xbd699b",
+      "0xbd69c0",
+      "0xbd69c6",
+      "0xbd69e7",
+      "0xbd6a0a",
+      "0xbd6a15",
+      "0xbd6c27",
+      "0xbd6f10",
+      "0xbd700d",
+      "0xbd75bf",
+      "0xbd7ad6",
+      "0xbd8084",
+      "0xbd83cf",
+      "0xbd8410",
+      "0xbd8442",
+      "0xbd846a",
+      "0xbd849f",
+      "0xbd84a9",
+      "0xbd84f6",
+      "0xbd8511",
+      "0xbd8540",
+      "0xbd854b",
+      "0xbd85b4",
+      "0xbd85d4",
+      "0xbd8610",
+      "0xbd8621",
+      "0xbd8651",
+      "0xbd8682",
+      "0xbd86f8",
+      "0xbd8723",
+      "0xbd872e",
+      "0xbd874c",
+      "0xbd8790",
+      "0xbd87f8",
+      "0xbd8832",
+      "0xbd885d",
+      "0xbd8888",
+      "0xbd88b3",
+      "0xbd88de",
+      "0xbd8909",
+      "0xbd8934",
+      "0xbd895f",
+      "0xbd8a20",
+      "0xbd8cee",
+      "0xbd8d90",
+      "0xbd8e10",
+      "0xbd92b0",
+      "0xbd92e3",
+      "0xbd92eb",
+      "0xbd92f7",
+      "0xbd93d8",
+      "0xbd9570",
+      "0xbd95bc",
+      "0xbd9701",
+      "0xbda8a0",
+      "0xbda919",
+      "0xbda9b0",
+      "0xbdac70",
+      "0xbdadc2",
+      "0xbdae44",
+      "0xbdae60",
+      "0xbdb030",
+      "0xbdb0e1",
+      "0xbdb132",
+      "0xbdb1d1",
+      "0xbdb35d",
+      "0xbdb379",
+      "0xbdb533",
+      "0xbdb5da",
+      "0xbdb764",
+      "0xbdc350",
+      "0xbdc379",
+      "0xbdc38a",
+      "0xbdc3ab",
+      "0xbdc3d2",
+      "0xbdc3e1",
+      "0xbdc54b",
+      "0xbdc570",
+      "0xbdc590",
+      "0xbdc60b",
+      "0xbdc621",
+      "0xbdc650",
+      "0xbdc877",
+      "0xbdc89d",
+      "0xbdcb00",
+      "0xbdcb1f",
+      "0xbdcb28",
+      "0xbdcb38",
+      "0xbdcb50",
+      "0xbdcb74",
+      "0xbdcd70",
+      "0xbdcd7e",
+      "0xbdcd8f",
+      "0xbdcd9f",
+      "0xbdcda6",
+      "0xbdcdae",
+      "0xbdcddf",
+      "0xbdceb0",
+      "0xbdcec8",
+      "0xbdcede",
+      "0xbdceef",
+      "0xbdcf1d",
+      "0xbdcfa0",
+      "0xbdd0ce",
+      "0x1c2934c",
+      "0x1c29384",
+      "0x1c29387",
+      "0x1c29396",
+      "0x1c2939e",
+      "0x1c293ad",
+      "0x1c293db",
+      "0x1c293ea",
+      "0x1c294c3",
+      "0x1c29524",
+      "0x1c29527"
+    ]
+  },
+  "loadedSkins": [
+    {
+      "name": "pst_mandalorian_pre",
+      "positionSha256": "bea3859c9fbcdee78cd5f92216ce1d923bc3fe5fba63c9462836ba3a231d0293",
+      "normalSha256": "2f8297a62f507618071479a2ec05629d6d7254e036d38556f8766b04c6025d1f",
+      "inverseBindsSha256": "b1655106df228ae62d5b90f95befce421ec7034af9c2e3a3942484b23d189037",
+      "bones": [
+        "pst_mandalorian_pre"
+      ]
+    },
+    {
+      "name": "rfl_mandalorian_pre",
+      "positionSha256": "d257e2df7ecc377f99f4aa14a96e8a48e6f4d95bae43b5f666b62d7ad8ea288c",
+      "normalSha256": "e6a402851d95a325a802fe531c2e4023ddc854320c41fd4e35e691a5470f8f30",
+      "inverseBindsSha256": "ce23b544d2dd84004a1fd4fab13f26f8ad1061c4492c58d804a65c26e91d1b71",
+      "bones": [
+        "rfl_mandalorian_pre"
+      ]
+    },
+    {
+      "name": "mandalorian_mesh",
+      "positionSha256": "413fcf7fcdafd913c11ab2858dc074255e8f4922c41b48bfc9fb1efe746f8e42",
+      "normalSha256": "05f409a239c8fd722cbcd1a81a2131f9cdf46b8388e22f2fa25b7b8dedda58c2",
+      "inverseBindsSha256": "cc56d97698e5c6d3c9fdd8c6b0ca7895b425013591ea266dd01f923d4fede5d6",
+      "bones": [
+        "pelvicJNT",
+        "spine1JNT",
+        "spine2JNT",
+        "neckJNT",
+        "headJNT",
+        "Left_clavJNT",
+        "Left_shldrJNT",
+        "Left_elbwJNT",
+        "Left_wrstJNT",
+        "Left_wpn_offsetJNT",
+        "Left_wpnJNT",
+        "Right_clavJNT",
+        "Right_shldrJNT",
+        "Right_elbwJNT",
+        "Right_wrstJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wpnJNT",
+        "cape_top_JNT",
+        "cape_mid_JNT",
+        "cape_low_JNT",
+        "Left_hipJNT",
+        "Left_kneeJNT",
+        "Left_ankleJNT",
+        "Left_ballJNT",
+        "Right_hipJNT",
+        "Right_kneeJNT",
+        "Right_ankleJNT",
+        "Right_ballJNT"
+      ]
+    },
+    {
+      "name": "mandalorian_asym_mesh",
+      "positionSha256": "b0eebfa4038a4a7b0c58541e1d753e1a9a873d82949c2f2cf0c32370564493e4",
+      "normalSha256": "53f2219f500503b90752333885048243cb55f9a619cb86e9549e91fe5d7cea1b",
+      "inverseBindsSha256": "cc56d97698e5c6d3c9fdd8c6b0ca7895b425013591ea266dd01f923d4fede5d6",
+      "bones": [
+        "pelvicJNT",
+        "spine1JNT",
+        "spine2JNT",
+        "neckJNT",
+        "headJNT",
+        "Left_clavJNT",
+        "Left_shldrJNT",
+        "Left_elbwJNT",
+        "Left_wrstJNT",
+        "Left_wpn_offsetJNT",
+        "Left_wpnJNT",
+        "Right_clavJNT",
+        "Right_shldrJNT",
+        "Right_elbwJNT",
+        "Right_wrstJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wpnJNT",
+        "cape_top_JNT",
+        "cape_mid_JNT",
+        "cape_low_JNT",
+        "Left_hipJNT",
+        "Left_kneeJNT",
+        "Left_ankleJNT",
+        "Left_ballJNT",
+        "Right_hipJNT",
+        "Right_kneeJNT",
+        "Right_ankleJNT",
+        "Right_ballJNT"
+      ]
+    },
+    {
+      "name": "mandalorian_hand_l_mesh",
+      "positionSha256": "ba7140b50a7569dc7d7a2cec64b805e9aa78a48a8150c650b07f89b4deb147be",
+      "normalSha256": "402633c48382dc17b4cd7353f07fb26ded5968ab7d7272d138684de60472b771",
+      "inverseBindsSha256": "5fcf6d3ec5cf30957bdb13ea52247bbd9d65bf573439178bd492d74c9244cf01",
+      "bones": [
+        "Left_shldrJNT",
+        "Left_elbwJNT",
+        "Left_wrstJNT",
+        "Left_wpn_offsetJNT",
+        "Left_wpnJNT"
+      ]
+    },
+    {
+      "name": "mandalorian_hand_r_mesh",
+      "positionSha256": "0b540da6b5b33ddce7e29db4ce108f125bc8e5e2d3eefdc97761f552f6f82ca7",
+      "normalSha256": "858736eec9cbf5adab65a6039e4ae7dbe20da1a2b384ba5daedd86d5cc9a4e84",
+      "inverseBindsSha256": "bb0c1c2b048f235acf6f8ae288b034be79e02eebbe6a9f10a5ecd2daac7e34dc",
+      "bones": [
+        "Right_shldrJNT",
+        "Right_elbwJNT",
+        "Right_wrstJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wpnJNT"
+      ]
+    }
+  ],
+  "transitions": {
+    "nativeHome": [
+      {
+        "label": "Idle -> Homescreen Idle",
+        "sourceState": "Idle",
+        "sourceStateSpeed": 1,
+        "raw": {
+          "m_ConditionConstantArray": [
+            {
+              "data": {
+                "m_ConditionMode": 1,
+                "m_EventID": 1056518016,
+                "m_EventThreshold": 0,
+                "m_ExitTime": 0
+              }
+            }
+          ],
+          "m_DestinationState": 3,
+          "m_FullPathID": 507619474,
+          "m_ID": 256171660,
+          "m_UserID": 0,
+          "m_TransitionDuration": 0.0165135245770216,
+          "m_TransitionOffset": 0,
+          "m_ExitTime": 0.8999999761581421,
+          "m_HasExitTime": false,
+          "m_HasFixedDuration": false,
+          "m_InterruptionSource": 0,
+          "m_OrderedInterruption": true,
+          "m_CanTransitionToSelf": false
+        },
+        "conditions": [
+          {
+            "parameter": "HomeScreenIdle",
+            "raw": {
+              "m_ConditionMode": 1,
+              "m_EventID": 1056518016,
+              "m_EventThreshold": 0,
+              "m_ExitTime": 0
+            }
+          }
+        ]
+      },
+      {
+        "label": "Homescreen Idle -> Idle",
+        "sourceState": "Homescreen Idle",
+        "sourceStateSpeed": 1,
+        "raw": {
+          "m_ConditionConstantArray": [
+            {
+              "data": {
+                "m_ConditionMode": 1,
+                "m_EventID": 2081823275,
+                "m_EventThreshold": 0,
+                "m_ExitTime": 0
+              }
+            }
+          ],
+          "m_DestinationState": 0,
+          "m_FullPathID": 2787621051,
+          "m_ID": 3812473336,
+          "m_UserID": 0,
+          "m_TransitionDuration": 0.021208563819527626,
+          "m_TransitionOffset": 0.010456585325300694,
+          "m_ExitTime": 0.8999999761581421,
+          "m_HasExitTime": false,
+          "m_HasFixedDuration": false,
+          "m_InterruptionSource": 0,
+          "m_OrderedInterruption": true,
+          "m_CanTransitionToSelf": false
+        },
+        "conditions": [
+          {
+            "parameter": "Idle",
+            "raw": {
+              "m_ConditionMode": 1,
+              "m_EventID": 2081823275,
+              "m_EventThreshold": 0,
+              "m_ExitTime": 0
+            }
+          }
+        ]
+      }
+    ],
+    "ambientHomeRunNativeEdge": false,
+    "localBlendSeconds": 0.25,
+    "entryPhases": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "exitRunPhase": 0,
+    "policy": "Caller-local native-input bridge BEFORE original Animator feet preparation/IK. Entry waits for the next original idle quarter-cycle (at most 2.133334s); exit waits for run phase 0 (at most .666668s). No post-IK crossfade or combat/attack route; no claim native Cantina scheduling."
+  },
+  "clips": {
+    "idle": {
+      "name": "hmn_pst_mandalorian_homescreen_idle",
+      "duration": 8.533334732055664,
+      "file": "idle.json",
+      "sha256": "86f451570bef9b9f7bc2c085dc446cfca12744872b82c22da621c50960f3310b",
+      "enabled": true,
+      "sourceLoop": true,
+      "localBridge": false,
+      "label": "original home idle",
+      "sourceCurvesSha256": "84362788e4cf7e8d2f53a36a3269f5c12f0f4017407957d2d67aefc17e5af383",
+      "rawClipSha256": "f13ee923f7ffa9673743684d388e14ccc0987e5e2ea25bcce3fb77b5296ab271",
+      "samples": 1426
+    },
+    "native_run": {
+      "name": "hmn_pst_mandalorian_run",
+      "duration": 0.6666679382324219,
+      "file": "native_run.json",
+      "sha256": "b1694addbf083ad1d9f69b3bac3aee02b931fc950d05b8766fa1caa491ce385e",
+      "enabled": true,
+      "sourceLoop": true,
+      "localBridge": false,
+      "label": "run",
+      "sourceCurvesSha256": "598b12799a5401ddb9000ab0fd3ca37a9921faf998c51e7d1af2bc48f904f2dc",
+      "rawClipSha256": "90901e3c19280db0f1ac342bbadf9612b8b2fe35554a0772a4c32d7911f7c717",
+      "samples": 89
+    },
+    "walk": {
+      "name": "hmn_barpatron_walk",
+      "duration": 1.3333334922790527,
+      "file": "walk.json",
+      "sha256": "5b63f5f52651f08dd40b73f64b101ab8bab927f857c9d3954a495b995b71b6a1",
+      "enabled": false,
+      "sourceLoop": true,
+      "localBridge": false,
+      "label": "donor slow walk (disabled)",
+      "sourceCurvesSha256": "e61dfc6cd2e0f80bc773e7c220353e2975d4cd49208440c5e0c93b1ddd0ab2bc",
+      "rawClipSha256": "e0db4eb3208104fde7b5af7183296b25bd0439781538e81bf10f0afe3b69158a",
+      "samples": 183
+    },
+    "enter_0": {
+      "name": "Cantina local native-input bridge: home phase 0/4 to own run",
+      "duration": 0.25,
+      "file": "enter_0.json",
+      "sha256": "aa0cc81ad46b06434107517edefebed257abace2b317634520c32376696a79b6",
+      "enabled": true,
+      "sourceLoop": false,
+      "localBridge": true,
+      "from": "idle",
+      "to": "native_run",
+      "phase": 0,
+      "label": "local pre-IK bridge (not a native clip)",
+      "sourceCurvesSha256": "e593d0d14aee38931e1901df88ba7de78c0db7391881dd430656668f213bf2fc",
+      "samples": 31
+    },
+    "enter_1": {
+      "name": "Cantina local native-input bridge: home phase 1/4 to own run",
+      "duration": 0.25,
+      "file": "enter_1.json",
+      "sha256": "5c507aee4be0b242379fe1f6e27109ecbdfdc4df333aec092097cea0355c0dbc",
+      "enabled": true,
+      "sourceLoop": false,
+      "localBridge": true,
+      "from": "idle",
+      "to": "native_run",
+      "phase": 0.25,
+      "label": "local pre-IK bridge (not a native clip)",
+      "sourceCurvesSha256": "047be43b389b73f2c76cc4487b061056dd6b57bbcf1c096ffdc82bf4f7967c7e",
+      "samples": 31
+    },
+    "enter_2": {
+      "name": "Cantina local native-input bridge: home phase 2/4 to own run",
+      "duration": 0.25,
+      "file": "enter_2.json",
+      "sha256": "b808470b44c3e28e939e6a64dec7306dfcfad770c32dd36e9a08982aff738478",
+      "enabled": true,
+      "sourceLoop": false,
+      "localBridge": true,
+      "from": "idle",
+      "to": "native_run",
+      "phase": 0.5,
+      "label": "local pre-IK bridge (not a native clip)",
+      "sourceCurvesSha256": "6700d1eaf0e5d5daeafdf52307cd7d00e172e5ca20041fb66057785a01b709bd",
+      "samples": 31
+    },
+    "enter_3": {
+      "name": "Cantina local native-input bridge: home phase 3/4 to own run",
+      "duration": 0.25,
+      "file": "enter_3.json",
+      "sha256": "4e1c946c69b67f73d78bd8e9dde7014b4c93014db036b06cc014d7e1043f9d36",
+      "enabled": true,
+      "sourceLoop": false,
+      "localBridge": true,
+      "from": "idle",
+      "to": "native_run",
+      "phase": 0.75,
+      "label": "local pre-IK bridge (not a native clip)",
+      "sourceCurvesSha256": "62145fdee2693151cdab006d7e871f4e5a307d7e7cd1c05dd39256f84f7ca17f",
+      "samples": 31
+    },
+    "exit": {
+      "name": "Cantina local native-input bridge: own run phase 0 to home",
+      "duration": 0.25,
+      "file": "exit.json",
+      "sha256": "116caa88e341e45f437afd045d0838be588fdb86838efc163ed4de8abba541f0",
+      "enabled": true,
+      "sourceLoop": false,
+      "localBridge": true,
+      "from": "native_run",
+      "to": "idle",
+      "phase": 0,
+      "label": "local pre-IK bridge (not a native clip)",
+      "sourceCurvesSha256": "3fa446d1b7f39056cadf95691f1bae99cfc144890199f9101162c1f8ebfba8d5",
+      "samples": 31
+    }
+  },
+  "measurements": {
+    "idle": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 1426,
+      "lowestSoleRange": [
+        0.001563178440038049,
+        0.00411213705656688
+      ],
+      "worst": {
+        "time": 5.158333333333333,
+        "part": "mandalorian_mesh",
+        "vertex": 1635,
+        "point": [
+          -0.06721339762532717,
+          0.0015631788651642269,
+          -0.59855208388006
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.8387096524238586
+          ],
+          [
+            "Left_ankleJNT",
+            0.16129031777381897
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.251265841095919e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.80817175674659e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.808171719135451e-9,
+        "mandalorian_hand_l_mesh": 9.808171680757864e-9,
+        "mandalorian_hand_r_mesh": 9.808171740476516e-9,
+        "mandalorian_mesh": 9.80817175674659e-9
+      },
+      "negativeVertexCount": 0,
+      "negativeSamples": [],
+      "below1cmSamples": [],
+      "maxQuaternionError": 4.440892098500626e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.2624844081138972,
+          0.001563178440038049,
+          -0.6826921544103394
+        ],
+        "max": [
+          0.617870181257753,
+          1.7798917494376865,
+          0.23170271589821712
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.18306802264770994,
+          0.2457495887236487,
+          -0.40481959299728176
+        ],
+        "max": [
+          0.617870181257753,
+          1.7798917494376865,
+          0.23170271589821712
+        ]
+      },
+      "clearance": {
+        "radius": 1.0407780072204804,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.2624844081138972,
+            0.001563178440038049,
+            -0.6826921544103394
+          ],
+          "max": [
+            0.617870181257753,
+            1.7798917494376865,
+            0.23170271589821712
+          ]
+        }
+      },
+      "contactClass": "Original home contact",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.12526728022093217,
+          -0.11864453025890122
+        ],
+        [
+          0.06766089940391198,
+          0.08278711626179047
+        ]
+      ],
+      "strideExcursion": [
+        0.006622749962030952,
+        0.015126216857878488
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "native_run": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 89,
+      "lowestSoleRange": [
+        -0.01729216207007992,
+        0.27522276240414034
+      ],
+      "worst": {
+        "time": 0.43333333333333335,
+        "part": "mandalorian_mesh",
+        "vertex": 582,
+        "point": [
+          0.16191738520591517,
+          -0.01729216164495431,
+          -0.05540939231997222
+        ],
+        "weights": [
+          [
+            "Right_ballJNT",
+            0.9677419066429138
+          ],
+          [
+            "Right_ankleJNT",
+            0.032258063554763794
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.251259899668014e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.808172299682986e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.808172299682986e-9,
+        "mandalorian_hand_l_mesh": 9.808171952239292e-9,
+        "mandalorian_hand_r_mesh": 9.80817197453649e-9,
+        "mandalorian_mesh": 9.808172235003487e-9
+      },
+      "negativeVertexCount": 29,
+      "negativeSamples": [
+        0,
+        0.008333333333333333,
+        0.016666666666666666,
+        0.025,
+        0.03333333333333333,
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.06666755676269531,
+        0.2916666666666667,
+        0.3,
+        0.30000001192092896,
+        0.375,
+        0.38333333333333336,
+        0.4166666666666667,
+        0.425,
+        0.43333333333333335,
+        0.44166666666666665,
+        0.6583333333333333,
+        0.6666660308837891,
+        0.6666666666666666,
+        0.6666666865348816,
+        0.6666679382324219
+      ],
+      "below1cmSamples": [
+        0.425,
+        0.43333333333333335
+      ],
+      "maxQuaternionError": 4.440892098500626e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.25757348194876123,
+          -0.01729216207007992,
+          -1.131680216509173
+        ],
+        "max": [
+          0.373988157157435,
+          1.5363745294233384,
+          0.5850949228404293
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.20962399436983703,
+          0.6440220689954619,
+          -1.131680216509173
+        ],
+        "max": [
+          0.3156740001369796,
+          1.4256028218379617,
+          0.5850949228404293
+        ]
+      },
+      "clearance": {
+        "radius": 1.3118755195624514,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.25757348194876123,
+            -0.01729216207007992,
+            -1.131680216509173
+          ],
+          "max": [
+            0.373988157157435,
+            1.5363745294233384,
+            0.5850949228404293
+          ]
+        }
+      },
+      "contactClass": "Original source toe-skin extent under native default foot preparation; no correction. Run flight preserved.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.45763224799839713,
+          0.4504182825645971
+        ],
+        [
+          -0.4905605593245078,
+          0.41855219417658157
+        ]
+      ],
+      "strideExcursion": [
+        0.9080505305629942,
+        0.9091127535010894
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "walk": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 183,
+      "lowestSoleRange": [
+        -0.042197266584796646,
+        0.0037361181244235206
+      ],
+      "worst": {
+        "time": 0.16666666666666666,
+        "part": "mandalorian_mesh",
+        "vertex": 582,
+        "point": [
+          0.15371305997124954,
+          -0.042197266159671704,
+          -0.26815000088182095
+        ],
+        "weights": [
+          [
+            "Right_ballJNT",
+            0.9677419066429138
+          ],
+          [
+            "Right_ankleJNT",
+            0.032258063554763794
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.2512646181158686e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.808171893896249e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.808171739788707e-9,
+        "mandalorian_hand_l_mesh": 9.808171766898054e-9,
+        "mandalorian_hand_r_mesh": 9.808171893896249e-9,
+        "mandalorian_mesh": 9.808171691024684e-9
+      },
+      "negativeVertexCount": 83,
+      "negativeSamples": [
+        0,
+        0.008333333333333333,
+        0.016666666666666666,
+        0.025,
+        0.03333333333333333,
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1,
+        0.10833333333333334,
+        0.11666666666666667,
+        0.125,
+        0.13333333333333333,
+        0.14166666666666666,
+        0.15,
+        0.15833333333333333,
+        0.16666666666666666,
+        0.175,
+        0.18333333333333332,
+        0.19166666666666668,
+        0.2,
+        0.20833333333333334,
+        0.21666666666666667,
+        0.225,
+        0.23333333333333334,
+        0.24166666666666667,
+        0.25,
+        0.25833333333333336,
+        0.26666666666666666,
+        0.2666666805744171,
+        0.275,
+        0.4583333333333333,
+        0.4666666666666667,
+        0.475,
+        0.48333333333333334,
+        0.49166666666666664,
+        0.5,
+        0.5083333333333333,
+        0.5166666666666667,
+        0.525,
+        0.5333333333333333,
+        0.5333333611488342,
+        0.5416666666666666,
+        0.55,
+        0.5583333333333333,
+        0.6833333333333333,
+        0.6916666666666667,
+        0.699999988079071,
+        0.7,
+        0.7083333333333334,
+        0.7166666666666667,
+        0.725,
+        0.7333333333333333,
+        0.7333333492279053,
+        0.7416666666666667,
+        0.75,
+        0.7583333333333333,
+        0.7666666507720947,
+        0.7666666666666667,
+        0.775,
+        0.7833333333333333,
+        0.7916666666666666,
+        0.8,
+        0.800000011920929,
+        0.8083333333333333,
+        0.8166666666666667,
+        0.825,
+        0.8333333134651184,
+        0.8333333333333334,
+        0.8416666666666667,
+        0.85,
+        0.8583333333333333,
+        0.8666666666666667,
+        0.875,
+        0.8833333333333333,
+        0.8916666666666667,
+        0.8999999761581421,
+        0.9,
+        0.9083333333333333,
+        0.9166666666666666,
+        0.925,
+        0.9333333333333333,
+        0.9416666666666667,
+        0.95,
+        0.9583333333333334,
+        0.9666666388511658,
+        0.9666666666666667,
+        0.975,
+        0.9833333333333333,
+        0.9916666666666667,
+        1,
+        1.0083333333333333,
+        1.0166666666666666,
+        1.1166666666666667,
+        1.125,
+        1.1333333253860474,
+        1.1416666666666666,
+        1.15,
+        1.1583333333333334,
+        1.1666666269302368,
+        1.1666666666666667,
+        1.175,
+        1.1833333333333333,
+        1.1916666666666667,
+        1.2,
+        1.2000000476837158,
+        1.2083333333333333,
+        1.2166666666666666,
+        1.225,
+        1.2333333333333334,
+        1.2333333492279053,
+        1.2416666666666667,
+        1.25,
+        1.2583333333333333,
+        1.2666666507720947,
+        1.2666666666666666,
+        1.275,
+        1.2833333333333334,
+        1.2916666666666667,
+        1.2999999523162842,
+        1.3,
+        1.3083333333333333,
+        1.3166666666666667,
+        1.325,
+        1.3333333333333333,
+        1.3333333730697632,
+        1.3333334922790527
+      ],
+      "below1cmSamples": [
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1,
+        0.10833333333333334,
+        0.11666666666666667,
+        0.125,
+        0.13333333333333333,
+        0.14166666666666666,
+        0.15,
+        0.15833333333333333,
+        0.16666666666666666,
+        0.175,
+        0.18333333333333332,
+        0.19166666666666668,
+        0.2,
+        0.20833333333333334,
+        0.21666666666666667,
+        0.225,
+        0.23333333333333334,
+        0.24166666666666667,
+        0.25,
+        0.775,
+        0.7833333333333333,
+        0.7916666666666666,
+        0.8,
+        0.800000011920929,
+        0.8083333333333333,
+        0.8166666666666667,
+        0.825,
+        0.8333333134651184,
+        0.8333333333333334,
+        0.8416666666666667,
+        0.85,
+        0.8583333333333333,
+        0.8666666666666667,
+        0.875,
+        0.8833333333333333
+      ],
+      "maxQuaternionError": 3.3306690738754696e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.2418218413081427,
+          -0.042197266584796646,
+          -0.7954854712998974
+        ],
+        "max": [
+          0.6416536255072465,
+          1.7937613509071901,
+          0.3902722126746683
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.21695279085020713,
+          0.29496933497080197,
+          -0.43849259945730384
+        ],
+        "max": [
+          0.6416536255072465,
+          1.7937613509071901,
+          0.3902722126746683
+        ]
+      },
+      "clearance": {
+        "radius": 1.1420159050503145,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.2418218413081427,
+            -0.042197266584796646,
+            -0.7954854712998974
+          ],
+          "max": [
+            0.6416536255072465,
+            1.7937613509071901,
+            0.3902722126746683
+          ]
+        }
+      },
+      "contactClass": "Unsupported donor adaptation; 42 mm toe overlap retained, disabled.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.22146324392095215,
+          0.26493750152453627
+        ],
+        [
+          -0.20899081370355085,
+          0.2673394910920773
+        ]
+      ],
+      "strideExcursion": [
+        0.4864007454454884,
+        0.4763303047956281
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "enter_0": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 31,
+      "lowestSoleRange": [
+        -0.006026894328925583,
+        0.17233995378186603
+      ],
+      "worst": {
+        "time": 0.06666666666666667,
+        "part": "mandalorian_mesh",
+        "vertex": 1635,
+        "point": [
+          -0.005094448164382717,
+          -0.00602689390380003,
+          -0.4787850753448405
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.8387096524238586
+          ],
+          [
+            "Left_ankleJNT",
+            0.16129031777381897
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.2512595180288493e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.808172337238594e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.808172337238594e-9,
+        "mandalorian_hand_l_mesh": 9.808171910693494e-9,
+        "mandalorian_hand_r_mesh": 9.808171861974748e-9,
+        "mandalorian_mesh": 9.808171972324402e-9
+      },
+      "negativeVertexCount": 14,
+      "negativeSamples": [
+        0.03333333333333333,
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1
+      ],
+      "below1cmSamples": [],
+      "maxQuaternionError": 3.3306690738754696e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.2527614328600358,
+          -0.006026894328925583,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6102826036388281,
+          1.7733703242499057,
+          0.646065678982245
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.24892608303552463,
+          0.2458482348338799,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6102826036388281,
+          1.7731798792342641,
+          0.646065678982245
+        ]
+      },
+      "clearance": {
+        "radius": 1.3925702801404354,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.2527614328600358,
+            -0.006026894328925583,
+            -1.1166871816191495
+          ],
+          "max": [
+            0.6102826036388281,
+            1.7733703242499057,
+            0.646065678982245
+          ]
+        }
+      },
+      "contactClass": "Local original-human-input bridge evaluated by native preparation/IK; not an original clip.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.12076180763678637,
+          0.2841934302805036
+        ],
+        [
+          -0.39900558424232985,
+          0.077315074496316
+        ]
+      ],
+      "strideExcursion": [
+        0.40495523791728993,
+        0.4763206587386458
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "enter_1": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 31,
+      "lowestSoleRange": [
+        -0.005157847648043442,
+        0.17255210154769324
+      ],
+      "worst": {
+        "time": 0.06666666666666667,
+        "part": "mandalorian_mesh",
+        "vertex": 1635,
+        "point": [
+          -0.006414601972255157,
+          -0.005157847222918389,
+          -0.48005517442532475
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.8387096524238586
+          ],
+          [
+            "Left_ankleJNT",
+            0.16129031777381897
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.251265259963555e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.808172112817446e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.808172072915577e-9,
+        "mandalorian_hand_l_mesh": 9.808171923486018e-9,
+        "mandalorian_hand_r_mesh": 9.808171975372995e-9,
+        "mandalorian_mesh": 9.808172112817446e-9
+      },
+      "negativeVertexCount": 10,
+      "negativeSamples": [
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1
+      ],
+      "below1cmSamples": [],
+      "maxQuaternionError": 3.3306690738754696e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.2527614328600358,
+          -0.005157847648043442,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6009001435364052,
+          1.7784333873427902,
+          0.6467060774279063
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.24593726213574738,
+          0.25708340725909645,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6009001435364052,
+          1.7784333873427902,
+          0.6467060774279063
+        ]
+      },
+      "clearance": {
+        "radius": 1.3880974899804004,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.2527614328600358,
+            -0.005157847648043442,
+            -1.1166871816191495
+          ],
+          "max": [
+            0.6009001435364052,
+            1.7784333873427902,
+            0.6467060774279063
+          ]
+        }
+      },
+      "contactClass": "Local original-human-input bridge evaluated by native preparation/IK; not an original clip.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.1230202415998229,
+          0.2843283751191157
+        ],
+        [
+          -0.3989426956635735,
+          0.07414174308724371
+        ]
+      ],
+      "strideExcursion": [
+        0.40734861671893857,
+        0.4730844387508172
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "enter_2": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 31,
+      "lowestSoleRange": [
+        -0.005310966244357758,
+        0.17305716826473377
+      ],
+      "worst": {
+        "time": 0.06666666666666667,
+        "part": "mandalorian_mesh",
+        "vertex": 1635,
+        "point": [
+          -0.005627174680093536,
+          -0.005310965819232714,
+          -0.4823574350688205
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.8387096524238586
+          ],
+          [
+            "Left_ankleJNT",
+            0.16129031777381897
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.2512625364476975e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.808172246918124e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.808172246918124e-9,
+        "mandalorian_hand_l_mesh": 9.80817188509391e-9,
+        "mandalorian_hand_r_mesh": 9.808171814092502e-9,
+        "mandalorian_mesh": 9.808172104134754e-9
+      },
+      "negativeVertexCount": 10,
+      "negativeSamples": [
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1
+      ],
+      "below1cmSamples": [],
+      "maxQuaternionError": 2.220446049250313e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.2620037162591691,
+          -0.005310966244357758,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6167583338790538,
+          1.7739267341801224,
+          0.6460023869292988
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.24987475708056173,
+          0.24824752034940217,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6167583338790538,
+          1.771407296336292,
+          0.6460023869292988
+        ]
+      },
+      "clearance": {
+        "radius": 1.3956884823505247,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.2620037162591691,
+            -0.005310966244357758,
+            -1.1166871816191495
+          ],
+          "max": [
+            0.6167583338790538,
+            1.7739267341801224,
+            0.6460023869292988
+          ]
+        }
+      },
+      "contactClass": "Local original-human-input bridge evaluated by native preparation/IK; not an original clip.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.12352666316136143,
+          0.2836305746446587
+        ],
+        [
+          -0.39932479661506365,
+          0.0676925864512009
+        ]
+      ],
+      "strideExcursion": [
+        0.4071572378060201,
+        0.46701738306626456
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "enter_3": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 31,
+      "lowestSoleRange": [
+        -0.005289625519433011,
+        0.17238071963882431
+      ],
+      "worst": {
+        "time": 0.06666666666666667,
+        "part": "mandalorian_mesh",
+        "vertex": 1635,
+        "point": [
+          -0.006104530725487348,
+          -0.005289625094308224,
+          -0.47731431872457414
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.8387096524238586
+          ],
+          [
+            "Left_ankleJNT",
+            0.16129031777381897
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.2512605241684653e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.80817208089595e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.80817208089595e-9,
+        "mandalorian_hand_l_mesh": 9.808171855638305e-9,
+        "mandalorian_hand_r_mesh": 9.8081718044682e-9,
+        "mandalorian_mesh": 9.808171941912662e-9
+      },
+      "negativeVertexCount": 10,
+      "negativeSamples": [
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1
+      ],
+      "below1cmSamples": [],
+      "maxQuaternionError": 2.220446049250313e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.2527614328600358,
+          -0.005289625519433011,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6005539657713747,
+          1.7788534597630083,
+          0.6474253740985264
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.24588747688113594,
+          0.2588374213225989,
+          -1.1166871816191495
+        ],
+        "max": [
+          0.6005539657713747,
+          1.7788534597630083,
+          0.6474253740985264
+        ]
+      },
+      "clearance": {
+        "radius": 1.387933486976444,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.2527614328600358,
+            -0.005289625519433011,
+            -1.1166871816191495
+          ],
+          "max": [
+            0.6005539657713747,
+            1.7788534597630083,
+            0.6474253740985264
+          ]
+        }
+      },
+      "contactClass": "Local original-human-input bridge evaluated by native preparation/IK; not an original clip.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.11894309392934584,
+          0.28448225507476477
+        ],
+        [
+          -0.3987734220004086,
+          0.08070549573702854
+        ]
+      ],
+      "strideExcursion": [
+        0.4034253490041106,
+        0.4794789177374371
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    },
+    "exit": {
+      "sampleHz": 120,
+      "originalKeysAlsoIncluded": true,
+      "count": 31,
+      "lowestSoleRange": [
+        -0.007165854808982896,
+        0.035713398349108416
+      ],
+      "worst": {
+        "time": 0.06666666666666667,
+        "part": "mandalorian_mesh",
+        "vertex": 1635,
+        "point": [
+          0.05291206612081629,
+          -0.007165854383857615,
+          -0.25003314065411053
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.8387096524238586
+          ],
+          [
+            "Left_ankleJNT",
+            0.16129031777381897
+          ]
+        ]
+      },
+      "rawNativeSkinSoleMaxError": 4.251259691501197e-10,
+      "originalMeshBindPosePerVertexMaxError": 9.80817202818702e-9,
+      "skinPartMaxErrors": {
+        "mandalorian_asym_mesh": 9.80817202818702e-9,
+        "mandalorian_hand_l_mesh": 9.80817197453649e-9,
+        "mandalorian_hand_r_mesh": 9.80817187243555e-9,
+        "mandalorian_mesh": 9.808172002601966e-9
+      },
+      "negativeVertexCount": 10,
+      "negativeSamples": [
+        0,
+        0.008333333333333333,
+        0.016666666666666666,
+        0.025,
+        0.03333333333333333,
+        0.041666666666666664,
+        0.05,
+        0.058333333333333334,
+        0.06666666666666667,
+        0.075,
+        0.08333333333333333,
+        0.09166666666666666,
+        0.1
+      ],
+      "below1cmSamples": [],
+      "maxQuaternionError": 2.220446049250313e-16,
+      "externalRootChange": 0,
+      "bounds": {
+        "min": [
+          -0.25757348194876123,
+          -0.007165854808982896,
+          -1.131680216509173
+        ],
+        "max": [
+          0.6122003489978046,
+          1.7734864930240164,
+          0.6464547565454751
+        ]
+      },
+      "weaponBounds": {
+        "min": [
+          -0.24953072838708568,
+          0.2490496005009336,
+          -1.131680216509173
+        ],
+        "max": [
+          0.6122003489978046,
+          1.7734641522401917,
+          0.6464547565454751
+        ]
+      },
+      "clearance": {
+        "radius": 1.4066582218100043,
+        "margin": 0.12,
+        "bounds": {
+          "min": [
+            -0.25757348194876123,
+            -0.007165854808982896,
+            -1.131680216509173
+          ],
+          "max": [
+            0.6122003489978046,
+            1.7734864930240164,
+            0.6464547565454751
+          ]
+        }
+      },
+      "contactClass": "Local original-human-input bridge evaluated by native preparation/IK; not an original clip.",
+      "nativeFootGoalForwardRange": [
+        [
+          -0.12042161812458999,
+          0.19786991673432733
+        ],
+        [
+          -0.1766762372153988,
+          0.0771160986887794
+        ]
+      ],
+      "strideExcursion": [
+        0.3182915348589173,
+        0.2537923359041782
+      ],
+      "nativeAverageSpeed": 0,
+      "navigationSpeed": null
+    }
+  },
+  "rejectedPostIKBlend": {
+    "seconds": 0.25,
+    "sampleHz": 120,
+    "runPhases": 16,
+    "idlePhases": 4,
+    "directions": 2,
+    "count": 3968,
+    "minimumAllSkinY": -0.07027234148407285,
+    "bounds": {
+      "min": [
+        -0.27251302303986685,
+        -0.07027234148407285,
+        -1.131680208873494
+      ],
+      "max": [
+        0.6167583060423101,
+        1.7795931616876766,
+        0.6461623889357576
+      ]
+    },
+    "nativeGraphEdge": false,
+    "method": "Local Three exact-rig crossfade; unchanged complete source clips. No floor correction or claim native Animator blending."
+  },
+  "bridgeContinuity": {
+    "enter_0": {
+      "entryMaxSkinDifference": 2.2887833992611187e-16,
+      "exitMaxSkinDifference": 0
+    },
+    "enter_1": {
+      "entryMaxSkinDifference": 8.803276096401105e-8,
+      "exitMaxSkinDifference": 0
+    },
+    "enter_2": {
+      "entryMaxSkinDifference": 9.236122029544546e-8,
+      "exitMaxSkinDifference": 0
+    },
+    "enter_3": {
+      "entryMaxSkinDifference": 8.05022340636476e-8,
+      "exitMaxSkinDifference": 0
+    },
+    "exit": {
+      "entryMaxSkinDifference": 0,
+      "exitMaxSkinDifference": 0
+    }
+  }
+}
