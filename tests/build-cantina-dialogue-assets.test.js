@@ -20,11 +20,11 @@ async function fixture(run){
  try{await run({root,write,file});}finally{assert.equal(path.dirname(root),path.resolve(os.tmpdir()));await fs.rm(root,{recursive:true,force:true});}
 }
 test('emits exact admitted media, excludes references and pending/unmapped recordings',()=>fixture(async({root,file})=>{
- const rows=[];await emitCantinaDialogueAssets(root,row=>rows.push(row));
+ const rows=[];await emitCantinaDialogueAssets(root,row=>rows.push(row),{publicationSelection:null});
  assert.equal(rows.length,7);assert(rows.some(r=>r.fileName.endsWith('generated/'+file)));
  assert(!rows.some(r=>/references|unreviewed|unmapped/.test(r.fileName)));
 }));
 test('changed audio and changed natural timing stop the build',()=>fixture(async({root,write,file})=>{
- await write('audio/generated/'+file,'changed');await assert.rejects(emitCantinaDialogueAssets(root,()=>{}),/fingerprint/);
- await write('audio/delivery-settings.json',{timeStretchAllowed:true,playbackRate:1,baseTempo:1});await assert.rejects(emitCantinaDialogueAssets(root,()=>{}),/Natural/);
+ await write('audio/generated/'+file,'changed');await assert.rejects(emitCantinaDialogueAssets(root,()=>{},{publicationSelection:null}),/fingerprint/);
+ await write('audio/delivery-settings.json',{timeStretchAllowed:true,playbackRate:1,baseTempo:1});await assert.rejects(emitCantinaDialogueAssets(root,()=>{},{publicationSelection:null}),/Natural/);
 }));
