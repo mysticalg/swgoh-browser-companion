@@ -4,8 +4,12 @@ Call with the owning queue's fresh same-account compact profile, after pending
 manual commands have been reconciled. No Session creation, refresh command,
 join, purchase, battle start/finish or journal reset occurs here.
 """
-from protocol import field,text
+from protocol import field,text,decode,first
 import grand_arena as ga,grand_arena_quests as quests,gac_quest_journal as ledger
+
+def target_cells(target):
+ """Retain only declared native identity/type fields, never raw battle stats."""
+ return [dict(definition=text(cell,2),battleStatDefinition=text(decode(first(cell,6,b'')),13),squadUnitType=first(cell,12),hasUnitId=bool(text(cell,1))) for raw in decode(target.get('squad') or b'').get(1,[]) for cell in [decode(raw)]]
 
 def inspect(session,profile,quest_ids=()):
  response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
@@ -21,7 +25,7 @@ def inspect(session,profile,quest_ids=()):
  for row in rows:
   plan,reason=quests.select_squad(match,[row])
   result['questPlans'].append(dict(questId=row['id'],description=row['description'],current=row['current'],target=row['target'],eligibleSquad=bool(plan),reason=reason,unitBases=[u['base'] for u in plan['units']] if plan else []))
- result['targetEligibility']=[dict(zoneId=zone['id'],zoneState=zone['state'],attemptCompleted=zone.get('attemptCompleted',False),reportedSquadCount=zone['count'],returnedSquadStatuses=zone.get('returnedSquadStatuses',{}),targets=[dict(targetId=target['id'],ownerId=target.get('playerId'),opponentId=match.get('opponentId'),eligible=quests.attack_target(zone,target,match),reasonCodes=quests.attack_target_reasons(zone,target,match)) for target in zone.get('remainingSquadRows',[])]) for zone in match['targets']]
+ result['targetEligibility']=[dict(zoneId=zone['id'],zoneState=zone['state'],attemptCompleted=zone.get('attemptCompleted',False),reportedSquadCount=zone['count'],returnedSquadStatuses=zone.get('returnedSquadStatuses',{}),targets=[dict(targetId=target['id'],ownerId=target.get('playerId'),opponentId=match.get('opponentId'),eligible=quests.attack_target(zone,target,match),reasonCodes=quests.attack_target_reasons(zone,target,match),cells=target_cells(target)) for target in zone.get('remainingSquadRows',[])]) for zone in match['targets']]
  journal=ledger.for_session(session);state=journal.state(journal.key(text(session._initial,1),match))
  native_used=set(match['usedUnitIds']);targets={t['id']:t for z in match['targets'] for t in z.get('remainingSquadRows',[])}
  result['attempts']=[dict(row,nativeConsumedUnits=sorted(set(row['units'])&native_used),targetStillAvailable=row['targetId'] in targets) for row in state['attempts']]
