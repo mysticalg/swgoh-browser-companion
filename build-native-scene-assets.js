@@ -1,6 +1,7 @@
 import {lstat, readdir, readFile, realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {emitCantinaDialogueAssets} from './build-cantina-dialogue-assets.js';
 
 // These original runtime packages resolve hash-pinned relative paths at runtime.
 // Emit exact bytes; Vite's normal hashed URL handling cannot rewrite their JSON.
@@ -36,5 +37,6 @@ export function nativeSceneAssets({root = fileURLToPath(new URL('.', import.meta
       try {await lstat(path.resolve(base, relative));} catch (error) {if (error.code === 'ENOENT') continue;throw error;}
       await emit(relative);
     }
+    await emitCantinaDialogueAssets(base,asset=>this.emitFile(asset));
   }};
 }
