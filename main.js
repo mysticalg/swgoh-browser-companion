@@ -13,6 +13,7 @@ import {createCantinaWander,sweptActorClear,fixedActorsClear} from './cantina-wa
 import {selectWanderingPatrons,WALK_ROSTER_MODELS} from './cantina-roster-patrons.js';
 import {accountActorIdentity} from './cantina-identity.js';
 import {layoutCantinaLabels} from './cantina-label-layout.js';
+import {createCantinaHoverLabels} from './cantina-custom-interactions/hover-labels.js';
 import {mountCantinaManualBattles} from './cantina-manual-entry.js';
 import {createHoloboardGathering,deriveCantinaHoloboard,holoboardLookTarget} from './cantina-holoboard-gathering.js';
 import {cantinaRunView} from './cantina-run-status.js';
@@ -41,7 +42,7 @@ const walkData=new Map();let cantinaNavigation=null,cantinaWander=null,wandering
 const CANTINA_ACTOR_ZONE=Object.freeze({minX:-19,maxX:12,minZ:-14,maxZ:6.5});
 const CANTINA_FLOOR_COVERAGE=Object.freeze({minX:-25,maxX:18,minZ:-20,maxZ:12.5});
 const cantinaCenterAllowed=p=>p.x>=CANTINA_ACTOR_ZONE.minX&&p.x<=CANTINA_ACTOR_ZONE.maxX&&p.z>=CANTINA_ACTOR_ZONE.minZ&&p.z<=CANTINA_ACTOR_ZONE.maxZ;
-import {registerPrivateAccounts} from './privacy-mode.js';
+import {registerPrivateAccounts,privacyEnabled} from './privacy-mode.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -97,15 +98,31 @@ let battle=null,mode='menu',selectedMission=0,targetIndex=0,auto=false,paused=fa
 let cantinaEffects=null,cameraActiveUntil=performance.now()+3000,graphicsFrameMean=0,graphicsSamples=0,graphicsLastScale=0;
 let cantinaRoster=[],cantinaLabels=[],cantinaExtraLabels=[],avatarModelKeys=new Set(),cantinaRosterVersion=0,cantinaReady=false,cantinaObstacles=[],cantinaPlacements=[],cantinaIdles=[],lastMenuFrame=0,lastMenuRendered=0,cantinaBuiltKey='',cantinaBuildingKey='',manualBattleActive=false,sceneViews=null,latestSceneStatus=null,classicPreparation=null,startupPresented=false,cantinaLabelKind=null,modernLabelKey='',classicLabels=[],classicExtraLabels=[],modernLabels=[],modernExtraLabels=[],classicActorWork=null,classicActorLoading=false,classicActorRequestKey='',classicActorGeneration=0,classicActorsDisposed=false;
 const CANTINA_ROSTER='swgoh-cantina-alt-roster-v1';
+const cantinaHoverLabels=createCantinaHoverLabels({records:()=>[...cantinaLabels,...cantinaExtraLabels]});
+const cantinaHoverRay=new THREE.Raycaster();
+function clearCantinaHover(){cantinaHoverLabels.clear();}
+canvas.addEventListener('pointermove',event=>{
+ if(!sceneViews||sceneViews.getState().view!=='cantina'||privacyEnabled()||$('#accountdialog').open||manualBattleActive||event.buttons){clearCantinaHover();return;}
+ const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ cantinaHoverRay.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),sceneViews.getCamera()||camera);
+ const handles=sceneViews.getInteractionHandles(),roots=new Map(handles.map(h=>[h.root,h]));
+ const hit=cantinaHoverRay.intersectObjects([...roots.keys()],true)[0];let node=hit?.object;while(node&&!roots.has(node))node=node.parent;
+ const handle=roots.get(node);if(handle)cantinaHoverLabels.setHovered({anchor:{userData:{allyCode:handle.accountKey,actorId:handle.instanceId}}});else clearCantinaHover();
+});
+canvas.addEventListener('pointerleave',clearCantinaHover);
+window.addEventListener('swgoh:privacy-mode',clearCantinaHover);
+document.addEventListener('visibilitychange',clearCantinaHover);
 const cantinaLabelSizes=new WeakMap(),cantinaLabelObserver=new ResizeObserver(entries=>{for(const entry of entries){const box=entry.borderBoxSize?.[0];if(box?.inlineSize>0&&box.blockSize>0)cantinaLabelSizes.set(entry.target,{width:box.inlineSize,height:box.blockSize});}});
 let cantinaLabelLayout={},cantinaReserved=[],cantinaReservedAt=-Infinity,cantinaReservedSignature='';
 function modelForAccount(account){return cantinaModelForAccount(account,rosterModelCatalogue);}
 function cantinaHead(anchor){let head=null;anchor.traverse(node=>{if(!head&&node.userData.nativeBoneName==='headJNT')head=node;});return head;}
 function cantinaLabelRecord(element,anchor,mounted=true){
+ element.hidden=true;
  const line=document.createElement('span');line.className='cantinaanchorline';line.hidden=true;if(mounted){$('#labels').append(line);cantinaLabelObserver.observe(element);}
  return {element,anchor,head:cantinaHead(anchor),line};
 }
 function layoutCantinaCaptions(now){
+ if(privacyEnabled()||$('#accountdialog').open||manualBattleActive||sceneViews?.getState().view!=='cantina')clearCantinaHover();
  if(now-cantinaReservedAt>250){cantinaReservedAt=now;cantinaReserved=[...document.querySelectorAll('body>header,#menu,.cantina-resource-hud,#cantinarunstatus,#cantinaquesttoasts,.cantina-audio-panel')].filter(node=>!node.hidden&&node.getClientRects().length).map(node=>node.getBoundingClientRect()).filter(rect=>rect.width>0&&rect.height>0);const signature=JSON.stringify(cantinaReserved.map(r=>[r.left|0,r.top|0,r.width|0,r.height|0]));if(signature!==cantinaReservedSignature){cantinaReservedSignature=signature;cantinaLabelLayout={};}}
  const modern=sceneViews&&!sceneViews.isClassic(),presentationCamera=sceneViews?.getCamera()||camera,items=[...cantinaLabels,...cantinaExtraLabels],requests=items.map(item=>{
   const context=modern?sceneViews.getAnchor(item.anchor.userData.allyCode,item.anchor.userData.actorId):item,account=item.element.dataset.cantinaAccount,k=context?.anchor.userData.nativeScale?.outerScale||1,p=context?(context.head||context.anchor).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,(context.head ? .3 : 1.95)*k,0)).project(presentationCamera):new THREE.Vector3(0,0,2),size=cantinaLabelSizes.get(item.element)||{width:account?180:120,height:account?64:18};
@@ -113,7 +130,7 @@ function layoutCantinaCaptions(now){
  });
  const next=layoutCantinaLabels(requests,{width:innerWidth,height:innerHeight,reserved:cantinaReserved,previous:cantinaLabelLayout});cantinaLabelLayout=next;
  for(let i=0;i<items.length;i++){
-  const item=items[i],request=requests[i],placed=next[request.id],hidden=!placed||placed.hidden;
+  const item=items[i],request=requests[i],placed=next[request.id],hidden=!placed||placed.hidden||!cantinaHoverLabels.shouldShow(item,true);
   for(const note of item.element.querySelectorAll('.cantinamotionnote,.cantinamodelnote'))note.hidden=Boolean(modern)||note.classList.contains('cantinamotionnote')||!item.anchor.userData.modelMissing;
   let modernNote=item.element.querySelector('.cantinamodernnote');if(modern){const record=sceneViews.getAnchor(item.anchor.userData.allyCode,item.anchor.userData.actorId);if(!modernNote){modernNote=document.createElement('span');modernNote.className='cantinamodernnote';Object.assign(modernNote.style,{display:'block',fontSize:'10px',opacity:'.8'});(item.element.querySelector('.cantinaidentity')||item.element).append(modernNote);}modernNote.hidden=!record?.anchor.userData.modelMissing;const state=record?.motion?.motionState,active=state?.active,diagnostic=record?.anchor.userData.modelMissing?'Exact selected portrait model unavailable':state?(active?.startsWith('enter_')||active==='exit'?'Local run transition':active==='native_run'?'Native run':'Native idle')+' · slow walk unavailable':'Native source pose · roaming unavailable';modernNote.textContent='Portrait only';item.element.dataset.motionDetail=diagnostic;if(state)item.element.dataset.nativeMotion=active||'idle';}else if(modernNote)modernNote.hidden=true;
   const actor=!modern&&wanderingActors.get(`${item.anchor.userData.allyCode}:${item.anchor.userData.actorId}`);if(actor){const active=actor.motion.currentClip||cantinaWander?.getStates().find(s=>s.key===actor.descriptor.accountId+':'+actor.descriptor.id)?.clip||actor.motion.name;item.anchor.userData.motionActive=active;item.element.dataset.nativeMotion=active;const note=item.element.querySelector('.cantinamotionnote'),state=active===actor.motion.name?'Native idle':actor.motion.nativeRun?(active.startsWith('enter_')||active==='exit'?'Local run transition':'Native run'):'Native fidget',text=item.anchor.userData.yawLocked?state+' | fixed safe position':state+' · slow walk unavailable';item.element.dataset.motionDetail=text;if(note&&note.textContent!==text)note.textContent=text;}
@@ -121,7 +138,7 @@ function layoutCantinaCaptions(now){
   if(hidden){item.line.hidden=true;continue;}
   const x=Math.round(placed.x)+'px',y=Math.round(placed.y)+'px';if(item.element.style.left!==x)item.element.style.left=x;if(item.element.style.top!==y)item.element.style.top=y;
   const sx=THREE.MathUtils.clamp(request.x,placed.x-request.width/2,placed.x+request.width/2),sy=THREE.MathUtils.clamp(request.y,placed.y-request.actualHeight,placed.y),dx=request.x-sx,dy=request.y-sy,length=Math.hypot(dx,dy);
-  item.line.hidden=length<10;if(!item.line.hidden){item.line.style.left=sx+'px';item.line.style.top=sy+'px';item.line.style.width=length+'px';item.line.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;}
+  item.line.hidden=true;
  }
 }
 function savedCantinaRoster(){try{const rows=JSON.parse(localStorage.getItem(CANTINA_ROSTER)||'[]');return Array.isArray(rows)?rows:[];}catch{return [];}}
@@ -353,6 +370,7 @@ function detachCantinaLabels(records){
 function activateCantinaLabels(kind){
  const labels=kind==='classic'?classicLabels:modernLabels,extras=kind==='classic'?classicExtraLabels:modernExtraLabels;
  if(cantinaLabelKind===kind&&cantinaLabels===labels&&cantinaExtraLabels===extras&&[...labels,...extras].every(row=>row.element.isConnected&&row.line.isConnected))return;
+ clearCantinaHover();
  if(cantinaLabelKind==='classic')restoreCantinaGaze();detachCantinaLabels([...cantinaLabels,...cantinaExtraLabels]);cantinaLabels=labels;cantinaExtraLabels=extras;cantinaLabelKind=kind;cantinaLabelLayout={};cantinaReservedAt=-Infinity;
  for(const record of [...labels,...extras]){for(const node of record.element.querySelectorAll('.cantinaaccountgain')){const saved=record.noticeTimes?.get(node);if(saved)node.style.animationDelay=`-${Math.max(0,saved.elapsed+performance.now()-saved.at)}ms`;}$('#labels').append(record.element,record.line);cantinaLabelObserver.observe(record.element);}
 }
