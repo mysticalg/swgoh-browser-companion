@@ -15,3 +15,11 @@ test('missing local cache fails quietly and public builds make no native audio r
  let requests=0;const fetcher=async()=>{requests++;return {ok:false};};assert.deepEqual(await loadNativeCantinaChannels({base,fetcher}),{});assert.equal(requests,1);assert.deepEqual(await loadNativeCantinaChannels({base:'https://example.com/manifest.json',fetcher}),{});assert.equal(requests,1);
  assert.deepEqual(await loadNativeCantinaChannels({base,fetcher:async()=>{throw Error('offline');}}),{});
 });
+
+test('opted-in private HTTPS app keeps native channels inside its authenticated prefix',async()=>{
+ const privateBase='/game',privateOrigin='https://private.invalid',remote=privateOrigin+privateBase+'/local-native-audio/manifest.json',context={privateBase,privateOrigin};
+ assert.deepEqual(nativeCantinaChannels(manifest,remote),{});
+ assert.equal(nativeCantinaChannels(manifest,remote,context).music,privateOrigin+'/game/local-native-audio/music.ogg');
+ for(const bad of ['https://elsewhere.invalid/game/local-native-audio/manifest.json',privateOrigin+'/other/local-native-audio/manifest.json'])assert.deepEqual(nativeCantinaChannels(manifest,bad,context),{});
+ let requests=0;const result=await loadNativeCantinaChannels({base:remote,...context,fetcher:async()=>{requests++;return {ok:true,json:async()=>manifest};}});assert.equal(requests,1);assert.ok(result.ambience);
+});

@@ -1,3 +1,4 @@
+import {companionEndpoint} from './companion-endpoint.js';
 import {renderItemAnalytics} from './statistics-items-ui.js';
 import {applyTelemetryPage,emptyTelemetryStore} from './statistics-telemetry.js';
 import {COMBAT_METRICS} from './statistics-combat.js';
@@ -16,7 +17,7 @@ function effectiveStore(){const browser=readStore(),helper=readTelemetry(),codes
 function read(){return effectiveStore().rows;}
 async function syncTelemetry(data){
  if(historyFlight||historyUnavailable||Date.now()-lastHistorySync<5000)return;lastHistorySync=Date.now();
- historyFlight=(async()=>{try{const store=readTelemetry();let changed=false;for(let page=0;page<3;page++){const base=location.port==='5185'?'':'http://127.0.0.1:5185',response=await fetch(`${base}/api/telemetry-history?after=${store.telemetryCursor||0}&limit=1000`,{cache:'no-store'});if(response.status===404){historyUnavailable=true;break;}if(!response.ok)break;const result=await response.json();changed=applyTelemetryPage(store,result,progressMetrics)||changed;try{localStorage.setItem(TELEMETRY_KEY,JSON.stringify(store));}catch{}if(!result.hasMore)break;}if(changed){const panel=document.querySelector('#statisticspanel');if(panel)delete panel.dataset.statisticsSignature;renderStatistics(window.__swgohLastData||data);}}catch{}finally{historyFlight=null;}})();
+ historyFlight=(async()=>{try{const store=readTelemetry();let changed=false;for(let page=0;page<3;page++){const base=companionEndpoint().apiBase,response=await fetch(`${base}/api/telemetry-history?after=${store.telemetryCursor||0}&limit=1000`,{cache:'no-store'});if(response.status===404){historyUnavailable=true;break;}if(!response.ok)break;const result=await response.json();changed=applyTelemetryPage(store,result,progressMetrics)||changed;try{localStorage.setItem(TELEMETRY_KEY,JSON.stringify(store));}catch{}if(!result.hasMore)break;}if(changed){const panel=document.querySelector('#statisticspanel');if(panel)delete panel.dataset.statisticsSignature;renderStatistics(window.__swgohLastData||data);}}catch{}finally{historyFlight=null;}})();
 }
 function write(store){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(store));}catch{}}
 function number(value){if(value===null||value===undefined||value==='')return null;const n=Number(value);return Number.isFinite(n)?n:null;}

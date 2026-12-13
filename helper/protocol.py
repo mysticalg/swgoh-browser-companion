@@ -85,7 +85,7 @@ class Session:
    from rpc_diagnostics import failure_context
    context=failure_context(failure)
    log_operation(f'{service}.{method}: transport failed','warning')
-   log_operation(f"Transport detail: {service}.{method} Â· {transport_phase} Â· {context.get('transportKind','unclassified transport failure')}",'warning')
+   log_operation(f"Transport detail: {service}.{method} · {transport_phase} · {context.get('transportKind','unclassified transport failure')}",'warning')
    raise
   finally:
    if response is not None and callable(getattr(response,'close',None)):
@@ -116,39 +116,30 @@ class Session:
   payload=first(envelope,4,b'')
   if first(envelope,7)==1:payload=gzip.decompress(payload)
   result=decode(payload)
+  # Keep the server's native encounter entry packet available to planners.
+  # Campaign clearing already consumes it to learn which enemy categories
+  # each unlocked node actually contains; character quests need the same
+  # evidence when their battle runner enters a node first.
+  if service=='BattleRpc' and method=='BattleStart':
+   self._last_battle_start_data=first(result,1,b'')
   job_control.checkpoint()
   return result
  def active(self):return bool(first(self.rpc('AuthRpc','IsSessionActive'),1))
  def account(self,compact=False):
   initial=self.rpc('PlayerRpc','GetInitialData');self._initial=initial;player=decode(first(initial,2,b''));inventory=decode(first(initial,5,b''));roster=[]
   for raw in inventory.get(1,[]):
-   u=decode(raw);relic=decode(first(u,22,b''));roster.append(dict(definition=text(u,2).split(':')[0],level=first(u,9),stars=min(7,first(u,8)),gear=first(u,19,1),relic=max(0,first(relic,1,1)-2),mods=len(u.get(21,[])),skills=len(u.get(16,[]))))
+   u=decode(raw);relic=decode(first(u,22,b''));roster.append(dict(instanceId=text(u,1),definitionId=text(u,2),definition=text(u,2).split(':')[0],level=first(u,9),stars=min(7,first(u,8)),gear=first(u,19,1),relic=max(0,first(relic,1,1)-2),mods=len(u.get(21,[])),skills=len(u.get(16,[]))))
   currencies=[]
   for raw in inventory.get(9,[]):
    c=decode(raw);currencies.append(dict(type=first(c,1,1),quantity=first(c,2),bonus=first(c,3)))
   now=getattr(self,'server_time',int(time.time()));energies=[energy_snapshot(raw,now) for raw in player.get(4,[])]
-  # Daily challenge records carry the server-authoritative end of the
-  # current daily window. Preserve the earliest active boundary so the UI
-  # can show a countdown without another polling request or a guessed local
-  # midnight. Older/partial snapshots simply omit this optional field.
-  # Field 21 also contains long-lived episode/event expirations. Only use a
-  # nearby boundary as a daily reset; otherwise derive the next server reset
-  # at 06:00 UTC so an event expiry can never become a 59-day countdown.
-  daily_reset_candidates=[]
-  for raw_daily in initial.get(21,[]):
-   daily=decode(raw_daily);expiry=first(daily,5,0)
-   if int(expiry or 0)>0:
-    expiry=int(expiry);expiry=expiry/1000 if expiry>10**12 else expiry
-    if now<expiry<=now+2*24*60*60:daily_reset_candidates.append(int(expiry))
-  utc=time.gmtime(now);daily_reset_at=calendar.timegm((utc.tm_year,utc.tm_mon,utc.tm_mday,6,0,0,0,0,0))
-  if daily_reset_at<=now:daily_reset_at+=24*60*60
-  if daily_reset_candidates:daily_reset_at=min(daily_reset_candidates)
   guild=decode(first(initial,40,b''));guild_profile=decode(first(guild,1,b''))
   from inbox import messages
   from free_rewards import public_plan
   from activities import daily_tasks,bronzium_quote
   profile=dict(name=text(player,7),level=first(player,3),xp=first(player,2),allyCode=str(first(player,19)),guild=text(guild_profile,2),highestGalacticPower=first(initial,67),currencies=currencies,energy=energies,serverTime=now,syncedAt=int(time.time()),roster=roster,rosterCount=len(roster),inbox=messages(initial,now),freeClaims=public_plan(initial,now),dailies=daily_tasks(initial,now),connection='native-client-session',liveBattles=False)
-  if daily_reset_at:profile['dailyResetAt']=daily_reset_at
+  from daily_reset import attach as attach_daily_reset
+  attach_daily_reset(initial,profile)
   profile['portraitId']=text(decode(first(initial,58,b'')),1)
   if compact:return profile
   return self.enrich_profile(profile)

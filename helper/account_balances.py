@@ -13,6 +13,7 @@ def summary(profile):
         'name': str(profile.get('name') or 'SWGoH account'),
         'portraitId': str(profile.get('portraitId') or ''),
         'level': int(profile.get('level') or 0),
+        'highestGalacticPower': int(profile.get('highestGalacticPower') or profile.get('galacticPower') or 0),
         'currencies': [
             {'type': int(row.get('type') or 0), 'quantity': int(row.get('quantity') or 0)}
             for row in profile.get('currencies', [])
@@ -29,7 +30,7 @@ def summary(profile):
     # This module is reloaded by the balance worker. Keep confirmed scene/feed
     # metadata here rather than relying on an install-time wrapper that reload
     # replaces. All fields come from this same completed account read.
-    for key in ('roster','rosterCount','snapshotRevision','balanceRevision','balanceSyncedAt','dailyResetAt','energyRefillQuotes','cantinaUnlockHistory','questToasts'):
+    for key in ('serverTime','roster','rosterCount','snapshotRevision','balanceRevision','balanceSyncedAt','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','energyRefillQuotes','cantinaUnlockHistory','questToasts'):
         if key in profile:
             result[key] = copy.deepcopy(profile[key])
     return result
