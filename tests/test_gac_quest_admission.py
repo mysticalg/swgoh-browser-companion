@@ -145,5 +145,11 @@ class AdmissionTests(unittest.TestCase):
   data[10]=[1]
   malformed={1:[b''.join(field(k,v) for k,values in data.items() for v in values)]}
   with self.assertRaises(RuntimeError):gac.entry_data(malformed)
+ def test_native_nested_target_definitions_support_characters_and_reject_fleets_or_conflicts(self):
+  nested=lambda definition:field(1,field(1,'enemy-unit')+field(6,field(13,definition)))
+  self.assertTrue(gac.character_target(dict(squad=nested('VADER:SEVEN_STAR'))))
+  self.assertFalse(gac.character_target(dict(squad=nested('CAPITALCHIMAERA:SEVEN_STAR'))))
+  self.assertFalse(gac.character_target(dict(squad=field(1,field(2,'VADER:SEVEN_STAR')+field(6,field(13,'CAPITALCHIMAERA:SEVEN_STAR'))))))
+  self.assertFalse(gac.character_target(dict(squad=field(1,field(1,'only-instance')))))
 
 if __name__=='__main__':unittest.main()

@@ -68,7 +68,14 @@ def select_squad(match,rows,excluded=()):
 def character_target(target):
  import questcombat as qc
  cells=decode(target.get('squad') or b'').get(1,[])
- return bool(cells) and all(ROSTER_UNITS.get(text(decode(cell),2).split(':')[0],{}).get('type')==1 for cell in cells)
+ definitions=[]
+ for raw in cells:
+  cell=decode(raw);inline=text(cell,2);nested=text(decode(first(cell,6,b'')),13)
+  # Both are declared native identity fields. Compact cells may carry their
+  # definition only inside UnitBattleStat; conflicting identities fail closed.
+  if inline and nested and inline!=nested:return False
+  definitions.append(inline or nested)
+ return bool(definitions) and all(ROSTER_UNITS.get(definition.split(':')[0],{}).get('type')==1 for definition in definitions)
 
 def criteria(targets,squad,max_size=5):
  import questcombat as qc
