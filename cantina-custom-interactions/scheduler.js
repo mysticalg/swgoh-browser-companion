@@ -15,7 +15,7 @@ export function createInteractionScheduler({database,seed,isOwned,isCurrent,safe
   const prior=active;if(!prior)return false;lastReason=reason;
   const errors=[];try{clearTurn();}catch(e){errors.push(e);}active=null;
   try{prior.lease.restore(reason);}catch(e){errors.push(e);}finally{try{prior.lease.release();}catch(e){errors.push(e);}}
-  const outcome={at:now,variant:prior.variant+1,outcome:reason};remember(prior.pairKey,outcome);definitionPairs.delete(prior.definitionPair);definitionPairs.set(prior.definitionPair,outcome);trim(definitionPairs);nextAt=now+conversationGap;
+  const outcome={at:now,visit:prior.visit+1,outcome:reason};remember(prior.pairKey,outcome);definitionPairs.delete(prior.definitionPair);definitionPairs.set(prior.definitionPair,outcome);trim(definitionPairs);nextAt=now+conversationGap;
   if(errors.length)throw new AggregateError(errors,'Conversation cleanup failed');return true;
  }
  function owned(a){return validActor(a)&&(database.ownershipDefinitions||database.characters)[a.definition]?.type===1&&isOwned(a)===true&&isCurrent(a)===true;}
@@ -63,8 +63,12 @@ export function createInteractionScheduler({database,seed,isOwned,isCurrent,safe
   for(const p of pairs){const a=current.get(p.a?.id),b=current.get(p.b?.id);if(!a||!b||a===b||a!==p.a||b!==p.b)continue;
    const pairKey=[a.id,b.id].sort().join('|'),definitionPair=[a.definition,b.definition].sort().join('|'),prior=history.get(pairKey),definitionPrior=definitionPairs.get(definitionPair);
    if(prior&&now-prior.at<pairCooldown||definitionPrior&&now-definitionPrior.at<pairCooldown||[a,b].some(x=>now-(speakers.get(x.id)??-Infinity)<speakerCooldown||now-(speakerDefinitions.get(x.definition)??-Infinity)<speakerCooldown))continue;
-   const variant=Math.max(prior?.variant||0,definitionPrior?.variant||0),exchange=database.lookup(a.definition,b.definition,{variant});if(!exchange)continue;
-   choices.push({a,b,pairKey,definitionPair,variant,exchange,slot:p.slot,rank:hash(seed+'|'+pairKey+'|'+serial)});
+   // Pair geometry/lease actor order stays parent-owned. Dialogue direction
+   // alternates on a canonical definition order, independent of body packing.
+   const visit=Math.max(prior?.visit||0,definitionPrior?.visit||0),definitions=[a.definition,b.definition].sort();
+   const from=definitions[visit%2],to=definitions[1-visit%2];
+   const variant=hash(seed+'|'+definitionPair+'|variant')+Math.floor(visit/2),exchange=database.lookup(from,to,{variant});if(!exchange)continue;
+   choices.push({a,b,pairKey,definitionPair,visit,variant,exchange,slot:p.slot,rank:hash(seed+'|'+pairKey+'|'+serial)});
   }
   choices.sort((a,b)=>a.rank-b.rank||a.pairKey.localeCompare(b.pairKey));
   for(const c of choices){
