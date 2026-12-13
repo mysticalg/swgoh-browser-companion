@@ -16,6 +16,12 @@ MAPPINGS={
  'sw-bobafett':(['BOBAFETT'],'character-original-trilogy-boba'),
  'sw-jawas':(['JAWA','JAWAENGINEER','JAWASCAVENGER','CHIEFNEBIT','DATHCHA'],'species-jawa'),
  'sw-tusken':(['TUSKENRAIDER','TUSKENCHIEFTAIN','TUSKENHUNTRESS','TUSKENSHAMAN','URORRURRR'],'species-tusken'),
+ # These boards identify the Trandoshan species, and the catalogue has the
+ # named Trandoshan bounty hunter Bossk. Keep the scope explicit: this is a
+ # species/game-performance pool, not a claim that every generic clip is a
+ # film-recording of Bossk.
+ 'swjkja-trandoshan':(['BOSSK'],'species-trandoshan-game-performance'),
+ 'swobi-trandoshan':(['BOSSK'],'species-trandoshan-prequel-performance'),
  'sw-tarkin':(['GRANDMOFFTARKIN'],'character-tarkin'), 'sw-stormtrooper':(['STORMTROOPER'],'class-imperial-stormtrooper'),
  'sw-snowtrooper':(['SNOWTROOPER'],'class-imperial-snowtrooper'), 'sw-ig88':(['IG88'],'character-ig88'),
  'sw-lando':(['ADMINISTRATORLANDO','UNDERCOVERLANDO'],'character-adult-lando'), 'sw-lobot':(['LOBOT'],'character-lobot'),
