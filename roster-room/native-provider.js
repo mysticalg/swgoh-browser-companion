@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createNativeScaleContract, assertNativeSourceNormalization, measureAnatomicalSamples} from '../cantina-native-scale.js';
+import {measureNativeReferencePackingBounds} from './native-packing-reference.js';
 import {enumerateRosterModelCoverage} from './coverage.js';
 
 const HASH = /^[a-f0-9]{64}$/;
@@ -51,7 +52,8 @@ function dispose(root) {
 export function createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL,
   records = {}, provenance, referenceFor, semanticFor, poseSnapshotFor, sourcePoseFor, poseAdmissionFor, poseIdentityFor, animatedPoseFor, animatedPoseAdmissionFor,
   loader = new GLTFLoader(), fetcher = globalThis.fetch, crypto = globalThis.crypto,
-  maxTemplates = 8, maxBytes = 512 * 1024 * 1024} = {}) {
+  maxTemplates = 8, maxBytes = 512 * 1024 * 1024, referenceBodyPacking = false} = {}) {
+  if (typeof referenceBodyPacking!=='boolean')throw TypeError('Explicit reference-body packing policy required');
   if (!crypto?.subtle || typeof fetcher !== 'function' || typeof loader?.parseAsync !== 'function' || !Number.isInteger(maxTemplates) || maxTemplates < 0 || maxTemplates > 32
       || !Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 4 * 1024 ** 3) throw TypeError('Bounded exact native provider dependencies required');
   const coverage = enumerateRosterModelCoverage({catalogue, bindings, manifest, baseURL}), byDefinition = new Map(coverage.map(row => [row.definition, row]));
@@ -184,6 +186,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
         geometry.deleteAttribute('skinWeight');geometry.deleteAttribute('skinIndex');geometry.morphAttributes = {};geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
         const bakedMesh = new THREE.Mesh(geometry, mesh.material);bakedMesh.name = mesh.name;bakedMesh.userData.rosterBodyRole=mesh.userData.rosterBodyRole;bakedMesh.userData.rosterBodySourceRef=reference.sourceRef;baked.add(bakedMesh);
       });
+      const packingBounds=referenceBodyPacking&&nativePose?measureNativeReferencePackingBounds({object:gltf.scene,record:row,pose:nativePose,sourceRef:reference.sourceRef}):undefined;
       let anatomy;
       try {anatomy = measureAnatomicalSamples(samples, {verified: true, sourceRef: 'exact posed native bone skin/probe semantics; no renderer-height fit', modelSha256: row.modelSha256, space: 'export-local'});}
       catch {fail('native-anatomical-sole-or-head-probes-unavailable');}
@@ -201,7 +204,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
         const sourceGeometry = new Set(), sourceSkeleton = new Set();gltf.scene.traverse(node => {if (node.geometry) sourceGeometry.add(node.geometry);if (node.skeleton) sourceSkeleton.add(node.skeleton);});sourceGeometry.forEach(value => value.dispose());sourceSkeleton.forEach(value => value.dispose());
       }
       retainedBytes += estimatedBytes;
-      return {definition: entry.definition, object: dynamic ? gltf.scene : baked, dynamic, animationUnavailable, animationEnvelope: dynamic?.envelope, refs: 0, modelSha256: row.modelSha256, scaleContract, estimatedBytes,
+      return {definition: entry.definition, object: dynamic ? gltf.scene : baked, dynamic, animationUnavailable, animationEnvelope: dynamic?.envelope, packingBounds, refs: 0, modelSha256: row.modelSha256, scaleContract, estimatedBytes,
         bodyBounds: {verified:true,space:'export-local',min:dynamic?.envelope.body.min || measuredBody.min.toArray(),max:dynamic?.envelope.body.max || measuredBody.max.toArray(),
           sourceRef:reference.sourceRef+'; measured body geometry with source-verified prop exclusion',coverage:dynamic?'all-emitted-source-frame-conservative-envelope':'exact-current-native-pose',
           ambiguousIncludedRenderers,excludedPropRenderers},

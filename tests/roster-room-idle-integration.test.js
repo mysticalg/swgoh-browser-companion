@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {gunzipSync} from 'node:zlib';
 import {webcrypto,createHash} from 'node:crypto';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createRosterRoomSourceProvider} from '../roster-room-source-provider.js';
-import {NATIVE_IDLE_CATALOGUE_SHA256,createRosterNativeIdleRuntime} from '../roster-room/native-idle-runtime.js';
+import {NATIVE_IDLE_CATALOGUE_SHA256,createRosterNativeIdleRuntime,createNativeIdleMatrixAdapter} from '../roster-room/native-idle-runtime.js';
+import {measureNativeReferencePackingBounds} from '../roster-room/native-packing-reference.js';
 import {projectConfirmedRosterScope} from '../roster-room/projection.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),read=p=>fs.readFile(path.join(root,p));
@@ -45,7 +47,7 @@ test('pinned original idle catalogue and diverse original GPU skins really move 
  const {provider}=await fixture(),result=[];
  for(const key of ['han','bb8','mandalorian','b1_battledroid']){
   const row=sources.models[key],lease=await provider.acquire({definition:row.definitions[0]});
-  assert.equal(lease.pending,undefined,key+': '+lease.reason);assert(lease.animation,key+': '+JSON.stringify(lease.animationUnavailable));assert.equal(lease.pose.baked,false);assert.equal(lease.animation.verified,true);assert.equal(lease.animation.sourceReceipt.modelSha256,lease.modelSha256);assert.equal(lease.animation.sourceReceipt.sourceCycleSha256,lease.pose.sha256);assert.equal(lease.animation.sourceReceipt.catalogueSha256,NATIVE_IDLE_CATALOGUE_SHA256);assert(Object.isFrozen(lease.animation.sourceReceipt));
+  assert.equal(lease.pending,undefined,key+': '+lease.reason);assert(lease.animation,key+': '+JSON.stringify(lease.animationUnavailable));assert.equal(lease.pose.baked,false);assert.equal(lease.packingBounds,undefined);assert.equal(lease.animation.verified,true);assert.equal(lease.animation.sourceReceipt.modelSha256,lease.modelSha256);assert.equal(lease.animation.sourceReceipt.sourceCycleSha256,lease.pose.sha256);assert.equal(lease.animation.sourceReceipt.catalogueSha256,NATIVE_IDLE_CATALOGUE_SHA256);assert(Object.isFrozen(lease.animation.sourceReceipt));
   assert.equal(lease.animation.getDiagnostics().originalWeightedSkinRestored,true);assert.equal(lease.scaleContract.roomScale,1);
   assert(lease.bodyBounds.verified);assert.equal(lease.bodyBounds.space,'export-local');assert(lease.animationEnvelope.frames>30);
   const metadata=JSON.parse(await read('assets/roster-room-animated-idles/'+idle.models[key].file));let maxNativeError=0;
@@ -129,4 +131,44 @@ test('recovered single-index skins deform exact original meshes, retain renderer
   assert(maxNativeError<.00003,key+' native recovered replay '+maxNativeError);const a=points(lease);lease.animation.seek(duration*.37);const moved=motion(a,points(lease));assert(moved>1e-5);result.push({key,recoveredParts:parts.length,maxNativeError,moved,sourceSeam:lease.animation.getDiagnostics().wrapSeamMaxVertexDisplacement});lease.release();
  }
  provider.destroy();assert.equal(provider.diagnostics().idlePayload.bytes,0);assert.equal(provider.diagnostics().retainedBytes,0);await fs.writeFile(path.join(root,'work/roster-room-idle-integration/recovered-deformation.json'),JSON.stringify({passed:true,result},null,2));
+});
+
+
+test('exact original reference geometry offers opt-in narrower body packing without altering source or motion envelopes', {timeout:120000},async()=>{
+ const {provider}=await fixture({referenceBodyPacking:true}),rows=[];
+ for(const key of ['han','vader','bb8','b1_battledroid','mandalorian','yodagrandmaster','raccoon']){
+  const row=sources.models[key],lease=await provider.acquire({definition:row.definitions[0]});assert.equal(lease.pending,undefined,key+': '+lease.reason);assert(lease.animation,key+': '+JSON.stringify(lease.animationUnavailable));
+  // Provider captures exact original reference frame before deterministic actor
+  // phase begins; all current animated geometry remains untouched by metadata.
+  const before=points(lease),full=JSON.stringify(lease.animationEnvelope),packing=lease.packingBounds;assert(packing);assert.equal(packing.sourceTime,lease.pose.clipStart);assert.equal(packing.method,'exact-visible-source-body-vertices-at-reference-pose');
+  assert.equal(packing.modelSha256,lease.modelSha256);assert.equal(packing.poseSha256,lease.pose.sha256);assert.equal(packing.collisionSafeForAnimatedCycle,false);assert.equal(packing.geometryUnchanged,true);assert(packing.vertices>0);assert.deepEqual(points(lease),before);assert.equal(JSON.stringify(lease.animationEnvelope),full);
+  const width=packing.max[0]-packing.min[0],safeWidth=lease.bodyBounds.max[0]-lease.bodyBounds.min[0];assert(width<=safeWidth+.0001,key+' exact pose exceeds cycle body envelope');rows.push({key,referenceBodyWidth:width,cycleBodyWidth:safeWidth,reduction:1-width/safeWidth,propsPreserved:packing.excludedProps.length,ambiguousIncluded:packing.ambiguousRenderers.length});lease.release();
+ }
+ assert(rows.filter(r=>r.reduction>.1).length>=3);provider.destroy();await fs.writeFile(path.join(root,'work/roster-room-idle-integration/packing-reference-audit.json'),JSON.stringify({rows,qualification:'Exact current source-reference whole-body span, NOT shoulder-only anatomy nor safe complete animated collision footprint; parent owns layout'},null,2));
+});
+
+
+test('reference packing handles honest static source poses and conservatively includes ambiguous geometry', {timeout:60000},async()=>{
+ const {provider}=await fixture({referenceBodyPacking:true}),lease=await provider.acquire({definition:sources.models.batcher.definitions[0]});assert.equal(lease.pending,undefined,lease.reason);assert.equal(lease.animation,undefined);assert(lease.packingBounds);assert.equal(lease.packingBounds.poseSha256,lease.pose.sha256);assert.equal(lease.packingBounds.geometryUnchanged,true);lease.release();provider.destroy();
+ const object=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2,1,1),new THREE.MeshBasicMaterial()),weapon=new THREE.Mesh(new THREE.BoxGeometry(20,1,1),new THREE.MeshBasicMaterial());object.add(body,weapon);weapon.userData.rosterBodyRole='verified-prop';
+ const pose={verified:true,modelSha256:'1'.repeat(64),sha256:'2'.repeat(64),time:0,source:'native-standing'},packing=measureNativeReferencePackingBounds({object,record:{modelSha256:pose.modelSha256},pose,sourceRef:'synthetic ambiguity-only fixture'});assert.equal(packing.max[0]-packing.min[0],2);assert.equal(packing.ambiguousRenderers.length,1);assert.equal(packing.excludedProps.length,1);assert.equal(object.children.length,2);object.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});
+});
+
+
+test('seven exact native cycles compare every emitted frame body X extrema without geometry or clock changes', {timeout:120000},async()=>{
+ const {provider}=await fixture({referenceBodyPacking:true}),recovered=JSON.parse(await read('assets/roster-room-skin-recovery/catalogue.json')),rows=[];
+ for(const key of ['han','vader','bb8','b1_battledroid','mandalorian','yodagrandmaster','raccoon']){
+  const row=sources.models[key],lease=await provider.acquire({definition:row.definitions[0]});assert(lease.animation);lease.animation.setPaused(true);const before=points(lease),source=recovered.models[key]||idle.models[key],prefix=recovered.models[key]?'assets/roster-room-skin-recovery/':'assets/roster-room-animated-idles/',metadata=JSON.parse(await read(prefix+source.file));
+  // Additional source nodes were installed only from their exact original IDs;
+  // preserve those IDs in this offline adapter, not a leaf-name retarget.
+  const extra=[];lease.object.traverse(n=>{if(n.userData.originalSourceTransformId)extra.push({nodeIndex:n.userData.nativeIdleNodeIndex,transformPathId:n.userData.originalSourceTransformId,bone:n.userData.nativeBoneName});});metadata.exportNodeBindings.push(...extra);
+  const adapter=createNativeIdleMatrixAdapter({object:lease.object,metadata}),prior=adapter.captureSourcePose(),raw=gunzipSync(await read(prefix+metadata.matrices.file));assert.equal(createHash('sha256').update(raw).digest('hex'),metadata.matrices.rawSha256);const data=new Float32Array(raw.buffer,raw.byteOffset,raw.byteLength/4),scratch=new Float32Array(metadata.matrices.constantValues),columns=metadata.matrices.variableColumns,meshes=[];lease.object.traverse(m=>{if(m.isMesh&&m.userData.rosterBodyRole!=='verified-prop')meshes.push(m);});
+  let minX=Infinity,maxX=-Infinity,vertices=0;const p=new THREE.Vector3(),started=performance.now();
+  try{for(let frame=0;frame<metadata.sourceTime.frames;frame++){
+   for(let i=0;i<columns.length;i++)scratch[columns[i]]=data[frame*columns.length+i];if(metadata.sourceRendererStates)adapter.applySourceRendererStates({channels:metadata.sourceRendererStates.channels,enabled:metadata.sourceRendererStates.frames[frame]});adapter.applySourceLocalMatrices({sourceTransformIds:metadata.sourceTransformIds,matrices:scratch,rootTransformId:metadata.basis.rootTransformId,space:'original-unity-prefab-local',prefixOwner:'parent'});
+   for(const mesh of meshes){let visible=true;for(let n=mesh;n;n=n.parent)if(!n.visible){visible=false;break;}if(!visible)continue;mesh.skeleton?.update();for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,p).applyMatrix4(mesh.matrixWorld);minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);vertices++;}}
+  }}finally{adapter.restoreSourcePose(prior);}const elapsedMs=performance.now()-started;
+  assert.deepEqual(points(lease),before);const actualWidth=maxX-minX,safeWidth=lease.bodyBounds.max[0]-lease.bodyBounds.min[0],referenceWidth=lease.packingBounds.max[0]-lease.packingBounds.min[0];assert(minX>=lease.bodyBounds.min[0]-.0001&&maxX<=lease.bodyBounds.max[0]+.0001);assert(actualWidth>=referenceWidth-.0001);rows.push({key,modelSha256:lease.modelSha256,sourceCycleSha256:lease.pose.sha256,sourceMatricesRawSha256:metadata.matrices.rawSha256,basisReceiptSha256:lease.animation.sourceReceipt.basisReceiptSha256,recoveryOverlaySha256:lease.animation.sourceReceipt.recoveryOverlaySha256||null,bodyRolePolicy:'source-verified-props-excluded-ambiguous-included-v1',frames:metadata.sourceTime.frames,vertices,elapsedMs,actualCycleMinX:minX,actualCycleMaxX:maxX,actualCycleWidth:actualWidth,referenceWidth,conservativeWidth:safeWidth,cycleReduction:1-actualWidth/safeWidth,referenceUnsafeCycleOverhang:Math.max(0,lease.packingBounds.min[0]-minX,maxX-lease.packingBounds.max[0])});lease.release();
+ }
+ provider.destroy();await fs.writeFile(path.join(root,'work/roster-room-idle-integration/exact-cycle-body-span-audit.json'),JSON.stringify({rows,qualification:'Exact source-weighted visible body vertices at EVERY emitted playback frame, export-local X only; no claim between emitted frames or unsupported shader displacement; all props remain rendered'},null,2));
 });
