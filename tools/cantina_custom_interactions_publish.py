@@ -3,8 +3,8 @@ import argparse,hashlib,json,os
 from pathlib import Path
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 NAMES=['database.json','native-definitions.json','audio/dialogue-audio-manifest.json','audio/classic-manifest.json','audio/delivery-settings.json']
-def publish(root,output,manifest=None):
- payload={name:(manifest if name=='audio/dialogue-audio-manifest.json' and manifest else root/name).read_bytes() for name in NAMES}
+def publish(root,output,manifest=None,database=None):
+ overrides={'audio/dialogue-audio-manifest.json':manifest,'database.json':database};payload={name:(overrides.get(name) or root/name).read_bytes() for name in NAMES}
  dialogue=json.loads(payload[NAMES[2]]);classic=json.loads(payload[NAMES[3]]);delivery=json.loads(payload[NAMES[4]])
  assert delivery['timeStretchAllowed'] is False and delivery['baseTempo']==1 and delivery['playbackRate']==1,'Natural timing required'
  media={};ids=[]
@@ -35,4 +35,4 @@ def publish(root,output,manifest=None):
   with target.open('xb') as f:f.write(data)
  return receipt
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--manifest',type=Path);a=p.parse_args();r=publish(a.root,a.output,a.manifest);print(json.dumps({'revision':r['revision'],'metadata':len(r['metadata']),'media':len(r['media']),'readyDialogue':len(r['approvedDialogueIds'])}))
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--manifest',type=Path);p.add_argument('--database',type=Path);a=p.parse_args();r=publish(a.root,a.output,a.manifest,a.database);print(json.dumps({'revision':r['revision'],'metadata':len(r['metadata']),'media':len(r['media']),'readyDialogue':len(r['approvedDialogueIds'])}))

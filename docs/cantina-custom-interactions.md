@@ -493,3 +493,18 @@ both directions/allfour bespoke exchanges, identical replay under reversed and
 flipping parent enumeration, shared cooldown and untouched placement actor order.
 The primary full native scene remains responsible for final automatic speech
 acceptance; this change adds no audio, population, pose or navigation behavior.
+
+Future caption expansion is staged independently in relationship-expansion.js:
+four sourced pairings/eight directed exchanges/24 original lines covering
+Dooku–Yoda, Dooku–Qui-Gon, Plo Koon–Ahsoka and Chirrut–Baze. Sources are verified
+official Databank relationships; no invented line is marked as a quotation or
+as a canon meeting. The Dooku/Qui-Gon Sith-era crossing is explicit Cantina fiction.
+Existing exact IDs and exchange IDs (including approved C1) remain unchanged.
+`node tools/cantina_custom_interactions_stage_relationships.mjs --base <sealed database>
+--output work/cantina-custom-interactions/relationship-expansion` creates a NEW
+version1.2.0 database and 24-line offline inventory in work only. Its native audit
+still covers197,580 directed pairs across445 runtime dialogue identities.
+The immutable publisher accepts --database for a later snapshot without changing
+old flat files. No new snapshot was published here, no audio generated, and the
+nine-ready audio handoff is unchanged. Parent may combine this staged database
+with that admitted manifest only when reviewing a later metadata release.
