@@ -41,17 +41,22 @@ def bind(state,lock):
     if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):candidate['energyRefillQuotes']=copy.deepcopy(quotes)
 
 def publish(session,profile,*,confirmation='snapshot'):
- import quest_toast_feed
- quest_toast_feed.attach(session,profile)
- import cantina_unlock_history
- history=cantina_unlock_history.record_snapshot(profile)
- if history is not None:profile['cantinaUnlockHistory']=history
  initial=getattr(session,'_initial',{})
- if initial.get(5) and profile.get('roster'):
-  from galactic_power import attach
-  attach(initial,profile)
-  cached=getattr(session,'_account_read_cache',None)
-  if cached:session._account_read_cache=(cached[0],cached[1],copy.deepcopy(profile))
+ # A validated refill response updates only energy, currencies and refill caps.
+ # Its profile already carries the unchanged roster/GP/quest/unlock evidence.
+ # Recalculating every character's power and all objectives here delayed the
+ # balance publication even after the game had confirmed the purchase.
+ if confirmation!='response':
+  import quest_toast_feed
+  quest_toast_feed.attach(session,profile)
+  import cantina_unlock_history
+  history=cantina_unlock_history.record_snapshot(profile)
+  if history is not None:profile['cantinaUnlockHistory']=history
+  if initial.get(5) and profile.get('roster'):
+   from galactic_power import attach
+   attach(initial,profile)
+   cached=getattr(session,'_account_read_cache',None)
+   if cached:session._account_read_cache=(cached[0],cached[1],copy.deepcopy(profile))
  if _state is None or _lock is None:return
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return

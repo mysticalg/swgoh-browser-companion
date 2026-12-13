@@ -58,3 +58,21 @@ task cases are covered. The combined targeted suites passed 297 tests.
 The checkout's separate opt-in burst-intent tests also expose older missing
 dependencies (`RewardTotals.mark_logged` and `galactic_war_unlock`). Those
 unchanged paths are not enabled or relied on by this optimization.
+
+## Repeated manual refill publication
+
+Four retained Sebulbah refill traces showed 0.3308–0.4842 seconds between the
+game response and the verified UI log, in addition to 0.7937–1.0547 seconds of
+game RPC latency. Resource-only publication now preserves the already confirmed
+roster power, quest toast and unlock evidence instead of rebuilding it. It still
+records telemetry, updates cached inspection/native state and prices, publishes
+the exact balances, retains the owner Session and emits the normal gain/spend
+and success logs. Complete account reads keep their normal evidence builders.
+
+The change passes 94 focused refill/cache/planning tests, including four new
+publication regressions. A running group job deferred live loading; the owned
+one-shot `work/apply-refill-fastpath-when-idle.py` uses the existing atomic idle
+gate, checks its source fingerprint and preserves the saved account set. It
+does not cancel/restart the helper or start any game action. Its application
+receipt is `work/refill-fastpath-idle-update.json`. No new live speedup is
+claimed until the updated path is measured after loading.
