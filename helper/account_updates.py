@@ -104,6 +104,12 @@ def publish(session,profile):
   balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(profile_values['syncedAt']))
  import telemetry_history
  telemetry_history.record_snapshot(profile)
+ # Keep the actual latest Session privately, including non-foreground alts.
+ # The owner queue validates its cache before reuse; public snapshots contain
+ # no credentials and must never be used to reconstruct a Session.
+ controls=sys.modules.get('live_controls')
+ if controls is not None and callable(getattr(controls,'remember_session',None)):
+  controls.remember_session(session,profile)
  if gained or spent:
   import operation_log
   if gained:operation_log.emit('Account balance increased · confirmed after refresh','success',gained,'Rewards')

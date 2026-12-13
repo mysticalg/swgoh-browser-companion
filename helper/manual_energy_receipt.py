@@ -50,29 +50,35 @@ def baseline(session,kind,confirmed_profile=None):
  return profile
 
 
-def project(initial,profile,response,kind,now,purchases):
+def project(initial,profile,response,kind,now,purchases,diagnostic=None):
  """Return a private raw/profile pair, or None with no partial changes."""
+ def unavailable(reason):
+  if diagnostic is not None:diagnostic['reason']=reason
+  return None
  try:
-  if not isinstance(response,dict) or has_unknown(response,{2,3}) or len(response.get(2,[]))!=1 or not response.get(3):return None
-  if type(now) not in (int,float) or not math.isfinite(now) or now<profile['serverTime']:return None
+  if not isinstance(response,dict) or has_unknown(response,{2,3}) or len(response.get(2,[]))!=1 or not response.get(3):return unavailable('unsupported-response-fields')
+  if type(now) not in (int,float) or not math.isfinite(now) or now<profile['serverTime']:return unavailable('response-time-unavailable')
   player=decode(response[2][0]);code=str(profile.get('allyCode') or '').replace('-','')
-  if not code or str(first(player,19))!=code:return None
-  if any(tag in player and first(player,tag)!=profile.get(key) for tag,key in ((3,'level'),(2,'xp'))):return None
+  # RefreshTransactionResponse.player is a sparse update. The authenticated
+  # owning Session supplies identity; an omitted ally_code does not undo it.
+  if not code or 19 in player and str(first(player,19))!=code:return unavailable('account-mismatch')
+  if any(tag in player and first(player,tag)!=profile.get(key) for tag,key in ((3,'level'),(2,'xp'))):return unavailable('player-level-or-xp-changed')
   new_energy={}
   for raw in player.get(4,[]):
    e=decode(raw);energy_kind=first(e,1,1)
-   if has_unknown(e,{1,2,3,4,5,6}) or energy_kind in new_energy:return None
-   if any(type(first(e,k)) is not int or not 0<=first(e,k)<2**63 for k in (2,3,4,5,6)):return None
+   if has_unknown(e,{1,2,3,4,5,6}) or energy_kind in new_energy:return unavailable('unsupported-energy-fields')
+   if any(type(first(e,k)) is not int or not 0<=first(e,k)<2**63 for k in (2,3,4,5,6)):return unavailable('invalid-energy-values')
+   if energy_kind==kind and first(e,3)<=0:return unavailable('incomplete-absolute-energy')
    new_energy[energy_kind]=raw
-  if kind not in new_energy:return None
+  if kind not in new_energy:return unavailable('absolute-energy-missing')
   credits={};debits={}
   for raw in response[3]:
    delta=decode(raw)
-   if has_unknown(delta,{1,2,4,6}):return None
+   if has_unknown(delta,{1,2,4,6}):return unavailable('unsupported-inventory-delta')
    for tag,totals in ((1,credits),(2,debits)):
     if len(delta.get(tag,[]))>1:return None
     for part in map(decode,delta.get(tag,[])):
-     if has_unknown(part,{1,15,18} if tag==1 else {1,18}):return None
+     if has_unknown(part,{1,15,18} if tag==1 else {1,18}):return unavailable('unsupported-credit-or-debit')
      for c in map(decode,part.get(1,[])):
       currency=first(c,1,1);quantity=first(c,2)
       if has_unknown(c,{1,2,3}) or type(currency) is not int or currency<=0 or type(quantity) is not int or not 0<=quantity<2**63 or first(c,3):return None
@@ -80,7 +86,7 @@ def project(initial,profile,response,kind,now,purchases):
      # EnergyBonus is a receipt amount, not another addition to Player.energy.
      for bonus in map(decode,part.get(15,[])):
       if has_unknown(bonus,{1,2}) or first(bonus,1,1)!=kind or type(first(bonus,2)) is not int or not 0<=first(bonus,2)<2**31:return None
-  if debits.get(2,0)<=0 or credits.get(2,0):return None
+  if debits.get(2,0)<=0 or credits.get(2,0):return unavailable('crystal-debit-missing')
   result=copy.deepcopy(profile);updated=copy.deepcopy(initial)
   inventory=decode(first(updated,5,b''));wallet={}
   for raw in inventory.get(9,[]):
@@ -117,7 +123,16 @@ def project(initial,profile,response,kind,now,purchases):
   updated[33]=caps
   result.update(balanceRevision='refill:'+uuid.uuid4().hex,balanceSyncedAt=time.time())
   return updated,result
- except (ValueError,TypeError,KeyError,OverflowError):return None
+ except (ValueError,TypeError,KeyError,OverflowError):return unavailable('malformed-receipt')
+
+
+def shape(response):
+ """Field numbers only, for diagnosing a fallback without exposing Player data."""
+ try:
+  if not isinstance(response,dict):return {}
+  player=decode(first(response,2,b''))
+  return dict(fields=sorted(response),playerFields=sorted(player),energyFields=[sorted(decode(r)) for r in player.get(4,[])[:8]],deltaFields=[sorted(decode(r)) for r in response.get(3,[])[:8]],creditFields=[sorted(decode(first(decode(r),1,b''))) for r in response.get(3,[])[:8]],debitFields=[sorted(decode(first(decode(r),2,b''))) for r in response.get(3,[])[:8]])
+ except (ValueError,TypeError):return dict(malformed=True)
 
 
 def publish(session,initial,profile):

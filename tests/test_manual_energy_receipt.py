@@ -86,7 +86,27 @@ class ManualEnergyReceiptTests(unittest.TestCase):
   for response in responses:
    with self.subTest(response=response):
     s=ReceiptSession();s.response=response;profile,result=self.run_refill(s)
-    self.assertEqual((len(s.calls),s.reads,s.enrichments),(1,1,1));self.assertEqual(result['status'],'refilled')
+    self.assertEqual((len(s.calls),s.reads,s.enrichments),(1,1,0));self.assertEqual(result['status'],'refilled')
+ def test_sparse_native_player_updates_need_no_repeated_identity_or_full_snapshot(self):
+  for kind in (1,3,5,6,7):
+   s=ReceiptSession(kind);price=100 if kind==5 else 50
+   s.response=wire_response(kind,debit=price)
+   s.response[2]=[field(4,raw_energy(kind,157))]
+   _,result=self.run_refill(s)
+   self.assertEqual((result['status'],result['verificationSource'],result['confirmationReads']),('refilled','response',0))
+   self.assertEqual((len(s.calls),s.reads,s.enrichments),(1,0,0))
+ def test_fallback_explains_missing_energy_without_exposing_native_player_data(self):
+  s=ReceiptSession();s.response[2]=[field(19,int(CODE))+field(7,'PRIVATE NAME')]
+  _,result=self.run_refill(s)
+  self.assertEqual(result['receiptDiagnostic']['reason'],'absolute-energy-missing')
+  self.assertEqual(result['receiptDiagnostic']['playerFields'],[7,19])
+  self.assertNotIn(CODE,str(result['receiptDiagnostic']));self.assertNotIn('PRIVATE NAME',str(result['receiptDiagnostic']))
+  self.assertEqual((result['confirmationReads'],s.reads,s.enrichments),(1,1,0))
+ def test_energy_fragment_is_not_misreported_as_an_absolute_balance(self):
+  s=ReceiptSession();s.response[2]=[field(4,field(6,120))]
+  profile,result=self.run_refill(s)
+  self.assertEqual(result['receiptDiagnostic']['reason'],'incomplete-absolute-energy')
+  self.assertEqual((s.reads,s.enrichments),(1,0));self.assertEqual(profile['energy'][0]['current'],157)
  def test_receipt_cost_mismatch_uses_actual_debit_and_never_retries(self):
   s=ReceiptSession();s.response=wire_response(debit=51);_,result=self.run_refill(s)
   self.assertEqual((result['status'],result['crystalsSpent']),('needs attention',51));self.assertEqual((len(s.calls),s.reads),(1,0))

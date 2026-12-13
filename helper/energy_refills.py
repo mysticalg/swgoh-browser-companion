@@ -78,7 +78,7 @@ def quest_energy(session,profile,quest_id,budget):
 def manual_refill(session,payload,progress,*,confirmed_profile=None):
  """Buy one explicitly requested energy refill at the server's current price."""
  from farming import balance,energy,refill_quote
- from protocol import account_snapshot,finish_snapshot,field
+ from protocol import account_snapshot,field
  from operation_log import emit
  import manual_energy_receipt as receipt
  kind=payload.get('energyType')
@@ -108,7 +108,9 @@ def manual_refill(session,payload,progress,*,confirmed_profile=None):
   initial=session._initial
   response=session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
   phase='energy-refill-confirmation'
-  projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0))
+  receipt_diagnostic=receipt.shape(response)
+  projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0),receipt_diagnostic)
+  session._manual_refill_diagnostic=receipt_diagnostic
   if projected:
    fresh=receipt.publish(session,*projected)
   else:
@@ -123,7 +125,9 @@ def manual_refill(session,payload,progress,*,confirmed_profile=None):
  after_energy=energy(fresh,kind);after_crystals=balance(fresh,2)
  debit=max(0,before_crystals-after_crystals);gain=max(0,after_energy-before_energy)
  verified=debit==price and gain>0 and str(fresh.get('allyCode'))==str(profile.get('allyCode'))
- updated=fresh if projected else finish_snapshot(session,fresh)
+ # The manual result only needs confirmed balances. Rebuilding every quest,
+ # roster and farming preview here used several more seconds after the reply.
+ updated=fresh
  if not verified:
   message=f'{label} refill result did not match the quoted price; stopped without retrying'
   emit(f'{message} · energy +{gain} · {debit} crystals spent','warning')
@@ -133,5 +137,6 @@ def manual_refill(session,payload,progress,*,confirmed_profile=None):
   dict(category='Energy',id=str(kind),name=f'{label} energy',quantity=gain,balance=after_energy,direction='gained',detail=f'Current balance: {after_energy:,}',icon=icons[kind]),
   dict(category='Currencies',id='2',name='Crystals',quantity=debit,balance=after_crystals,direction='spent',detail=f'Current balance: {after_crystals:,}',icon='crystals'),
  ]
- emit(f'Manual {label} refill verified · +{gain} energy · {debit} crystals spent','success',items,'Resources')
- return updated,dict(status='refilled',energyType=kind,energyBefore=before_energy,energyAfter=after_energy,energyGained=gain,refillCost=price,crystalsSpent=debit,purchases=quote.get('purchases',0)+1)
+ source='response' if projected else 'account snapshot'
+ emit(f'Manual {label} refill verified · +{gain} energy · {debit} crystals spent · {source}','success',items,'Resources')
+ return updated,dict(status='refilled',energyType=kind,energyBefore=before_energy,energyAfter=after_energy,energyGained=gain,refillCost=price,crystalsSpent=debit,purchases=quote.get('purchases',0)+1,verificationSource=source,confirmationReads=0 if projected else 1,receiptDiagnostic=receipt_diagnostic)
