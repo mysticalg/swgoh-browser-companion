@@ -18,17 +18,65 @@ export function verifiedDynamicRosterLease(lease) {
     && r.matrixSpace==='original-unity-prefab-local' && r.binding==='exact-source-transform-ids'
     && ['basisReceiptSha256','priorSourcePoseSha256','sourceBundleSha256'].every(k=>HASH.test(r[k]||''));
 }
+export function verifiedRosterPackingBounds(lease) {
+  const b=lease?.packingBounds,r=b?.sourceReceipt,a=lease?.animation?.sourceReceipt;
+  return verifiedDynamicRosterLease(lease) && b?.schema==='native-roster-exact-cycle-body-packing/1'
+    && b.verified===true && b.space==='export-local' && b.geometryUnchanged===true && b.xSafeForEmittedFrames===true
+    && b.coverage==='every-emitted-native-source-frame-visible-body-x' && b.axes?.length===1 && b.axes[0]==='x'
+    && b.modelSha256===lease.modelSha256 && b.poseSha256===lease.pose.sha256 && Object.isFrozen(r)
+    && r?.catalogueSha256==='0891d5592f770017a3211473cd39d83593517477862f79de9fc37da14c09a0dd'
+    && r.modelSha256===lease.modelSha256 && r.sourceCycleSha256===lease.pose.sha256
+    && r.basisReceiptSha256===a.basisReceiptSha256 && r.priorSourcePoseSha256===a.priorSourcePoseSha256
+    && (r.recoveryOverlaySha256||null)===(a.recoveryOverlaySha256||null)
+    && Array.isArray(b.min) && Array.isArray(b.max) && b.min.length===3 && b.max.length===3
+    && [...b.min,...b.max].every(Number.isFinite) && b.min[0]<b.max[0];
+}
+/** Authored photo footprint from ACTUAL original weighted body regions. The
+ * source's existing ankle/ball/foot/toe and head labels are retained. Torso
+ * labels are explicit native core-chain labels; unknown rigs use the existing
+ * measured sole/head probe envelope, never a human height fraction. */
+export function measureRosterPhotoFootprint(lease) {
+  if(lease?.sourceValidated!==true || lease.anatomy?.verified!==true || lease.anatomy.modelSha256!==lease.modelSha256 || !lease.object?.isObject3D || lease.object.parent)return null;
+  const foot=new THREE.Box3(),head=new THREE.Box3(),torso=new THREE.Box3(),body=new THREE.Box3(),point=new THREE.Vector3(),get=['getX','getY','getZ','getW'];
+  const footNames=/ankle|ballJNT|toe|foot/i,headNames=/headJNT|helmet|^head$/i,coreNames=/^(?:pelvi[cs](?:_?JNT)?|spine[0-9]*(?:_?JNT)?|(?:Left|Right)_clav(?:_?JNT)?)$/i;
+  let feet=0,heads=0,core=0,bodyVertices=0,ambiguous=0;lease.object.updateMatrixWorld(true);
+  lease.object.traverse(mesh=>{if(!mesh.isMesh||!mesh.geometry?.attributes.position||mesh.userData.rosterBodyRole==='verified-prop')return;
+    for(let n=mesh;n;n=n.parent)if(!n.visible)return;
+    if(mesh.userData.rosterBodyRole!=='verified-anatomy')ambiguous++;
+    mesh.skeleton?.update();const p=mesh.geometry.attributes.position,w=mesh.geometry.attributes.skinWeight,j=mesh.geometry.attributes.skinIndex;
+    for(let i=0;i<p.count;i++){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);body.expandByPoint(point);bodyVertices++;let fw=0,hw=0,cw=0;
+      if(mesh.isSkinnedMesh&&w&&j)for(let k=0;k<4;k++){const name=mesh.skeleton.bones[j[get[k]](i)]?.userData.nativeBoneName||'',weight=w[get[k]](i);if(footNames.test(name))fw+=weight;if(headNames.test(name))hw+=weight;if(coreNames.test(name))cw+=weight;}
+      if(fw>.2){foot.expandByPoint(point);feet++;}if(hw>.2){head.expandByPoint(point);heads++;}if(cw>.5){torso.expandByPoint(point);core++;}
+    }
+  });
+  if(!bodyVertices||ambiguous||body.isEmpty())return null;
+  const probes=lease.anatomy.bodyBounds,probeValid=Array.isArray(probes?.min)&&Array.isArray(probes?.max)&&[...probes.min,...probes.max].every(Number.isFinite);
+  let feetSource='original-native-skin-sole-regions';if(!feet){if(!probeValid)return null;foot.set(new THREE.Vector3(...probes.min),new THREE.Vector3(...probes.max));feetSource='existing-source-sole-and-head-probe-envelope';}
+  if(!heads&&probeValid)head.set(new THREE.Vector3(...probes.min),new THREE.Vector3(...probes.max));
+  const footWidth=foot.max.x-foot.min.x,footDepth=foot.max.z-foot.min.z,footClearance=Math.max(.004,footWidth*.025),depthClearance=Math.max(.004,footDepth*.025);
+  let minX,maxX,torsoOverlap=0;
+  if(core){const span=torso.max.x-torso.min.x;torsoOverlap=span*.08;minX=torso.min.x+torsoOverlap/2;maxX=torso.max.x-torsoOverlap/2;}
+  else {const span=body.max.x-body.min.x;minX=(body.min.x+body.max.x)/2-span*.82/2;maxX=(body.min.x+body.max.x)/2+span*.82/2;}
+  minX=Math.min(minX,foot.min.x-footClearance,head.isEmpty()?Infinity:head.min.x);maxX=Math.max(maxX,foot.max.x+footClearance,head.isEmpty()?-Infinity:head.max.x);
+  return {verified:true,method:'actual-source-feet-core-and-head-photo-footprint',space:'export-local',modelSha256:lease.modelSha256,
+    min:[minX,body.min.y,foot.min.z-depthClearance],max:[maxX,body.max.y,foot.max.z+depthClearance],
+    feet:{min:foot.min.toArray(),max:foot.max.toArray()},head:head.isEmpty()?null:{min:head.min.toArray(),max:head.max.toArray()},torso:torso.isEmpty()?null:{min:torso.min.toArray(),max:torso.max.toArray()},
+    feetSource,counts:{bodyVertices,feet,heads,core},footClearance,torsoOverlap,geometryUnchanged:true,animationCollisionClaim:false,
+    qualification:'Authored photo packing: small measured-core overlap allowed; native arm/weapon sweeps are not spacing constraints; original poses/scales unchanged'};
+}
+
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const styles = `:host{display:block;position:relative;min-height:240px;width:100%;height:100%;overflow:hidden;font-family:var(--game-ui-font,inherit);font-synthesis:none;color:#ecf6ff;background:#101820}*{box-sizing:border-box}button,input{font:inherit;color:inherit}button{border:1px solid #879caa66;border-radius:4px;background:#1b2d3deb;padding:5px 9px;cursor:pointer}button:hover,button:focus-visible{border-color:#f4d891;outline:1px solid #f4d891}.room{position:absolute;inset:0;overflow:hidden}.viewport{position:absolute;inset:0}.viewport canvas{display:block;width:100%;height:100%;touch-action:none}.header{position:absolute;inset:12px 14px auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;pointer-events:none}.heading{flex:1;min-width:180px;background:#111e2cd9;border:1px solid #8aa9b333;border-radius:5px;padding:7px 10px}.heading h2{font-family:var(--game-ui-heading-font,inherit);font-size:18px;line-height:1.2;margin:0 0 3px}.counts,.scope,.help{margin:0;line-height:1.3;font-size:14px}.scope,.help{color:#afc5d7;font-size:12px}.actions{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}.legend{position:absolute;top:92px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;pointer-events:none}.legend span{justify-self:center;padding:3px 10px;border-bottom:2px solid #adb7c3;background:#111c29cc;font-size:14px}.legend .light{border-color:#70bbed;color:#bddfff}.legend .dark{border-color:#cf7c76;color:#f0b8b1}.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.label{position:absolute;left:0;top:0;transform:translate(-50%,-100%);max-width:164px;min-width:80px;text-align:center;background:#0b1428d9;border:1px solid #74858c55;border-radius:3px;padding:3px 5px;font-size:12px;line-height:1.1;text-shadow:0 1px #000}.label[hidden]{display:none}.label strong{display:block;font-weight:700}.label small{color:#c6d6df;font-size:11px}.label.selected{border-color:#f4d891;background:#182232ef}.coverage{position:absolute;bottom:10px;left:14px;right:14px;background:#111e2cf0;border:1px solid #7d9cac66;border-radius:5px;max-height:36%;overflow:auto;font-size:13px}.coverage summary{cursor:pointer;padding:7px 10px;position:sticky;top:0;background:#111e2c;z-index:1}.coverage .inside{padding:0 10px 8px}.coverage input{max-width:100%;width:260px;background:#0e1822;border:1px solid #70828e;padding:4px 6px;border-radius:3px}.coverage ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding:0;margin:7px 0 0;gap:4px 12px}.coverage li{min-width:0}.coverage li button{display:block;width:100%;text-align:left;font-size:12px;padding:5px 6px}.coverage li span{color:#afc5d7;display:block;font-size:11px}.coverage .note{color:#efcf91;margin:6px 0;line-height:1.3}.error{position:absolute;inset:40% 15%;text-align:center;background:#182433;padding:15px;border:1px solid #c9ad77;border-radius:5px}.error[hidden]{display:none}@media(max-width:600px){.header{inset:8px;gap:5px}.heading{padding:5px 7px}.heading h2{font-size:16px}.counts{font-size:12px}.scope,.help{font-size:11px}.actions button{font-size:11px;padding:5px}.legend{top:119px;left:5px;right:5px;gap:2px}.legend span{padding:2px 5px;font-size:11px}.coverage{left:8px;right:8px;bottom:8px;font-size:12px}.coverage ul{grid-template-columns:1fr}.label{font-size:11px;max-width:125px}.label small{font-size:10px}}`;
 const create = (document, tag, className, text) => {const node = document.createElement(tag);if (className) node.className = className;if (text !== undefined) node.textContent = text;return node;};
 
-/** Isolated 3D view. Provider leases are exact native frozen/baked standing/home
- * poses in export-local space; the room applies only the verified outer scale.
+/** Isolated 3D view. Provider leases are exact native static poses or guarded
+ * original-skin source cycles; the room applies only the verified outer scale.
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
-  maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24, nativeWeapons = null,
+  maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24, nativeWeapons = null, photoPacking = true,
   rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit, retainOnHide = false} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
+  if(typeof photoPacking!=='boolean')throw TypeError('Explicit photo packing policy required');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
   if (onPrivacyChange !== undefined && typeof onPrivacyChange !== 'function') throw new TypeError('Privacy owner callback must be a function');
   if (typeof retainOnHide !== 'boolean') throw new TypeError('Explicit bounded hidden-room retention required');
@@ -68,7 +116,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         || !Array.isArray(a.headAnchor) || a.headAnchor.length !== 3 || !a.headAnchor.every(finite)
         || !finite(lease.radius) || lease.radius <= 0 || lease.radiusSpace !== 'export-local' || lease.facing?.verified !== true || !finite(lease.facing.yaw)) throw Error('Exact native standing model receipt required');
     const height = c.toWorldLength(a.soleToHead), radius = c.toWorldLength(lease.radius);
-    admitted.set(lease, {height, radius, soleY: a.soleY * c.outerScale, lodLevels: verifiedRosterLodLevels(lease)});
+    admitted.set(lease, {height, radius, soleY: a.soleY * c.outerScale, lodLevels: verifiedRosterLodLevels(lease), photoPacking:measureRosterPhotoFootprint(lease)});
     return lease;
   }
   function detach(definition) {
@@ -111,9 +159,11 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         metrics.bounds = {min: [sourceBox.min.x, sourceBox.min.y - metrics.soleY, sourceBox.min.z], max: [sourceBox.max.x, sourceBox.max.y - metrics.soleY, sourceBox.max.z]};
         if(lease.bodyBounds?.verified===true && lease.bodyBounds.space==='export-local') {
           const body=new THREE.Box3(new THREE.Vector3(...lease.bodyBounds.min),new THREE.Vector3(...lease.bodyBounds.max));
+          if(verifiedRosterPackingBounds(lease)){body.min.x=lease.packingBounds.min[0];body.max.x=lease.packingBounds.max[0];}
           body.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(),wrapper.quaternion,wrapper.scale));
           metrics.bodyBounds={verified:true,min:[body.min.x,body.min.y-metrics.soleY,body.min.z],max:[body.max.x,body.max.y-metrics.soleY,body.max.z]};
         }
+        if(metrics.photoPacking){const photo=new THREE.Box3(new THREE.Vector3(...metrics.photoPacking.min),new THREE.Vector3(...metrics.photoPacking.max)).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(),wrapper.quaternion,wrapper.scale)),feet=new THREE.Box3(new THREE.Vector3(...metrics.photoPacking.feet.min),new THREE.Vector3(...metrics.photoPacking.feet.max)).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(),wrapper.quaternion,wrapper.scale));metrics.photoBodyBounds={verified:true,min:[photo.min.x,photo.min.y-metrics.soleY,photo.min.z],max:[photo.max.x,photo.max.y-metrics.soleY,photo.max.z]};metrics.photoFeetBounds={min:[feet.min.x,feet.min.y-metrics.soleY,feet.min.z],max:[feet.max.x,feet.max.y-metrics.soleY,feet.max.z]};}
         lease.animation?.setVisible(shown);lease.animation?.setPaused(!shown);
         actor = {wrapper, lease, entry, label, strong, small, metrics, shadowRelease: displayLighting.configureActor(wrapper)};mounted.set(entry.definition, actor);
         if(nativeWeapons) {
@@ -130,11 +180,12 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
       actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
       if (lease.pose.renderingNote) actor.label.title += ' · ' + lease.pose.renderingNote;
     }
-    layout = layoutResponsiveSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, bounds: actor.metrics.bounds, bodyBounds: actor.metrics.bodyBounds, measured: true})), {width, height, previousColumns: layout.framing?.columns});
+    layout = layoutResponsiveSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, bounds: photoPacking&&actor.metrics.photoBodyBounds?{min:[actor.metrics.bounds.min[0],actor.metrics.bounds.min[1],actor.metrics.photoBodyBounds.min[2]],max:[actor.metrics.bounds.max[0],actor.metrics.bounds.max[1],actor.metrics.photoBodyBounds.max[2]]}:actor.metrics.bounds, bodyBounds: photoPacking?actor.metrics.photoBodyBounds||actor.metrics.bodyBounds:actor.metrics.bodyBounds, measured: true})), {width, height, previousColumns: layout.framing?.columns,rowGap:photoPacking ? .015 : .22});
     for (const [definition, actor] of mounted) {
       const p = layout.placements[definition];actor.wrapper.position.set(p.x, p.y - actor.metrics.soleY, p.z);actor.wrapper.updateMatrixWorld(true);
       assertNativeScalePlacement(actor.wrapper, actor.lease.scaleContract);
     }
+    for(const [definition,actor]of mounted){const p=layout.placements[definition],b=actor.metrics.bounds;for(let axis=0;axis<3;axis++){const origin=[p.x,p.y,p.z][axis];layout.bounds.min[axis]=Math.min(layout.bounds.min[axis],origin+b.min[axis]);layout.bounds.max[axis]=Math.max(layout.bounds.max[axis],origin+b.max[axis]);}}
     rebuildStage();
     displayLighting.update(layout);
     sceneBounds = new THREE.Box3(new THREE.Vector3(...layout.bounds.min), new THREE.Vector3(...layout.bounds.max));
@@ -256,9 +307,9 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   }
 
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
-    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', animation: mounted.has(entry.definition) ? {active:verifiedDynamicRosterLease(mounted.get(entry.definition).lease), unavailable:mounted.get(entry.definition).lease.animationUnavailable?.reason||null} : null, ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
+    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', animation: mounted.has(entry.definition) ? {active:verifiedDynamicRosterLease(mounted.get(entry.definition).lease), unavailable:mounted.get(entry.definition).lease.animationUnavailable?.reason||null} : null, ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.metrics.photoPacking ? {photoPacking:{...mounted.get(entry.definition).metrics.photoPacking,feetWorld:mounted.get(entry.definition).metrics.photoFeetBounds,layoutWorld:mounted.get(entry.definition).metrics.photoBodyBounds}}:{}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
     framing: layout.framing ? {...layout.framing, bodyBand: [...layout.framing.bodyBand]} : null,
-    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, weaponActors: [...mounted.values()].filter(a=>a.weapon?.ready).length, animatedActors: [...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease)).length, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
+    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, photoPacking, weaponActors: [...mounted.values()].filter(a=>a.weapon?.ready).length, animatedActors: [...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease)).length, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
   async function requestExit(source = 'button') {
     if (!shown || destroyed || !onExit || exitPending) return false;
@@ -278,5 +329,5 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   exitButton.onclick = () => requestExit('button');
   host.hidden = true;
   return Object.freeze({update, show, hide, destroy, focus, requestExit, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();await Promise.all([...mounted.values()].map(a=>a.weaponWork));requestRender();}, getState,
-    get scene() {return scene;}, get camera() {return camera;}});
+    setPhotoPacking(value){if(typeof value!=='boolean')throw TypeError('Explicit photo packing policy required');photoPacking=value;cameraTouched=false;syncScene();renderCoverage();emit();return getState();}, get scene() {return scene;}, get camera() {return camera;}});
 }
