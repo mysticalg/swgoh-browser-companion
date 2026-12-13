@@ -118,7 +118,7 @@ The final provider/source regression run passes 19 tests with zero skips, includ
 
 A no-browser, texture-free original-source run holds all214 leases with two workers and the same maxTemplates8/512MiB budget. Wall time is16.659s. Of212 source-ready preparation attempts, summed stage time is2.686s for every-emitted-frame conservative envelopes,2.204s original source-skin restoration,0.088s recovered endpoint-seam comparison,0.299s recovered skin acquisition, and9.822s source-cycle acquisition (asynchronous hash/decompression/cache-queue waits overlap). Total summed preparation time is15.171s; source/model fetch, GLTF parsing, anatomy/bake and coordination also contribute to wall time. Maximum individual envelope cost was84ms. These are measured CPU/static-source timings, not browser/network/GPU timings.
 
-This does not establish the cause of a3–4minute full browser room load. Precomputed bounds would remove only about2.7s of measured CPU work here, so no new envelope sidecar source package or bounds-admission waiver was added. Browser asset interception/embedded image decoding, incremental scene/layout rebuilds and GPU/shadow work require separate main-view measurement. `diagnostics().idlePayload.preparationTimings` retains at most512 model-scoped records, with stage milliseconds and no account identities. It uses the performance clock only for instrumentation and creates no timer or animation clock. Aggregate proof is `work/roster-room-idle-integration/cold-load-profile.json`.
+This does not establish the cause of a3â€“4minute full browser room load. Precomputed bounds would remove only about2.7s of measured CPU work here, so no new envelope sidecar source package or bounds-admission waiver was added. Browser asset interception/embedded image decoding, incremental scene/layout rebuilds and GPU/shadow work require separate main-view measurement. `diagnostics().idlePayload.preparationTimings` retains at most512 model-scoped records, with stage milliseconds and no account identities. It uses the performance clock only for instrumentation and creates no timer or animation clock. Aggregate proof is `work/roster-room-idle-integration/cold-load-profile.json`.
 
 
 ## Opt-in exact reference-body packing metadata
@@ -138,3 +138,6 @@ Reference-only contact is narrower still: native movement extends beyond the ref
 
 
 Exact198 emitted-frame body-X sidecars are now implemented behind exactBodyPacking:true; see docs/roster-room-body-packing.md. Only packing X changes; original full3D/prop safety envelopes stay intact. Default remains false until parent scene/layout validation.
+
+
+The next additive owned-binding/repetition pass is described in docs/roster-room-idle-expanded-integration.md: current native-idle opt-in defaults to200 moving+14 static; allowNativeSourceRepeat:true qualifies214 moving under explicit unchanged APP source repetition, without claiming native LoopBlend correction. Earlier198 coverage/body-X receipts remain immutable; new16 retain reference packing fallback.

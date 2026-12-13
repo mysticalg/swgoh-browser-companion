@@ -1,0 +1,348 @@
+{
+  "baseCommit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+  "branch": "codex/roster-room-loop-playback",
+  "catalogueSha256": "4f8d1d987412e048450d4686739593d147a665a51609dd0d80270e612bd98023",
+  "files": [
+    {
+      "file": "assets/roster-room-loop-playback/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+      "workingSha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "file": "assets/roster-room-loop-playback/catalogue.json",
+      "bytes": 384125,
+      "sha256": "4f8d1d987412e048450d4686739593d147a665a51609dd0d80270e612bd98023",
+      "workingSha256": "4f8d1d987412e048450d4686739593d147a665a51609dd0d80270e612bd98023"
+    },
+    {
+      "file": "assets/roster-room-loop-playback/policy.mjs",
+      "bytes": 7391,
+      "sha256": "b1d3dc591c8c6f09943e41a6fce9e9dd0592f6ee0835ef9bc7ce727b0c8c99ff",
+      "workingSha256": "b1d3dc591c8c6f09943e41a6fce9e9dd0592f6ee0835ef9bc7ce727b0c8c99ff"
+    },
+    {
+      "file": "assets/roster-room-loop-playback/source/native-time-cases.json",
+      "bytes": 50988,
+      "sha256": "3e7b53c65cf4bef6862be5bebccbb689739ff9f3ec83cafeb45c9c81cfddda58",
+      "workingSha256": "3e7b53c65cf4bef6862be5bebccbb689739ff9f3ec83cafeb45c9c81cfddda58"
+    },
+    {
+      "file": "assets/roster-room-loop-playback/source/native-time-proof.json",
+      "bytes": 174135,
+      "sha256": "821eb69210dabcec5a8ad5f6e98b2662d776a76c701e0598d4e3da761a4d6eb2",
+      "workingSha256": "821eb69210dabcec5a8ad5f6e98b2662d776a76c701e0598d4e3da761a4d6eb2"
+    },
+    {
+      "file": "assets/roster-room-loop-playback/source/visibility-bindings.json",
+      "bytes": 201872,
+      "sha256": "a85d7758081ca9f97cde8c9a41b1d5e073416e14ae1249fdf75d90455a78cb0d",
+      "workingSha256": "a85d7758081ca9f97cde8c9a41b1d5e073416e14ae1249fdf75d90455a78cb0d"
+    },
+    {
+      "file": "docs/roster-room-loop-playback.md",
+      "bytes": 16974,
+      "sha256": "81ac8e96d2678f3f7dc90b4783f3ff4d9fc2d37113c70d5f806b0efa1dbff1f7",
+      "workingSha256": "81ac8e96d2678f3f7dc90b4783f3ff4d9fc2d37113c70d5f806b0efa1dbff1f7"
+    },
+    {
+      "file": "tests/roster-room-loop-playback.test.js",
+      "bytes": 5538,
+      "sha256": "83b29d727ff9594afe906a64d3b40e56ff4bb88b5148e552cf72f8c580d61196",
+      "workingSha256": "83b29d727ff9594afe906a64d3b40e56ff4bb88b5148e552cf72f8c580d61196"
+    },
+    {
+      "file": "tests/test_roster_room_loop_playback.py",
+      "bytes": 2571,
+      "sha256": "2f1def6d9a49286897ac9e41054029615417f3964014515c85c6fad38af9eaac",
+      "workingSha256": "2f1def6d9a49286897ac9e41054029615417f3964014515c85c6fad38af9eaac"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_browser.mjs",
+      "bytes": 4494,
+      "sha256": "163b8b0482de3f54761ec2cddf5a4e4c48977af16ad1d1a82d33cd1224425923",
+      "workingSha256": "163b8b0482de3f54761ec2cddf5a4e4c48977af16ad1d1a82d33cd1224425923"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_export.py",
+      "bytes": 10555,
+      "sha256": "dea6c14d01ea09480a42fe6160b26ceaeef5b8b660362ef60caa884994c11c82",
+      "workingSha256": "dea6c14d01ea09480a42fe6160b26ceaeef5b8b660362ef60caa884994c11c82"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_inputs.py",
+      "bytes": 2109,
+      "sha256": "a0857330077dd88f9b86edc1dcf967aa9bf2aa20ce571cc6ce9b9fbbb24e2ebe",
+      "workingSha256": "a0857330077dd88f9b86edc1dcf967aa9bf2aa20ce571cc6ce9b9fbbb24e2ebe"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_inventory.py",
+      "bytes": 2988,
+      "sha256": "0508585f03eda605ddc175310676c0eb161ed85d17e386c781a75a4477dacddc",
+      "workingSha256": "0508585f03eda605ddc175310676c0eb161ed85d17e386c781a75a4477dacddc"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_native.py",
+      "bytes": 3660,
+      "sha256": "ae689dea0e8fc92903b0cc44885fb14b45232f84fefbf6a7ab4874f308e0a706",
+      "workingSha256": "ae689dea0e8fc92903b0cc44885fb14b45232f84fefbf6a7ab4874f308e0a706"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_probe.py",
+      "bytes": 2374,
+      "sha256": "c3bea5f14959d72c2d26592c2c6034600417deff78cfbca4f6575e6dc79e4e30",
+      "workingSha256": "c3bea5f14959d72c2d26592c2c6034600417deff78cfbca4f6575e6dc79e4e30"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_refs.py",
+      "bytes": 1014,
+      "sha256": "d6fe5b3102042bf84ec8dfb825cc3293df1dc980a61bbf53485c64aa2d7c4f0e",
+      "workingSha256": "d6fe5b3102042bf84ec8dfb825cc3293df1dc980a61bbf53485c64aa2d7c4f0e"
+    },
+    {
+      "file": "tools/roster_room_loop_playback_server.py",
+      "bytes": 1573,
+      "sha256": "9020619d5ce04bbcc7556ff1c26efcbaa4e3cdf49de2b933eaef97a3af6186f6",
+      "workingSha256": "9020619d5ce04bbcc7556ff1c26efcbaa4e3cdf49de2b933eaef97a3af6186f6"
+    },
+    {
+      "file": "work/roster-room-loop-playback/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+      "workingSha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "file": "work/roster-room-loop-playback/UnityPlayer-13ec400.json",
+      "bytes": 7040,
+      "sha256": "4bac4a106e7423c8dac34f48288f7db8443bd40a88f9b5d0157a291a12f3ea69",
+      "workingSha256": "4bac4a106e7423c8dac34f48288f7db8443bd40a88f9b5d0157a291a12f3ea69"
+    },
+    {
+      "file": "work/roster-room-loop-playback/UnityPlayer-13f1eb0.json",
+      "bytes": 7103,
+      "sha256": "850e81da104f7f58f1dc58fac1261e5eaf715b828d968887f5e1d3e79f72334e",
+      "workingSha256": "850e81da104f7f58f1dc58fac1261e5eaf715b828d968887f5e1d3e79f72334e"
+    },
+    {
+      "file": "work/roster-room-loop-playback/UnityPlayer-b99670.json",
+      "bytes": 1798,
+      "sha256": "0ffd37b9b6a1f1952fcad0983b1b3c30fc3e14741e64870d0f1dd6d238f55813",
+      "workingSha256": "0ffd37b9b6a1f1952fcad0983b1b3c30fc3e14741e64870d0f1dd6d238f55813"
+    },
+    {
+      "file": "work/roster-room-loop-playback/after-wrap.png",
+      "bytes": 98220,
+      "sha256": "73617d90c1442eaa669ed16d94545b9c1fa157a34f06c0726841613492013af3",
+      "workingSha256": "73617d90c1442eaa669ed16d94545b9c1fa157a34f06c0726841613492013af3"
+    },
+    {
+      "file": "work/roster-room-loop-playback/before-wrap.png",
+      "bytes": 98410,
+      "sha256": "ad3907b07d24c9529c27c203978fb3ffb84649dcae388dd409c74268ba13d9c1",
+      "workingSha256": "ad3907b07d24c9529c27c203978fb3ffb84649dcae388dd409c74268ba13d9c1"
+    },
+    {
+      "file": "work/roster-room-loop-playback/browser-proof.json",
+      "bytes": 61688,
+      "sha256": "f635865327f4cf39e607929b1fea109ba1d29b08938ff1a235f0eaf1623ed7e8",
+      "workingSha256": "f635865327f4cf39e607929b1fea109ba1d29b08938ff1a235f0eaf1623ed7e8"
+    },
+    {
+      "file": "work/roster-room-loop-playback/clip-time-callers.json",
+      "bytes": 288,
+      "sha256": "de7600b90b553c36475d47610407c1cfc90775ee618971ecbf467a41411d9f43",
+      "workingSha256": "de7600b90b553c36475d47610407c1cfc90775ee618971ecbf467a41411d9f43"
+    },
+    {
+      "file": "work/roster-room-loop-playback/endpoint-consumer-13ec6f0.json",
+      "bytes": 3860,
+      "sha256": "5ed242c5f003fbccf663ac861247ce4316fecdb098049ca99a6ed277a5d202e8",
+      "workingSha256": "5ed242c5f003fbccf663ac861247ce4316fecdb098049ca99a6ed277a5d202e8"
+    },
+    {
+      "file": "work/roster-room-loop-playback/endpoint-consumer-13ec8b0.json",
+      "bytes": 3886,
+      "sha256": "91e82774338b2b53c648e32447bd55014505cded7fc80e9acdf28f3d7470fb7e",
+      "workingSha256": "91e82774338b2b53c648e32447bd55014505cded7fc80e9acdf28f3d7470fb7e"
+    },
+    {
+      "file": "work/roster-room-loop-playback/endpoint-consumer-b99795.json",
+      "bytes": 5681,
+      "sha256": "53320cb61ed437597c74dab2fbca186c39158233f8867ce28276a39200de0802",
+      "workingSha256": "53320cb61ed437597c74dab2fbca186c39158233f8867ce28276a39200de0802"
+    },
+    {
+      "file": "work/roster-room-loop-playback/endpoint-consumer-bb4810.json",
+      "bytes": 5774,
+      "sha256": "1e91dba821bb5b12270ca6647e8fe5dbdcab3fe58b0e0dbae818d1c0b9996ec4",
+      "workingSha256": "1e91dba821bb5b12270ca6647e8fe5dbdcab3fe58b0e0dbae818d1c0b9996ec4"
+    },
+    {
+      "file": "work/roster-room-loop-playback/endpoint-consumers.json",
+      "bytes": 5860,
+      "sha256": "8cd8aaf9f638dd77eff7142d582a43b374451798483274b57925ef883a39090f",
+      "workingSha256": "8cd8aaf9f638dd77eff7142d582a43b374451798483274b57925ef883a39090f"
+    },
+    {
+      "file": "work/roster-room-loop-playback/fixture-stopped.json",
+      "bytes": 56,
+      "sha256": "d4bd60fa12e0ca7c6f022da8304dd38c89993abc058032334444c47c2198cff1",
+      "workingSha256": "d4bd60fa12e0ca7c6f022da8304dd38c89993abc058032334444c47c2198cff1"
+    },
+    {
+      "file": "work/roster-room-loop-playback/loopblend-serialization-13cab50.json",
+      "bytes": 18180,
+      "sha256": "e5831fbcf5f467c62aedfc8c130fdc267f0e1bccec0dc7624ff3675bebaab48c",
+      "workingSha256": "e5831fbcf5f467c62aedfc8c130fdc267f0e1bccec0dc7624ff3675bebaab48c"
+    },
+    {
+      "file": "work/roster-room-loop-playback/loopblend-serialization-13cdf60.json",
+      "bytes": 22742,
+      "sha256": "2960cfeb3fe8813f1f0891449d5a8a46b6353360f4ab3c248dd78a95a57d0581",
+      "workingSha256": "2960cfeb3fe8813f1f0891449d5a8a46b6353360f4ab3c248dd78a95a57d0581"
+    },
+    {
+      "file": "work/roster-room-loop-playback/loopblend-serialized-refs.json",
+      "bytes": 287,
+      "sha256": "39bfdc1efa2979db09fe1503278f57d496ff584b42a6559f32b7030d0d28e566",
+      "workingSha256": "39bfdc1efa2979db09fe1503278f57d496ff584b42a6559f32b7030d0d28e566"
+    },
+    {
+      "file": "work/roster-room-loop-playback/mid-cycle.png",
+      "bytes": 98296,
+      "sha256": "bb7d7d5f12fa75f4deae08a6607158695e42c54746449842a77ea95940cb32a3",
+      "workingSha256": "bb7d7d5f12fa75f4deae08a6607158695e42c54746449842a77ea95940cb32a3"
+    },
+    {
+      "file": "work/roster-room-loop-playback/mobile.png",
+      "bytes": 88895,
+      "sha256": "d67aa4cf469c09f55f6a212a88aa9f8a43c6ea75f9c1a196eac8efc8b07a4cd7",
+      "workingSha256": "d67aa4cf469c09f55f6a212a88aa9f8a43c6ea75f9c1a196eac8efc8b07a4cd7"
+    },
+    {
+      "file": "work/roster-room-loop-playback/native-candidates.json",
+      "bytes": 5386,
+      "sha256": "236270fc5ef06d419f101b7253f4389040bd58d3437f5f7693986e0abef498d8",
+      "workingSha256": "236270fc5ef06d419f101b7253f4389040bd58d3437f5f7693986e0abef498d8"
+    },
+    {
+      "file": "work/roster-room-loop-playback/native-loop-transform.json",
+      "bytes": 1373,
+      "sha256": "969ae33099435e09fd7d5ffafac89f38089c4e621ca84bbcc28c267a4f0e4865",
+      "workingSha256": "969ae33099435e09fd7d5ffafac89f38089c4e621ca84bbcc28c267a4f0e4865"
+    },
+    {
+      "file": "work/roster-room-loop-playback/native-pose-loop-call.json",
+      "bytes": 2113,
+      "sha256": "8548fadeac30e46563d758bbebcce03090673a346363dd2c8a22f2071846374d",
+      "workingSha256": "8548fadeac30e46563d758bbebcce03090673a346363dd2c8a22f2071846374d"
+    },
+    {
+      "file": "work/roster-room-loop-playback/native-time-trial.json",
+      "bytes": 4032,
+      "sha256": "4c6a99537df90e17cdabdf65dbc0a4f95e6c84aaa5ba317aa37deb7f07097c85",
+      "workingSha256": "4c6a99537df90e17cdabdf65dbc0a4f95e6c84aaa5ba317aa37deb7f07097c85"
+    },
+    {
+      "file": "work/roster-room-loop-playback/probes/bossk.json",
+      "bytes": 32763,
+      "sha256": "444fc4254fe8ae38f77f994a4957490d6c8890d36c311593981e89a0d1ef7e22",
+      "workingSha256": "444fc4254fe8ae38f77f994a4957490d6c8890d36c311593981e89a0d1ef7e22"
+    },
+    {
+      "file": "work/roster-room-loop-playback/probes/geonosian_soldier.json",
+      "bytes": 65220,
+      "sha256": "1203cc8c44f81891670de143bd6dc2a88a40982052bed239ed39af09032840b1",
+      "workingSha256": "1203cc8c44f81891670de143bd6dc2a88a40982052bed239ed39af09032840b1"
+    },
+    {
+      "file": "work/roster-room-loop-playback/report.md",
+      "bytes": 2873,
+      "sha256": "124c4cb34faa7dc82339418109453657bb999cb123f3cb32616faa67c542508a",
+      "workingSha256": "124c4cb34faa7dc82339418109453657bb999cb123f3cb32616faa67c542508a"
+    },
+    {
+      "file": "work/roster-room-loop-playback/review.html",
+      "bytes": 7864,
+      "sha256": "32c9013ec2a731041ae3b8a35ab1ae1617949385c862082748cfd8923e1810b7",
+      "workingSha256": "32c9013ec2a731041ae3b8a35ab1ae1617949385c862082748cfd8923e1810b7"
+    },
+    {
+      "file": "work/roster-room-loop-playback/time-consumer-b9a465.json",
+      "bytes": 11716,
+      "sha256": "32aa5133595c72ed5eaa78345a20c6cfb59e16f4802e08517c4c2debf25632f5",
+      "workingSha256": "32aa5133595c72ed5eaa78345a20c6cfb59e16f4802e08517c4c2debf25632f5"
+    },
+    {
+      "file": "work/roster-room-loop-playback/time-consumer-b9acb2.json",
+      "bytes": 5867,
+      "sha256": "74a1e59307a4d28d605b779e52ee1b8f3d1f9444bea1a19f4d3edcb878b487cd",
+      "workingSha256": "74a1e59307a4d28d605b779e52ee1b8f3d1f9444bea1a19f4d3edcb878b487cd"
+    }
+  ],
+  "immutableHelperInputs": [
+    {
+      "file": "tools/roster_room_animated_idles_source.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "cb800058eaeb4f0fddc250086289ef15e68af9f303fbb03fbeabae2b5ce14e78",
+      "workingSha256": "cb800058eaeb4f0fddc250086289ef15e68af9f303fbb03fbeabae2b5ce14e78"
+    },
+    {
+      "file": "tools/roster_room_animated_idles_export.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "bba8e1e5024854e9552589c3a3c4fbc461aed6e18118859476900d1277d72d10",
+      "workingSha256": "bba8e1e5024854e9552589c3a3c4fbc461aed6e18118859476900d1277d72d10"
+    },
+    {
+      "file": "tools/roster_room_animated_idles_finalize.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "52adab2744b7b49e0bde018b4334c92ca335d15d53799d624628dd9181f61986",
+      "workingSha256": "52adab2744b7b49e0bde018b4334c92ca335d15d53799d624628dd9181f61986"
+    },
+    {
+      "file": "tools/roster_room_skin_recovery_export.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "dddce852eda9d8c61dab493da11d1d76fdd9fd0bccef52d131369a3a03d84e4b",
+      "workingSha256": "dddce852eda9d8c61dab493da11d1d76fdd9fd0bccef52d131369a3a03d84e4b"
+    },
+    {
+      "file": "tools/roster_room_skin_recovery_native.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "bc8a64594bb30a2306933849681fa487c6a2c77e84f9d9e1fb8e17808685bc2f",
+      "workingSha256": "bc8a64594bb30a2306933849681fa487c6a2c77e84f9d9e1fb8e17808685bc2f"
+    },
+    {
+      "file": "tools/cantina_modern_home_state_probe.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "a382c695b193212d9b86b9503203ebc547e3dd26b3c32afef884d9e7770bae77",
+      "workingSha256": "a382c695b193212d9b86b9503203ebc547e3dd26b3c32afef884d9e7770bae77"
+    },
+    {
+      "file": "tools/cantina_modern_engine_globals_probe.py",
+      "commit": "19fbd4acc591f69c065cbcb9d4afd893f279e081",
+      "sha256": "d441d2209253e444c6e1a154ffc0ee0d249fb8a7429869b58a02232a7b74cf37",
+      "workingSha256": "d441d2209253e444c6e1a154ffc0ee0d249fb8a7429869b58a02232a7b74cf37"
+    }
+  ],
+  "inventoryExcludesItself": true,
+  "checks": {
+    "jsTests": 4,
+    "pythonTests": 3,
+    "nativeTimeGoldens": 406,
+    "nativeTimeMaxUlpError": 0,
+    "sourceCases": 23,
+    "oldFlags": 22,
+    "requestedLabels": 14,
+    "nativeLoopCorrectionsImplemented": 0,
+    "sourceWeightedMaxError": 1.7074049796228508e-07,
+    "browserNativeBoundaryMaxError": 9.94437414636451e-08,
+    "diffCheck": "passed",
+    "browserServerStopped": true
+  },
+  "boundaries": {
+    "verified": "Original looping flags/endpoint pairs, no LoopBlend flag for two, native forward rate0 time leaf; immutable source matrices",
+    "presentation": "Explicit raw-source-repeat, selected authored state/defaults, left-sample hold and optional APP phase",
+    "unproved": "Full native LoopBlend/Animator/IK/finger/current parameter and time-quantization composition"
+  },
+  "finalCommit": "The local commit containing this inventory, reported after commit; no self-referential hash."
+}

@@ -1,0 +1,158 @@
+{
+  "schema": "roster-owned-idle-binding-manifest/1",
+  "baseCommit": "c3b8b0e6962dae6e836c8281b92e4b8475ec7fc9",
+  "files": {
+    "bindings.mjs": {
+      "bytes": 5224,
+      "sha256": "5b812bb62d2a8606b8a375ddd2eb36e3a1ecb40f1a4d905d85aca12900736ead"
+    },
+    "catalogue.json": {
+      "bytes": 2951,
+      "sha256": "91a6a1e7414a1571c22673436f351b3476a4f46ccd7088be4f5892fd20bd5607"
+    },
+    "cycles/anakinknight.f32.gz": {
+      "bytes": 103846,
+      "sha256": "df0d66d2e370e0cec87eeaa4a812f14924d9108de2c80bf85cef9fb3a7573da2"
+    },
+    "cycles/leia_princess.f32.gz": {
+      "bytes": 91869,
+      "sha256": "c736d4d32b3d6c8021bc3231ecafdfbae6eee437de9ebaf1c0dc6c74fe305bd2"
+    },
+    "models/anakinknight.json": {
+      "bytes": 187781,
+      "sha256": "02535ae6fa341aded7c5f80edb15a40347a427d45756b5eb655523f1dcba8c90"
+    },
+    "models/leia_princess.json": {
+      "bytes": 234975,
+      "sha256": "bd3930f982cce8d7d1dd31dfc81d47282dae44eb74c7c622b14103dcf49cb525"
+    },
+    "proofs/anakinknight-evaluation.json": {
+      "bytes": 37338,
+      "sha256": "03eb0158c3ecd268630ffc77121140bd66195e99c419ddcb937ac08ce0a08392"
+    },
+    "proofs/anakinknight.json": {
+      "bytes": 95560,
+      "sha256": "01c5f97a4af7935a49e002509b1d710648ccea517119e413335648f1f844d1a8"
+    },
+    "proofs/leia_princess-evaluation.json": {
+      "bytes": 74386,
+      "sha256": "9f42330eba1a1d4d9e54df92967546e8f09c7a8976b979bdc20a18c428ce2a4e"
+    },
+    "proofs/leia_princess.json": {
+      "bytes": 129426,
+      "sha256": "54c1aefff67acfd9f1c47e5769156be8fcd13b8194307fe516694259d38d280c"
+    }
+  },
+  "models": {
+    "anakinknight": {
+      "definitions": [
+        "ANAKINKNIGHT"
+      ],
+      "modelSha256": "fe129891367a3448c93e2fbe844ff281a951335696050a57eb232528f426fc7d",
+      "clipName": "knightanakin_idle",
+      "clipId": "2702975279193962759",
+      "avatarPathId": "-96536648343819454",
+      "controllerPathId": "6763148770938360214",
+      "sourceTime": {
+        "start": 0.0,
+        "stop": 3.9333338737487793,
+        "duration": 3.9333338737487793,
+        "rate": 30.0,
+        "frames": 120,
+        "loop": true,
+        "evaluation": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "loopBlendApplied": false
+      },
+      "generic": true,
+      "avatarSlots": 44,
+      "matchedGraphSlots": 35,
+      "sourceGraphAnchor": "Scaler",
+      "absentSourceTargets": 9,
+      "retainedUnboundChannels": 18,
+      "maxWeightedError": 1.7435593346881717e-07,
+      "maxDisplacement": 0.03304997827363103,
+      "startEndWeightedDisplacement": 2.9852549574475004e-08,
+      "limits": [
+        "Single own source idle cycle, not full Animator FSM/transitions",
+        "Direct Generic channels only; no Humanoid retarget",
+        "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+        "Bounds are five sampled source poses, not swept collision bounds"
+      ]
+    },
+    "leia_princess": {
+      "definitions": [
+        "PRINCESSLEIA"
+      ],
+      "modelSha256": "dcdc71cb3f393d9551b4cf14c63cdaa41ef5b406d25c070124a695e3ae83696e",
+      "clipName": "hmn_pst_princessleia_homescreen_idle",
+      "clipId": "8269490945666503232",
+      "avatarPathId": "6490477365356316041",
+      "controllerPathId": "-4415192198276328702",
+      "sourceTime": {
+        "start": 0.0,
+        "stop": 2.4000000953674316,
+        "duration": 2.4000000953674316,
+        "rate": 30.0,
+        "frames": 74,
+        "loop": true,
+        "evaluation": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "loopBlendApplied": false
+      },
+      "generic": true,
+      "avatarSlots": 49,
+      "matchedGraphSlots": 49,
+      "sourceGraphAnchor": "Scaler",
+      "absentSourceTargets": 0,
+      "retainedUnboundChannels": 1,
+      "maxWeightedError": 1.6757041110260218e-07,
+      "maxDisplacement": 0.04281461851684602,
+      "startEndWeightedDisplacement": 0.0,
+      "limits": [
+        "Single own source idle cycle, not full Animator FSM/transitions",
+        "Direct Generic channels only; no Humanoid retarget",
+        "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+        "Bounds are five sampled source poses, not swept collision bounds"
+      ]
+    }
+  },
+  "dependencies": {
+    "roster_room_cycle_boundaries_source.py": {
+      "commit": "5ce9bff6fdeec32948d6c858eb5514ac12fda1f1",
+      "textSha256": "30f45a33bfd351675444a20df60e9658fdb5afa55b30f4658db5f5b0c6c32278"
+    },
+    "roster_room_cycle_boundaries_export.py": {
+      "commit": "5ce9bff6fdeec32948d6c858eb5514ac12fda1f1",
+      "textSha256": "6be676008308a9475bcaa43e15a9f8d8d468f16555388189f554da0ac8babce9"
+    },
+    "roster_room_skin_recovery_source.py": {
+      "commit": "6c01ab393c66a859ea7c108982014b199073c9f3",
+      "textSha256": "7698239c3dddd08e68b23250b9465bb299053d4a78d764aaf4fe50f085030c52"
+    },
+    "roster_room_skin_recovery_export.py": {
+      "commit": "6c01ab393c66a859ea7c108982014b199073c9f3",
+      "textSha256": "dddce852eda9d8c61dab493da11d1d76fdd9fd0bccef52d131369a3a03d84e4b"
+    },
+    "roster_room_skin_recovery_native.py": {
+      "commit": "6c01ab393c66a859ea7c108982014b199073c9f3",
+      "textSha256": "bc8a64594bb30a2306933849681fa487c6a2c77e84f9d9e1fb8e17808685bc2f"
+    },
+    "roster_room_animated_idles_source.py": {
+      "commit": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+      "textSha256": "cb800058eaeb4f0fddc250086289ef15e68af9f303fbb03fbeabae2b5ce14e78"
+    },
+    "roster_room_animated_idles_export.py": {
+      "commit": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+      "textSha256": "bba8e1e5024854e9552589c3a3c4fbc461aed6e18118859476900d1277d72d10"
+    },
+    "assets/roster-room-animated-idles/player.mjs": {
+      "commit": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+      "textSha256": "89d7946b04aa4f650babd1155b298e5ea28d8e5e60be9574245a42c8d77c5783"
+    }
+  },
+  "coverage": {
+    "requested": 2,
+    "sourceCyclesReady": 2,
+    "live214ScopeRemeasured": false
+  },
+  "runtime": "Parent-injected immutable 5a store/player and original weighted-skin adapter; no new renderer/mixer/clock/provider"
+}
