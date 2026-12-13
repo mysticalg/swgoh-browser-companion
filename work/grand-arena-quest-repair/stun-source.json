@@ -1,0 +1,39 @@
+{
+  "questId": "Achievement_TacticalGenius_4",
+  "description": "Stun enemies 20 times in Grand Arena",
+  "unit": "CADBANE",
+  "skill": "specialskill_CADBANE01",
+  "ability": "specialability_cadbane01",
+  "nativeTierIndex": 0,
+  "effectPath": [
+    "generic_stun_single_unavoidable"
+  ],
+  "tag": "featcounter_paralysis_debuff",
+  "canonicalNativeStunEffects": {
+    "generic_stun_single": [
+      {
+        "tag": "paralysis_debuff",
+        "exclude": false
+      },
+      {
+        "tag": "featcounter_paralysis_debuff",
+        "exclude": false
+      }
+    ],
+    "generic_stun_all": [
+      {
+        "tag": "paralysis_debuff",
+        "exclude": false
+      },
+      {
+        "tag": "featcounter_paralysis_debuff",
+        "exclude": false
+      }
+    ]
+  },
+  "sourceSha256": {
+    "ability": "b15b8b5bbc20999a125b39c79421ac9f71ddc71d9513d22f7f52b7010f9f0ef1",
+    "effect": "e11500e53c8e7318a95773835a95702f30879823766bfe3c04a748797e51837f"
+  },
+  "liveVerified": false
+}

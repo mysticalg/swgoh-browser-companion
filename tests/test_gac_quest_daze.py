@@ -24,7 +24,7 @@ class DazeTests(unittest.TestCase):
    match=self.match();match['usedUnitIds']=['holdo'];self.assertIsNone(quests.select_squad(match,[self.row()])[0])
    match=self.match();match['frozenRoster'][0]['skills']={};self.assertIsNone(quests.select_squad(match,[self.row()])[0])
  def test_daze_does_not_map_stun_or_other_modes(self):
-  self.assertIsNone(quests.requirement('Stun enemies 20 times in Grand Arena',set()))
+  self.assertNotEqual(quests.requirement('Stun enemies 20 times in Grand Arena',set())['effect'],'featcounter_daze_debuff')
   self.assertIsNone(quests.requirement('Daze enemies 20 times in Squad Arena',set()))
 
 if __name__=='__main__':unittest.main()

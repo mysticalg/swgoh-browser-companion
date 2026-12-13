@@ -1,0 +1,9 @@
+# Grand Arena Stun route (next release candidate)
+
+Exact quest `Achievement_TacticalGenius_4`: Stun enemies 20 times in Grand Arena. Native `generic_stun_single` and `generic_stun_all` effects declare nonexcluded `paralysis_debuff` and `featcounter_paralysis_debuff` descriptive tags. The counter is therefore the native paralysis tag, not a guessed stun spelling.
+
+Cad Bane source evidence: `specialskill_CADBANE01` maps to `specialability_cadbane01`; native tier index 0 reaches a nonexcluded `featcounter_paralysis_debuff` effect. Candidate basic/special providers come from that native effect mapping and must appear in the locked unused tournament roster with the mapped skill. The effect path, canonical stun tags and source hashes are recorded in `work/grand-arena-quest-repair/stun-source.json`.
+
+The route uses the previously authorized client-reported effect-attempt path (BattleFinishRequest field10, BattleCriteriaStats effect_stat field3, at most remaining count/10). This is not an observed turn-by-turn effect count. Successful entry and finish alone never establish quest progress; freshly saved exact counter/claim transitions are required, and existing durable one-use/rejection/ambiguity/cancellation guards apply.
+
+Offline checks cover the exact native tag, skill-based locked provider selection, criteria encoding, used/missing skill exclusion and separation from other arenas and turn-meter quests. Live Stun progress remains unverified. This candidate is beyond the frozen inspection/Retribution composition and must not alter that in-flight package. After actual eligibility evidence and normal safe loading, use the existing selected-account one-case queue with `{"questId":"Achievement_TacticalGenius_4","maxQuestBattles":1}` for an eligible account, retaining saved before/after evidence without replaying an uncertain write.

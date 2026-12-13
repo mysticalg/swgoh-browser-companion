@@ -20,6 +20,9 @@ def requirement(description,owned):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_retribution',supported=True)
  if re.fullmatch(r'Daze enemies [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_daze_debuff',effectKind='effect-attempt',supported=True)
+ if re.fullmatch(r'Stun enemies [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
+  # Native generic_stun_single/all expose the paralysis counter, not "stun".
+  return dict(mode='grand-arena',outcome='win',effect='featcounter_paralysis_debuff',effectKind='effect-attempt',supported=True)
  return None
 
 def pending(session,profile,quest_id=None):
