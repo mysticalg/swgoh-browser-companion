@@ -26,6 +26,18 @@ def bind(state,lock):
  # Upgrade its methods too, instead of only patching newly created alt sessions.
  session=(state or {}).get('session')
  if session is not None and hasattr(session,'account') and hasattr(session,'rpc'):install(type(session))
+ if state is None or lock is None:return
+ # Recompute manual offers from held native caps after a feature reload.
+ # This updates old disabled tiles without refreshing any game account.
+ from farming import refill_quote
+ with lock:
+  for code,record in state.get('_accountInspection',{}).items():
+   initial=record.get('initial',{});profile=record.get('profile',{})
+   if not initial or str(profile.get('allyCode') or '')!=str(code):continue
+   quotes={kind:refill_quote(initial,kind,profile.get('serverTime',time.time()),apply_policy=False) for kind in (1,3,5,6,7)}
+   candidates=[profile,record.get('rendered'),state.get('profile'),*state.get('accountBalances',{}).get('accounts',[])]
+   for candidate in candidates:
+    if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):candidate['energyRefillQuotes']=copy.deepcopy(quotes)
 
 def publish(session,profile):
  import quest_toast_feed

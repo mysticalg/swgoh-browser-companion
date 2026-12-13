@@ -21,7 +21,9 @@ def refill_quote(initial,kind,now,apply_policy=True):
  cost=costs[count];price=cost.get('minQuantity',0)
  if cost.get('id')!='PREMIUM' or cost.get('type')!=3 or price<=0 or price!=cost.get('maxQuantity'):return None
  quote=dict(price=price,purchases=count)
- return energy_refills.filter_quote(quote,kind) if apply_policy else (quote if count<energy_refills.DAILY_LIMIT else None)
+ # Manual purchases use the full native price table. Local price/daily limits
+ # belong only to automatic spending; the user confirms every manual price.
+ return energy_refills.filter_quote(quote,kind) if apply_policy else quote
 
 def nodes(initial,profile):
  from events import entry_limit

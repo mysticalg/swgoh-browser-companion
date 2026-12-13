@@ -92,7 +92,8 @@ class ManualEnergyReceiptTests(unittest.TestCase):
   self.assertEqual((result['status'],result['crystalsSpent']),('needs attention',51));self.assertEqual((len(s.calls),s.reads),(1,0))
  def test_expected_price_insufficient_balance_and_daily_allowance_stop_before_rpc(self):
   for scenario in ('price','balance','cap'):
-   s=ReceiptSession(purchases=3 if scenario=='cap' else 0)
+   from free_rewards import CATALOGUE
+   s=ReceiptSession(purchases=len(CATALOGUE['dailyCaps'][REFILL_CAPS[1]]['purchaseCost']) if scenario=='cap' else 0)
    payload=dict(energyType=1,expectedPrice=100 if scenario=='price' else 50)
    if scenario=='balance':
     s.profile['currencies'][0]['quantity']=40;inventory=decode(s._initial[5][0]);inventory[9]=[field(1,2)+field(2,40)];s._initial[5]=[receipt.encode(inventory)]
@@ -103,6 +104,27 @@ class ManualEnergyReceiptTests(unittest.TestCase):
   _,result=self.run_refill(s)
   self.assertEqual((len(s.calls),s.reads),(1,1));self.assertTrue(result['costUnconfirmed']);self.assertIsNone(result['crystalsSpent'])
   self.assertEqual(result['diagnostic']['requestPhase'],'energy-refill-confirmation')
+ def test_manual_refill_ignores_auto_disabled_budget_and_three_purchase_ceiling(self):
+  for kind in (1,3,5,6,7):
+   with self.subTest(kind=kind):
+    s=ReceiptSession(kind,purchases=3)
+    quote=refill_quote(s._initial,kind,100,apply_policy=False)
+    self.assertIsNotNone(quote);self.assertGreater(quote['price'],50)
+    s.response=wire_response(kind,current=173,debit=quote['price'])
+    with refills.policy(dict(autoEnergyRefills=False,energyRefillMax=50,cantinaRefillMax=100)):
+     self.assertIsNone(refill_quote(s._initial,kind,100))
+     profile,result=refills.manual_refill(s,dict(energyType=kind,expectedPrice=quote['price']),None,confirmed_profile=s.profile)
+    self.assertEqual(result['status'],'refilled');self.assertEqual(result['crystalsSpent'],quote['price'])
+    self.assertEqual(profile['currencies'][0]['quantity'],1000-quote['price'])
+    self.assertEqual((len(s.calls),s.reads,s.enrichments),(1,0,0))
+ def test_feature_reload_updates_manual_offers_from_held_inventory_without_rpc(self):
+  s=ReceiptSession(purchases=3);profile=copy.deepcopy(s.profile)
+  state=dict(session=s,profile=profile,_accountInspection={CODE:dict(initial=s._initial,profile=copy.deepcopy(profile))},accountBalances=dict(accounts=[copy.deepcopy(profile)]))
+  with patch.object(updates,'_state',None),patch.object(updates,'_lock',None),patch('account_inspection.bind'),patch('account_updates.install'):
+   updates.bind(state,threading.Lock())
+  self.assertEqual(state['profile']['energyRefillQuotes'][1]['price'],100)
+  self.assertEqual(state['accountBalances']['accounts'][0]['energyRefillQuotes'][1]['price'],100)
+  self.assertEqual((s.calls,s.reads),([],0))
  def test_submission_failure_never_reads_or_retries(self):
   s=ReceiptSession();s.failure=protocol.RpcError(3);_,result=self.run_refill(s)
   self.assertEqual((len(s.calls),s.reads),(1,0));self.assertIsNone(result['crystalsSpent'])
