@@ -468,3 +468,12 @@ could regenerate a successful line that was merely awaiting listening review.
 Cache reuse verifies the exact key, expected filename and MP3 hash; missing,
 changed, malformed or failed receipts remain retryable. The Python-only resume
 regression runs without importing/loading a model or touching GPU/account data.
+
+`cantina-custom-interactions/audio-validation.html` is a standalone LOCAL QA
+fixture, not a production mount. On its trusted button it owns one real context
+routed to a silent MediaStream destination and validates the sealed nine-entry
+snapshot through the actual DialogueAudio provider. All9 files pass SHA/duration
+and native decode, start at playbackRate1; mute stops sources, unmute cannot
+replay, and disposal clears buffers. No API/account/model requests occur. Browser
+proof is `outputs/prepared-nine-audio-validation.json` in this chat's deliverables.
+The production adapter continues to use only the parent-owned trusted context.

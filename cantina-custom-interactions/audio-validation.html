@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prepared Cantina audio verification</title><style>body{background:#111d2a;color:#e9f1f8;font:17px system-ui;max-width:820px;margin:40px auto;padding:20px}button{font:inherit;padding:12px 20px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Prepared Cantina audio verification</h1><p>This local fixture decodes and starts all nine admitted lines through one real, silently routed AudioContext. It does not deploy, generate speech or contact an account.</p><button id="run">Verify prepared audio</button><pre id="result">Ready</pre><script type="module">
+import {createDialogueAudio} from './audio/player.js';
+const revision='a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70';
+const button=document.querySelector('#run'),result=document.querySelector('#result');window.audioValidation=null;
+button.addEventListener('click',async()=>{button.disabled=true;let context,player;try{
+ const manifest=await fetch('../assets/cantina-custom-interactions/metadata/'+revision+'/dialogue-audio-manifest.json').then(r=>r.json());
+ context=new AudioContext();await context.resume();const destination=context.createMediaStreamDestination();let starts=0;const nativeCreate=context.createBufferSource.bind(context);context.createBufferSource=()=>{const source=nativeCreate(),nativeStart=source.start.bind(source);source.start=(...args)=>{if(source.playbackRate.value!==1)throw Error('Changed playback rate');starts++;return nativeStart(...args);};return source;};
+ player=createDialogueAudio({context,destination,manifest,baseURL:new URL('../assets/cantina-custom-interactions/audio/',location.href).href});await player.preload(manifest.entries);
+ if(player.inspect().cached!==9)throw Error('Not all admitted bytes passed hash/duration/decode checks');const lines=[];
+ for(const row of manifest.entries){const p=player.play({definition:row.speaker,text:row.text,voiceMode:'speech'});if(!p)throw Error('Missing cached line '+row.id);lines.push({id:p.id,speaker:row.speaker,duration:p.duration,naturalRate:1});}
+ player.setMuted(true);if(player.inspect().audible)throw Error('Mute failed');if(player.play({definition:manifest.entries[0].speaker,text:manifest.entries[0].text,voiceMode:'speech'}))throw Error('Muted playback admitted');player.setMuted(false);if(starts!==9)throw Error('Unexpected replay');player.dispose();if(player.inspect().cached)throw Error('Buffers retained after cleanup');
+ window.audioValidation={passed:true,revision,contexts:1,starts,lines,mutedStops:true,unmuteNoReplay:true,cleanup:true,qualification:'Real native decode/source-start to silent destination, not physical speaker audition'};
+ }catch(e){window.audioValidation={passed:false,error:String(e)};}finally{player?.dispose();await context?.close();result.textContent=JSON.stringify(window.audioValidation,null,2);}});
+</script></html>
