@@ -118,7 +118,7 @@ do not fetch another account snapshot solely for the animation. Native model,
 exact rig, route, entrance, reservations and presentation scope remain separate
 scene-owner responsibilities. This producer alone does not prove a walk-in.
 
-Validation: `node --test tests/cantina-owned-snapshot-feed.test.js` covers 13
+Validation: `node --test tests/cantina-owned-snapshot-feed.test.js` covers 14
 deterministic baseline, identity, revision/order, partial/reload, source choice,
 account isolation, event lifecycle and bounded-input cases. A private cached
 eight-account status can additionally be projected read-only without copying it

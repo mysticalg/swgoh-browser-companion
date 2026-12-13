@@ -129,7 +129,7 @@ export function createCantinaOwnedSnapshotFeed({catalogue, eventTarget = globalT
       const state = accounts.get(account);
       const next = newest(sources.filter(row => code(row.allyCode) === account).map(row => candidate(row, catalogue)));
       const order = state.revision ? revisionOrder(next.revision, state.revision) : null;
-      if (next.at < state.at || next.at === state.at && order < 0 || state.revisions.has(next.revision) && next.revision !== state.revision) {
+      if (next.at < state.at || order !== null && order < 0 || state.revisions.has(next.revision) && next.revision !== state.revision) {
         output.ignored.push({allyCode: account, reason: 'older-or-replayed-source'}); continue;
       }
       if (!next.valid) {gap(account, next.reason, output); continue;}

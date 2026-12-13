@@ -97,6 +97,16 @@ test('same-second native counters have verified ordering; different epochs with 
   assert.equal(f.update(conflict).gaps[0].reason, 'ambiguous-same-time-observations');
 });
 
+test('a known older native sequence stays old after the replay window expires, even with a later clock stamp', () => {
+  const f = feed();
+  for (let i = 1; i <= 80; i++) f.update(detail(profile(A, i)));
+  const replay = f.update(detail(profile(A, 1, [unit('VADER'), unit('REY')], {syncedAt: 999})));
+  assert.equal(replay.frames.length, 0); assert.equal(replay.gaps.length, 0);
+  assert.equal(replay.ignored[0].reason, 'older-or-replayed-source');
+  assert.equal(f.getLatest(A).profile.snapshotRevision, `${epoch}:80`);
+  assert.equal(f.update(detail(profile(A, 81))).frames[0].continuity.kind, 'continuous');
+});
+
 test('same revision with changed content and exact instance rebinding are explicit identity gaps', () => {
   const f = feed(); f.update(detail(profile()));
   const conflict = f.update(detail(profile(A, 1, [unit('REY')])));
