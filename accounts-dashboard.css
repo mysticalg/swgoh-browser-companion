@@ -1,0 +1,161 @@
+/* Scoped layout adapter. Feed renderers retain their own hidden flags and node ownership. */
+#accountdialog.accounts-dashboard {
+  box-sizing:border-box;width:calc(100vw - 24px);max-width:1888px;
+  height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);margin:auto;
+  padding:12px;overflow:hidden;scroll-padding:0;
+  grid-template-rows:auto auto minmax(0,1fr) auto;gap:9px;
+  --helpernav-offset:0px;--accounts-dashboard-padding:12px;
+}
+#accountdialog.accounts-dashboard:has(#operationdock){padding:var(--accounts-dashboard-padding)}
+#accountdialog.accounts-dashboard[open]{display:grid}
+#accountdialog.accounts-dashboard :is(.accounts-dashboard-header,.accounts-dashboard-toolbar,.accounts-dashboard-content,.accounts-dashboard-footer){min-width:0;min-height:0}
+#accountdialog.accounts-dashboard .accounthead{align-items:center;gap:12px}
+#accountdialog.accounts-dashboard .accounthead>div{min-width:0;display:flex;align-items:baseline;gap:12px;flex:1}
+#accountdialog.accounts-dashboard .accounthead h2{font-size:20px;line-height:1.2}
+#accountdialog.accounts-dashboard #accountstatus{font-size:12px;line-height:1.35;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#accountdialog.accounts-dashboard :is(button,select){min-height:28px}
+#accountdialog.accounts-dashboard #accountclose{padding:6px 13px;font-size:12px}
+#accountdialog.accounts-dashboard .accounts-dashboard-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-bottom:7px;border-bottom:1px solid #35576a}
+#accountdialog.accounts-dashboard :is(.accounts-dashboard-tabs,.accounts-dashboard-primary){display:flex;gap:5px;align-items:center}
+#accountdialog.accounts-dashboard :is(.accounts-dashboard-tabs button,.accounts-dashboard-primary button,#accountrefresh){padding:6px 10px;font-size:12px;line-height:1.2}
+#accountdialog.accounts-dashboard .accounts-dashboard-tabs button[aria-pressed=true]{background:#184862;color:#e6faff;border-color:#64cbe9;outline:0;box-shadow:inset 0 -2px #75e2ff}
+#accountdialog.accounts-dashboard .accounts-dashboard-primary{margin-left:auto}
+#accountdialog.accounts-dashboard .privacytoggle{font-size:11px;line-height:1.2;margin:0;padding:0;white-space:nowrap;display:flex;align-items:center;gap:5px}
+#accountdialog.accounts-dashboard .accounts-dashboard-primary button{background:#12364a;border-color:#497d94}
+#accountdialog.accounts-dashboard .accountviewcontrols{order:-1;display:flex;margin:0;gap:6px;flex-wrap:nowrap}
+#accountdialog.accounts-dashboard .accountviewcontrols button,#accountdialog.accounts-dashboard .accountviewcontrols select{font-size:12px;line-height:1.2;padding:6px 8px;max-width:230px;min-width:0}
+#accountdialog.accounts-dashboard #livecontrolqueue{margin:3px 0 0;max-height:30px;overflow:auto;line-height:1.2;font-size:11px}
+#accountdialog.accounts-dashboard .accounts-dashboard-content{overflow:hidden;position:relative}
+#accountdialog.accounts-dashboard #accountprofile{display:block;height:100%;min-height:0;overflow:hidden}
+#accountdialog.accounts-dashboard #accountprofile>[data-dashboard-area]{box-sizing:border-box}
+#accountdialog.accounts-dashboard[data-dashboard-view=overview] #accountprofile>[data-dashboard-area]:not([data-dashboard-area=overview]){display:none!important}
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #accountprofile>[data-dashboard-area=overview],
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #accountprofile>[data-dashboard-area=task]:not([data-dashboard-current=true]),
+#accountdialog.accounts-dashboard[data-dashboard-view=connection] #accountprofile{display:none!important}
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #accountprofile{display:flex;flex-direction:column;gap:8px}
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #accountprofile>[data-dashboard-current=true]{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;margin:0;scroll-padding:8px}
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #activities>[data-dashboard-current]:not([data-dashboard-current=true]){display:none!important}
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #activities>:not([data-dashboard-current=true]){display:none!important}
+#accountdialog.accounts-dashboard[data-dashboard-view=tasks] #activities>[data-dashboard-current=true]{margin:0}
+#accountdialog.accounts-dashboard .helpernav{position:static;flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px;padding:0 0 7px;margin:0;z-index:2;background:transparent}
+#accountdialog.accounts-dashboard .helpernav button{padding:5px 8px;font-size:12px;line-height:1.2;display:flex;align-items:center;gap:4px;min-width:0}
+#accountdialog.accounts-dashboard .helpernav .gameicon{width:19px;height:19px;flex:0 0 19px;margin:0}
+#accountdialog.accounts-dashboard .helpernav button[data-dashboard-selected=true]{border-color:#77dcf5;background:#16465d}
+#accountdialog.accounts-dashboard #allaccountactions{margin:0;padding:6px 8px;flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#accountdialog.accounts-dashboard #allaccountactions h3{font-size:12px;margin:0 6px 0 0}
+#accountdialog.accounts-dashboard #allaccountactions button{font-size:12px;padding:4px 8px;margin:0}
+#accountdialog.accounts-dashboard .accounts-dashboard-connection{height:100%;overflow:auto;overscroll-behavior:contain;padding:4px 2px}
+#accountdialog.accounts-dashboard .accountactions{flex-wrap:wrap;margin:8px 0;gap:8px}
+#accountdialog.accounts-dashboard .accountactions>.helperdrawer{margin:0;padding:8px;width:100%}
+#accountdialog.accounts-dashboard .accountactions>.helperdrawer>button{margin:5px}
+#accountdialog.accounts-dashboard .multirunstatus{max-height:none;margin:10px 0}
+#accountdialog.accounts-dashboard #altbalanceoverview{height:100%;margin:0;padding:0;border:0;background:none;display:grid;grid-template-rows:24px minmax(0,1fr);gap:4px}
+#accountdialog.accounts-dashboard .altbalanceheading{margin:0;font-size:12px}
+#accountdialog.accounts-dashboard #altbalancerows{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:7px;align-items:stretch}
+#accountdialog.accounts-dashboard .altbalancecard{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 8px;gap:5px;overflow:visible;background:#0d2637;border-color:#2b5064}
+#accountdialog.accounts-dashboard .altbalancecardhead{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:6px;min-height:36px;flex:0 0 auto;align-items:center}
+#accountdialog.accounts-dashboard .altportraitwrap{width:36px;height:36px;min-width:36px;flex-basis:36px}
+#accountdialog.accounts-dashboard .altportraitwrap>.accountavatar{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;max-height:36px!important;flex-basis:36px!important}
+#accountdialog.accounts-dashboard .altbalanceidentity .altbalancename{font-size:12px;line-height:1.15;white-space:normal;text-overflow:clip;overflow:visible;overflow-wrap:anywhere}
+#accountdialog.accounts-dashboard .altbalanceidentity .altbalancegp{font-size:10px}
+#accountdialog.accounts-dashboard .altbalanceactions{margin:0;display:flex;align-items:flex-end;gap:3px;flex-direction:column}
+#accountdialog.accounts-dashboard .altbalanceactions>small{display:none}
+#accountdialog.accounts-dashboard .altinspect{float:none;margin:0;font-size:11px;padding:4px 6px;min-height:25px}
+#accountdialog.accounts-dashboard .altbalancecardbody{display:flex;flex:1;flex-direction:column;gap:2px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#accountdialog.accounts-dashboard .altaccountstate{font-size:11px;line-height:1.25;margin:0;flex:0 0 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+#accountdialog.accounts-dashboard :is(.altbalancemoney,.altbalanceextra){grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 5px;margin-top:0;font-size:12px;line-height:1.2}
+#accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra)>span,
+#accountdialog.accounts-dashboard #altbalancerows .energybalancebutton>span{display:grid;grid-template-columns:16px minmax(0,1fr);gap:3px;min-width:0;white-space:normal;align-items:center}
+#accountdialog.accounts-dashboard #altbalancerows .balancevalue{font-size:12px;line-height:1.25;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:normal;letter-spacing:0;font-variant-numeric:tabular-nums}
+#accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra) .gameicon{width:16px;height:16px;flex:0 0 16px;margin:0}
+#accountdialog.accounts-dashboard .altbalanceother{margin:0;padding:0;border:0}
+#accountdialog.accounts-dashboard .altbalancesynced{display:none}
+#accountdialog.accounts-dashboard .altbalanceextra{display:grid}
+#accountdialog.accounts-dashboard .energybalancebutton{padding:1px 0;min-height:22px}
+#accountdialog.accounts-dashboard .altportraitdeltas{left:0;top:8px;transform:none}
+#accountdialog.accounts-dashboard .altportraitdelta{animation-name:accounts-dashboard-gain}
+@keyframes accounts-dashboard-gain{0%{opacity:0;transform:translateY(4px)}12%,80%{opacity:.98;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
+#accountdialog.accounts-dashboard #accountscopenote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+#accountdialog.accounts-dashboard:not(.allaccounts)[data-dashboard-view=overview] #accountprofile{overflow:auto;overscroll-behavior:contain}
+#accountdialog.accounts-dashboard .profileheading{margin:0 0 10px;gap:10px}
+#accountdialog.accounts-dashboard #accountname{font-size:20px}
+#accountdialog.accounts-dashboard #wallet .accounttile{padding:10px;gap:3px}
+#accountdialog.accounts-dashboard #accountenergy{margin:8px 0;gap:7px}
+#accountdialog.accounts-dashboard .energytile{padding:9px;gap:4px}
+#accountdialog.accounts-dashboard .accounts-dashboard-footer{height:clamp(120px,20dvh,190px)}
+#accountdialog.accounts-dashboard .accounts-dashboard-footer:has(#operationdock.collapsed){height:42px}
+#accountdialog.accounts-dashboard #operationdock{position:relative;inset:auto;width:100%;height:100%;min-height:0;max-height:none;box-shadow:none;border:1px solid #315267;border-radius:4px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;font-size:11px}
+#accountdialog.accounts-dashboard #operationresize{display:none}
+#accountdialog.accounts-dashboard .operationbar{height:auto;min-height:30px;flex:0 0 auto;gap:7px;padding:3px 8px}
+#accountdialog.accounts-dashboard .operationbar button{min-height:23px}
+#accountdialog.accounts-dashboard .operationbar strong{font-size:12px}
+#accountdialog.accounts-dashboard .operationmetrics{min-height:24px;flex:0 0 auto;padding:2px 8px}
+#accountdialog.accounts-dashboard #operationpath{height:16px;flex:0 0 auto;padding:1px 8px;font-size:9px}
+#accountdialog.accounts-dashboard #operationcolumns{flex:0 0 auto;padding:2px 8px}
+#accountdialog.accounts-dashboard #operationdock #operationentries{height:auto;flex:1;min-height:0;padding:3px 8px;overflow:auto;overscroll-behavior:contain}
+#accountdialog.accounts-dashboard .operationline,#accountdialog.accounts-dashboard #operationcolumns{grid-template-columns:65px minmax(100px,150px) 65px minmax(0,1fr);gap:7px}
+#accountdialog.accounts-dashboard .operationfiltermenu{z-index:50}
+#accountdialog.accounts-dashboard #operationdock.collapsed{height:42px}
+@media(min-width:1500px) and (min-height:850px){
+ #accountdialog.accounts-dashboard{grid-template-columns:minmax(0,2fr) minmax(440px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:12px}
+ #accountdialog.accounts-dashboard :is(.accounts-dashboard-header,.accounts-dashboard-toolbar){grid-column:1/-1}
+ #accountdialog.accounts-dashboard .accounts-dashboard-content{grid-column:1;grid-row:3}
+ #accountdialog.accounts-dashboard .accounts-dashboard-footer{grid-column:2;grid-row:3;height:auto}
+ #accountdialog.accounts-dashboard .accounts-dashboard-footer:has(#operationdock.collapsed){align-self:end;height:42px}
+ #accountdialog.accounts-dashboard #altbalancerows{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #accountdialog.accounts-dashboard .operationline,#accountdialog.accounts-dashboard #operationcolumns{grid-template-columns:65px minmax(90px,110px) 60px minmax(0,1fr);gap:6px}
+}
+@media(max-width:1100px){
+ #accountdialog.accounts-dashboard{padding:9px;--accounts-dashboard-padding:9px;gap:7px}
+ #accountdialog.accounts-dashboard .accounts-dashboard-toolbar{gap:5px}
+ #accountdialog.accounts-dashboard .accounts-dashboard-primary{margin-left:auto}
+ #accountdialog.accounts-dashboard .accountviewcontrols{flex:0 1 auto}
+
+ #accountdialog.accounts-dashboard .altbalancecard{padding:6px;gap:3px}
+ #accountdialog.accounts-dashboard .altbalancecardhead{grid-template-columns:30px minmax(0,1fr) auto;gap:4px;min-height:33px}
+ #accountdialog.accounts-dashboard .altportraitwrap{width:30px;height:30px;min-width:30px}
+ #accountdialog.accounts-dashboard .altportraitwrap>.accountavatar{width:30px!important;height:30px!important;min-width:30px!important;max-width:30px!important;min-height:30px!important;max-height:30px!important}
+ #accountdialog.accounts-dashboard .altbalanceidentity .altbalancegp{font-size:9px}
+ #accountdialog.accounts-dashboard .altinspect{padding:3px 4px}
+ #accountdialog.accounts-dashboard #altbalancerows .altbalancemoney>span{grid-template-columns:minmax(0,1fr);gap:1px}
+ #accountdialog.accounts-dashboard #altbalancerows .energybalancebutton .balancevalue{font-size:11px;white-space:nowrap}
+ #accountdialog.accounts-dashboard .energybalancebutton{min-height:20px}
+}
+@media(max-width:850px){
+ #accountdialog.accounts-dashboard #altbalancerows{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(175px,1fr)}
+ #accountdialog.accounts-dashboard .accounts-dashboard-primary{margin-left:0}
+}
+@media(max-width:650px){
+ #accountdialog.accounts-dashboard{width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding:8px;--accounts-dashboard-padding:8px;gap:7px}
+ #accountdialog.accounts-dashboard .accounthead h2{font-size:18px}
+ #accountdialog.accounts-dashboard .accounthead>div{display:block}
+ #accountdialog.accounts-dashboard #accountstatus{margin-top:3px}
+ #accountdialog.accounts-dashboard .accounts-dashboard-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #accountdialog.accounts-dashboard .accountviewcontrols{grid-column:1/-1;flex-wrap:wrap}
+ #accountdialog.accounts-dashboard .accounts-dashboard-tabs{grid-column:1/-1;gap:4px}
+ #accountdialog.accounts-dashboard .accounts-dashboard-tabs button{flex:1;padding:6px 7px}
+ #accountdialog.accounts-dashboard .accounts-dashboard-primary{gap:5px}
+ #accountdialog.accounts-dashboard #accountrefresh{justify-self:end}
+ #accountdialog.accounts-dashboard #altbalancerows{grid-template-columns:minmax(0,1fr);grid-auto-rows:210px;align-content:start}
+ #accountdialog.accounts-dashboard .altbalancecardhead{grid-template-columns:30px minmax(0,1fr);align-items:start}
+ #accountdialog.accounts-dashboard .altbalanceactions{position:absolute;right:6px;top:42px;z-index:1}
+ #accountdialog.accounts-dashboard .altbalanceidentity .altbalancename{font-size:12px}
+ #accountdialog.accounts-dashboard .altaccountstate{padding-right:42px}
+ #accountdialog.accounts-dashboard .helpernav{max-height:86px;overflow:auto}
+ #accountdialog.accounts-dashboard .accounts-dashboard-footer{height:145px}
+ #accountdialog.accounts-dashboard .operationbar{flex-wrap:wrap;gap:4px}
+ #accountdialog.accounts-dashboard .operationbar #operationcurrent{flex-basis:calc(100% - 100px);font-size:10px}
+ #accountdialog.accounts-dashboard .operationmetrics{display:none}
+ #accountdialog.accounts-dashboard .operationline,#accountdialog.accounts-dashboard #operationcolumns{grid-template-columns:52px minmax(65px,88px) minmax(0,1fr);gap:4px;font-size:10px}
+ #accountdialog.accounts-dashboard .operationcategory,#accountdialog.accounts-dashboard #operationcolumns>span:nth-child(3){display:none}
+}
+@media(prefers-reduced-motion:reduce){#accountdialog.accounts-dashboard{scroll-behavior:auto}#accountdialog.accounts-dashboard .altportraitdelta{animation:none}}
+
+#accountdialog.accounts-dashboard .altdailyreset{display:block;align-self:flex-end;margin-top:5px;font-size:9px}
+@media(min-width:1500px) and (min-height:850px){
+ #accountdialog.accounts-dashboard .altbalanceidentity .altbalancename{font-size:14px}
+ #accountdialog.accounts-dashboard .altbalanceidentity .altbalancegp{font-size:11px}
+ #accountdialog.accounts-dashboard #altbalancerows .balancevalue{font-size:14px}
+ #accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra)>span{grid-template-columns:20px minmax(0,1fr)}
+ #accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra) .gameicon{width:20px;height:20px}
+}
