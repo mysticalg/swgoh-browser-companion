@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createParentAdapter} from '../cantina-custom-interactions/parent-adapter.js';
 test('parent adapter suppresses hidden clicks and disposes injected view without owning audio resources',async()=>{
  let plays=0,disposed=0,stops=0;const adapter=createParentAdapter({database:{},characters:{},seed:'test',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>[],requestConversation:()=>null,viewFactory:()=>({show(){},hide(){},update(){},dispose(){disposed++;}}),voicebox:{stop(){stops++;},playCharacter(){plays++;return null;}}});
- adapter.setActors([],'revision');assert.equal(adapter.frame(0),null);await adapter.clickCharacter({},'roster');assert.equal(plays,1);adapter.setPolicy({privacy:true});await adapter.clickCharacter({},'cantina');assert.equal(plays,1);assert.deepEqual(adapter.recommendCohort({}),[]);adapter.dispose();adapter.dispose();assert.equal(disposed,1);assert(stops>0);assert.equal(adapter.frame(1),null);
+ adapter.setActors([],'revision');assert.equal(adapter.frame(0),null);adapter.setPolicy({sceneScope:'roster'});await adapter.clickCharacter({},'roster');assert.equal(plays,1);adapter.setPolicy({privacy:true});await adapter.clickCharacter({},'cantina');assert.equal(plays,1);assert.deepEqual(adapter.recommendCohort({}),[]);adapter.dispose();adapter.dispose();assert.equal(disposed,1);assert(stops>0);assert.equal(adapter.frame(1),null);
 });
 import {createClassicVoicebox} from '../cantina-custom-interactions/audio/voicebox.js';
 import {createHash,webcrypto} from 'node:crypto';
@@ -12,6 +12,14 @@ test('adapter passes roster and cantina options to the real voicebox and forward
  const voicebox=createClassicVoicebox({context,destination:{},clips:[{id,file:id+'.mp3',sha256:sha,status:'cached',mappingReviewed:true,definitions:['VADER']}],characters:{VADER:{type:1}},baseURL:'https://private.invalid/',isOwned:()=>true,isCurrent,now:()=>now,crypto:webcrypto,fetcher:async()=>new Response(bytes)});
  const adapter=createParentAdapter({database:{},characters:{},seed:'test',isOwned:()=>true,isCurrent,safePairs:()=>[],requestConversation:()=>null,voicebox,viewFactory:()=>({show(){},hide(){},update(policy){lastPolicy=policy;},dispose(){}})});
  const handle={id:'account:instance',accountKey:'account',instanceId:'instance',definition:'VADER'};
- for(const scope of ['roster','cantina']){expected=scope;now++;seen.length=0;assert(await adapter.clickCharacter(handle,scope));assert(seen.length>=3);assert(seen.every(s=>s===scope));}
+ for(const scope of ['roster','cantina']){expected=scope;adapter.setPolicy({sceneScope:scope});now++;seen.length=0;assert(await adapter.clickCharacter(handle,scope));assert(seen.length>=3);assert(seen.every(s=>s===scope));}
  assert.equal(started,2);adapter.setPolicy({privacy:true,visible:false});adapter.frame(2);assert.equal(lastPolicy.privacy,true);assert.equal(lastPolicy.visible,false);adapter.dispose();voicebox.dispose();
+});
+test('Cantina to roster hides dedicated controls host, stops dialogue and permits only current scene clicks',async()=>{
+ let plays=0,stops=0,hidden=0,viewPolicy;const host={hidden:false};
+ const adapter=createParentAdapter({database:{},characters:{},seed:'scope',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>[],requestConversation:()=>null,host,dialogueAudio:{stop(){stops++;}},voicebox:{stop(){},playCharacter(){plays++;return {ended:()=>false};}},viewFactory:()=>({show(){},hide(){hidden++;},update(p){viewPolicy=p;},dispose(){}})});
+ await adapter.clickCharacter({},'cantina');assert.equal(plays,1);adapter.setPolicy({sceneScope:'roster'});assert(host.hidden);assert.equal(viewPolicy.visible,false);assert(stops>0);assert(hidden>0);
+ await adapter.clickCharacter({},'cantina');assert.equal(plays,1);await adapter.clickCharacter({},'roster');assert.equal(plays,2);
+ adapter.frame(1);assert.equal(viewPolicy.visible,false);adapter.setPolicy({sceneScope:'hidden'});await adapter.clickCharacter({},'roster');assert.equal(plays,2);
+ adapter.setPolicy({sceneScope:'cantina'});assert.equal(host.hidden,false);adapter.setPolicy({muted:true});await adapter.clickCharacter({},'cantina');assert.equal(plays,2);adapter.dispose();assert.equal(host.hidden,false);
 });

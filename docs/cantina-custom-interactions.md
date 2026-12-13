@@ -325,3 +325,15 @@ frame(monotonicSeconds) from existing frame loop, and clickCharacter(handle,
 Reading pacing affects captions and gaps only; speech timing stays natural.
 Cancel/dispose stops conversations and clicks and restores scheduler leases.
 No renderer, mixer, poller, navigation engine or timer is created.
+
+Parent scope policy is explicit: `sceneScope` is `cantina` (default), `roster`,
+or `hidden`. `visible` means whole application/document visibility, not Cantina
+visibility. Set `sceneScope:'roster'` on roster entry while leaving visible true.
+The adapter cancels dialogue immediately on scope change, keeps matching roster
+clicks available, rejects stale Cantina clicks even if parent isCurrent is broad,
+and drives scheduler/view visibility only in Cantina. Privacy/modal/muted and
+whole-app invisibility stop both channels. Supply a DEDICATED empty overlay host,
+not the canvas or a shared UI container: its hidden property controls the entire
+conversation overlay including controls, and is restored on disposal. Parent's
+existing clock may continue calling frame(seconds) while roster renders; there
+is no additional RAF. rosterRoomInput's confirmed projection passes directly.
