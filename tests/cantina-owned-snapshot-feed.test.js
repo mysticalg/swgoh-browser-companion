@@ -4,7 +4,7 @@ import {createCantinaOwnedSnapshotFeed} from '../cantina-owned-snapshot-feed.js'
 
 const A = '111222333', B = '444555666', epoch = 'abcdef0123456789abcdef0123456789';
 const catalogue = {units: {VADER: {type: 1}, REY: {type: 1}, XWING: {type: 2}, AHSOKA: {type: 1}}};
-const unit = (definition, instanceId = definition + '-instance') => ({definition, instanceId, definitionId: definition + ':SEVEN_STAR'});
+const unit = (definition, instanceId = definition + '-instance') => ({definition, instanceId, definitionId: definition + ':SEVEN_STAR', stars: 7});
 const profile = (allyCode = A, revision = 1, units = [unit('VADER')], extra = {}) => ({allyCode,
   snapshotRevision: `${epoch}:${revision}`, syncedAt: 100 + revision, rosterCount: units.length, roster: units, ...extra});
 const detail = (...rows) => ({all: false, accountCode: A, status: {savedAccounts: [{allyCode: A}, {allyCode: B}],
@@ -77,6 +77,19 @@ test('newer incomplete source cannot be hidden behind an older complete copy', (
   assert.equal(f.getLatest(A), null);
 });
 
+test('a pre-gap cached complete revision cannot rearm arrival comparison before a genuinely newer complete sample', () => {
+  const f = feed(), first = profile(); f.update(detail(first));
+  f.update(detail(profile(A, 3, [unit('VADER')], {rosterPartial: true})));
+  for (const stale of [first, profile(A, 2, [unit('VADER')])]) {
+    const result = f.update(detail(stale));
+    assert.equal(result.frames.length, 0); assert.equal(f.getLatest(A), null);
+    assert.equal(result.ignored[0].reason, 'waiting-for-new-complete-source');
+  }
+  const next = f.update(detail(profile(A, 4, [unit('VADER'), unit('REY')]))).frames[0];
+  assert.equal(next.continuity.kind, 'rebaseline'); assert.equal(next.continuity.baseline, true);
+  assert.equal(f.update(detail(profile(A, 5, [unit('VADER'), unit('REY')]))).frames[0].continuity.kind, 'continuous');
+});
+
 test('old responses, old partial data and replayed revisions are ignored without disrupting continuity', () => {
   const f = feed(); f.update(detail(profile(A, 3)));
   const old = f.update(detail(profile(A, 2, [unit('VADER')], {rosterPartial: true})));
@@ -121,7 +134,7 @@ test('missing, duplicated, foreign and non-native identities cannot establish an
     [{...unit('VADER'), definitionId: 'REY:SEVEN_STAR'}], [{...unit('VADER'), loaned: true}],
     [{...unit('VADER'), borrowed: true}], [{...unit('VADER'), temporary: true}], [{...unit('VADER'), npc: true}],
     [{...unit('VADER'), owned: false}], [unit('UNKNOWN')], [{...unit('VADER'), type: 2}],
-    [{...unit('VADER'), instanceId: 'bad\nidentity'}],
+    [{...unit('VADER'), instanceId: 'bad\nidentity'}], [{...unit('VADER'), stars: 0}], [{...unit('VADER'), stars: undefined}],
   ];
   for (const roster of invalid) {
     const f = feed(); assert.equal(f.update(detail(profile(A, 1, roster))).frames.length, 0);

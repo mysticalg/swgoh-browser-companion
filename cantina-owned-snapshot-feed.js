@@ -40,10 +40,11 @@ function candidate(row, catalogue) {
       || unit.definitionId !== undefined && (!identity(unit.definitionId) || unit.definitionId.split(':')[0] !== unit.definition)
       || foreign.some(key => unit[key]) || unit.owned === false || unit.isOwned === false
       || ids.has(unit.instanceId) || definitions.has(unit.definition)) return reject('invalid-or-ambiguous-owned-identity');
+    if (!Number.isInteger(unit.stars) || unit.stars < 1 || unit.stars > 7) return reject('verified-owned-rarity-required');
     const type = catalogue.units[unit.definition]?.type;
     if (![1, 2].includes(type) || unit.type !== undefined && unit.type !== type) return reject('unverified-native-unit-type');
     ids.add(unit.instanceId); definitions.add(unit.definition);
-    const value = {instanceId: unit.instanceId, definition: unit.definition, type};
+    const value = {instanceId: unit.instanceId, definition: unit.definition, type, stars: unit.stars};
     if (unit.definitionId !== undefined) value.definitionId = unit.definitionId;
     units.push(Object.freeze(value));
   }
@@ -125,14 +126,21 @@ export function createCantinaOwnedSnapshotFeed({catalogue, eventTarget = globalT
     }
     for (const account of requested) {
       if (!accounts.has(account)) accounts.set(account, {generation: 0, gap: 'initial-baseline', revision: null, at: 0,
-        signature: null, revisions: new Set(), identities: new Map(), latest: null});
+        signature: null, revisions: new Set(), identities: new Map(), latest: null, barrierAt: 0, barrierRevision: null});
       const state = accounts.get(account);
       const next = newest(sources.filter(row => code(row.allyCode) === account).map(row => candidate(row, catalogue)));
       const order = state.revision ? revisionOrder(next.revision, state.revision) : null;
       if (next.at < state.at || order !== null && order < 0 || state.revisions.has(next.revision) && next.revision !== state.revision) {
         output.ignored.push({allyCode: account, reason: 'older-or-replayed-source'}); continue;
       }
-      if (!next.valid) {gap(account, next.reason, output); continue;}
+      if (!next.valid) {
+        if (seconds(next.at) && next.at >= state.barrierAt) {state.barrierAt = next.at; state.barrierRevision = next.revision;}
+        gap(account, next.reason, output); continue;
+      }
+      const barrierOrder = state.barrierRevision ? revisionOrder(next.revision, state.barrierRevision) : null;
+      if (state.gap && state.revision && (next.revision === state.revision || next.at < state.barrierAt || barrierOrder !== null && barrierOrder < 0)) {
+        output.ignored.push({allyCode: account, reason: 'waiting-for-new-complete-source'}); continue;
+      }
       if (next.revision === state.revision && next.signature !== state.signature) {
         gap(account, 'source-revision-content-conflict', output); continue;
       }
@@ -151,6 +159,7 @@ export function createCantinaOwnedSnapshotFeed({catalogue, eventTarget = globalT
       const frame = Object.freeze({source: 'confirmed-snapshot', confirmed: true, profile, continuity,
         provenance: Object.freeze({source: 'native-owned-inventory', revisionField: next.revisionField})});
       state.revision = next.revision; state.at = next.at; state.signature = next.signature; state.gap = null; state.latest = frame;
+      state.barrierAt = 0; state.barrierRevision = null;
       state.revisions.add(next.revision);
       while (state.revisions.size > MAX_REVISIONS) state.revisions.delete(state.revisions.values().next().value);
       // Only the current and previous complete roster identities are needed for

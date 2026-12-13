@@ -41,7 +41,7 @@ Every frame is an immutable, allowlisted object:
   profile: {
     allyCode, snapshotRevision, syncedAt, // Original seconds, never "now".
     rosterComplete: true, rosterCount,
-    roster: [{instanceId, definition, definitionId?, type: 1|2}],
+    roster: [{instanceId, definition, definitionId?, type: 1|2, stars}],
   },
   continuity: {
     baseline: true|false,
@@ -73,8 +73,9 @@ activation receipts, if supplied separately, retain their own proof/lifecycle.
 
 An incomplete, foreign, malformed, absent or ambiguous current roster emits one
 `onGap({allyCode,reason,generation,lastRevision})` per changed gap reason. The
-next valid delivery is explicitly `rebaseline`, including a repeated revision
-when continuity has been lost. An account removed from saved accounts is
+next valid, newer complete observation is explicitly `rebaseline`. An old
+pre-gap complete revision cannot clear a gap; nor can a complete copy older
+than a timestamped partial observation. An account removed from saved accounts is
 forgotten by this producer; the consumer's durable activation ledger must
 retain permanent deduplication. Visible account selection does not alter the
 producer's all-saved-account scope.
@@ -96,7 +97,9 @@ revision with different identities or rebinding an instance to another base is
 also an explicit gap.
 
 Only complete, uniquely identified rosters with known original character/ship
-types are accepted. Duplicate bases/instances, missing IDs, mismatched full IDs,
+types and actual positive current rarity (1–7) are accepted. Current rarity is
+copied from native Unit field 8, never synthesized from a full-definition suffix.
+Duplicate bases/instances, missing IDs, mismatched full IDs,
 loaned/preview/NPC/unowned rows and unknown native types invalidate the whole
 observation rather than manufacturing a false absence. An empty roster needs
 explicit `rosterComplete:true`. Ships remain in the complete inventory; only
@@ -118,7 +121,7 @@ do not fetch another account snapshot solely for the animation. Native model,
 exact rig, route, entrance, reservations and presentation scope remain separate
 scene-owner responsibilities. This producer alone does not prove a walk-in.
 
-Validation: `node --test tests/cantina-owned-snapshot-feed.test.js` covers 14
+Validation: `node --test tests/cantina-owned-snapshot-feed.test.js` covers 15
 deterministic baseline, identity, revision/order, partial/reload, source choice,
 account isolation, event lifecycle and bounded-input cases. A private cached
 eight-account status can additionally be projected read-only without copying it
