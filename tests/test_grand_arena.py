@@ -75,4 +75,37 @@ class GrandArenaTests(unittest.TestCase):
   event[2]=[rebuilt];response={4:[b''.join(field(k,v) for k,values in event.items() for v in values)]}
   row=grand_arena.overview(response,'me',1000)[0];self.assertEqual(row['defenses'],[])
 
+ def test_explicit_quest_queue_adapter_passes_exact_id_and_one_battle(self):
+  import grand_arena_quests
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1000)
+   def rpc(self,*args,**kwargs):raise AssertionError('Adapter must not enter participation or other native work')
+  session=Session();profile=session.account();progress=lambda value:None
+  receipt=dict(results=[dict(status='progress verified')],battles=1,error=None)
+  with patch.object(grand_arena_quests,'pending',return_value=[{'id':'selected-quest'}]) as pending,patch.object(grand_arena_quests,'run',return_value=(profile,receipt)) as run,patch.object(grand_arena,'assess_defenses',side_effect=AssertionError('No defense path')):
+   _,result=grand_arena.run(session,dict(questId='selected-quest',maxQuestBattles=1),progress)
+  pending.assert_called_once_with(session,profile,'selected-quest')
+  run.assert_called_once_with(session,profile,maximum=1,quest_id='selected-quest',progress=progress)
+  self.assertEqual(result['battles'],1);self.assertFalse(result['running'])
+
+ def test_explicit_quest_missing_or_unmapped_never_falls_back_to_loss(self):
+  import grand_arena_quests
+  class Session:
+   _initial={}
+   def account(self):return dict(serverTime=1000)
+   def rpc(self,*args,**kwargs):raise AssertionError('No native mutation or participation fallback')
+  with patch.object(grand_arena_quests,'pending',return_value=[]) as pending,patch.object(grand_arena_quests,'run',side_effect=AssertionError('No quest run when absent')),patch.object(grand_arena,'_arena_squad',side_effect=AssertionError('No loss path')):
+   _,result=grand_arena.run(Session(),dict(questId='missing-quest',maxQuestBattles=1),lambda _:None)
+  self.assertEqual(result['battles'],0);self.assertEqual(result['results'][0]['questId'],'missing-quest');self.assertIn('no battle sent',result['results'][0]['reason'])
+
+ def test_explicit_quest_options_reject_mixed_unbounded_and_invalid_input_before_reads(self):
+  class Session:
+   def account(self):raise AssertionError('Invalid options must fail before account reads')
+  invalid=[dict(questId='q'),dict(maxQuestBattles=1),dict(questId='q',maxQuestBattles=1,maxLosses=0),dict(questId='q',maxQuestBattles=1,crystalLimit=0)]
+  invalid += [dict(questId='q',maxQuestBattles=n) for n in (0,2,20,True,'1',None)]
+  invalid += [dict(questId=q,maxQuestBattles=1) for q in ('','q'*301,None,7)]
+  for payload in invalid:
+   with self.subTest(payload=payload),self.assertRaises(ValueError):grand_arena.run(Session(),payload,lambda _:None)
+
 if __name__=='__main__':unittest.main()
