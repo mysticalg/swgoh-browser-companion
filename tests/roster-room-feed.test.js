@@ -46,3 +46,9 @@ test('wallet replay does not rebuild; activation and scope changes do, latest re
   feed.update({...source, all: false}); assert.deepEqual(unavailable, ['select-an-account']);
   feed.destroy(); feed.destroy(); feed.update(source); assert.equal(calls.length, 3); assert.equal(feed.getInput().reason, 'destroyed');
 });
+
+ test('native ownership rank survives normalization for ship projection without inferring a rank',()=>{
+ const source=detail();source.status.accountBalances.accounts[0].roster[0].stars=5;
+ const input=rosterRoomInput(source);assert.equal(input.frames.find(f=>f.profile.allyCode===A).profile.roster[0].stars,5);
+ assert.equal(input.frames.find(f=>f.profile.allyCode===B).profile.roster[0].stars,undefined);
+});

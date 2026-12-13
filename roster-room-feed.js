@@ -3,7 +3,7 @@ const code = value => typeof value === 'string' && /^\d{3}-?\d{3}-?\d{3}$/.test(
 const revision = value => typeof value === 'string' && /^[A-Za-z0-9_.:=+/\-]{1,240}$/.test(value);
 const observed = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 const flags = ['rosterPartial', 'preview', 'isOpponent'];
-const unitFields = ['definition', 'definitionId', 'instanceId', 'type', 'owned', 'isOwned', 'loaned', 'borrowed', 'preview', 'temporary', 'npc', 'isNpc'];
+const unitFields = ['definition', 'definitionId', 'instanceId', 'stars', 'type', 'owned', 'isOwned', 'loaned', 'borrowed', 'preview', 'temporary', 'npc', 'isNpc'];
 const unavailable = reason => ({ready: false, reason, frames: [], scope: null});
 
 function frameFor(row) {
