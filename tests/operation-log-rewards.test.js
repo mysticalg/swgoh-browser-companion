@@ -32,3 +32,26 @@ test('duplicate items in one cumulative snapshot do not count twice',()=>{
  const delta=createRewardLedger();assert.equal(delta('claim',[gear,gear]).length,1);
  assert.deepEqual(delta('claim',[gear]),[]);
 });
+
+
+test('Episode XP and Overcharge gains keep their native icons and independent amounts',()=>{
+ const delta=createRewardLedger(),xp={category:'Progress',id:'episode_xp',name:'Episode XP',quantity:1500,icon:'icon_episode_xp'},points={category:'Progress',id:'overcharge_point',name:'Overcharge points',quantity:3,icon:'icon_overcharge_point'};
+ assert.deepEqual(delta('quest',[xp,points]),[{...xp,bonus:0},{...points,bonus:0}]);
+ assert.deepEqual(delta('quest',[{...xp,quantity:3000},points]),[{...xp,quantity:1500,bonus:0}]);
+ assert.deepEqual(delta('quest',[{...xp,quantity:3000},points]),[]);
+});
+
+
+test('server-logged claims cannot replay from row or cumulative summaries',()=>{
+ const delta=createRewardLedger(),xp={category:'Progress',id:'episode_xp',name:'Episode XP',quantity:5000,icon:'icon_episode_xp',loggedClaims:[{id:'claim-one',quantity:5000,bonus:0}]};
+ assert.deepEqual(delta('claim-row',[xp]),[]);assert.deepEqual(delta('parent-total',[xp]),[]);
+ const combined={...xp,quantity:5100};assert.equal(delta('parent-total',[combined])[0].quantity,100);
+ assert.deepEqual(delta('parent-total',[combined]),[]);
+ const next={...xp,quantity:8100,loggedClaims:[...xp.loggedClaims,{id:'claim-two',quantity:3000,bonus:0}]};
+ assert.deepEqual(delta('parent-total',[next]),[]);
+});
+
+test('repeated claim proof metadata cannot hide unrelated rewards',()=>{
+ const delta=createRewardLedger(),item={...gear,quantity:7,loggedClaims:[{id:'one',quantity:2},{id:'one',quantity:2}]};
+ assert.equal(delta('batch',[item])[0].quantity,5);
+});

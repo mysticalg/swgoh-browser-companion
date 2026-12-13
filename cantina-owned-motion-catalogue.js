@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {assertNativeScalePlacement,assertNativeSourceNormalization} from './cantina-native-scale.js';
 
 // Vite emits content-hashed URLs; Node audit/tests use the same source paths.
 // The try is deliberate: import.meta.glob is a Vite build macro, not a Node API.
@@ -55,9 +56,16 @@ export function ownedPoseClip(root,data,binding){
  * Dispose before removing an actor; shared model resources remain caller-owned.
  */
 export function assertOwnedPlacement(root){
+ root?.parent?.updateWorldMatrix(true,false);root?.updateMatrixWorld(true);
+ const contract=root?.userData?.nativeScaleContract;
+ if(contract){
+  const identity=root.userData.ownedMotionIdentity||root.userData.representativeMotionIdentity;
+  if(!identity||identity.modelSha256!==contract.modelSha256||identity.definition!==contract.definition||identity.modelKey!==contract.modelKey)throw Error('Native scale contract does not match verified motion identity');
+  let source=null;root.traverse(n=>{if(n.name===contract.normalizationNodeName){if(source)throw Error('Ambiguous normalization source');source=n;}});
+  assertNativeSourceNormalization(source,contract,{modelSha256:identity.modelSha256});assertNativeScalePlacement(root,contract);return;
+ }
  // updateMatrixWorld invokes SkinnedMesh's bind-matrix refresh; the base
  // updateWorldMatrix traversal alone leaves translated-parent skinning stale.
- root.parent?.updateWorldMatrix(true,false);root.updateMatrixWorld(true);
  const scale=root.getWorldScale(new THREE.Vector3()),up=new THREE.Vector3(0,1,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
  if([scale.x,scale.y,scale.z].some(v=>Math.abs(v-1)>1e-5)||Math.abs(up.x)+Math.abs(up.z)>1e-5||up.y<.99999)throw Error('Owned pose placement requires unit scale and level yaw');
 }
@@ -83,8 +91,9 @@ export function createOwnedContactGuard(root,{contact}){
   let sole=Infinity;
   for(const p of probes)for(const index of p.vertices){if(!Number.isSafeInteger(index)||index<0||index>=p.mesh.geometry.attributes.position.count)throw Error('Invalid sole probe');p.mesh.getVertexPosition(index,point);point.applyMatrix4(p.mesh.matrixWorld);sole=Math.min(sole,point.y);}
   const dy=floorY-sole;
-  state={ok:Number.isFinite(dy)&&Math.abs(dy)<=.15,reason:null,floorY,soleY:sole,correctionY:dy};
-  if(!state.ok){state.reason='sole correction exceeds 0.15 world units';return false;}
+  const limit=root.userData.nativeScaleContract?.toWorldLength(.15)??.15;
+  state={ok:Number.isFinite(dy)&&Math.abs(dy)<=limit,reason:null,floorY,soleY:sole,correctionY:dy,correctionLimit:limit};
+  if(!state.ok){state.reason='sole correction exceeds declared local 0.15-unit limit';return false;}
   const parent=pelvis[0].parent.matrixWorld.clone().invert();origin.set(0,0,0).applyMatrix4(parent);correction.set(0,dy,0).applyMatrix4(parent).sub(origin);
   pelvis[0].position.add(correction);root.updateMatrixWorld(true);for(const p of probes)p.mesh.skeleton.update();return true;
  }

@@ -35,7 +35,7 @@ function questCard(q,c,rewardHistory,box){
  const bar=el('progress');bar.max=Math.max(1,q.target);bar.value=q.current;bar.setAttribute('aria-label',q.description||q.name);main.append(bar);for(const t of q.tasks||[])if(t.target>0)main.append(el('p',`${t.description}: ${t.current} / ${t.target}`));
  for(const lock of q.shardRequirements||[])main.append(el('p',`Requires ${lock.quantity} ${lock.base} shards collected`));card.append(main);
  const rewards=(Array.isArray(q.rewards)?q.rewards:q.reward?[q.reward]:rewardHistory.get(q.id)||[]).filter(Boolean);if(rewards.length){const aside=el('aside');aside.className='quest-reward';aside.setAttribute('aria-label','Quest rewards');for(const reward of rewards){const name=reward.name||reward.title||reward.id||reward.type||'Reward';const item=el('span');const rewardIcon=iconForText(name,reward.icon||reward.iconId);if(rewardIcon)item.append(rewardIcon);item.append(el('span',`${name}${reward.quantity>1?` × ${Number(reward.quantity).toLocaleString('en-GB')}`:''}`));aside.append(item);}card.append(aside);}
- if(!q.claimed&&!q.passGated){const b=el('button',q.ready?'Claim reward':box.querySelector('#questrepeat').checked?'Complete until done':'Run one battle');b.className='questcard-action';b.disabled=latest.busy||(!q.ready&&!c?.available);b.title=c?.reason||(!q.ready&&!c?'This objective has no dedicated completion action yet':'');b.onclick=()=>q.ready?send('/api/action/quests.run'):send('/api/action/quests.combat',{questId:c.id,maxBattles:box.querySelector('#questrepeat').checked?100:1});card.append(b);}
+ if(!q.claimed&&!q.passGated){const b=el('button',q.ready?'Claim reward':box.querySelector('#questrepeat').checked?'Complete until done':'Run one battle');b.className='questcard-action';b.disabled=latest.busy||(!q.ready&&!c?.available);b.title=c?.reason||(!q.ready&&!c?'This objective has no dedicated completion action yet':'');b.onclick=()=>q.ready?send('/api/action/quests.run'):send('/api/action/quests.combat',{...energyRefillSettings(),questId:c.id,maxBattles:box.querySelector('#questrepeat').checked?100:1,crystalLimit:Number(box.querySelector('#questcrystals').value)});card.append(b);}
  return card;
 }
 
@@ -99,7 +99,17 @@ export function renderQuests(data,request){
 
  const add=(r,parent)=>{const rewardLine=reward=>{const line=el('p');line.className='reward-log-row';const icon=iconForText(reward.name||reward.id||'',reward.icon||reward.iconId);if(icon)line.append(icon);line.append(el('span',`${reward.name||reward.id||'Reward'} × ${Number(reward.quantity||0).toLocaleString('en-GB')}`));return line;};const rows=r?.results||[];for(const row of rows){parent.append(el('p',`${row.activity||row.name||row.title}: ${row.status}${row.reason?' · '+row.reason:''}${row.before!==undefined?` · ${row.before} → ${row.current}`:''}`));for(const reward of row.rewards||[])parent.append(rewardLine(reward));}if(!rows.some(row=>row.rewards?.length))for(const reward of r?.rewards||[])parent.append(rewardLine(reward));};
 
- add(result,log);for(const [label,r] of Object.entries(result?.details||{})){log.append(el('h4',label));add(r,log);}add(data.actionResults?.['quests.combat'],log);rows();renderJourneyCoverage(data,request);
+ add(result,log);for(const [label,r] of Object.entries(result?.details||{})){log.append(el('h4',label));add(r,log);}add(data.actionResults?.['quests.combat'],log);
+ const battleCheck=data.actionResults?.['quests.inspectBattleInputs'];
+ if(battleCheck){
+  log.append(el('h4','Cached battle simulation check'));
+  const passives=battleCheck.openingPassives?.status||'not checked',leader=battleCheck.openingLeader?.status||'not checked';
+  log.append(el('p',`Opening uniques: ${passives} · opening leader: ${leader} · full battle simulation: ${battleCheck.combatExecutionReady?'ready':'still guarded'}`));
+  if(battleCheck.openingLeader?.ability&&battleCheck.openingLeader?.status==='simulated')log.append(el('p',`Applied native start-of-encounter leader buffs from ${battleCheck.openingLeader.ability}.`));
+  for(const blocker of battleCheck.initializationBlockers||[])log.append(el('p',blocker));
+  if(battleCheck.openingLeader?.reason)log.append(el('p',battleCheck.openingLeader.reason));
+ }
+ rows();renderJourneyCoverage(data,request);
 
 }
 
