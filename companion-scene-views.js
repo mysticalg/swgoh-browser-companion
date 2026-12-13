@@ -41,12 +41,16 @@ export async function createCompanionSceneViews({renderer,canvas,controlHost,ini
  outer.className='companion-roster-room';outer.hidden=true;outer.setAttribute('aria-label','Confirmed character Roster Room');host.style.height='100%';rosterNotice.className='companion-roster-message';rosterNotice.hidden=true;rosterNotice.setAttribute('role','status');outer.append(host,rosterNotice);document.body.append(outer);
  note.className='companion-scene-note';note.hidden=true;note.setAttribute('role','status');document.body.append(note);
  const controlsHost=document.createElement('div');controlsHost.className='companion-scene-controls';controlHost.append(controlsHost);
- let dead=false,active={view:'cantina',variant:'classic'},accounts=initialAccounts,modern=null,roster=null,providerPromise=null,provider=null,socialProviderPromise=null,socialProvider=null,publishedCharacterSource=null,rosterInput=null,lastClock=null,elapsed=0,preparationError=null,rosterMissingReason=null;
+ let dead=false,active={view:'cantina',variant:'classic'},accounts=initialAccounts,modern=null,roster=null,providerPromise=null,provider=null,rosterProviderPromise=null,rosterProvider=null,socialProviderPromise=null,socialProvider=null,publishedCharacterSource=null,rosterInput=null,lastClock=null,elapsed=0,preparationError=null,rosterMissingReason=null;
  const lifetime=new AbortController();let modernGeneration=0;
  const preferences=createScenePreferenceClient({initialStatus:initialStatus?.status});
  function getProvider(){
   if(!providerPromise){providerPromise=(async()=>{const baseURL=new URL('character-models/manifest.json',document.baseURI),response=await fetch(baseURL,{signal:lifetime.signal});if(!response.ok)throw Error('Native character catalogue unavailable');const manifest=await response.json();publishedCharacterSource={baseURL,manifest};check(lifetime.signal);provider=await createRosterRoomSourceProvider({catalogue,bindings,manifest,baseURL,evidenceBaseURL:new URL('assets/roster-room-source-evidence/',document.baseURI),maxTemplates:8,maxTextureSize:256});if(dead){provider.destroy();throw aborted();}return provider;})().catch(error=>{providerPromise=null;throw error;});}
   return providerPromise;
+ }
+ async function getAnimatedRosterProvider(){
+  if(!rosterProviderPromise)rosterProviderPromise=(async()=>{await getProvider();check(lifetime.signal);rosterProvider=await createRosterRoomSourceProvider({...publishedCharacterSource,catalogue,bindings,evidenceBaseURL:new URL('assets/roster-room-source-evidence/',document.baseURI),animateNativeIdles:true,maxTemplates:8,maxTextureSize:256});if(dead){rosterProvider.destroy();throw aborted();}return rosterProvider;})().catch(error=>{rosterProviderPromise=null;throw error;});
+  return rosterProviderPromise;
  }
  async function getSocialProvider(){if(!socialProviderPromise)socialProviderPromise=(async()=>{await getProvider();check(lifetime.signal);socialProvider=await createCantinaSocialActorProvider({...publishedCharacterSource,maxActors:2,fetcher:(url,options={})=>fetch(url,{...options,signal:options.signal||lifetime.signal})});if(dead){socialProvider.dispose();throw aborted();}return socialProvider;})().catch(error=>{socialProviderPromise=null;throw error;});return socialProviderPromise;}
  function destroyModern(value){if(!value)return;value.actorController?.abort();value.social?.dispose();value.wander?.dispose();for(const row of value.actors.values())row.lease?.release();value.actors.clear();value.orbit.dispose();value.npcPlayback?.dispose();value.room.dispose();value.scene.clear();}
@@ -101,7 +105,7 @@ export async function createCompanionSceneViews({renderer,canvas,controlHost,ini
   check(signal);let prepared=null,phase='start';
   try{
    if(view==='cantina'&&variant==='modern'&&!modern){phase='prepare-modern';prepared=await prepareModern(signal);}
-   if(view==='roster-room'){phase='prepare-roster';const source=await getProvider();check(signal);const input=feed.getInput();if(!input.ready)throw Error('Confirmed account scope unavailable');await ensureRoster(source).show({...input,privacy:privacyEnabled()});check(signal);}
+   if(view==='roster-room'){phase='prepare-roster';const source=await getAnimatedRosterProvider();check(signal);const input=feed.getInput();if(!input.ready)throw Error('Confirmed account scope unavailable');await ensureRoster(source).show({...input,privacy:privacyEnabled()});check(signal);}
    check(signal);phase='commit-view';const old=modern;
    if(view==='cantina'&&variant==='modern')modern=prepared||modern;
    if(view!=='roster-room')roster?.hide();outer.hidden=view!=='roster-room';canvas.hidden=view==='roster-room';
@@ -124,5 +128,5 @@ export async function createCompanionSceneViews({renderer,canvas,controlHost,ini
   frame,pause(){lastClock=null;modern?.social?.pause();},resetCamera(){if(modern)resetModernHome(modern);},showOverview(){if(modern)resetModernOverview(modern);},
   setAccounts(next){accounts=Array.isArray(next)?next:[];if(modern)void scheduleActors(modern);},
   async whenSettled(){await controls.whenSettled();if(modern)await modern.actorWork;if(roster&&active.view==='roster-room')await roster.whenSettled();return this.getState();},
-  destroy(){if(dead)return;dead=true;lifetime.abort();feed.destroy();controls.destroy();preferences.destroy();window.removeEventListener('swgoh:privacy-mode',privacyChange);destroyModern(modern);modern=null;roster?.destroy();provider?.destroy();socialProvider?.dispose();outer.remove();note.remove();controlsHost.remove();canvas.hidden=false;delete document.body.dataset.sceneView;delete document.body.dataset.cantinaVariant;}};
+  destroy(){if(dead)return;dead=true;lifetime.abort();feed.destroy();controls.destroy();preferences.destroy();window.removeEventListener('swgoh:privacy-mode',privacyChange);destroyModern(modern);modern=null;roster?.destroy();rosterProvider?.destroy();provider?.destroy();socialProvider?.dispose();outer.remove();note.remove();controlsHost.remove();canvas.hidden=false;delete document.body.dataset.sceneView;delete document.body.dataset.cantinaVariant;}};
 }

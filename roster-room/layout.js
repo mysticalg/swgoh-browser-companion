@@ -4,13 +4,14 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 /** Authored display stage, not native Cantina navigation. Only measured native
  * world-space anatomy and inclusive static-pose radii determine spacing/order.
  */
-export function layoutSchoolPhoto(records, {maxColumns = 16, gap = .12, rowGap = .22, tierRatio = .18} = {}) {
+export function layoutSchoolPhoto(records, {maxColumns = 16, gap = 0, rowGap = .22, tierRatio = .18} = {}) {
   if (!Array.isArray(records) || records.length > 1024 || !Number.isInteger(maxColumns) || maxColumns < 1 || maxColumns > 32
       || ![gap, rowGap, tierRatio].every(finite) || gap < 0 || rowGap < 0 || tierRatio < 0 || tierRatio > .5) throw new TypeError('Bounded measured school-photo layout required');
   const buckets = {light: [], center: [], dark: []}, seen = new Set();
   for (const row of records) {
     if (!row || typeof row.definition !== 'string' || seen.has(row.definition) || row.measured !== true || !finite(row.height) || row.height <= 0 || !finite(row.radius) || row.radius <= 0 || !['light', 'dark', 'neutral', 'unknown'].includes(row.side)) throw new TypeError('Unique verified anatomical height and inclusive radius required');
     if (row.bounds && (!Array.isArray(row.bounds.min) || !Array.isArray(row.bounds.max) || row.bounds.min.length !== 3 || row.bounds.max.length !== 3 || !row.bounds.min.every(finite) || !row.bounds.max.every(finite) || row.bounds.min.some((v, i) => v > row.bounds.max[i]))) throw new TypeError('Finite exact posed source bounds required');
+    if(row.bodyBounds && (row.bodyBounds.verified!==true || !Array.isArray(row.bodyBounds.min) || !Array.isArray(row.bodyBounds.max) || row.bodyBounds.min.length!==3 || row.bodyBounds.max.length!==3 || !row.bodyBounds.min.every(finite) || !row.bodyBounds.max.every(finite) || row.bodyBounds.min.some((v,i)=>v>row.bodyBounds.max[i])))throw new TypeError('Verified measured body bounds required');
     seen.add(row.definition);buckets[row.side === 'light' ? 'light' : row.side === 'dark' ? 'dark' : 'center'].push(row);
   }
   const heights = records.map(row => row.height).sort((a, b) => a - b), median = heights.length ? heights[Math.floor(heights.length / 2)] : 3.5;
@@ -20,11 +21,11 @@ export function layoutSchoolPhoto(records, {maxColumns = 16, gap = .12, rowGap =
     const columns = Math.max(1, Math.min(maxColumns, Math.ceil(Math.sqrt(rows.length * 1.5)))), ordered = [];
     let depth = 0, width = 0, previousBack = null;
     for (let index = 0; index < rows.length; index += columns) {
-      // Exact posed bounds include EVERY body/weapon/prop vertex. Do not infer
-      // shoulder width from height or strip a weapon to squeeze a character in.
-      // Without those bounds retain the conservative original radius contract.
+      // Proven body geometry controls side contact; all held prop geometry is
+      // still rendered and reserved in front/back rows and camera framing.
+      // Unknown/mixed geometry remains included by the source provider.
       const line = rows.slice(index, index + columns).map(row => ({...row, envelope: row.bounds ? {
-        minX: row.bounds.min[0], maxX: row.bounds.max[0], minZ: row.bounds.min[2], maxZ: row.bounds.max[2], source: 'inclusive-posed-bounds',
+        minX: row.bodyBounds?.min[0] ?? row.bounds.min[0], maxX: row.bodyBounds?.max[0] ?? row.bounds.max[0], minZ: row.bounds.min[2], maxZ: row.bounds.max[2], source: row.bodyBounds ? 'verified-body-side-full-prop-depth' : 'inclusive-posed-bounds',
       } : {minX: -row.radius, maxX: row.radius, minZ: -row.radius, maxZ: row.radius, source: 'inclusive-radius'}}));
       const front = Math.max(...line.map(row => row.envelope.maxZ)), back = Math.min(...line.map(row => row.envelope.minZ));
       if (previousBack !== null) depth = front - previousBack + rowGap;

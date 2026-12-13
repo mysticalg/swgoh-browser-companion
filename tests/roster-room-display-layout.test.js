@@ -11,10 +11,10 @@ test('compact posed envelopes preserve all214 identities, full held props and sh
     for(const row of rows){const p=layout.placements[row.definition];assert.equal(p.envelope.minZ,row.bounds.min[2]);assert.equal(p.envelope.maxZ,row.bounds.max[2]);assert.equal(p.height,row.height);assert.equal(p.radius,row.radius);}
   }
 });
-test('long forward props do not manufacture broad shoulders, and exact side gap is retained',()=>{
+test('long forward props do not manufacture broad shoulders, and exact body envelopes touch without scaling',()=>{
   const sample=rows.slice(0,2).map((row,i)=>({...row,definition:'A'+i,height:2,radius:3,bounds:{min:[-.25,0,-.2],max:[.25,2,3]}}));
   const precise=layoutSchoolPhoto(sample),circular=layoutSchoolPhoto(sample.map(({bounds,...row})=>row));
-  assert(Math.abs(precise.placements.A1.x-precise.placements.A0.x-.62)<1e-10);
+  assert(Math.abs(precise.placements.A1.x-precise.placements.A0.x-.5)<1e-10);
   assert(precise.groups.light.width<circular.groups.light.width*.2);
   assert.equal(precise.placements.A0.envelope.maxZ,3);
   assert.equal(circular.placements.A0.envelope.source,'inclusive-radius');
@@ -25,4 +25,12 @@ test('row staggering uses measured cells, is deterministic and never changes sou
   const line=Object.values(a.placements).filter(p=>p.side==='light'&&p.row===1),first=Object.values(a.placements).filter(p=>p.side==='light'&&p.row===0);
   const midpoint=r=>(Math.min(...r.map(p=>p.x+p.envelope.minX))+Math.max(...r.map(p=>p.x+p.envelope.maxX)))/2;
   assert(midpoint(line)>midpoint(first));
+});
+
+test('verified body edges touch while full weapon geometry remains in framing and row depth',()=>{
+ const sample=rows.slice(0,2).map((r,i)=>({...r,definition:'B'+i,height:2,radius:3,bounds:{min:[-2,0,-.5],max:[2,2,3]},bodyBounds:{verified:true,min:[-.3,0,-.2],max:[.3,2,.2]}}));
+ const l=layoutSchoolPhoto(sample),a=l.placements.B0,b=l.placements.B1;
+ assert(Math.abs((a.x+.3)-(b.x-.3))<1e-10);assert.equal(a.envelope.minZ,-.5);assert.equal(a.envelope.maxZ,3);
+ assert(l.bounds.min[0]<=a.x-2);assert(l.bounds.max[0]>=b.x+2);assert.equal(a.height,2);
+ assert.throws(()=>layoutSchoolPhoto(sample.map(r=>({...r,bodyBounds:{...r.bodyBounds,verified:false}}))),/Verified measured body/);
 });

@@ -8,6 +8,16 @@ import {verifiedRosterLodLevels} from './lod.js';
 import {createRosterDisplayLighting} from './display-lighting.js';
 
 const HASH = /^[a-f0-9]{64}$/;
+const IDLE_CATALOGUE = '6488ee6e1c84dd23e3b3ee4975e1b7da1ef9bd835f33bb73ea64006eeb0adfae';
+export function verifiedDynamicRosterLease(lease) {
+  const r=lease?.animation?.sourceReceipt;
+  return lease?.pose?.verified===true && lease.pose.baked===false && lease.animation?.verified===true
+    && Object.isFrozen(r) && r?.schema==='roster-native-idle-lease/1' && r.verified===true
+    && r.modelSha256===lease.modelSha256 && r.sourceCycleSha256===lease.pose.sha256
+    && r.catalogueSha256===IDLE_CATALOGUE && r.originalWeightedSkinRestored===true
+    && r.matrixSpace==='original-unity-prefab-local' && r.binding==='exact-source-transform-ids'
+    && ['basisReceiptSha256','priorSourcePoseSha256','sourceBundleSha256'].every(k=>HASH.test(r[k]||''));
+}
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const styles = `:host{display:block;position:relative;min-height:240px;width:100%;height:100%;overflow:hidden;font-family:var(--game-ui-font,inherit);font-synthesis:none;color:#ecf6ff;background:#101820}*{box-sizing:border-box}button,input{font:inherit;color:inherit}button{border:1px solid #879caa66;border-radius:4px;background:#1b2d3deb;padding:5px 9px;cursor:pointer}button:hover,button:focus-visible{border-color:#f4d891;outline:1px solid #f4d891}.room{position:absolute;inset:0;overflow:hidden}.viewport{position:absolute;inset:0}.viewport canvas{display:block;width:100%;height:100%;touch-action:none}.header{position:absolute;inset:12px 14px auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;pointer-events:none}.heading{flex:1;min-width:180px;background:#111e2cd9;border:1px solid #8aa9b333;border-radius:5px;padding:7px 10px}.heading h2{font-family:var(--game-ui-heading-font,inherit);font-size:18px;line-height:1.2;margin:0 0 3px}.counts,.scope,.help{margin:0;line-height:1.3;font-size:14px}.scope,.help{color:#afc5d7;font-size:12px}.actions{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}.legend{position:absolute;top:92px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;pointer-events:none}.legend span{justify-self:center;padding:3px 10px;border-bottom:2px solid #adb7c3;background:#111c29cc;font-size:14px}.legend .light{border-color:#70bbed;color:#bddfff}.legend .dark{border-color:#cf7c76;color:#f0b8b1}.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.label{position:absolute;left:0;top:0;transform:translate(-50%,-100%);max-width:164px;min-width:80px;text-align:center;background:#0b1428d9;border:1px solid #74858c55;border-radius:3px;padding:3px 5px;font-size:12px;line-height:1.1;text-shadow:0 1px #000}.label[hidden]{display:none}.label strong{display:block;font-weight:700}.label small{color:#c6d6df;font-size:11px}.label.selected{border-color:#f4d891;background:#182232ef}.coverage{position:absolute;bottom:10px;left:14px;right:14px;background:#111e2cf0;border:1px solid #7d9cac66;border-radius:5px;max-height:36%;overflow:auto;font-size:13px}.coverage summary{cursor:pointer;padding:7px 10px;position:sticky;top:0;background:#111e2c;z-index:1}.coverage .inside{padding:0 10px 8px}.coverage input{max-width:100%;width:260px;background:#0e1822;border:1px solid #70828e;padding:4px 6px;border-radius:3px}.coverage ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding:0;margin:7px 0 0;gap:4px 12px}.coverage li{min-width:0}.coverage li button{display:block;width:100%;text-align:left;font-size:12px;padding:5px 6px}.coverage li span{color:#afc5d7;display:block;font-size:11px}.coverage .note{color:#efcf91;margin:6px 0;line-height:1.3}.error{position:absolute;inset:40% 15%;text-align:center;background:#182433;padding:15px;border:1px solid #c9ad77;border-radius:5px}.error[hidden]{display:none}@media(max-width:600px){.header{inset:8px;gap:5px}.heading{padding:5px 7px}.heading h2{font-size:16px}.counts{font-size:12px}.scope,.help{font-size:11px}.actions button{font-size:11px;padding:5px}.legend{top:119px;left:5px;right:5px;gap:2px}.legend span{padding:2px 5px;font-size:11px}.coverage{left:8px;right:8px;bottom:8px;font-size:12px}.coverage ul{grid-template-columns:1fr}.label{font-size:11px;max-width:125px}.label small{font-size:10px}}`;
 const create = (document, tag, className, text) => {const node = document.createElement(tag);if (className) node.className = className;if (text !== undefined) node.textContent = text;return node;};
@@ -37,7 +47,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   search.type = 'search';search.placeholder = 'Find character or native identity';search.setAttribute('aria-label', 'Find a character in this confirmed roster');inside.append(search, note, list);coverage.append(summary, inside);
   const error = create(document, 'p', 'error');error.hidden = true;shell.append(viewport, labels, header, legend, coverage, error);shadow.append(style, shell);
   let destroyed = false, shown = false, generation = 0, renderer = null, controls = null, resizeObserver = null,
-    pendingFrame = null, pendingUI = null, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null, exitPending = false;
+    pendingFrame = null, pendingUI = null, lastFrameTime = null, lastShadowTime = -Infinity, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null, exitPending = false;
   const scene = new THREE.Scene();scene.background = new THREE.Color('#101a25');
   const displayLighting = createRosterDisplayLighting();scene.add(displayLighting.root);
   const actors = new THREE.Group(), stage = new THREE.Group();scene.add(stage, actors);
@@ -53,7 +63,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         || !lease.object?.isObject3D || lease.object.parent || typeof lease.release !== 'function'
         || c?.definition !== entry.definition || c.modelSha256 !== lease.modelSha256 || !finite(c.outerScale) || c.outerScale <= 0 || typeof c.toWorldLength !== 'function'
         || lease.sourceValidated !== true || pose?.verified !== true || !['native-home', 'native-standing'].includes(pose.source)
-        || typeof pose.name !== 'string' || !HASH.test(pose.sha256) || pose.baked !== true
+        || typeof pose.name !== 'string' || !HASH.test(pose.sha256) || (pose.baked !== true && !verifiedDynamicRosterLease(lease))
         || a?.verified !== true || a.modelSha256 !== lease.modelSha256 || a.space !== 'export-local' || !finite(a.soleY) || !finite(a.soleToHead) || a.soleToHead <= 0
         || !Array.isArray(a.headAnchor) || a.headAnchor.length !== 3 || !a.headAnchor.every(finite)
         || !finite(lease.radius) || lease.radius <= 0 || lease.radiusSpace !== 'export-local' || lease.facing?.verified !== true || !finite(lease.facing.yaw)) throw Error('Exact native standing model receipt required');
@@ -94,14 +104,24 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         const lod = new THREE.LOD();lod.addLevel(lease.object, 0);for (const level of metrics.lodLevels) lod.addLevel(level.object, level.distanceInHeights * metrics.height);wrapper.add(lod);actors.add(wrapper);
         const label = create(document, 'div', 'label'), strong = create(document, 'strong'), small = create(document, 'small');label.append(strong, small);labels.append(label);
         wrapper.updateMatrixWorld(true);const sourceBox = new THREE.Box3().setFromObject(wrapper);
+        if(verifiedDynamicRosterLease(lease) && lease.animationEnvelope?.coverage==='conservative-positive-weight-envelope-at-every-emitted-source-frame' && lease.animationEnvelope.space==='export-local') {
+          sourceBox.set(new THREE.Vector3(...lease.animationEnvelope.min),new THREE.Vector3(...lease.animationEnvelope.max));
+          sourceBox.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(),wrapper.quaternion,wrapper.scale));
+        }
         metrics.bounds = {min: [sourceBox.min.x, sourceBox.min.y - metrics.soleY, sourceBox.min.z], max: [sourceBox.max.x, sourceBox.max.y - metrics.soleY, sourceBox.max.z]};
+        if(lease.bodyBounds?.verified===true && lease.bodyBounds.space==='export-local') {
+          const body=new THREE.Box3(new THREE.Vector3(...lease.bodyBounds.min),new THREE.Vector3(...lease.bodyBounds.max));
+          body.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(),wrapper.quaternion,wrapper.scale));
+          metrics.bodyBounds={verified:true,min:[body.min.x,body.min.y-metrics.soleY,body.min.z],max:[body.max.x,body.max.y-metrics.soleY,body.max.z]};
+        }
+        lease.animation?.setVisible(shown);lease.animation?.setPaused(!shown);
         actor = {wrapper, lease, entry, label, strong, small, metrics, shadowRelease: displayLighting.configureActor(wrapper)};mounted.set(entry.definition, actor);
       }
       actor.entry = entry;actor.strong.textContent = entry.name;actor.small.textContent = `${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'}`;
       actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
       if (lease.pose.renderingNote) actor.label.title += ' · ' + lease.pose.renderingNote;
     }
-    layout = layoutResponsiveSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, bounds: actor.metrics.bounds, measured: true})), {width, height, previousColumns: layout.framing?.columns});
+    layout = layoutResponsiveSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, bounds: actor.metrics.bounds, bodyBounds: actor.metrics.bodyBounds, measured: true})), {width, height, previousColumns: layout.framing?.columns});
     for (const [definition, actor] of mounted) {
       const p = layout.placements[definition];actor.wrapper.position.set(p.x, p.y - actor.metrics.soleY, p.z);actor.wrapper.updateMatrixWorld(true);
       assertNativeScalePlacement(actor.wrapper, actor.lease.scaleContract);
@@ -138,11 +158,25 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   }
   function requestRender() {
     if (!shown || destroyed || !renderer || pendingFrame !== null) return;
-    pendingFrame = window.requestAnimationFrame(() => {pendingFrame = null;if (!shown || destroyed) return;renderer.render(scene, camera);positionLabels();});
+    pendingFrame = window.requestAnimationFrame(time => {
+      pendingFrame = null;if (!shown || destroyed) return;
+      const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+      const moving=[...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease));
+      const elapsed=lastFrameTime===null?0:(time-lastFrameTime)/1000;
+      if(document.hidden){lastFrameTime=null;for(const a of moving)a.lease.animation.setPaused(true);return;}
+      if(lastFrameTime===null || elapsed>=1/24 || reduced || !moving.length) {
+        for(const a of moving) {a.lease.animation.setReducedMotion(reduced);a.lease.animation.setPaused(false);a.lease.animation.setVisible(true);if(!reduced)a.lease.animation.update(Math.min(.1,Math.max(0,elapsed)));}
+        lastFrameTime=time;
+        if(moving.length && !reduced && time-lastShadowTime>=250) {renderer.shadowMap.needsUpdate=true;lastShadowTime=time;}
+        renderer.render(scene,camera);positionLabels();
+      }
+      if(moving.length && !reduced) requestRender();
+    });
   }
   function renderCoverage() {
     if (!projection) return;
     const state = resources.snapshot(), ready = state.resident, pending = projection.entries.length - ready;
+    const animated=[...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease)).length;
     counts.textContent = `${projection.counts.total} confirmed owned · ${ready} rendered · ${pending} pending`;
     scopeText.textContent = `${projection.scope.mode === 'single' ? 'Single account' : 'Exact-identity union'} · ${projection.counts.confirmedAccounts}/${projection.counts.requestedAccounts} accounts confirmed · ${projection.counts.ownerships} ownerships`;
     scopeText.title = privacy ? '' : projection.accounts.filter(a => a.confirmed).map(a => `${a.name} (${a.allyCode})`).join(', ');
@@ -151,6 +185,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     summary.textContent = `Model coverage · ${ready} rendered / ${pending} pending${state.loading ? ` · ${state.loading} loading` : ''}`;
     note.textContent = !projection.completeScope ? 'Scope incomplete: only held confirmed rosters are included. No account refresh is requested.'
       : pending ? `Pending entries show their required model, pose or scale evidence, or the ${state.maxResident}-model view budget. No proxy characters are displayed.`
+      : animated ? `${animated} original native idle cycles are active; ${ready-animated} characters retain their verified source pose. Remaining animation qualifications are listed below.`
       : [...mounted.values()].some(actor => actor.lease.pose.renderingNote) ? 'All characters in this confirmed scope are rendered. Model-part qualifications appear in the list.'
       : 'All characters in this confirmed scope are rendered in native standing/home poses.';
     privacyButton.textContent = privacy ? 'Privacy on' : 'Privacy off';privacyButton.setAttribute('aria-pressed', String(privacy));
@@ -158,6 +193,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     for (const entry of projection.entries.filter(entry => !query || `${entry.name} ${entry.definition}`.toLowerCase().includes(query))) {
       const item = create(document, 'li'), button = create(document, 'button', '', entry.name), detail = create(document, 'span'), status = statuses.get(entry.definition);
       button.type = 'button';detail.textContent = `${entry.definition} · ${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'} · ${status?.status === 'ready' ? 'rendered' : status?.reason || 'pending'}`;
+      const idleNote=mounted.get(entry.definition)?.lease.animationUnavailable?.reason;if(idleNote)detail.textContent+=' · static pose: '+idleNote;
       const modelNote = mounted.get(entry.definition)?.lease.pose.renderingNote;if (modelNote) detail.textContent += ' · ' + modelNote;
       button.append(detail);button.onclick = () => focus(entry.definition);item.append(button);list.append(item);
     }
@@ -191,13 +227,13 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     }
     syncScene();renderCoverage();emit();return getState();
   }
-  async function show(input) {if (destroyed) throw Error('Roster Room destroyed');host.hidden = false;shown = true;
+  async function show(input) {const wasShown=shown;if (destroyed) throw Error('Roster Room destroyed');host.hidden = false;shown = true;if(!wasShown){lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setVisible(true);a.lease.animation?.setPaused(false);}}
     try {initializeRenderer();lastError = null;error.hidden = true;} catch {lastError = '3D renderer unavailable';error.textContent = lastError;error.hidden = false;}
     if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
     resize();requestRender();if (onExit) exitButton.focus({preventScroll: true});emit();return getState();}
   function hide({release = false} = {}) {
     if (destroyed || !shown && !release) return;
-    shown = false;host.hidden = true;
+    shown = false;host.hidden = true;lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setPaused(true);a.lease.animation?.setVisible(false);}
     if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}
     if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}
     // One bounded collection remains leased for normal view changes. Its render
@@ -208,9 +244,9 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   }
 
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
-    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
+    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', animation: mounted.has(entry.definition) ? {active:verifiedDynamicRosterLease(mounted.get(entry.definition).lease), unavailable:mounted.get(entry.definition).lease.animationUnavailable?.reason||null} : null, ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
     framing: layout.framing ? {...layout.framing, bodyBand: [...layout.framing.bodyBand]} : null,
-    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
+    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, animatedActors: [...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease)).length, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
   async function requestExit(source = 'button') {
     if (!shown || destroyed || !onExit || exitPending) return false;
@@ -221,7 +257,10 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   }
   const onEscape = event => {if (event.key === 'Escape' && !event.repeat && shown && onExit) {event.preventDefault();requestExit('escape');}};
   window.addEventListener('keydown', onEscape);
-  function destroy() {if (destroyed) return;hide();destroyed = true;window.removeEventListener('keydown', onEscape);resources.destroy();displayLighting.dispose();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
+  const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const resumeDisplay=()=>{lastFrameTime=null;requestRender();};
+  motionPreference?.addEventListener?.('change',resumeDisplay);document.addEventListener('visibilitychange',resumeDisplay);
+  function destroy() {if (destroyed) return;hide();destroyed = true;window.removeEventListener('keydown', onEscape);motionPreference?.removeEventListener?.('change',resumeDisplay);document.removeEventListener('visibilitychange',resumeDisplay);resources.destroy();displayLighting.dispose();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
     while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}for (const material of Object.values(stageMaterials)) material.dispose();mounted.clear();lastInput = null;projection = null;rosterKey = null;selected = null;scopeText.title = '';scopeText.textContent = '';list.replaceChildren();shadow.replaceChildren();}
   frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
   exitButton.onclick = () => requestExit('button');
