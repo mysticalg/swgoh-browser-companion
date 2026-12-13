@@ -51,8 +51,8 @@ def main(args):
  from chatterbox.tts import ChatterboxTTS
  model_files=['ve.safetensors','t3_cfg.safetensors','s3gen.safetensors','tokenizer.json']
  checkpoint={n:file_sha(args.checkpoint/n) for n in model_files}
- settings={'exaggeration':.5,'cfg_weight':.5,'temperature':.8,'repetition_penalty':1.2,'min_p':.05,'top_p':1.0}
- engine={'name':'chatterbox-tts','version':importlib.metadata.version('chatterbox-tts'),'torch':torch.__version__,'checkpoint':checkpoint,'settings':settings,'locale':'en','seed':args.seed}
+ settings=voices.get('delivery',{}).get('generationSettings',{'exaggeration':.2,'cfg_weight':.15,'temperature':.7,'repetition_penalty':1.2,'min_p':.05,'top_p':1.0})
+ engine={'name':'chatterbox-tts','version':importlib.metadata.version('chatterbox-tts'),'torch':torch.__version__,'checkpoint':checkpoint,'settings':settings,'locale':'en','seed':args.seed,'postprocess':{'timeStretch':False,'tempo':1,'playbackRate':1}}
  args.work.mkdir(parents=True,exist_ok=True);args.output.mkdir(parents=True,exist_ok=True)
  connection=sqlite3.connect(args.work/'queue.sqlite');connection.execute('CREATE TABLE IF NOT EXISTS audio(id TEXT PRIMARY KEY,speaker TEXT,status TEXT,receipt TEXT,error TEXT,attempts INTEGER DEFAULT 0)');connection.commit()
  try:lock=os.open(args.work/'producer.lock',os.O_CREAT|os.O_EXCL|os.O_WRONLY)

@@ -1,13 +1,13 @@
 {
   "schema": "cantina-audition-status/v1",
-  "generatedAuditionLines": 12,
+  "generatedAuditionLines": 15,
   "voices": [
     "VADER",
     "OLDBENKENOBI"
   ],
-  "liveReadyGeneratedLines": 0,
-  "fullBatchApproved": false,
-  "currentRevision": 2,
+  "liveReadyGeneratedLines": 3,
+  "fullBatchApproved": true,
+  "currentRevision": 3,
   "feedback": [
     "Initial Old Ben first line sounded Australian rather than British",
     "Both voices sounded rushed"
@@ -16,8 +16,25 @@
     "Longer Old Ben reference",
     "Restrained Chatterbox settings",
     "Pitch-preserving slower pacing",
-    "0.8 second turn pauses"
+    "0.8 second turn pauses",
+    "SUPERSEDED: all timing alterations rejected; revision 3 natural speech only"
   ],
   "source": "User-selected Realm of Darkness character boards",
-  "engine": "Chatterbox 0.1.7 on DAVE-DESKTOP, existing CUDA install"
+  "engine": "Chatterbox 0.1.7 on DAVE-DESKTOP, existing CUDA install",
+  "selectedConversation": 1,
+  "approval": {
+    "approved": true,
+    "date": "2026-12-13",
+    "revision": 3,
+    "conversation": 1,
+    "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+    "rejectedConversation": 2,
+    "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+    "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+  },
+  "timeStretchAllowed": false,
+  "naturalSpeechASR": {
+    "firstTwoLines": "exact word match",
+    "thirdLine": "ASR hears Wars instead of Walls; intelligibility remains uncertain"
+  }
 }

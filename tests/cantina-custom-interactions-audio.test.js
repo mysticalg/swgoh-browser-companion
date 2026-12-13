@@ -1,6 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {webcrypto,createHash} from 'node:crypto';
 import {createDialogueAudio} from '../cantina-custom-interactions/audio/player.js';
 const bytes=new Uint8Array([9,8,7]),sha=createHash('sha256').update(bytes).digest('hex'),id='a'.repeat(64);
+test('selected Conversation 1 speech retains natural timing and generation tools cannot stretch it',()=>{
+ const read=name=>JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/audio/'+name,import.meta.url)));
+ const delivery=read('delivery-settings.json'),manifest=read('generated-manifest.json');
+ assert.equal(delivery.timeStretchAllowed,false);assert.equal(delivery.playbackRate,1);assert.equal(delivery.baseTempo,1);assert.equal(delivery.turnGapSeconds,.8);
+ assert.equal(manifest.entries.length,3);
+ for(const row of manifest.entries){assert.equal(row.duration,row.unprocessedDuration);assert.equal(row.identity.engine.postprocess.tempo,1);assert.equal(row.identity.engine.postprocess.timeStretch,false);assert(!row.pacingApplied);}
+ for(const name of ['audition','audition_pacing','audio']){const source=fs.readFileSync(new URL('../tools/cantina_custom_interactions_'+name+'.py',import.meta.url),'utf8');assert(!/atempo=|rubberband=/.test(source));}
+});
 function fixture(status='ready',onBeforePlay){
  const sources=[];const context={state:'running',createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),decodeAudioData:async()=>({duration:2}),createBufferSource(){const s={connect(){},disconnect(){},start(){s.started=true;},stop(){s.stopped=true;}};sources.push(s);return s;}};
  const audio=createDialogueAudio({context,destination:{},baseURL:'https://private.invalid/audio/',manifest:{entries:[{id,speaker:'VADER',text:'Test speech.',file:'classic/'+id+'.mp3',sha256:sha,status,duration:2}]},fetcher:async()=>new Response(bytes),crypto:webcrypto,onBeforePlay});

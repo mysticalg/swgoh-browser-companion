@@ -189,14 +189,17 @@ captions intact. Do not treat every random click sample as a coherent reply.
 
 ## Offline voice production and the human audition gate
 
-The human explicitly requested an audition before full generated speech and then
-reported that the first Old Ben sounded Australian and the delivery felt rushed.
-The revised audition uses a longer Old Ben reference, restrained generation,
-pitch-preserving pacing and 0.8s speaker pauses. Vader's accepted identity is
-preserved as the voice direction. Revised pacing/accent selection remains with
-the human. Do not start full-catalogue generation or enable generated speech live
-before the selected audition is approved. Original click samples are a separate,
-explicitly requested feature.
+The human selected Conversation 1's character references and rejected Conversation 2.
+The latest explicit requirement prohibits ALL time stretching, tempo filters,
+respeeding and playback-rate changes. Three replacement Conversation 1 lines
+were synthesized at natural speed with the selected references; speech is never
+stretched to meet a target duration. Only 0.8s silence is added between speakers.
+The user selected the voices, rather than reviewing every future generated line.
+New batch lines still require quality review; no full-catalogue batch has run.
+`audio/delivery-settings.json` is the authoritative delivery configuration.
+The natural replacement's first two lines transcribe exactly with offline ASR;
+the third yields "Wars" for "Walls", an unresolved intelligibility check rather
+than proof of a perfect word match. Original click samples remain separate.
 
 Verified installed engine on **DAVE-DESKTOP**, not DAVE-DESKTOP-II:
 
@@ -281,8 +284,9 @@ physical output audibility and deployment are outside this isolated fixture.
   not asserted to be missing collectible personas. `TKTROOPER_EVENT` is the only
   unresolved row carrying `any_obtainable`; that tag alone is insufficient.
 * 125,401 unique speaker/text lines; 102,723 are English speech-mode lines.
-  Twelve generated audition lines exist across the two six-line revisions.
-  No generated line is enabled for live playback and no full TTS batch ran.
+  Fifteen generated audition lines exist across three revisions. Three natural
+  Conversation 1 replacements are available in the reviewed-voice manifest;
+  live app mounting/deployment remains parent-owned. No full TTS batch ran.
 * 87 soundboards indexed: 1,925 original sample entries, 1,923 privately cached.
   Two source URLs return 404 (Jedi Academy Tusken samples 5 and 29). There are
   1,120 cached mapped samples for 68 roster identities, including exactly 30
