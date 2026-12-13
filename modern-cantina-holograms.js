@@ -4,18 +4,18 @@ import {createHologramFactory, sha} from './assets/cantina-modern-hologram-shade
  * The room contains one Unity→Three reflection; remove it only for native
  * shader inputs, then project that same view through the actual GL camera. */
 export async function attachModernHolograms({room, THREE:T, resolveAsset, fetcher=fetch,
-  textureFetcher=fetcher, signal, getFrame}={}) {
+  textureFetcher=fetcher, signal, getFrame, sourceFactory=createHologramFactory, sourcePath='assets/cantina-modern-hologram-shaders/source.json'}={}) {
   const unity=room?.root?.children.find(node=>node.name==='unity-native-space');
   if(!unity || typeof getFrame!=='function')throw TypeError('Original Unity mounting frame and explicit physical render frame required');
   const read=async(path,loader=fetcher,loadSignal=signal)=>{loadSignal?.throwIfAborted();const r=await loader(resolveAsset(path),{signal:loadSignal});if(!r.ok)throw Error('Native hologram asset HTTP '+r.status);const b=await r.arrayBuffer();loadSignal?.throwIfAborted();return b;};
-  const sourceBytes=await read('assets/cantina-modern-hologram-shaders/source.json');
+  const sourceBytes=await read(sourcePath);
   const shared=new Map(),owned=new Set();let api;
   room.root.traverse(object=>{for(const material of [object.material].flat().filter(Boolean)){
     const values=[...Object.values(material),...Object.values(material.uniforms||{}).map(u=>u.value)];
     for(const value of values)if(value?.isTexture && value.userData.nativeTextureId)shared.set(value.userData.nativeTextureId,value);
   }});
   try {
-    api=await createHologramFactory({THREE:T,sourceBytes,signal,outputContract:'source-raw-gamma',
+    api=await sourceFactory({THREE:T,sourceBytes,signal,outputContract:'source-raw-gamma',
       drawContext(object,camera){
         const inverse=unity.matrixWorld.clone().invert(),view=camera.matrixWorldInverse.clone().multiply(unity.matrixWorld);
         const nativeProjection=camera.projectionMatrix.clone(),e=nativeProjection.elements;
@@ -43,7 +43,7 @@ export async function attachModernHolograms({room, THREE:T, resolveAsset, fetche
     await api.attach(room.root);
     const update=time=>{const frame=getFrame();api.update({...frame,nativeTime:[time/20,time,2*time,3*time]});};
     update(0);
-    return {update,diagnostics:()=>({...api.diagnostics(),ownedTextures:owned.size,
+    return {update,setAccount:api.setAccount?.bind(api),setZoneState:api.setZoneState?.bind(api),diagnostics:()=>({...api.diagnostics(),ownedTextures:owned.size,
       clock:'parent elapsed, frozen while room inactive',projection:'GL camera XY/W, D3D Z remap',
       nativeFinalTargetVerified:false}),dispose:()=>api.dispose()};
   }catch(error){await api?.dispose();for(const t of owned){t.dispose();t.image?.close();}owned.clear();throw error;}
