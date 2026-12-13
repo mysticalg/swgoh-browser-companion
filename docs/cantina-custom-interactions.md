@@ -429,3 +429,12 @@ It includes the preceding five additions and one replacement: nine ready entries
 not ten, with the old original MP3 retained at its existing immutable path.
 The review tool accepts --base-manifest for incremental releases and replaces
 only matching speaker/text entries, retaining all unrelated admitted dialogue.
+
+
+A cancellation regression exposed a late-load audio-claim race: the promise for
+an older aborted character click could resolve null after a newer click started
+and release that newer click's shared arbiter claim. ParentAdapter now versions
+click requests across cancellation, mute and disposal. Stale settlements cannot
+replace active sound state or release a newer claim. A delayed-response test
+uses the real ClassicVoicebox with verified bytes and a shared arbiter; it failed
+before the fix and passes afterward. No timing, voice or manifest changes.

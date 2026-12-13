@@ -35,3 +35,10 @@ test('muting stops voices while captions and controls progress; unmuting never r
  adapter.setPolicy({muted:false});assert.equal(plays,1);adapter.frame(10);assert.equal(shown.length,count);assert.equal(plays,1);
  adapter.setPolicy({privacy:true});assert(host.hidden);adapter.dispose();
 });
+test('late cancelled voice load cannot release the newer click audio claim',async()=>{
+ const bytes=new Uint8Array([3,1,4]),sha=createHash('sha256').update(bytes).digest('hex'),id='c'.repeat(64);let now=0,owner=null,resolveOld,started=0,requests=0;
+ const context={state:'running',createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),decodeAudioData:async()=>({duration:1}),createBufferSource:()=>({connect(){},disconnect(){},start(){started++;},stop(){}})};
+ const voicebox=createClassicVoicebox({context,destination:{},clips:[{id,file:id+'.mp3',sha256:sha,status:'cached',mappingReviewed:true,definitions:['VADER']}],characters:{VADER:{type:1}},baseURL:'https://private.invalid/',isOwned:()=>true,isCurrent:()=>true,now:()=>now,crypto:webcrypto,fetcher:()=>++requests===1?new Promise(resolve=>{resolveOld=resolve;}):Promise.resolve(new Response(bytes))});
+ const adapter=createParentAdapter({database:{},characters:{},seed:'race',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>[],requestConversation:()=>null,voicebox,arbiter:{claim(channel){if(owner&&owner!==channel)return false;owner=channel;return true;},release(channel){if(owner===channel)owner=null;}},viewFactory:()=>({show(){},hide(){},update(){},dispose(){}})});
+ const handle={definition:'VADER',id:'account:instance'};const old=adapter.clickCharacter(handle,'cantina');now=1;assert(await adapter.clickCharacter(handle,'cantina'));assert.equal(started,1);assert.equal(owner,'character-click');resolveOld(new Response(bytes));assert.equal(await old,null);assert.equal(owner,'character-click');adapter.dispose();voicebox.dispose();assert.equal(owner,null);
+});
