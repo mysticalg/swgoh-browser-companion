@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {createModernCantinaRoom} from './assets/cantina-modern-runtime/room.mjs';
+import {createModernCantinaRoom} from './modern-cantina-cached-room.js';
 import {loadEngineInputCatalogue,createModernEngineInputs,RUNTIME_COMMIT} from './assets/cantina-modern-engine-globals/inputs.mjs';
 import {createSceneViewControls} from './scene-view-controls.js';
 import {createRosterRoom} from './roster-room/index.js';
