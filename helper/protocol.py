@@ -76,8 +76,22 @@ class Session:
   # Do not follow redirects with the authenticated request.
   class NoRedirect(urllib.request.HTTPRedirectHandler):
    def redirect_request(self,*args,**kwargs):return None
-  response=urllib.request.build_opener(NoRedirect).open(req,timeout=25)
-  data=response.read(32*1024*1024);envelope=decode(data);code=first(envelope,5)
+  response=None;transport_phase='connect-or-send'
+  try:
+   response=urllib.request.build_opener(NoRedirect).open(req,timeout=25)
+   transport_phase='response-read';data=response.read(32*1024*1024)
+  except Exception as failure:
+   failure.rpc_service=service;failure.rpc_method=method;failure.rpc_transport_phase=transport_phase
+   from rpc_diagnostics import failure_context
+   context=failure_context(failure)
+   log_operation(f'{service}.{method}: transport failed','warning')
+   log_operation(f"Transport detail: {service}.{method} Â· {transport_phase} Â· {context.get('transportKind','unclassified transport failure')}",'warning')
+   raise
+  finally:
+   if response is not None and callable(getattr(response,'close',None)):
+    try:response.close()
+    except Exception:pass
+  envelope=decode(data);code=first(envelope,5)
   self.server_time=first(envelope,2,int(time.time()))
   if self.server_time>10**12:self.server_time/=1000
   if code!=1:

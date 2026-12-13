@@ -56,5 +56,11 @@ class OperationProgressTests(unittest.TestCase):
   def run():
    self.clock+=20;self.assertIsNone(op.snapshot()['percent']);self.assertIsNone(op.snapshot()['etaSeconds'])
   run()
+ def test_failed_transport_closes_request_timing_without_claiming_response(self):
+  @op.tracked('Quests')
+  def run():
+   log.emit('BattleRpc.BattleFinish: requesting');self.clock+=25;log.emit('BattleRpc.BattleFinish: transport failed','warning')
+   self.assertFalse(op.snapshot()['lastRequest']['inFlight']);self.assertEqual(op.snapshot()['lastRequest']['durationSeconds'],25)
+  run();self.assertTrue(any('transport failed (25.00s)' in row['message'] for row in log.snapshot()))
 
 if __name__=='__main__':unittest.main()

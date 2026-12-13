@@ -6,7 +6,7 @@ from contextlib import contextmanager
 _lock=threading.RLock();_local=globals().get('_local') or threading.local();_run=globals().get('_run')
 _requests=globals().get('_requests',{});_previous=globals().get('_previous',{})
 _CALLERS={'smart','questcomplete','questcombat','objectives','objective_resources','upgrades','scavenger','shop','farming','campaigns','activities','events','conquest','fleet','coliseum','era_arena','arena','guild','territory','free_rewards','inbox','traincraft','modquests','questmodlevels','modmanage','modfarm','datacrons','lightspeed','shipment_watcher','connection','server','grand_arena','grand_arena_quests','quest_battle_inputs'}
-_RPC=re.compile(r'^([A-Za-z]+Rpc)\.([A-Za-z0-9]+): (requesting|response received|server code \d+)$')
+_RPC=re.compile(r'^([A-Za-z]+Rpc)\.([A-Za-z0-9]+): (requesting|response received|server code \d+|transport failed)$')
 
 def _emit(message,level='info'):
  from operation_log import emit
