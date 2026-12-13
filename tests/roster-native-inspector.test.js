@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import * as THREE from 'three';
 import {nativeInspectorSelection,createNativeInspectorSession,mountNativeInspectorLease,frameNativeInspector} from '../roster-native-inspector.js';
 import {createSourceNodeFixture} from './fixtures/roster-room/source-node-utils.js';
+import {mountRosterInspectorNativeMotion} from '../roster-inspector-native-motion.js';
 import {rosterRoomInput} from '../roster-room-feed.js';
 import {projectConfirmedRosterScope} from '../roster-room/projection.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),catalogue={units:{MANDO:{type:1},MANDOBESKAR:{type:1},OTHER:{type:1}}},A='123456789',B='987654321';
@@ -22,3 +23,25 @@ test('all packaged exact character identities bind synthetic owned instances inc
 // Explicit owner-only validation. No implicit private path or committed account
 // data: normal checkouts run the deterministic synthetic projection above.
 test('optional held account fixture retains exact source coverage', {skip:!process.env.CANTINA_INSPECTOR_STATUS_FIXTURE},async()=>{const fixture=JSON.parse(await fs.readFile(process.env.CANTINA_INSPECTOR_STATUS_FIXTURE)),native=JSON.parse(await fs.readFile(path.join(root,'assets/roster/catalogue.json'))),source=rosterRoomInput({status:fixture,all:true}),projection=projectConfirmedRosterScope(source.frames,source.scope,native),{provider}=await createSourceNodeFixture();assert(projection.entries.length>0);for(const entry of projection.entries){const owner=entry.owners[0],selected={definition:entry.definition,instanceId:owner.instanceId,type:1};assert.equal(nativeInspectorSelection(selected,source,native)?.accountKey,owner.allyCode);assert.equal(provider.supports(entry.definition),true,entry.definition);}provider.destroy();});
+
+
+test('dynamic selection receives full current confirmed ownership; unsupported and failed motion keep static source admission',async()=>{
+ let current=input(),dynamicCalls=0,staticCalls=0,context,owned,release=0;const ready=[],provider={async acquire({definition}){staticCalls++;return{definition,exact:true,release(){release++;}};}},factory={supports:d=>d==='MANDO',async acquire(selection,options){dynamicCalls++;owned=selection;context=options;assert(options.confirmedOwned);assert(options.isCurrent({selection,generation:options.generation}));return{definition:selection.definition,exact:true,inspectorMotionVerified:true,release(){release++;}};}};
+ const session=createNativeInspectorSession({catalogue,getInput:()=>current,getProvider:()=>provider,getMotionFactory:()=>factory,onReady:v=>ready.push(v)});
+ await session.select(unit());assert.equal(staticCalls,0);assert.equal(dynamicCalls,1);assert.deepEqual(owned,{definition:'MANDO',instanceId:'native-MANDO',accountKey:A,revision:'native:1'});assert.equal(ready.at(-1).lease.inspectorMotionVerified,true);
+ current.frames[0].profile.snapshotRevision='wallet:2';assert(session.verify());assert(context.isCurrent({selection:owned,generation:context.generation}));assert(!context.isCurrent({selection:{...owned,instanceId:'not-owned'},generation:context.generation}));
+ current.scope.accounts=[B];assert.equal(session.verify(),false);assert(context.signal.aborted);assert(!context.isCurrent({selection:owned,generation:context.generation}));assert.equal(release,1);
+ current=input();await session.select(unit('OTHER'));assert.equal(staticCalls,1);assert.equal(dynamicCalls,1);assert.equal(ready.at(-1).lease.inspectorMotionVerified,undefined);
+ factory.acquire=async()=>{throw Object.assign(Error('source unavailable'),{code:'fixture-byte-drift'});};await session.select(unit());assert.equal(staticCalls,2);assert.equal(ready.at(-1).motionUnavailable,'fixture-byte-drift');session.destroy();assert.equal(release,3);
+});
+
+test('aborted late dynamic acquisition releases without publishing or falling back under a different account',async()=>{
+ let current=input(),resolve,staticCalls=0,releases=0;const ready=[],session=createNativeInspectorSession({catalogue,getInput:()=>current,getProvider:()=>({acquire(){staticCalls++;throw Error('unexpected static fallback');}}),getMotionFactory:()=>({supports:()=>true,acquire:()=>new Promise(r=>resolve=r)}),onReady:v=>ready.push(v)});
+ session.select(unit());await tick();current.scope.accounts=[B];session.verify();resolve({exact:true,inspectorMotionVerified:true,release(){releases++;}});await session.whenSettled();assert.equal(releases,1);assert.equal(staticCalls,0);assert.deepEqual(ready,[]);session.destroy();
+});
+
+
+test('an unbranded motion-shaped lease cannot enter either native inspector mount branch',()=>{
+ const selection={definition:'THEMANDALORIAN',accountKey:A,instanceId:'native-owned',revision:'fixture:1'},forged={definition:selection.definition,exact:true,inspectorMotionVerified:true,sourceValidated:true,pose:{verified:true,baked:false},release(){}};
+ assert.throws(()=>mountRosterInspectorNativeMotion(forged,selection),/motion-lease-mismatch/);assert.throws(()=>mountNativeInspectorLease(forged,selection),/Exact original/);
+});
