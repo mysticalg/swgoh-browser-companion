@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {chromium} from '@playwright/test';
-import {nativeSimBurstSettings,supportsNativeSimBursts} from '../smart-ui.js';
+import {nativeSimBurstSettings,supportsNativeSimBursts} from '../smart-burst-settings.js';
 
 test('unsupported or running helpers never receive the new Smart payload key',()=>{
   for(const data of [null,{}, {profile:{}}, {profile:{smartNativeBurstVersion:0}},
@@ -29,14 +29,15 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
   // Browser plugin not available; use the repository's existing Playwright/Edge path.
   // Flow: Smart settings -> choose a future burst limit -> compatible payload,
   // saved choice on reload, and no submission while a job is active.
-  const files=new Map(await Promise.all(['smart-ui.js','energy-refill-ui.js','settings-persistence.js'].map(async name=>[
+  const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','settings-persistence.js'].map(async name=>[
     '/'+name,await readFile(new URL('../'+name,import.meta.url))
   ])));
+  files.set('/game-icons.js',`export function iconForText(name){const icon=document.createElement('span');icon.className='scoped-reward-icon';icon.title=name;return icon;}`);
   const fixture=`<!doctype html><html><head><meta charset="utf-8"><title>Smart burst settings fixture</title>
     <style>body{margin:16px;font:16px/1.4 Arial;color:#edf4ff;background:#101b2d}#activities{max-width:1080px}label{display:block;margin:9px 0}input,select,button{font:inherit;max-width:100%;box-sizing:border-box}select{background:#182b44;color:white;padding:6px}.inboxnote{max-width:850px;color:#bdcce0}details{padding:10px;border:1px solid #52607a}button{margin:5px}fieldset{margin:12px 0}</style>
     </head><body><main id="activities"></main><div id="shopbudgets"><input data-currency="2" value="300"></div>
     <script type="module">
-      window.iconForText=()=>null;window.submitted=[];
+      window.submitted=[];
       await import('/settings-persistence.js');
       const {renderSmart}=await import('/smart-ui.js');
       window.fixture={busy:false,allAccounts:false,profile:{allyCode:'101101101',smartOrderVersion:1,smartNativeBurstVersion:0,legendGoals:[],legendUpgrades:{},objectives:[],questCombat:[],relicFarming:[]},shipmentWatcher:{enabled:false,intervalSeconds:86400}};
@@ -72,6 +73,10 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
       return route.continue();
     });
     await page.goto(origin);await page.waitForFunction(()=>window.ready);
+    await page.evaluate(()=>window.renderFixture({profile:{objectives:[{id:'native-quest',name:'Quest reward',description:'Confirmed quest reward',current:1,target:1,ready:true,rewards:[{name:'Crystals',quantity:5}]}]},actionResults:{'smart.run':{rewards:[{name:'Credits',quantity:25}]}}}));
+    assert.equal(await page.locator('.quest-reward .scoped-reward-icon').count(),1);
+    assert.equal(await page.locator('.reward-log-row .scoped-reward-icon').count(),1);
+    assert.equal(await page.evaluate(()=>Object.hasOwn(window,'iconForText')),false);
     assert.equal(await page.title(),'Smart burst settings fixture');assert.equal(page.url(),origin+'/');
     await page.getByText('Activities and spending settings',{exact:true}).click();
     const control=page.locator('#smartnativeburstlimit');
