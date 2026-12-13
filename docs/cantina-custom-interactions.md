@@ -299,3 +299,29 @@ metadata/code, not those ignored recordings: the parent should copy only this
 private asset directory to its corresponding private asset location, retaining
 the manifest fingerprints. The source importer can reconstruct the cache.
 Do not add those recordings to Git or a public asset release.
+
+## Parent adapter
+
+`createParentAdapter` in `cantina-custom-interactions/parent-adapter.js` composes
+existing scheduler, view and injected cached audio services. Supply database,
+characters (native ownership-definition table), seed, isOwned/isCurrent,
+safePairs/requestConversation native lease callbacks, host/projectHead and
+reservedRects. Optional viewFactory supports parent-specific overlay mounting.
+The parent supplies already-created dialogueAudio and voicebox on its trusted
+AudioContext/master route; adapter never disposes those shared services.
+Optional arbiter has synchronous claim(channel) -> boolean and release(channel),
+with channels cantina-dialogue and character-click. Release must be idempotent.
+
+Call recommendCohort(confirmedProjection) on confirmed roster updates; apply its
+recommendations as FOUR TOTAL actors per account, replacing existing rep/extras.
+Never fabricate confirmed projection fields from a partial feed. The owning
+rosterRoomInput projection conversion remains parent-owned until exact source
+snapshot is supplied. Call setActors(handles, scopeRevision) only on actual
+population/model changes, not repeated polls. Handles retain true instanceId,
+accountKey, definition, root/head and native capability/lease data.
+Call setPolicy({visible,privacy,modal,reducedMotion}) for lifecycle changes,
+frame(monotonicSeconds) from existing frame loop, and clickCharacter(handle,
+'roster'|'cantina') from existing pick handlers. preload(turns) warms known audio.
+Reading pacing affects captions and gaps only; speech timing stays natural.
+Cancel/dispose stops conversations and clicks and restores scheduler leases.
+No renderer, mixer, poller, navigation engine or timer is created.
