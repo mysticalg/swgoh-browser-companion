@@ -1,10 +1,24 @@
-/* Original CSS rendering informed by 410×142 native widgets and three slots.
- * Source atlas sprites/fonts are not redistributed; timing parity is unproven. */
-#cantinaquesttoasts{position:fixed;right:18px;top:112px;z-index:9;display:grid;gap:7px;width:min(410px,calc(100vw - 32px));pointer-events:none;contain:layout style}#cantinaquesttoasts[hidden]{display:none}
-.questtoast{position:relative;box-sizing:border-box;min-height:142px;padding:23px 48px 24px 19px;background:linear-gradient(145deg,#153d57f5,#071e2ef7 65%);border:1px solid #38c4e2;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);box-shadow:inset 0 0 0 3px #123248,inset 0 8px 13px #4bd6fa19;color:#effbff;font:13px/1.25 'Arial Narrow',Arial,sans-serif;animation:questtoast-intro .55s ease-out both;overflow:hidden}
-.questtoastcorner{position:absolute;top:6px;right:10px;font-size:10px;color:#9edbfa;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.questtoast strong{display:block;font-size:15px;font-stretch:condensed}.questtoast p{margin:5px 0 10px;overflow-wrap:anywhere}.questtoasttrack{height:8px;border:1px solid #48b4d2;background:#031321;box-shadow:inset 0 0 4px #000;overflow:hidden}.questtoasttrack i{display:block;height:100%;background:linear-gradient(#b0f8ff,#37b8e3);transition:width .583333s ease-out}.questtoastcount{position:absolute;bottom:8px;right:16px;font-variant-numeric:tabular-nums;font-size:12px}.questtoastcheck{position:absolute;right:12px;top:43px;font-size:31px;color:#e0fb77;text-shadow:0 0 10px #d5ff67}
-.questtoast[data-state=complete],.questtoast[data-state=claimed]{border-color:#e9dc72;background:linear-gradient(145deg,#385346f7,#152e31f7 65%)}.questtoast[data-state=complete]::after,.questtoast[data-state=claimed]::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#e7ff8b44 50%,transparent 70%);animation:questtoast-burst .75s ease-out both}.questtoast[data-state=claim-unmet]{border-color:#66bcff}.questtoast[data-state=claim-unmet] .questtoastcheck{color:#76c9ff;text-shadow:0 0 7px #318aff}.questtoast[data-state=claim-unmet] .questtoasttrack i{background:#62c5ff}
-@keyframes questtoast-intro{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}@keyframes questtoast-burst{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
-.questtoast.questtoastoutro{animation:questtoast-outro .583333s ease-in both}.questtoast[data-state=complete] strong,.questtoast[data-state=claimed] strong{color:#fc3}@keyframes questtoast-outro{to{opacity:0;transform:translateX(28px)}}
-@media(max-width:600px){#cantinaquesttoasts{right:8px;width:min(360px,calc(100vw - 16px));gap:4px}.questtoast{min-height:116px;font-size:12px;padding-top:22px}.questtoast strong{font-size:14px}}
-@media(prefers-reduced-motion:reduce){.questtoast,.questtoast.questtoastoutro,.questtoast::after{animation:none}.questtoasttrack i{transition:none}}
+/* Lossless native crop files and unconverted native font bytes. No procedural frame substitute. */
+@font-face{font-family:SWGoHToastTrade;src:url('./assets/quest-toast-native/fonts/TradeGothicLTCom-BdCn20.ttf') format('truetype');font-weight:700;font-display:block}
+@font-face{font-family:SWGoHToastFutura;src:url('./assets/quest-toast-native/fonts/FuturaCom-Bold.ttf') format('truetype');font-weight:700;font-display:block}
+#cantinaquesttoasts{position:fixed;right:18px;top:112px;z-index:9;display:grid;gap:calc(8px * var(--quest-toast-scale,1));width:min(410px,calc(100vw - 40px));pointer-events:none;contain:layout style}
+#cantinaquesttoasts[hidden]{display:none}
+#cantinaquesttoasts .questtoastslot{height:calc(142px * var(--quest-toast-scale,1));position:relative;min-width:0}
+#cantinaquesttoasts .questtoast{position:absolute;right:0;top:0;width:410px;height:142px;box-sizing:border-box;transform:scale(var(--quest-toast-scale,1)) translateX(var(--quest-toast-x,0px));transform-origin:top right;font:700 18px/1 SWGoHToastTrade,sans-serif;color:white;isolation:isolate}
+#cantinaquesttoasts .questtoastvisual{position:absolute;inset:0}
+#cantinaquesttoasts .questtoastnative{position:absolute;display:block;box-sizing:border-box;border-style:solid;border-color:transparent;border-image-repeat:stretch;pointer-events:none}
+#cantinaquesttoasts .questtoastnative[hidden],#cantinaquesttoasts [hidden]{display:none!important}
+#cantinaquesttoasts .questtoaststandard{z-index:1}
+#cantinaquesttoasts .questtoastcompleted{z-index:2}
+#cantinaquesttoasts .questtoastcheck{z-index:3;border:0}
+#cantinaquesttoasts .questtoastframe,#cantinaquesttoasts .questtoastfull{z-index:4}
+#cantinaquesttoasts .questtoastfillclip{position:absolute;display:block;z-index:6;overflow:hidden}
+#cantinaquesttoasts .questtoastfill{z-index:6}
+#cantinaquesttoasts .questtoastburst{z-index:10}
+#cantinaquesttoasts .questtoasttitle{display:block;position:absolute;left:32px;top:20px;width:354px;height:40px;z-index:4;font:700 24px/1 SWGoHToastTrade,sans-serif;font-synthesis:none;margin:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere}
+#cantinaquesttoasts .questtoastdescription{position:absolute;left:32px;top:88px;width:282px;min-height:18px;max-height:43px;z-index:4;font:700 18px/1.1 SWGoHToastTrade,sans-serif;font-synthesis:none;margin:0;color:rgb(155,255,255);overflow:hidden;overflow-wrap:anywhere}
+#cantinaquesttoasts .questtoastcount{position:absolute;right:32px;top:88px;width:64px;height:20px;z-index:4;text-align:right;white-space:nowrap;font:700 20px/1 SWGoHToastTrade,sans-serif;font-synthesis:none;font-variant-numeric:tabular-nums}
+/* Account context is a clearly separated local extension, not a recovered native corner widget. */
+#cantinaquesttoasts .questtoastcorner{position:absolute;top:3px;right:30px;max-width:350px;z-index:11;color:#b9e8ef;font:700 14px/1 SWGoHToastTrade,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){#cantinaquesttoasts{right:16px}}
+@media(prefers-reduced-motion:reduce){#cantinaquesttoasts .questtoast{transform:scale(var(--quest-toast-scale,1))}}
