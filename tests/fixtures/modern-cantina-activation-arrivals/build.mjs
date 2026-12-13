@@ -1,0 +1,1 @@
+import {build} from 'vite';await build({configFile:false,root:process.cwd(),base:'/',build:{outDir:'work/modern-cantina-activation-arrivals/build',emptyOutDir:false,rollupOptions:{input:'tests/fixtures/modern-cantina-activation-arrivals/index.html'}}});
