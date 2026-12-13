@@ -1,0 +1,56 @@
+{
+  "schema": "cantina-modern-matcap-tint/1",
+  "base": "037b9ab7368ef622edc504db9c6d9ab3208663a5",
+  "files": {
+    ".gitattributes": {
+      "sha256": "adda05e4686775f3de66d6ea94776ffc7b08cc97d5758bedbca62e79778852eb",
+      "bytes": 82
+    },
+    "game-consumers.json": {
+      "sha256": "8eb404af1b784c1767e1b0c6bd6f3995e252bdb0c69c8b41e7a49cd3bcd319cd",
+      "bytes": 7592
+    },
+    "native-code.json": {
+      "sha256": "e327a923632f866666525c07b5c5fcfb054d79c23e5803b75bbc2cae39bc8803",
+      "bytes": 9054
+    },
+    "native-traces.json": {
+      "sha256": "6cf37fa128e74fa1143205327c435fa8d0408a35c4d6ba9bcd131204d228f27c",
+      "bytes": 85966
+    },
+    "selection-source.json": {
+      "sha256": "8566fd1b5943fc4d8b80b08c60e5be2cf787f49000acea729a351fe81ed1fb7c",
+      "bytes": 150467
+    },
+    "selector.mjs": {
+      "sha256": "ac4c9cfb941273da9fa9ac9e32286008f1af8c8852a81006eb019f93aed20cde",
+      "bytes": 9925
+    }
+  },
+  "dependency": {
+    "sourceSha256": "1dbdadd43f88fea55a830ffd4d56f127e83f6adfbb38b6df8e8763f23362efd6",
+    "programsSha256": "5f9a7ccf31b92f5fb6ae092fe8e5a6260c700509be4be7e91538961dbd60ddbb",
+    "adapterSha256": "c203e27581fdcd00c064f3aad32433891570dedbd7abee1091201abc0e731846"
+  },
+  "entry": "selector.mjs",
+  "coverage": {
+    "renderer": "4481",
+    "material": "sharedassets2.assets:135",
+    "unconditionalCurrentDrawBindings": 0,
+    "qualifiedSourceReconstruction": {
+      "vertex": 34,
+      "fragment": 458
+    },
+    "parentContextGreenVariants": [
+      458,
+      490,
+      522,
+      554
+    ]
+  },
+  "limits": [
+    "Runtime variant vector order is an input; changing order changes fallback ties.",
+    "Final material/global keyword set, strict matching override and unsupported cache are current runtime inputs, not captured here.",
+    "No old source program/shader/texture/geometry is duplicated or mutated."
+  ]
+}

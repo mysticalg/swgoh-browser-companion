@@ -1,0 +1,553 @@
+{
+  "schema": "cantina-modern-matcap/1",
+  "base": "7a56f999f725f155e8eb9150d66595cd2c704750",
+  "shader": "resources.assets:712",
+  "shaderSerializedSha256": "020564c2fa7425c3db77a805a7614fb4fce0ec3719591ee01430125a4e16e795",
+  "files": {
+    ".gitattributes": {
+      "sha256": "ad9af71df60c7dd95e519caeb135c44175987fddb3faefc330fa2f2dd23ee5e2",
+      "bytes": 61
+    },
+    "adapter.mjs": {
+      "sha256": "c203e27581fdcd00c064f3aad32433891570dedbd7abee1091201abc0e731846",
+      "bytes": 12084
+    },
+    "context-evidence.json": {
+      "sha256": "5cb7fd35496b77f1096fc3046642c5d93a9438f52ec8cf43dfd19cac099b08d6",
+      "bytes": 4661
+    },
+    "programs/150-15.asm": {
+      "sha256": "fbb72797d830875c0386cfc124fd1da7318ed385d2b73431bb8ef665ca72d5e0",
+      "bytes": 6267
+    },
+    "programs/150-15.dxbc": {
+      "sha256": "854bd54951b1a743c5283155a18f153c044d893f86478968e75cca75c7ad5ca1",
+      "bytes": 5076
+    },
+    "programs/34-15.asm": {
+      "sha256": "20b0164d881bf021287813271f0ea8deda5e909c811c05b7f0bb25c40e67fa94",
+      "bytes": 4989
+    },
+    "programs/34-15.dxbc": {
+      "sha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f",
+      "bytes": 3740
+    },
+    "programs/458-17.asm": {
+      "sha256": "405f766a76323f369c77e2c86e1394b287b6f7fe03c13e286a900bf08b477926",
+      "bytes": 1577
+    },
+    "programs/458-17.dxbc": {
+      "sha256": "41b36cf29b7a650cddc0d0ac8b2f26de80bf82e95a03ffa3936ea27979df0346",
+      "bytes": 788
+    },
+    "programs/490-17.asm": {
+      "sha256": "f41f2ece987ec76b74277cc39d1ada04215f2c78ed61673c2d9e60417e3a0370",
+      "bytes": 1802
+    },
+    "programs/490-17.dxbc": {
+      "sha256": "7c44c2ac83fd21a4bc9725cad0fe37e64cef3685c82ce59ea445cf23e514c2fd",
+      "bytes": 988
+    },
+    "programs/522-17.asm": {
+      "sha256": "460072d26171cf8f8694987d6b04736134e99454674fd650be345812748dd9fa",
+      "bytes": 1756
+    },
+    "programs/522-17.dxbc": {
+      "sha256": "e8edf4956030434533b44471321b4a8120a98a4547b040ff0961cb86323a0c8e",
+      "bytes": 956
+    },
+    "programs/554-17.asm": {
+      "sha256": "f1912243b343f96ec2c329dc1b429013df470502f5e8bd5180fe14f4d3324c11",
+      "bytes": 1954
+    },
+    "programs/554-17.dxbc": {
+      "sha256": "6b65f5d0fddc1f46933575a2d669f1ea39af1128d67c78600ef12cf4c5ab40c0",
+      "bytes": 1140
+    },
+    "programs/574-17.asm": {
+      "sha256": "9e7971c5377807d3b5dc7980f08dc6c571500ccca7df7c425de837738ae74692",
+      "bytes": 2820
+    },
+    "programs/574-17.dxbc": {
+      "sha256": "747b9e4aaf025e601f58dc95fa849bfd3e71d0f1229344dac0196ce5603a8cc1",
+      "bytes": 1824
+    },
+    "programs/586-17.asm": {
+      "sha256": "36d2635d5c4b5055736b025a370b4457e7c10ec668283e22a1e32080c95c8009",
+      "bytes": 1857
+    },
+    "programs/586-17.dxbc": {
+      "sha256": "cd20fa272a1c1a6e86cc3ba889e7650506fe0574b08fe23f26f65b751c1851b8",
+      "bytes": 1008
+    },
+    "programs/602-17.asm": {
+      "sha256": "12d566d65af0b21db0257fb5908d6c6695ddce7eeb30faf95360728d5807fe03",
+      "bytes": 1939
+    },
+    "programs/602-17.dxbc": {
+      "sha256": "43932a882cb2a07fa637db4820feb0898b2466669fb27389188eaa761d06f0e8",
+      "bytes": 1040
+    },
+    "programs/650-17.asm": {
+      "sha256": "ee06117e0b4d935d07b9701e941c41744b844ff4d9776dd5092edc3b36e7d8eb",
+      "bytes": 2036
+    },
+    "programs/650-17.dxbc": {
+      "sha256": "cfd17a2030fe479dca2cc7cc3bae5b664e907878e279f97017ba2e6ba293d4c0",
+      "bytes": 1176
+    },
+    "programs/666-17.asm": {
+      "sha256": "d6b4080d0ce0630b14b5709ca56d2a983b902baea1575a1837391748eab8a16c",
+      "bytes": 2118
+    },
+    "programs/666-17.dxbc": {
+      "sha256": "8792ea922b6d132677564832a756ec4db353a9cdde4a223fff4f28e87030fac5",
+      "bytes": 1208
+    },
+    "programs/parameters-11.bin": {
+      "sha256": "2402b2dc1d5da6c37147b1a427243f178a6d969fa4745a5258af941c15a5b01a",
+      "bytes": 640
+    },
+    "programs/parameters-18.bin": {
+      "sha256": "031f29e00291aa389dea14ba0cc35007478d1bb2395cf7ea782a2acdc826126c",
+      "bytes": 220
+    },
+    "programs/parameters-285.bin": {
+      "sha256": "ffbb6b36fc124afc2870b5c5e2036f696ba5cafd00a986fbbf114d7aacafed14",
+      "bytes": 92
+    },
+    "programs/parameters-307.bin": {
+      "sha256": "3c2606d93249d58c07d2b95fe3ada0d94bb072de6a45eff2f51191876d60de4a",
+      "bytes": 128
+    },
+    "programs/parameters-329.bin": {
+      "sha256": "11d0c78be09c6dff1366584a203b37312a77d843879a7bc8fd90781b8d92c04d",
+      "bytes": 128
+    },
+    "programs/parameters-351.bin": {
+      "sha256": "f363835a437b0dc005742c5e0c88b1610a0ea6b87a06fd31aac25013ba53e613",
+      "bytes": 164
+    },
+    "programs/parameters-364.bin": {
+      "sha256": "001c58c34202266f4dfaf83dd08abecc092f8a964d7ff41b15b599086aa940e4",
+      "bytes": 456
+    },
+    "programs/parameters-372.bin": {
+      "sha256": "6b35d77494cc1655cac9766dee70eb3477355c2f14c5795cc0607a75c1adf73b",
+      "bytes": 160
+    },
+    "programs/parameters-382.bin": {
+      "sha256": "e675d3739b50cfa5768986053634bdac0ba9f43c36de0d7a9ab3e575b25a7464",
+      "bytes": 156
+    },
+    "programs/parameters-412.bin": {
+      "sha256": "57966bf1703c55b7e2c7f7db623f7c88d8bfb54ebe4407ff1c2f16a7532340fd",
+      "bytes": 196
+    },
+    "programs/parameters-422.bin": {
+      "sha256": "bac63fb6a509ccf5fce93215bea59e006bc3452684194426edebe08e82f6c033",
+      "bytes": 192
+    },
+    "programs/parameters-9.bin": {
+      "sha256": "a793df6c9d71f6c60eeb34efac40a12ccdf21accf6805b40277c8171590e4e49",
+      "bytes": 220
+    },
+    "programs.json": {
+      "sha256": "5f9a7ccf31b92f5fb6ae092fe8e5a6260c700509be4be7e91538961dbd60ddbb",
+      "bytes": 24190
+    },
+    "source.json": {
+      "sha256": "1dbdadd43f88fea55a830ffd4d56f127e83f6adfbb38b6df8e8763f23362efd6",
+      "bytes": 401313
+    }
+  },
+  "bindings": [
+    {
+      "rendererId": "3523",
+      "nodeId": "1004",
+      "meshId": "sharedassets2.assets:356",
+      "meshSha256": "412319f28a56e3eab4d47fc7d6eba2ae4dd56ffd108c3f640abb4a9ade50e906",
+      "materialIds": [
+        "sharedassets2.assets:130"
+      ],
+      "authoredVisible": false,
+      "type": "MeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "3578",
+      "nodeId": "881",
+      "meshId": "sharedassets2.assets:393",
+      "meshSha256": "a56988084a1aa31aedc5b0d38342e30b1ee57d31aaa7a4d796abbb24630ec203",
+      "materialIds": [
+        "sharedassets2.assets:52"
+      ],
+      "authoredVisible": true,
+      "type": "MeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "3633",
+      "nodeId": "778",
+      "meshId": "sharedassets2.assets:355",
+      "meshSha256": "352777336fa97fa3f288fbe5702e5e736e4a2e8ca8c89a9ae13bd632981697c9",
+      "materialIds": [
+        "sharedassets2.assets:22"
+      ],
+      "authoredVisible": false,
+      "type": "MeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "3662",
+      "nodeId": "577",
+      "meshId": "sharedassets2.assets:411",
+      "meshSha256": "1f4feb6dd9231f8573f2a8525915931dc09b08e909014a0e45783eea9188120d",
+      "materialIds": [
+        "sharedassets2.assets:20"
+      ],
+      "authoredVisible": false,
+      "type": "MeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "3696",
+      "nodeId": "516",
+      "meshId": "sharedassets2.assets:384",
+      "meshSha256": "8c75348eafbde4ffb59b77e5cc3eeb5bd7cea9e636e413534f696c8ceff5b976",
+      "materialIds": [
+        "sharedassets2.assets:50"
+      ],
+      "authoredVisible": true,
+      "type": "MeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "3834",
+      "nodeId": "1731",
+      "meshId": "sharedassets2.assets:397",
+      "meshSha256": "52425b8f32f2ef666e51cf135d244ecf6f27e4fb6035708dc59d7992d7e21517",
+      "materialIds": [
+        "sharedassets2.assets:18"
+      ],
+      "authoredVisible": true,
+      "type": "MeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4477",
+      "nodeId": "1080",
+      "meshId": "sharedassets2.assets:339",
+      "meshSha256": "da328414f16c6262d5a915180f5e11f66bb801e2d521c8f162250e2bcf79387f",
+      "materialIds": [
+        "sharedassets2.assets:132"
+      ],
+      "authoredVisible": false,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4478",
+      "nodeId": "696",
+      "meshId": "sharedassets2.assets:333",
+      "meshSha256": "092233609b3a0e8dd159d85b09be945398b8f780ab624ff7bd99165350ed8dd8",
+      "materialIds": [
+        "sharedassets2.assets:133"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4479",
+      "nodeId": "1116",
+      "meshId": "sharedassets2.assets:331",
+      "meshSha256": "e12d718bfd7d0af84b31c481516734ea8b49ed40231710c9b9724d38c3588105",
+      "materialIds": [
+        "sharedassets2.assets:128"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4480",
+      "nodeId": "1367",
+      "meshId": "sharedassets2.assets:343",
+      "meshSha256": "16377397bc21c3d5c56d6cc0b7fb7c5e1d9b16b62c25277fc5078d8b01778709",
+      "materialIds": [
+        "sharedassets2.assets:131"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4481",
+      "nodeId": "1438",
+      "meshId": "sharedassets2.assets:348",
+      "meshSha256": "f8b2d7e433f96f6612c8b86ef05554967e87517f2c2114b9b44e2ff086e1a9ad",
+      "materialIds": [
+        "sharedassets2.assets:135"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "unavailable-keyword-selection",
+      "reason": "m135 saved keywords omit both green groups; 458/490/522/554 differ. No native runtime variant selector proof."
+    },
+    {
+      "rendererId": "4482",
+      "nodeId": "112",
+      "meshId": "sharedassets2.assets:414",
+      "meshSha256": "9a301eadd3aaa8858710c11839e9b1d2e8e0ff8d8cb906b86bbf502db24aa886",
+      "materialIds": [
+        "sharedassets2.assets:132"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4483",
+      "nodeId": "979",
+      "meshId": "sharedassets2.assets:412",
+      "meshSha256": "56a6c0078df15cfb32cada80ce5f374fdd328bee32e59408b20711c4ac538899",
+      "materialIds": [
+        "sharedassets2.assets:134"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4484",
+      "nodeId": "831",
+      "meshId": "sharedassets2.assets:337",
+      "meshSha256": "09b67beb24b323d42a20d5db5571c09f1f3d118d650f14b5b141378864bd1099",
+      "materialIds": [
+        "sharedassets2.assets:129"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    },
+    {
+      "rendererId": "4485",
+      "nodeId": "822",
+      "meshId": "sharedassets2.assets:350",
+      "meshSha256": "99036d2fe8527b8a2183f34d340d43d0a1692853e8c6efaf6a23cfdcfae75685",
+      "materialIds": [
+        "sharedassets2.assets:132"
+      ],
+      "authoredVisible": true,
+      "type": "SkinnedMeshRenderer",
+      "status": "supported-with-explicit-draw-context",
+      "reason": null
+    }
+  ],
+  "coverage": {
+    "total": 15,
+    "supported": 14,
+    "authoredVisible": 11,
+    "supportedAuthoredVisible": 10,
+    "supportedRigid": 6,
+    "supportedSkinned": 8,
+    "pending": [
+      "4481"
+    ]
+  },
+  "textureDependencies": [
+    {
+      "id": "resources.assets:306",
+      "path": "assets/cantina-modern/textures/resources.assets_306.png",
+      "pngSha256": "e33dbe680f05b0476545fdbe75cc39f2ef8b40110c9c8736ae17070ba2243a53",
+      "rgbaSha256": "07fb15f28dbc6886bfca8a964fd39e63ba134ba47b4fa1e79d7da7ce29c24ffe"
+    },
+    {
+      "id": "resources.assets:456",
+      "path": "assets/cantina-modern/textures/resources.assets_456.png",
+      "pngSha256": "a7fd13f7645eca0fa7e57fb6fe6e82ced0367f376371573cb302628fa713d494",
+      "rgbaSha256": "e7f651d1919f559b94d5771da344450d244f43bf4466af98d09b136719defa3a"
+    },
+    {
+      "id": "resources.assets:294",
+      "path": "assets/cantina-modern/textures/resources.assets_294.png",
+      "pngSha256": "a1d4ac15114d4a1d0a1ce57e91046246f73f47521479b123e3c70ff84d0b0f78",
+      "rgbaSha256": "3785f3ff6d94f5e345ebf909c39230a3bede746576470aebbecc8445da7bca24"
+    },
+    {
+      "id": "sharedassets2.assets:199",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_199.png",
+      "pngSha256": "3d7b9528fcea8ee564496ff7ceb66ad9ffd2ac4fca335746519333e20ae014e3",
+      "rgbaSha256": "6fb9470a6110e42c06dbd94f2c878d07d98e1450f48c16ce6f91fc83c99c0d92"
+    },
+    {
+      "id": "resources.assets:295",
+      "path": "assets/cantina-modern/textures/resources.assets_295.png",
+      "pngSha256": "c2deb086320927fc32aeab6178858b67537c33d02f7458d6727bf66214ecbcc2",
+      "rgbaSha256": "9dca240d2837dba36b0c99db9350999e4928843ed78b08a74421348738e28884"
+    },
+    {
+      "id": "sharedassets2.assets:328",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_328.png",
+      "pngSha256": "200cb1470abe6d7a3f95a20d75efc836483214099ab47ecbe620089e1accc607",
+      "rgbaSha256": "b4acf3f2f803da9a80a0bda6e9dad091ee786cf957de5dbabf464c1e42de2c85"
+    },
+    {
+      "id": "sharedassets2.assets:268",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_268.png",
+      "pngSha256": "ed8a08cb710102fbbef110177aaecdab3817e05a8143185ae860e216094f7eba",
+      "rgbaSha256": "161808700326f95bfdecb2eec3dcab379b9efd2184d91aca740241d801be9599"
+    },
+    {
+      "id": "sharedassets2.assets:257",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_257.png",
+      "pngSha256": "4721f9a717e031c0db4cd88a9a5c3d6b78274b74abcf3bb7808e927adf9a069b",
+      "rgbaSha256": "10265300653108cf9209a149e23dc7735d939abe6abf7a95fcd87dd58c7e6faa"
+    },
+    {
+      "id": "sharedassets2.assets:231",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_231.png",
+      "pngSha256": "52eb14d78b49844b2aecbca2b0f1dab51da85e29e6fecbd3505fe683740e8d32",
+      "rgbaSha256": "ed8c7338c2773a670a7456f04daf2feed5e207a2e4db0f5807195b2e7e5ddc47"
+    },
+    {
+      "id": "resources.assets:410",
+      "path": "assets/cantina-modern/textures/resources.assets_410.png",
+      "pngSha256": "5ee9fbde694d955d06cf2b207f65c3a071ce4f0c24a8240eb25606f55b59fbf3",
+      "rgbaSha256": "4ab589b8423c13f8f33994356d5b696d9b3b56d968e1939f2088c53b5149e6cf"
+    },
+    {
+      "id": "sharedassets2.assets:256",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_256.png",
+      "pngSha256": "f1c297dab4f6115d9bb888a38173869ee10170fa2da84ea7e9968df83306e4c1",
+      "rgbaSha256": "110b6bdd49e64e507d38ee68bfba6bfafbbcedfcb7e28c5922f3977457e97dd8"
+    },
+    {
+      "id": "sharedassets2.assets:213",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_213.png",
+      "pngSha256": "4a959f7defc36393be1e27cb4f36c666aab71a0cccdd90b8803ec930887b8f07",
+      "rgbaSha256": "f112fb31fe5fc1c480c3ad508cf8c1c4d2cba003a0dff34fc083ddf6cc1db709"
+    },
+    {
+      "id": "sharedassets2.assets:309",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_309.png",
+      "pngSha256": "0ff1c683005c1499e7e833dc7f05940678e615275f90695edee153be76aef26a",
+      "rgbaSha256": "53c5df3b656e50cfd8a094b25126b3dbe039695b8199429e5beb6432423137e3"
+    },
+    {
+      "id": "sharedassets2.assets:227",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_227.png",
+      "pngSha256": "6c9c1a8fcd248bba66dc25ae1f45c5ae37b4e337231cabfb5e115a702157c6b5",
+      "rgbaSha256": "0130eb260675097e6fa277aa253f41213b937b67edb4aa96988a23a071bc7358"
+    },
+    {
+      "id": "sharedassets2.assets:217",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_217.png",
+      "pngSha256": "518d24da5fb3a84172b79d0be77a34af0628fc9c47f260a5cfcae03358251824",
+      "rgbaSha256": "700cf334fbdffc56a9fdc4051e99d641f143a691a3015ff40ac2e9b2b6369595"
+    },
+    {
+      "id": "sharedassets2.assets:258",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_258.png",
+      "pngSha256": "d13e40e84c4ae241596e8e7594854d861423abe42c9cf45c9233abd8527389f8",
+      "rgbaSha256": "b7211e4f43385f38e2c82c1980c5ed8669e5f50897d60d9dfb0580552fe7ff2b"
+    },
+    {
+      "id": "resources.assets:254",
+      "path": "assets/cantina-modern/textures/resources.assets_254.png",
+      "pngSha256": "c780b2081de5776446b7919025a46a7d09591bda456bba188700d4d5c5c57ab1",
+      "rgbaSha256": "40b9afdc2ed600da230e78dc16f04f1c8f379927f3783c1c414c6a9aa645fde3"
+    },
+    {
+      "id": "sharedassets2.assets:252",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_252.png",
+      "pngSha256": "f08f8dabb2edd6992ffea19f3af28578ace01eee5add24f263e92b9f7ccfc5c9",
+      "rgbaSha256": "1caac9e93881f7d5fc551b323cb0f1ffac5b20af02aa60eb3797934ea7ae7945"
+    },
+    {
+      "id": "sharedassets2.assets:319",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_319.png",
+      "pngSha256": "096be5b4801144138552cb9072056f21ac54968079b67f66f909ca58fa48ba87",
+      "rgbaSha256": "d69d29b77a38c9fbd25f7c8bba422d8235a30d340eb193f488768fc65f197727"
+    },
+    {
+      "id": "sharedassets2.assets:316",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_316.png",
+      "pngSha256": "fd51871efea7f430cb0d8fc044207d723bf12d1ea1229ec3de41aab50c70f794",
+      "rgbaSha256": "d719192b58e0dccdceaff0afd7b2a6a0441af05af6cd801184c77b15bbaf5dfe"
+    },
+    {
+      "id": "sharedassets2.assets:300",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_300.png",
+      "pngSha256": "6fd42141e3f86b09860bc6b594705816b9b84276d76ab61fb7f709bed0646062",
+      "rgbaSha256": "aec45985ffc538ae9d1300ca27d0e7619fd2679aec0ed9090a0173ce7481f804"
+    },
+    {
+      "id": "resources.assets:479",
+      "path": "assets/cantina-modern/textures/resources.assets_479.png",
+      "pngSha256": "19eede9c70aa2e5b36f37548d5dd2ff11e5fb53672a592a499a32b0c052461d2",
+      "rgbaSha256": "bfb5bf1945b26c5e7370398680abc8cb3fd97ea3f4bcc7f80a26c5f4fd36df56"
+    },
+    {
+      "id": "sharedassets2.assets:308",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_308.png",
+      "pngSha256": "2af45f40072c47301712b7a69bb5b03d69f41ef7f86deaf60aec168926b3dcf7",
+      "rgbaSha256": "b4f0a3203953eb643ed4b1cea722e05a2112fa7ff86fa939c5f6a753765fbac9"
+    },
+    {
+      "id": "sharedassets2.assets:290",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_290.png",
+      "pngSha256": "46daf3c5ebf60854ae9094d29ac38b39c0b6573a1e62416069128a67e46e64e7",
+      "rgbaSha256": "55740440f7c59c65529c46eed9cfcf2df46c0a4ec0628ffab31d36aeb5c0c395"
+    },
+    {
+      "id": "sharedassets2.assets:251",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_251.png",
+      "pngSha256": "36f6484e81ce7350a0ca3c0f9f6ef58c2485efbb5eae8adcba539082befba486",
+      "rgbaSha256": "9bcf26eaba0d54f362e1e86fcbd90fa3a34fae1d26df8c6521b2e64fe335ae1c"
+    },
+    {
+      "id": "sharedassets2.assets:187",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_187.png",
+      "pngSha256": "87f567c07d533ae9602eef38dc07b0d47f85bce5cebd0d6df14688e54495434e",
+      "rgbaSha256": "cd8e8e57034c78076368e639d0adc8f72d54b142baec6ae6d913c23f9ae0c2e7"
+    },
+    {
+      "id": "sharedassets2.assets:225",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_225.png",
+      "pngSha256": "47a4b3183f18917c735f8c9c7c042e11ed8e3ec614045c70ccbf6d04bf80975c",
+      "rgbaSha256": "52188cef78e39cd48232ed4b5c459d3483c65c733ec027f55624925f9cf19ef8"
+    },
+    {
+      "id": "sharedassets2.assets:219",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_219.png",
+      "pngSha256": "7ef48d892703efcf8b03dda2cb33735e92f41bfcfed4c7ab33711d4a2d62d661",
+      "rgbaSha256": "4a361361b6422c4046162e9991b01d3fc83ddd2bb56ed5c7b14d0cbb644a75a8"
+    },
+    {
+      "id": "sharedassets2.assets:249",
+      "path": "assets/cantina-modern/textures/sharedassets2.assets_249.png",
+      "pngSha256": "3a47c0a2f228e51fd1cef4626a53731a82982f64497485038a776206425d4300",
+      "rgbaSha256": "2a6b83ca49b2d2faf643c72c45dc3cb4d02b665269c3b6efe4af8b373c0e9527"
+    }
+  ],
+  "foreignFixturePins": {
+    "sceneAndRuntime": "62c7be0",
+    "nativeNpc": "ea0b689364f9008b530dc419dd5b2be094bdd311"
+  },
+  "outputContract": "Raw native Gamma arithmetic; NoColorSpace textures; no shader tone/output/fog encoding; parent retains final output policy."
+}

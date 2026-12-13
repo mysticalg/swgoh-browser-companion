@@ -1,0 +1,346 @@
+{
+  "fixtureMeaning": "Pure numeric/selection fixture, not a new render or current-game observation",
+  "missingContext": {
+    "status": "unavailable",
+    "code": "effective-draw-context-required",
+    "detail": "Saved keywords/editor floats alone do not establish the active post-global/remap set, strict option, runtime variant order and exclusion cache."
+  },
+  "reconstruction": {
+    "status": "selected",
+    "mode": "authored-default-reconstruction",
+    "currentStateIndependentlyProved": false,
+    "qualification": "Original native subset on pinned serialized inputs and explicitly reconstructed no-override/no-exclusion runtime table; current draw unproved.",
+    "identity": {
+      "rendererId": "4481",
+      "materialSha256": "a70303f5d8312c417ee6071a567c37fab9ca1c7f8db8bbeebde365cb1fb29ea3",
+      "shaderSha256": "020564c2fa7425c3db77a805a7614fb4fce0ec3719591ee01430125a4e16e795",
+      "meshSha256": "f8b2d7e433f96f6612c8b86ef05554967e87517f2c2114b9b44e2ff086e1a9ad"
+    },
+    "effectiveKeywords": [
+      "_BLUECHANNEL_EMISSIVE",
+      "_CLOTH_DISABLED",
+      "_GHOST_OFF",
+      "_HOLOGRAM_OFF",
+      "_MATCAPMODE_SINGLE",
+      "_STEALTH_OFF"
+    ],
+    "strictShaderVariantMatching": false,
+    "selected": {
+      "progVertex": {
+        "ordinal": 15,
+        "score": -26,
+        "kind": "closest",
+        "blobIndex": 34,
+        "parentProgramFile": "programs/34-15.asm",
+        "dxbcSha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f",
+        "keywordNames": [
+          "_MATCAPMODE_SINGLE",
+          "_GREENCHANNEL_NOTINT",
+          "_GREENCHANNEL2_NOTINT",
+          "_BLUECHANNEL_EMISSIVE",
+          "_HOLOGRAM_OFF",
+          "_CLOTH_DISABLED",
+          "_STEALTH_OFF",
+          "_GHOST_OFF"
+        ]
+      },
+      "progFragment": {
+        "ordinal": 15,
+        "score": -26,
+        "kind": "closest",
+        "blobIndex": 458,
+        "parentProgramFile": "programs/458-17.asm",
+        "dxbcSha256": "41b36cf29b7a650cddc0d0ac8b2f26de80bf82e95a03ffa3936ea27979df0346",
+        "keywordNames": [
+          "_MATCAPMODE_SINGLE",
+          "_GREENCHANNEL_NOTINT",
+          "_GREENCHANNEL2_NOTINT",
+          "_BLUECHANNEL_EMISSIVE",
+          "_HOLOGRAM_OFF",
+          "_CLOTH_DISABLED",
+          "_STEALTH_OFF",
+          "_GHOST_OFF"
+        ]
+      }
+    }
+  },
+  "parentBinding": {
+    "materialId": "sharedassets2.assets:135",
+    "savedKeywordsUnchanged": [
+      "_BLUECHANNEL_EMISSIVE",
+      "_CLOTH_DISABLED",
+      "_GHOST_OFF",
+      "_HOLOGRAM_OFF",
+      "_MATCAPMODE_SINGLE",
+      "_STEALTH_OFF"
+    ],
+    "programs": [
+      {
+        "index": 34,
+        "file": "programs/34-15.asm",
+        "dxbcSha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f"
+      },
+      {
+        "index": 458,
+        "file": "programs/458-17.asm",
+        "dxbcSha256": "41b36cf29b7a650cddc0d0ac8b2f26de80bf82e95a03ffa3936ea27979df0346"
+      }
+    ]
+  },
+  "explicitSyntheticGreenProfiles": [
+    {
+      "status": "selected",
+      "mode": "parent-confirmed-native-draw",
+      "currentStateIndependentlyProved": false,
+      "qualification": "Selection from parent-confirmed native draw inputs; this module does not independently observe or authenticate that state.",
+      "identity": {
+        "rendererId": "4481",
+        "materialSha256": "a70303f5d8312c417ee6071a567c37fab9ca1c7f8db8bbeebde365cb1fb29ea3",
+        "shaderSha256": "020564c2fa7425c3db77a805a7614fb4fce0ec3719591ee01430125a4e16e795",
+        "meshSha256": "f8b2d7e433f96f6612c8b86ef05554967e87517f2c2114b9b44e2ff086e1a9ad"
+      },
+      "effectiveKeywords": [
+        "_BLUECHANNEL_EMISSIVE",
+        "_CLOTH_DISABLED",
+        "_GHOST_OFF",
+        "_HOLOGRAM_OFF",
+        "_MATCAPMODE_SINGLE",
+        "_STEALTH_OFF",
+        "_GREENCHANNEL_NOTINT",
+        "_GREENCHANNEL2_NOTINT"
+      ],
+      "strictShaderVariantMatching": false,
+      "selected": {
+        "progVertex": {
+          "ordinal": 15,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 34,
+          "parentProgramFile": "programs/34-15.asm",
+          "dxbcSha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_NOTINT",
+            "_GREENCHANNEL2_NOTINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        },
+        "progFragment": {
+          "ordinal": 15,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 458,
+          "parentProgramFile": "programs/458-17.asm",
+          "dxbcSha256": "41b36cf29b7a650cddc0d0ac8b2f26de80bf82e95a03ffa3936ea27979df0346",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_NOTINT",
+            "_GREENCHANNEL2_NOTINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        }
+      }
+    },
+    {
+      "status": "selected",
+      "mode": "parent-confirmed-native-draw",
+      "currentStateIndependentlyProved": false,
+      "qualification": "Selection from parent-confirmed native draw inputs; this module does not independently observe or authenticate that state.",
+      "identity": {
+        "rendererId": "4481",
+        "materialSha256": "a70303f5d8312c417ee6071a567c37fab9ca1c7f8db8bbeebde365cb1fb29ea3",
+        "shaderSha256": "020564c2fa7425c3db77a805a7614fb4fce0ec3719591ee01430125a4e16e795",
+        "meshSha256": "f8b2d7e433f96f6612c8b86ef05554967e87517f2c2114b9b44e2ff086e1a9ad"
+      },
+      "effectiveKeywords": [
+        "_BLUECHANNEL_EMISSIVE",
+        "_CLOTH_DISABLED",
+        "_GHOST_OFF",
+        "_HOLOGRAM_OFF",
+        "_MATCAPMODE_SINGLE",
+        "_STEALTH_OFF",
+        "_GREENCHANNEL_NOTINT",
+        "_GREENCHANNEL2_TINT"
+      ],
+      "strictShaderVariantMatching": false,
+      "selected": {
+        "progVertex": {
+          "ordinal": 47,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 66,
+          "parentProgramFile": "programs/34-15.asm",
+          "dxbcSha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_NOTINT",
+            "_GREENCHANNEL2_TINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        },
+        "progFragment": {
+          "ordinal": 47,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 490,
+          "parentProgramFile": "programs/490-17.asm",
+          "dxbcSha256": "7c44c2ac83fd21a4bc9725cad0fe37e64cef3685c82ce59ea445cf23e514c2fd",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_NOTINT",
+            "_GREENCHANNEL2_TINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        }
+      }
+    },
+    {
+      "status": "selected",
+      "mode": "parent-confirmed-native-draw",
+      "currentStateIndependentlyProved": false,
+      "qualification": "Selection from parent-confirmed native draw inputs; this module does not independently observe or authenticate that state.",
+      "identity": {
+        "rendererId": "4481",
+        "materialSha256": "a70303f5d8312c417ee6071a567c37fab9ca1c7f8db8bbeebde365cb1fb29ea3",
+        "shaderSha256": "020564c2fa7425c3db77a805a7614fb4fce0ec3719591ee01430125a4e16e795",
+        "meshSha256": "f8b2d7e433f96f6612c8b86ef05554967e87517f2c2114b9b44e2ff086e1a9ad"
+      },
+      "effectiveKeywords": [
+        "_BLUECHANNEL_EMISSIVE",
+        "_CLOTH_DISABLED",
+        "_GHOST_OFF",
+        "_HOLOGRAM_OFF",
+        "_MATCAPMODE_SINGLE",
+        "_STEALTH_OFF",
+        "_GREENCHANNEL_TINT",
+        "_GREENCHANNEL2_NOTINT"
+      ],
+      "strictShaderVariantMatching": false,
+      "selected": {
+        "progVertex": {
+          "ordinal": 79,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 98,
+          "parentProgramFile": "programs/34-15.asm",
+          "dxbcSha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_TINT",
+            "_GREENCHANNEL2_NOTINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        },
+        "progFragment": {
+          "ordinal": 79,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 522,
+          "parentProgramFile": "programs/522-17.asm",
+          "dxbcSha256": "e8edf4956030434533b44471321b4a8120a98a4547b040ff0961cb86323a0c8e",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_TINT",
+            "_GREENCHANNEL2_NOTINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        }
+      }
+    },
+    {
+      "status": "selected",
+      "mode": "parent-confirmed-native-draw",
+      "currentStateIndependentlyProved": false,
+      "qualification": "Selection from parent-confirmed native draw inputs; this module does not independently observe or authenticate that state.",
+      "identity": {
+        "rendererId": "4481",
+        "materialSha256": "a70303f5d8312c417ee6071a567c37fab9ca1c7f8db8bbeebde365cb1fb29ea3",
+        "shaderSha256": "020564c2fa7425c3db77a805a7614fb4fce0ec3719591ee01430125a4e16e795",
+        "meshSha256": "f8b2d7e433f96f6612c8b86ef05554967e87517f2c2114b9b44e2ff086e1a9ad"
+      },
+      "effectiveKeywords": [
+        "_BLUECHANNEL_EMISSIVE",
+        "_CLOTH_DISABLED",
+        "_GHOST_OFF",
+        "_HOLOGRAM_OFF",
+        "_MATCAPMODE_SINGLE",
+        "_STEALTH_OFF",
+        "_GREENCHANNEL_TINT",
+        "_GREENCHANNEL2_TINT"
+      ],
+      "strictShaderVariantMatching": false,
+      "selected": {
+        "progVertex": {
+          "ordinal": 111,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 130,
+          "parentProgramFile": "programs/34-15.asm",
+          "dxbcSha256": "59bbad487ab35274bba742183d42c087c41f08b3235f47b0451511e9aae7034f",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_TINT",
+            "_GREENCHANNEL2_TINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        },
+        "progFragment": {
+          "ordinal": 111,
+          "kind": "exact",
+          "score": 8,
+          "blobIndex": 554,
+          "parentProgramFile": "programs/554-17.asm",
+          "dxbcSha256": "6b65f5d0fddc1f46933575a2d669f1ea39af1128d67c78600ef12cf4c5ab40c0",
+          "keywordNames": [
+            "_MATCAPMODE_SINGLE",
+            "_GREENCHANNEL_TINT",
+            "_GREENCHANNEL2_TINT",
+            "_BLUECHANNEL_EMISSIVE",
+            "_HOLOGRAM_OFF",
+            "_CLOTH_DISABLED",
+            "_STEALTH_OFF",
+            "_GHOST_OFF"
+          ]
+        }
+      }
+    }
+  ],
+  "trueEmptyStrict": {
+    "status": "unavailable",
+    "code": "strict-variant-missing",
+    "detail": "Native strict branch has no exact match; no invented default green bits."
+  },
+  "trueEmptyNonStrict": {
+    "status": "unavailable",
+    "code": "unported-parent-program",
+    "detail": "Native selection reached an original program outside the immutable037b translated subset."
+  }
+}

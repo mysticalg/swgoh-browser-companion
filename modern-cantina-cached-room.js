@@ -1,5 +1,6 @@
 import {createModernMinimapFactory} from './assets/cantina-modern-minimap/factory.mjs';
 import {attachModernHolograms} from './modern-cantina-holograms.js';
+import {attachModernMatcap} from './modern-cantina-matcap.js';
 import {createModernCantinaRoom as createNativeRoom} from './assets/cantina-modern-runtime/room.mjs';
 import {createModernCantinaAssetCache} from './modern-cantina-asset-cache.js';
 import {attachModernLightingFx} from './assets/cantina-modern-lighting-fx/effects.mjs';
@@ -12,7 +13,7 @@ export {MODERN_BASE_COMMIT} from './assets/cantina-modern-runtime/room.mjs';
  */
 export async function createModernCantinaRoom(options = {}) {
   const cache = createModernCantinaAssetCache(options);
-  let room, lightingFx, holograms, minimap;
+  let room, lightingFx, holograms, minimap, matcap;
   try {
     await cache.prime();room = await createNativeRoom({...options, fetcher: cache.fetch});
     if (options.lightingFx !== false) lightingFx = await attachModernLightingFx({room, THREE: options.THREE,
@@ -26,12 +27,15 @@ export async function createModernCantinaRoom(options = {}) {
     if(options.holograms===true && options.minimap!==false) minimap=await attachModernHolograms({room,THREE:options.THREE,
       resolveAsset:options.resolveAsset,fetcher:options.fetcher,textureFetcher:cache.fetch,signal:options.signal,getFrame:options.getHologramFrame,
       sourceFactory:createModernMinimapFactory,sourcePath:'assets/cantina-modern-minimap/source.json'});
+    if(options.matcap!==false) matcap=await attachModernMatcap({room,THREE:options.THREE,
+      resolveAsset:options.resolveAsset,fetcher:options.fetcher,assetFetcher:cache.fetch,
+      signal:options.signal,getFrame:options.getMatcapFrame});
     const pipeline = applyModernNativeColorPipeline(room, {THREE: options.THREE, mode: options.colorPolicy || MODERN_COLOR_POLICY});
     const describe = room.getDiagnostics.bind(room), dispose = room.dispose.bind(room), update = room.update.bind(room);
-    room.update = (...args) => {update(...args);holograms?.update(args[0]);minimap?.update(args[0]);};
-    room.getDiagnostics = () => ({...describe(), colorPresentation: pipeline.describe(), ...(lightingFx ? {lightingFx: lightingFx.getDiagnostics()} : {}), ...(holograms ? {holograms:holograms.diagnostics()} : {}), ...(minimap ? {minimap:minimap.diagnostics()} : {})});
-    room.dispose = () => {pipeline.restore();void minimap?.dispose();void holograms?.dispose();lightingFx?.dispose();dispose();};
+    room.update = (...args) => {update(...args);holograms?.update(args[0]);minimap?.update(args[0]);matcap?.update(args[0]);};
+    room.getDiagnostics = () => ({...describe(), colorPresentation: pipeline.describe(), ...(lightingFx ? {lightingFx: lightingFx.getDiagnostics()} : {}), ...(holograms ? {holograms:holograms.diagnostics()} : {}), ...(minimap ? {minimap:minimap.diagnostics()} : {}), ...(matcap ? {matcap:matcap.diagnostics()} : {})});
+    room.dispose = () => {pipeline.restore();matcap?.dispose();void minimap?.dispose();void holograms?.dispose();lightingFx?.dispose();dispose();};
     return room;
-  } catch (error) {await minimap?.dispose();await holograms?.dispose();lightingFx?.dispose();room?.dispose();throw error;}
+  } catch (error) {matcap?.dispose();await minimap?.dispose();await holograms?.dispose();lightingFx?.dispose();room?.dispose();throw error;}
   finally {await cache.clear();}
 }
