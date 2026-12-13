@@ -26,7 +26,7 @@ const create = (document, tag, className, text) => {const node = document.create
  * poses in export-local space; the room applies only the verified outer scale.
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
-  maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24,
+  maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24, nativeWeapons = null,
   rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit, retainOnHide = false} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
@@ -73,7 +73,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   }
   function detach(definition) {
     const actor = mounted.get(definition);if (!actor) return;
-    actor.shadowRelease?.();actor.wrapper.removeFromParent();actor.lease.object.removeFromParent();for (const level of actor.metrics.lodLevels) level.object.removeFromParent();actor.label.remove();mounted.delete(definition);
+    actor.weaponAbort?.abort();actor.weapon?.dispose();actor.shadowRelease?.();actor.wrapper.removeFromParent();actor.lease.object.removeFromParent();for (const level of actor.metrics.lodLevels) level.object.removeFromParent();actor.label.remove();mounted.delete(definition);
   }
   const resources = createRosterResources({provider: modelProvider, maxConcurrent, maxResident, maxCache, validate,
     onDetach: definition => detach(definition), onChange: () => {if (!destroyed && shown && pendingUI === null) pendingUI = window.requestAnimationFrame(flushUI);}});
@@ -116,6 +116,15 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         }
         lease.animation?.setVisible(shown);lease.animation?.setPaused(!shown);
         actor = {wrapper, lease, entry, label, strong, small, metrics, shadowRelease: displayLighting.configureActor(wrapper)};mounted.set(entry.definition, actor);
+        if(nativeWeapons) {
+          actor.weaponAbort=new AbortController();
+          actor.weaponWork=nativeWeapons.prepareLease({lease,definition:entry.definition,signal:actor.weaponAbort.signal}).then(effect=>{
+            if(destroyed || actor.weaponAbort.signal.aborted || mounted.get(entry.definition)!==actor){effect.dispose?.();return;}
+            actor.weapon=effect;
+            if(effect.ready){effect.setVisible(shown);effect.setPaused(!shown);effect.setReducedMotion(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true);effect.update(0,camera);requestRender();}
+          }).catch(()=>{actor.weaponUnavailable='native-weapon-attachment-unavailable';});
+        }
+
       }
       actor.entry = entry;actor.strong.textContent = entry.name;actor.small.textContent = `${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'}`;
       actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
@@ -133,6 +142,8 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     if (!cameraTouched) fitCamera(sceneBounds);requestRender();
   }
   function fitCamera(box) {
+    box=box.clone();
+    for(const a of mounted.values()){const b=a.weapon?.ready&&a.weapon.diagnostics().currentWorldGlowBounds;if(b)box.union(new THREE.Box3(new THREE.Vector3(...b.min),new THREE.Vector3(...b.max)));}
     const center = box.getCenter(new THREE.Vector3()), direction = new THREE.Vector3(0, .47, 1).normalize();
     camera.position.copy(center).add(direction);camera.lookAt(center);camera.updateMatrixWorld(true);
     const inverse = camera.quaternion.clone().invert(), tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), corners = [];
@@ -168,6 +179,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         for(const a of moving) {a.lease.animation.setReducedMotion(reduced);a.lease.animation.setPaused(false);a.lease.animation.setVisible(true);if(!reduced)a.lease.animation.update(Math.min(.1,Math.max(0,elapsed)));}
         lastFrameTime=time;
         if(moving.length && !reduced && time-lastShadowTime>=250) {renderer.shadowMap.needsUpdate=true;lastShadowTime=time;}
+        for(const a of mounted.values())if(a.weapon?.ready){a.weapon.setVisible(true);a.weapon.setPaused(false);a.weapon.setReducedMotion(reduced);a.weapon.update(reduced?0:Math.min(.1,Math.max(0,elapsed)),camera);}
         renderer.render(scene,camera);positionLabels();
       }
       if(moving.length && !reduced) requestRender();
@@ -227,13 +239,13 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     }
     syncScene();renderCoverage();emit();return getState();
   }
-  async function show(input) {const wasShown=shown;if (destroyed) throw Error('Roster Room destroyed');host.hidden = false;shown = true;if(!wasShown){lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setVisible(true);a.lease.animation?.setPaused(false);}}
+  async function show(input) {const wasShown=shown;if (destroyed) throw Error('Roster Room destroyed');host.hidden = false;shown = true;if(!wasShown){lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setVisible(true);a.lease.animation?.setPaused(false);a.weapon?.setVisible?.(true);a.weapon?.setPaused?.(false);}}
     try {initializeRenderer();lastError = null;error.hidden = true;} catch {lastError = '3D renderer unavailable';error.textContent = lastError;error.hidden = false;}
     if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
     resize();requestRender();if (onExit) exitButton.focus({preventScroll: true});emit();return getState();}
   function hide({release = false} = {}) {
     if (destroyed || !shown && !release) return;
-    shown = false;host.hidden = true;lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setPaused(true);a.lease.animation?.setVisible(false);}
+    shown = false;host.hidden = true;lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setPaused(true);a.lease.animation?.setVisible(false);a.weapon?.setPaused?.(true);a.weapon?.setVisible?.(false);}
     if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}
     if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}
     // One bounded collection remains leased for normal view changes. Its render
@@ -246,7 +258,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
     completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', animation: mounted.has(entry.definition) ? {active:verifiedDynamicRosterLease(mounted.get(entry.definition).lease), unavailable:mounted.get(entry.definition).lease.animationUnavailable?.reason||null} : null, ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
     framing: layout.framing ? {...layout.framing, bodyBand: [...layout.framing.bodyBand]} : null,
-    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, animatedActors: [...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease)).length, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
+    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, weaponActors: [...mounted.values()].filter(a=>a.weapon?.ready).length, animatedActors: [...mounted.values()].filter(a=>verifiedDynamicRosterLease(a.lease)).length, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
   async function requestExit(source = 'button') {
     if (!shown || destroyed || !onExit || exitPending) return false;
@@ -265,6 +277,6 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
   exitButton.onclick = () => requestExit('button');
   host.hidden = true;
-  return Object.freeze({update, show, hide, destroy, focus, requestExit, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();}, getState,
+  return Object.freeze({update, show, hide, destroy, focus, requestExit, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();await Promise.all([...mounted.values()].map(a=>a.weaponWork));requestRender();}, getState,
     get scene() {return scene;}, get camera() {return camera;}});
 }
