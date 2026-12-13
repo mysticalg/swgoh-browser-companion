@@ -6,15 +6,19 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {projectShipHangarInput} from '../ship-hangar-primary-feed.js';
+import {createPrimaryHangarResources} from '../companion-ship-hangar.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), work = path.join(root, 'work/ship-hangar-primary');
 await fs.mkdir(work, {recursive: true});
 const stored = JSON.parse(await fs.readFile(path.join(process.env.LOCALAPPDATA, 'SWGoHBrowserCompanion/private-hosting/handoff-final-idle-status.json')));
-const definitions = JSON.parse(await fs.readFile(path.join(root, 'assets/ship-hangar-primary-definitions.json'))), catalogue = JSON.parse(await fs.readFile(path.join(root, 'assets/ship-hangar/catalogue.json')));
+const definitions = JSON.parse(await fs.readFile(path.join(root, 'assets/ship-hangar-primary-definitions.json'))), baseCatalogue = JSON.parse(await fs.readFile(path.join(root, 'assets/ship-hangar/catalogue.json')));
+const sourceResources = await createPrimaryHangarResources({catalogue: baseCatalogue, definitions, resolveAsset: p => p,
+  fetcher: async p => new Response(await fs.readFile(path.join(root, p)))});
+const {catalogue, capabilities} = sourceResources;
 const frames = stored.accountBalances.accounts.map(p => ({source: 'confirmed-snapshot', confirmed: true, profile: {
   allyCode: p.allyCode, snapshotRevision: p.balanceRevision || p.snapshotRevision, syncedAt: p.balanceSyncedAt || p.syncedAt,
   rosterCount: p.rosterCount, roster: p.roster.map(u => Object.fromEntries(['definition', 'definitionId', 'stars', 'instanceId'].filter(k => u[k] !== undefined).map(k => [k, u[k]])))}}));
 const input = {ready: true, frames, scope: {mode: 'union', accounts: frames.map(f => f.profile.allyCode)}};
-const projected = projectShipHangarInput(input, {definitions, catalogue});assert.equal(projected.ready, true);
+const projected = projectShipHangarInput(input, {definitions, catalogue, capabilities});assert.equal(projected.ready, true);
 await fs.writeFile(path.join(work, 'fixture.html'), `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"/starwars/node_modules/three/build/three.module.js","three/addons/":"/starwars/node_modules/three/examples/jsm/"}}</script></head><body style="margin:0;overflow:hidden;background:#050810"><script type="module">
 import * as T from 'three';import {createCompanionShipHangar} from '/starwars/companion-ship-hangar.js';
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(1280,720);renderer.setPixelRatio(1);renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;document.body.append(renderer.domElement);
@@ -48,6 +52,16 @@ try {
   await page.selectOption('select[aria-label="Inspect an owned ship"]', 'TIEFIGHTERIMPERIAL');
   await page.getByRole('button', {name: 'Inspect', exact: true}).click();await page.evaluate(() => fixture.a.whenSettled());await page.evaluate(() => fixture.render());
   await page.screenshot({path: path.join(work, 'owned-tiefighter.png')});
+  await page.selectOption('select[aria-label="Inspect an owned ship"]', 'TIESILENCER');
+  await page.getByRole('button', {name: 'Inspect', exact: true}).click();await page.evaluate(() => fixture.a.whenSettled());await page.evaluate(() => fixture.render());
+  const tieProof = await page.evaluate(() => {
+    let body;fixture.a.getScene().traverse(o => {if (o.name === 'tie_silencer_mesh' && o.isMesh) body = o;});
+    return {hash: fixture.a.getProjection().ships.find(s => s.definition === 'TIESILENCER').modelSha256,
+      shader: body?.material.userData.nativeShader, shaderHash: body?.material.userData.shaderSha256,
+      scale: body?.parent.scale.toArray(), vertices: body?.geometry.getAttribute('position').count};
+  });
+  assert.equal(tieProof.hash, 'ace49c8f3b6914c71f18d02c2a2f3fe137c420c75d7c9376b2d3ffd7aa9dbb61');assert.equal(tieProof.shader, 'Custom/MatCap/Master Lit Ship');
+  assert.ok(tieProof.vertices > 0);await page.screenshot({path: path.join(work, 'owned-tie-silencer.png')});
   // Restore overview after inspection; full-size texture entry is deliberately
   // separate from overview cache, then ordinary view changes stay network-free.
   await page.evaluate(async input => {await fixture.a.show(input);fixture.render();}, input);
@@ -61,7 +75,7 @@ try {
   // Single/subset/full cycling reuses native static resources; no cached input written.
   for (const selected of [[frames[0]], frames.slice(0, 2), frames]) {
     const next = {ready: true, frames: selected, scope: {mode: selected.length === 1 ? 'single' : 'union', accounts: selected.map(f => f.profile.allyCode)}};
-    const p = projectShipHangarInput(next, {definitions, catalogue});
+    const p = projectShipHangarInput(next, {definitions, catalogue, capabilities});
     await page.evaluate(async next => {await fixture.a.show(next);fixture.render();}, next);
     assert.equal(await page.evaluate(() => fixture.a.getState().uniqueShips), p.uniqueShips);
   }
@@ -82,7 +96,7 @@ try {
       availableModels: projected.ships.filter(s => s.available).length, unavailableModels: projected.ships.filter(s => !s.available).map(s => ({definition: s.definition, prefab: s.prefab, reason: s.reason}))},
     initial: {displayed: initial.displayed, zones: initial.zones, cache: initial.cache, draw: initial.draw},
     coldMs, warmMs, coldRequests, warmAdditionalRequests: 0, totalLocalGetRequests: requests.length,
-    mobileOverflow, destroyed, errors, sourceScale: 1, scaleCheckedHulls: scales.length, screenshots: ['owned-hangar.png','owned-tiefighter.png','owned-fleet.png','owned-mobile.png'],
+    mobileOverflow, destroyed, errors, sourceScale: 1, scaleCheckedHulls: scales.length, tieProof, screenshots: ['owned-hangar.png','owned-tiefighter.png','owned-tie-silencer.png','owned-fleet.png','owned-mobile.png'],
     limitations: 'Static original reference poses. APP exhibition layout/light inputs/camera. Not native docking or exact Death Star Home.'};
   await fs.writeFile(path.join(work, 'browser-report.json'), JSON.stringify(report, null, 2));console.log(JSON.stringify(report));
-} finally {await browser.close();await new Promise(resolve => server.close(resolve));}
+} finally {await browser.close();await new Promise(resolve => server.close(resolve));await sourceResources.cache.destroy();}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {projectShipHangarInput, shipHangarContentKey} from '../ship-hangar-primary-feed.js';
 import {layoutOwnedShips} from '../ship-hangar/projection.mjs';
+import {createPrimaryHangarResources} from '../companion-ship-hangar.js';
 const definitions = JSON.parse(fs.readFileSync('assets/ship-hangar-primary-definitions.json'));
 const catalogue = JSON.parse(fs.readFileSync('assets/ship-hangar/catalogue.json'));
 const opts = {catalogue, definitions};
@@ -54,4 +55,39 @@ test('all supported native ships retained without hidden cap; wallet/revision ch
   assert.equal(layoutOwnedShips(first, catalogue).placements.length, first.ships.filter(s => s.available).length);
   next.frames[0].profile.snapshotRevision = 'new-wallet-revision';next.frames[0].profile.syncedAt++;
   assert.equal(shipHangarContentKey(first), shipHangarContentKey(projectShipHangarInput(next, opts)));
+});
+
+async function resources(extra = {}) {
+  let requests = 0;
+  const result = await createPrimaryHangarResources({catalogue, definitions, resolveAsset: p => '/starwars/' + p,
+    fetcher: async (url, options) => {assert.ok(url.startsWith('/starwars/assets/'));assert.equal(options.method, 'GET');assert.equal(options.credentials, 'omit');
+      requests++;return new Response(fs.readFileSync(url.slice('/starwars/'.length)));},
+    cacheOptions: {decodeImage: async () => ({width: 1, height: 1, close() {}}), ...extra}});
+  return {...result, requests: () => requests};
+}
+test('additive exact TIE/HMP capabilities close model/shader gaps without mutating old catalogue', async () => {
+  const r = await resources();assert.equal(Object.keys(catalogue.models).length, 83);assert.equal(Object.keys(r.catalogue.models).length, 84);
+  for (const [key, model] of Object.entries(catalogue.models)) assert.equal(r.catalogue.models[key], model);
+  // This exact pinned UnitDef revision has no HMP player definition. Its
+  // verified source hull/shader capability is not invented ownership evidence.
+  assert.equal(Object.values(definitions.byId).find(d => d.unitPrefab === r.capabilities.hmp.prefab), undefined);
+  const next = input(frame('account-a', [ship('TIESILENCER')]));
+  const projection = projectShipHangarInput(next, {definitions, catalogue: r.catalogue, capabilities: r.capabilities});
+  assert.equal(projection.ships.filter(s => s.available).length, 1);
+  for (const prefab of ['unit.tie_silencer_pre', r.capabilities.hmp.prefab]) {
+    const record = r.catalogue.models[prefab], lease = await r.cache.acquire(record);let meshes = 0;
+    lease.object.traverse(o => {if (o.isMesh) {meshes++;assert.equal(o.material.isShaderMaterial, true);assert.equal(o.material.toneMapped, false);}});
+    assert.ok(meshes > 0);assert.deepEqual(lease.object.scale.toArray(), [1, 1, 1]);lease.release();
+    const count = r.requests(), warm = await r.cache.acquire(record);warm.release();assert.equal(r.requests(), count);
+  }
+  assert.equal(r.cache.stats().leases, 0);await r.cache.destroy();assert.equal(r.cache.stats().entries, 0);
+});
+test('additive HMP cancellation and bounded detail keys release all pending source leases', async () => {
+  let release, started;const wait = new Promise(r => {release = r;}), begun = new Promise(r => {started = r;});
+  const r = await resources({decodeImage: async () => {started();await wait;return {width: 1, height: 1, close() {}};}});
+  const record = r.catalogue.models[r.capabilities.hmp.prefab], cancel = new AbortController();
+  await assert.rejects(r.cache.acquire(record, {detail: 'unbounded-key'}), /bounded/);
+  const pending = r.cache.acquire(record, {signal: cancel.signal});await begun;cancel.abort();release();
+  await assert.rejects(pending, {name: 'AbortError'});assert.equal(r.cache.stats().leases, 0);
+  const fresh = await r.cache.acquire(record);fresh.release();await r.cache.destroy();assert.equal(r.cache.stats().textures, 0);
 });

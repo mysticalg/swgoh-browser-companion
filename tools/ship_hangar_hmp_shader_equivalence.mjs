@@ -1,0 +1,21 @@
+import fs from 'node:fs/promises';import crypto from 'node:crypto';
+import {execute} from '../work/cantina-modern-hologram-shaders/reference.mjs';
+const root='assets/ship-hangar-hmp-shader/',source=JSON.parse(await fs.readFile(root+'source.json'));
+const instructions=text=>text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('//')&&!l.startsWith('dcl_')&&!/^[vp]s_/.test(l)).join('\n');
+const vertex=await fs.readFile(root+source.selectedPrograms.find(p=>p.index===162).file,'utf8'),vertex2=await fs.readFile(root+source.selectedPrograms.find(p=>p.index===194).file,'utf8'),shipVS=await fs.readFile('assets/ship-hangar/shader-source/897986183306319113-22.asm','utf8');
+const normalizedVS=instructions(vertex).replaceAll('cb0[4]','cb0[3]').replaceAll('cb0[6]','cb0[5]');
+if(normalizedVS!==instructions(shipVS)||vertex!==vertex2)throw Error('Original vertex-program equivalence not established');
+const ps0=await fs.readFile(root+'586-17.asm','utf8'),ps1=await fs.readFile(root+'618-17.asm','utf8'),shipPS=await fs.readFile('assets/ship-hangar/shader-source/897986183306319113-78.asm','utf8');
+const normalizedPS=instructions(ps0).replaceAll('cb0[6]','cb0[5]').replaceAll('cb0[7].xxxx','cb0[6].yyyy');
+const specializedShipPS=instructions(shipPS).replace('mul o0.w, r0.w, cb0[6].x','mov o0.w, r0.w');
+if(normalizedPS!==specializedShipPS)throw Error('Original fragment-program equivalence not established');
+let maximumError=0,seed=12345;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const examples=[];
+for(let n=0;n<1024;n++){const rgba=Array.from({length:4},()=>Array.from({length:4},rand)),light=[rand()*3,rand()*3,rand()*3,1],bright=rand()*2,brightB=rand()*2,illum=rand()*3;
+ const args={inputs:{v1:[.2,.3,.4,.5],v2:light},cb:{'cb0[2]':[.5,.5,.5,0],'cb0[6]':[bright,2,1,illum],'cb0[7]':[brightB,0,0,0]},sample:t=>rgba[t]};const a=execute(ps0,args).o0,b=execute(ps1,args).o0,c=execute(shipPS,{...args,cb:{'cb0[5]':[bright,2,1,illum],'cb0[6]':[1,brightB,0,0]}}).o0;
+ for(let i=0;i<4;i++)maximumError=Math.max(maximumError,Math.abs(a[i]-b[i]),Math.abs(a[i]-c[i]));if(n<8)examples.push({rgba,light,bright,brightB,illum,nativeNotint:a,nativeTintNeutral:b,reusedShip:c});
+}
+if(maximumError>1e-5)throw Error('Neutral secondary tint equivalence failed '+maximumError);
+for(const m of source.glbMetadata.materials)if(m.extras.nativeMaterial.colors._Tint2.slice(0,3).some(v=>v!==.5))throw Error('Actual original HMP neutral uniform changed');
+const sha=text=>crypto.createHash('sha256').update(text).digest('hex');
+const result={schema:'hmp-native-equivalence/v1',vertex:{hmpEntries:[162,194],binaryIdentical:true,reusedShipEntry:22,instructionIdentityAfterNamedBindingRemap:true,canonicalInstructionSha256:sha(normalizedVS),remap:{'HMP cb0[4]':'Ship cb0[3] (_RimColor)','HMP cb0[6]':'Ship cb0[5] (Brightness/RimPower/RimSign/IllumAmt)'}},fragment:{hmpEntries:[586,618],reusedShipEntry:78,notintInstructionIdentityAfterNamedBindingRemap:true,canonicalInstructionSha256:sha(normalizedPS),remap:{'HMP cb0[6]':'Ship cb0[5]','HMP cb0[7].x':'Ship cb0[6].y (_BrightnessB)'},alpha:'HMP alpha is direct r0.w; reused implementation specializes auxiliary globalTransparency to 1. No invented native alpha uniform.',secondaryTint:'Original material lacks GREENCHANNEL2 keyword. Both original alternatives retained; Tint2.rgb=(.5,.5,.5) makes 2*s*Tint2+(1-s)=1 for s=saturate(1-2*mask.g). No active keyword claimed.',samples:1024,maxAbsFloat32Error:maximumError,examples},usedVertexInputs:['POSITION0','NORMAL0','TEXCOORD0'],unusedDeclaredInputs:['TANGENT0','TEXCOORD1','TEXCOORD2','TEXCOORD3','COLOR0'],scope:'Only exact two HMP materials/original uniforms; other Generic Master Lit profiles unsupported; native lighting formulas with APP display lights, no captured global/backbuffer parity.'};
+await fs.writeFile(root+'equivalence.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({vertexEquivalent:true,fragmentEquivalent:true,maxAbsFloat32Error:maximumError}));

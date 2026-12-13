@@ -5,7 +5,7 @@ const blocked = ['preview', 'loaned', 'borrowed', 'temporary', 'npc', 'isNpc'];
 
 /** Consume the existing normalized complete roster feed. No fetch or polling.
  * locked:false is derived ONLY from confirmed positive native ownership. */
-export function projectShipHangarInput(input, {catalogue, definitions} = {}) {
+export function projectShipHangarInput(input, {catalogue, definitions, capabilities = {}} = {}) {
   if (!input?.ready || !Array.isArray(input.frames) || !input.scope
       || !['single', 'union'].includes(input.scope.mode) || !Array.isArray(input.scope.accounts)
       || !input.scope.accounts.length || new Set(input.scope.accounts).size !== input.scope.accounts.length)
@@ -43,9 +43,22 @@ export function projectShipHangarInput(input, {catalogue, definitions} = {}) {
   }
   if (seenAccounts.size !== selected.size || input.scope.mode === 'single' && selected.size !== 1)
     return invalid('missing-selected-account-snapshot');
-  return projectOwnedShips({catalogue, definitions, accounts,
+  const projection = projectOwnedShips({catalogue, definitions, accounts,
     scope: input.scope.mode === 'single' ? {mode: 'account', accountId: input.scope.accounts[0]}
       : {mode: 'selected', accountIds: input.scope.accounts}});
+  // The original projector deliberately rejects this distinct native shader.
+  // Admit only the additive producer's exact verified HMP model/program pair;
+  // never relabel Generic Master Lit as Master Lit Ship in the old catalogue.
+  const hmp = capabilities.hmp;
+  if (projection.ready && hmp?.supported === true
+      && hmp.prefab === 'unit.ship_hmp_droid_gunship_pre'
+      && hmp.modelSha256 === '89e990c83951b7c78ff71b5f6e0195d596245e205f383c25180328e0855636e2'
+      && hmp.shaderSha256 === '665ceb1db87150877f558de5fa1b62b56cfb09742935c1c55010a2952e1450ce'
+      && hmp.sourceUnitScale === 1) {
+    projection.ships = projection.ships.map(s => s.prefab === hmp.prefab && s.modelSha256 === hmp.modelSha256
+      ? {...s, available: true, reason: null, capability: 'original-HMP-authored-off'} : s);
+  }
+  return projection;
 }
 
 /** Revisions/wallet ticks update provenance, not exhibition layout/asset loads. */
