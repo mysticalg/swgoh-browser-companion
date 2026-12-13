@@ -1,8 +1,8 @@
 # Private Linux service installer
 
-These are reviewable deployment files, not an executed deployment. No private
-hostname, address, password, session or key material is present in them. The
-installer never imports accounts or enables automatic game actions.
+These deployment files contain no private hostname, address, password, session
+or key material. The installer never imports accounts or enables automatic game
+actions; account migration and enablement use a separate verified idle handoff.
 
 ## Inputs and prerequisites
 
@@ -158,6 +158,8 @@ No deployment address is embedded in the snippet.
 ## Transaction, refusal and rollback
 
 An active existing companion or an already-owned loopback port causes refusal.
+A stopped service's ordinary TCP TIME_WAIT sockets are allowed through a Linux
+SO_REUSEADDR bind-and-listen probe; an actual listener is still rejected.
 Arrange a verified idle stop before a subsequent installation; the installer
 does not poll account state, interrupt jobs or restart an active companion.
 Concurrent installers are serialized with a root-owned exclusive lock.
