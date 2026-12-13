@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "localOnly": true,
+  "responseCacheControl": "private, no-cache, max-age=0, must-revalidate",
+  "defaultGetsNewBytes": true,
+  "forceCacheGetsNewBytes": false,
+  "explicitNoCacheGetsNewBytes": true,
+  "injectedWrapperGetsNewBytes": true,
+  "calls": [
+    {
+      "path": "/starwars/assets/default.txt",
+      "conditional": null
+    },
+    {
+      "path": "/starwars/assets/forced.txt",
+      "conditional": null
+    },
+    {
+      "path": "/starwars/assets/wrapped.txt",
+      "conditional": null
+    },
+    {
+      "path": "/starwars/assets/default.txt",
+      "conditional": "W/\"fixture-one\""
+    },
+    {
+      "path": "/starwars/assets/forced.txt",
+      "conditional": "W/\"fixture-one\""
+    },
+    {
+      "path": "/starwars/assets/wrapped.txt",
+      "conditional": "W/\"fixture-one\""
+    }
+  ]
+}
