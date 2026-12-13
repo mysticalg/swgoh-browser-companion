@@ -1,3 +1,4 @@
+import {nativeAudioEligible} from './native-audio-eligibility.js';
 import manifest from './assets/quest-toast-native/audio/manifest.json';
 import {createQuestToastNativeAudio} from './quest-toast-native-audio-controller.js';
 const mediaUrls={
@@ -16,8 +17,8 @@ export function mountQuestToastAudio({getContext,enabled,volume,window:win=globa
   if(current!==observedContext){observedContext?.removeEventListener?.('statechange',sync);observedContext=current;current?.addEventListener?.('statechange',sync);}
   return current;
  };
- const local=()=>['127.0.0.1','localhost','[::1]'].includes(win.location.hostname);
- const controller=createQuestToastNativeAudio({manifest,mediaUrls,getContext:context,enabled:()=>!destroyed&&local()&&Boolean(enabled?.())&&!doc.hidden&&!doc.querySelector('dialog[open]')&&(!win.__game?.mode||win.__game.mode==='menu'),volume,fetchBuffer,now,onDiagnostic:detail=>{if(onDiagnostic)onDiagnostic(detail);else win.dispatchEvent(new CustomEvent('swgoh:quest-toast-audio-diagnostic',{detail}));}});
+ const eligible=()=>nativeAudioEligible({location:win.location,document:doc});
+ const controller=createQuestToastNativeAudio({manifest,mediaUrls,getContext:context,enabled:()=>!destroyed&&eligible()&&Boolean(enabled?.())&&!doc.hidden&&!doc.querySelector('dialog[open]')&&(!win.__game?.mode||win.__game.mode==='menu'),volume,fetchBuffer,now,onDiagnostic:detail=>{if(onDiagnostic)onDiagnostic(detail);else win.dispatchEvent(new CustomEvent('swgoh:quest-toast-audio-diagnostic',{detail}));}});
  const cue=event=>{void controller.handleCue(event.detail);};
  const gesture=event=>{if(event.isTrusted)win.queueMicrotask(()=>{if(!destroyed)sync();});};
  win.addEventListener('swgoh:quest-toast-cue',cue);win.addEventListener('swgoh:sound-settings',sync);win.addEventListener('swgoh:cantina-mode',sync);win.addEventListener('storage',sync);doc.addEventListener('visibilitychange',sync);doc.addEventListener('pointerdown',gesture,{passive:true});doc.addEventListener('keydown',gesture);

@@ -1,8 +1,9 @@
+import {nativeAudioEligible} from './native-audio-eligibility.js';
 import {createNativeAudio,createRefillObserver} from './native-audio-controller.js';
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
-const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+const eligible=nativeAudioEligible();
 const cue=name=>new URL(`./local-native-audio/${name}.wav`,location.href).href;
-const enabled=()=>local&&read('swgoh-sound-enabled','true')!=='false';
+const enabled=()=>eligible&&read('swgoh-sound-enabled','true')!=='false';
 const audio=createNativeAudio({contextFactory:()=>new (window.AudioContext||window.webkitAudioContext)(),fetchBuffer:async url=>{const response=await fetch(url);if(!response.ok)throw Error('Audio unavailable');return response.arrayBuffer();},urls:{'energy-refill':cue('energy-refill'),'menu-open':cue('menu-open'),'menu-close':cue('menu-close')},enabled,volume:Number(read('swgoh-sfx-volume','.45'))});
 export const playEnergyRefillCue=()=>audio.play('energy-refill');
 export const observeRefillSounds=createRefillObserver(name=>audio.play(name));
