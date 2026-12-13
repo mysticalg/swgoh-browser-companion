@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import {createDialogueDatabase,validateDatabase} from '../cantina-custom-interactions/database.js';
-import {selectCohort} from '../cantina-custom-interactions/cohort.js';
+import {selectCohort,hash} from '../cantina-custom-interactions/cohort.js';
 import {createInteractionScheduler} from '../cantina-custom-interactions/scheduler.js';
 const raw=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json',import.meta.url))),db=createDialogueDatabase(raw);
 const ids=Object.keys(raw.characters);
@@ -85,4 +85,13 @@ test('32 actor scheduling stays bounded and deterministic under eight account fi
  const scheduler=createInteractionScheduler({database:db,seed:'perf',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>pairs,requestConversation:()=>null});
  for(let i=0;i<100;i++){const t=performance.now();scheduler.update({now:i,actors});times.push(performance.now()-t);}
  times.sort((a,b)=>a-b);console.log(JSON.stringify({actors:actors.length,candidates:pairs.length,schedulerP95ms:times[94]}));assert(times[94]<100);scheduler.dispose();
+});
+test('both directed exchanges remain reachable regardless of safe-pair/body enumeration; C1 can start automatically',()=>{
+ const actors=['VADER','OLDBENKENOBI'].map((definition,i)=>({id:'111111111:'+i,accountKey:'111111111',instanceId:String(i),definition}));
+ let seed;for(let i=0;i<20;i++){const candidate='directed-'+i;if(hash(candidate+'|OLDBENKENOBI|VADER|variant')%2===1){seed=candidate;break;}}assert(seed);
+ function run(reverse){const requested=[],turns=[];let visit=0;const scheduler=createInteractionScheduler({database:db,seed,isOwned:()=>true,isCurrent:()=>true,safePairs:rows=>{const order=(reverse!==Boolean(visit%2))?[...rows].reverse():rows;return [{a:order[0],b:order[1],slot:{first:order[0].id}}];},requestConversation:r=>{assert.equal(r.actors[0].id,r.slot.first,'native placement actor order remains unchanged');requested.push({from:r.exchange.from,to:r.exchange.to,id:r.exchange.id});return {valid:()=>true,ready:()=>true,restore(){},release(){}};},onTurn:t=>turns.push(t),pairCooldown:1,speakerCooldown:0,conversationGap:0});
+  for(visit=0;visit<8;visit++){const now=visit*2;scheduler.update({now,actors});assert(scheduler.state());scheduler.cancel('test-cycle',now);scheduler.update({now:now+.5,actors});assert.equal(scheduler.state(),null,'unordered pair cooldown is still shared across directions');}
+  scheduler.dispose();assert.equal(turns[0].speaker.definition,'OLDBENKENOBI');assert.equal(turns[0].turn.text,'You have made a formidable wall of that armor.');assert.equal(new Set(requested.map(r=>r.id)).size,4);assert.deepEqual(requested.map(r=>r.from),Array.from({length:8},(_,i)=>i%2?'VADER':'OLDBENKENOBI'));return requested;
+ }
+ assert.deepEqual(run(false),run(true));
 });

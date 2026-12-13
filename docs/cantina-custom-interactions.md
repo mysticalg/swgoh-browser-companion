@@ -477,3 +477,19 @@ and native decode, start at playbackRate1; mute stops sources, unmute cannot
 replay, and disposal clears buffers. No API/account/model requests occur. Browser
 proof is `outputs/prepared-nine-audio-validation.json` in this chat's deliverables.
 The production adapter continues to use only the parent-owned trusted context.
+
+Directed selection no longer depends on body size, roster order or safe-pair
+argument order. For each unordered definition pair, accepted/aborted visits
+alternate the canonical definition directions; each direction advances its own
+variant every second visit. The starting variant is seeded for deterministic
+variation. Actor and definition pair cooldowns remain shared across directions
+and duplicate accounts, so offering both directions cannot double chatter.
+The parent's actors/slot order is preserved in the exclusive lease request;
+turn speaker identity determines the actual bubble/head/audio actor.
+Seed `directed-0` selects the existing OldBen→Vader Conversation1 automatically
+on the first isolated OldBen/Vader opportunity (variant1458781817 modulo2=1),
+even if the safe-pair geometry arrives Vader first. Eight-visit regression checks
+both directions/allfour bespoke exchanges, identical replay under reversed and
+flipping parent enumeration, shared cooldown and untouched placement actor order.
+The primary full native scene remains responsible for final automatic speech
+acceptance; this change adds no audio, population, pose or navigation behavior.
