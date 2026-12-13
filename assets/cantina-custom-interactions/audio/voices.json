@@ -1987,14 +1987,64 @@
     },
     "OLDBENKENOBI": {
       "definition": "OLDBENKENOBI",
-      "version": 1,
+      "version": 2,
       "locale": "en",
-      "status": "pending-review",
-      "reason": "No evidenced clean solo speech reference admitted",
+      "status": "ready",
       "voiceMode": "speech",
       "audition": "six-line Chatterbox pilot and revised delivery",
       "revision": 2,
-      "userFeedback": "Initial voices welcomed; Old Ben accent and rushed pacing needed refinement; revised selection pending."
+      "userFeedback": "Initial voices welcomed; Old Ben accent and rushed pacing needed refinement; revised selection pending.",
+      "speechReviewed": true,
+      "reference": "assets/cantina-custom-interactions/audio/references/oldbenkenobi-approved-v2.wav",
+      "referenceSha256": "8d0b59653463bc501d846c1ef4f4a757c85ba0958ba3e7c01218b8478ce50545",
+      "approvedAuditionReferenceSha256": "70b79721f3eaab68687151f84429505e835e607ac29a3e82d5320dfcbbbc74fe",
+      "referenceTransform": "Same verified original MP3; local FFmpeg mono 24kHz WAV; actual file hash retained",
+      "identityEvidence": {
+        "kind": "online-character-sample",
+        "definition": "OLDBENKENOBI",
+        "sourceURL": "https://www.realmofdarkness.net/audio/sw/ben/1/strike.mp3",
+        "boardURL": "https://www.realmofdarkness.net/sb/sw-ben/",
+        "production": "Star Wars: A New Hope (Episode IV)",
+        "characterIdentity": "Obi-Wan Kenobi, Old Ben incarnation"
+      },
+      "approval": {
+        "approved": true,
+        "date": "2026-12-13",
+        "revision": 3,
+        "conversation": 1,
+        "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+        "rejectedConversation": 2,
+        "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+        "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+      },
+      "delivery": {
+        "schema": "cantina-dialogue-delivery/v1",
+        "approval": {
+          "approved": true,
+          "date": "2026-12-13",
+          "revision": 3,
+          "conversation": 1,
+          "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+          "rejectedConversation": 2,
+          "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+          "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+        },
+        "generationSettings": {
+          "exaggeration": 0.2,
+          "cfg_weight": 0.15,
+          "temperature": 0.7,
+          "repetition_penalty": 1.2,
+          "min_p": 0.05,
+          "top_p": 1.0
+        },
+        "seed": 41,
+        "locale": "en",
+        "baseTempo": 1,
+        "timeStretchAllowed": false,
+        "playbackRate": 1,
+        "turnGapSeconds": 0.8,
+        "qualityPolicy": "Natural generation timing only. Regenerate or improve references if a line is rushed; never time-stretch, respeed, or alter playback rate. Conversation 2 is excluded."
+      }
     },
     "OMEGAS3": {
       "definition": "OMEGAS3",
@@ -2638,14 +2688,64 @@
     },
     "VADER": {
       "definition": "VADER",
-      "version": 1,
+      "version": 2,
       "locale": "en",
-      "status": "pending-review",
-      "reason": "No evidenced clean solo speech reference admitted",
+      "status": "ready",
       "voiceMode": "speech",
       "audition": "six-line Chatterbox pilot and revised delivery",
       "revision": 2,
-      "userFeedback": "Initial voices welcomed; Old Ben accent and rushed pacing needed refinement; revised selection pending."
+      "userFeedback": "Initial voices welcomed; Old Ben accent and rushed pacing needed refinement; revised selection pending.",
+      "speechReviewed": true,
+      "reference": "assets/cantina-custom-interactions/audio/references/vader-approved-v2.wav",
+      "referenceSha256": "ed4dfc32c7cd1ec3d98af6a38241c4aad7641cf82aa05451969787a4abc0dd72",
+      "approvedAuditionReferenceSha256": "eb3bc5024d2e2a1b5537a924d3176522fbedc9fd75b9d2ca1b7e0a94af58a5cc",
+      "referenceTransform": "Same verified original MP3; local FFmpeg mono 24kHz WAV; actual file hash retained",
+      "identityEvidence": {
+        "kind": "online-character-sample",
+        "definition": "VADER",
+        "sourceURL": "https://www.realmofdarkness.net/audio/sw/vader/proud.mp3",
+        "boardURL": "https://www.realmofdarkness.net/sb/sw-vader/",
+        "production": "Star Wars: A New Hope (Episode IV)",
+        "characterIdentity": "Darth Vader, original trilogy armored voice"
+      },
+      "approval": {
+        "approved": true,
+        "date": "2026-12-13",
+        "revision": 3,
+        "conversation": 1,
+        "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+        "rejectedConversation": 2,
+        "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+        "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+      },
+      "delivery": {
+        "schema": "cantina-dialogue-delivery/v1",
+        "approval": {
+          "approved": true,
+          "date": "2026-12-13",
+          "revision": 3,
+          "conversation": 1,
+          "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+          "rejectedConversation": 2,
+          "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+          "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+        },
+        "generationSettings": {
+          "exaggeration": 0.2,
+          "cfg_weight": 0.15,
+          "temperature": 0.7,
+          "repetition_penalty": 1.2,
+          "min_p": 0.05,
+          "top_p": 1.0
+        },
+        "seed": 41,
+        "locale": "en",
+        "baseTempo": 1,
+        "timeStretchAllowed": false,
+        "playbackRate": 1,
+        "turnGapSeconds": 0.8,
+        "qualityPolicy": "Natural generation timing only. Regenerate or improve references if a line is rushed; never time-stretch, respeed, or alter playback rate. Conversation 2 is excluded."
+      }
     },
     "VADERDUELSEND": {
       "definition": "VADERDUELSEND",
@@ -2832,6 +2932,44 @@
       "voiceMode": "alien-language-subtitle"
     }
   },
-  "fullBatchApproved": false,
-  "liveGeneratedSpeechEnabled": false
+  "fullBatchApproved": true,
+  "liveGeneratedSpeechEnabled": true,
+  "approval": {
+    "approved": true,
+    "date": "2026-12-13",
+    "revision": 3,
+    "conversation": 1,
+    "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+    "rejectedConversation": 2,
+    "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+    "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+  },
+  "delivery": {
+    "schema": "cantina-dialogue-delivery/v1",
+    "approval": {
+      "approved": true,
+      "date": "2026-12-13",
+      "revision": 3,
+      "conversation": 1,
+      "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+      "rejectedConversation": 2,
+      "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+      "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+    },
+    "generationSettings": {
+      "exaggeration": 0.2,
+      "cfg_weight": 0.15,
+      "temperature": 0.7,
+      "repetition_penalty": 1.2,
+      "min_p": 0.05,
+      "top_p": 1.0
+    },
+    "seed": 41,
+    "locale": "en",
+    "baseTempo": 1,
+    "timeStretchAllowed": false,
+    "playbackRate": 1,
+    "turnGapSeconds": 0.8,
+    "qualityPolicy": "Natural generation timing only. Regenerate or improve references if a line is rushed; never time-stretch, respeed, or alter playback rate. Conversation 2 is excluded."
+  }
 }

@@ -5,7 +5,7 @@ const validActor=a=>a&&typeof a.accountKey==='string'&&typeof a.instanceId==='st
  * synchronous request callback returns an exclusive lifecycle lease. Parent
  * handles approach, orientations, native clip compatibility and reservations. */
 export function createInteractionScheduler({database,seed,isOwned,isCurrent,safePairs,requestConversation,onTurn=()=>{},onClear=()=>{},audio=null,
- pairCooldown=120,speakerCooldown=30,conversationGap=15,approachTimeout=8,historyLimit=512}={}) {
+ pairCooldown=120,speakerCooldown=30,conversationGap=15,approachTimeout=8,historyLimit=512,turnGap=.8}={}) {
  if(!database||typeof seed!=='string'||![isOwned,isCurrent,safePairs,requestConversation].every(f=>typeof f==='function'))throw TypeError('Confirmed actor, placement and lease callbacks required');
  const history=new Map(),speakers=new Map(),definitionPairs=new Map(),speakerDefinitions=new Map();let active=null,dead=false,lastNow=-Infinity,nextAt=0,serial=0,pacing=1,enabled=true,lastReason=null,lastPolicy='';
  function trim(map){while(map.size>historyLimit)map.delete(map.keys().next().value);}
@@ -48,7 +48,7 @@ export function createInteractionScheduler({database,seed,isOwned,isCurrent,safe
     }else if(s.phase==='speaking'&&now>=s.until){
      // duration/end synchronization bounded by timeout if an audio device stalls.
      if(s.sound?.ended?.()===false&&now<s.turnAt+32)return state();
-     clearTurn();s.phase='gap';s.until=now+.65;
+     clearTurn();s.phase='gap';s.until=now+Math.max(.8,Number.isFinite(turnGap)?turnGap:.8);
     }else if(s.phase==='gap'&&now>=s.until){
      s.turn++;if(s.turn>=s.exchange.turns.length){cancel('complete',now);return null;}startTurn(now);
     }

@@ -11,6 +11,231 @@
       "duration": 2.6906,
       "kind": "original-recording",
       "sourceURL": "https://www.realmofdarkness.net/audio/sw/vader/waiting.mp3"
+    },
+    {
+      "id": "68db7b31509a2111f5237e7effd5eeaaaa4c09a2ce6b6cec9c12a31296f70651",
+      "index": 0,
+      "speaker": "OLDBENKENOBI",
+      "text": "You have made a formidable wall of that armor.",
+      "kind": "original-generated-dialogue",
+      "file": "generated/68db7b31509a2111f5237e7effd5eeaaaa4c09a2ce6b6cec9c12a31296f70651.mp3",
+      "sha256": "af488eee0c5300b241b901cc81cfae3d25c07bf549811497d1cd3bdc38cda000",
+      "duration": 2.76,
+      "unprocessedDuration": 2.76,
+      "peak": 0.9948567748069763,
+      "rms": 0.14279718697071075,
+      "secondsToGenerate": 29.562999999994645,
+      "identity": {
+        "speaker": "OLDBENKENOBI",
+        "textHash": "0c6d0f704ef5f3ceed1b86b7d2942ab4571ed49743c4af581400fdbd1e98dc98",
+        "voiceVersion": 1,
+        "referenceSha256": "70b79721f3eaab68687151f84429505e835e607ac29a3e82d5320dfcbbbc74fe",
+        "engine": {
+          "package": "chatterbox-tts",
+          "version": "0.1.7",
+          "torch": "2.6.0+cu124",
+          "checkpoint": {
+            "ve.safetensors": "f0921cab452fa278bc25cd23ffd59d36f816d7dc5181dd1bef9751a7fb61f63c",
+            "t3_cfg.safetensors": "914cb1696f47527fe8852ca8f1fe1fa63cb34f76f9c715e84e067b744dd0da81",
+            "s3gen.safetensors": "2b78103c654207393955e4900aac14a12de8ef25f4b09424f1ef91941f161d4e",
+            "tokenizer.json": "d71e3a44eabb1784df9a68e9f95b251ecbf1a7af6a9f50835856b2ca9d8c14a5"
+          },
+          "device": "cuda",
+          "settings": {
+            "exaggeration": 0.2,
+            "cfg_weight": 0.15,
+            "temperature": 0.7,
+            "repetition_penalty": 1.2,
+            "min_p": 0.05,
+            "top_p": 1.0
+          },
+          "seed": 41,
+          "locale": "en",
+          "postprocess": {
+            "tempo": 1,
+            "timeStretch": false,
+            "playbackRate": 1,
+            "policy": "Natural synthesis timing; MP3 encoding only"
+          }
+        }
+      },
+      "reference": {
+        "board": "https://www.realmofdarkness.net/sb/sw-ben/",
+        "url": "https://www.realmofdarkness.net/audio/sw/ben/1/strike.mp3",
+        "production": "Star Wars: A New Hope (Episode IV)",
+        "identity": "Obi-Wan Kenobi, Old Ben incarnation",
+        "definition": "OLDBENKENOBI",
+        "sourceSha256": "235f216d23fabc706d813f38a316ac4522bd11532bfe9229b957e66518b17e1e",
+        "referenceSha256": "70b79721f3eaab68687151f84429505e835e607ac29a3e82d5320dfcbbbc74fe",
+        "reference": "OLDBENKENOBI-reference.wav",
+        "excerptSeconds": 5.329,
+        "identityBasis": "Named character board plus matching film performance; source recording, not native game media",
+        "speechReview": "Conditioning reference; generated identity still requires audition"
+      },
+      "status": "ready",
+      "userApproved": true,
+      "approval": {
+        "approved": true,
+        "date": "2026-12-13",
+        "revision": 3,
+        "conversation": 1,
+        "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+        "rejectedConversation": 2,
+        "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+        "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+      },
+      "textHash": "0c6d0f704ef5f3ceed1b86b7d2942ab4571ed49743c4af581400fdbd1e98dc98",
+      "voiceMode": "speech"
+    },
+    {
+      "id": "c363e8de829fff39e4b2a52994e80c2b8f5b9033a4066b857e16d13dd59c1e4d",
+      "index": 1,
+      "speaker": "VADER",
+      "text": "You mistake strength for concealment.",
+      "kind": "original-generated-dialogue",
+      "file": "generated/c363e8de829fff39e4b2a52994e80c2b8f5b9033a4066b857e16d13dd59c1e4d.mp3",
+      "sha256": "b16218450efc4677b2a57a28fd61cc06b2838504f6f5232210a151413db2c82f",
+      "duration": 3.66,
+      "unprocessedDuration": 3.66,
+      "peak": 1.1048471927642822,
+      "rms": 0.08544732630252838,
+      "secondsToGenerate": 6.0310000000026776,
+      "identity": {
+        "speaker": "VADER",
+        "textHash": "923e2d7ef75fde393ec04cfd73638605e512e75c46dc6435db948a277a1e3c3f",
+        "voiceVersion": 1,
+        "referenceSha256": "eb3bc5024d2e2a1b5537a924d3176522fbedc9fd75b9d2ca1b7e0a94af58a5cc",
+        "engine": {
+          "package": "chatterbox-tts",
+          "version": "0.1.7",
+          "torch": "2.6.0+cu124",
+          "checkpoint": {
+            "ve.safetensors": "f0921cab452fa278bc25cd23ffd59d36f816d7dc5181dd1bef9751a7fb61f63c",
+            "t3_cfg.safetensors": "914cb1696f47527fe8852ca8f1fe1fa63cb34f76f9c715e84e067b744dd0da81",
+            "s3gen.safetensors": "2b78103c654207393955e4900aac14a12de8ef25f4b09424f1ef91941f161d4e",
+            "tokenizer.json": "d71e3a44eabb1784df9a68e9f95b251ecbf1a7af6a9f50835856b2ca9d8c14a5"
+          },
+          "device": "cuda",
+          "settings": {
+            "exaggeration": 0.2,
+            "cfg_weight": 0.15,
+            "temperature": 0.7,
+            "repetition_penalty": 1.2,
+            "min_p": 0.05,
+            "top_p": 1.0
+          },
+          "seed": 41,
+          "locale": "en",
+          "postprocess": {
+            "tempo": 1,
+            "timeStretch": false,
+            "playbackRate": 1,
+            "policy": "Natural synthesis timing; MP3 encoding only"
+          }
+        }
+      },
+      "reference": {
+        "board": "https://www.realmofdarkness.net/sb/sw-vader/",
+        "url": "https://www.realmofdarkness.net/audio/sw/vader/proud.mp3",
+        "production": "Star Wars: A New Hope (Episode IV)",
+        "identity": "Darth Vader, original trilogy armored voice",
+        "definition": "VADER",
+        "sourceSha256": "f6e3d968a63c131aefeff17c16258fece7a3bb077a033f7062c3fad5e7353899",
+        "referenceSha256": "eb3bc5024d2e2a1b5537a924d3176522fbedc9fd75b9d2ca1b7e0a94af58a5cc",
+        "reference": "VADER-reference.wav",
+        "excerptSeconds": 4.10125,
+        "identityBasis": "Named character board plus matching film performance; source recording, not native game media",
+        "speechReview": "Conditioning reference; generated identity still requires audition"
+      },
+      "status": "ready",
+      "userApproved": true,
+      "approval": {
+        "approved": true,
+        "date": "2026-12-13",
+        "revision": 3,
+        "conversation": 1,
+        "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+        "rejectedConversation": 2,
+        "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+        "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+      },
+      "textHash": "923e2d7ef75fde393ec04cfd73638605e512e75c46dc6435db948a277a1e3c3f",
+      "voiceMode": "speech"
+    },
+    {
+      "id": "1d6d23631028fdb23d53a4d3caf81a067b025ee61f14f4266135e156946eb928",
+      "index": 2,
+      "speaker": "OLDBENKENOBI",
+      "text": "Walls can serve both purposes.",
+      "kind": "original-generated-dialogue",
+      "file": "generated/1d6d23631028fdb23d53a4d3caf81a067b025ee61f14f4266135e156946eb928.mp3",
+      "sha256": "f470e6c8985de63425a1808ae4e30f2b373cad6839f3a8a557512c7546e09b1d",
+      "duration": 2.44,
+      "unprocessedDuration": 2.44,
+      "peak": 1.059427261352539,
+      "rms": 0.15777850151062012,
+      "secondsToGenerate": 4.5,
+      "identity": {
+        "speaker": "OLDBENKENOBI",
+        "textHash": "e2964537123444703161c2624748c8cb8e0e48205e5ae4eafe69bff13bf92757",
+        "voiceVersion": 1,
+        "referenceSha256": "70b79721f3eaab68687151f84429505e835e607ac29a3e82d5320dfcbbbc74fe",
+        "engine": {
+          "package": "chatterbox-tts",
+          "version": "0.1.7",
+          "torch": "2.6.0+cu124",
+          "checkpoint": {
+            "ve.safetensors": "f0921cab452fa278bc25cd23ffd59d36f816d7dc5181dd1bef9751a7fb61f63c",
+            "t3_cfg.safetensors": "914cb1696f47527fe8852ca8f1fe1fa63cb34f76f9c715e84e067b744dd0da81",
+            "s3gen.safetensors": "2b78103c654207393955e4900aac14a12de8ef25f4b09424f1ef91941f161d4e",
+            "tokenizer.json": "d71e3a44eabb1784df9a68e9f95b251ecbf1a7af6a9f50835856b2ca9d8c14a5"
+          },
+          "device": "cuda",
+          "settings": {
+            "exaggeration": 0.2,
+            "cfg_weight": 0.15,
+            "temperature": 0.7,
+            "repetition_penalty": 1.2,
+            "min_p": 0.05,
+            "top_p": 1.0
+          },
+          "seed": 41,
+          "locale": "en",
+          "postprocess": {
+            "tempo": 1,
+            "timeStretch": false,
+            "playbackRate": 1,
+            "policy": "Natural synthesis timing; MP3 encoding only"
+          }
+        }
+      },
+      "reference": {
+        "board": "https://www.realmofdarkness.net/sb/sw-ben/",
+        "url": "https://www.realmofdarkness.net/audio/sw/ben/1/strike.mp3",
+        "production": "Star Wars: A New Hope (Episode IV)",
+        "identity": "Obi-Wan Kenobi, Old Ben incarnation",
+        "definition": "OLDBENKENOBI",
+        "sourceSha256": "235f216d23fabc706d813f38a316ac4522bd11532bfe9229b957e66518b17e1e",
+        "referenceSha256": "70b79721f3eaab68687151f84429505e835e607ac29a3e82d5320dfcbbbc74fe",
+        "reference": "OLDBENKENOBI-reference.wav",
+        "excerptSeconds": 5.329,
+        "identityBasis": "Named character board plus matching film performance; source recording, not native game media",
+        "speechReview": "Conditioning reference; generated identity still requires audition"
+      },
+      "status": "ready",
+      "userApproved": true,
+      "approval": {
+        "approved": true,
+        "date": "2026-12-13",
+        "revision": 3,
+        "conversation": 1,
+        "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+        "rejectedConversation": 2,
+        "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+        "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+      },
+      "textHash": "e2964537123444703161c2624748c8cb8e0e48205e5ae4eafe69bff13bf92757",
+      "voiceMode": "speech"
     }
   ]
 }
