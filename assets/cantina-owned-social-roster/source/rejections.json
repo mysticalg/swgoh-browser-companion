@@ -1,0 +1,89 @@
+{
+  "consular": {
+    "definition": "JEDIKNIGHTCONSULAR",
+    "modelKey": "jediconsular",
+    "modelSha256": "cc847ab1f861a8313f3525dd08d97e2e90ee5a6bf0029bd4c154688f0540d2f6",
+    "sourceBundleSha256": "b887cf4efc6e944740d8cda8e5f638999876daca6263242901e490c794416089",
+    "avatarTreeSha256": "6fb4494649a3b81f57866eb85e7885b0889258bb39a4f614c9d775145fbc55da",
+    "humanBoneIndex": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "reason": "Original own Avatar has all 25 HumanBoneIndex entries -1. Shared Humanoid body channels have no valid native target mapping; Generic own idles elsewhere are separate.",
+    "enabled": false
+  },
+  "mandalorian": {
+    "definition": "THEMANDALORIAN",
+    "modelKey": "mandalorian",
+    "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+    "avatarTreeSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+    "sourceBundleSha256": "5ffc55905af3a99e4aa37fd8d8cd0d55fd705ad58f5e9415d4ea438b7c87351c",
+    "skinProofs": [
+      {
+        "renderer": "mandalorian_mesh",
+        "positionMaxError": 0.0,
+        "semanticWeightMaxError": 0.0,
+        "originalPositionsSha256": "413fcf7fcdafd913c11ab2858dc074255e8f4922c41b48bfc9fb1efe746f8e42"
+      },
+      {
+        "renderer": "mandalorian_asym_mesh",
+        "positionMaxError": 0.0,
+        "semanticWeightMaxError": 0.0,
+        "originalPositionsSha256": "b0eebfa4038a4a7b0c58541e1d753e1a9a873d82949c2f2cf0c32370564493e4"
+      },
+      {
+        "renderer": "mandalorian_hand_l_mesh",
+        "positionMaxError": 0.0,
+        "semanticWeightMaxError": 0.0,
+        "originalPositionsSha256": "ba7140b50a7569dc7d7a2cec64b805e9aa78a48a8150c650b07f89b4deb147be"
+      },
+      {
+        "renderer": "mandalorian_hand_r_mesh",
+        "positionMaxError": 0.0,
+        "semanticWeightMaxError": 0.0,
+        "originalPositionsSha256": "0b540da6b5b33ddce7e29db4ce108f125bc8e5e2d3eefdc97761f552f6f82ca7"
+      }
+    ],
+    "sourceSkinMode": "corrected-original-positions-and-binds",
+    "enabled": false,
+    "samplesPerClip": 13,
+    "lowestFootVertexY": {
+      "913": [
+        -0.010655367468395661,
+        0.0890340067313829
+      ],
+      "918": [
+        -0.03413852823781571,
+        0.09700017587793262
+      ]
+    },
+    "reason": "Exact corrected 0a rig tested, not old rebaked model. Source standing state feetIK=false native retarget probe has both-foot lower-envelope lifts up to 0.097001 source units; target-specific standing contact/time policy not proved. No floor shift, fitted IK override or joint edit enabled. This is not a new locomotion audit."
+  },
+  "han": {
+    "enabled": false,
+    "reason": "Generic target Human mapping absent; immutable 246 rejection reused, no Human forcing or new Han search."
+  }
+}
