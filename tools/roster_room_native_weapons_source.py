@@ -38,10 +38,10 @@ def recover_shader(obj):
     write(OUT/(base+'.dxbc'),code);write(OUT/(base+'.asm'),text.encode())
     programs.append(dict(file=base+'.dxbc',assembly=base+'.asm',sha256=sha(code),platform=platform,segment=seg,offset=at,stage='vertex' if '\nvs_' in text else 'pixel'))
  return dict(sha256=digest,name=tree['m_ParsedForm']['m_Name'],assetFile=obj.assets_file.name,pathId=str(obj.path_id),parsed=tree['m_ParsedForm'],programs=programs)
-def recover(model,record,full=False):
+def recover(model,record,full=False,include_animation=False):
  path=bundle_data(DEFAULT_CACHE,record['sourceBundle']);digest=sha(path.read_bytes())
  if digest!=record['sourceBundleSha256']:raise ValueError('Pinned source bundle changed '+model)
- if full:env,_,_=load_bundle(DEFAULT_CACHE,record['sourceBundle'],include_animation=False)
+ if full:env,_,_=load_bundle(DEFAULT_CACHE,record['sourceBundle'],include_animation=include_animation)
  else:env=UnityPy.load(str(path))
  objs={o.path_id:o for o in env.objects if o.assets_file.name==record['sourceAssetsFile']}
  ts={};gos={}

@@ -1,6 +1,6 @@
 # Native roster weapon bridge
 
-`roster-room/native-weapons-runtime.js` connects the source-backed constant blade player from22ac76a to **existing original dynamic actor leases**. It does not acquire actors, run a renderer/RAF/animation mixer, select accounts, refresh rosters or call game/helper APIs. Main/view/provider remain owner integration points.
+`roster-room/native-weapons-runtime.js` connects the additive source-backed constant blade family player (see [family coverage](roster-room-native-weapons-families.md)) to **existing original dynamic actor leases**. It does not acquire actors, run a renderer/RAF/animation mixer, select accounts, refresh rosters or call game/helper APIs. Main/view/provider remain owner integration points. The original v1 asset namespace is immutable; current source imports the additive `roster-room-native-weapons-families` prefix, including hash-pinned recovered Asajj/Seventh attachment support. The default lit display selects a present original on-clip as an app-authored roster policy; use `presentation: 'native-autoplay'` to retain the original default PPtr. Historical four-rig measurements below describe the first bridge, not full family or live ownership coverage.
 
 ```js
 const weapons = createRosterNativeWeaponsRuntime({
