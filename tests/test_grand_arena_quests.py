@@ -29,7 +29,7 @@ class Session:
   if method=='GetTerritoryMapStatuses':return tournament(self.phase,roster=not self.missing_roster)
   if method=='BattleStart':
    if self.reject:raise RpcError(self.reject)
-   return {1:[field(1,123)+field(10,1)+field(4,field(1,field(1,field(1,'enemy-unit')+field(2,'VADER:SEVEN_STAR')))+field(3,'1'))]}
+   return {1:[field(1,123)+field(10,0)+field(4,field(1,field(1,field(1,'enemy-unit')+field(2,'VADER:SEVEN_STAR')))+field(3,'1'))]}
   if method=='BattleFinish':
    if self.advance:self.counts={'han':1,'shield':10}
    return {}

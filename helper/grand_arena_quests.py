@@ -117,6 +117,9 @@ def entry_data(response,match=None):
  encounters=[decode(r) for r in data.get(4,[]) if isinstance(r,bytes)]
  if not encounters or not all(decode(first(r,1,b'')).get(1) and text(r,3) for r in encounters):
   raise RuntimeError('Grand Arena entry returned no native encounter squad; no outcome submitted')
+ # BattleDataDO.Factory.Get (0x1D90FF4) indexes this returned list directly.
+ if not 0<=first(data,10)<len(encounters):
+  raise RuntimeError('Grand Arena entry returned an out-of-range native encounter index; no outcome submitted')
  if match and response.get(7):
   returned=decode(first(response,7,b''))
   if first(returned,8)!=match['matchId'] or text(returned,1)!=match['mapId']:

@@ -1,0 +1,17 @@
+{
+  "method": "BattleDataDO.Factory.Get",
+  "rva": "0x1D8F6B0",
+  "length": "0x1B7F",
+  "nativeEncounterIndexRead": "0x1D90FF4",
+  "nativeBoundsCompare": "0x1D90FF8-0x1D90FFB",
+  "nativeListDereference": "0x1D91001-0x1D91018",
+  "requirement": "Returned encounter_index must index the returned battle_encounter list; seed-only data cannot satisfy this native parse path.",
+  "gacEncounterCountMethod": {
+    "rva": "0xC08530",
+    "instructions": [
+      "mov eax,1",
+      "ret"
+    ]
+  },
+  "liveVerified": false
+}

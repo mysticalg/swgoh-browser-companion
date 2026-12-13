@@ -139,5 +139,11 @@ class AdmissionTests(unittest.TestCase):
   self.assertEqual(gac.attack_target_reasons(zone,rejected,match),['squad-owner-mismatch','squad-cells-not-returned'])
   self.assertFalse(gac.attack_target(zone,rejected,match))
   self.assertIn('squad-lock-present',gac.attack_target_reasons(zone,dict(target,lockName='held'),match))
+ def test_native_encounter_index_must_address_a_returned_encounter(self):
+  s=Session();response=s.rpc('BattleRpc','BattleStart',b'');data=decode(first(response,1))
+  self.assertTrue(gac.entry_data(response))
+  data[10]=[1]
+  malformed={1:[b''.join(field(k,v) for k,values in data.items() for v in values)]}
+  with self.assertRaises(RuntimeError):gac.entry_data(malformed)
 
 if __name__=='__main__':unittest.main()
