@@ -123,6 +123,9 @@ def run(session,payload,progress):
    record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break
   except Exception as failure:
+   if isinstance(failure,questdonations.DonationQuestError) or (type(failure).__module__=='live_controls' and type(failure).__name__=='LiveCommandError'):
+    diagnostic=getattr(failure,'diagnostic',None)
+    if isinstance(diagnostic,dict):details['failureDiagnostic']=dict(stage=current_label,diagnostic=diagnostic)
    detail=str(failure)[:180] if isinstance(failure,(ValueError,RuntimeError)) else type(failure).__name__
    error=f'{current_label}: {detail}; stopped without retrying';emit(error,'warning');break
  remaining=[q for q in objectives.overview(session._initial,profile['serverTime']) if not q['claimed'] and not q.get('passGated')]

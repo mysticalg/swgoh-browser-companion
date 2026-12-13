@@ -87,6 +87,46 @@ class DonationQuestTests(unittest.TestCase):
   with patch.object(s,'rpc',side_effect=uncertain) as rpc:
    _,r=quests.run(s,{},lambda _:None);quests.run(s,{},lambda _:None)
   self.assertIn('could not be confirmed',r['error']);self.assertEqual(sum(c.args[1]=='DonateToExchangeDonationRequest' for c in rpc.call_args_list),1)
+ def test_planning_refresh_failure_is_not_reported_as_a_donation_submission(self):
+  import live_controls
+  s=Session();failure=live_controls.LiveCommandError(dict(commandId='cmd',commandKind='refresh',allyCode='123',requestPhase='account-refresh',exceptionType='RpcError',responseCode=3,mutationMayHaveOccurred=False))
+  with patch.object(s,'account',side_effect=failure):
+   with self.assertRaises(quests.DonationQuestError) as caught:quests.run(s,{},lambda _:None)
+  self.assertEqual(s.calls,[]);diagnostic=caught.exception.diagnostic
+  self.assertEqual(diagnostic['requestPhase'],'planning-account-refresh');self.assertFalse(diagnostic['donationRequestSubmitted'])
+  self.assertEqual(diagnostic['liveCommand']['commandId'],'cmd');self.assertEqual(diagnostic['liveCommand']['responseCode'],3)
+  self.assertIn('no Guild donation request sent',str(caught.exception))
+ def test_queued_refill_uncertainty_before_donation_remains_distinct(self):
+  import live_controls
+  s=Session();failure=live_controls.LiveCommandError(dict(commandId='cmd',commandKind='energy.refill',allyCode='123',requestPhase='refill-reconciliation',exceptionType='RuntimeError',mutationMayHaveOccurred=True,reconciliationRequired=True))
+  with patch.object(s,'account',side_effect=failure):
+   with self.assertRaises(quests.DonationQuestError) as caught:quests.run(s,{},lambda _:None)
+  diagnostic=caught.exception.diagnostic
+  self.assertFalse(diagnostic['donationRequestSubmitted']);self.assertTrue(diagnostic['mutationMayHaveOccurred'])
+  self.assertEqual(diagnostic['liveCommand']['commandKind'],'energy.refill');self.assertEqual(s.calls,[])
+ def test_read_transport_failure_retains_endpoint_without_claiming_a_donation(self):
+  s=Session();failure=TimeoutError('token=secret');failure.rpc_service='GuildRpc';failure.rpc_method='GetExchangeDonationRequests';failure.rpc_transport_phase='response-read'
+  with patch.object(s,'rpc',side_effect=failure):_,result=quests.run(s,{},lambda _:None)
+  diagnostic=result['results'][0]['diagnostic']
+  self.assertEqual(diagnostic['request'],'GuildRpc.GetExchangeDonationRequests');self.assertFalse(diagnostic['donationRequestSubmitted'])
+  self.assertEqual(diagnostic['transportKind'],'timeout');self.assertNotIn('secret',str(result))
+ def test_post_donation_refresh_failure_preserves_reconciliation_baseline_and_never_replays(self):
+  s=Session();original=s.account;reads=0
+  def account():
+   nonlocal reads
+   reads+=1
+   if reads==2:
+    failure=TimeoutError('auth=secret');failure.rpc_service='PlayerRpc';failure.rpc_method='GetInitialData';raise failure
+   return original()
+  with patch.object(s,'account',side_effect=account):
+   _,result=quests.run(s,{},lambda _:None)
+  diagnostic=result['results'][0]['diagnostic']
+  self.assertEqual(diagnostic['requestPhase'],'donation-verification-refresh');self.assertTrue(diagnostic['donationReceiptConfirmed'])
+  self.assertEqual(diagnostic['beforeGear'],25);self.assertEqual(diagnostic['beforeCounter'],0);self.assertEqual(diagnostic['beforeWallet'][2],100)
+  self.assertEqual(diagnostic['request'],'PlayerRpc.GetInitialData');self.assertNotIn('secret',str(result))
+  # Current snapshot may have advanced: the request identity still prevents a replay.
+  s.current=0;s.snapshot();quests.run(s,{},lambda _:None)
+  self.assertEqual(sum(c[1]=='DonateToExchangeDonationRequest' for c in s.calls),1)
  def test_complete_all_donates_owned_surplus_without_farming_or_upgrades(self):
   import questcomplete as complete
   s=Session();empty=lambda *a,**k:(s.account(),dict(results=[]))

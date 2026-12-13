@@ -5,6 +5,19 @@ from protocol import decode,first,text,field,account_snapshot,ALLOWED_METHODS,Rp
 from free_rewards import seconds
 from operation_log import emit
 from rewards import RewardTotals
+from quest_donation_diagnostics import failure_details
+
+class DonationQuestError(RuntimeError):
+ def __init__(self,diagnostic):
+  self.diagnostic=diagnostic
+  super().__init__('Surplus-gear donation planning failed during '+diagnostic['requestPhase']+'; no Guild donation request sent; stopped without retrying')
+
+def failure_row(session,failure,phase,mutation_possible=False,**facts):
+ context=failure_details(failure,phase,mutation_possible)
+ token=job_control.current()
+ context.update(runId=token.get('id') if token else None,**facts)
+ session._last_quest_donation_failure=context
+ return dict(activity='Surplus-gear donation quests',status='unverified',diagnostic=context)
 
 ALLOWED_METHODS.update({('GuildRpc','GetExchangeDonationRequests'),('GuildRpc','DonateToExchangeDonationRequest')})
 DONATE=re.compile(r'Donate \d+ Gear to (?:a Guild member|Guild Members)\.?',re.I)
@@ -39,18 +52,27 @@ def run(session,payload,progress):
  if set(payload)-{'maxDonations','inspectOnly'}:raise ValueError('Unknown donation quest option')
  maximum=payload.get('maxDonations',10);inspect=payload.get('inspectOnly',False)
  if type(maximum)!=int or not 1<=maximum<=50 or type(inspect)!=bool:raise ValueError('Choose valid donation quest options')
- profile=account_snapshot(session);results=[];donated=0;requests=0;error=None;totals=RewardTotals();status={};spent={}
+ try:profile=account_snapshot(session)
+ except Exception as failure:
+  row=failure_row(session,failure,'planning-account-refresh',False,donationRequestSubmitted=False)
+  raise DonationQuestError(row['diagnostic']) from None
+ results=[];donated=0;requests=0;error=None;totals=RewardTotals();status={};spent={}
  if not plans(session._initial,profile):return profile,dict(results=[],donated=0,requests=0,error=None,running=False,readOnly=inspect)
  paused=getattr(session,'_quest_donations_paused',set());session._quest_donations_paused=paused
  if not any((r['id'],r['current']) not in paused for r in plans(session._initial,profile)):
   return profile,dict(results=[dict(status='blocked',reason='A previous donation for this saved quest state was unconfirmed; no replay attempted')],donated=0,requests=0,error=None,running=False,readOnly=inspect)
  guild=decode(first(session._initial,40,b''));guild_profile=decode(first(guild,1,b''))
  if not text(guild_profile,1):return profile,dict(results=[dict(status='blocked',reason='An existing Guild membership is required for gear donations')],donated=0,requests=0,error=None,running=False,readOnly=inspect)
+ request_phase='donation-request-list'
  try:
   status=decode(first(session.rpc('GuildRpc','GetExchangeDonationRequests',b''),1,b''))
   if first(status,5,b''):
-   totals.receive({1:[first(status,5)]});profile=account_snapshot(session)
- except RpcError as failure:return profile,dict(results=[dict(status='blocked',reason=f'Guild donation requests are unavailable (server code {failure.code})')],donated=0,requests=0,error='The game session needs attention' if failure.code in (4,5) else None,running=False,readOnly=inspect)
+   totals.receive({1:[first(status,5)]});request_phase='request-list-account-refresh';profile=account_snapshot(session)
+ except Exception as failure:
+  row=failure_row(session,failure,request_phase,False,donationRequestSubmitted=False)
+  row.update(status='blocked',reason='Guild donation request inspection failed; no donation submitted')
+  unavailable=isinstance(failure,RpcError) and failure.code not in (4,5)
+  return profile,dict(results=[row],donated=0,requests=0,error=None if unavailable else 'Surplus-gear donation request inspection could not be confirmed; stopped without retrying',running=False,readOnly=inspect)
  attempted=getattr(session,'_quest_donation_attempts',set());session._quest_donation_attempts=attempted
  for _ in range(maximum):
   job_control.checkpoint();pending=[r for r in plans(session._initial,profile) if (r['id'],r['current']) not in paused]
@@ -64,14 +86,16 @@ def run(session,payload,progress):
   choice=eligible[0];attempted.add((choice['requestId'],choice['donated']));before_items=traincraft.counts(decode(first(session._initial,5,b'')),10);before_wallet={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   emit('Guild donation quest: '+row['activity']+' · '+choice['name']+' × '+str(choice['quantity']))
   paused.add((row['id'],row['current']))
+  request_phase='donation-submit';submitted=True;receipt_confirmed=False
   try:
-   response=session.rpc('GuildRpc','DonateToExchangeDonationRequest',field(1,choice['requestId'])+field(2,choice['quantity']));requests+=1
+   response=session.rpc('GuildRpc','DonateToExchangeDonationRequest',field(1,choice['requestId'])+field(2,choice['quantity']));requests+=1;receipt_confirmed=True
    status=decode(first(response,1,b''));delta=first(status,5,b'')
    if delta:totals.receive({1:[delta]})
-   profile=account_snapshot(session)
+   request_phase='donation-verification-refresh';profile=account_snapshot(session)
   except job_control.JobCancelled:raise
-  except Exception:
-   error='Guild donation could not be confirmed; stopped without retrying';break
+  except Exception as failure:
+   results.append(failure_row(session,failure,request_phase,True,donationRequestSubmitted=submitted,donationReceiptConfirmed=receipt_confirmed,questId=row['id'],requestId=choice['requestId'],gear=choice['gear'],quantity=choice['quantity'],beforeGear=before_items.get(choice['gear'],0),beforeCounter=row['current'],beforeWallet=before_wallet))
+   error='Guild donation could not be confirmed during '+request_phase+'; stopped without retrying';break
   after_items=traincraft.counts(decode(first(session._initial,5,b'')),10);task,parent=task_counter(session._initial,profile,row)
   exact=all(before_items.get(id,0)-after_items.get(id,0)==(choice['quantity'] if id==choice['gear'] else 0) for id in set(before_items)|set(after_items))
   after_wallet={c['type']:c['quantity'] for c in profile.get('currencies',[])}

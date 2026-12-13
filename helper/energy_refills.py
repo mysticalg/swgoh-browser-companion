@@ -74,3 +74,57 @@ def quest_energy(session,profile,quest_id,budget):
  price=options[0]['cost'][0];kind=ENERGY_IDS.get(price.get('id'));cost=price.get('minQuantity',0)
  if not kind or price.get('type')!=8 or cost<=0 or cost!=price.get('maxQuantity'):return profile,dict(spent=0,refills=0,error=None,reason='Quest energy cost is not supported')
  return refill(session,profile,kind,cost,budget)
+
+def manual_refill(session,payload,progress):
+ """Buy one explicitly requested energy refill at the server's current price."""
+ from farming import balance,energy,refill_quote
+ from protocol import account_snapshot,finish_snapshot,field
+ from operation_log import emit
+ kind=payload.get('energyType')
+ if type(kind) is not int or kind not in NAMES:raise ValueError('Choose a supported energy type')
+ expected=payload.get('expectedPrice')
+ if type(expected) is not int or expected<=0:raise ValueError('Refresh the account to see the current refill price')
+ label=NAMES[kind]
+ profile=session.account()
+ quote=refill_quote(session._initial,kind,profile['serverTime'],apply_policy=False)
+ if not quote:
+  message=f'No {label} refill is available; its daily refill allowance may be used up'
+  emit(message,'warning')
+  return profile,dict(status='unavailable',error=message,energyType=kind,crystalsSpent=0)
+ before_energy=energy(profile,kind);before_crystals=balance(profile,2);price=quote['price']
+ if price!=expected:
+  message=f'{label} refill price changed from {expected} to {price} crystals; nothing was spent, click again to confirm'
+  emit(message,'warning')
+  return profile,dict(status='price changed',error=message,energyType=kind,refillCost=price,crystalsSpent=0)
+ if before_crystals<price:
+  message=f'{label} refill needs {price} crystals; the account has {before_crystals}'
+  emit(message,'warning')
+  return profile,dict(status='unavailable',error=message,energyType=kind,refillCost=price,crystalsSpent=0)
+ if progress:progress(dict(current=f'Refilling {label} energy · {price} crystals',running=True))
+ emit(f'Manual {label} refill requested · current price {price} crystals')
+ phase='energy-refill-submission'
+ try:
+  session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
+  phase='energy-refill-confirmation'
+  fresh=account_snapshot(session)
+ except Exception as failure:
+  from quest_donation_diagnostics import failure_details
+  diagnostic=failure_details(failure,phase,mutation_possible=True)
+  message=f'{label} refill could not be confirmed; refresh the account before trying again'
+  emit(message,'warning')
+  return profile,dict(status='needs attention',error=message,energyType=kind,refillCost=price,crystalsSpent=None,costUnconfirmed=True,energyBefore=before_energy,crystalsBefore=before_crystals,diagnostic=diagnostic)
+ after_energy=energy(fresh,kind);after_crystals=balance(fresh,2)
+ debit=max(0,before_crystals-after_crystals);gain=max(0,after_energy-before_energy)
+ verified=debit==price and gain>0 and str(fresh.get('allyCode'))==str(profile.get('allyCode'))
+ updated=finish_snapshot(session,fresh)
+ if not verified:
+  message=f'{label} refill result did not match the quoted price; stopped without retrying'
+  emit(f'{message} · energy +{gain} · {debit} crystals spent','warning')
+  return updated,dict(status='needs attention',error=message,energyType=kind,energyGained=gain,refillCost=price,crystalsSpent=debit)
+ icons={1:'icon_energy_pve',3:'icon_energy_ship_pve',5:'icon_energy_cantina',6:'icon_energy_mod',7:'icon_energy_pathofconquest'}
+ items=[
+  dict(category='Energy',id=str(kind),name=f'{label} energy',quantity=gain,balance=after_energy,direction='gained',detail=f'Current balance: {after_energy:,}',icon=icons[kind]),
+  dict(category='Currencies',id='2',name='Crystals',quantity=debit,balance=after_crystals,direction='spent',detail=f'Current balance: {after_crystals:,}',icon='crystals'),
+ ]
+ emit(f'Manual {label} refill verified · +{gain} energy · {debit} crystals spent','success',items,'Resources')
+ return updated,dict(status='refilled',energyType=kind,energyBefore=before_energy,energyAfter=after_energy,energyGained=gain,refillCost=price,crystalsSpent=debit,purchases=quote.get('purchases',0)+1)

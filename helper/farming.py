@@ -12,7 +12,7 @@ with gzip.open(Path(__file__).with_name('farming-targets.json.gz'),'rt',encoding
 ALLOWED_METHODS.add(('StoreRpc','RefreshEnergy'))
 REFILL_CAPS={1:'PVE_ENERGY_REFRESH_DAILY_CAP',3:'SHIP_PVE_ENERGY_REFRESH_DAILY_CAP',5:'CANTINA_PVE_ENERGY_REFRESH_DAILY_CAP',6:'MOD_PVE_ENERGY_REFRESH_DAILY_CAP',7:'CONQUEST_ENERGY_REFRESH_DAILY_CAP'}
 
-def refill_quote(initial,kind,now):
+def refill_quote(initial,kind,now,apply_policy=True):
  key=REFILL_CAPS.get(kind);definition=CATALOGUE['dailyCaps'].get(key,{})
  status=next((decode(r) for r in initial.get(33,[]) if text(decode(r),1)==key),{})
  active=not first(status,5,1) or seconds(first(status,4))>now;count=first(status,3) if active else 0
@@ -20,7 +20,8 @@ def refill_quote(initial,kind,now):
  if count>=len(costs):return None
  cost=costs[count];price=cost.get('minQuantity',0)
  if cost.get('id')!='PREMIUM' or cost.get('type')!=3 or price<=0 or price!=cost.get('maxQuantity'):return None
- return energy_refills.filter_quote(dict(price=price,purchases=count),kind)
+ quote=dict(price=price,purchases=count)
+ return energy_refills.filter_quote(quote,kind) if apply_policy else (quote if count<energy_refills.DAILY_LIMIT else None)
 
 def nodes(initial,profile):
  from events import entry_limit

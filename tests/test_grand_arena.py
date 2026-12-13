@@ -64,7 +64,7 @@ class GrandArenaTests(unittest.TestCase):
   self.assertIsNone(result['error'])
   methods=[method for _,method,_ in s.calls]
   self.assertEqual(methods,['GetTerritoryMapStatuses','GetPlayerArenaProfile','BattleStart','BattleFinish','GetTerritoryMapStatuses'])
-  start=decode(s.calls[2][2]);self.assertEqual(first(start,7),9);self.assertEqual(text(start,8),'opponent');self.assertEqual(text(start,9),'away');self.assertEqual(text(start,11),'7');self.assertEqual(text(start,6),'enemy-squad')
+  start=decode(s.calls[2][2]);self.assertEqual(first(start,7),9);self.assertEqual(text(start,8),'enemy-squad');self.assertEqual(text(start,9),'away');self.assertEqual(text(start,11),'7');self.assertEqual(text(start,6),'event')
   finish=decode(s.calls[3][2]);self.assertEqual(first(finish,3),3);self.assertEqual(first(finish,7),9)
   self.assertEqual(next(row for row in result['results'] if row['activity']=='Grand Arena attacks')['status'],'attempted');json.dumps(result)
   self.assertNotIn('squad',result['matches'][0]['targets'][0]['remainingSquadRows'][0])

@@ -29,19 +29,19 @@ def overview(response,player_id,now):
    for participant,destination in ((own,defenses),(opponent,targets)):
     for zone_raw in participant.get(3,[]):
      duel=decode(zone_raw);zone=decode(first(duel,1,b''));squads=[decode(r) for r in duel.get(3,[])]
-     remaining=[dict(id=text(s,5),playerId=text(s,1),playerName=text(s,2),power=first(s,3),squad=first(s,4,b''),status=first(s,6,1)) for s in squads if first(s,6,1)==1]
-     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5)))
-   active=bool(first(event,5)) and bool(own) and state in (1,2) and ends>now
+     remaining=[dict(id=text(s,5),playerId=text(s,1),playerName=text(s,2),power=first(s,3),squad=first(s,4,b''),status=first(s,6,1),lockName=text(s,7)) for s in squads if first(s,6,1)==1]
+     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5),attemptCompleted=bool(first(duel,6))))
+   active=bool(first(event,5)) and bool(own) and state in (1,2) and seconds(first(match,15))<=now and ends>now and (not first(event,4) or seconds(first(event,4))>now)
    player_status=decode(first(event,8,b''));used={text(decode(raw),1) for raw in player_status.get(2,[]) if text(decode(raw),2)}
    frozen=[]
    for raw in player_status.get(3,[]):
     unit=decode(raw);unit_id=text(unit,14);definition=text(unit,13)
-    if unit_id and definition:frozen.append(dict(id=unit_id,definition=definition,level=first(unit,8),gear=first(unit,9)))
+    if unit_id and definition:frozen.append(dict(id=unit_id,definition=definition,level=first(unit,8),gear=first(unit,9),skills={text(decode(r),1):first(decode(r),2) for r in unit.get(11,[]) if text(decode(r),1)}))
    for raw_zone in own.get(3,[]):
     for raw_squad in decode(raw_zone).get(3,[]):
      for cell in decode(first(decode(raw_squad),4,b'')).get(1,[]):
       if text(decode(cell),1):used.add(text(decode(cell),1))
-   rows.append(dict(usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
+   rows.append(dict(usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
  return rows
 
 def assess_defenses(initial,match):
@@ -83,12 +83,13 @@ def _arena_squad(session):
 
 def _attack_payload(match,zone,target,squad):
  """Build BattleStart fields from the native tournament status identifiers."""
- payload=field(4,squad)+field(7,9)
- if target.get('id'):payload+=field(6,target['id'])
- if target.get('playerId'):payload+=field(8,target['playerId'])
- if zone.get('id'):payload+=field(9,zone['id'])
- if match.get('eventId'):payload+=field(5,match['eventId'])
- if type(match.get('matchId')) in (int,str):payload+=field(11,str(match['matchId']))
+ # Native module RVA 0x199E8B0: opponentId is TournamentSquadID;
+ # eventId is null, eventInstanceId is TournamentEventInstanceID. See audit.
+ if not all(isinstance(v,str) and v for v in (match.get('eventId'),zone.get('id'),target.get('id'))):
+  raise ValueError('Grand Arena entry requires native event, zone and defense squad identities')
+ if type(match.get('matchId')) is not int or match['matchId']<=0:
+  raise ValueError('Grand Arena entry requires the current native integer match ID')
+ payload=field(4,squad)+field(6,match['eventId'])+field(7,9)+field(8,target['id'])+field(9,zone['id'])+field(11,str(match['matchId']))
  return payload
 
 def _target_count(matches):
@@ -102,7 +103,7 @@ def _record_loss(session,match,zone,target,squad):
  session.rpc('BattleRpc','BattleFinish',retreat_payload(data,9))
 
 def _find_match(response,session,profile):
- rows=overview(response,text(session._initial,1),profile['serverTime'])
+ rows=overview(response,text(session._initial,1),max(profile['serverTime'],getattr(session,'server_time',0)))
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
 def run(session,payload,progress):
@@ -116,7 +117,7 @@ def run(session,payload,progress):
    profile,result=grand_arena_quests.run(session,profile,progress=progress)
    return finish_snapshot(session,profile),dict(result,running=False)
  response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
- matches=overview(response,text(session._initial,1),profile['serverTime']);results=[]
+ matches=overview(response,text(session._initial,1),max(profile['serverTime'],getattr(session,'server_time',0)));results=[]
  for match in matches:
   if not match['active']:
    results.append(dict(activity='Grand Arena',status='skipped',reason=f"{match['phase']}: not joined, no active phase, or phase deadline passed"));continue

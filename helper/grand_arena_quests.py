@@ -3,8 +3,8 @@
 This is not a turn simulator. Only refreshed server quest counters establish
 progress; neither a requested outcome nor an accepted receipt is completion.
 """
-import re
-from protocol import decode,first,text,field,account_snapshot,RpcError
+import re,time,hashlib
+from protocol import decode,first,text,field,account_snapshot,RpcError,native_session
 from operation_log import emit
 from events import UNITS as ROSTER_UNITS
 
@@ -35,6 +35,9 @@ def eligible_roster(match,excluded=()):
 
 def select_squad(match,rows,excluded=()):
  import grand_arena as ga,questcombat as qc
+ if not match.get('defenses'):return None,'Current native friendly defense state is unavailable'
+ identities=[r['id'] for r in match.get('frozenRoster',[])]
+ if len(identities)!=len(set(identities)):return None,'Locked tournament roster contains duplicate unit identities'
  config=ga.DATA['maps'].get(match['mapId'],{}).get('configId')
  size={'3v3':3,'5v5':5}.get(config)
  if size is None:return None,'Native tournament squad-size configuration is unavailable'
@@ -42,7 +45,8 @@ def select_squad(match,rows,excluded=()):
  for row in rows:
   req=row['gacRequirement'];base=req.get('unitDefinition')
   if req.get('effect'):
-   owner=next((p for p in providers if p['unit'] in by_base and p.get('kind') in ('basic','special')),None)
+   skills={a['ability']:a.get('skill') for values in qc.DATA['abilities'].values() for a in values}
+   owner=next((p for p in providers if p['unit'] in by_base and p.get('kind') in ('basic','special') and skills.get(p['ability']) in by_base[p['unit']].get('skills',{})),None)
    if not owner:continue
    base=owner['unit']
   unit=by_base.get(base)
@@ -54,14 +58,14 @@ def select_squad(match,rows,excluded=()):
  if not targets:return None,'Required quest characters or a Protection Up ability owner are not available in the locked, unused tournament roster'
  selected+= [unit for unit in pool if unit not in selected][:size-len(selected)]
  squad=b''.join(field(1,field(1,u['id'])+field(2,u['definition'])+field(3,i)+field(12,2 if i==0 else 1)) for i,u in enumerate(selected))+field(4,55)
- return dict(squad=squad,units=selected,targets=targets),None
+ return dict(squad=squad,units=selected,targets=targets,maxSize=size),None
 
 def character_target(target):
  import questcombat as qc
  cells=decode(target.get('squad') or b'').get(1,[])
  return bool(cells) and all(ROSTER_UNITS.get(text(decode(cell),2).split(':')[0],{}).get('type')==1 for cell in cells)
 
-def criteria(targets,squad):
+def criteria(targets,squad,max_size=5):
  import questcombat as qc
  ordinary=[]
  for row in targets:
@@ -74,7 +78,14 @@ def criteria(targets,squad):
     if isinstance(value,int):scalars[number]=max(scalars.get(number,0),value)
     else:
      item=decode(value);key=(number,text(item,1));counters[key]=max(counters.get(key,0),first(item,2))
+ scalars[10]=max_size
  return b''.join(field(n,field(1,tag)+field(2,count)) for (n,tag),count in sorted(counters.items()))+b''.join(field(n,count) for n,count in sorted(scalars.items()))
+
+def fresh_account_snapshot(session):
+ # The owning read cache may otherwise reuse a pre-battle planning snapshot.
+ # Only invalidate read projections; do not inject manual commands here.
+ session._account_read_cache=None;session._account_enriched_cache=None
+ return account_snapshot(session)
 
 def saved_progress(session,row):
  state=next((decode(raw) for raw in session._initial.get(21,[]) if text(decode(raw),1)==row['id']),None)
@@ -87,10 +98,56 @@ def failed_in_run(session):
  if getattr(session,'_gac_failed_run_key',None)!=key:session._gac_failed_run_key=key;session._gac_failed_quests=set()
  return session._gac_failed_quests
 
+def entry_data(response,match=None):
+ """BattleData has a numeric seed, not a standalone battle ID.
+
+ Require native encounter/squad data before constructing any outcome. Proto
+ field defaults permit an omitted zero seed/index; a string seed is invalid.
+ """
+ raw=first(response,1,b'')
+ if not isinstance(raw,bytes) or not raw:raise RuntimeError('Grand Arena entry returned no native battle data; no outcome submitted')
+ data=decode(raw)
+ if type(first(data,1)) is not int or type(first(data,10)) is not int:
+  raise RuntimeError('Grand Arena entry returned invalid native battle seed/index; no outcome submitted')
+ encounters=[decode(r) for r in data.get(4,[]) if isinstance(r,bytes)]
+ if not encounters or not all(decode(first(r,1,b'')).get(1) and text(r,3) for r in encounters):
+  raise RuntimeError('Grand Arena entry returned no native encounter squad; no outcome submitted')
+ if match and response.get(7):
+  returned=decode(first(response,7,b''))
+  if first(returned,8)!=match['matchId'] or text(returned,1)!=match['mapId']:
+   raise RuntimeError('Grand Arena entry returned a different native match; no outcome submitted')
+ return raw
+
+def attack_target(zone,target,match):
+ return (zone.get('state') in (2,3) and not zone.get('attemptCompleted')
+         and bool(zone.get('id')) and bool(target.get('id')) and target.get('status')==1
+         and not target.get('lockName') and target.get('playerId')==match.get('opponentId')
+         and character_target(target))
+
+def diagnostic(session,match,zone,target,plan,phase,attempt_id,request,started,failure=None):
+ import hashlib,time,job_control
+ from rpc_diagnostics import failure_context
+ token=job_control.current()
+ row=dict(accountId=text(session._initial,1),runId=token['id'] if token else None,
+          attemptId=attempt_id,observedAt=time.time(),requestPhase=phase,
+          request='BattleRpc.BattleStart' if phase=='BattleStart' else 'BattleRpc.BattleFinish' if phase=='BattleFinish' else 'TerritoryRpc.GetTerritoryMapStatuses' if phase=='map-refresh' else 'PlayerRpc.GetInitialData',
+          battleEntryConfirmed=started,eventId=match['eventId'],matchId=match['matchId'],round=match.get('round'),mapId=match['mapId'],
+          phaseCode=match['phaseCode'],endsAt=match['endsAt'],zoneId=zone['id'],targetId=target['id'],
+          opponentId=match.get('opponentId'),questIds=[r['id'] for r in plan['targets']],unitBases=[u['base'] for u in plan['units']],
+          unitIds=[u['id'] for u in plan['units']],requestSha256=hashlib.sha256(request).hexdigest(),
+          requestFieldTypes={str(n):'varint' if isinstance(v[0],int) else 'length-delimited' for n,v in decode(request).items()},
+          squadType=55,squadSize=len(plan['units']),lockedRosterCount=len(match['frozenRoster']),usedUnitCount=len(match['usedUnitIds']))
+ if failure:
+  row.update(failure_context(failure));row['failureType']=type(failure).__name__ if type(failure).__module__ in ('builtins','protocol','job_control') else 'RpcOrTransportFailure'
+ return row
+
 def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
- import grand_arena as ga,questcombat as qc,job_control
+ import grand_arena as ga,questcombat as qc,job_control,gac_quest_journal as ledger
  from battles import win_payload
  from rewards import RewardTotals
+ if type(maximum) is not int or not 0<=maximum<=100:raise ValueError('Choose 0-100 Grand Arena quest battles')
+ if maximum==0:return profile,dict(results=[],battles=0,error=None)
+ if native_session(session):profile=fresh_account_snapshot(session)
  rows=pending(session,profile,quest_id);results=[];totals=RewardTotals();battles=0;error=None
  if not rows:return profile,dict(results=[],battles=0,error=None)
  failed=failed_in_run(session);rows=[row for row in rows if row['id'] not in failed]
@@ -109,49 +166,67 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
  if not match:
   if key:session._gac_quest_no_phase_run=key
   return profile,dict(results=results+[dict(activity=r['description'],questId=r['id'],status='waiting',reason='No joined Grand Arena attack phase is open') for r in rows],battles=0,error=None)
- attempted=set();used=set();limit=min(maximum,100)
+ journal=ledger.for_session(session);journal_key=journal.key(text(session._initial,1),match);run_id=key or 'direct'
+ state=journal.state(journal_key);blocked=ledger.blocked(state,maximum,run_id)
+ if blocked:return profile,dict(results=results+[dict(activity='Grand Arena quest attack',status='waiting',reason=blocked)],battles=0,error=blocked if any(r['state'] in ('starting','started','finishing','finished') for r in state['attempts']) else None)
+ attempted=set();used=set(state['used']);limit=maximum-sum(r.get('runId')==run_id for r in state['attempts'])
  while battles<limit and rows:
   job_control.checkpoint()
   plan,reason=select_squad(match,rows,used)
   if not plan:
    failed.update(row['id'] for row in rows);results.extend(dict(activity=row['description'],questId=row['id'],status='waiting',reason=reason) for row in rows);break
-  choices=[(zone,target) for zone in match['targets'] if zone['state'] in (2,3) for target in zone.get('remainingSquadRows',[]) if target['id'] not in attempted and character_target(target)]
+  choices=[(zone,target) for zone in match['targets'] if zone['state'] in (2,3) for target in zone.get('remainingSquadRows',[]) if target['id'] not in attempted and attack_target(zone,target,match)]
   if not choices:failed.update(row['id'] for row in rows);results.extend(dict(activity=row['description'],questId=row['id'],status='waiting',reason='No available character defense target remains in this match') for row in rows);break
   zone,target=min(choices,key=lambda pair:pair[1].get('power',0));attempted.add(target['id'])
   emit('Grand Arena quest attack · '+', '.join(u['base'] for u in plan['units'])+' · client-reported result; quest counters will be checked')
-  started=False
+  started=False;request_phase='BattleStart';request=ga._attack_payload(match,zone,target,plan['squad'])
+  before={r['id']:saved_progress(session,r) for r in plan['targets']}
+  job_control.checkpoint()
+  attempt_started_at=time.time()
+  attempt_id=journal.begin(journal_key,[u['id'] for u in plan['units']],target['id'],run_id,maximum)
   try:
-   entry=session.rpc('BattleRpc','BattleStart',ga._attack_payload(match,zone,target,plan['squad']));data=first(entry,1,b'')
-   if not data:raise RuntimeError('Grand Arena entry returned no battle data; no outcome submitted')
-   started=True;battles+=1
+   entry=session.rpc('BattleRpc','BattleStart',request);data=entry_data(entry,match)
+   entry_evidence=dict(battleDataSha256=hashlib.sha256(data).hexdigest(),encounterIds=[text(decode(r),3) for r in decode(data).get(4,[])],returnedMatchStatus=bool(entry.get(7)))
+   started=True;battles+=1;used.update(u['id'] for u in plan['units']);journal.update(journal_key,attempt_id,'started',entryEvidence=entry_evidence)
    # Reuse the user-requested client outcome path, with GAC type and no PvE stars.
    finish=decode(win_payload(data,battle_type=9,stars=1));finish.pop(11,None)
-   request=b''.join(field(number,value) for number,values in finish.items() for value in values)+field(10,criteria(plan['targets'],plan['squad']))
-   receipt=session.rpc('BattleRpc','BattleFinish',request);totals.receive(receipt)
-   used.update(u['id'] for u in plan['units']);profile=account_snapshot(session)
+   request=b''.join(field(number,value) for number,values in finish.items() for value in values)+field(10,criteria(plan['targets'],plan['squad'],plan['maxSize']))
+   job_control.checkpoint();request_phase='BattleFinish';journal.update(journal_key,attempt_id,'finishing')
+   receipt=session.rpc('BattleRpc','BattleFinish',request);journal.update(journal_key,attempt_id,'finished');totals.receive(receipt)
+   request_phase='quest-refresh';used.update(u['id'] for u in plan['units']);profile=fresh_account_snapshot(session)
    advanced=False
    for row in plan['targets']:
-    after=saved_progress(session,row);verified=bool(after and (after['current']>row['current'] or after['claimed']))
+    after=saved_progress(session,row);prior=before[row['id']]
+    verified=bool(prior and after and (after['current']>prior['current'] or (after['claimed'] and not prior['claimed'])))
     advanced|=verified
-    results.append(dict(activity=row['description'],questId=row['id'],status='progress verified' if verified else 'no quest progress',before=row['current'],current=after['current'] if after else row['current'],method='client-reported Grand Arena result',matchId=match['matchId'],targetId=target['id']))
+    results.append(dict(activity=row['description'],questId=row['id'],status='progress verified' if verified else 'no quest progress',before=row['current'],current=after['current'] if after else row['current'],method='client-reported Grand Arena result',matchId=match['matchId'],targetId=target['id'],attemptId=attempt_id,savedBefore=prior,savedAfter=after,entryEvidence=entry_evidence))
     emit(row['description']+f": {row['current']} → {after['current'] if after else row['current']}"+(' verified by saved quest state' if verified else ' (no progress); paused for this run'),'success' if verified else 'warning')
     if not verified:failed.add(row['id'])
+   journal.update(journal_key,attempt_id,'verified' if advanced else 'no-progress',questState={r['id']:dict(before=before[r['id']],after=saved_progress(session,r)) for r in plan['targets']})
    progress(dict(results=list(results),battles=battles,running=True))
    if not advanced:break
    rows=[row for row in pending(session,profile,quest_id) if row['id'] not in failed]
    if not rows:break
-   response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10));updated,_=ga._find_match(response,session,profile)
-   if not updated or (updated['eventId'],updated['matchId'])!=(match['eventId'],match['matchId']):break
+   request_phase='map-refresh';response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10));updated,_=ga._find_match(response,session,profile)
+   if not updated or journal.key(text(session._initial,1),updated)!=journal_key:break
    match=updated
+  except job_control.JobCancelled:
+   # The RPC wrapper can cancel after the server applied a write. The durable
+   # starting/finishing record remains unresolved, blocking reload replay.
+   raise
   except Exception as failure:
+   detail=diagnostic(session,match,zone,target,plan,request_phase,attempt_id,request,started,failure)
+   detail['requestStartedAt']=attempt_started_at
+   if not started and isinstance(failure,RpcError):journal.update(journal_key,attempt_id,'rejected',responseCode=failure.code)
    failed.update(row['id'] for row in plan['targets'])
    if not started and isinstance(failure,RpcError) and failure.code==9:
-    results.append(dict(activity='Grand Arena quest attack',status='server-declined',reason='Battle entry rejected (code 9); no finish submitted and no repeat this run'))
+    results.append(dict(activity='Grand Arena quest attack',status='server-declined',reason='Battle entry rejected (code 9); no finish submitted and no repeat this round',**detail))
     break
-   if started:
-    try:profile=account_snapshot(session)
-    except Exception:pass
-   error=f'Grand Arena quest attack could not be confirmed: {type(failure).__name__}: {str(failure)[:180]}; stopped without retrying'
-   results.append(dict(activity='Grand Arena quest attack',status='unverified',reason=error));break
+   # A failed/ambiguous write is reconciled only with read RPCs by the owner;
+   # do not invoke a queued planning command or replay an outcome here.
+   if not started and request_phase=='BattleStart' and isinstance(failure,RpcError) and failure.code==3:
+    error='Grand Arena battle entry returned a server error (code 3); no native battle entry data was confirmed and no finish was submitted; stopped without retrying'
+   else:error=f'Grand Arena quest attack could not be confirmed at {request_phase}; stopped without retrying; authoritative reconciliation required'
+   results.append(dict(activity='Grand Arena quest attack',status='unverified',reason=error,**detail));break
  # The caller's ordinary claim stage collects rewards after authoritative progress.
  return profile,dict(results=results,battles=battles,error=error,**totals.snapshot())
