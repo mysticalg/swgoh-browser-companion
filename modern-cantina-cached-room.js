@@ -1,5 +1,6 @@
 import {createModernCantinaRoom as createNativeRoom} from './assets/cantina-modern-runtime/room.mjs';
 import {createModernCantinaAssetCache} from './modern-cantina-asset-cache.js';
+import {attachModernLightingFx} from './assets/cantina-modern-lighting-fx/effects.mjs';
 import {applyModernNativeColorPipeline, MODERN_COLOR_POLICY} from './modern-native-color-pipeline.js';
 export {MODERN_BASE_COMMIT} from './assets/cantina-modern-runtime/room.mjs';
 
@@ -9,14 +10,20 @@ export {MODERN_BASE_COMMIT} from './assets/cantina-modern-runtime/room.mjs';
  */
 export async function createModernCantinaRoom(options = {}) {
   const cache = createModernCantinaAssetCache(options);
-  let room;
+  let room, lightingFx;
   try {
     await cache.prime();room = await createNativeRoom({...options, fetcher: cache.fetch});
+    if (options.lightingFx !== false) lightingFx = await attachModernLightingFx({room, THREE: options.THREE,
+      resolveAsset: options.resolveAsset, fetcher: options.fetcher, signal: options.signal,
+      keywordState: {softParticles: false, authority: 'authored-quality-default'},
+      // Existing fallback also supplies opaque white for the absent vertex color.
+      // This is an explicit parent review input, NOT a proved native filler.
+      missingColorRGBA: [1, 1, 1, 1]});
     const pipeline = applyModernNativeColorPipeline(room, {THREE: options.THREE, mode: options.colorPolicy || MODERN_COLOR_POLICY});
     const describe = room.getDiagnostics.bind(room), dispose = room.dispose.bind(room);
-    room.getDiagnostics = () => ({...describe(), colorPresentation: pipeline.describe()});
-    room.dispose = () => {pipeline.restore();dispose();};
+    room.getDiagnostics = () => ({...describe(), colorPresentation: pipeline.describe(), ...(lightingFx ? {lightingFx: lightingFx.getDiagnostics()} : {})});
+    room.dispose = () => {pipeline.restore();lightingFx?.dispose();dispose();};
     return room;
-  } catch (error) {room?.dispose();throw error;}
+  } catch (error) {lightingFx?.dispose();room?.dispose();throw error;}
   finally {await cache.clear();}
 }

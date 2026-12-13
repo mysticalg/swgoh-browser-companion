@@ -6,7 +6,7 @@ export const MODERN_COLOR_POLICY = 'native-gamma-identity';
 export const LEGACY_MODERN_COLOR_POLICY = 'legacy-three-srgb';
 const active = new WeakMap();
 const outputChunk = /#include\s*<colorspace_fragment>/g;
-const nativeCoverage = new Set(['native-equations-engine-globals-unverified', 'source-texture-fallback-not-native-program']);
+const nativeCoverage = new Set(['native-equations-engine-globals-unverified', 'source-texture-fallback-not-native-program', 'original-824-VS2-PS6-conditional-COLOR0-and-parent-output']);
 
 function textures(material) {
   if (material.isShaderMaterial) return Object.values(material.uniforms || {}).map(uniform => uniform.value).filter(value => value?.isTexture);

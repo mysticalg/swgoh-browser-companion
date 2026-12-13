@@ -15,3 +15,7 @@ The full original room fixture renders original, cached legacy, and corrected mo
 Run: `node --test tests/modern-native-color-pipeline.test.js tests/modern-native-color-browser.test.js tests/modern-cantina-asset-cache.test.js`.
 
 No game RPC, account refresh, session mutation or job restart is required for this frontend correction.
+
+## Campaign object effect integration
+
+The cached-room wrapper also attaches the independently recovered shader824 on its two exact Campaign planet rim/glow renderers. The parent explicitly selects the authored soft-particles-off branch and opaque-white missing-COLOR0 input, matching the old fallback's supplied vertex color. **Native missing-stream filler is still unproved**, so the effect diagnostics retain that qualification; this is not a new native-parity claim. `lightingFx:false` isolates color/transport review. The color adapter applies the same authored Gamma output policy to these two recovered passes. Their geometry, tints, UV transforms, source SrcAlpha/One additive RGB blend and preserved destination alpha remain unchanged. Effect resources are released before the original room; late cancellation rejects through the original load lifecycle.
