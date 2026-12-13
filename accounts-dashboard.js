@@ -89,9 +89,6 @@ export function mountAccountsDashboard({dialog = globalThis.document?.querySelec
       if(settings)move(dialog.querySelector('#accountlink'),settings);
     }
     const noLog=!footer.querySelector('#operationdock');if(footer.hidden!==noLog)footer.hidden=noLog;
-    for(const card of profile?.querySelectorAll('.altbalancecard')||[]){
-      move(card.querySelector('.altdailyreset'),card);
-    }
     remember(dialog,'data-dashboard-view',view);
   }
   function schedule(){if(frame===null&&!dead)frame=win.requestAnimationFrame(()=>{frame=null;refresh();});}

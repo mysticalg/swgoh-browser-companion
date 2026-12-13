@@ -48,6 +48,27 @@ test('standing fidgets preserve position, reject contact poses, cap actors and m
  const before=w.elapsed;w.update(2,{active:false});assert.equal(w.elapsed,before);w.dispose();w.setActors([actor('c',0,0)]);w.update(1);assert.deepEqual(w.getStates(),[]);
  const bounded=createCantinaWander({navigation:nav,targets:[{x:6,z:4}],maxMoving:99,pauseMin:0,pauseMax:0});bounded.setActors(Array.from({length:9},(_,i)=>actor(String(i),-6+i*2,-4)));assert.equal(bounded.getStates().length,4);for(let i=0;i<200;i++){bounded.update(.1);assert.ok(bounded.getStates().filter(a=>['walk','turn'].includes(a.phase)).length<=2);}
 });
+test('account representatives and extras share a bounded actor pool without losing later actors',()=>{
+ const nav=navigation({obstacles:[]}),wander=createCantinaWander({navigation:nav,targets:[],maxActors:12});
+ const input=Array.from({length:15},(_,i)=>actor(String(i),-6+i,-4));
+ wander.setActors(input);assert.equal(wander.getStates().length,12);
+ assert.ok(wander.getStates().some(a=>a.id==='11'));
+ wander.setActors(input.slice(4,10));assert.equal(wander.getStates().length,6);
+ assert.deepEqual(wander.getStates().map(a=>a.id).sort(),['4','5','6','7','8','9']);
+ wander.dispose();
+});
+
+test('verified selected account appearances remain distinct from owned roster extras',()=>{
+ const wander=createCantinaWander({navigation:navigation(),targets:[]});
+ wander.setActors([
+  actor('selected',-5,-4,{confirmedRoster:false,verifiedAppearance:true,role:'account'}),
+  actor('unowned-extra',5,4,{confirmedRoster:false,verifiedAppearance:true,role:'owned-extra'}),
+  actor('unverified',5,-4,{confirmedRoster:false,verifiedAppearance:false,role:'account'}),
+ ]);
+ assert.deepEqual(wander.getStates().map(a=>a.id),['selected']);
+ wander.dispose();
+});
+
 test('turn smoothing follows the shortest arc and swept collision detects tunnelling',()=>{
  const turned=turnToward(Math.PI-.05,-Math.PI+.05,.03);assert.ok(Math.abs(turned-(Math.PI-.02))<1e-6);assert.equal(sweptActorClear({x:-3,z:0},{x:3,z:0},{x:0,z:0,radius:.4},.4),false);assert.equal(sweptActorClear({x:-3,z:2},{x:3,z:2},{x:0,z:0,radius:.4},.4),true);
 });

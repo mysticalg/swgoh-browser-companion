@@ -67,7 +67,7 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
     const before=await page.evaluate(()=>({dialogClient:accountdialog.clientHeight,dialogScroll:accountdialog.scrollHeight}));
     await page.evaluate(()=>mountDashboard());
     await page.waitForSelector('#accountdialog.accounts-dashboard');
-    for(const viewport of [{width:980,height:620},{width:1280,height:720},{width:1920,height:1080},{width:390,height:844}]){
+    for(const viewport of [{width:980,height:620},{width:1280,height:720},{width:1500,height:920},{width:1920,height:1080},{width:390,height:844}]){
       await page.setViewportSize(viewport);await page.waitForTimeout(150);
       const report=await page.evaluate(()=>{
         const d=document.querySelector('#accountdialog'),rect=d.getBoundingClientRect();
@@ -129,8 +129,34 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
     const gains=await page.locator('.altportraitreward').evaluateAll(nodes=>nodes.map(n=>{const a=n.getBoundingClientRect(),card=n.closest('.altbalancecard'),b=card.getBoundingClientRect();return {code:card.dataset.allyCode,quantity:n.textContent,inside:a.y>=b.y&&a.bottom<=b.bottom&&a.x>=b.x&&a.right<=b.right,icon:!!n.querySelector('img')};}));
     assert.equal(gains.length,2);assert.ok(gains.every(row=>row.inside&&row.icon&&row.quantity==='+5'));
     await page.screenshot({path:fileURLToPath(new URL('portrait-gains-980x620.png',output))});
+    // Reproduce changing live samples, not only a one-time static layout.
+    // Keep actual account/resource shapes while omitting unrelated heavy quest/roster payloads.
+    cached.profile={...cached.profile,roster:[],objectives:[],inventory:[],legendGoals:[]};
+    cached.accountBalances.accounts=cached.accountBalances.accounts.map(row=>({...row,roster:row.roster?.slice(0,2),questToasts:undefined}));
+    cached.operationLog=cached.operationLog.slice(-20);
+    await page.setViewportSize({width:1500,height:920});
+    // Repair the exact legacy corruption too: connected reset copies under each card.
+    await page.evaluate(()=>{for(const card of document.querySelectorAll('.altbalancecard')){const reset=card.querySelector('.altdailyreset');for(let n=0;n<5;n++)card.append(reset.cloneNode(true));}});
+    const repeated=[];
+    for(let tick=1;tick<=48;tick++){
+      for(const [index,row] of cached.accountBalances.accounts.entries()){
+        row.dashboardQaTick=tick;row.syncedAt=(row.syncedAt||1)+1;
+        if(row.currencies?.[0])row.currencies[0].quantity+=1;
+        cached.multiRun.accounts[index].current=`Quest-first completion - pass ${tick}`;
+      }
+      await page.evaluate(()=>document.querySelector('#account').onclick());
+      await page.waitForFunction(tick=>[...document.querySelectorAll('.altbalancecard')].every(card=>card.dataset.renderKey?.includes('"dashboardQaTick":'+tick)),tick);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      if(tick%8===0)await page.evaluate(async()=>{dashboard.destroy();accountdialog.close();accountdialog.showModal();await mountDashboard();for(let n=0;n<4;n++)dashboard.refresh();});
+      const sample=await page.evaluate(()=>({cards:[...document.querySelectorAll('.altbalancecard')].map(card=>({resets:card.querySelectorAll('.altdailyreset').length,footerCount:card.querySelectorAll(':scope > .altbalancecardfooter').length,footerOwns:card.querySelector('.altdailyreset')?.parentElement===card.querySelector('.altbalancecardfooter'),directResets:card.querySelectorAll(':scope > .altdailyreset').length,bodyHeight:card.querySelector('.altbalancecardbody').clientHeight,money:card.querySelectorAll('.altbalancemoney .balancevalue').length,extra:card.querySelectorAll('.altbalanceextra').length,visibleMoney:[...card.querySelectorAll('.altbalancemoney .balancevalue')].every(n=>n.checkVisibility())})),overflow:accountdialog.scrollHeight>accountdialog.clientHeight||accountdialog.scrollWidth>accountdialog.clientWidth}));
+      assert.equal(sample.cards.length,7);assert.equal(sample.overflow,false);
+      for(const card of sample.cards){assert.equal(card.resets,1,JSON.stringify({tick,card}));assert.equal(card.footerCount,1);assert.equal(card.footerOwns,true);assert.equal(card.directResets,0);assert.equal(card.money,3);assert.equal(card.extra,1);assert.ok(card.visibleMoney&&card.bodyHeight>=60,JSON.stringify({tick,card}));}
+      repeated.push(sample);
+    }
+    await page.screenshot({path:fileURLToPath(new URL('repeated-updates-1500x920.png',output))});
+    await page.setViewportSize({width:980,height:620});
     assert.deepEqual(mutations,[]);assert.deepEqual(errors,[]);
-    await fs.writeFile(new URL('geometry.json',output),JSON.stringify({before,reports,apiReads,mutations,errors,reversible,running,gains},null,2));
+    await fs.writeFile(new URL('geometry.json',output),JSON.stringify({before,reports,apiReads,mutations,errors,reversible,running,gains,repeated},null,2));
   }catch(error){
     console.error('Dashboard fixture failure',error,errors,apiReads);
     if(page&&!page.isClosed())console.error(await page.evaluate(()=>{const d=accountdialog;return {rows:getComputedStyle(d).gridTemplateRows,children:[...d.children].map(n=>({id:n.id,class:n.className,hidden:n.hidden,display:getComputedStyle(n).display,height:n.getBoundingClientRect().height,top:n.getBoundingClientRect().top})),profile:[...accountprofile.children].map(n=>({id:n.id,class:n.className,hidden:n.hidden,area:n.dataset.dashboardArea,display:getComputedStyle(n).display,height:n.getBoundingClientRect().height}))};}).catch(()=>null));

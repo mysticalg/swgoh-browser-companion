@@ -1,3 +1,4 @@
+import {selectedCantinaPortrait} from './cantina-identity.js';
 import {registerPrivateAccounts,privateText} from './privacy-mode.js';
 import {rosterFrame,rosterRelicBadge} from './roster-presentation.js';
 import {accountRenderKeys} from './account-render-state.js';
@@ -24,7 +25,7 @@ import {gameIcon,iconForText,rewardIcon} from './game-icons.js';
 import {mountPortraitRewardGains} from './portrait-reward-gains.js';
 import './portrait-reward-gains.css';
 const portraitRewardGains=mountPortraitRewardGains({icon:rewardIcon,storage:(()=>{try{return localStorage;}catch{return undefined;}})()});
-import {mountCantinaRunStatus} from './cantina-run-status.js';
+import {mountCantinaRunStatus,cantinaRunView} from './cantina-run-status.js';
 import './cantina-run-status.css';
 mountCantinaRunStatus();
 
@@ -120,7 +121,7 @@ function renderInventory(profile){
 
 function portraitFor(roster){for(const unit of roster||[]){const meta=catalogue.units[unit.definition];if(meta?.type===1&&meta.portrait)return meta.portrait;}for(const unit of roster||[]){const portrait=catalogue.units[unit.definition]?.portrait;if(portrait)return portrait;}return '';}
 
-function rememberPortrait(allyCode,roster,portraitId){const code=String(allyCode||'').replace(/\D/g,'');const selected=portraitId&&gameIcon(`playerportrait:${portraitId}`)?`playerportrait:${portraitId}`:'';const old=accountPortraits[code]||'';const portrait=selected||(!portraitId&&old.startsWith('playerportrait:')?old:portraitFor(roster));if(!code||!portrait||old===portrait)return;accountPortraits[code]=portrait;try{localStorage.setItem(ACCOUNT_PORTRAITS,JSON.stringify(accountPortraits));}catch{}}
+function rememberPortrait(allyCode,roster,portraitId){const code=String(allyCode||'').replace(/\D/g,'');const hasPortrait=portraitId!==undefined&&portraitId!==null&&portraitId!=='',selected=hasPortrait&&String(portraitId)!=='0'&&gameIcon(`playerportrait:${portraitId}`)?`playerportrait:${portraitId}`:'';const old=accountPortraits[code]||'';const portrait=selected||(!hasPortrait&&old.startsWith('playerportrait:')?old:portraitFor(roster));if(!code||!portrait||old===portrait)return;accountPortraits[code]=portrait;try{localStorage.setItem(ACCOUNT_PORTRAITS,JSON.stringify(accountPortraits));}catch{}}
 
 function appendAvatar(parent,accountName,roster,allyCode,portraitId){const code=String(allyCode||'').replace(/\D/g,'');rememberPortrait(code,roster,portraitId);const portrait=accountPortraits[code]||portraitFor(roster)||'',fallback=()=>el('span',(accountName||'?').split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(),'accountavatar accountavatar-fallback');const avatar=portrait?gameIcon(portrait.startsWith('playerportrait:')?portrait:`portrait:${portrait}`):null;if(avatar){avatar.className='accountavatar';avatar.alt=`${accountName} account portrait`;avatar.title=accountName;avatar.onerror=()=>avatar.replaceWith(fallback());parent.append(avatar);}else parent.append(fallback());}
 
@@ -136,9 +137,9 @@ function publishCantinaRoster(raw){
 
   const best=roster.filter(unit=>catalogue.units[unit.definition]?.type===1).sort((a,b)=>Number(b.galacticPower||0)-Number(a.galacticPower||0))[0],meta=best?catalogue.units[best.definition]:null;
 
-  const portraitId=row.portraitId||profile.portraitId||'',portraitTexture=playerPortraitCatalogue.definitions[portraitId]?.texture||'';
+  const reportedPortraitId=[row.portraitId,profile.portraitId].find(id=>id!==undefined&&id!==null&&id!=='')??'',{portraitId,portraitSource}=selectedCantinaPortrait({reported:reportedPortraitId,cached:accountPortraits[code],definitions:playerPortraitCatalogue.definitions}),portraitTexture=playerPortraitCatalogue.definitions[portraitId]?.texture||'';
 
-  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
+  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitSource,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
 
  });
 
@@ -208,7 +209,13 @@ function renderAltBalances(data){
 
   if(!card){card=el('article',undefined,'altbalancecard');card.dataset.allyCode=code;card.append(el('div',undefined,'altbalancecardhead'));const inspect=el('button','Inspect','altinspect');inspect.type='button';inspect.onclick=()=>inspectAccount(code);card.append(inspect,el('div',undefined,'altbalancecardbody'));target.append(card);}
 
- const run=data.multiRun,job=run?.accounts?.find(item=>accountCode(item.allyCode)===accountCode(code)),refillQuotes=row?.energyRefillQuotes||inspectedProfiles.get(code)?.energyRefillQuotes,key=JSON.stringify([account,row,refillQuotes,job,run?.running,balances.running]),resourceKey=JSON.stringify([row?.currencies,row?.energy,row?.level,row?.rosterCount,row?.highestGalacticPower]),previousResource=altBalanceSnapshots.get(code),currentResource={key:resourceKey,currencies:new Map((row?.currencies||[]).map(item=>[Number(item.type),Number(item.quantity)])),energy:new Map((row?.energy||[]).map(item=>[Number(item.type),Number(item.current)]))};if(card.dataset.renderKey===key)continue;card.dataset.renderKey=key;altBalanceSnapshots.set(code,currentResource);const balanceChanged=Boolean(previousResource&&previousResource.key!==resourceKey);
+ // The account renderer owns a single footer; layout adapters never reparent its timer.
+ let footer=card.querySelector(':scope > .altbalancecardfooter');if(!footer){footer=el('div',undefined,'altbalancecardfooter');card.append(footer);}
+ const resetNodes=[...card.querySelectorAll('.altdailyreset')],retainedReset=footer.querySelector('.altdailyreset')||resetNodes[0]||dailyResetNode(row);
+ if(footer.childElementCount!==1||footer.firstElementChild!==retainedReset)footer.replaceChildren(retainedReset);
+ for(const resetNode of resetNodes)if(resetNode!==retainedReset)resetNode.remove();
+
+ const run=data.multiRun,singleJob=!run?.accounts?.length?cantinaRunView(lastStatus||data).accounts.get(code):null,job=run?.accounts?.find(item=>accountCode(item.allyCode)===accountCode(code)),refillQuotes=row?.energyRefillQuotes||inspectedProfiles.get(code)?.energyRefillQuotes,key=JSON.stringify([account,row,refillQuotes,job,singleJob,run?.running,balances.running]),resourceKey=JSON.stringify([row?.currencies,row?.energy,row?.level,row?.rosterCount,row?.highestGalacticPower]),previousResource=altBalanceSnapshots.get(code),currentResource={key:resourceKey,currencies:new Map((row?.currencies||[]).map(item=>[Number(item.type),Number(item.quantity)])),energy:new Map((row?.energy||[]).map(item=>[Number(item.type),Number(item.current)]))};if(card.dataset.renderKey===key)continue;card.dataset.renderKey=key;altBalanceSnapshots.set(code,currentResource);const balanceChanged=Boolean(previousResource&&previousResource.key!==resourceKey);
 
   const header=card.querySelector('.altbalancecardhead'),inspectButton=card.querySelector('.altinspect');header.replaceChildren();const avatarWrap=el('div',undefined,'altportraitwrap');appendAvatar(avatarWrap,row?.name||account.name,row?.roster,code,row?.portraitId);const deltaRows=altBalanceDeltas(row,previousResource);if(deltaRows.length){const badge=el('div',undefined,'altportraitdeltas');for(const change of deltaRows){const line=el('div',undefined,'altportraitdelta');line.classList.add(change.delta>0?'positive':'negative');const icon=iconForText(change.label,change.iconKey);if(icon){icon.classList.add('altportraitdeltaicon');icon.alt=change.label;line.append(icon);}line.append(el('b',`${change.delta>0?'+':''}${nf.format(change.delta)}`));line.title=`${change.label}: ${change.delta>0?'+':''}${nf.format(change.delta)}`;badge.append(line);}avatarWrap.append(badge);}header.append(avatarWrap);const identity=el('div',undefined,'altbalanceidentity'),name=el('strong',undefined,'altbalancename');name.textContent=`${row?.name||account.name||'SWGoH account'}${row?.level!==undefined?` (${row.level})`:''}`;identity.append(name);const gp=Number(row?.highestGalacticPower??row?.galacticPower??(code===current?data.profile?.highestGalacticPower:inspectedProfiles.get(code)?.highestGalacticPower));identity.append(el('small',Number.isFinite(gp)&&gp>0?`GP: ${nf.format(gp)}`:'GP: refresh balances to load','altbalancegp'));const headerActions=el('div',undefined,'altbalanceactions');headerActions.append(el('small',code==='legacy'?'Legacy session':code.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3')),inspectButton);header.append(identity,headerActions);card.querySelector('.altinspect').setAttribute('aria-label',`Inspect ${row?.name||account.name||code}`);
 
@@ -216,11 +223,13 @@ function renderAltBalances(data){
 
   if(job){const failed=Boolean(job.error||job.ok===false),state=el('p',run.running?(job.current||'Waiting'):failed?`Last group run: Needs attention · ${job.error||job.current||'No further error details were supplied'}`:`Last group run: ${job.ok?'finished':'stopped'}`,'altaccountstate');state.classList.add(failed?'failed':run.running?'running':'finished');state.title=job.error||job.current||'';body.append(state);const spent=Number(job.crystalsSpent??job.progress?.crystalsSpent??0);if(spent){const cost=el('span',`${nf.format(spent)} `,'altaccountspent');cost.append(gameIcon('crystals')||document.createTextNode('crystals'),document.createTextNode(' used'));body.append(cost);}}
 
-  const reset=dailyResetNode(row);
+  if(!job&&singleJob&&singleJob.state!=='idle'){const state=el('p',singleJob.text+(singleJob.percent!==null?` \u00b7 planned stages ${Math.round(singleJob.percent)}%`:''),'altaccountstate');state.classList.add(singleJob.state==='attention'?'failed':singleJob.state==='complete'?'finished':'running');state.title=state.textContent;body.append(state);}
 
-  if(!row){body.append(el('p',balances.running?'Waiting for balance snapshot…':'Press Refresh all to load this account.','accountnote'),reset);continue;}
+  const reset=dailyResetNode(row);footer.replaceChildren(reset);
 
-  if(row?.error){body.append(el('p',row.error,'accountwarning'),reset);continue;}
+  if(!row){body.append(el('p',balances.running?'Waiting for balance snapshot…':'Press Refresh all to load this account.','accountnote'));continue;}
+
+  if(row?.error){body.append(el('p',row.error,'accountwarning')); continue;}
 
   const currencies=new Map((row?.currencies||[]).map(item=>[Number(item.type),item.quantity])),money=el('div',undefined,'altbalancemoney');
 
@@ -230,7 +239,7 @@ function renderAltBalances(data){
 
   const extra=el('div',undefined,'altbalanceextra');for(const item of row?.energy||[]){const label=ENERGY[item.type]||`Energy ${item.type}`,quote=refillQuotes?.[item.type]??refillQuotes?.[String(item.type)],crystals=Number(currencies.get(2)||0),button=el('button',undefined,'energybalancebutton');button.type='button';button.dataset.refillAvailable=String(Boolean(quote&&crystals>=Number(quote.price)));button.append(balanceIcon(label,`${nf.format(item.current)} / ${nf.format(item.maximum)}`,previousResource?.energy.get(Number(item.type)),ENERGY_ICONS[item.type]));button.disabled=button.dataset.refillAvailable!=='true'||Boolean(data.busy&&!data.liveControls?.supported);button.title=quote?`${label}: refill costs ${nf.format(quote.price)} crystals. Click to review and confirm.`:`${label}: no refill is currently available`;button.setAttribute('aria-label',`${label} ${item.current} of ${item.maximum}${quote?`, refill for ${quote.price} crystals`:''}`);if(quote)button.onclick=()=>confirmEnergyRefill(code,Number(item.type),quote,item.current,item.maximum,crystals,row?.name||account.name);extra.append(button);}
 
-  for(const item of row?.currencies||[]){if([1,2,3,19].includes(Number(item.type)))continue;extra.append(balanceIcon(CURRENCIES[item.type]||`Currency ${item.type}`,nf.format(item.quantity),previousResource?.currencies.get(Number(item.type)),CURRENCY_ICONS[item.type]));}more.append(extra);more.open=true;body.append(more,reset);if(balanceChanged){markChanged(card);scheduleBalanceGlow();}
+  for(const item of row?.currencies||[]){if([1,2,3,19].includes(Number(item.type)))continue;extra.append(balanceIcon(CURRENCIES[item.type]||`Currency ${item.type}`,nf.format(item.quantity),previousResource?.currencies.get(Number(item.type)),CURRENCY_ICONS[item.type]));}more.append(extra);more.open=true;body.append(more);if(balanceChanged){markChanged(card);scheduleBalanceGlow();}
 
  }
 

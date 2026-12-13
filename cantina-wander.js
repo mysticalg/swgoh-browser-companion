@@ -8,15 +8,16 @@ export function sweptActorClear(start,end,other,radius){const dx=end.x-start.x,d
 const clipId=clip=>typeof clip==='string'&&clip.length?clip:clip?.verified===true&&typeof clip.name==='string'&&clip.name?clip.name:null;
 const verifiedWalk=clip=>clip?.verified===true?clipId(clip):null;
 /** Caller drives updates only while visible. This module owns no timers, Three objects or RPCs. */
-export function createCantinaWander({navigation,targets=[],seed=1,maxMoving=2,maxDelta=.1,turnRate=2.5,pauseMin=3,pauseMax=8,onTransition=()=>{}}={}){
+export function createCantinaWander({navigation,targets=[],seed=1,maxMoving=2,maxActors=4,maxDelta=.1,turnRate=2.5,pauseMin=3,pauseMax=8,onTransition=()=>{}}={}){
  maxMoving=Math.min(2,Math.max(0,maxMoving));
+ maxActors=Number.isSafeInteger(maxActors)?Math.min(12,Math.max(1,maxActors)):4;
  const actors=new Map();let elapsed=0,destroyed=false;
  const yawTo=(state,x,z)=>Math.atan2(state.x-x,state.z-z); // glTF actor forward is -Z, matching existing Cantina placements.
  const transition=(state,phase,clip,duration=.25)=>{if(state.phase===phase&&state.clip===clip)return;const previous=state.clip;state.phase=phase;state.clip=clip;onTransition(state,{from:previous,to:clip,phase,duration});};
  function wait(state,min=pauseMin,max=pauseMax){if(state.phase==='context')state.pairCooldown=elapsed+10+random(state)*5;state.wait=min+random(state)*Math.max(0,max-min);state.route=null;state.target=null;state.partner=null;transition(state,'idle',state.idleClip);}
  function setActors(input){
   if(destroyed)return;const retained=new Set();
-  for(const actor of input||[]){if(retained.size>=4)break;if(actor?.confirmedRoster!==true||typeof actor.id!=='string'||typeof actor.accountId!=='string'||!finite(actor.x)||!finite(actor.z))continue;const key=`${actor.accountId}:${actor.id}`;if(retained.has(key))continue;retained.add(key);const old=actors.get(key);if(old&&old.modelKey===actor.modelKey){old.contexts=actor.contexts||old.contexts;old.walkClip=verifiedWalk(actor.walkClip);old.idleClip=clipId(actor.idleClip);if(!old.walkClip&&['walk','turn'].includes(old.phase))wait(old);continue;}
+  for(const actor of input||[]){if(retained.size>=maxActors)break;if(!(actor?.confirmedRoster===true||actor?.verifiedAppearance===true&&actor.role==='account')||typeof actor.id!=='string'||typeof actor.accountId!=='string'||!finite(actor.x)||!finite(actor.z))continue;const key=`${actor.accountId}:${actor.id}`;if(retained.has(key))continue;retained.add(key);const old=actors.get(key);if(old&&old.modelKey===actor.modelKey){old.contexts=actor.contexts||old.contexts;old.walkClip=verifiedWalk(actor.walkClip);old.idleClip=clipId(actor.idleClip);if(!old.walkClip&&['walk','turn'].includes(old.phase))wait(old);continue;}
    const state={key,id:actor.id,accountId:actor.accountId,modelKey:actor.modelKey,x:actor.x,z:actor.z,yaw:finite(actor.yaw)?actor.yaw:0,radius:finite(actor.radius)&&actor.radius>0?actor.radius:.55,speed:finite(actor.speed)&&actor.speed>0?Math.min(actor.speed,2):.7,idleClip:clipId(actor.idleClip),walkClip:verifiedWalk(actor.walkClip),contexts:actor.contexts||[],phase:'idle',clip:clipId(actor.idleClip),wait:0,route:null,target:null,partner:null,random:hash(`${seed}:${key}`),blocked:0};
    actors.set(key,state);wait(state,1,5);state.nextFidget=elapsed+8+random(state)*5;
   }

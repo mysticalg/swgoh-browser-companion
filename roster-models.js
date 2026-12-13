@@ -7,6 +7,9 @@ export function rosterModelForUnit(unit,catalogue){
 }
 export function cantinaModelForAccount(account,catalogue){
  const exact=catalogue.playerPortraits?.[account?.portraitId];if(exact)return exact;
+ // Native portrait ID/texture spellings differ from the roster's UnitDef.
+ // This explicit Consular identity is not a species/substring fallback.
+ if(account?.portraitId==='PLAYERPORTRAIT_JEDICONSULAR'&&account.portraitTexture==='tex.vanity_jediconsular')return catalogue.units?.JEDIKNIGHTCONSULAR||'';
  const texture=String(account?.portraitTexture||'');
  if(texture){
   const direct=catalogue.portraits?.[texture]||catalogue.portraitAliases?.[texture];

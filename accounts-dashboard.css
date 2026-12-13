@@ -57,7 +57,7 @@
 #accountdialog.accounts-dashboard .altportraitwrap{width:36px;height:36px;min-width:36px;flex-basis:36px}
 #accountdialog.accounts-dashboard .altportraitwrap>.accountavatar{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;max-height:36px!important;flex-basis:36px!important}
 #accountdialog.accounts-dashboard .altbalanceidentity .altbalancename{font-size:12px;line-height:1.15;white-space:normal;text-overflow:clip;overflow:visible;overflow-wrap:anywhere}
-#accountdialog.accounts-dashboard .altbalanceidentity .altbalancegp{font-size:10px}
+#accountdialog.accounts-dashboard .altbalanceidentity .altbalancegp{font-size:10px;margin-left:0}
 #accountdialog.accounts-dashboard .altbalanceactions{margin:0;display:flex;align-items:flex-end;gap:3px;flex-direction:column}
 #accountdialog.accounts-dashboard .altbalanceactions>small{display:none}
 #accountdialog.accounts-dashboard .altinspect{float:none;margin:0;font-size:11px;padding:4px 6px;min-height:25px}
@@ -159,3 +159,5 @@
  #accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra)>span{grid-template-columns:20px minmax(0,1fr)}
  #accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra) .gameicon{width:20px;height:20px}
 }
+
+#accountdialog.accounts-dashboard .altaccountstate.failed{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere}
