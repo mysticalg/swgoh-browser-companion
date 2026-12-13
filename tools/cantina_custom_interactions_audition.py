@@ -29,7 +29,7 @@ def run(a):
  import torch
  from chatterbox.tts import ChatterboxTTS
  files=['ve.safetensors','t3_cfg.safetensors','s3gen.safetensors','tokenizer.json'];checkpoints={n:SHA((a.checkpoint/n).read_bytes()) for n in files}
- engine={'package':'chatterbox-tts','version':importlib.metadata.version('chatterbox-tts'),'torch':torch.__version__,'checkpoint':checkpoints,'device':'cuda','settings':{'exaggeration':a.exaggeration,'cfg_weight':a.cfg,'temperature':a.temperature,'repetition_penalty':1.2,'min_p':.05,'top_p':1.0},'seed':41,'locale':'en','postprocess':{'tempo':1,'timeStretch':False,'playbackRate':1,'policy':'Natural synthesis timing; MP3 encoding only'}}
+ engine={'package':'chatterbox-tts','version':importlib.metadata.version('chatterbox-tts'),'torch':torch.__version__,'checkpoint':checkpoints,'device':'cuda','settings':{'exaggeration':a.exaggeration,'cfg_weight':a.cfg,'temperature':a.temperature,'repetition_penalty':1.2,'min_p':.05,'top_p':1.0},'seed':a.seed,'locale':'en','postprocess':{'tempo':1,'timeStretch':False,'playbackRate':1,'policy':'Natural synthesis timing; MP3 encoding only'}}
  # Two coherent three-turn exchanges. These are original authored lines already
  # in the Cantina relationship source, not fabricated film quotations.
  lines=[('OLDBENKENOBI','You have made a formidable wall of that armor.'),('VADER','You mistake strength for concealment.'),('OLDBENKENOBI','Walls can serve both purposes.'),('VADER','You still insist on speaking in lessons.'),('OLDBENKENOBI','And you still insist you have nothing left to learn.'),('VADER','Choose your next lesson carefully.')]
@@ -46,7 +46,7 @@ def run(a):
   tick=time.monotonic()
   try:
    if model is None:model=ChatterboxTTS.from_local(a.checkpoint,'cuda')
-   random.seed(41);np.random.seed(41);torch.manual_seed(41)
+   random.seed(a.seed);np.random.seed(a.seed);torch.manual_seed(a.seed)
    samples=model.generate(text,audio_prompt_path=str(a.output/receipts[speaker]['reference']),**engine['settings']).detach().cpu().numpy().reshape(-1)
    if not np.isfinite(samples).all():raise ValueError('Nonfinite audio')
    with wave.open(str(wav),'wb') as f:f.setnchannels(1);f.setsampwidth(2);f.setframerate(model.sr);f.writeframes((np.clip(samples,-1,1)*32767).astype('<i2').tobytes())
@@ -59,6 +59,6 @@ def run(a):
  manifest={'schema':'cantina-dialogue-audition/v1','generatedEntries':entries,'references':receipts,'engine':engine,'elapsed':time.monotonic()-started,'fullBatchApproved':False,'liveSpeechEnabled':False}
  (a.output/'audition.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--lines-json',type=Path);p.add_argument('--checkpoint',type=Path);p.add_argument('--ffmpeg',default='ffmpeg');p.add_argument('--limit',type=int,choices=range(1,7),default=6);p.add_argument('--seconds',type=int,default=600);p.add_argument('--cancel-file',type=Path);p.add_argument('--references-only',action='store_true');p.add_argument('--ben-clip',choices=['mos','strike'],default='mos');p.add_argument('--cfg',type=float,default=.5);p.add_argument('--exaggeration',type=float,default=.5);p.add_argument('--temperature',type=float,default=.8);p.add_argument('--tempo',type=float,default=1);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--lines-json',type=Path);p.add_argument('--seed',type=int,default=41);p.add_argument('--checkpoint',type=Path);p.add_argument('--ffmpeg',default='ffmpeg');p.add_argument('--limit',type=int,choices=range(1,7),default=6);p.add_argument('--seconds',type=int,default=600);p.add_argument('--cancel-file',type=Path);p.add_argument('--references-only',action='store_true');p.add_argument('--ben-clip',choices=['mos','strike'],default='mos');p.add_argument('--cfg',type=float,default=.5);p.add_argument('--exaggeration',type=float,default=.5);p.add_argument('--temperature',type=float,default=.8);p.add_argument('--tempo',type=float,default=1);a=p.parse_args()
  if a.tempo!=1:raise ValueError('The user prohibited ALL time-stretching; tempo must remain 1')
  run(a)

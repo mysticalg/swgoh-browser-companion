@@ -417,3 +417,15 @@ Parent must inject its metadataPaths, approvedDialogueIds and preloadDialogueLim
 for this release; runtime refuses silently expanding an unreviewed old manifest.
 Private MP3s remain ignored by Git and need separate exact-hash copy to the
 parent private audio/generated directory. No full catalogue synthesis ran.
+
+
+Retry003 retains references/settings, uses seed43, and synthesizes two lines in
+46.43s. "Walls can serve both purposes" now has exact ASR words and replaces the
+older unclear Wars/Walls take in the next immutable manifest. "Still watching
+the horizon, Luke?" remains ASR-ambiguous on two seeds and is withheld; no bulk
+retry loop was started. Latest snapshot publication is
+metadata/a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70/publication.json.
+It includes the preceding five additions and one replacement: nine ready entries,
+not ten, with the old original MP3 retained at its existing immutable path.
+The review tool accepts --base-manifest for incremental releases and replaces
+only matching speaker/text entries, retaining all unrelated admitted dialogue.
