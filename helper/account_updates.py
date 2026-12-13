@@ -39,7 +39,7 @@ def bind(state,lock):
    for candidate in candidates:
     if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):candidate['energyRefillQuotes']=copy.deepcopy(quotes)
 
-def publish(session,profile):
+def publish(session,profile,*,confirmation='snapshot'):
  import quest_toast_feed
  quest_toast_feed.attach(session,profile)
  import cantina_unlock_history
@@ -112,8 +112,9 @@ def publish(session,profile):
   controls.remember_session(session,profile)
  if gained or spent:
   import operation_log
-  if gained:operation_log.emit('Account balance increased · confirmed after refresh','success',gained,'Rewards')
-  if spent:operation_log.emit('Account balance decreased · confirmed after refresh','info',spent,'Resources')
+  evidence='confirmed by refill response' if confirmation=='response' else 'confirmed after refresh'
+  if gained:operation_log.emit('Account balance increased · '+evidence,'success',gained,'Rewards')
+  if spent:operation_log.emit('Account balance decreased · '+evidence,'info',spent,'Resources')
 
 def operation_scope():
  import operation_progress

@@ -102,6 +102,11 @@ class LiveRefillSessionTests(unittest.TestCase):
   self.assertEqual([s.calls.count(('StoreRpc','RefreshEnergy')) for s in self.sessions],[2,1])
  def test_cold_connection_explicitly_requests_compact(self):
   self.first();self.connect.assert_called_once_with(saved_only=True,account_id=C3,compact=True)
+ def test_cold_explicit_refresh_reads_once_and_does_not_build_previews(self):
+  self.command(kind='refresh');self.drain();session=self.sessions[-1]
+  self.assertEqual(session.calls,[('AuthRpc','IsSessionActive'),('PlayerRpc','GetInitialData')])
+  self.assertEqual(session.enrichments,0)
+  self.assertEqual(controls._rows[-1]['status'],'finished')
  def test_stale_invalidated_revision_raw_and_account_mismatches_use_cold_fallback(self):
   for scenario in ('stale','future','invalidated','scope','revision','resources','raw','account','nonnative'):
    with self.subTest(scenario=scenario):

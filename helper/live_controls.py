@@ -128,7 +128,7 @@ def enqueue(code,kind,payload=None,request_id=None):
   if len(_rows)>100:_rows[:]=[r for r in _rows if r['status'] in ('queued','running')]+[r for r in _rows if r['status'] not in ('queued','running')][-50:]
   return copy.deepcopy(row)
 
-def boundary(session,profile):
+def boundary(session,profile,*,fresh_connection=False):
  """Caller has finished reconciling its batch and will replan with the return."""
  code=str(profile.get('allyCode') or '').replace('-','')
  if not pending(code):
@@ -156,8 +156,14 @@ def boundary(session,profile):
     phase='account-refresh' if command['kind']=='refresh' else 'refill-import';result=None;mutation_possible=False
     try:
      if command['kind']=='refresh':
-      session._account_read_cache=None;session._account_enriched_cache=None
-      profile=session.account(compact=True);result=dict(refreshed=True)
+      # A cold connection just performed the exact requested full read.
+      # Reuse that owner-confirmed snapshot instead of reading it twice.
+      current=_confirmed_cache(session,profile,code) if fresh_connection else None
+      if current is not None:profile=copy.deepcopy(current)
+      else:
+       session._account_read_cache=None;session._account_enriched_cache=None
+       profile=session.account(compact=True)
+      result=dict(refreshed=True)
       if str(profile.get('allyCode') or '').replace('-','')!=code:raise RuntimeError('Refresh returned a different account')
       with _lock:_reconciliation.pop(code,None)
      else:
@@ -168,6 +174,7 @@ def boundary(session,profile):
       if type(spent) is int:session._manual_crystals_spent=getattr(session,'_manual_crystals_spent',0)+spent
       if result.get('costUnconfirmed') or result.get('status')=='needs attention':
        phase='refill-reconciliation';raise RuntimeError('Unconfirmed refill result')
+     fresh_connection=False
      with _lock:command.update(status='failed' if result.get('error') else 'finished',result=result,finishedAt=time.time())
      operation_log.emit('Live command '+command['status']+' · '+command['kind'],'warning' if result.get('error') else 'success')
      if result.get('error'):
@@ -245,7 +252,7 @@ def _finish_pending():
    reused=_reusable_account(code)
    session,profile=reused if reused else connect_account(saved_only=True,account_id=code,compact=True)
    if str(profile.get('allyCode') or '').replace('-','')!=str(code):raise RuntimeError('Saved session returned a different account; no command was sent')
-   boundary(session,profile)
+   boundary(session,profile,fresh_connection=reused is None)
   except job_control.JobCancelled:
    if session is not None:_invalidate_session(session)
    raise

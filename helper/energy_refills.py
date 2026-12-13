@@ -1,6 +1,10 @@
 """Per-refill price ceilings inherited by nested account work; no extra RPCs."""
 from contextlib import contextmanager
-import functools,threading
+import functools,threading,importlib
+import manual_energy_receipt as _manual_receipt
+# Idle feature reloads keep imported modules alive. Upgrade this dependency
+# with its caller so a successful purchase cannot hit an older helper API.
+importlib.reload(_manual_receipt)
 
 KEYS={'autoEnergyRefills','energyRefillMax','cantinaRefillMax'}
 _local=globals().get('_local') or threading.local()
@@ -81,6 +85,9 @@ def manual_refill(session,payload,progress,*,confirmed_profile=None):
  from protocol import account_snapshot,field
  from operation_log import emit
  import manual_energy_receipt as receipt
+ # Check the dependency before any spending, including on older live helpers.
+ if not all(callable(getattr(receipt,name,None)) for name in ('baseline','shape','project','publish')):
+  raise RuntimeError('Manual refill support is not fully loaded; update helper features before buying')
  kind=payload.get('energyType')
  if type(kind) is not int or kind not in NAMES:raise ValueError('Choose a supported energy type')
  expected=payload.get('expectedPrice')

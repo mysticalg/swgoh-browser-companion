@@ -141,6 +141,6 @@ def publish(session,initial,profile):
  session._initial=initial;session._account_enriched_cache=None
  scope=operation_scope()
  session._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
- publish_resources(session,profile)
+ publish_resources(session,profile,confirmation='response')
  session._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
  return profile

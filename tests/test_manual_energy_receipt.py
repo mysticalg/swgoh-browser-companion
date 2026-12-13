@@ -1,5 +1,5 @@
 """Offline native wire receipts and owner-queue request counts; no game IO."""
-import copy,sys,threading,time,unittest
+import copy,importlib,sys,threading,time,unittest
 from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
@@ -65,6 +65,22 @@ class ManualEnergyReceiptTests(unittest.TestCase):
   self.stack.enter_context(patch('job_control.current',return_value=None))
  def run_refill(self,s,**payload):
   return refills.manual_refill(s,dict(energyType=s.kind,expectedPrice=100 if s.kind==5 else 50,**payload),None,confirmed_profile=s.profile)
+ def test_idle_reload_upgrades_preloaded_old_receipt_module_before_spend(self):
+  old=receipt.shape
+  del receipt.shape
+  try:
+   importlib.reload(refills)
+   self.assertTrue(callable(receipt.shape));self.assertIsNot(receipt.shape,old)
+   s=ReceiptSession();_,result=self.run_refill(s)
+   self.assertEqual(result['status'],'refilled');self.assertEqual(result['verificationSource'],'response')
+   self.assertEqual((len(s.calls),s.reads,s.enrichments),(1,0,0))
+  finally:
+   importlib.reload(receipt)
+ def test_incomplete_dependency_is_rejected_before_purchase(self):
+  s=ReceiptSession()
+  with patch.object(receipt,'shape',None):
+   with self.assertRaisesRegex(RuntimeError,'not fully loaded'):self.run_refill(s)
+  self.assertEqual(s.calls,[])
  def test_all_energy_types_use_returned_absolute_overflow_and_actual_debit_without_reads_or_enrichment(self):
   for kind in (1,3,5,6,7):
    with self.subTest(kind=kind):
@@ -107,6 +123,19 @@ class ManualEnergyReceiptTests(unittest.TestCase):
   profile,result=self.run_refill(s)
   self.assertEqual(result['receiptDiagnostic']['reason'],'incomplete-absolute-energy')
   self.assertEqual((s.reads,s.enrichments),(1,0));self.assertEqual(profile['energy'][0]['current'],157)
+ def test_observed_native_sparse_player_and_zero_default_receipt_markers(self):
+  # Field shape from the live authorized 50-crystal test; identities/values
+  # here are synthetic and no live account payload is stored in this test.
+  s=ReceiptSession();p=decode(s._initial[2][0]);p[4]=[raw_energy(1,25)];s._initial[2]=[receipt.encode(p)];s.profile['energy']=[energy_snapshot(raw_energy(1,25),100)]
+  markers=b''.join(field(tag,0) for tag in (25,27,28,29))+field(18,1)
+  credit=field(1,field(1,15)+field(2,20))+markers
+  debit=field(1,field(1,2)+field(2,50))+markers
+  player=field(4,raw_energy(1,145))+field(2,20)+field(3,85)+field(7,'Fixture')+b''.join(field(tag,0) for tag in (1,8,9,10,11,12,34,44,49))
+  s.response={2:[player],3:[field(1,credit)+field(2,debit)+field(4,'energy refill')+field(6,1)]}
+  profile,result=self.run_refill(s)
+  self.assertEqual((result['energyGained'],result['crystalsSpent'],result['verificationSource']),(120,50,'response'))
+  self.assertEqual(next(c['quantity'] for c in profile['currencies'] if c['type']==15),20)
+  self.assertEqual((len(s.calls),s.reads,s.enrichments),(1,0,0))
  def test_receipt_cost_mismatch_uses_actual_debit_and_never_retries(self):
   s=ReceiptSession();s.response=wire_response(debit=51);_,result=self.run_refill(s)
   self.assertEqual((result['status'],result['crystalsSpent']),('needs attention',51));self.assertEqual((len(s.calls),s.reads),(1,0))
