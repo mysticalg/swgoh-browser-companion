@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {sources,families,bespoke} from '../cantina-custom-interactions/content.js';
+import {humorousBespoke} from '../cantina-custom-interactions/humour.js';
 import {createDialogueDatabase} from '../cantina-custom-interactions/database.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const path=p=>root+p, read=p=>fs.readFileSync(path(p),'utf8'), sha=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -14,9 +15,9 @@ for(const line of rows){const [id,topic,question,answer,...rest]=line.split('|')
 }
 const missing=Object.keys(catalogue.units).filter(id=>catalogue.units[id].type===1&&!characters[id]);if(missing.length)throw Error('Missing character profiles: '+missing.join(','));
 const exchanges=[];
-for(const [i,row] of bespoke.entries())for(const reverse of [false,true]){
+for(const [i,row] of [...bespoke,...humorousBespoke].entries())for(const reverse of [false,true]){
  const from=reverse?row.b:row.a,to=reverse?row.a:row.b,lines=reverse?row.ba:row.ab;
- exchanges.push({id:(row.id||`bespoke-${i}`)+(reverse?':reverse':':forward'),from,to,relationship:row.type,source:row.source,contentClass:'bespoke',conditions:{setting:'cantina-crossover',canonMeetingClaim:false},
+ exchanges.push({id:(row.id||`bespoke-${i}`)+(reverse?':reverse':':forward'),from,to,relationship:row.type,source:row.source,contentClass:'bespoke',conditions:{setting:'cantina-crossover',canonMeetingClaim:false,...(row.humor?{humor:row.humor,parodyOf:row.parodyOf}: {})},
   turns:lines.map((text,j)=>({speaker:j%2?to:from,text,kind:!reverse?row.turnKinds?.[j]||'original':row.source==='user'?'user-authored':'original',voiceMode:characters[j%2?to:from]?.voiceMode,...(!reverse&&j===0&&row.classicSourceURL?{classicAudioId:sha(row.classicSourceURL)}:{})}))});
 }
 for(const e of exchanges)for(const turn of e.turns){turn.textHash=sha(turn.text);turn.audioLookup={speaker:turn.speaker,textHash:turn.textHash};}

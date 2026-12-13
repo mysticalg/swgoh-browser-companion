@@ -27,6 +27,7 @@ test('manual character sample priority can veto automatic speech without losing 
 test('classic mappings keep the requested 30 Ewok sounds and the exact Vader/Old Ben encounter separate from unknown transcripts',()=>{
  const db=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json',import.meta.url))),manifest=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/audio/classic-manifest.json',import.meta.url)));
  const ewoks=manifest.clips.filter(c=>c.identityScope==='species-ewok');assert.equal(ewoks.length,30);assert.deepEqual(ewoks.map(c=>Number(c.label)).sort((a,b)=>a-b),Array.from({length:30},(_,i)=>i+1));assert(ewoks.every(c=>c.definitions.includes('WICKET')&&c.mappingReviewed));
+ const empireEwoks=manifest.clips.filter(c=>c.identityScope==='species-ewok-empire-at-war');assert.equal(empireEwoks.length,34);assert(empireEwoks.every(c=>c.definitions.includes('WICKET')&&c.mappingReviewed));assert.equal(manifest.coverage.voiceboxReadySamples,1154);
  const waiting=manifest.clips.find(c=>c.sourceURL.endsWith('/vader/waiting.mp3'));assert(waiting);assert.equal(waiting.transcriptStatus,'verified');const exchange=db.exchanges.find(e=>e.id==='vader-waits-for-old-ben:forward');assert.equal(exchange.turns[0].classicAudioId,waiting.id);assert.equal(exchange.to,'OLDBENKENOBI');assert.equal(exchange.turns[0].kind,'quote');
  assert(manifest.clips.filter(c=>c.runtimeMapping==='edited-joke-excluded-from-character-pool').every(c=>!c.mappingReviewed));
 });
