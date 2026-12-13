@@ -18,6 +18,8 @@ def requirement(description,owned):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_shield_buff',supported=True)
  if re.fullmatch(r'Gain Retribution [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_retribution',supported=True)
+ if re.fullmatch(r'Daze enemies [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
+  return dict(mode='grand-arena',outcome='win',effect='featcounter_daze_debuff',effectKind='effect-attempt',supported=True)
  return None
 
 def pending(session,profile,quest_id=None):
@@ -73,7 +75,7 @@ def criteria(targets,squad,max_size=5):
  ordinary=[]
  for row in targets:
   req=row['gacRequirement']
-  ordinary.append(dict(row,kind='buff-gain' if req.get('effect') else 'squad-win',tag=req.get('effect'),category=None))
+  ordinary.append(dict(row,kind=req.get('effectKind','buff-gain') if req.get('effect') else 'squad-win',tag=req.get('effect'),category=None))
  counters={};scalars={}
  for row in ordinary:
   for number,values in decode(qc.stats(row,squad)).items():
