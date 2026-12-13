@@ -12,6 +12,7 @@ import territory,grand_arena
 import operation_progress as op
 import operation_log,energy_refills
 from rewards import RewardTotals
+from account_planning import planning
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
 STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods','datacrons','manageMods']
 
@@ -38,6 +39,7 @@ def relic_plan(initial,profile):
  return rows
 
 @energy_refills.configured
+@planning
 def run(session,payload,progress):
  if set(payload)-({'steps','crystalLimit','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','autoResources','autoFarming','prioritizeQuests','repeatQuestCombat'}|energy_refills.KEYS):raise ValueError('Unknown Smart complete setting')
  goal=payload.get('legendGoal','')

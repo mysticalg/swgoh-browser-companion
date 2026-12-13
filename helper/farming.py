@@ -82,12 +82,13 @@ def run(session,payload,progress,enrich_result=True):
     continue
    quote=row['refill']
    if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else energy_refills.reason(kind,'No verified refill price is available');break
-   before=balance(profile,2)
+   before=balance(profile,2);account=profile.get('allyCode')
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);debit=before-balance(profile,2)
+    profile,source=energy_refills.confirmed_purchase(session,profile,kind,quote);refreshes+=int(source!='response');debit=before-balance(profile,2)
     spent+=max(0,debit);refills+=1
+    if account and str(profile.get('allyCode'))!=str(account):error='Account identity changed after the farming refill. Stopped without retrying.';break
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Refill cost or energy did not match the quote. Stopped without retrying.';break
-    results.append(dict(activity='Energy refill',status='purchased',crystals=debit))
+    results.append(dict(activity='Energy refill',status='purchased',crystals=debit,confirmationSource=source))
    except Exception:error='The refill could not be confirmed. Stopped without retrying.';break
   else:
    m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else batch_size,tickets);before_crystals=balance(profile,2)

@@ -217,9 +217,10 @@ def run(session,payload,progress,excluded=None,included=None):
     quote=refill_quote(session._initial,kind,profile['serverTime'])
     if not quote or quote['price']>min(budget-spent,balance(profile,2)):
      seen.add(row['id']);results.append(dict(activity=row['id'],status='blocked',reason=energy_refills.reason(kind,'Energy exhausted or next refill exceeds remaining crystal limit')));continue
-    before=balance(profile,2)
+    before=balance(profile,2);account=profile.get('allyCode')
     try:
-     session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);refreshes+=1;debit=before-balance(profile,2);spent+=max(0,debit)
+     profile,source=energy_refills.confirmed_purchase(session,profile,kind,quote);refreshes+=int(source!='response');debit=before-balance(profile,2);spent+=max(0,debit)
+     if account and str(profile.get('allyCode'))!=str(account):error='Account identity changed after the campaign refill; stopped without retrying';break
      if debit!=quote['price'] or energy(profile,kind)<=available:error='Campaign refill cost or energy did not match the preview; stopped without retrying';break
     except Exception:error='Campaign refill could not be confirmed; stopped without retrying';break
   seen.add(row['id']);before_progress=stored_progress(session,row['identifier'])
@@ -309,7 +310,7 @@ def level_player(session,profile,payload,progress,enrich_result=True):
    if not refill_options:reason='; '.join(dict.fromkeys(energy_refills.reason(r['energyType'],'Energy exhausted; next verified refill exceeds the remaining crystal limit or balance, or is unavailable') for r in eligible));break
    _,kind,_,row,quote=min(refill_options,key=lambda choice:choice[:3]);available=energy(profile,kind);before_crystals=balance(profile,2);old_code=str(profile.get('allyCode') or '')
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));refreshed=account_snapshot(session)
+    refreshed,source=energy_refills.confirmed_purchase(session,profile,kind,quote);refreshes+=int(source!='response')
    except Exception:
     error='Player-level energy refill could not be confirmed; stopped without retrying';break
    debit=before_crystals-balance(refreshed,2);crystals+=max(0,debit);profile=refreshed
@@ -317,7 +318,7 @@ def level_player(session,profile,payload,progress,enrich_result=True):
     error='Account identity changed after the player-level refill; stopped without retrying';break
    if debit!=quote['price'] or energy(profile,kind)<=available or energy(profile,kind)<row['cost']:
     error='Player-level refill cost or energy did not match the quote; stopped without retrying';break
-   refills+=1;results.append(dict(activity='Player-level energy refill',status='purchased',energyType=kind,energyGained=energy(profile,kind)-available,crystals=debit))
+   refills+=1;results.append(dict(activity='Player-level energy refill',status='purchased',energyType=kind,energyGained=energy(profile,kind)-available,crystals=debit,confirmationSource=source))
    emit(f"Player-level energy refill verified · energy type {kind} · +{energy(profile,kind)-available} energy · {debit} crystals · {crystals}/{budget} used",'success')
    progress(dict(current='Player-level energy refill',results=list(results),sims=sims,crystalsSpent=crystals,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
    continue

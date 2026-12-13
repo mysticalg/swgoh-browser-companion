@@ -48,10 +48,43 @@ def reason(kind,fallback):
  value=current()
  return value['blocked'].get(kind,fallback) if value else fallback
 
+def confirmed_purchase(session,profile,kind,quote):
+ """Submit once, then return (compact profile, 'response'/'account snapshot').
+
+ The caller checks its remaining run budget against this exact quote and
+ verifies the returned debit/gain/account. A response profile proves only
+ resources, not quest flags; normal finalization/quest reads remain required.
+ Never silently reprice or retry. Reconcile pending SIMs BEFORE calling it.
+ """
+ from farming import refill_quote,balance
+ from protocol import field,account_snapshot,native_session
+ receipt=_manual_receipt
+ if not all(callable(getattr(receipt,name,None)) for name in ('matches_initial','shape','project','publish')):
+  raise RuntimeError('Automatic refill support is not fully loaded; update helper features before buying')
+ if type(kind) is not int or kind not in NAMES or not isinstance(quote,dict) or type(quote.get('price')) is not int or quote['price']<=0 or type(quote.get('purchases',0)) is not int or not 0<=quote.get('purchases',0)<DAILY_LIMIT:
+  raise ValueError('A verified automatic refill quote is required')
+ if getattr(getattr(session,'_resource_receipt_batch',None),'pending',0):
+  raise ValueError('Reconcile the pending resource batch and reprice before buying energy')
+ # Native Session instances survive feature reloads. Legacy offline adapters
+ # lack raw Player/Inventory records; production native sessions must match.
+ if native_session(session) and not receipt.matches_initial(session,profile,kind):
+  raise ValueError('Reconcile native resources and reprice before buying energy')
+ fresh_quote=refill_quote(session._initial,kind,profile['serverTime'])
+ if not fresh_quote or (fresh_quote['price'],fresh_quote.get('purchases',0))!=(quote['price'],quote.get('purchases',0)):
+  raise ValueError('Automatic refill quote changed; reprice within the remaining budget before buying')
+ if balance(profile,2)<quote['price']:
+  raise ValueError('Insufficient confirmed crystals for the automatic refill')
+ initial=session._initial
+ response=session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
+ diagnostic=receipt.shape(response)
+ projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0),diagnostic)
+ if projected:return receipt.publish(session,*projected),'response'
+ session._account_read_cache=None;session._account_enriched_cache=None
+ return account_snapshot(session),'account snapshot'
+
 def refill(session,profile,kind,cost,budget):
  """Refill only for an eligible pending action, within its remaining run budget."""
  from farming import balance,energy,refill_quote
- from protocol import field,account_snapshot
  from operation_log import emit
  if energy(profile,kind)>=cost:return profile,dict(spent=0,refills=0,error=None,reason=None)
  quote=refill_quote(session._initial,kind,profile['serverTime'])
@@ -60,12 +93,12 @@ def refill(session,profile,kind,cost,budget):
  before=balance(profile,2);available=energy(profile,kind);account=profile.get('allyCode')
  emit(f"{NAMES.get(kind,'Energy')} energy needed for quest · refill {quote['price']} crystals · {budget} left in total budget")
  try:
-  session.rpc('StoreRpc','RefreshEnergy',field(1,kind));fresh=account_snapshot(session)
+  fresh,source=confirmed_purchase(session,profile,kind,quote)
  except Exception:return profile,dict(spent=0,refills=0,error='Quest energy refill could not be confirmed; stopped without retrying',reason=None)
  debit=max(0,before-balance(fresh,2));valid=before-balance(fresh,2)==quote['price'] and energy(fresh,kind)>available and energy(fresh,kind)>=cost
  valid=valid and (not account or str(fresh.get('allyCode'))==str(account))
  if valid:emit(f"{NAMES.get(kind,'Energy')} energy refill verified · +{energy(fresh,kind)-available} energy · {debit} crystals",'success')
- return fresh,dict(spent=debit,refills=1,error=None if valid else 'Quest refill cost or energy did not match the preview; stopped without retrying',reason=None)
+ return fresh,dict(spent=debit,refills=1,error=None if valid else 'Quest refill cost or energy did not match the preview; stopped without retrying',reason=None,confirmationSource=source)
 
 def quest_energy(session,profile,quest_id,budget):
  """Known admitted quest routes; derive costs from native mission definitions."""

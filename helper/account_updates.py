@@ -6,10 +6,11 @@ in the public progress state.
 """
 import copy,functools,sys,time,uuid
 import account_inspection
+import account_planning
 
 _state=None
 _lock=None
-_INSTALL_VERSION=5
+_INSTALL_VERSION=6
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -124,13 +125,17 @@ def operation_scope():
 def enriched_snapshot(session,profile,scope):
  # Building every Legend/quest/resource preview is CPU work, not another
  # server read. Reuse it too when the same job asks for the identical snapshot.
- key=(scope,profile.get('snapshotRevision'),repr(getattr(session,'_quest_paused',{})),repr(getattr(session,'_free_declined',{})))
+ key=(scope,profile.get('snapshotRevision'),profile.get('balanceRevision'),repr(getattr(session,'_quest_paused',{})),repr(getattr(session,'_free_declined',{})))
+ reusable=bool(scope and profile.get('snapshotRevision') and profile.get('balanceRevision'))
  cached=getattr(session,'_account_enriched_cache',None)
- if scope and cached and cached[0]==key:return copy.deepcopy(cached[1])
+ if reusable and cached and cached[0]==key:
+  account_planning.record(session,'previewCacheHits');return copy.deepcopy(cached[1])
+ started=time.perf_counter()
  result=session.enrich_profile(profile)
+ account_planning.record(session,'previewBuilds');account_planning.record(session,'previewBuildSeconds',time.perf_counter()-started)
  import telemetry_history
  telemetry_history.record_snapshot(result)
- session._account_enriched_cache=(key,copy.deepcopy(result)) if scope else None
+ session._account_enriched_cache=(key,copy.deepcopy(result)) if reusable else None
  return result
 
 def install(session_class=None):
@@ -170,6 +175,10 @@ def install(session_class=None):
   # including a failed/uncertain write, forces a fresh server verification.
   if tuple(args[:2]) not in READ_ONLY_RPC:
    self._account_read_cache=None;self._account_enriched_cache=None
+  if tuple(args[:2])==('PlayerRpc','GetInitialData'):
+   account_planning.record(self,'fullAccountReads');started=time.perf_counter()
+   try:return original_rpc(self,*args,**kwargs)
+   finally:account_planning.record(self,'accountReadSeconds',time.perf_counter()-started)
   return original_rpc(self,*args,**kwargs)
 
  @functools.wraps(original_account)
@@ -179,9 +188,11 @@ def install(session_class=None):
   # took five seconds. Every write still invalidates it, including uncertain
   # writes. Bound idle reuse to five minutes for time-based server changes;
   # never carry it across jobs or manual Refresh actions.
-  if scope and cached and cached[0]==scope and 0<=time.monotonic()-cached[1]<300:
+  complete=bool(cached) and (not cached[2].get('snapshotRevision') or cached[2].get('snapshotRevision')==cached[2].get('balanceRevision'))
+  if scope and cached and complete and cached[0]==scope and 0<=time.monotonic()-cached[1]<300:
+   account_planning.record(self,'accountCacheHits')
    profile=copy.deepcopy(cached[2])
-   return profile if compact else enriched_snapshot(self,profile,scope)
+   return profile if compact or account_planning.deferred(self) else enriched_snapshot(self,profile,scope)
   profile=original_account(self,compact=True)
   if not hasattr(self,'_account_revision_epoch'):
    self._account_revision_epoch=uuid.uuid4().hex;self._account_revision=0
@@ -191,7 +202,7 @@ def install(session_class=None):
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   publish(self,profile)
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
-  return profile if compact else enriched_snapshot(self,profile,scope)
+  return profile if compact or account_planning.deferred(self) else enriched_snapshot(self,profile,scope)
 
  rpc._account_updates_wrapper_version=_INSTALL_VERSION;account._account_updates_wrapper_version=_INSTALL_VERSION
  session_class.rpc=rpc;session_class.account=account

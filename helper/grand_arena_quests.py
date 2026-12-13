@@ -161,17 +161,22 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
  from rewards import RewardTotals
  if type(maximum) is not int or not 0<=maximum<=100:raise ValueError('Choose 0-100 Grand Arena quest battles')
  if maximum==0:return profile,dict(results=[],battles=0,error=None)
+ # These are already terminal skips for this Session/run, not admission from
+ # an old snapshot. All paths which could enter a battle still refresh below.
+ failed=failed_in_run(session);token=job_control.current();key=token.get('id') if token else None
+ if key and getattr(session,'_gac_quest_no_phase_run',None)==key:return profile,dict(results=[],battles=0,error=None)
+ if failed:
+  previous=pending(session,profile,quest_id)
+  if previous and all(row['id'] in failed for row in previous):return profile,dict(results=[],battles=0,error=None)
  if native_session(session):profile=fresh_account_snapshot(session)
  rows=pending(session,profile,quest_id);results=[];totals=RewardTotals();battles=0;error=None
  if not rows:return profile,dict(results=[],battles=0,error=None)
- failed=failed_in_run(session);rows=[row for row in rows if row['id'] not in failed]
+ rows=[row for row in rows if row['id'] not in failed]
  unavailable=[row for row in rows if row['gacRequirement'].get('unitDefinition') and not row['gacRequirement'].get('owned')]
  for row in unavailable:
   failed.add(row['id']);results.append(dict(activity=row['description'],questId=row['id'],status='waiting',reason=f"Requires an unlocked {row['gacRequirement']['unitName']}; no Grand Arena request sent"))
  rows=[row for row in rows if row not in unavailable]
  if not rows:return profile,dict(results=results,battles=0,error=None)
- token=job_control.current();key=token.get('id') if token else None
- if key and getattr(session,'_gac_quest_no_phase_run',None)==key:return profile,dict(results=results,battles=0,error=None)
  try:response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
  except RpcError as failure:
   if failure.code!=9:raise

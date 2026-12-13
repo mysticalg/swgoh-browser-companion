@@ -58,9 +58,10 @@ def run(session,payload,progress):
   attempts_left=min(maximum,max(0,energy(profile,kind)))
   if attempts_left<=0:results.append(dict(activity=label,status='blocked',reason='No free attempts returned'));continue
   quest_before=_quest_rows(session._initial,profile.get('serverTime',0),combat)
-  battle_count=0
+  battle_count=0;own=None
   for _ in range(attempts_left):
-   own=session.rpc('PlayerRpc','GetPlayerArenaProfile',field(1,text(session._initial,1)));tab=next((decode(r) for r in own.get(5,[]) if first(decode(r),1,1)==combat),{})
+   if own is None:own=session.rpc('PlayerRpc','GetPlayerArenaProfile',field(1,text(session._initial,1)))
+   tab=next((decode(r) for r in own.get(5,[]) if first(decode(r),1,1)==combat),{})
    team=first(tab,3,b'');before=first(tab,2)
    if not team:results.append(dict(activity=label,status='blocked',reason='Save an Arena team in the game first'));break
    matches=session.rpc('MatchMakingRpc','FindPlayer',field(4,combat));opponent=next((decode(r) for r in matches.get(1,[]) if text(decode(r),1)),None)
@@ -75,6 +76,8 @@ def run(session,payload,progress):
     verified=bool(before and after and after<before)
     results.append(dict(activity=label,status='rank improved' if verified else 'unverified',rankBefore=before,rankAfter=after))
     if not verified:error='Arena rank improvement could not be confirmed; stopped without retrying';break
+    # The post-battle read is also the next attempt's confirmed team/rank.
+    own=updated
    except RpcError as failure:results.append(dict(activity=label,status='blocked',reason=f'Server code {failure.code}; cooldown or eligibility may apply'));break
    progress(dict(results=list(results),running=True,**totals.snapshot()))
    if error:break

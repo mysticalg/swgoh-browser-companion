@@ -169,4 +169,5 @@ def native_session(session):
 def account_snapshot(session):
  return session.account(compact=True) if native_session(session) else session.account()
 def finish_snapshot(session,profile):
- return session.enrich_profile(profile) if native_session(session) else profile
+ from account_planning import finish
+ return finish(session,profile)
