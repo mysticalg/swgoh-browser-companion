@@ -92,7 +92,7 @@ export function createNativeToastNode(event,presentation,{document=globalThis.do
  const check=sprite(event.kind==='claim-unmet'?'checkmark_complete_blue':'checkmark_complete','questtoastcheck',64,60,322,67,true);
  const heading=make('strong','questtoasttitle',event.quest.name);heading.title=event.quest.name;visual.append(heading);
  const description=make('p','questtoastdescription',event.quest.description);description.title=event.quest.description;visual.append(description);
- const count=make('span','questtoastcount',`${event.quest.current.toLocaleString('en-GB')}/${event.quest.target.toLocaleString('en-GB')}`);visual.append(count);
+ const count=make('span','questtoastcount',`${Math.min(event.quest.current,event.quest.target).toLocaleString('en-GB')}/${event.quest.target.toLocaleString('en-GB')}`);visual.append(count);
  const burst=sprite('toast_bg_burst','questtoastburst',434,167,-12,-8.5);
  const corner=make('span','questtoastcorner',`${accountLabel||'Quest update'}${event.kind==='claimed'?' · Reward claimed':''}`);corner.dataset.presentation='local-account-context';corner.title=corner.textContent;node.append(corner);
  node.setAttribute('aria-label',`${accountLabel||'Account'}: ${event.quest.name}. ${event.quest.description}. ${count.textContent}. ${event.kind==='claim-unmet'?event.quest.blockReason:event.kind}`);

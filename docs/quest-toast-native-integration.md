@@ -51,6 +51,12 @@ Normal cue offsets: Intro 3785449956 at 1/60s; Progress start 774923230 at 1/60s
 5. Multi-account corner context and confirmed-claim visual reuse are local extensions. The native “more/list” controller interaction and its ordering were not invented.
 6. This asset package contains no audio media. Event timing is ready for the separately owned audio consumer.
 
+## Completed counters and Earner delivery
+
+Visible progress and comparisons are capped at a valid positive target; the unmodified server count is retained as `rawCurrent`. A bounded per-account lifecycle ledger consumes completed baselines silently and prevents further progress/completion notices from above-target drift. A later authoritative claim may notify once, while count-complete but claim-blocked tasks retain their distinct state. Native task/parent identity and expiry, rather than a counter change, distinguish lifecycles.
+
+The canonical credit-achievement stages `earn-credits`, `earn-credits1` and `earn-credits2` all reference `CHALLENGE_EARN_CREDITS_NAME` in the local objective catalogue and appear as **Earner** in the confirmed feed. These three root achievements use completion-only delivery: one newly observed crossing, including when its claim arrives in the same snapshot; no progress or duplicate claim popup/sound. Completed/reloaded baselines stay silent. `earn_guild_currency` (**Guild Earner**) and other achievements keep their usual delivery. This is presentation policy only; it changes no claiming or account operation.
+
 ## Validation and ownership
 
 Run with bounded build threads:
