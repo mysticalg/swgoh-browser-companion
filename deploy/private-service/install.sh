@@ -97,6 +97,59 @@ def basic_records(path):
     return ('\n'.join(lines) + '\n').encode('ascii')
 
 
+def browser_access_mode():
+    """Read only the server owner's marker, never a bundle/environment preference.
+
+    Root-owned, non-writable ancestors make path traversal stable against other
+    users; O_NOFOLLOW also protects the final open. Never downgrade an invalid
+    or disappearing marker to the absent-marker legacy default.
+    """
+    if not CONFIG.is_absolute():
+        raise InstallError('Browser access configuration must be absolute.')
+    for directory in reversed((CONFIG, *CONFIG.parents)):
+        try:
+            info = directory.lstat()
+        except FileNotFoundError:
+            if directory == CONFIG:
+                return 'basic'  # Fresh server: no configuration or marker yet.
+            raise InstallError('Browser access configuration parent is missing.') from None
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            raise InstallError('Browser access configuration parent is insecure.')
+    path = CONFIG / 'browser-access-mode.json'
+    try:
+        before = path.lstat()
+    except FileNotFoundError:
+        return 'basic'
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+        with os.fdopen(descriptor, 'rb') as stream:
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or not stat.S_ISREG(info.st_mode)
+                    or (before.st_dev, before.st_ino) != (info.st_dev, info.st_ino)
+                    or info.st_nlink != 1 or info.st_uid != 0
+                    or stat.S_IMODE(info.st_mode) not in (0o400, 0o600)
+                    or info.st_size > 512):
+                raise InstallError('Browser access marker type, ownership, permissions or size is invalid.')
+            raw = stream.read(513)
+    except OSError:
+        raise InstallError('Browser access marker could not be read securely.') from None
+    def unique_fields(pairs):
+        values = {}
+        for key, value in pairs:
+            if key in values:
+                raise ValueError('Duplicate field')
+            values[key] = value
+        return values
+    try:
+        value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    except (UnicodeError, ValueError):
+        raise InstallError('Browser access marker must contain strict schema1 open-mode JSON.') from None
+    if (len(raw) > 512 or not isinstance(value, dict) or set(value) != {'schema', 'mode'}
+            or type(value['schema']) is not int or value['schema'] != 1 or value['mode'] != 'open'):
+        raise InstallError('Browser access marker must contain strict schema1 open-mode JSON.')
+    return 'open'
+
+
 def archive_members(archive):
     members, names, total = [], set(), 0
     for member in archive:
@@ -194,13 +247,14 @@ def verify_existing_release(archive, members, release, digest):
             raise InstallError('Existing release bytes differ; no overwrite permitted.')
 
 
-def nginx_snippet():
-    # Keep bare /starwars authenticated too. The documented app URL ends in /
-    # so relative build assets resolve correctly. No rewrite/return can bypass
-    # the access phase before HTTP Basic authentication.
-    common = '''    auth_basic "Private companion";
-    auth_basic_user_file /etc/swgoh-companion/htpasswd;
-    access_log off;
+def nginx_snippet(access_mode='basic'):
+    # The server-owner marker controls these two app locations only. Explicit
+    # off overrides any inherited Basic gate; no replacement login is added.
+    if access_mode not in ('basic', 'open'):
+        raise InstallError('Unknown browser access mode.')
+    access = ('    auth_basic off;\n' if access_mode == 'open' else
+              '    auth_basic "Private companion";\n    auth_basic_user_file /etc/swgoh-companion/htpasswd;\n')
+    common = access + '''    access_log off;
     error_log /dev/null crit;
     add_header Cache-Control "private, no-store" always;
     add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
@@ -404,7 +458,7 @@ def nginx_preflight(site):
     for index in range(1, len(sections), 2):
         name, body = sections[index:index + 2]
         if Path(name).resolve() == SNIPPET.resolve():
-            if body.strip() != nginx_snippet().decode().strip():
+            if body.strip() not in {nginx_snippet(mode).decode().strip() for mode in ('basic', 'open')}:
                 raise InstallError('Unexpected existing private Nginx snippet.')
             continue
         uncommented = re.sub(r'#[^\r\n]*', '', body)
@@ -454,7 +508,7 @@ def main(arguments):
     if len(arguments) != 5:
         raise InstallError('Invalid installer arguments.')
     bundle, digest, raw_origin, basic_file, script_directory = arguments
-    origin = origin_value(raw_origin); auth = basic_records(basic_file); digest = digest.lower()
+    origin = origin_value(raw_origin); digest = digest.lower()
     source = Path(script_directory)
     unit = read_regular(source / SERVICE, 16384)
     requirements = read_regular(source / 'requirements.txt', 1024)
@@ -476,7 +530,7 @@ def main(arguments):
             raise InstallError('Unexpected installer lock ownership.')
         os.fchmod(install_lock.fileno(), 0o600)
         fcntl.flock(install_lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return install_locked(bundle, digest, origin, auth, source, unit, requirements)
+        return install_locked(bundle, digest, origin, basic_file, source, unit, requirements)
 
 
 def probe_service_port(address=('127.0.0.1', 18865)):
@@ -492,7 +546,9 @@ def probe_service_port(address=('127.0.0.1', 18865)):
             raise InstallError('Loopback service port is already owned; nothing changed.') from None
 
 
-def install_locked(bundle, digest, origin, auth, source, unit, requirements):
+def install_locked(bundle, digest, origin, basic_file, source, unit, requirements):
+    access_mode = browser_access_mode()
+    auth = basic_records(basic_file) if access_mode == 'basic' else None
     user = service_identity()
     for path in (BASE, CONFIG):
         managed_root(path)
@@ -512,7 +568,7 @@ def install_locked(bundle, digest, origin, auth, source, unit, requirements):
     site, old_site, new_site = discover_site()
     nginx_gid = nginx_preflight(site)
     if SNIPPET.exists() or SNIPPET.is_symlink():
-        if read_regular(SNIPPET, 16384, root_owned=True) != nginx_snippet():
+        if read_regular(SNIPPET, 16384, root_owned=True) not in {nginx_snippet(mode) for mode in ('basic', 'open')}:
             raise InstallError('Unexpected existing private Nginx snippet ownership/content.')
     current = BASE / 'current'
     old_current = None
@@ -563,9 +619,13 @@ def install_locked(bundle, digest, origin, auth, source, unit, requirements):
         backup.mkdir(mode=0o700)
         if read_regular(site, 1024 * 1024, root_owned=True) != old_site:
             raise InstallError('Nginx site changed during preparation; no site overwrite.')
+        if browser_access_mode() != access_mode:
+            raise InstallError('Browser access marker changed during preparation; nothing reconfigured.')
         changes = [(UNIT, unit, 0o644, 0), (CONFIG / 'service.env', environment(origin), 0o600, 0),
-                   (CONFIG / 'htpasswd', auth, 0o640, nginx_gid), (SNIPPET, nginx_snippet(), 0o644, 0),
+                   (SNIPPET, nginx_snippet(access_mode), 0o644, 0),
                    (site, new_site, stat.S_IMODE(site.stat().st_mode), site.stat().st_gid)]
+        if auth is not None:
+            changes.insert(2, (CONFIG / 'htpasswd', auth, 0o640, nginx_gid))
         previous = []
         for index, (path, data, mode, gid) in enumerate(changes):
             if path.exists() or path.is_symlink():
