@@ -1,0 +1,24 @@
+.companion-scene-controls{grid-column:1/-1;min-width:0;width:100%}
+.companion-scene-controls .swgoh-scene-controls{width:100%}
+.companion-roster-room{position:fixed;inset:0 0 0 264px;z-index:3;overflow:hidden;background:#101820}
+.companion-roster-room[hidden]{display:none}
+.companion-roster-message{position:absolute;top:35%;left:10%;right:10%;padding:16px;border:1px solid #8aa9b366;border-radius:5px;background:#101c2b;color:#eaf4ff;font:16px/1.4 var(--game-ui-font,inherit);text-align:center}
+.companion-scene-note{position:fixed;bottom:12px;right:12px;z-index:4;max-width:min(390px,calc(100vw - 300px));padding:6px 9px;border:1px solid #8aa9b344;border-radius:4px;background:#101c2be8;color:#bfd0dd;font:12px/1.3 var(--game-ui-font,inherit);pointer-events:none}
+.companion-scene-note[hidden]{display:none}
+.cantinamotionnote[hidden],.cantinamodelnote[hidden],.cantinamodernnote[hidden]{display:none!important}
+body[data-scene-view="roster-room"] #menu{visibility:hidden;pointer-events:none}
+body[data-scene-view="roster-room"] #labels{display:none!important}
+body[data-scene-view="roster-room"] #cantinarunstatus{left:20px;top:372px;bottom:auto;transform:none;width:230px}
+@media(max-width:1050px) and (min-width:681px){.companion-roster-room{left:234px}}
+@media(max-width:680px){
+ body[data-scene-view="roster-room"]:has(#menu:not([hidden]))>header{top:8px;left:8px;right:8px;width:auto;max-height:216px}
+ body[data-scene-view="roster-room"]:has(#menu:not([hidden]))>header .topactions{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px}
+ body[data-scene-view="roster-room"]:has(#menu:not([hidden]))>header .topactions>#runalllabel{grid-column:1/3}
+ body[data-scene-view="roster-room"]:has(#menu:not([hidden]))>header .topactions>#accountswitch{grid-column:3/5}
+ body[data-scene-view="roster-room"]:has(#menu:not([hidden]))>header .topactions>#account{grid-column:1/3}
+ body[data-scene-view="roster-room"]>header .privacytoggle{grid-column:3/5}
+ body[data-scene-view="roster-room"]>header #sound,body[data-scene-view="roster-room"]>header .cantina-audio{grid-column:span 2}
+ body[data-scene-view="roster-room"] #cantinarunstatus{left:8px;right:8px;top:226px;bottom:auto;transform:none;width:auto;padding:6px 9px}
+ .companion-roster-room{inset:278px 0 0}
+ .companion-scene-note{bottom:5px;right:5px;max-width:calc(100vw - 200px);font-size:10px;padding:4px 6px}
+}
