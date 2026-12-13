@@ -1,3 +1,4 @@
+import {createRosterNativeIdleRuntime, NATIVE_IDLE_CATALOGUE_SHA256} from './roster-room/native-idle-runtime.js';
 import * as THREE from 'three';
 import {createRosterSourceEvidence, BASIS} from './assets/roster-room-source-evidence/provider-evidence.js';
 import {createNativeRosterModelProvider} from './roster-room/native-provider.js';
@@ -157,7 +158,9 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
   fetcher = globalThis.fetch, crypto = globalThis.crypto, loader, maxTemplates = 8,
   maxBytes = 512 * 1024 * 1024, maxTextureSize = 256, parent = ROSTER_STAGE_BASIS,
   poseOverlay = true, poseOverlayBaseURL = new URL('../roster-room-pose-gaps/', evidenceBaseURL),
-  remainingPoseOverlay = poseOverlay, remainingPoseBaseURL = new URL('../roster-room-pose-remaining15/', evidenceBaseURL)} = {}) {
+  remainingPoseOverlay = poseOverlay, remainingPoseBaseURL = new URL('../roster-room-pose-remaining15/', evidenceBaseURL),
+  animateNativeIdles = false, nativeIdleCatalogueBytes, nativeIdleBaseURL = new URL('../roster-room-animated-idles/', evidenceBaseURL),
+  nativeIdleMaxBytes = Math.min(128 * 1024 * 1024, Math.floor(maxBytes / 4)), allowNativeIdleLoopSeams = false} = {}) {
   if (!crypto?.subtle || typeof fetcher !== 'function' || ![128, 256, 512, 1024, 2048].includes(maxTextureSize)) throw TypeError('Bounded original-source provider dependencies required');
   const assets = new URL(evidenceBaseURL), origin = new URL(baseURL);
   if (assets.origin !== origin.origin || assets.username || assets.password || assets.search || assets.hash || !assets.pathname.endsWith('/roster-room-source-evidence/')) throw TypeError('Same-origin static original source package required');
@@ -189,6 +192,15 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
       bytesAt('source/primary-input-scope.json', REMAINING_INPUT_SHA256, undefined, remainingAssets), bytesAt('source/native-math.json', MATH_SHA256, undefined, remainingAssets)]);
     remaining = await createRemainingPoseEvidence({catalogueBytes: matrixBytes, baseCatalogueBytes: intact, inputBytes, nativeProofBytes, crypto});
     remainingRecords = JSON.parse(new TextDecoder().decode(matrixBytes)).records;
+  }
+  let idleRuntime = null;
+  if (typeof animateNativeIdles !== 'boolean') throw TypeError('Explicit original idle animation policy required');
+  if (animateNativeIdles) {
+    const idleAssets = new URL(nativeIdleBaseURL);
+    if (idleAssets.origin !== assets.origin || !idleAssets.pathname.endsWith('/roster-room-animated-idles/') || idleAssets.username || idleAssets.password || idleAssets.search || idleAssets.hash) throw TypeError('Same-origin original idle package required');
+    if (!Number.isSafeInteger(nativeIdleMaxBytes) || nativeIdleMaxBytes < 1 || nativeIdleMaxBytes >= maxBytes) throw TypeError('Bounded combined geometry and native idle payload budget required');
+    idleRuntime = await createRosterNativeIdleRuntime({catalogueBytes:nativeIdleCatalogueBytes ?? await bytesAt('catalogue.json', NATIVE_IDLE_CATALOGUE_SHA256, undefined, idleAssets),crypto,fetcher,
+      maxBytes:nativeIdleMaxBytes,allowLoopSeams:allowNativeIdleLoopSeams,resolveAsset:path=>new URL(path.replace(/^assets\/roster-room-animated-idles\//,''),idleAssets).href});
   }
   let dead = false;const applied = new Map();
   function rowFor(record) {return evidence.receiptFor({definition: record.definition, modelKey: record.modelKey, modelSha256: record.modelSha256});}
@@ -236,11 +248,13 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
       qualifications: nativeMatrix ? 'Exact native local-matrix source photo; body/default fingers; no full Animator/finger/world-chain parity' :
         (replacement ? pose.nativeEvaluation.humanoid : pose.legacyHumanoid) ? 'Native source body/default fingers and complete generic channels at proven sample; no full graph/finger/loop parity' : 'Original complete native direct channels at proven sample; no live graph/loop parity'};
   }
-  const provider = createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL, loader, fetcher, crypto, maxTemplates, maxBytes,
+  const provider = createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL, loader, fetcher, crypto, maxTemplates, maxBytes: animateNativeIdles ? maxBytes-nativeIdleMaxBytes : maxBytes,
+    animatedPoseAdmissionFor: idleRuntime ? record=>idleRuntime.admissionFor(record) : undefined,
+    animatedPoseFor: idleRuntime ? context=>idleRuntime.prepare({...context,basis:rowFor({...context.record,definition:context.entry.definition})}) : undefined,
     referenceFor: evidence.referenceFor, semanticFor: evidence.semanticFor, poseAdmissionFor, sourcePoseFor,
     poseIdentityFor(record) {return remainingFor(record)?.sha256 || overlayFor(record)?.sha256 || rowFor(record).poseEvidence.sha256;}});
-  return Object.freeze({...provider, basis: ROSTER_STAGE_BASIS,
-    revision: 'native-photo-v4:' + (remaining ? REMAINING_SHA256 : 'no-matrix') + ':' + (overlay ? POSE_OVERLAY_SHA256 : 'base4958') + ':texture' + maxTextureSize,
+  return Object.freeze({...provider, diagnostics:()=>({...provider.diagnostics(),...(idleRuntime?{idlePayload:idleRuntime.diagnostics(),totalBudgetBytes:maxBytes,estimatedCombinedBytes:provider.diagnostics().retainedBytes+idleRuntime.diagnostics().bytes}: {})}),nativeIdleCoverage:()=>idleRuntime?.coverage()||[], basis: ROSTER_STAGE_BASIS,
+    revision: (idleRuntime ? 'native-idle-v1:' : 'native-photo-v4:') + (idleRuntime ? NATIVE_IDLE_CATALOGUE_SHA256 + ':' : '') + (remaining ? REMAINING_SHA256 : 'no-matrix') + ':' + (overlay ? POSE_OVERLAY_SHA256 : 'base4958') + ':texture' + maxTextureSize,
     sourceSummary: {...evidence.summary, poseOverlay: overlay?.coverage || null, remainingPose: remaining?.coverage || null}, sourceReceipt: record => rowFor(record), poseAudit: () => [...applied.values()].map(row => ({...row})),
-    destroy() {if (dead) return;dead = true;provider.destroy();applied.clear();remaining?.dispose();overlay?.dispose();evidence.dispose();}});
+    destroy() {if (dead) return;dead = true;provider.destroy();idleRuntime?.dispose();applied.clear();remaining?.dispose();overlay?.dispose();evidence.dispose();}});
 }

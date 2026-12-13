@@ -1,0 +1,174 @@
+import * as THREE from 'three';
+import {createNativeIdleStore, createNativeIdlePlayer} from '../assets/roster-room-animated-idles/player.mjs';
+import {restoreWeightedSourceSkin} from './original-skin.js';
+
+export const NATIVE_IDLE_CATALOGUE_SHA256 = '6488ee6e1c84dd23e3b3ee4975e1b7da1ef9bd835f33bb73ea64006eeb0adfae';
+const HASH = /^[a-f0-9]{64}$/;
+const get = ['getX','getY','getZ','getW'];
+const fail = code => {const error=new Error(code);error.code=code;throw error;};
+const mat = values => {
+  if(!Array.isArray(values)||values.length!==16||!values.every(Number.isFinite))fail('native-idle-source-matrix-invalid');
+  return new THREE.Matrix4().fromArray(values);
+};
+const difference=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+const abort=signal=>signal?.throwIfAborted();
+const arrays=box=>({min:box.min.toArray(),max:box.max.toArray()});
+const corners=(box,fn)=>{for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])fn(new THREE.Vector3(x,y,z));};
+
+function nodesFor(gltf,metadata) {
+  const nodes=new Map();
+  for(const [object,a]of gltf.parser.associations)if(a.nodes!==undefined){
+    object.userData.nativeIdleNodeIndex=a.nodes;
+    if(!nodes.has(a.nodes))nodes.set(a.nodes,[]);nodes.get(a.nodes).push(object);
+  }
+  for(const b of metadata.exportNodeBindings){
+    const candidates=(nodes.get(b.nodeIndex)||[]).filter(o=>o.userData.nativeBoneName===b.bone);
+    if(candidates.length!==1)fail('native-idle-exact-export-node-unavailable');
+  }
+  return nodes;
+}
+function cloneNodes(root) {
+  const nodes=new Map();root.traverse(o=>{const i=o.userData.nativeIdleNodeIndex;if(i!==undefined){if(!nodes.has(i))nodes.set(i,[]);nodes.get(i).push(o);}});return nodes;
+}
+function nodeIndex(object){for(;object;object=object.parent)if(object.userData.nativeIdleNodeIndex!==undefined)return object.userData.nativeIdleNodeIndex;return null;}
+
+/** Exact source IDs, not name retargeting. The normalization prefix is composed
+ * once at the original source root; the supplied native columns stay intact. */
+export function createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer=()=>false}) {
+  const nodes=cloneNodes(object),targets=new Map(),prefix=mat(metadata.basis.exportNormalizationMatrix).multiply(mat(metadata.basis.nativeRootWorldMatrix).invert());
+  for(const b of metadata.exportNodeBindings){
+    const found=(nodes.get(b.nodeIndex)||[]).filter(n=>n.userData.nativeBoneName===b.bone);
+    if(found.length!==1)fail('native-idle-clone-node-identity-mismatch');
+    if(!targets.has(b.transformPathId))targets.set(b.transformPathId,[]);targets.get(b.transformPathId).push(found[0]);
+  }
+  const all=new Set([...targets.values()].flat()), renderTargets=new Map();
+  for(const c of metadata.sourceRendererStates?.channels||[]){
+    const found=nodes.get(c.exportNodeIndex)||[];
+    if(found.length!==1||c.property!=='m_Enabled')fail('native-idle-renderer-state-target-unavailable');
+    renderTargets.set(c.sourceRendererId,found[0]);all.add(found[0]);
+  }
+  return {ownershipKey:object,hasCompetingMixer,
+    applyRestPose(){for(const [id,list]of targets){const columns=metadata.restLocalMatrices[id];if(!columns)fail('native-idle-source-rest-local-unavailable');for(const node of list){node.matrix.copy(mat(columns));if(id===metadata.basis.rootTransformId)node.matrix.premultiply(prefix);node.matrixAutoUpdate=false;node.matrixWorldNeedsUpdate=true;}}object.updateMatrixWorld(true);object.traverse(n=>n.skeleton?.update());},
+    captureSourcePose:()=>[...all].map(node=>({node,matrix:node.matrix.clone(),auto:node.matrixAutoUpdate,visible:node.visible})),
+    restoreSourcePose(token){for(const r of token){r.node.matrix.copy(r.matrix);r.node.matrixAutoUpdate=r.auto;r.node.visible=r.visible;r.node.matrixWorldNeedsUpdate=true;}object.updateMatrixWorld(true);},
+    applySourceLocalMatrices({sourceTransformIds,matrices,rootTransformId,space,prefixOwner}){
+      if(space!=='original-unity-prefab-local'||prefixOwner!=='parent'||rootTransformId!==metadata.basis.rootTransformId||matrices.length!==sourceTransformIds.length*16)fail('native-idle-source-frame-contract-mismatch');
+      for(let i=0;i<sourceTransformIds.length;i++)for(const node of targets.get(sourceTransformIds[i])||[]){
+        node.matrix.fromArray(matrices,i*16);if(sourceTransformIds[i]===rootTransformId)node.matrix.premultiply(prefix);
+        node.matrixAutoUpdate=false;node.matrixWorldNeedsUpdate=true;
+      }
+      object.updateMatrixWorld(true);object.traverse(n=>n.skeleton?.update());
+    },
+    applySourceRendererStates({channels,enabled}){for(let i=0;i<channels.length;i++){const target=renderTargets.get(channels[i].sourceRendererId);if(!target)fail('native-idle-renderer-state-unbound');target.visible=enabled[i];}},
+  };
+}
+
+function frameApplier(metadata,data,adapter){
+  const scratch=new Float32Array(metadata.matrices.constantValues),columns=metadata.matrices.variableColumns;
+  return frame=>{for(let i=0;i<columns.length;i++)scratch[columns[i]]=data[frame*columns.length+i];
+    if(metadata.sourceRendererStates)adapter.applySourceRendererStates({channels:metadata.sourceRendererStates.channels,enabled:metadata.sourceRendererStates.frames[frame],frame});
+    adapter.applySourceLocalMatrices({sourceTransformIds:metadata.sourceTransformIds,matrices:scratch,rootTransformId:metadata.basis.rootTransformId,space:'original-unity-prefab-local',prefixOwner:'parent'});
+  };
+}
+
+/** Positive weighted affine combinations lie inside the union of their bone
+ * envelopes. Test every EMITTED source frame, not just five reference poses.
+ * This is conservative mathematical display clearance, not native collision. */
+export function measureNativeIdleEnvelope(root,metadata,data,adapter) {
+  const meshes=[],p=new THREE.Vector3();root.updateMatrixWorld(true);
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.geometry?.attributes.position)return;
+    const position=mesh.geometry.attributes.position;
+    if(!mesh.isSkinnedMesh){mesh.geometry.computeBoundingBox();meshes.push({mesh,staticBox:mesh.geometry.boundingBox.clone(),worldBounds:new THREE.Box3(),initialWorld:mesh.matrixWorld.clone(),worldChanges:false});return;}
+    const weights=mesh.geometry.attributes.skinWeight,joints=mesh.geometry.attributes.skinIndex,bounds=new Map();let minSum=Infinity,maxSum=0;
+    for(let i=0;i<position.count;i++){
+      p.fromBufferAttribute(position,i).applyMatrix4(mesh.bindMatrix);let sum=0;
+      for(let k=0;k<4;k++){const w=weights[get[k]](i);if(!w)continue;const j=joints[get[k]](i);if(w<0||!mesh.skeleton.bones[j])fail('native-idle-envelope-weight-invalid');sum+=w;if(!bounds.has(j))bounds.set(j,new THREE.Box3());bounds.get(j).expandByPoint(p);}
+      minSum=Math.min(minSum,sum);maxSum=Math.max(maxSum,sum);
+    }
+    meshes.push({mesh,bounds,minSum,maxSum,worldBounds:new THREE.Box3(),initialWorld:mesh.matrixWorld.clone(),worldChanges:false});
+  });
+  const saved=adapter.captureSourcePose(),apply=frameApplier(metadata,data,adapter),envelope=new THREE.Box3(),body=new THREE.Box3(),boneMatrix=new THREE.Matrix4(),post=new THREE.Matrix4();
+  try{
+    for(let frame=0;frame<metadata.sourceTime.frames;frame++){
+      apply(frame);
+      for(const row of meshes){const {mesh}=row;if(difference(mesh.matrixWorld.elements,row.initialWorld.elements)>1e-8)row.worldChanges=true;if(!mesh.visible)continue;
+        if(row.staticBox){corners(row.staticBox,v=>{v.applyMatrix4(mesh.matrixWorld);envelope.expandByPoint(v);row.worldBounds.expandByPoint(v);if(mesh.userData.rosterBodyRole!=='verified-prop')body.expandByPoint(v);});continue;}
+        const weighted=new THREE.Box3();
+        for(const [index,box]of row.bounds){boneMatrix.multiplyMatrices(mesh.skeleton.bones[index].matrixWorld,mesh.skeleton.boneInverses[index]);corners(box,v=>weighted.expandByPoint(v.applyMatrix4(boneMatrix)));}
+        for(let axis=0;axis<3;axis++){const low=weighted.min.getComponent(axis),high=weighted.max.getComponent(axis),values=[low*row.minSum,low*row.maxSum,high*row.minSum,high*row.maxSum];weighted.min.setComponent(axis,Math.min(...values));weighted.max.setComponent(axis,Math.max(...values));}
+        post.multiplyMatrices(mesh.matrixWorld,mesh.bindMatrixInverse);corners(weighted,v=>{v.applyMatrix4(post);envelope.expandByPoint(v);row.worldBounds.expandByPoint(v);if(mesh.userData.rosterBodyRole!=='verified-prop')body.expandByPoint(v);});
+      }
+    }
+  }finally{adapter.restoreSourcePose(saved);}
+  if(envelope.isEmpty()||![...envelope.min.toArray(),...envelope.max.toArray()].every(Number.isFinite))fail('native-idle-envelope-unavailable');
+  for(const row of meshes){if(row.worldBounds.isEmpty())continue;if(row.worldChanges){row.mesh.frustumCulled=false;continue;}
+    const local=row.worldBounds.clone().expandByScalar(.0001).applyMatrix4(row.mesh.matrixWorld.clone().invert());row.mesh.boundingBox=local;row.mesh.boundingSphere=local.getBoundingSphere(new THREE.Sphere());}
+  envelope.expandByScalar(.0001);if(body.isEmpty())fail('native-idle-body-envelope-unavailable');body.expandByScalar(.0001);
+  return {...arrays(envelope),body:arrays(body),space:'export-local',coverage:'conservative-positive-weight-envelope-at-every-emitted-source-frame',frames:metadata.sourceTime.frames,continuousAnimatorClaim:false};
+}
+
+function restoreSkin(gltf,metadata,basis){
+  if(metadata.modelSha256!==basis.modelSha256||metadata.sourceBundleSha256!==basis.sourceBundleSha256
+    ||difference(metadata.basis.exportNormalizationMatrix,basis.exportNormalizationMatrix)>1e-9||difference(metadata.basis.nativeRootWorldMatrix,basis.nativeRootWorldMatrix)>1e-9)fail('native-idle-basis-substitution-refused');
+  const nodes=nodesFor(gltf,metadata),byNode=new Map(metadata.exportNodeBindings.map(b=>[b.nodeIndex,b])),proofs=new Map(metadata.skinRestorationProof.map(p=>[p.nodeIndex,p]));
+  let restoredVertices=0,rigidVertices=0,maxRoundTripError=0;const N=mat(basis.exportNormalizationMatrix);
+  gltf.scene.traverse(mesh=>{
+    if(!mesh.isMesh)return;const proof=proofs.get(nodeIndex(mesh));if(!proof||!mesh.isSkinnedMesh)fail('native-idle-unproved-renderer-skin');
+    const weights=mesh.geometry.attributes.skinWeight,joints=mesh.geometry.attributes.skinIndex;
+    if(proof.kind==='weighted-original'){
+      const rows=metadata.originalSkinInputs.filter(r=>r.renderer===proof.renderer&&r.originalPositionsSha256===proof.originalPositionsSha256);if(rows.length!==1)fail('native-idle-original-renderer-ambiguous');
+      const input=rows[0],palette=mesh.skeleton.bones.map(bone=>{const binding=byNode.get(nodeIndex(bone));const found=input.bones.filter(b=>b.transformPathId===binding?.transformPathId);if(found.length>1)fail('native-idle-positive-bone-ambiguous');return found[0]||null;});
+      const audit=restoreWeightedSourceSkin({mesh,input,normalization:N,palette,sourceProofMaxError:proof.rawPositionMaxError});
+      restoredVertices+=audit.restoredVertices;maxRoundTripError=Math.max(maxRoundTripError,audit.maxRoundTripError);
+      mesh.geometry.computeVertexNormals();
+    }else if(proof.kind==='original-rigid'){
+      for(let i=0;i<weights.count;i++){const active=[];for(let k=0;k<4;k++)if(weights[get[k]](i)>0)active.push([joints[get[k]](i),weights[get[k]](i)]);
+        if(active.length!==1||active[0][1]!==1||byNode.get(nodeIndex(mesh.skeleton.bones[active[0][0]]))?.transformPathId!==proof.transformPathId)fail('native-idle-rigid-attachment-mismatch');}
+      rigidVertices+=weights.count;
+    }else fail('native-idle-original-skin-kind-unavailable');
+  });
+  return {restoredVertices,rigidVertices,maxRoundTripError};
+}
+
+function snapshotModel(root){const rows=[];root.traverse(node=>rows.push({node,matrix:node.matrix.clone(),position:node.position.clone(),quaternion:node.quaternion.clone(),scale:node.scale.clone(),auto:node.matrixAutoUpdate,visible:node.visible,geometry:node.geometry,boundingBox:node.boundingBox?.clone(),boundingSphere:node.boundingSphere?.clone(),frustumCulled:node.frustumCulled,inverses:node.skeleton?.boneInverses.map(m=>m.clone())}));return ()=>{for(const r of rows){if(r.node.geometry&&r.node.geometry!==r.geometry)r.node.geometry.dispose();r.node.geometry=r.geometry;if(r.node.isMesh){r.node.boundingBox=r.boundingBox;r.node.boundingSphere=r.boundingSphere;r.node.frustumCulled=r.frustumCulled;}r.node.matrix.copy(r.matrix);r.node.position.copy(r.position);r.node.quaternion.copy(r.quaternion);r.node.scale.copy(r.scale);r.node.matrixAutoUpdate=r.auto;r.node.visible=r.visible;if(r.inverses)r.node.skeleton.boneInverses=r.inverses;}root.updateMatrixWorld(true);};}
+
+export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset,fetcher=fetch,crypto=globalThis.crypto,maxBytes=128*1024**2,allowLoopSeams=false}={}){
+  const bytes=catalogueBytes instanceof ArrayBuffer?catalogueBytes:catalogueBytes?.buffer?.slice(catalogueBytes.byteOffset,catalogueBytes.byteOffset+catalogueBytes.byteLength);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');
+  if(hash!==NATIVE_IDLE_CATALOGUE_SHA256)fail('native-idle-catalogue-fingerprint-mismatch');
+  if(typeof allowLoopSeams!=='boolean')throw TypeError('Explicit source loop seam policy required');
+  const catalogue=JSON.parse(new TextDecoder().decode(bytes)),store=createNativeIdleStore({catalogue,resolveAsset,fetcher,maxBytes});let dead=false;
+  const unsupported=(reason)=>({available:false,reason});
+  async function prepare({entry,record,gltf,basis,signal}){
+    const row=catalogue.models[record.modelKey];
+    if(dead)fail('native-idle-runtime-disposed');
+    if(row?.status!=='source-cycle-ready')return unsupported(row?.reason||'native-idle-source-cycle-unavailable');
+    if(row.modelSha256!==record.modelSha256||!row.definitions.includes(entry.definition))return unsupported('native-idle-exact-model-cycle-unavailable');
+    let held,rollback;
+    try{
+      held=await store.acquire(record.modelKey,{signal});abort(signal);const metadata=held.metadata,variant=metadata.variants.find(v=>v.modelSha256===record.modelSha256&&v.receiptSha256===basis.receiptSha256&&v.priorSourcePoseSha256===basis.poseEvidence.sha256);
+      if(!variant)return unsupported('native-idle-original-skin-receipt-unavailable');
+      if(!allowLoopSeams&&metadata.proof.wrapSeamMaxVertexDisplacement>.01)return unsupported('native-idle-original-loop-correction-unavailable');
+      rollback=snapshotModel(gltf.scene);const skinAudit=restoreSkin(gltf,metadata,basis),adapter=createNativeIdleMatrixAdapter({object:gltf.scene,metadata});
+      adapter.applyRestPose();const apply=frameApplier(metadata,held.data,adapter);apply(0);
+      const envelope=measureNativeIdleEnvelope(gltf.scene,metadata,held.data,adapter);apply(0);abort(signal);
+      const skinReceipt={mode:variant.skinMode,originalWeightedSkinRestored:true,basisReceiptSha256:variant.receiptSha256,priorSourcePoseSha256:variant.priorSourcePoseSha256,sourceBundleSha256:metadata.sourceBundleSha256};
+      let released=false;const templateLease=held;held=null;
+      return {available:true,envelope,skinAudit,
+        nativePose:{verified:true,applied:true,modelSha256:record.modelSha256,legacyPoseSha256:record.poseSha256,sha256:row.sha256,time:metadata.sourceTime.start,clipStart:metadata.sourceTime.start,clipStop:metadata.sourceTime.stop,
+          source:/homescr|detail/i.test(metadata.clipName)?'native-home':'native-standing',name:metadata.clipName,binding:'original-source-native-idle-cycle',baked:false,limitations:metadata.limitations},
+        async createAnimation({object,phaseSeed,signal,hasCompetingMixer}){
+          if(released||dead)fail('native-idle-template-released');
+          const adapter=createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer});
+          const player=await createNativeIdlePlayer({store,modelKey:record.modelKey,modelSha256:record.modelSha256,skinReceipt,adapter,signal,phaseSeed});
+          const sourceReceipt=Object.freeze({schema:'roster-native-idle-lease/1',verified:true,modelSha256:record.modelSha256,sourceCycleSha256:row.sha256,catalogueSha256:NATIVE_IDLE_CATALOGUE_SHA256,basisReceiptSha256:variant.receiptSha256,priorSourcePoseSha256:variant.priorSourcePoseSha256,sourceBundleSha256:metadata.sourceBundleSha256,originalWeightedSkinRestored:true,matrixSpace:'original-unity-prefab-local',binding:'exact-source-transform-ids'});
+          let reduced=false;return {verified:true,sourceReceipt,update:dt=>player.update(dt),seek:t=>player.seek(t),setPaused:v=>player.setPaused(v),setVisible:v=>player.setVisible(v),setReducedMotion:v=>{if(Boolean(v)!==reduced){reduced=Boolean(v);player.setReducedMotion(reduced);}},
+            getDiagnostics:()=>({...player.getDiagnostics(),originalWeightedSkinRestored:true,envelope,wrapSeamMaxVertexDisplacement:metadata.proof.wrapSeamMaxVertexDisplacement,normals:'regenerated-from-restored-source-positions'}),dispose:()=>player.dispose()};
+        },
+        release(){if(released)return;released=true;templateLease.release();}};
+    }catch(error){rollback?.();if(signal?.aborted)throw error;return unsupported(error.code||'native-idle-source-restoration-failed');}
+    finally{held?.release();}
+  }
+  return {prepare,admissionFor({definition,modelKey,modelSha256}){const r=catalogue.models[modelKey];return r?.status==='source-cycle-ready'&&r.modelSha256===modelSha256&&r.definitions.includes(definition);},coverage:()=>Object.entries(catalogue.models).map(([modelKey,r])=>({modelKey,...r})),diagnostics:()=>({...store.getDiagnostics(),destroyed:dead,allowLoopSeams}),dispose(){if(dead)return;dead=true;store.dispose();}};
+}

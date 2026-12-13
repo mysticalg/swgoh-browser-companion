@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {webcrypto,createHash} from 'node:crypto';
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createRosterRoomSourceProvider} from '../roster-room-source-provider.js';
+import {NATIVE_IDLE_CATALOGUE_SHA256,createRosterNativeIdleRuntime} from '../roster-room/native-idle-runtime.js';
+import {projectConfirmedRosterScope} from '../roster-room/projection.js';
+
+const root=fileURLToPath(new URL('../',import.meta.url)),read=p=>fs.readFile(path.join(root,p));
+const catalogue=JSON.parse(await read('assets/roster/catalogue.json')),bindings=JSON.parse(await read('assets/cantina/roster-models.json')),
+ manifest=JSON.parse(await read('dist/character-models/manifest.json')),sourceBytes=await read('assets/roster-room-source-evidence/catalogue.json'),sources=JSON.parse(sourceBytes),
+ idleBytes=await read('assets/roster-room-animated-idles/catalogue.json'),idle=JSON.parse(idleBytes);
+function textureFreeGlb(bytes){
+ const v=new DataView(bytes),size=v.getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,size)));
+ doc.images=[];doc.textures=[];doc.materials=(doc.materials||[]).map(m=>({name:m.name,doubleSided:m.doubleSided,pbrMetallicRoughness:{baseColorFactor:m.pbrMetallicRoughness?.baseColorFactor,metallicFactor:0,roughnessFactor:1}}));
+ let text=JSON.stringify(doc);text+=' '.repeat((4-text.length%4)%4);const body=new TextEncoder().encode(text),tail=new Uint8Array(bytes,20+size),out=new Uint8Array(20+body.length+tail.length),h=new DataView(out.buffer);
+ h.setUint32(0,0x46546c67,true);h.setUint32(4,2,true);h.setUint32(8,out.length,true);h.setUint32(12,body.length,true);h.setUint32(16,0x4e4f534a,true);out.set(body,20);out.set(tail,20+body.length);return out.buffer;
+}
+async function fixture(options={}){
+ const {fixtureFetchHook,...providerOptions}=options;const loader=new GLTFLoader(),requests=[];
+ const provider=await createRosterRoomSourceProvider({catalogue,bindings,manifest,catalogueBytes:sourceBytes,nativeIdleCatalogueBytes:idleBytes,
+  baseURL:'http://fixture.invalid/starwars/character-models/manifest.json',evidenceBaseURL:'http://fixture.invalid/starwars/assets/roster-room-source-evidence/',
+  crypto:webcrypto,maxTemplates:0,animateNativeIdles:true,...providerOptions,
+  loader:{parseAsync:(bytes,base)=>loader.parseAsync(textureFreeGlb(bytes),base)},
+  async fetcher(url,{signal}={}){signal?.throwIfAborted();const u=new URL(url);assert.equal(u.origin,'http://fixture.invalid');assert(u.pathname.startsWith('/starwars/'));const p=u.pathname.slice('/starwars/'.length),file=p.startsWith('character-models/')?'dist/'+p:p;assert(file.startsWith('dist/character-models/')||file.startsWith('assets/roster-room-'));requests.push(file);const raw=await read(file);await fixtureFetchHook?.({file,signal});signal?.throwIfAborted();return new Response(raw);}});
+ return {provider,requests};
+}
+function originalSourceProbePoints(lease,metadata){
+ const meshes=[];lease.object.traverse(m=>{if(m.isMesh)meshes.push(m);});meshes.sort((a,b)=>a.userData.nativeIdleNodeIndex-b.userData.nativeIdleNodeIndex);
+ const conversion=new THREE.Matrix4().fromArray(metadata.basis.nativeRootWorldMatrix).multiply(new THREE.Matrix4().fromArray(metadata.basis.exportNormalizationMatrix).invert()),all=[];
+ lease.object.updateMatrixWorld(true);for(const mesh of meshes){mesh.skeleton?.update();for(let i=0;i<mesh.geometry.attributes.position.count;i++)all.push(mesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).applyMatrix4(conversion).toArray());}
+ return metadata.proof.probeVertexIndices.map(i=>all[i]);
+}
+function points(lease){
+ lease.object.updateMatrixWorld(true);const out=[];lease.object.traverse(m=>{if(!m.isMesh)return;m.skeleton?.update();for(let i=0;i<m.geometry.attributes.position.count;i+=Math.max(1,Math.floor(m.geometry.attributes.position.count/32))){const p=m.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(m.matrixWorld);out.push(p.toArray());}});return out;
+}
+const motion=(a,b)=>Math.max(...a.flatMap((p,i)=>p.map((v,j)=>Math.abs(v-b[i][j]))));
+
+test('pinned original idle catalogue and diverse original GPU skins really move without changing native scale', {timeout:120000},async()=>{
+ assert.equal(createHash('sha256').update(idleBytes).digest('hex'),NATIVE_IDLE_CATALOGUE_SHA256);
+ const {provider}=await fixture(),result=[];
+ for(const key of ['han','bb8','mandalorian','b1_battledroid']){
+  const row=sources.models[key],lease=await provider.acquire({definition:row.definitions[0]});
+  assert.equal(lease.pending,undefined,key+': '+lease.reason);assert(lease.animation,key+': '+JSON.stringify(lease.animationUnavailable));assert.equal(lease.pose.baked,false);assert.equal(lease.animation.verified,true);assert.equal(lease.animation.sourceReceipt.modelSha256,lease.modelSha256);assert.equal(lease.animation.sourceReceipt.sourceCycleSha256,lease.pose.sha256);assert.equal(lease.animation.sourceReceipt.catalogueSha256,NATIVE_IDLE_CATALOGUE_SHA256);assert(Object.isFrozen(lease.animation.sourceReceipt));
+  assert.equal(lease.animation.getDiagnostics().originalWeightedSkinRestored,true);assert.equal(lease.scaleContract.roomScale,1);
+  assert(lease.bodyBounds.verified);assert.equal(lease.bodyBounds.space,'export-local');assert(lease.animationEnvelope.frames>30);
+  const metadata=JSON.parse(await read('assets/roster-room-animated-idles/'+idle.models[key].file));let maxNativeError=0;
+  const phase=lease.animation.getDiagnostics().phase,duration=metadata.sourceTime.duration;
+  for(const sample of metadata.proof.samples.slice(0,4)){
+   const elapsed=((sample.frame/metadata.sourceTime.rate-phase*duration)%duration+duration)%duration+1e-8;
+   lease.animation.seek(elapsed);assert.equal(lease.animation.getDiagnostics().sourceFrame,sample.frame);
+   const actual=originalSourceProbePoints(lease,metadata);for(let i=0;i<actual.length;i++)for(let j=0;j<3;j++)maxNativeError=Math.max(maxNativeError,Math.abs(actual[i][j]-sample.probeVertices[i][j]));
+  }
+  assert(maxNativeError<.00003,key+' original native source replay '+maxNativeError);
+  const before=points(lease);lease.animation.seek((lease.pose.clipStop-lease.pose.clipStart)*.37);const after=points(lease),moved=motion(before,after);assert(moved>1e-5,key+' real weighted vertices did not move');
+  for(const p of after)for(let axis=0;axis<3;axis++)assert(p[axis]>=lease.animationEnvelope.min[axis]-.00001&&p[axis]<=lease.animationEnvelope.max[axis]+.00001,key+' escaped full frame envelope');
+  result.push({key,moved,maxNativeError,height:lease.scaleContract.toWorldLength(lease.anatomy.soleToHead),envelope:lease.animationEnvelope});lease.release();
+ }
+ assert.equal(provider.diagnostics().retainedBytes,0);assert.equal(provider.diagnostics().idlePayload.activeLeases,0);provider.destroy();assert.equal(provider.diagnostics().idlePayload.bytes,0);
+ await fs.mkdir(path.join(root,'work/roster-room-idle-integration'),{recursive:true});await fs.writeFile(path.join(root,'work/roster-room-idle-integration/deformation.json'),JSON.stringify({passed:true,result},null,2));
+});
+
+test('idle lifecycle is per-clone, paused/reduced/hidden time holds, source leases clean up on release', {timeout:60000},async()=>{
+ const {provider}=await fixture(),definition=sources.models.mandalorian.definitions[0];
+ const a=await provider.acquire({definition,animationIdentity:'account-a:exact-instance'}),b=await provider.acquire({definition,animationIdentity:'account-b:exact-instance'});
+ assert(a.animation&&b.animation);const askins=[],bskins=[];a.object.traverse(n=>{if(n.skeleton)askins.push(n.skeleton);});b.object.traverse(n=>{if(n.skeleton)bskins.push(n.skeleton);});assert(askins.every(s=>!bskins.includes(s)));
+ a.animation.setPaused(true);const pause=points(a);a.animation.update(1);assert.deepEqual(points(a),pause);
+ a.animation.setPaused(false);a.animation.setVisible(false);a.animation.update(1);assert.deepEqual(points(a),pause);
+ a.animation.setVisible(true);a.animation.setReducedMotion(true);const reduced=points(a);a.animation.update(1);assert.deepEqual(points(a),reduced);
+ a.animation.setReducedMotion(false);a.animation.update(.5);assert(motion(reduced,points(a))>1e-5);
+ const bbefore=points(b);a.release();a.release();assert.deepEqual(points(b),bbefore);assert.equal(provider.diagnostics().activeLeases,1);b.release();provider.destroy();assert.equal(provider.diagnostics().retainedBytes,0);assert.equal(provider.diagnostics().idlePayload.activeLeases,0);assert.equal(provider.diagnostics().idlePayload.bytes,0);
+});
+
+test('unsupported skin evidence and unresolved loop correction keep honest static native poses', {timeout:60000},async()=>{
+ const {provider}=await fixture();
+ const blocked=Object.entries(idle.models).find(([k,r])=>r.status!=='source-cycle-ready'&&sources.models[k]&&r.definitions?.length);
+ assert(blocked);const [key]=blocked,lease=await provider.acquire({definition:sources.models[key].definitions[0]});assert.equal(lease.pending,undefined,key+': '+lease.reason);assert.equal(lease.animation,undefined);assert(lease.animationUnavailable.reason);assert.equal(lease.pose.baked,true);lease.release();
+ const seam=Object.entries(idle.models).find(([k,r])=>r.status==='source-cycle-ready'&&k==='batcher');assert(seam);const s=await provider.acquire({definition:sources.models.batcher.definitions[0]});assert.equal(s.pending,undefined,s.reason);assert.equal(s.animation,undefined);assert.equal(s.animationUnavailable.reason,'native-idle-original-loop-correction-unavailable');s.release();provider.destroy();
+});
+
+test('explicit held collection maps every confirmed character to animated or honest static coverage', {timeout:240000},async t=>{
+ if(!process.env.ROSTER_ROOM_IDLE_CACHED_STATUS){t.skip('Explicit held confirmed roster fixture required');return;}
+ const file=path.resolve(process.env.ROSTER_ROOM_IDLE_CACHED_STATUS);assert.equal(path.basename(file),'handoff-final-idle-status.json');
+ const raw=await fs.readFile(file),saved=JSON.parse(raw.toString('utf8').replace(/^\uFEFF/,'')),fields=['instanceId','definition','definitionId','type','loaned','borrowed','preview','temporary','npc','isNpc','owned','isOwned'];
+ const frames=saved.accountBalances.accounts.map(p=>({source:'confirmed-snapshot',confirmed:true,profile:{allyCode:p.allyCode,snapshotRevision:p.snapshotRevision,syncedAt:p.syncedAt,rosterCount:p.rosterCount,roster:p.roster.map(r=>Object.fromEntries(fields.filter(k=>k in r).map(k=>[k,r[k]])))}}));
+ const projection=projectConfirmedRosterScope(frames,{mode:'union',accounts:frames.map(f=>f.profile.allyCode)},catalogue);assert(projection.completeScope);assert.equal(projection.entries.length,214);
+ const {provider}=await fixture(),animated=[],staticRows=[],pending=[];
+ for(const entry of projection.entries){const lease=await provider.acquire(entry);if(lease.pending)pending.push({definition:entry.definition,reason:lease.reason});else if(lease.animation){lease.animation.update(.1);animated.push({definition:entry.definition,modelSha256:lease.modelSha256,frame:lease.animation.getDiagnostics().sourceFrame});}else staticRows.push({definition:entry.definition,reason:lease.animationUnavailable?.reason});lease.release?.();}
+ provider.destroy();assert.equal(provider.diagnostics().retainedBytes,0);assert.equal(provider.diagnostics().idlePayload.bytes,0);
+ const report={fixtureSha256:createHash('sha256').update(raw).digest('hex'),confirmedUniqueCharacters:projection.entries.length,animatedCount:animated.length,staticCount:staticRows.length,pendingCount:pending.length,animated,static:staticRows,pending,diagnostics:provider.diagnostics(),claim:'Exact held collection only; static/native-source gaps remain visible, no fabricated animation'};
+ await fs.mkdir(path.join(root,'work/roster-room-idle-integration'),{recursive:true});await fs.writeFile(path.join(root,'work/roster-room-idle-integration/collection-coverage.json'),JSON.stringify(report,null,2));assert.equal(pending.length,0);assert.equal(animated.length+staticRows.length,214);assert(animated.length>100);
+});
+
+
+test('catalogue substitution is rejected, cancellation does not retain skin or CPU leases, bounded CPU failure stays static', {timeout:90000},async()=>{
+ const changed=Uint8Array.from(idleBytes);changed[20]^=1;
+ await assert.rejects(createRosterNativeIdleRuntime({catalogueBytes:changed,crypto:webcrypto,resolveAsset:p=>p}),/native-idle-catalogue-fingerprint-mismatch/);
+ const aborter=new AbortController();let payloadReached=false;
+ const {provider}=await fixture({fixtureFetchHook:({file})=>{if(file.startsWith('assets/roster-room-animated-idles/')&&file.endsWith('.gz')){payloadReached=true;aborter.abort();}}});
+ const lease=await provider.acquire({definition:'HANSOLO'},{signal:aborter.signal});assert(payloadReached);assert(lease.pending);assert.equal(provider.diagnostics().activeLeases,0);assert.equal(provider.diagnostics().retainedBytes,0);assert.equal(provider.diagnostics().idlePayload.activeLeases,0);provider.destroy();assert.equal(provider.diagnostics().idlePayload.bytes,0);
+ const limited=await fixture({nativeIdleMaxBytes:1}),fallback=await limited.provider.acquire({definition:'HANSOLO'});assert.equal(fallback.pending,undefined,fallback.reason);assert.equal(fallback.animation,undefined);assert.equal(fallback.pose.baked,true);assert(fallback.animationUnavailable.reason);fallback.release();limited.provider.destroy();assert.equal(limited.provider.diagnostics().idlePayload.bytes,0);
+});
+
+test('source semantic body envelope excludes proven props without deleting original weapons', {timeout:60000},async()=>{
+ const {provider}=await fixture();const lease=await provider.acquire({definition:'HANSOLO'});assert(lease.animation);
+ const meshes=[];lease.object.traverse(m=>{if(m.isMesh)meshes.push(m);});
+ const props=meshes.filter(m=>m.userData.rosterBodyRole==='verified-prop');assert(props.length>0,'original rifle/pistol prop must remain rendered');assert(props.every(m=>m.geometry.attributes.position.count>0));assert(lease.bodyBounds.excludedPropRenderers.length>0);
+ assert(meshes.every(m=>['verified-prop','verified-anatomy','ambiguous-included'].includes(m.userData.rosterBodyRole)));assert(lease.bodyBounds.min.every(Number.isFinite)&&lease.bodyBounds.max.every(Number.isFinite));
+ for(let axis=0;axis<3;axis++){assert(lease.bodyBounds.min[axis]>=lease.animationEnvelope.min[axis]);assert(lease.bodyBounds.max[axis]<=lease.animationEnvelope.max[axis]);}
+ lease.release();provider.destroy();
+});
