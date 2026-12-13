@@ -14,5 +14,9 @@ These are private deployment assets. Recordings remain ignored by Git; do not
 publish them to the public source repository. Emission does not itself mount
 the relationship runtime or prove audible speaker output.
 
+Published paths are immutable. A later database or approval-manifest revision
+must use a new published metadata/package namespace; the additive deployment
+guard must reject an attempt to replace existing bytes at these paths.
+
 Validation: 28 focused build, ownership/cohort, scheduler, audio, scope and mute
 tests pass. The real private payload passes all receipt hashes.
