@@ -27,6 +27,10 @@ class ShipmentWatcherTests(unittest.TestCase):
   with patch('maintenance_gate.public',return_value={'requested':True}):
    self.assertFalse(w.tick(self.state,self.lock,1000000))
   self.assertEqual(self.session.refreshes,0);self.assertFalse(self.state['busy']);self.assertEqual(w.attempts,{})
+ def test_handoff_arriving_between_outer_check_and_busy_lock_blocks_background_work(self):
+  with patch('maintenance_gate.public',side_effect=[{'requested':False},{'requested':True}]):
+   self.assertFalse(w.tick(self.state,self.lock,1000000))
+  self.assertEqual(self.session.refreshes,0);self.assertFalse(self.state['busy']);self.assertEqual(w.attempts,{})
  def test_1440_local_wakeups_make_one_account_request_then_next_day_is_due(self):
   start=1000000
   for minute in range(1440):self.assertEqual(w.tick(self.state,self.lock,start+minute*60),minute==0)

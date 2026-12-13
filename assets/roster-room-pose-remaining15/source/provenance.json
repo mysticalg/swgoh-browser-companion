@@ -1,0 +1,45 @@
+{
+  "baseCommit": "bda206e09a719e06a0c7862db4a7d8f491b67d82",
+  "inputSha256": "adf83f1a6b4a5656756a49ddeb81abed0e775d2bf821317a28dd3fb2a2567a37",
+  "catalogueSha256": "946754a178ed34582faa8a950379877c7ff8f086fbfcbc07955f574f7d33b60a",
+  "nativeProofSha256": "518a4bcc4cc19c9e8e308dfdb7618a1dbc4d354203152be3834b5eb8db52a85a",
+  "readOnlyImports": {
+    "tools/roster_room_pose_gaps_recover.py": "f66a33b9a53124cd597f31e8140ca600e949c644b172d14dc7cacffc50ae3f49",
+    "tools/roster_room_pose_gaps_verify.py": "7da62ad7e6ca85c14b2e1ed029114a221a1ea0d8bda2537fccd5a173888f99a3",
+    "tools/roster_room_pose_gaps_native.py": "5c8ec0d4ec94b7ea542318fb4766664125d6ca244ca988f96ed9e791f7738661",
+    "tools/roster_room_source_evidence_pose.py": "dca9c7c548358b5b4009aa2eca6299c612a3dfc55e9c18049f75179d32cf1164",
+    "tools/export_cantina_mandalorian_slow_walk.py": "29fb8c225689a70269bbf02b35731dbaab5e297fd07874b73c10c18667f71f4b",
+    "tools/export_cantina_mandalorian_locomotion.py": "525d957601737734bf355322b5441c6593ed009728a8fb1c8d4c7e89dd935d7a",
+    "tools/export_cantina_mandalorian_grounded.py": "75c7667bc40dba992c090bc668af8d09102a812eca34c669ad737743fb5527c1",
+    "tools/extract_cantina_assets.py": "ff07c9dcde6f76454368e9a40b83f43fc0fcf31c8640d22ce404572e81120ffc"
+  },
+  "coverage": {
+    "requested": 15,
+    "quaternionCases": 12,
+    "eulerCases": 2,
+    "pathCases": 1,
+    "ready": 15,
+    "pending": 0,
+    "geometryChecks": 15
+  },
+  "matrixCount": 445,
+  "eulerSampleCount": 17,
+  "flaggedRawQuaternionNormRange": [
+    0.9952796937520108,
+    1.00467049594284
+  ],
+  "maxGeometryReplayError": 1.704981134054151e-07,
+  "maxCorrectionFromRawTrs": 0.01642514417999576,
+  "staticPartQualifications": {
+    "CAPTAINREX": [
+      {
+        "gltfNodeIndex": 38,
+        "renderer": "commanderrex_helm_mesh",
+        "limitation": "Pinned GLB has no GPU skin for this part; source decoded mesh indices exist but weights are absent. Native local-pose math is proved; dynamic restoration of this part is not certified here."
+      }
+    ]
+  },
+  "remainingSourceMathDefinitions": {},
+  "globalRoomCoverage": "214 unique /770 ownerships/8 accounts and rendered156/pending58 are the transferred primary snapshot; final room coverage is not measured here.",
+  "nativeLimits": "Source local write + native local SIMD matrix boundary only; body/default fingers, no complete Animator graph/finger/world-hierarchy/render parity. No native identity fallback substituted for a scoped source input."
+}

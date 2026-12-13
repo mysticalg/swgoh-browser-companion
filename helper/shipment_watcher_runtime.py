@@ -81,6 +81,9 @@ def tick(state,lock,now=None):
  if __import__('maintenance_gate').public().get('requested'):return False
  now=time.time() if now is None else now
  with lock:
+  # Serialize the final handoff check with the busy transition. A maintenance
+  # request can arrive after the cheap outer check while this tick waits.
+  if __import__('maintenance_gate').public().get('requested'):return False
   account=key(state.get('profile'));last=attempts.get(account,0)
   if not enabled or state['busy'] or not state['connected'] or not account or last and now<last+INTERVAL:return False
   session=state['session'];state['busy']=True

@@ -1,0 +1,5879 @@
+{
+  "schema": "roster-room-pose-math/v1",
+  "definition": "KUIIL",
+  "modelKey": "kuiil",
+  "modelSha256": "92c011d37a2f0fa02e84630c346e1ed500a8a448adad29989796c01bebf23293",
+  "legacyPoseSha256": "6f4fd3572c91180c073e23aab0a2ff947e3c760fc9d9c739a85b958025b0f06f",
+  "sourcePoseReceiptSha256": "eb53e8df7b272806e05afda635e8006f906e72572fb10d4ed438bb8a0bb64b2f",
+  "sourceBundleSha256": "98165aaca2e5d1dfddc87cd808e6ec6133b79d1eaeb424f797a37bde4914d42d",
+  "avatarTreeSha256": "38d80d2c378192e14d23dd771446212891b0618b0751ad7e821cda2d91c58f3f",
+  "controllerTreeSha256": "aecc9b99194adcd5a144a147fe5a8734831b86e47a11a6c3f664d05a8831665c",
+  "clipPathId": "6682084663539903750",
+  "clipTreeSha256": "1338e39d7929df4e7c12517034ebd22561f8514456db50c9354abbb0e4d27dcf",
+  "clipName": "hmn_kuiil_homescrn_idle",
+  "sourceTime": 0,
+  "presentationHoldTime": 0,
+  "states": [
+    {
+      "machine": 0,
+      "index": 3,
+      "default": false,
+      "name": "Homescreen Idle",
+      "speed": 1.0,
+      "feetIK": true,
+      "cycleOffset": 0.0,
+      "clipIndices": [
+        4
+      ]
+    }
+  ],
+  "stateConstants": [
+    {
+      "m_TransitionConstantArray": [
+        {
+          "data": {
+            "m_ConditionConstantArray": [
+              {
+                "data": {
+                  "m_ConditionMode": 1,
+                  "m_EventID": 2081823275,
+                  "m_EventThreshold": 0.0,
+                  "m_ExitTime": 0.0
+                }
+              }
+            ],
+            "m_DestinationState": 0,
+            "m_FullPathID": 2787621051,
+            "m_ID": 3812473336,
+            "m_UserID": 0,
+            "m_TransitionDuration": 0.01154374424368143,
+            "m_TransitionOffset": 0.026258202269673347,
+            "m_ExitTime": 0.8999999761581421,
+            "m_HasExitTime": false,
+            "m_HasFixedDuration": false,
+            "m_InterruptionSource": 0,
+            "m_OrderedInterruption": true,
+            "m_CanTransitionToSelf": false
+          }
+        }
+      ],
+      "m_BlendTreeConstantIndexArray": [
+        0
+      ],
+      "m_BlendTreeConstantArray": [
+        {
+          "data": {
+            "m_NodeArray": [
+              {
+                "data": {
+                  "m_BlendType": 0,
+                  "m_BlendEventID": 4294967295,
+                  "m_BlendEventYID": 4294967295,
+                  "m_ChildIndices": [],
+                  "m_Blend1dData": {
+                    "data": {
+                      "m_ChildThresholdArray": []
+                    }
+                  },
+                  "m_Blend2dData": {
+                    "data": {
+                      "m_ChildPositionArray": [],
+                      "m_ChildMagnitudeArray": [],
+                      "m_ChildPairVectorArray": [],
+                      "m_ChildPairAvgMagInvArray": [],
+                      "m_ChildNeighborListArray": []
+                    }
+                  },
+                  "m_BlendDirectData": {
+                    "data": {
+                      "m_ChildBlendEventIDArray": [],
+                      "m_NormalizedBlendValues": false
+                    }
+                  },
+                  "m_ClipID": 4,
+                  "m_Duration": 1.0,
+                  "m_CycleOffset": 0.0,
+                  "m_Mirror": false
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "m_NameID": 2641037228,
+      "m_PathID": 3668705457,
+      "m_FullPathID": 3668705457,
+      "m_TagID": 0,
+      "m_SpeedParamID": 0,
+      "m_MirrorParamID": 0,
+      "m_CycleOffsetParamID": 0,
+      "m_TimeParamID": 0,
+      "m_Speed": 1.0,
+      "m_CycleOffset": 0.0,
+      "m_IKOnFeet": true,
+      "m_WriteDefaultValues": true,
+      "m_Loop": true,
+      "m_Mirror": false
+    }
+  ],
+  "reason": "native-source-quaternion-matrix-proof-unavailable",
+  "baseBasisReceiptSha256": "5dccf5e03e9df533c3c91f6764abe4e58aa69a9f29ca85d7c55a4de321818342",
+  "priorSourcePoseFile": "assets/roster-room-source-evidence/poses/kuiil.json",
+  "nativeBodyPolicy": {
+    "humanoid": true,
+    "bones": [
+      {
+        "path": "pelvicJNT",
+        "bone": "pelvicJNT",
+        "transformPathId": "-8886534734935470755",
+        "position": [
+          0.04117831215262413,
+          0.9474762678146362,
+          -0.07772297412157059
+        ],
+        "quaternion": [
+          -0.5197579860687256,
+          0.5531485080718994,
+          -0.4324767291545868,
+          0.4807891249656677
+        ],
+        "scale": [
+          0.9999999403953552,
+          0.9999999403953552,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "transformPathId": "6820635404391773862",
+        "position": [
+          -0.09885844588279724,
+          -1.1175872316471214e-07,
+          0.0
+        ],
+        "quaternion": [
+          -0.04382191225886345,
+          -0.007585860323160887,
+          0.01336720585823059,
+          0.9989212155342102
+        ],
+        "scale": [
+          1.0000001192092896,
+          1.0000001192092896,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "transformPathId": "-169598097885022267",
+        "position": [
+          -0.17100292444229126,
+          -1.1920928955078125e-07,
+          0.0
+        ],
+        "quaternion": [
+          0.994227409362793,
+          0.08485447615385056,
+          0.01746085286140442,
+          0.06329948455095291
+        ],
+        "scale": [
+          0.9999993443489075,
+          0.9999993443489075,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "transformPathId": "2122056633349687607",
+        "position": [
+          -0.33148929476737976,
+          -1.788140622238643e-07,
+          0.0
+        ],
+        "quaternion": [
+          0.9668242335319519,
+          -0.15163691341876984,
+          0.017105739563703537,
+          -0.2048526555299759
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "transformPathId": "-5709261506635719466",
+        "position": [
+          -0.08697719126939774,
+          -9.68576159721124e-07,
+          2.6170164346694946e-07
+        ],
+        "quaternion": [
+          0.4535573422908783,
+          -0.5476397275924683,
+          0.49580278992652893,
+          0.4985541105270386
+        ],
+        "scale": [
+          0.9999999403953552,
+          1.000000238418579,
+          1.0000001192092896
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "transformPathId": "2856616210003809909",
+        "position": [
+          -0.22575518488883972,
+          -0.007752945646643639,
+          0.03500000014901161
+        ],
+        "quaternion": [
+          -0.5188056230545044,
+          0.5037997364997864,
+          0.4512924551963806,
+          0.5228400826454163
+        ],
+        "scale": [
+          0.9999994039535522,
+          1.0000005960464478,
+          0.9999994039535522
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "transformPathId": "-4553339402337079346",
+        "position": [
+          -0.16197331249713898,
+          4.3011826988959e-08,
+          7.203202301298006e-08
+        ],
+        "quaternion": [
+          0.041794855147600174,
+          0.5316771864891052,
+          0.3800120949745178,
+          0.7557535767555237
+        ],
+        "scale": [
+          0.9999997019767761,
+          0.9999997615814209,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "transformPathId": "-5739717813023610175",
+        "position": [
+          -0.2860000729560852,
+          -9.115505008594482e-07,
+          6.013018492012634e-07
+        ],
+        "quaternion": [
+          -0.003969106823205948,
+          0.7514148950576782,
+          0.1450684815645218,
+          0.6436731815338135
+        ],
+        "scale": [
+          1.0000008344650269,
+          1.000000238418579,
+          0.9999998211860657
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "transformPathId": "5413266314362756942",
+        "position": [
+          -0.24999970197677612,
+          8.36866206554987e-07,
+          1.4965930006383132e-07
+        ],
+        "quaternion": [
+          -0.11004461348056793,
+          0.010542242787778378,
+          0.1717415750026703,
+          0.9789197444915771
+        ],
+        "scale": [
+          1.0000008344650269,
+          1.000000238418579,
+          0.9999998807907104
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+        "bone": "Left_wpn_offsetJNT",
+        "transformPathId": "-7951817052755198694",
+        "position": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0.0,
+          0.0,
+          0.13174588978290558,
+          0.9912835359573364
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+        "bone": "Left_wpnJNT",
+        "transformPathId": "4879429949613900353",
+        "position": [
+          -0.08805680274963379,
+          -4.163336342344337e-17,
+          -4.649058915617843e-16
+        ],
+        "quaternion": [
+          0.0,
+          0.0,
+          -0.13174588978290558,
+          0.9912835359573364
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "transformPathId": "9118609288114647434",
+        "position": [
+          -0.22575518488883972,
+          -0.007752945646643639,
+          -0.03500000014901161
+        ],
+        "quaternion": [
+          0.5485367774963379,
+          0.5432887673377991,
+          -0.4721396863460541,
+          0.42547500133514404
+        ],
+        "scale": [
+          0.9999994039535522,
+          1.0000005960464478,
+          0.9999994039535522
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "transformPathId": "2623949486315874784",
+        "position": [
+          0.16197331249713898,
+          -3.725290653733282e-08,
+          -6.70552680048786e-08
+        ],
+        "quaternion": [
+          0.09158246964216232,
+          0.4129013419151306,
+          0.4379000961780548,
+          0.7933275699615479
+        ],
+        "scale": [
+          0.9999997019767761,
+          0.9999997615814209,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "transformPathId": "-3551585620538812606",
+        "position": [
+          0.286002516746521,
+          2.6039788281195797e-06,
+          -9.009918358060531e-07
+        ],
+        "quaternion": [
+          -0.028921984136104584,
+          0.7788720726966858,
+          0.16297346353530884,
+          0.6049475073814392
+        ],
+        "scale": [
+          1.0000008344650269,
+          1.000000238418579,
+          0.9999998211860657
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "transformPathId": "1006375479563447867",
+        "position": [
+          0.24999772012233734,
+          -1.119449848374643e-06,
+          -1.1734674671970424e-06
+        ],
+        "quaternion": [
+          -0.13485409319400787,
+          -0.11999638378620148,
+          0.25347909331321716,
+          0.9503492116928101
+        ],
+        "scale": [
+          1.0000008344650269,
+          1.000000238418579,
+          0.9999998807907104
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+        "bone": "Right_wpn_offsetJNT",
+        "transformPathId": "-7593998096157463680",
+        "position": [
+          -5.551115123125783e-17,
+          2.220446049250313e-16,
+          0.0
+        ],
+        "quaternion": [
+          0.0,
+          0.0,
+          0.13174588978290558,
+          0.9912835359573364
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+        "bone": "Right_wpnJNT",
+        "transformPathId": "836478610768503266",
+        "position": [
+          0.0880567878484726,
+          -5.407456455941428e-07,
+          2.1035233999100456e-07
+        ],
+        "quaternion": [
+          0.0,
+          0.0,
+          -0.13174588978290558,
+          0.9912835359573364
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "transformPathId": "-8684512838408717751",
+        "position": [
+          0.04783150926232338,
+          -0.012200435623526573,
+          -0.0924512967467308
+        ],
+        "quaternion": [
+          0.04513844475150108,
+          -0.15316233038902283,
+          0.9627470374107361,
+          0.2182248830795288
+        ],
+        "scale": [
+          1.0000007152557373,
+          1.0000001192092896,
+          0.9999992847442627
+        ]
+      },
+      {
+        "path": "pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "transformPathId": "-4687556883476955508",
+        "position": [
+          -0.4089772701263428,
+          -0.0017132759094238281,
+          -0.0014552484499290586
+        ],
+        "quaternion": [
+          0.9734281301498413,
+          0.21365034580230713,
+          0.01003748457878828,
+          -0.08179555833339691
+        ],
+        "scale": [
+          1.000000238418579,
+          0.9999995827674866,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "transformPathId": "4444121776527934553",
+        "position": [
+          -0.42514312267303467,
+          2.995332337718537e-08,
+          -1.198133219304509e-07
+        ],
+        "quaternion": [
+          0.905276894569397,
+          0.42280352115631104,
+          0.0237472765147686,
+          0.033866558223962784
+        ],
+        "scale": [
+          1.0000001192092896,
+          1.0000001192092896,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "transformPathId": "-8784326290561575376",
+        "position": [
+          -0.11951996386051178,
+          -1.0430816388407038e-07,
+          -1.4901171851988693e-08
+        ],
+        "quaternion": [
+          1.7902679871895089e-07,
+          5.216014997699858e-08,
+          -0.3744695484638214,
+          0.927239179611206
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "transformPathId": "-1245249609690504326",
+        "position": [
+          0.04879230633378029,
+          -0.01322297565639019,
+          0.09308609366416931
+        ],
+        "quaternion": [
+          -0.2066793143749237,
+          -0.014268320053815842,
+          -0.16419453918933868,
+          0.9644274711608887
+        ],
+        "scale": [
+          1.0000007152557373,
+          1.0000001192092896,
+          0.9999992847442627
+        ]
+      },
+      {
+        "path": "pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "transformPathId": "1657230497723611494",
+        "position": [
+          0.4080832600593567,
+          -0.003814607858657837,
+          0.0021522806491702795
+        ],
+        "quaternion": [
+          0.9686532616615295,
+          0.2483525425195694,
+          -0.00035589744220487773,
+          -0.005639145616441965
+        ],
+        "scale": [
+          1.000000238418579,
+          0.9999995827674866,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "transformPathId": "1350952936832567695",
+        "position": [
+          0.42389538884162903,
+          2.0905783060243266e-07,
+          1.9785835547736497e-07
+        ],
+        "quaternion": [
+          0.8669833540916443,
+          0.4970320463180542,
+          -0.004858775995671749,
+          0.03571397811174393
+        ],
+        "scale": [
+          1.0000001192092896,
+          1.0000001192092896,
+          1.0
+        ]
+      },
+      {
+        "path": "pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "transformPathId": "8059012472679219928",
+        "position": [
+          0.11952001601457596,
+          1.415610881849716e-07,
+          -5.2154099705603585e-08
+        ],
+        "quaternion": [
+          1.8581890515179111e-07,
+          4.529702835043281e-09,
+          -0.3744695782661438,
+          0.9272392392158508
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "kuill_mesh",
+        "bone": "kuill_mesh",
+        "transformPathId": "-2393117887164394300",
+        "position": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "kuill_shadow_mesh",
+        "bone": "kuill_shadow_mesh",
+        "transformPathId": "5791035912300262333",
+        "position": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "feetIK": true,
+    "fullAnimatorParity": false,
+    "clipDrivenFingersVerified": false
+  },
+  "sourceSample": {
+    "body": {
+      "t": {
+        "x": 0.04385317489504814,
+        "y": 0.9570558071136475,
+        "z": 0.0021032369695603848
+      },
+      "q": {
+        "x": 0.11315298080444336,
+        "y": 0.1324511170387268,
+        "z": 0.010483822785317898,
+        "w": 0.9817631840705872
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      -0.21973516047000885,
+      -0.020148951560258865,
+      0.12433045357465744,
+      -0.33227959275245667,
+      -0.03481514751911163,
+      0.1811024248600006,
+      0.0,
+      0.0,
+      0.0,
+      -0.14421594142913818,
+      -0.041729554533958435,
+      -0.5938497185707092,
+      -0.07510153204202652,
+      -0.1303257793188095,
+      -0.01960154063999653,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.28940343856811523,
+      0.15991289913654327,
+      0.11778564006090164,
+      0.7791170477867126,
+      0.011800920590758324,
+      0.03649761155247688,
+      -0.14858365058898926,
+      -1.2977359347132733e-06,
+      0.4254108667373657,
+      0.09953297674655914,
+      0.3607693612575531,
+      0.7503457069396973,
+      0.044384025037288666,
+      -0.12472739815711975,
+      -0.07410085201263428,
+      -1.2977358210264356e-06,
+      0.2281976044178009,
+      -0.5771762132644653,
+      -0.21000143885612488,
+      -0.2846792936325073,
+      -0.22238688170909882,
+      -0.20852883160114288,
+      0.2850642800331116,
+      -0.24751873314380646,
+      0.019181422889232635,
+      0.15064933896064758,
+      -1.1401671171188354,
+      -0.28942203521728516,
+      -0.12761852145195007,
+      -0.18413472175598145,
+      -0.27839523553848267,
+      0.35894957184791565,
+      -0.345309853553772,
+      0.44854503870010376,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": -0.20875225961208344,
+          "y": -0.9321655035018921,
+          "z": 0.21900184452533722
+        },
+        "q": {
+          "x": 0.46588048338890076,
+          "y": -0.3608265519142151,
+          "z": 0.6288405656814575,
+          "w": -0.5078750252723694
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0.07149017602205276,
+          "y": -0.9554550647735596,
+          "z": 0.1649273931980133
+        },
+        "q": {
+          "x": -0.609157919883728,
+          "y": 0.5498577356338501,
+          "z": -0.47215667366981506,
+          "w": 0.3225027024745941
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0.03642929345369339,
+          "y": 0.2502267360687256,
+          "z": 0.14036862552165985
+        },
+        "q": {
+          "x": -0.8462169766426086,
+          "y": 0.02653518319129944,
+          "z": 0.11899182200431824,
+          "w": 0.5230773091316223
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0.05270324647426605,
+          "y": 0.21834319829940796,
+          "z": 0.12638843059539795
+        },
+        "q": {
+          "x": 0.08114562928676605,
+          "y": -0.754595160484314,
+          "z": -0.6503584384918213,
+          "w": 0.01713743805885315
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "pathCrc": 2544631445,
+        "attribute": 1,
+        "property": "position",
+        "value": [
+          -1.1102230246251565e-16,
+          0.0,
+          0.0
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+        "bone": "Left_wpn_offsetJNT",
+        "transformPathId": "-7951817052755198694",
+        "role": "unweighted-helper-or-prop",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": false
+      },
+      {
+        "pathCrc": 3010133409,
+        "attribute": 1,
+        "property": "position",
+        "value": [
+          -0.08805680274963379,
+          1.0021610208355014e-08,
+          2.9451950211978328e-08
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+        "bone": "Left_wpnJNT",
+        "transformPathId": "4879429949613900353",
+        "role": "unweighted-helper-or-prop",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": false
+      },
+      {
+        "pathCrc": 1560182401,
+        "attribute": 1,
+        "property": "position",
+        "value": [
+          4.440892098500626e-16,
+          9.992007221626409e-16,
+          5.551115123125783e-17
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+        "bone": "Right_wpn_offsetJNT",
+        "transformPathId": "-7593998096157463680",
+        "role": "weighted-skin-ancestor",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": true
+      },
+      {
+        "pathCrc": 3393431759,
+        "attribute": 1,
+        "property": "position",
+        "value": [
+          0.0880567878484726,
+          -5.280376171867829e-07,
+          2.3801069914952677e-07
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+        "bone": "Right_wpnJNT",
+        "transformPathId": "836478610768503266",
+        "role": "weighted-skin-ancestor",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": true
+      },
+      {
+        "pathCrc": 2544631445,
+        "attribute": 2,
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.13174587488174438,
+          0.9912835359573364
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+        "bone": "Left_wpn_offsetJNT",
+        "transformPathId": "-7951817052755198694",
+        "role": "unweighted-helper-or-prop",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": false
+      },
+      {
+        "pathCrc": 3010133409,
+        "attribute": 2,
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.13174587488174438,
+          0.9912835359573364
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+        "bone": "Left_wpnJNT",
+        "transformPathId": "4879429949613900353",
+        "role": "unweighted-helper-or-prop",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": false
+      },
+      {
+        "pathCrc": 1560182401,
+        "attribute": 2,
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.13174587488174438,
+          0.9912835359573364
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+        "bone": "Right_wpn_offsetJNT",
+        "transformPathId": "-7593998096157463680",
+        "role": "weighted-skin-ancestor",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": true
+      },
+      {
+        "pathCrc": 3393431759,
+        "attribute": 2,
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.13174587488174438,
+          0.9912835359573364
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+        "bone": "Right_wpnJNT",
+        "transformPathId": "836478610768503266",
+        "role": "weighted-skin-ancestor",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": true
+      },
+      {
+        "pathCrc": 2544631445,
+        "attribute": 3,
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+        "bone": "Left_wpn_offsetJNT",
+        "transformPathId": "-7951817052755198694",
+        "role": "unweighted-helper-or-prop",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": false
+      },
+      {
+        "pathCrc": 3010133409,
+        "attribute": 3,
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+        "bone": "Left_wpnJNT",
+        "transformPathId": "4879429949613900353",
+        "role": "unweighted-helper-or-prop",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": false
+      },
+      {
+        "pathCrc": 1560182401,
+        "attribute": 3,
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+        "bone": "Right_wpn_offsetJNT",
+        "transformPathId": "-7593998096157463680",
+        "role": "weighted-skin-ancestor",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": true
+      },
+      {
+        "pathCrc": 3393431759,
+        "attribute": 3,
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "status": "bound",
+        "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+        "bone": "Right_wpnJNT",
+        "transformPathId": "836478610768503266",
+        "role": "weighted-skin-ancestor",
+        "proof": "exact-own-Avatar-path-and-unique-source-ancestor-chain",
+        "affectsExportedSkin": true
+      }
+    ],
+    "unboundDirect": [],
+    "unresolvedDirect": []
+  },
+  "hierarchy": [
+    {
+      "path": "",
+      "pathCrc": 0,
+      "transformPathId": "3262379745809354440",
+      "gameObjectPathId": "-311117995849093087",
+      "bone": "unit.char_kuiil_pre",
+      "parentTransformPathId": "0",
+      "localMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler",
+      "pathCrc": 2174548919,
+      "transformPathId": "8875239933854001767",
+      "gameObjectPathId": "213780635981554194",
+      "bone": "Scaler",
+      "parentTransformPathId": "3262379745809354440",
+      "localMatrix": [
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/kuill_mesh",
+      "pathCrc": 1175483536,
+      "transformPathId": "-2393117887164394300",
+      "gameObjectPathId": "-1992323552524935162",
+      "bone": "kuill_mesh",
+      "parentTransformPathId": "8875239933854001767",
+      "localMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/kuill_shadow_mesh",
+      "pathCrc": 4057911574,
+      "transformPathId": "5791035912300262333",
+      "gameObjectPathId": "-3688736842069557564",
+      "bone": "kuill_shadow_mesh",
+      "parentTransformPathId": "8875239933854001767",
+      "localMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6800000071525574,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT",
+      "pathCrc": 1218357810,
+      "transformPathId": "-8886534734935470755",
+      "gameObjectPathId": "6879391197161723795",
+      "bone": "pelvicJNT",
+      "parentTransformPathId": "8875239933854001767",
+      "localMatrix": [
+        2.384040271889286e-08,
+        -0.9913158369530752,
+        -0.13150097375073277,
+        0.0,
+        0.0,
+        0.13150099759113548,
+        -0.9913158369530752,
+        0.0,
+        0.999999976159593,
+        0.0,
+        2.3840406981889828e-08,
+        0.0,
+        0.0,
+        0.9819999933242798,
+        -0.02500009909272194,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.6211474019366992e-08,
+        -0.6740947762185345,
+        -0.08942066309106654,
+        0.0,
+        0.0,
+        0.08942067930254055,
+        -0.6740947762185345,
+        0.0,
+        0.6799999909410804,
+        0.0,
+        1.6211476918204962e-08,
+        0.0,
+        0.0,
+        0.6677600024843215,
+        -0.01700006756186556,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Left_hipJNT",
+      "pathCrc": 498183189,
+      "transformPathId": "-8684512838408717751",
+      "gameObjectPathId": "4718804856481751845",
+      "bone": "Left_hipJNT",
+      "parentTransformPathId": "-8886534734935470755",
+      "localMatrix": [
+        -0.9878133209497848,
+        0.15557284429211884,
+        0.004864662804498716,
+        0.0,
+        -0.153497386973795,
+        -0.9685046182807687,
+        -0.19605584258394093,
+        0.0,
+        -0.025789475125682724,
+        -0.1944129550992303,
+        0.980579970372326,
+        0.0,
+        0.0487767830491066,
+        -0.012523045763373375,
+        -0.09399999678134918,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.0033079546490805494,
+        0.6797912289489623,
+        -0.016539919410395107,
+        0.0,
+        -0.13331797366944462,
+        0.01686744584791606,
+        0.6665897388741799,
+        0.0,
+        0.6667943705521012,
+        1.1953453071189498e-08,
+        0.13335888532475831,
+        0.0,
+        -0.06391999616903549,
+        0.6337600085710764,
+        -0.012920001638008903,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+      "pathCrc": 1932865231,
+      "transformPathId": "-4687556883476955508",
+      "gameObjectPathId": "3299320429576224766",
+      "bone": "Left_kneeJNT",
+      "parentTransformPathId": "-8684512838408717751",
+      "localMatrix": [
+        0.9869270467650019,
+        0.15805546951381405,
+        0.03152701123486689,
+        0.0,
+        0.16106818511484758,
+        -0.960336399149143,
+        -0.22761943584088923,
+        0.0,
+        -0.005699964023286763,
+        0.22972181694448432,
+        -0.9732398479816453,
+        0.0,
+        -0.4111262261867523,
+        -6.756058379409069e-09,
+        -1.2075777711118008e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.0032151086014373473,
+        0.6735703424531985,
+        0.09323886740931983,
+        0.0,
+        -0.023212449419605798,
+        0.09329431457453206,
+        -0.673169518583567,
+        0.0,
+        -0.679595754196336,
+        2.312546414474398e-08,
+        0.02343430163584382,
+        0.0,
+        -0.06527999023166547,
+        0.3542800059044774,
+        -0.006120013103311595,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+      "pathCrc": 2333730256,
+      "transformPathId": "4444121776527934553",
+      "gameObjectPathId": "-7692383516219768407",
+      "bone": "Left_ankleJNT",
+      "parentTransformPathId": "-4687556883476955508",
+      "localMatrix": [
+        0.5892168593901459,
+        0.8075944654396632,
+        -0.024796936187270947,
+        0.0,
+        0.8079612307144807,
+        -0.5887495592452516,
+        0.023932363610301065,
+        0.0,
+        0.004728457471748715,
+        -0.03413630734324197,
+        -0.9994059462002411,
+        0.0,
+        -0.42299988865852356,
+        -7.20042976354307e-08,
+        -4.412906040585085e-09,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        4.306211221125412e-08,
+        0.47222297329255697,
+        -0.4892911637650148,
+        0.0,
+        -3.3023014985791385e-07,
+        0.4892917368288639,
+        0.4722224856535741,
+        0.0,
+        0.6799996275681217,
+        2.022111014671062e-07,
+        1.7199817513950234e-08,
+        0.0,
+        -0.0666399761417102,
+        0.06935981932549917,
+        -0.04555999526841571,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+      "pathCrc": 1307237727,
+      "transformPathId": "-8784326290561575376",
+      "gameObjectPathId": "-8070748254071730620",
+      "bone": "Left_ballJNT",
+      "parentTransformPathId": "4444121776527934553",
+      "localMatrix": [
+        0.71954587343032,
+        -0.6944449128227423,
+        -1.4086300412076895e-07,
+        0.0,
+        0.6944449128227499,
+        0.71954587343027,
+        2.849637831652407e-07,
+        0.0,
+        -9.653425583604535e-08,
+        -3.0286611084100354e-07,
+        0.9999999999999495,
+        0.0,
+        -0.1195199266076088,
+        -1.199545636154653e-07,
+        -1.2195849663498848e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.6452502243207172e-07,
+        -6.575538153440193e-08,
+        -0.6799999406756727,
+        0.0,
+        -1.3936210429247043e-08,
+        0.6800006916598458,
+        -1.867271851023545e-08,
+        0.0,
+        0.6799996275681832,
+        8.43552275161646e-09,
+        -7.858701178641191e-08,
+        0.0,
+        -0.06663998958162431,
+        0.012919705522366723,
+        0.012919992069287949,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Right_hipJNT",
+      "pathCrc": 3725053969,
+      "transformPathId": "-1245249609690504326",
+      "gameObjectPathId": "8757070727204955478",
+      "bone": "Right_hipJNT",
+      "parentTransformPathId": "-8886534734935470755",
+      "localMatrix": [
+        0.9878131693464698,
+        -0.15557284429211884,
+        0.004864662804498716,
+        0.0,
+        0.153497386973795,
+        0.968504466677544,
+        -0.19605584258394093,
+        0.0,
+        0.025789475125682724,
+        0.1944129550992303,
+        0.980579970372326,
+        0.0,
+        0.0487767830491066,
+        -0.012523045763373375,
+        0.09399999678134918,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.003307986676898069,
+        -0.6797911267539596,
+        0.016539933124590803,
+        0.0,
+        -0.13331796869260681,
+        -0.016867459404379403,
+        -0.6665896430359477,
+        0.0,
+        0.666794371388272,
+        -1.1953453071189498e-08,
+        -0.1333588535314592,
+        0.0,
+        0.06391999775052258,
+        0.6337600085710764,
+        -0.012919998590251346,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+      "pathCrc": 4001908417,
+      "transformPathId": "1657230497723611494",
+      "gameObjectPathId": "-8056426697636612794",
+      "bone": "Right_kneeJNT",
+      "parentTransformPathId": "-1245249609690504326",
+      "localMatrix": [
+        0.9869270467650019,
+        0.15805546951381405,
+        0.03152701123486689,
+        0.0,
+        0.16106818511484758,
+        -0.960336399149143,
+        -0.22761943584088923,
+        0.0,
+        -0.005699964023286763,
+        0.22972181694448432,
+        -0.9732398479816453,
+        0.0,
+        0.4111262261867523,
+        6.756058379409069e-09,
+        1.2075777711118008e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.0032151410235351087,
+        -0.6735702437368595,
+        -0.09323883772430468,
+        0.0,
+        -0.023212449230710565,
+        -0.09329428509540326,
+        0.6731694215187719,
+        0.0,
+        -0.6795957540494,
+        -2.682218737436573e-08,
+        -0.023434310640386986,
+        0.0,
+        0.06528000498062837,
+        0.35428004791952306,
+        -0.006120004417287485,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+      "pathCrc": 4110989361,
+      "transformPathId": "1350952936832567695",
+      "gameObjectPathId": "3872641099674848608",
+      "bone": "Right_ankleJNT",
+      "parentTransformPathId": "1657230497723611494",
+      "localMatrix": [
+        0.5892168593901459,
+        0.8075944654396632,
+        -0.024796936187270947,
+        0.0,
+        0.8079612307144807,
+        -0.5887495592452516,
+        0.023932363610301065,
+        0.0,
+        0.004728457471748715,
+        -0.03413630734324197,
+        -0.9994059462002411,
+        0.0,
+        0.42299988865852356,
+        7.20042976354307e-08,
+        4.412906040585085e-09,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        6.231466601051362e-08,
+        -0.4722228912283771,
+        0.48929110309022,
+        0.0,
+        -3.0414204730580566e-07,
+        -0.4892916745141846,
+        -0.4722224047378774,
+        0.0,
+        0.6799996275681314,
+        -1.9905610688041477e-07,
+        -4.746825518899212e-09,
+        0.0,
+        0.06664000460521687,
+        0.0693599030975473,
+        -0.04555997402564054,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+      "pathCrc": 3034806837,
+      "transformPathId": "8059012472679219928",
+      "gameObjectPathId": "-4861572043571568016",
+      "bone": "Right_ballJNT",
+      "parentTransformPathId": "1350952936832567695",
+      "localMatrix": [
+        0.7195458734303202,
+        -0.6944449128227451,
+        -1.408630073492596e-07,
+        0.0,
+        0.6944449128227471,
+        0.7195458734302544,
+        3.3411763952891134e-07,
+        0.0,
+        -1.3066889895462552e-07,
+        -3.3823456761519063e-07,
+        0.9999999999999343,
+        0.0,
+        0.1195199266076088,
+        1.199545636154653e-07,
+        1.2195849663498848e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.6026136577344165e-07,
+        8.15302122574196e-08,
+        0.6799998408258802,
+        0.0,
+        5.1629818173330914e-08,
+        -0.6800005898325231,
+        3.475998090793176e-08,
+        0.0,
+        0.6799996275681814,
+        2.8144096344598045e-08,
+        9.103998565672939e-08,
+        0.0,
+        0.06664002034619793,
+        0.012919799102727121,
+        0.012920006060225954,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT/foot_ref",
+      "pathCrc": 3081644549,
+      "transformPathId": "-5467381441346584362",
+      "gameObjectPathId": "-6105511080565771108",
+      "bone": "foot_ref",
+      "parentTransformPathId": "8059012472679219928",
+      "localMatrix": [
+        -1.9758673162200386e-07,
+        2.7963203029294355e-08,
+        1.4705897161337882,
+        0.0,
+        1.5495152856720956e-07,
+        -1.4705875295340785,
+        2.7963157694093407e-08,
+        0.0,
+        1.4705895969244747,
+        1.5495176722125655e-07,
+        -1.9758671560517958e-07,
+        0.0,
+        0.10999999940395355,
+        -0.004000000189989805,
+        -0.3059999942779541,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.0000004592765435,
+        2.2373407991429498e-08,
+        -4.76478416514304e-10,
+        0.0,
+        -5.691120510745493e-08,
+        1.00000038748354,
+        5.4249422857147706e-08,
+        0.0,
+        1.0131981227152062e-07,
+        1.4530183313859723e-08,
+        1.0000006918288253,
+        0.0,
+        -0.14143984437644566,
+        0.015639801947480374,
+        0.08771996014848626,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT",
+      "pathCrc": 581199508,
+      "transformPathId": "6820635404391773862",
+      "gameObjectPathId": "3150358004165515768",
+      "bone": "spine1JNT",
+      "parentTransformPathId": "-8886534734935470755",
+      "localMatrix": [
+        0.9920682038467147,
+        -0.12570169914609194,
+        7.697009199877472e-18,
+        0.0,
+        0.12570169914609194,
+        0.9920682038467147,
+        4.856897395430785e-19,
+        0.0,
+        -7.697008282322583e-18,
+        4.856896816443669e-19,
+        1.0,
+        0.0,
+        -0.09885849803686142,
+        -1.0913160508607689e-07,
+        1.0975510477747627e-17,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.6082887917335057e-08,
+        -0.6799883251927017,
+        -0.003976537863362198,
+        0.0,
+        2.0378098302274245e-09,
+        0.0039765539462501024,
+        -0.6799883231548919,
+        0.0,
+        0.6799999909410804,
+        5.231943776887322e-18,
+        1.621147691856583e-08,
+        0.0,
+        -1.6026419650548747e-09,
+        0.7343999898371578,
+        -0.008160001550177605,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT",
+      "pathCrc": 4050591662,
+      "transformPathId": "-169598097885022267",
+      "gameObjectPathId": "1616812053027301147",
+      "bone": "spine2JNT",
+      "parentTransformPathId": "6820635404391773862",
+      "localMatrix": [
+        0.9981893741436981,
+        -0.06013869111759004,
+        -1.910202749814314e-25,
+        0.0,
+        -0.06013869111759004,
+        -0.9981894429182688,
+        1.2246460629222305e-16,
+        0.0,
+        -7.364870725629854e-18,
+        -1.2224302900322148e-16,
+        -1.0000000687746158,
+        0.0,
+        -0.17100290954113007,
+        -1.0064827904443518e-07,
+        1.6448097705729055e-17,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.593121660869149e-08,
+        -0.6789962654986104,
+        0.03692426988869181,
+        0.0,
+        -3.0013240046715875e-09,
+        0.036924253683989425,
+        0.6789963092631914,
+        0.0,
+        -0.6800000377078186,
+        -7.10024026114769e-19,
+        -1.621147795035081e-08,
+        0.0,
+        -4.352862786660402e-09,
+        0.8506799714988766,
+        -0.007479933565987704,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+      "pathCrc": 2304986591,
+      "transformPathId": "2856616210003809909",
+      "gameObjectPathId": "-3072920083107638989",
+      "bone": "Left_clavJNT",
+      "parentTransformPathId": "-169598097885022267",
+      "localMatrix": [
+        -0.02512495497816117,
+        0.10647742489633243,
+        -0.9939971063669226,
+        0.0,
+        -0.9982255079395259,
+        0.051037723531910884,
+        0.030698903684841065,
+        0.0,
+        0.054000181854023485,
+        0.9930039103893575,
+        0.10500596569118174,
+        0.0,
+        -0.22575519979000092,
+        -0.007752945180982351,
+        0.03500000014901161,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6759180690911256,
+        0.020991350049482264,
+        0.07137007402006569,
+        0.0,
+        -0.020875271719408152,
+        0.6796759218675371,
+        -0.002204322651247501,
+        0.0,
+        -0.07140406274958737,
+        6.48128236460533e-09,
+        0.6762399058248052,
+        0.0,
+        -0.023800009347250226,
+        1.0036806373585192,
+        -0.02108000122301783,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+      "pathCrc": 1531820059,
+      "transformPathId": "-4553339402337079346",
+      "gameObjectPathId": "1700828836658262813",
+      "bone": "Left_shldrJNT",
+      "parentTransformPathId": "2856616210003809909",
+      "localMatrix": [
+        0.5954199993862034,
+        0.8011534846598521,
+        -0.060228972737481866,
+        0.0,
+        -0.7965291369618621,
+        0.5984496615892818,
+        0.08601597102767834,
+        0.0,
+        0.10495606545760205,
+        -0.003241500375153805,
+        0.9944715768148676,
+        0.0,
+        -0.16197331249713898,
+        3.533147463485875e-08,
+        7.199039941951924e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.390031432950827,
+        0.557023402486792,
+        -6.619606027257819e-08,
+        0.0,
+        -0.5570231253188737,
+        0.3900316040509261,
+        -8.746159342359654e-08,
+        0.0,
+        5.743104416927608e-08,
+        6.19957136185347e-09,
+        0.6799992329239966,
+        0.0,
+        -0.13328070385257101,
+        1.0002806228711707,
+        -0.03263999992031492,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+      "pathCrc": 3279417314,
+      "transformPathId": "-5739717813023610175",
+      "gameObjectPathId": "6513223922446828451",
+      "bone": "Left_elbwJNT",
+      "parentTransformPathId": "-4553339402337079346",
+      "localMatrix": [
+        0.819152666955538,
+        5.147441627631245e-07,
+        -0.5735770012984134,
+        0.0,
+        -4.069909376560834e-07,
+        1.0000002384184463,
+        3.1618522508993903e-07,
+        0.0,
+        0.5735764201054769,
+        -2.5563296222562956e-08,
+        0.819151836926168,
+        0.0,
+        -0.28600001335144043,
+        -9.057445140570053e-07,
+        6.000000212225132e-07,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.3194949688326317,
+        0.45628740291426373,
+        -0.3900319751304916,
+        0.0,
+        -0.5570234168627022,
+        0.3900314703381802,
+        1.275441231882026e-07,
+        0.0,
+        0.22371289432463717,
+        0.31949548422124324,
+        0.55702258278958,
+        0.0,
+        -0.24482919436331457,
+        0.8409715690539015,
+        -0.03263957298860739,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+      "pathCrc": 2291018575,
+      "transformPathId": "5413266314362756942",
+      "gameObjectPathId": "-711170927754296399",
+      "bone": "Left_wrstJNT",
+      "parentTransformPathId": "-5739717813023610175",
+      "localMatrix": [
+        1.0000008344650269,
+        -3.37506991627465e-16,
+        5.551119755337209e-17,
+        0.0,
+        3.375067904577894e-16,
+        1.000000238418579,
+        1.7916979861610777e-16,
+        0.0,
+        -5.55111413050905e-17,
+        -1.7916972386066019e-16,
+        0.9999998211860657,
+        0.0,
+        -0.24999970197677612,
+        8.397578312724363e-07,
+        1.469323649416765e-07,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.3194952354400096,
+        0.45628778367014355,
+        -0.39003230059853417,
+        0.0,
+        -0.5570235496674336,
+        0.39003156332892935,
+        1.2754415356525443e-07,
+        0.0,
+        0.22371285432165447,
+        0.3194954270909986,
+        0.5570224831861804,
+        0.0,
+        -0.32470327624866374,
+        0.7269002287857871,
+        0.06486838640018139,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+      "pathCrc": 3766682955,
+      "transformPathId": "-7951817052755198694",
+      "gameObjectPathId": "2113279043641800275",
+      "bone": "Left_wpn_offsetJNT",
+      "parentTransformPathId": "5413266314362756942",
+      "localMatrix": [
+        0.9652860489032875,
+        0.2611950334011368,
+        0.0,
+        0.0,
+        -0.2611950334011368,
+        0.9652860489032875,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -1.1102230246251565e-16,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.16291250880070732,
+        0.5423225390729882,
+        -0.3764927050755189,
+        0.0,
+        -0.6211376300968184,
+        0.2573119238171008,
+        0.10187462289894843,
+        0.0,
+        0.22371285432165447,
+        0.3194954270909986,
+        0.5570224831861804,
+        0.0,
+        -0.3247032762486638,
+        0.7269002287857871,
+        0.06486838640018143,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+      "pathCrc": 1682773571,
+      "transformPathId": "4879429949613900353",
+      "gameObjectPathId": "-6210340001578449530",
+      "bone": "Left_wpnJNT",
+      "parentTransformPathId": "-7951817052755198694",
+      "localMatrix": [
+        0.9652860489032875,
+        -0.2611950334011368,
+        0.0,
+        0.0,
+        0.2611950334011368,
+        0.9652860489032875,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.08805680274963379,
+        1.0021610208355014e-08,
+        2.9451950211978328e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.3194952359769983,
+        0.45628778443704515,
+        -0.3900323012540774,
+        0.0,
+        -0.5570235506036458,
+        0.3900315639844714,
+        1.275441537962356e-07,
+        0.0,
+        0.22371285432165447,
+        0.3194954270909986,
+        0.5570224831861804,
+        0.0,
+        -0.33904883053759505,
+        0.6791450519243996,
+        0.09802114769403866,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+      "pathCrc": 690444758,
+      "transformPathId": "2122056633349687607",
+      "gameObjectPathId": "5933627834839165314",
+      "bone": "neckJNT",
+      "parentTransformPathId": "-169598097885022267",
+      "localMatrix": [
+        0.9791922166060533,
+        -0.20293497651275239,
+        2.6692021440220275e-23,
+        0.0,
+        -0.20293497651275239,
+        -0.9791923009065897,
+        1.2246467631198686e-16,
+        0.0,
+        -2.4852339026861357e-17,
+        -1.1991646337802985e-16,
+        -1.0000000843005363,
+        0.0,
+        -0.33148929476737976,
+        -1.9844503640342737e-07,
+        -1.0168590165373983e-16,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        1.6208796920690963e-08,
+        -0.6723610808349278,
+        -0.10163614239370303,
+        0.0,
+        -2.9412779367981064e-10,
+        0.10163614626712286,
+        -0.672361184217119,
+        0.0,
+        0.6800000950321865,
+        1.3156843559457202e-17,
+        1.6211479234646605e-08,
+        0.0,
+        -9.633889880317643e-09,
+        1.0757599573712606,
+        -0.01972006849463786,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+      "pathCrc": 1790204197,
+      "transformPathId": "-5709261506635719466",
+      "gameObjectPathId": "9103866026210179071",
+      "bone": "headJNT",
+      "parentTransformPathId": "2122056633349687607",
+      "localMatrix": [
+        3.2961583308095976e-08,
+        0.0,
+        0.9999998478291271,
+        0.0,
+        -0.9887672587349801,
+        0.14946480796802702,
+        0.0,
+        0.0,
+        -0.14946475718884655,
+        -0.9887671408647657,
+        3.296159116675077e-08,
+        0.0,
+        -0.08697716146707535,
+        -9.69767029346258e-07,
+        2.6155601062782807e-07,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.679999991555979,
+        -2.2162085765905085e-08,
+        1.2861388593108111e-08,
+        0.0,
+        -1.6070689452864004e-08,
+        0.6799996498616658,
+        1.546188528992173e-07,
+        0.0,
+        2.028206512733385e-08,
+        -1.9606283327770635e-07,
+        0.6799996670912952,
+        0.0,
+        1.668144273411225e-07,
+        1.1342399170998338,
+        -0.010879393293057583,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+      "pathCrc": 1478486226,
+      "transformPathId": "9118609288114647434",
+      "gameObjectPathId": "3755413808946535965",
+      "bone": "Right_clavJNT",
+      "parentTransformPathId": "-169598097885022267",
+      "localMatrix": [
+        0.025124697309135687,
+        -0.10647742489633243,
+        -0.9939971063669226,
+        0.0,
+        0.9982255079395259,
+        -0.05103798120125889,
+        0.030698903684841065,
+        0.0,
+        -0.054000181854023485,
+        -0.9930039103893575,
+        0.10500596569118174,
+        0.0,
+        -0.22575519979000092,
+        -0.007752945180982351,
+        -0.03500000014901161,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6759180705308102,
+        -0.020991175093176228,
+        -0.07137005130598198,
+        0.0,
+        -0.020875239607152304,
+        -0.6796759313817855,
+        0.002204146699361995,
+        0.0,
+        -0.0714040585095116,
+        -6.481282364754444e-09,
+        -0.6762399092294089,
+        0.0,
+        0.02379999349495288,
+        1.0036806373585192,
+        -0.021080000088214368,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+      "pathCrc": 1789124895,
+      "transformPathId": "2623949486315874784",
+      "gameObjectPathId": "-1891427340705224866",
+      "bone": "Right_shldrJNT",
+      "parentTransformPathId": "9118609288114647434",
+      "localMatrix": [
+        0.5954199993862034,
+        0.8011534846598521,
+        -0.060228972737481866,
+        0.0,
+        -0.7965291369618621,
+        0.5984496615892818,
+        0.08601597102767834,
+        0.0,
+        0.10495606545760205,
+        -0.003241500375153805,
+        0.9944715768148676,
+        0.0,
+        0.16197331249713898,
+        -3.533147463485875e-08,
+        -7.199039941951924e-08,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.39003145927951427,
+        -0.5570233059366817,
+        -6.103893043822848e-08,
+        0.0,
+        -0.5570231068833414,
+        -0.39003174910252025,
+        -3.622203270349921e-08,
+        0.0,
+        6.16946907405626e-08,
+        1.2193994586704598e-08,
+        -0.6799992333554492,
+        0.0,
+        0.13328068823346273,
+        1.0002806512094233,
+        -0.03263999510642961,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+      "pathCrc": 1050229983,
+      "transformPathId": "-3551585620538812606",
+      "gameObjectPathId": "3521200492553433750",
+      "bone": "Right_elbwJNT",
+      "parentTransformPathId": "2623949486315874784",
+      "localMatrix": [
+        0.819152666955538,
+        5.147441627631245e-07,
+        -0.5735770012984134,
+        0.0,
+        -4.069909376560834e-07,
+        1.0000002384184463,
+        3.1618522508993903e-07,
+        0.0,
+        0.5735764201054769,
+        -2.5563296222562956e-08,
+        0.819151836926168,
+        0.0,
+        0.2860024571418762,
+        2.626473587952205e-06,
+        -8.999999749903509e-07,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.31949498795432596,
+        -0.4562873343751844,
+        0.3900318711530173,
+        0.0,
+        -0.557023398427175,
+        -0.3900316153898425,
+        -2.5122772715668714e-07,
+        0.0,
+        0.2237129129187248,
+        -0.31949541377524954,
+        -0.5570226561219924,
+        0.0,
+        0.2448291809435018,
+        0.8409695926181429,
+        -0.03263940056451582,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+      "pathCrc": 2723076551,
+      "transformPathId": "1006375479563447867",
+      "gameObjectPathId": "-1958229752123301714",
+      "bone": "Right_wrstJNT",
+      "parentTransformPathId": "-3551585620538812606",
+      "localMatrix": [
+        1.0000008344650269,
+        -5.261698943660906e-17,
+        4.44089580426977e-16,
+        0.0,
+        5.261695807446577e-17,
+        1.000000238418579,
+        -4.067805760019683e-16,
+        0.0,
+        -4.440891304407238e-16,
+        4.067804062799266e-16,
+        0.9999998211860657,
+        0.0,
+        0.24999772012233734,
+        -1.167756863651448e-06,
+        -1.1698697335305042e-06,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.31949525456171984,
+        -0.4562877151310073,
+        0.3900321966209729,
+        0.0,
+        -0.5570235312319023,
+        -0.39003170838062595,
+        -2.512277868069366e-07,
+        0.0,
+        0.22371287291573833,
+        -0.31949535664501755,
+        -0.5570225565185799,
+        0.0,
+        0.32470258827552784,
+        0.7268996285337587,
+        0.0648683296430274,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+      "pathCrc": 1836897910,
+      "transformPathId": "-7593998096157463680",
+      "gameObjectPathId": "-6144116424893641288",
+      "bone": "Right_wpn_offsetJNT",
+      "parentTransformPathId": "1006375479563447867",
+      "localMatrix": [
+        0.9652860489032875,
+        0.2611950334011368,
+        0.0,
+        0.0,
+        -0.2611950334011368,
+        0.9652860489032875,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.440892098500626e-16,
+        9.992007221626409e-16,
+        5.551115123125783e-17,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.16291253207389667,
+        -0.5423225107998989,
+        0.37649257240187894,
+        0.0,
+        -0.621137617295753,
+        -0.2573120817355618,
+        -0.10187471513061147,
+        0.0,
+        0.22371287291573833,
+        -0.31949535664501755,
+        -0.5570225565185799,
+        0.0,
+        0.32470258827552745,
+        0.7268996285337581,
+        0.06486832964302754,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+      "pathCrc": 2078822586,
+      "transformPathId": "836478610768503266",
+      "gameObjectPathId": "2091261242685957310",
+      "bone": "Right_wpnJNT",
+      "parentTransformPathId": "-7593998096157463680",
+      "localMatrix": [
+        0.965286048902658,
+        -0.26119503340105316,
+        -1.1318681474045657e-06,
+        0.0,
+        0.26119503340122047,
+        0.9652860489032764,
+        5.058429939025846e-15,
+        0.0,
+        1.0925765315175888e-06,
+        -2.9563833629290856e-07,
+        0.9999999999993594,
+        0.0,
+        0.0880567878484726,
+        -5.280376171867829e-07,
+        2.3801069914952677e-07,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.319495001885079,
+        -0.45628735427097145,
+        0.3900328277523596,
+        0.0,
+        -0.5570235321680929,
+        -0.3900317090362123,
+        -2.512277574124543e-07,
+        0.0,
+        0.22371323454209605,
+        -0.31949587310234495,
+        -0.5570221150532029,
+        0.0,
+        0.3390485237803007,
+        0.6791445100819458,
+        0.0980209774338992,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_ugnaught_mesh",
+      "pathCrc": 3730550265,
+      "transformPathId": "5760444112309739807",
+      "gameObjectPathId": "-2997182374515785972",
+      "bone": "swd_ugnaught_mesh",
+      "parentTransformPathId": "836478610768503266",
+      "localMatrix": [
+        -0.1671455809056948,
+        0.14305575480360097,
+        1.2812483809613648,
+        0.0,
+        -1.2791675809446494,
+        -0.17934767678841756,
+        -0.14684930950670522,
+        0.0,
+        0.16060094196099986,
+        -1.2795973862351995,
+        0.16382260144121977,
+        0.0,
+        0.08155523240566254,
+        -0.007960011251270771,
+        -0.09171406179666519,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.1535446200324686,
+        -0.38888343578018686,
+        -0.7788759825781267,
+        0.0,
+        -0.3416389062944353,
+        0.7005370204232148,
+        -0.41711899073234493,
+        0.0,
+        0.8007263381478812,
+        0.37346273144941466,
+        -0.028612850945183024,
+        0.0,
+        0.34902127707724084,
+        0.6743388099023804,
+        0.18091695802895502,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_ugnaught_mesh/vfx_droid_dmg_pre",
+      "pathCrc": 434441537,
+      "transformPathId": "-886796933599060281",
+      "gameObjectPathId": "5497439674548631306",
+      "bone": "vfx_droid_dmg_pre",
+      "parentTransformPathId": "5760444112309739807",
+      "localMatrix": [
+        -0.5248672245052219,
+        -0.0841951516151127,
+        0.8470098393118448,
+        0.0,
+        0.8511413404428296,
+        -0.041932421463641845,
+        0.5232591665704476,
+        0.0,
+        -0.008538737362876248,
+        0.9955666292395122,
+        0.09367087625621906,
+        0.0,
+        -0.23800000548362732,
+        -0.22100000083446503,
+        -0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6263968879663293,
+        0.4614569571014009,
+        0.41969050559447835,
+        0.0,
+        0.5640013166696028,
+        -0.1649521847938878,
+        -0.6604146750691762,
+        0.0,
+        -0.26643063380481874,
+        0.7357344349070389,
+        -0.41129932096192506,
+        0.0,
+        0.3879798552436878,
+        0.6120743876524526,
+        0.4584727434535342,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_ugnaught_mesh/vfx_droid_dmg_pre/sparks_streak",
+      "pathCrc": 368208539,
+      "transformPathId": "-7713563532846796621",
+      "gameObjectPathId": "8828496009382009143",
+      "bone": "sparks_streak",
+      "parentTransformPathId": "-886796933599060281",
+      "localMatrix": [
+        -0.2500000209825359,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0434120352323722,
+        0.24620193987194755,
+        0.0,
+        0.0,
+        0.2462018958476048,
+        0.043411976684845276,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        -0.1565992351349775,
+        -0.11536424895788738,
+        -0.10492263520479067,
+        0.0,
+        -0.09008018391442398,
+        0.18830015516263313,
+        -0.07259274554676201,
+        0.0,
+        0.1272919129617382,
+        -0.008671854486037434,
+        -0.18045066157970288,
+        0.0,
+        0.3879798552436878,
+        0.6120743876524526,
+        0.4584727434535342,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_ugnaught_mesh/vfx_droid_dmg_pre/sparks",
+      "pathCrc": 3637545648,
+      "transformPathId": "-5694067513617208782",
+      "gameObjectPathId": "-6523915615281076845",
+      "bone": "sparks",
+      "parentTransformPathId": "-886796933599060281",
+      "localMatrix": [
+        -0.2500000075747674,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -3.3589706112850746e-08,
+        0.24999997398506132,
+        0.0,
+        0.0,
+        0.24999997398506132,
+        -3.3589706112850746e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        -0.15659922673639307,
+        -0.11536424277077935,
+        -0.10492262957767756,
+        0.0,
+        -0.06660767046466656,
+        0.18393359512736893,
+        -0.10282479735741981,
+        0.0,
+        0.14100032344426774,
+        -0.041238066620354424,
+        -0.16510363777122347,
+        0.0,
+        0.3879798552436878,
+        0.6120743876524526,
+        0.4584727434535342,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_ugnaught_mesh/vfx_droid_dmg_pre/Smoke2",
+      "pathCrc": 729575409,
+      "transformPathId": "5267811464984162751",
+      "gameObjectPathId": "1711897636547237809",
+      "bone": "Smoke2",
+      "parentTransformPathId": "-886796933599060281",
+      "localMatrix": [
+        0.15000000596046448,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -6.717941222570149e-08,
+        0.49999994797012265,
+        0.0,
+        0.0,
+        -0.09999999257425718,
+        -1.3435882845560894e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.09395953692856579,
+        0.06921854631570794,
+        0.0629535783407221,
+        0.0,
+        -0.13321534092933313,
+        0.36786719025473785,
+        -0.20564959471483962,
+        0.0,
+        -0.056400123899100776,
+        0.016495207369254604,
+        0.06604146812901758,
+        0.0,
+        0.3879798552436878,
+        0.6120743876524526,
+        0.4584727434535342,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_ugnaught_mesh/vfx_droid_dmg_pre/Flash2",
+      "pathCrc": 37957343,
+      "transformPathId": "3455029757524979071",
+      "gameObjectPathId": "-3009423452211996573",
+      "bone": "Flash2",
+      "parentTransformPathId": "-886796933599060281",
+      "localMatrix": [
+        0.10000000149011612,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -3.3589706112850746e-08,
+        0.24999997398506132,
+        0.0,
+        0.0,
+        -0.09999999257425718,
+        -1.3435882845560894e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.06263968973003703,
+        0.046145696397764537,
+        0.041969051184835425,
+        0.0,
+        -0.06660767046466656,
+        0.18393359512736893,
+        -0.10282479735741981,
+        0.0,
+        -0.056400123899100776,
+        0.016495207369254604,
+        0.06604146812901758,
+        0.0,
+        0.3879798552436878,
+        0.6120743876524526,
+        0.4584727434535342,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/rfl_kuiil_pre",
+      "pathCrc": 2499821195,
+      "transformPathId": "8130796189892091121",
+      "gameObjectPathId": "-1972848401486173709",
+      "bone": "rfl_kuiil_pre",
+      "parentTransformPathId": "836478610768503266",
+      "localMatrix": [
+        -0.05343702843715192,
+        -0.9983420655344091,
+        0.021396340429518546,
+        0.0,
+        0.0176754435053752,
+        -0.022369347975036646,
+        -0.9995936095736937,
+        0.0,
+        0.9984148746368788,
+        -0.05303702280640721,
+        0.01884138676199143,
+        0.0,
+        0.06199999898672104,
+        0.010999999940395355,
+        -0.04600000008940697,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.5438138046795568,
+        0.4069316598820945,
+        -0.03276017929723614,
+        0.0,
+        -0.20551485054791857,
+        0.3200257067063674,
+        0.563689755430384,
+        0.0,
+        0.3527464996092889,
+        -0.4408977062794509,
+        0.37891952104431187,
+        0.0,
+        0.3424391459438523,
+        0.6612611559946143,
+        0.14782602693807712,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/rfl_kuiil_pre/rfl_kuiil_mesh_shadow",
+      "pathCrc": 3712807760,
+      "transformPathId": "3944178740884295767",
+      "gameObjectPathId": "-8833935903144302849",
+      "bone": "rfl_kuiil_mesh_shadow",
+      "parentTransformPathId": "8130796189892091121",
+      "localMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.5438138046795568,
+        0.4069316598820945,
+        -0.03276017929723614,
+        0.0,
+        -0.20551485054791857,
+        0.3200257067063674,
+        0.563689755430384,
+        0.0,
+        0.3527464996092889,
+        -0.4408977062794509,
+        0.37891952104431187,
+        0.0,
+        0.3424391459438523,
+        0.6612611559946143,
+        0.14782602693807712,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/rfl_kuiil_pre/weapon_ref_area",
+      "pathCrc": 1040111072,
+      "transformPathId": "8827176477426694604",
+      "gameObjectPathId": "7396946062604688575",
+      "bone": "weapon_ref_area",
+      "parentTransformPathId": "8130796189892091121",
+      "localMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.0,
+        0.032499998807907104,
+        0.515999972820282,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.5438138046795568,
+        0.4069316598820945,
+        -0.03276017929723614,
+        0.0,
+        -0.20551485054791857,
+        0.3200257067063674,
+        0.563689755430384,
+        0.0,
+        0.3527464996092889,
+        -0.4408977062794509,
+        0.37891952104431187,
+        0.0,
+        0.5177770977568804,
+        0.44415878662434954,
+        0.36166840587753324,
+        1.0
+      ],
+      "active": false
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre",
+      "pathCrc": 547780341,
+      "transformPathId": "-4831980250085982339",
+      "gameObjectPathId": "-6844333633747602888",
+      "bone": "swd_fusioncutter_kuill_pre",
+      "parentTransformPathId": "836478610768503266",
+      "localMatrix": [
+        -0.13588818741875697,
+        -1.6146953769597878,
+        -0.037058103160838844,
+        0.0,
+        -1.5566136175275362,
+        0.14084964478191364,
+        -0.4291798687047954,
+        0.0,
+        0.4307766348271782,
+        -0.00039191621136167487,
+        -1.5625338562938602,
+        0.0,
+        0.059300001710653305,
+        -0.0031999999191612005,
+        0.011099999770522118,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.8477173374300094,
+        0.7036263699873687,
+        -0.0323582653382717,
+        0.0,
+        -0.6718000539356445,
+        0.7924484783621606,
+        -0.3680677681432342,
+        0.0,
+        -0.21171021476451024,
+        0.30281804743125174,
+        1.0383829425847935,
+        0.0,
+        0.3622602700486199,
+        0.6497883665123951,
+        0.11496698024148758,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre/swd_fusioncutter_kuill_mesh_shadow",
+      "pathCrc": 3401503463,
+      "transformPathId": "-4664397394639718712",
+      "gameObjectPathId": "6902870424232154881",
+      "bone": "swd_fusioncutter_kuill_mesh_shadow",
+      "parentTransformPathId": "-4831980250085982339",
+      "localMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.8477173374300094,
+        0.7036263699873687,
+        -0.0323582653382717,
+        0.0,
+        -0.6718000539356445,
+        0.7924484783621606,
+        -0.3680677681432342,
+        0.0,
+        -0.21171021476451024,
+        0.30281804743125174,
+        1.0383829425847935,
+        0.0,
+        0.3622602700486199,
+        0.6497883665123951,
+        0.11496698024148758,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre/vfx_cutter_flame",
+      "pathCrc": 3940576349,
+      "transformPathId": "2962062286133505022",
+      "gameObjectPathId": "2306574345559874009",
+      "bone": "vfx_cutter_flame",
+      "parentTransformPathId": "-4831980250085982339",
+      "localMatrix": [
+        0.9164268382225904,
+        0.07009551934165259,
+        0.3940158487893157,
+        0.0,
+        0.3948970357920061,
+        -0.31816317493573765,
+        -0.8618751953834196,
+        0.0,
+        0.06494768703832321,
+        0.9454412406187624,
+        -0.3192537954919854,
+        0.0,
+        0.00019999999494757503,
+        -0.061799999326467514,
+        0.19740000367164612,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.6463635656052803,
+        0.8196842871672089,
+        0.35368545233565174,
+        0.0,
+        0.730970884537595,
+        -0.23525931983103368,
+        -0.7906290748845715,
+        0.0,
+        -0.5125009065043091,
+        0.6982365667931235,
+        -0.6815957374297431,
+        0.0,
+        0.3621554592207272,
+        0.6607320600285657,
+        0.34268389309074265,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre/vfx_cutter_flame/sparks_streak",
+      "pathCrc": 38974076,
+      "transformPathId": "-5056319794849789085",
+      "gameObjectPathId": "-8871941441219903151",
+      "bone": "sparks_streak",
+      "parentTransformPathId": "2962062286133505022",
+      "localMatrix": [
+        -0.24802254941921806,
+        0.013607112432837024,
+        -0.028278176699110803,
+        0.0,
+        0.009958960286246049,
+        0.2477600584507586,
+        0.03187095361763501,
+        0.0,
+        0.029759495618671847,
+        0.030492371721523057,
+        -0.24634236158808784,
+        0.0,
+        -0.0010000000474974513,
+        -0.0010000000474974513,
+        0.009999999776482582,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        -0.13587374518950093,
+        -0.22624624365145568,
+        -0.07920586159500295,
+        0.0,
+        0.17120860553898187,
+        -0.027871194334864135,
+        -0.21408707256623796,
+        0.0,
+        0.16777517325193764,
+        -0.15478546848957053,
+        0.15432324863076372,
+        0.0,
+        0.3556531157546743,
+        0.667130000545334,
+        0.33630487951209637,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre/vfx_cutter_flame/Smoke2",
+      "pathCrc": 345600909,
+      "transformPathId": "6530354691055782022",
+      "gameObjectPathId": "7978828921305364733",
+      "bone": "Smoke2",
+      "parentTransformPathId": "2962062286133505022",
+      "localMatrix": [
+        0.15000000596046448,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -6.717941222570149e-08,
+        0.49999994797012265,
+        0.0,
+        0.0,
+        -0.09999999257425718,
+        -1.3435882845560894e-08,
+        0.0,
+        0.0,
+        0.0,
+        -0.008999999612569809,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.09695453869341912,
+        0.12295264796078041,
+        0.05305281995847733,
+        0.0,
+        -0.25625047569298964,
+        0.34911826287198167,
+        -0.34079778013753237,
+        0.0,
+        -0.07309707613985555,
+        0.023525920854703453,
+        0.07906291077528944,
+        0.0,
+        0.3667679671807077,
+        0.6544479311979454,
+        0.3488182544635396,
+        1.0
+      ],
+      "active": true
+    },
+    {
+      "path": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre/vfx_cutter_flame/flame",
+      "pathCrc": 452749335,
+      "transformPathId": "6772573265005837400",
+      "gameObjectPathId": "-3516467834823437216",
+      "bone": "flame",
+      "parentTransformPathId": "2962062286133505022",
+      "localMatrix": [
+        0.10000000149011612,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -3.3589706112850746e-08,
+        0.24999997398506132,
+        0.0,
+        0.0,
+        -0.09999999257425718,
+        -1.3435882845560894e-08,
+        0.0,
+        -0.0,
+        0.0,
+        -0.00800000037997961,
+        1.0
+      ],
+      "referenceActorMatrix": [
+        0.0646363575236848,
+        0.08196842993814565,
+        0.035368545760597565,
+        0.0,
+        -0.12812523784649482,
+        0.17455913143599083,
+        -0.17039889006876618,
+        0.0,
+        -0.07309707613985555,
+        0.023525920854703453,
+        0.07906291077528944,
+        0.0,
+        0.3662554666675016,
+        0.6551461672289051,
+        0.3481366592491731,
+        1.0
+      ],
+      "active": true
+    }
+  ],
+  "exportNodeBindings": [
+    {
+      "nodeIndex": 0,
+      "transformPathId": "-8886534734935470755",
+      "sourcePath": "Scaler/pelvicJNT",
+      "bone": "pelvicJNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 1,
+      "transformPathId": "-8784326290561575376",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+      "bone": "Left_ballJNT",
+      "referenceWorldMaxError": 2.220446049250313e-16
+    },
+    {
+      "nodeIndex": 2,
+      "transformPathId": "-8684512838408717751",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT",
+      "bone": "Left_hipJNT",
+      "referenceWorldMaxError": 3.469446951953614e-17
+    },
+    {
+      "nodeIndex": 3,
+      "transformPathId": "-7951817052755198694",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+      "bone": "Left_wpn_offsetJNT",
+      "referenceWorldMaxError": 5.551115123125783e-16
+    },
+    {
+      "nodeIndex": 4,
+      "transformPathId": "-7593998096157463680",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+      "bone": "Right_wpn_offsetJNT",
+      "referenceWorldMaxError": 3.3306690738754696e-16
+    },
+    {
+      "nodeIndex": 5,
+      "transformPathId": "-5739717813023610175",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+      "bone": "Left_elbwJNT",
+      "referenceWorldMaxError": 4.440892098500626e-16
+    },
+    {
+      "nodeIndex": 6,
+      "transformPathId": "-5709261506635719466",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+      "bone": "headJNT",
+      "referenceWorldMaxError": 4.440892098500626e-16
+    },
+    {
+      "nodeIndex": 7,
+      "transformPathId": "-4831980250085982339",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre",
+      "bone": "swd_fusioncutter_kuill_pre",
+      "referenceWorldMaxError": 7.771561172376096e-16
+    },
+    {
+      "nodeIndex": 8,
+      "transformPathId": "-4687556883476955508",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+      "bone": "Left_kneeJNT",
+      "referenceWorldMaxError": 5.551115123125783e-17
+    },
+    {
+      "nodeIndex": 9,
+      "transformPathId": "-4553339402337079346",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+      "bone": "Left_shldrJNT",
+      "referenceWorldMaxError": 3.3306690738754696e-16
+    },
+    {
+      "nodeIndex": 10,
+      "transformPathId": "-3551585620538812606",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+      "bone": "Right_elbwJNT",
+      "referenceWorldMaxError": 2.220446049250313e-16
+    },
+    {
+      "nodeIndex": 11,
+      "transformPathId": "-1245249609690504326",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT",
+      "bone": "Right_hipJNT",
+      "referenceWorldMaxError": 3.469446951953614e-17
+    },
+    {
+      "nodeIndex": 12,
+      "transformPathId": "-169598097885022267",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT",
+      "bone": "spine2JNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 13,
+      "transformPathId": "836478610768503266",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+      "bone": "Right_wpnJNT",
+      "referenceWorldMaxError": 3.885780586188048e-16
+    },
+    {
+      "nodeIndex": 14,
+      "transformPathId": "1006375479563447867",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+      "bone": "Right_wrstJNT",
+      "referenceWorldMaxError": 3.885780586188048e-16
+    },
+    {
+      "nodeIndex": 15,
+      "transformPathId": "1350952936832567695",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+      "bone": "Right_ankleJNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 16,
+      "transformPathId": "1657230497723611494",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+      "bone": "Right_kneeJNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 17,
+      "transformPathId": "2122056633349687607",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+      "bone": "neckJNT",
+      "referenceWorldMaxError": 2.220446049250313e-16
+    },
+    {
+      "nodeIndex": 18,
+      "transformPathId": "2623949486315874784",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+      "bone": "Right_shldrJNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 19,
+      "transformPathId": "2856616210003809909",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+      "bone": "Left_clavJNT",
+      "referenceWorldMaxError": 4.440892098500626e-16
+    },
+    {
+      "nodeIndex": 20,
+      "transformPathId": "3262379745809354440",
+      "sourcePath": "",
+      "bone": "unit.char_kuiil_pre",
+      "referenceWorldMaxError": 0.0
+    },
+    {
+      "nodeIndex": 21,
+      "transformPathId": "4444121776527934553",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+      "bone": "Left_ankleJNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 22,
+      "transformPathId": "4879429949613900353",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+      "bone": "Left_wpnJNT",
+      "referenceWorldMaxError": 6.661338147750939e-16
+    },
+    {
+      "nodeIndex": 23,
+      "transformPathId": "5413266314362756942",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+      "bone": "Left_wrstJNT",
+      "referenceWorldMaxError": 4.440892098500626e-16
+    },
+    {
+      "nodeIndex": 24,
+      "transformPathId": "6820635404391773862",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT",
+      "bone": "spine1JNT",
+      "referenceWorldMaxError": 1.1102230246251565e-16
+    },
+    {
+      "nodeIndex": 25,
+      "transformPathId": "8059012472679219928",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+      "bone": "Right_ballJNT",
+      "referenceWorldMaxError": 3.3306690738754696e-16
+    },
+    {
+      "nodeIndex": 26,
+      "transformPathId": "8875239933854001767",
+      "sourcePath": "Scaler",
+      "bone": "Scaler",
+      "referenceWorldMaxError": 0.0
+    },
+    {
+      "nodeIndex": 27,
+      "transformPathId": "9118609288114647434",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+      "bone": "Right_clavJNT",
+      "referenceWorldMaxError": 2.220446049250313e-16
+    }
+  ],
+  "rigidAttachments": [
+    {
+      "renderer": "swd_fusioncutter_kuill_pre",
+      "rendererPathId": "-7654927369950950523",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre",
+      "transformPathId": "-4831980250085982339",
+      "referenceActorMatrix": [
+        0.8477173374300094,
+        0.7036263699873687,
+        -0.0323582653382717,
+        0.0,
+        -0.6718000539356445,
+        0.7924484783621606,
+        -0.3680677681432342,
+        0.0,
+        -0.21171021476451024,
+        0.30281804743125174,
+        1.0383829425847935,
+        0.0,
+        0.3622602700486199,
+        0.6497883665123951,
+        0.11496698024148758,
+        1.0
+      ]
+    }
+  ],
+  "rendererBindings": [
+    {
+      "renderer": "swd_fusioncutter_kuill_pre",
+      "gltfNodeIndex": 28,
+      "kind": "original-rigid-attachment"
+    },
+    {
+      "renderer": "kuill_mesh",
+      "gltfNodeIndex": 29,
+      "kind": "original-skinned"
+    }
+  ],
+  "staticRendererLimitations": [],
+  "localMatrices": [
+    {
+      "rawPosition": [
+        0.04117831215262413,
+        0.9474762678146362,
+        -0.07772297412157059
+      ],
+      "rawQuaternion": [
+        -0.5197579860687256,
+        0.5531485080718994,
+        -0.4324767291545868,
+        0.4807891249656677
+      ],
+      "rawScale": [
+        0.9999999403953552,
+        0.9999999403953552,
+        1.0
+      ],
+      "rawQuaternionNorm": 0.9971539199190304,
+      "nativeStoredQuaternion": [
+        -0.5212414860725403,
+        0.55472731590271,
+        -0.43371111154556274,
+        0.48216137290000916
+      ],
+      "nativeLocalMatrix": [
+        0.008344530127942562,
+        -0.9965311884880066,
+        -0.08279972523450851,
+        0.0,
+        -0.16005630791187286,
+        0.08040391653776169,
+        -0.9838277697563171,
+        0.0,
+        0.9870726466178894,
+        0.021462202072143555,
+        -0.1588301658630371,
+        0.0,
+        0.04117831215262413,
+        0.9474762678146362,
+        -0.07772297412157059,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.013981222175061703,
+        -0.9908668398857117,
+        -0.08232911676168442,
+        0.0,
+        -0.1591465026140213,
+        0.08563100546598434,
+        -0.97823566198349,
+        0.0,
+        0.9814620018005371,
+        0.021340280771255493,
+        -0.1522432565689087,
+        0.0,
+        0.04117831215262413,
+        0.9474762678146362,
+        -0.07772297412157059,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-8886534734935470755",
+      "sourcePath": "Scaler/pelvicJNT",
+      "bone": "pelvicJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "97aa283dce8d723f392d9fbddc0e05bf249b0d3f976dddbefe29f63effff7f3fffff7f3f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.11951996386051178,
+        -1.0430816388407038e-07,
+        -1.4901171851988693e-08
+      ],
+      "rawQuaternion": [
+        1.7902679871895089e-07,
+        5.216014997699858e-08,
+        -0.3744695484638214,
+        0.927239179611206
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 0.9999999694663972,
+      "nativeStoredQuaternion": [
+        1.790268129298056e-07,
+        5.216015352971226e-08,
+        -0.3744695782661438,
+        0.9272392392158508
+      ],
+      "nativeLocalMatrix": [
+        0.7195450663566589,
+        -0.694445788860321,
+        -2.3081008748704335e-07,
+        0.0,
+        0.694445788860321,
+        0.7195450663566589,
+        2.929365905401937e-07,
+        0.0,
+        -3.735031128826449e-08,
+        -3.710661644618085e-07,
+        1.0,
+        0.0,
+        -0.11951996386051178,
+        -1.0430816388407038e-07,
+        -1.4901171851988693e-08,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.7195451259613037,
+        -0.6944456696510315,
+        -2.3081003064362449e-07,
+        0.0,
+        0.6944456696510315,
+        0.7195451259613037,
+        2.9293653369677486e-07,
+        0.0,
+        -3.735029707740978e-08,
+        -3.7106610761838965e-07,
+        1.0,
+        0.0,
+        -0.11951996386051178,
+        -1.0430816388407038e-07,
+        -1.4901171851988693e-08,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-8784326290561575376",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+      "bone": "Left_ballJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "e2c6f4bd0500e0b3060080b2833a4034b106603379babfbe8c5f6d3f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.04783150926232338,
+        -0.012200435623526573,
+        -0.0924512967467308
+      ],
+      "rawQuaternion": [
+        0.04513844475150108,
+        -0.15316233038902283,
+        0.9627470374107361,
+        0.2182248830795288
+      ],
+      "rawScale": [
+        1.0000007152557373,
+        1.0000001192092896,
+        0.9999992847442627
+      ],
+      "rawQuaternionNorm": 1.0000000681414996,
+      "nativeStoredQuaternion": [
+        0.04513844475150108,
+        -0.15316233038902283,
+        0.9627470374107361,
+        0.2182248830795288
+      ],
+      "nativeLocalMatrix": [
+        -0.9006817936897278,
+        0.40636399388313293,
+        0.1537615805864334,
+        0.0,
+        -0.4340178072452545,
+        -0.8578387498855591,
+        -0.27521252632141113,
+        0.0,
+        0.02006613463163376,
+        -0.31461361050605774,
+        0.949006974697113,
+        0.0,
+        0.04783150926232338,
+        -0.012200435623526573,
+        -0.0924512967467308,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        -0.9006817936897278,
+        0.40636399388313293,
+        0.1537615805864334,
+        0.0,
+        -0.4340178072452545,
+        -0.8578387498855591,
+        -0.27521252632141113,
+        0.0,
+        0.02006613463163376,
+        -0.31461361050605774,
+        0.949006974697113,
+        0.0,
+        0.04783150926232338,
+        -0.012200435623526573,
+        -0.0924512967467308,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-8684512838408717751",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT",
+      "bone": "Left_hipJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "f9ea433d56e447bc1b57bdbd17e3383d96d61cbe9776763f58765f3e0600803f0100803ff4ff7f3f"
+    },
+    {
+      "rawPosition": [
+        -1.1102230246251565e-16,
+        0.0,
+        0.0
+      ],
+      "rawQuaternion": [
+        0.0,
+        0.0,
+        0.13174587488174438,
+        0.9912835359573364
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.000000012104218,
+      "nativeStoredQuaternion": [
+        0.0,
+        0.0,
+        0.13174587488174438,
+        0.9912835359573364
+      ],
+      "nativeLocalMatrix": [
+        0.9652860760688782,
+        0.26119503378868103,
+        0.0,
+        0.0,
+        -0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -1.1102230246251565e-16,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9652860760688782,
+        0.26119503378868103,
+        0.0,
+        0.0,
+        -0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -1.1102230246251565e-16,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-7951817052755198694",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT",
+      "bone": "Left_wpn_offsetJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "000000a50000000000000000000000000000000064e8063ec2c47d3f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        4.440892098500626e-16,
+        9.992007221626409e-16,
+        5.551115123125783e-17
+      ],
+      "rawQuaternion": [
+        0.0,
+        0.0,
+        0.13174587488174438,
+        0.9912835359573364
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.000000012104218,
+      "nativeStoredQuaternion": [
+        0.0,
+        0.0,
+        0.13174587488174438,
+        0.9912835359573364
+      ],
+      "nativeLocalMatrix": [
+        0.9652860760688782,
+        0.26119503378868103,
+        0.0,
+        0.0,
+        -0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.440892098500626e-16,
+        9.992007221626409e-16,
+        5.551115123125783e-17,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9652860760688782,
+        0.26119503378868103,
+        0.0,
+        0.0,
+        -0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.440892098500626e-16,
+        9.992007221626409e-16,
+        5.551115123125783e-17,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-7593998096157463680",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT",
+      "bone": "Right_wpn_offsetJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "000000260000902600008024000000000000000064e8063ec2c47d3f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.2860000729560852,
+        -9.115505008594482e-07,
+        6.013018492012634e-07
+      ],
+      "rawQuaternion": [
+        -0.003969106823205948,
+        0.7514148950576782,
+        0.1450684815645218,
+        0.6436731815338135
+      ],
+      "rawScale": [
+        1.0000008344650269,
+        1.000000238418579,
+        0.9999998211860657
+      ],
+      "rawQuaternionNorm": 1.0000000636464046,
+      "nativeStoredQuaternion": [
+        -0.003969106823205948,
+        0.7514148950576782,
+        0.1450684815645218,
+        0.6436731815338135
+      ],
+      "nativeLocalMatrix": [
+        -0.17133858799934387,
+        0.18078863620758057,
+        -0.9684836268424988,
+        0.0,
+        -0.19271831214427948,
+        0.9578790068626404,
+        0.2129036784172058,
+        0.0,
+        0.9661794900894165,
+        0.22312280535697937,
+        -0.1292801797389984,
+        0.0,
+        -0.2860000729560852,
+        -9.115505008594482e-07,
+        6.013018492012634e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        -0.17133858799934387,
+        0.18078863620758057,
+        -0.9684836268424988,
+        0.0,
+        -0.19271831214427948,
+        0.9578790068626404,
+        0.2129036784172058,
+        0.0,
+        0.9661794900894165,
+        0.22312280535697937,
+        -0.1292801797389984,
+        0.0,
+        -0.2860000729560852,
+        -9.115505008594482e-07,
+        6.013018492012634e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-5739717813023610175",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+      "bone": "Left_elbwJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "9a6e92be46b174b526692135480f82bbba5c403fd58c143ec4c7243f0700803f0200803ffdff7f3f"
+    },
+    {
+      "rawPosition": [
+        -0.08697719126939774,
+        -9.68576159721124e-07,
+        2.6170164346694946e-07
+      ],
+      "rawQuaternion": [
+        0.4535573422908783,
+        -0.5476397275924683,
+        0.49580278992652893,
+        0.4985541105270386
+      ],
+      "rawScale": [
+        0.9999999403953552,
+        1.000000238418579,
+        1.0000001192092896
+      ],
+      "rawQuaternionNorm": 1.0000000708029246,
+      "nativeStoredQuaternion": [
+        0.4535573422908783,
+        -0.5476397275924683,
+        0.49580278992652893,
+        0.4985541105270386
+      ],
+      "nativeLocalMatrix": [
+        -0.09145926684141159,
+        -0.002403020625934005,
+        0.9958060383796692,
+        0.0,
+        -0.9911413192749023,
+        0.09693070501089096,
+        -0.09079688042402267,
+        0.0,
+        -0.09630610048770905,
+        -0.9952884912490845,
+        -0.011247039772570133,
+        0.0,
+        -0.08697719126939774,
+        -9.68576159721124e-07,
+        2.6170164346694946e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        -0.09145926684141159,
+        -0.002403020625934005,
+        0.9958060383796692,
+        0.0,
+        -0.9911413192749023,
+        0.09693070501089096,
+        -0.09079688042402267,
+        0.0,
+        -0.09630610048770905,
+        -0.9952884912490845,
+        -0.011247039772570133,
+        0.0,
+        -0.08697719126939774,
+        -9.68576159721124e-07,
+        2.6170164346694946e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-5709261506635719466",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+      "bone": "headJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "1921b2bd060082b500808c34ab38e83e1e320cbfddd9fd3e7c42ff3effff7f3f0200803f0100803f"
+    },
+    {
+      "rawPosition": [
+        -0.4089772701263428,
+        -0.0017132759094238281,
+        -0.0014552484499290586
+      ],
+      "rawQuaternion": [
+        0.9734281301498413,
+        0.21365034580230713,
+        0.01003748457878828,
+        -0.08179555833339691
+      ],
+      "rawScale": [
+        1.000000238418579,
+        0.9999995827674866,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0000000296441012,
+      "nativeStoredQuaternion": [
+        0.9734281301498413,
+        0.21365034580230713,
+        0.01003748457878828,
+        -0.08179555833339691
+      ],
+      "nativeLocalMatrix": [
+        0.9085057973861694,
+        0.41430455446243286,
+        0.054492849856615067,
+        0.0,
+        0.41758838295936584,
+        -0.895325779914856,
+        -0.15495510399341583,
+        0.0,
+        -0.015409760177135468,
+        0.16353322565555573,
+        -0.9864176511764526,
+        0.0,
+        -0.4089772701263428,
+        -0.0017132759094238281,
+        -0.0014552484499290586,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9085057973861694,
+        0.41430455446243286,
+        0.054492849856615067,
+        0.0,
+        0.41758838295936584,
+        -0.895325779914856,
+        -0.15495510399341583,
+        0.0,
+        -0.015409760177135468,
+        0.16353322565555573,
+        -0.9864176511764526,
+        0.0,
+        -0.4089772701263428,
+        -0.0017132759094238281,
+        -0.0014552484499290586,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-4687556883476955508",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+      "bone": "Left_kneeJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "7865d1be0090e0ba09bebeba9632793f28c75a3e4374243c6e84a7bd0200803ff9ff7f3f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.16197331249713898,
+        4.3011826988959e-08,
+        7.203202301298006e-08
+      ],
+      "rawQuaternion": [
+        0.041794855147600174,
+        0.5316771864891052,
+        0.3800120949745178,
+        0.7557535767555237
+      ],
+      "rawScale": [
+        0.9999997019767761,
+        0.9999997615814209,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0000000508277331,
+      "nativeStoredQuaternion": [
+        0.041794855147600174,
+        0.5316771864891052,
+        0.3800120949745178,
+        0.7557535767555237
+      ],
+      "nativeLocalMatrix": [
+        0.14582033455371857,
+        0.618833601474762,
+        -0.7718685269355774,
+        0.0,
+        -0.5299481153488159,
+        0.7076877951622009,
+        0.46726059913635254,
+        0.0,
+        0.8353989720344543,
+        0.3409143090248108,
+        0.4311451315879822,
+        0.0,
+        -0.16197331249713898,
+        4.3011826988959e-08,
+        7.203202301298006e-08,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.14582033455371857,
+        0.618833601474762,
+        -0.7718685269355774,
+        0.0,
+        -0.5299481153488159,
+        0.7076877951622009,
+        0.46726059913635254,
+        0.0,
+        0.8353989720344543,
+        0.3409143090248108,
+        0.4311451315879822,
+        0.0,
+        -0.16197331249713898,
+        4.3011826988959e-08,
+        7.203202301298006e-08,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-4553339402337079346",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+      "bone": "Left_shldrJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "55dc25be01bc383306b09a3315312b3dff1b083ff290c23e1179413ffbff7f3ffcff7f3f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.286002516746521,
+        2.6039788281195797e-06,
+        -9.009918358060531e-07
+      ],
+      "rawQuaternion": [
+        -0.028921984136104584,
+        0.7788720726966858,
+        0.16297346353530884,
+        0.6049475073814392
+      ],
+      "rawScale": [
+        1.0000008344650269,
+        1.000000238418579,
+        0.9999998211860657
+      ],
+      "rawQuaternionNorm": 1.0000000116484558,
+      "nativeStoredQuaternion": [
+        -0.028921984136104584,
+        0.7788720726966858,
+        0.16297346353530884,
+        0.6049475073814392
+      ],
+      "nativeLocalMatrix": [
+        -0.2664043605327606,
+        0.15212786197662354,
+        -0.9517812132835388,
+        0.0,
+        -0.24223388731479645,
+        0.9452065825462341,
+        0.21887846291065216,
+        0.0,
+        0.9329262375831604,
+        0.28886348009109497,
+        -0.2149563580751419,
+        0.0,
+        0.286002516746521,
+        2.6039788281195797e-06,
+        -9.009918358060531e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        -0.2664043605327606,
+        0.15212786197662354,
+        -0.9517812132835388,
+        0.0,
+        -0.24223388731479645,
+        0.9452065825462341,
+        0.21887846291065216,
+        0.0,
+        0.9329262375831604,
+        0.28886348009109497,
+        -0.2149563580751419,
+        0.0,
+        0.286002516746521,
+        2.6039788281195797e-06,
+        -9.009918358060531e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-3551585620538812606",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+      "bone": "Right_elbwJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "ec6e923e04c02e36b0db71b5ccedecbc2964473f84e2263ed7dd1a3f0700803f0200803ffdff7f3f"
+    },
+    {
+      "rawPosition": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "rawQuaternion": [
+        0.0,
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0,
+      "nativeStoredQuaternion": [
+        0.0,
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "nativeLocalMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        1.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a417",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-2393117887164394300",
+      "sourcePath": "Scaler/kuill_mesh",
+      "bone": "kuill_mesh",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "0000008000000000000000000000000000000080000000800000803f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.04879230633378029,
+        -0.01322297565639019,
+        0.09308609366416931
+      ],
+      "rawQuaternion": [
+        -0.2066793143749237,
+        -0.014268320053815842,
+        -0.16419453918933868,
+        0.9644274711608887
+      ],
+      "rawScale": [
+        1.0000007152557373,
+        1.0000001192092896,
+        0.9999992847442627
+      ],
+      "rawQuaternionNorm": 1.0000000588885145,
+      "nativeStoredQuaternion": [
+        -0.2066793143749237,
+        -0.014268320053815842,
+        -0.16419453918933868,
+        0.9644274711608887
+      ],
+      "nativeLocalMatrix": [
+        0.9456737637519836,
+        -0.3108097314834595,
+        0.09539281576871872,
+        0.0,
+        0.3226054310798645,
+        0.8606477379798889,
+        -0.39396893978118896,
+        0.0,
+        0.040349677205085754,
+        0.403339684009552,
+        0.9141594767570496,
+        0.0,
+        0.04879230633378029,
+        -0.01322297565639019,
+        0.09308609366416931,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9456737637519836,
+        -0.3108097314834595,
+        0.09539281576871872,
+        0.0,
+        0.3226054310798645,
+        0.8606477379798889,
+        -0.39396893978118896,
+        0.0,
+        0.040349677205085754,
+        0.403339684009552,
+        0.9141594767570496,
+        0.0,
+        0.04879230633378029,
+        -0.01322297565639019,
+        0.09308609366416931,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-1245249609690504326",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT",
+      "bone": "Right_hipJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "71da473d2ea558bceca3be3dbea353beacc569bc9d2228beb8e4763f0600803f0100803ff4ff7f3f"
+    },
+    {
+      "rawPosition": [
+        -0.17100292444229126,
+        -1.1920928955078125e-07,
+        0.0
+      ],
+      "rawQuaternion": [
+        0.994227409362793,
+        0.08485447615385056,
+        0.01746085286140442,
+        0.06329948455095291
+      ],
+      "rawScale": [
+        0.9999993443489075,
+        0.9999993443489075,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0000000648893275,
+      "nativeStoredQuaternion": [
+        0.994227409362793,
+        0.08485447615385056,
+        0.01746085286140442,
+        0.06329948455095291
+      ],
+      "nativeLocalMatrix": [
+        0.9849889874458313,
+        0.17093969881534576,
+        0.0239776112139225,
+        0.0,
+        0.1665186583995819,
+        -0.9775853753089905,
+        0.12883134186267853,
+        0.0,
+        0.045462604612112045,
+        -0.12290491163730621,
+        -0.9913768768310547,
+        0.0,
+        -0.17100292444229126,
+        -1.1920928955078125e-07,
+        0.0,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9849889874458313,
+        0.17093969881534576,
+        0.0239776112139225,
+        0.0,
+        0.1665186583995819,
+        -0.9775853753089905,
+        0.12883134186267853,
+        0.0,
+        0.045462604612112045,
+        -0.12290491163730621,
+        -0.9913768768310547,
+        0.0,
+        -0.17100292444229126,
+        -1.1920928955078125e-07,
+        0.0,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "-169598097885022267",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT",
+      "bone": "spine2JNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "641b2fbe000000b400000000b0857e3f2fc8ad3d100a8f3c29a3813df5ff7f3ff5ff7f3f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.0880567878484726,
+        -5.280376171867829e-07,
+        2.3801069914952677e-07
+      ],
+      "rawQuaternion": [
+        0.0,
+        -0.0,
+        -0.13174587488174438,
+        0.9912835359573364
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.000000012104218,
+      "nativeStoredQuaternion": [
+        0.0,
+        -0.0,
+        -0.13174587488174438,
+        0.9912835359573364
+      ],
+      "nativeLocalMatrix": [
+        0.9652860760688782,
+        -0.26119503378868103,
+        0.0,
+        0.0,
+        0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0880567878484726,
+        -5.280376171867829e-07,
+        2.3801069914952677e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9652860760688782,
+        -0.26119503378868103,
+        0.0,
+        0.0,
+        0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0880567878484726,
+        -5.280376171867829e-07,
+        2.3801069914952677e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "836478610768503266",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT",
+      "bone": "Right_wpnJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "1e57b43d78be0db5e28f7f34000000000000008064e806bec2c47d3f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.24999772012233734,
+        -1.119449848374643e-06,
+        -1.1734674671970424e-06
+      ],
+      "rawQuaternion": [
+        -0.13485409319400787,
+        -0.11999638378620148,
+        0.25347909331321716,
+        0.9503492116928101
+      ],
+      "rawScale": [
+        1.0000008344650269,
+        1.000000238418579,
+        0.9999998807907104
+      ],
+      "rawQuaternionNorm": 1.0000000167424896,
+      "nativeStoredQuaternion": [
+        -0.13485409319400787,
+        -0.11999638378620148,
+        0.25347909331321716,
+        0.9503492116928101
+      ],
+      "nativeLocalMatrix": [
+        0.8426991701126099,
+        0.5141517519950867,
+        0.15971167385578156,
+        0.0,
+        -0.4494234323501587,
+        0.8351256251335144,
+        -0.31715020537376404,
+        0.0,
+        -0.29644230008125305,
+        0.19548377394676208,
+        0.934830367565155,
+        0.0,
+        0.24999772012233734,
+        -1.119449848374643e-06,
+        -1.1734674671970424e-06,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.8426991701126099,
+        0.5141517519950867,
+        0.15971167385578156,
+        0.0,
+        -0.4494234323501587,
+        0.8351256251335144,
+        -0.31715020537376404,
+        0.0,
+        -0.29644230008125305,
+        0.19548377394676208,
+        0.934830367565155,
+        0.0,
+        0.24999772012233734,
+        -1.119449848374643e-06,
+        -1.1734674671970424e-06,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "1006375479563447867",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+      "bone": "Right_wrstJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "67ff7f3e014096b509809db531170abeaac0f5bd03c8813e164a733f0700803f0200803ffeff7f3f"
+    },
+    {
+      "rawPosition": [
+        0.42389538884162903,
+        2.0905783060243266e-07,
+        1.9785835547736497e-07
+      ],
+      "rawQuaternion": [
+        0.8669833540916443,
+        0.4970320463180542,
+        -0.004858775995671749,
+        0.03571397811174393
+      ],
+      "rawScale": [
+        1.0000001192092896,
+        1.0000001192092896,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.000000043637925,
+      "nativeStoredQuaternion": [
+        0.8669833540916443,
+        0.4970320463180542,
+        -0.004858775995671749,
+        0.03571397811174393
+      ],
+      "nativeLocalMatrix": [
+        0.5058711171150208,
+        0.8614900708198547,
+        -0.043926943093538284,
+        0.0,
+        0.8621842265129089,
+        -0.5033674836158752,
+        0.057096920907497406,
+        0.0,
+        0.027077026665210724,
+        -0.06675678491592407,
+        -0.9974019527435303,
+        0.0,
+        0.42389538884162903,
+        2.0905783060243266e-07,
+        1.9785835547736497e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.5058711171150208,
+        0.8614900708198547,
+        -0.043926943093538284,
+        0.0,
+        0.8621842265129089,
+        -0.5033674836158752,
+        0.057096920907497406,
+        0.0,
+        0.027077026665210724,
+        -0.06675678491592407,
+        -0.9974019527435303,
+        0.0,
+        0.42389538884162903,
+        2.0905783060243266e-07,
+        1.9785835547736497e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "1350952936832567695",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+      "bone": "Right_ankleJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "d108d93e61796034e47254349ff25d3ffc7afe3e5e369fbbd248123d0100803f0100803f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.4080832600593567,
+        -0.003814607858657837,
+        0.0021522806491702795
+      ],
+      "rawQuaternion": [
+        0.9686532616615295,
+        0.2483525425195694,
+        -0.00035589744220487773,
+        -0.005639145616441965
+      ],
+      "rawScale": [
+        1.000000238418579,
+        0.9999995827674866,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0000000266648632,
+      "nativeStoredQuaternion": [
+        0.9686532616615295,
+        0.2483525425195694,
+        -0.00035589744220487773,
+        -0.005639145616441965
+      ],
+      "nativeLocalMatrix": [
+        0.8766419887542725,
+        0.4811391532421112,
+        0.0021115103736519814,
+        0.0,
+        0.48113077878952026,
+        -0.8765782117843628,
+        -0.011101525276899338,
+        0.0,
+        -0.0034904745407402515,
+        0.010747977532446384,
+        -0.9999363422393799,
+        0.0,
+        0.4080832600593567,
+        -0.003814607858657837,
+        0.0021522806491702795,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.8766419887542725,
+        0.4811391532421112,
+        0.0021115103736519814,
+        0.0,
+        0.48113077878952026,
+        -0.8765782117843628,
+        -0.011101525276899338,
+        0.0,
+        -0.0034904745407402515,
+        0.010747977532446384,
+        -0.9999363422393799,
+        0.0,
+        0.4080832600593567,
+        -0.003814607858657837,
+        0.0021522806491702795,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "1657230497723611494",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+      "bone": "Right_kneeJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "4af0d03e80fe79bb470d0d3ba9f9773f21507e3ebf97bab995c8b8bb0200803ff9ff7f3f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.33148929476737976,
+        -1.788140622238643e-07,
+        0.0
+      ],
+      "rawQuaternion": [
+        0.9668242335319519,
+        -0.15163691341876984,
+        0.017105739563703537,
+        -0.2048526555299759
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0000000344297604,
+      "nativeStoredQuaternion": [
+        0.9668242335319519,
+        -0.15163691341876984,
+        0.017105739563703537,
+        -0.2048526555299759
+      ],
+      "nativeLocalMatrix": [
+        0.953427255153656,
+        -0.300220787525177,
+        -0.029049962759017944,
+        0.0,
+        -0.28620415925979614,
+        -0.8700834512710571,
+        -0.4013007581233978,
+        0.0,
+        0.09520293772220612,
+        0.3909253180027008,
+        -0.9154857397079468,
+        0.0,
+        -0.33148929476737976,
+        -1.788140622238643e-07,
+        0.0,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.953427255153656,
+        -0.300220787525177,
+        -0.029049962759017944,
+        0.0,
+        -0.28620415925979614,
+        -0.8700834512710571,
+        -0.4013007581233978,
+        0.0,
+        0.09520293772220612,
+        0.3909253180027008,
+        -0.9154857397079468,
+        0.0,
+        -0.33148929476737976,
+        -1.788140622238643e-07,
+        0.0,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "2122056633349687607",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+      "bone": "neckJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "f7b8a9be090040b400000000cb81773fb5461bbe56218c3ce5c451be0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.16197331249713898,
+        -3.725290653733282e-08,
+        -6.70552680048786e-08
+      ],
+      "rawQuaternion": [
+        0.09158246964216232,
+        0.4129013419151306,
+        0.4379000961780548,
+        0.7933275699615479
+      ],
+      "rawScale": [
+        0.9999997019767761,
+        0.9999997615814209,
+        1.0
+      ],
+      "rawQuaternionNorm": 0.9999999971974587,
+      "nativeStoredQuaternion": [
+        0.09158246964216232,
+        0.4129013419151306,
+        0.4379000961780548,
+        0.7933275699615479
+      ],
+      "nativeLocalMatrix": [
+        0.27551189064979553,
+        0.7704252600669861,
+        -0.5749239325523376,
+        0.0,
+        -0.6191672682762146,
+        0.5997122526168823,
+        0.5069287419319153,
+        0.0,
+        0.7353399991989136,
+        0.2163092941045761,
+        0.6422502994537354,
+        0.0,
+        0.16197331249713898,
+        -3.725290653733282e-08,
+        -6.70552680048786e-08,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.27551189064979553,
+        0.7704252600669861,
+        -0.5749239325523376,
+        0.0,
+        -0.6191672682762146,
+        0.5997122526168823,
+        0.5069287419319153,
+        0.0,
+        0.7353399991989136,
+        0.2163092941045761,
+        0.6422502994537354,
+        0.0,
+        0.16197331249713898,
+        -3.725290653733282e-08,
+        -6.70552680048786e-08,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "2623949486315874784",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+      "bone": "Right_shldrJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "55dc253e010020b3060090b3978fbb3dce67d33e7134e03e84174b3ffbff7f3ffcff7f3f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.22575518488883972,
+        -0.007752945646643639,
+        0.03500000014901161
+      ],
+      "rawQuaternion": [
+        -0.5188056230545044,
+        0.5037997364997864,
+        0.4512924551963806,
+        0.5228400826454163
+      ],
+      "rawScale": [
+        0.9999994039535522,
+        1.0000005960464478,
+        0.9999994039535522
+      ],
+      "rawQuaternionNorm": 1.000000040574034,
+      "nativeStoredQuaternion": [
+        -0.5188056230545044,
+        0.5037997364997864,
+        0.4512924551963806,
+        0.5228400826454163
+      ],
+      "nativeLocalMatrix": [
+        0.0850418284535408,
+        -0.05084070563316345,
+        -0.9950789213180542,
+        0.0,
+        -0.9946564435958862,
+        0.054351720958948135,
+        -0.08778273314237595,
+        0.0,
+        0.05854722484946251,
+        0.9972261786460876,
+        -0.04594681039452553,
+        0.0,
+        -0.22575518488883972,
+        -0.007752945646643639,
+        0.03500000014901161,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.0850418284535408,
+        -0.05084070563316345,
+        -0.9950789213180542,
+        0.0,
+        -0.9946564435958862,
+        0.054351720958948135,
+        -0.08778273314237595,
+        0.0,
+        0.05854722484946251,
+        0.9972261786460876,
+        -0.04594681039452553,
+        0.0,
+        -0.22575518488883972,
+        -0.007752945646643639,
+        0.03500000014901161,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "2856616210003809909",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+      "bone": "Left_clavJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "5e2c67be6c0cfebb295c0f3d72d004bf05f9003fce0fe73ed9d8053ff6ff7f3f0500803ff6ff7f3f"
+    },
+    {
+      "rawPosition": [
+        -0.42514312267303467,
+        2.995332337718537e-08,
+        -1.198133219304509e-07
+      ],
+      "rawQuaternion": [
+        0.905276894569397,
+        0.42280352115631104,
+        0.0237472765147686,
+        0.033866558223962784
+      ],
+      "rawScale": [
+        1.0000001192092896,
+        1.0000001192092896,
+        1.0
+      ],
+      "rawQuaternionNorm": 0.9999999751255958,
+      "nativeStoredQuaternion": [
+        0.905276894569397,
+        0.42280352115631104,
+        0.0237472765147686,
+        0.033866558223962784
+      ],
+      "nativeLocalMatrix": [
+        0.6413465142250061,
+        0.7671171426773071,
+        0.014357922598719597,
+        0.0,
+        0.7639001607894897,
+        -0.6401804089546204,
+        0.08139809221029282,
+        0.0,
+        0.07163351774215698,
+        -0.041236359626054764,
+        -0.9965782165527344,
+        0.0,
+        -0.42514312267303467,
+        2.995332337718537e-08,
+        -1.198133219304509e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.6413465142250061,
+        0.7671171426773071,
+        0.014357922598719597,
+        0.0,
+        0.7639001607894897,
+        -0.6401804089546204,
+        0.08139809221029282,
+        0.0,
+        0.07163351774215698,
+        -0.041236359626054764,
+        -0.9965782165527344,
+        0.0,
+        -0.42514312267303467,
+        2.995332337718537e-08,
+        -1.198133219304509e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "4444121776527934553",
+      "sourcePath": "Scaler/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+      "bone": "Left_ankleJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "5cacd9be07a6003309a600b43ac0673fb479d83ea689c23ca9b70a3d0100803f0100803f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.08805680274963379,
+        1.0021610208355014e-08,
+        2.9451950211978328e-08
+      ],
+      "rawQuaternion": [
+        0.0,
+        -0.0,
+        -0.13174587488174438,
+        0.9912835359573364
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.000000012104218,
+      "nativeStoredQuaternion": [
+        0.0,
+        -0.0,
+        -0.13174587488174438,
+        0.9912835359573364
+      ],
+      "nativeLocalMatrix": [
+        0.9652860760688782,
+        -0.26119503378868103,
+        0.0,
+        0.0,
+        0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.08805680274963379,
+        1.0021610208355014e-08,
+        2.9451950211978328e-08,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9652860760688782,
+        -0.26119503378868103,
+        0.0,
+        0.0,
+        0.26119503378868103,
+        0.9652860760688782,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.08805680274963379,
+        1.0021610208355014e-08,
+        2.9451950211978328e-08,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "4879429949613900353",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT/Left_wpn_offsetJNT/Left_wpnJNT",
+      "bone": "Left_wpnJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "2057b4bd822b2c3286fdfc32000000000000008064e806bec2c47d3f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.24999970197677612,
+        8.36866206554987e-07,
+        1.4965930006383132e-07
+      ],
+      "rawQuaternion": [
+        -0.11004461348056793,
+        0.010542242787778378,
+        0.1717415750026703,
+        0.9789197444915771
+      ],
+      "rawScale": [
+        1.0000008344650269,
+        1.000000238418579,
+        0.9999998807907104
+      ],
+      "rawQuaternionNorm": 0.9999999952894683,
+      "nativeStoredQuaternion": [
+        -0.11004461348056793,
+        0.010542243719100952,
+        0.1717415750026703,
+        0.9789198040962219
+      ],
+      "nativeLocalMatrix": [
+        0.9407881498336792,
+        0.33392250537872314,
+        -0.05843854323029518,
+        0.0,
+        -0.3385627865791321,
+        0.916790246963501,
+        -0.21182866394519806,
+        0.0,
+        -0.017158446833491325,
+        0.21907076239585876,
+        0.9755579829216003,
+        0.0,
+        -0.24999970197677612,
+        8.36866206554987e-07,
+        1.4965930006383132e-07,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9407881498336792,
+        0.33392247557640076,
+        -0.05843853950500488,
+        0.0,
+        -0.3385627567768097,
+        0.916790246963501,
+        -0.21182864904403687,
+        0.0,
+        -0.017158450558781624,
+        0.21907074749469757,
+        0.9755579829216003,
+        0.0,
+        -0.24999970197677612,
+        8.36866206554987e-07,
+        1.4965930006383132e-07,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "5413266314362756942",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+      "bone": "Left_wrstJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "ecff7fbe02a5603509b22034125fe1bd5fb92c3c06dd2f3e7c9a7a3f0700803f0200803ffeff7f3f"
+    },
+    {
+      "rawPosition": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "rawQuaternion": [
+        0.0,
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0,
+      "nativeStoredQuaternion": [
+        0.0,
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "nativeLocalMatrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        1.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a417",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "5791035912300262333",
+      "sourcePath": "Scaler/kuill_shadow_mesh",
+      "bone": "kuill_shadow_mesh",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "0000008000000000000000000000000000000080000000800000803f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.09885844588279724,
+        -1.1175872316471214e-07,
+        0.0
+      ],
+      "rawQuaternion": [
+        -0.04382191225886345,
+        -0.007585860323160887,
+        0.01336720585823059,
+        0.9989212155342102
+      ],
+      "rawScale": [
+        1.0000001192092896,
+        1.0000001192092896,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.000000091153829,
+      "nativeStoredQuaternion": [
+        -0.04382190853357315,
+        -0.007585859391838312,
+        0.013367203995585442,
+        0.9989210963249207
+      ],
+      "nativeLocalMatrix": [
+        0.9995276927947998,
+        0.027370423078536987,
+        0.013983799144625664,
+        0.0,
+        -0.026040714234113693,
+        0.9958020448684692,
+        -0.08775206655263901,
+        0.0,
+        -0.01632690243422985,
+        0.08734644949436188,
+        0.9960442185401917,
+        0.0,
+        -0.09885844588279724,
+        -1.1175872316471214e-07,
+        0.0,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.9995276927947998,
+        0.027370428666472435,
+        0.013983802869915962,
+        0.0,
+        -0.02604071982204914,
+        0.9958020448684692,
+        -0.0877520889043808,
+        0.0,
+        -0.01632690615952015,
+        0.08734647184610367,
+        0.9960442185401917,
+        0.0,
+        -0.09885844588279724,
+        -1.1175872316471214e-07,
+        0.0,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "6820635404391773862",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT",
+      "bone": "spine1JNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "4c76cabd0200f0b3000000009b7e33bdcf92f8bb20025b3c4db97f3f0100803f0100803f0000803f"
+    },
+    {
+      "rawPosition": [
+        0.11952001601457596,
+        1.415610881849716e-07,
+        -5.2154099705603585e-08
+      ],
+      "rawQuaternion": [
+        1.8581890515179111e-07,
+        4.529702835043281e-09,
+        -0.3744695782661438,
+        0.9272392392158508
+      ],
+      "rawScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rawQuaternionNorm": 1.0000000358942234,
+      "nativeStoredQuaternion": [
+        1.8581890515179111e-07,
+        4.529702835043281e-09,
+        -0.3744695782661438,
+        0.9272392392158508
+      ],
+      "nativeLocalMatrix": [
+        0.7195450663566589,
+        -0.694445788860321,
+        -1.47567291719497e-07,
+        0.0,
+        0.694445788860321,
+        0.7195450663566589,
+        3.4120469649678853e-07,
+        0.0,
+        -1.3076682137125317e-07,
+        -3.479896406588523e-07,
+        1.0,
+        0.0,
+        0.11952001601457596,
+        1.415610881849716e-07,
+        -5.2154099705603585e-08,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        0.7195450663566589,
+        -0.694445788860321,
+        -1.47567291719497e-07,
+        0.0,
+        0.694445788860321,
+        0.7195450663566589,
+        3.4120469649678853e-07,
+        0.0,
+        -1.3076682137125317e-07,
+        -3.479896406588523e-07,
+        1.0,
+        0.0,
+        0.11952001601457596,
+        1.415610881849716e-07,
+        -5.2154099705603585e-08,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "8059012472679219928",
+      "sourcePath": "Scaler/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+      "bone": "Right_ballJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "e9c6f43d040018340a0060b383854734b0a39b317ababfbe8d5f6d3f0000803f0000803f0000803f"
+    },
+    {
+      "rawPosition": [
+        -0.22575518488883972,
+        -0.007752945646643639,
+        -0.03500000014901161
+      ],
+      "rawQuaternion": [
+        0.5485367774963379,
+        0.5432887673377991,
+        -0.4721396863460541,
+        0.42547500133514404
+      ],
+      "rawScale": [
+        0.9999994039535522,
+        1.0000005960464478,
+        0.9999994039535522
+      ],
+      "rawQuaternionNorm": 1.0000000705827892,
+      "nativeStoredQuaternion": [
+        0.5485367774963379,
+        0.5432887673377991,
+        -0.4721396863460541,
+        0.42547500133514404
+      ],
+      "nativeLocalMatrix": [
+        -0.03615710884332657,
+        0.1942603588104248,
+        -0.9802829623222351,
+        0.0,
+        0.997795581817627,
+        -0.04761698842048645,
+        -0.04623904451727867,
+        0.0,
+        -0.055660393089056015,
+        -0.9797931909561157,
+        -0.19211041927337646,
+        0.0,
+        -0.22575518488883972,
+        -0.007752945646643639,
+        -0.03500000014901161,
+        1.0
+      ],
+      "rawTrsConstructorMatrix": [
+        -0.03615710884332657,
+        0.1942603588104248,
+        -0.9802829623222351,
+        0.0,
+        0.997795581817627,
+        -0.04761698842048645,
+        -0.04623904451727867,
+        0.0,
+        -0.055660393089056015,
+        -0.9797931909561157,
+        -0.19211041927337646,
+        0.0,
+        -0.22575518488883972,
+        -0.007752945646643639,
+        -0.03500000014901161,
+        1.0
+      ],
+      "normalization": "Original hierarchy setter 5A2F0, including four-lane float32 sum/sqrt/divide and native epsilon mask",
+      "matrixMethod": "Original TransformAccess.GetLocalToWorldMatrix CFBC0 -> SIMD 59580 on one private source-local node (parent=-1)",
+      "sourceSpace": "Original Unity local bone TRS, before exporter N and whole-actor handedness conversion",
+      "blocks": [
+        "0x59580",
+        "0x5986e",
+        "0x5a2f0",
+        "0x5a372",
+        "0x5a40f",
+        "0xb2b60",
+        "0xb2b7a",
+        "0xcfb10",
+        "0xcfb36",
+        "0xcfbc0",
+        "0xcfbe3",
+        "0x5798e0",
+        "0x5798f2",
+        "0x58cb00"
+      ],
+      "transformPathId": "9118609288114647434",
+      "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+      "bone": "Right_clavJNT",
+      "sourceEuler": null,
+      "rawTrsFloat32Hex": "5e2c67be6c0cfebb295c0fbde86c0c3ff9140b3f4bbcf1bedcd7d93ef6ff7f3f0500803ff6ff7f3f"
+    }
+  ],
+  "validationChannels": [
+    {
+      "channel": {
+        "path": "pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "quaternion",
+        "value": [
+          -0.5197579860687256,
+          0.5531485080718994,
+          -0.4324767291545868,
+          0.4807891249656677
+        ],
+        "norm": 0.9971539199190304
+      },
+      "transformPathId": "-8886534734935470755"
+    }
+  ],
+  "pathAliases": [
+    {
+      "sharedExportLabel": "swd_fusioncutter_kuill_pre",
+      "candidates": [
+        {
+          "sourcePath": "Scaler/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/Right_wpn_offsetJNT/Right_wpnJNT/swd_fusioncutter_kuill_pre",
+          "sourceTransformPathId": "-4831980250085982339",
+          "sourceGameObjectPathId": "-6844333633747602888",
+          "sourceComponents": [
+            {
+              "type": "Transform",
+              "pathId": "-4831980250085982339"
+            },
+            {
+              "type": "MeshFilter",
+              "pathId": "-1832474972481533164"
+            },
+            {
+              "type": "MeshRenderer",
+              "pathId": "-7654927369950950523"
+            }
+          ],
+          "nativeBoneNodeIndex": 7,
+          "skinConsumers": [
+            {
+              "renderMeshNodeIndex": 28,
+              "skinIndex": 0,
+              "positiveInfluences": 133
+            }
+          ],
+          "sourcePathTraversal": [
+            {
+              "parentTransformPathId": "3262379745809354440",
+              "orderedChildTransformPathIds": [
+                "8875239933854001767"
+              ],
+              "exactChildName": "Scaler",
+              "uniqueMatchedTransformPathId": "8875239933854001767"
+            },
+            {
+              "parentTransformPathId": "8875239933854001767",
+              "orderedChildTransformPathIds": [
+                "-2393117887164394300",
+                "5791035912300262333",
+                "-8886534734935470755"
+              ],
+              "exactChildName": "pelvicJNT",
+              "uniqueMatchedTransformPathId": "-8886534734935470755"
+            },
+            {
+              "parentTransformPathId": "-8886534734935470755",
+              "orderedChildTransformPathIds": [
+                "-8684512838408717751",
+                "-1245249609690504326",
+                "6820635404391773862"
+              ],
+              "exactChildName": "spine1JNT",
+              "uniqueMatchedTransformPathId": "6820635404391773862"
+            },
+            {
+              "parentTransformPathId": "6820635404391773862",
+              "orderedChildTransformPathIds": [
+                "-169598097885022267"
+              ],
+              "exactChildName": "spine2JNT",
+              "uniqueMatchedTransformPathId": "-169598097885022267"
+            },
+            {
+              "parentTransformPathId": "-169598097885022267",
+              "orderedChildTransformPathIds": [
+                "2856616210003809909",
+                "2122056633349687607",
+                "9118609288114647434"
+              ],
+              "exactChildName": "Right_clavJNT",
+              "uniqueMatchedTransformPathId": "9118609288114647434"
+            },
+            {
+              "parentTransformPathId": "9118609288114647434",
+              "orderedChildTransformPathIds": [
+                "2623949486315874784"
+              ],
+              "exactChildName": "Right_shldrJNT",
+              "uniqueMatchedTransformPathId": "2623949486315874784"
+            },
+            {
+              "parentTransformPathId": "2623949486315874784",
+              "orderedChildTransformPathIds": [
+                "-3551585620538812606"
+              ],
+              "exactChildName": "Right_elbwJNT",
+              "uniqueMatchedTransformPathId": "-3551585620538812606"
+            },
+            {
+              "parentTransformPathId": "-3551585620538812606",
+              "orderedChildTransformPathIds": [
+                "1006375479563447867"
+              ],
+              "exactChildName": "Right_wrstJNT",
+              "uniqueMatchedTransformPathId": "1006375479563447867"
+            },
+            {
+              "parentTransformPathId": "1006375479563447867",
+              "orderedChildTransformPathIds": [
+                "-7593998096157463680"
+              ],
+              "exactChildName": "Right_wpn_offsetJNT",
+              "uniqueMatchedTransformPathId": "-7593998096157463680"
+            },
+            {
+              "parentTransformPathId": "-7593998096157463680",
+              "orderedChildTransformPathIds": [
+                "836478610768503266"
+              ],
+              "exactChildName": "Right_wpnJNT",
+              "uniqueMatchedTransformPathId": "836478610768503266"
+            },
+            {
+              "parentTransformPathId": "836478610768503266",
+              "orderedChildTransformPathIds": [
+                "5760444112309739807",
+                "8130796189892091121",
+                "-4831980250085982339"
+              ],
+              "exactChildName": "swd_fusioncutter_kuill_pre",
+              "uniqueMatchedTransformPathId": "-4831980250085982339"
+            }
+          ]
+        }
+      ],
+      "renderOnlyNodeIndices": [
+        28
+      ],
+      "resolution": "Full original path/Transform ID and skin-joint role, not leaf-name order. Distinct weighted branches stay distinct; actor-space render meshes are not extra source bones."
+    }
+  ],
+  "unexportedNativeOutputs": [],
+  "originalSkinInputsReference": "Use immutable priorSourcePoseFile originalSkinInputs; exact model/source/skin hashes remain required",
+  "matrixSpace": "Unity source-local bone matrices; exporter normalization/reflection remains inside original rig. Root placement and native species-unit basis unchanged.",
+  "nativeLimits": "Original body/default-finger evaluation; exact hierarchy local-rotation normalization and local SIMD matrix consumer proven. Not complete Animator graph, clip-finger, world-matrix chain or live room parity.",
+  "status": "native-local-matrices-ready",
+  "geometryProof": {
+    "method": "Native-local matrix columns applied unchanged; exact exported skeleton and original mesh/binds independently replayed in source coordinates. Actor/world composition is verification math, not a full native world-chain claim.",
+    "renderers": [
+      {
+        "gltfNodeIndex": 28,
+        "renderer": "swd_fusioncutter_kuill_pre",
+        "kind": "original-rigid-attachment",
+        "vertices": 133,
+        "maxOriginalSourceReplayError": 1.677963298862828e-08,
+        "maxDisplacementFromRawTrsMatrix": 0.003947397371977195,
+        "bounds": {
+          "min": [
+            -0.1535930313034337,
+            0.7030549243799402,
+            -0.18129817672584592
+          ],
+          "max": [
+            0.0757180957284147,
+            0.9890540002456344,
+            -0.08278939475060265
+          ]
+        }
+      },
+      {
+        "gltfNodeIndex": 29,
+        "renderer": "kuill_mesh",
+        "kind": "original-weighted-source-bind",
+        "vertices": 3524,
+        "maxOriginalSourceReplayError": 9.347770313361536e-08,
+        "maxDisplacementFromRawTrsMatrix": 0.006119217595086107,
+        "bounds": {
+          "min": [
+            -0.18531327666166858,
+            -0.007228762256122448,
+            -0.2214492027126431
+          ],
+          "max": [
+            0.2736136069723349,
+            1.3118789977747392,
+            0.3409535023934229
+          ]
+        }
+      }
+    ],
+    "maxOriginalSourceReplayError": 9.347770313361536e-08,
+    "maxDisplacementFromRawTrsMatrix": 0.006119217595086107,
+    "soleY": -0.007228762256122448,
+    "headY": 1.3118789977747392,
+    "bounds": {
+      "min": [
+        -0.18531327666166858,
+        -0.007228762256122448,
+        -0.2214492027126431
+      ],
+      "max": [
+        0.2736136069723349,
+        1.3118789977747392,
+        0.3409535023934229
+      ]
+    },
+    "staticReferenceOnlyParts": []
+  }
+}

@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Original Modern NPC playback review</title>
+<style>html,body{margin:0;background:#17151c}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/fixture/vendor/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three';
+import {createModernCantinaRoom} from '../cantina-modern-runtime/room.mjs';
+import {loadEngineInputCatalogue,createModernEngineInputs,RUNTIME_COMMIT} from '../cantina-modern-engine-globals/inputs.mjs';
+import {attachModernNativeNpcPlayback} from './playback.mjs';
+const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x17151c);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.append(renderer.domElement);
+const scene=new THREE.Scene(),base=new URL('../../',import.meta.url),resolveAsset=p=>new URL(p,base);
+try{
+ const cat=await loadEngineInputCatalogue({resolveAsset});
+ const inputs=createModernEngineInputs(cat,{runtimeCommit:RUNTIME_COMMIT});
+ const room=await createModernCantinaRoom({THREE,resolveAsset,nativeGlobals:inputs.nativeGlobals});scene.add(room.root);
+ const camera=room.getCameras().find(c=>c.id==='authored').camera;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ const playback=await attachModernNativeNpcPlayback({room,THREE,resolveAsset});
+ const render=(t,view=camera)=>{room.update(t);playback.update(t);renderer.render(scene,view);};render(0);
+ window.fixture={ready:true,THREE,renderer,scene,room,camera,playback,render,resolveAsset,attachModernNativeNpcPlayback};
+}catch(error){window.fixture={ready:false,error:String(error)};throw error;}
+</script></body></html>

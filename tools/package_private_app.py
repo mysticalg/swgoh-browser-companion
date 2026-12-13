@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 work=root/'work/private-deployment';build=root/'work/private-app-build'
 assert (build/'index.html').is_file()
 names=['test_private_session_store.py','test_private_journal.py','test_private_migration.py','test_private_telemetry_outbox.py','test_private_run_log.py','test_private_held_inputs.py','test_private_scene_preferences.py','test_private_deploy.py','test_prepare_private_migration.py','test_runtime_config.py','test_maintenance_gate.py','test_daily_reset.py','test_telemetry_history.py','test_account_view_actions.py','test_account_inspection.py','test_live_controls.py','test_smart_preflight.py','test_galactic_war_unlock.py','test_roster_identity.py','test_smart_burst.py','test_smart_burst_intents.py','test_smart.py','test_farming_receipts.py','test_smart_burst_integration.py']
+names.append('test_shipment_watcher.py')
 # Include local fixture modules imported by the selected tests, transitively.
 for name in names:
  for node in ast.walk(ast.parse((root/'tests'/name).read_text(encoding='utf-8-sig'))):
