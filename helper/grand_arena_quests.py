@@ -16,6 +16,8 @@ def requirement(description,owned):
   row['supported']=bool(row['unitDefinition']);return row
  if re.fullmatch(r'Gain Protection Up [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_shield_buff',supported=True)
+ if re.fullmatch(r'Gain Retribution [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
+  return dict(mode='grand-arena',outcome='win',effect='featcounter_retribution',supported=True)
  return None
 
 def pending(session,profile,quest_id=None):
@@ -41,10 +43,11 @@ def select_squad(match,rows,excluded=()):
  config=ga.DATA['maps'].get(match['mapId'],{}).get('configId')
  size={'3v3':3,'5v5':5}.get(config)
  if size is None:return None,'Native tournament squad-size configuration is unavailable'
- pool=eligible_roster(match,excluded);by_base={row['base']:row for row in pool};selected=[];targets=[];providers=qc.EFFECT_ABILITIES.get('featcounter_shield_buff',[])
+ pool=eligible_roster(match,excluded);by_base={row['base']:row for row in pool};selected=[];targets=[]
  for row in rows:
   req=row['gacRequirement'];base=req.get('unitDefinition')
   if req.get('effect'):
+   providers=qc.EFFECT_ABILITIES.get(req['effect'],[])
    skills={a['ability']:a.get('skill') for values in qc.DATA['abilities'].values() for a in values}
    owner=next((p for p in providers if p['unit'] in by_base and p.get('kind') in ('basic','special') and skills.get(p['ability']) in by_base[p['unit']].get('skills',{})),None)
    if not owner:continue
@@ -55,7 +58,7 @@ def select_squad(match,rows,excluded=()):
    if len(selected)>=size:continue
    selected.append(unit)
   targets.append(row)
- if not targets:return None,'Required quest characters or a Protection Up ability owner are not available in the locked, unused tournament roster'
+ if not targets:return None,'Required quest characters or a native mapped effect ability owner are not available in the locked, unused tournament roster'
  selected+= [unit for unit in pool if unit not in selected][:size-len(selected)]
  squad=b''.join(field(1,field(1,u['id'])+field(2,u['definition'])+field(3,i)+field(12,2 if i==0 else 1)) for i,u in enumerate(selected))+field(4,55)
  return dict(squad=squad,units=selected,targets=targets,maxSize=size),None

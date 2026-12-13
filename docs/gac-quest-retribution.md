@@ -1,0 +1,11 @@
+# Grand Arena Retribution route
+
+The exact route is `Achievement_TacticalGenius_6`: Gain Retribution 10 times in Grand Arena. It uses the existing explicitly authorized client-reported native outcome/criteria route. It is not a turn-by-turn battle simulation; only authoritative saved quest state can establish a gain.
+
+General Kenobi source evidence: `specialskill_GENERALKENOBI01` maps to `specialability_generalkenobi01`; native ability tier index 0 references `specialability_generalkenobi01_counter_buff`, whose nonexcluded descriptive tag is `featcounter_retribution`. The installed-data ability/effect exports and source hashes are retained in `work/grand-arena-quest-repair/retribution-source.json`. Existing effect catalogue mappings supply other candidate native basic/special providers. A selected provider must occur in the locked, unused character roster with its native skill present.
+
+The quest selector now chooses candidates for each requested effect tag instead of always selecting a Protection Up provider. This keeps Retribution and Protection Up distinct when combined with named-character quests. The current client-result policy reports at most the remaining count/10 in BattleFinishRequest field 10, BattleCriteriaStats effect_stat field 3. The count is a client-reported value, not an observed engine event. Acceptance alone is never completion.
+
+Offline coverage checks the exact native tag, locked skill and unit selection, native criteria encoding, actual 3v3 maximum squad size, used-unit exclusion, missing locked skill and unsupported effect/campaign separation. Shared entry/finish/refresh/ledger guards remain covered by the GAC suite.
+
+After source integration and idle loading, inspect eligibility through the existing selected-account queue. If the account has this pending quest, a valid locked native provider and a reachable character defense target, the owner can run the existing one-case action with `{"questId":"Achievement_TacticalGenius_6","maxQuestBattles":1}`. Reconcile previous uncertainties first. Retain exact request/receipt and saved quest before/after; do not replay a rejection or uncertain write. No live Retribution progress is claimed by this source change.
