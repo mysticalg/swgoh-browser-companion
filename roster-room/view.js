@@ -74,12 +74,13 @@ const create = (document, tag, className, text) => {const node = document.create
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
   maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24, nativeWeapons = null, photoPacking = true,
-  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit, retainOnHide = false} = {}) {
+  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit, onCharacterClick, retainOnHide = false} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
   if(typeof photoPacking!=='boolean')throw TypeError('Explicit photo packing policy required');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
   if (onPrivacyChange !== undefined && typeof onPrivacyChange !== 'function') throw new TypeError('Privacy owner callback must be a function');
   if (typeof retainOnHide !== 'boolean') throw new TypeError('Explicit bounded hidden-room retention required');
+  if (onCharacterClick !== undefined && typeof onCharacterClick !== 'function') throw TypeError('Character click owner callback must be a function');
   if (onExit !== undefined && typeof onExit !== 'function') throw new TypeError('Roster Room exit owner callback must be a function');
   const document = host.ownerDocument, window = document.defaultView, shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
   if (shadow.childNodes.length) throw new TypeError('Roster Room host must be empty and exclusively owned');
@@ -94,7 +95,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   const coverage = create(document, 'details', 'coverage'), summary = create(document, 'summary', '', 'Model coverage'), inside = create(document, 'div', 'inside'), search = create(document, 'input'), note = create(document, 'p', 'note'), list = create(document, 'ul');
   search.type = 'search';search.placeholder = 'Find character or native identity';search.setAttribute('aria-label', 'Find a character in this confirmed roster');inside.append(search, note, list);coverage.append(summary, inside);
   const error = create(document, 'p', 'error');error.hidden = true;shell.append(viewport, labels, header, legend, coverage, error);shadow.append(style, shell);
-  let destroyed = false, shown = false, generation = 0, renderer = null, controls = null, resizeObserver = null,
+  let destroyed = false, shown = false, generation = 0, interactionEpoch = 0, renderer = null, controls = null, resizeObserver = null,
     pendingFrame = null, pendingUI = null, lastFrameTime = null, lastShadowTime = -Infinity, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null, exitPending = false;
   const scene = new THREE.Scene();scene.background = new THREE.Color('#101a25');
   const displayLighting = createRosterDisplayLighting();scene.add(displayLighting.root);
@@ -258,7 +259,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
       button.type = 'button';detail.textContent = `${entry.definition} · ${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'} · ${status?.status === 'ready' ? 'rendered' : status?.reason || 'pending'}`;
       const idleNote=mounted.get(entry.definition)?.lease.animationUnavailable?.reason;if(idleNote)detail.textContent+=' · static pose: '+idleNote;
       const modelNote = mounted.get(entry.definition)?.lease.pose.renderingNote;if (modelNote) detail.textContent += ' · ' + modelNote;
-      button.append(detail);button.onclick = () => focus(entry.definition);item.append(button);list.append(item);
+      button.append(detail);button.onclick = event => {if(!projection?.entries.includes(entry))return;userCharacterClick(entry.definition,event,'model-list');};item.append(button);list.append(item);
     }
   }
   function resize() {if (!renderer) return;const box = host.getBoundingClientRect(), nextWidth = Math.max(1, Math.round(box.width)), nextHeight = Math.max(1, Math.round(box.height)), changed = width !== nextWidth || height !== nextHeight;
@@ -272,15 +273,28 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     renderer.domElement.addEventListener('click', pick);resizeObserver = new window.ResizeObserver(resize);resizeObserver.observe(host);resize();
   }
   function pick(event) {
-    if (!renderer) return;const rect = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
+    if (!renderer || !shown || destroyed) return;const rect = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
     const hit = ray.intersectObjects([...mounted.values()].map(actor => actor.wrapper), true)[0];let node = hit?.object;
-    while (node && !node.userData.rosterRoomDefinition) node = node.parent;if (node) focus(node.userData.rosterRoomDefinition);
+    while (node && !node.userData.rosterRoomDefinition) node = node.parent;if (node) userCharacterClick(node.userData.rosterRoomDefinition,event,'canvas');
+  }
+  function userCharacterClick(definition,event,source) {
+    if(destroyed||!shown||!focus(definition))return false;
+    if(!onCharacterClick||event?.isTrusted!==true)return true;
+    const actor=mounted.get(definition),clickedGeneration=generation,clickedPrivacy=privacy,clickedEpoch=interactionEpoch;
+    const entry=Object.freeze({...actor.entry,owners:Object.freeze(actor.entry.owners.map(owner=>Object.freeze({...owner})))});
+    const isCurrent=()=>!destroyed&&shown&&interactionEpoch===clickedEpoch&&generation===clickedGeneration&&privacy===clickedPrivacy&&mounted.get(definition)===actor;
+    const getHeadWorldPosition=()=>isCurrent()?new THREE.Vector3(...actor.lease.scaleContract.toWorldPoint(actor.lease.anatomy.headAnchor,actor.wrapper)):null;
+    const detail=Object.freeze({definition,entry,lease:actor.lease,root:actor.wrapper,head:getHeadWorldPosition(),getHeadWorldPosition,event,originalEvent:event,source,generation:clickedGeneration,privacy:clickedPrivacy,isCurrent});
+    // A voice adapter cannot break existing focus/selection or leak a rejected
+    // async task into the display loop. The owner handles its diagnostics.
+    try{Promise.resolve(onCharacterClick(detail)).catch(()=>{});}catch{}
+    return true;
   }
   function focus(definition) {const actor = mounted.get(definition);if (!actor) {coverage.open = true;return false;}selected = definition;cameraTouched = true;fitCamera(new THREE.Box3().setFromObject(actor.wrapper));requestRender();return true;}
   const projectionKey = (p, revision) => JSON.stringify([p.scope, p.entries.map(entry => [entry.definition, entry.side, entry.owners.map(owner => [owner.allyCode, owner.instanceId])]), revision]);
   async function update(input = {}) {
     if (destroyed) throw Error('Roster Room destroyed');
-    if ('privacy' in input) privacy = Boolean(input.privacy);
+    if ('privacy' in input) {const nextPrivacy=Boolean(input.privacy);if(nextPrivacy!==privacy)interactionEpoch++;privacy=nextPrivacy;}
     if (input.frames || input.scope) {
       const frames = input.frames ?? lastInput?.frames, scope = input.scope ?? lastInput?.scope;
       projection = projectConfirmedRosterScope(frames, scope, catalogue);lastInput = {frames, scope};
@@ -295,6 +309,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
     resize();requestRender();if (onExit) exitButton.focus({preventScroll: true});emit();return getState();}
   function hide({release = false} = {}) {
+    interactionEpoch++;
     if (destroyed || !shown && !release) return;
     shown = false;host.hidden = true;lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setPaused(true);a.lease.animation?.setVisible(false);a.weapon?.setPaused?.(true);a.weapon?.setVisible?.(false);}
     if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}
@@ -325,7 +340,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   motionPreference?.addEventListener?.('change',resumeDisplay);document.addEventListener('visibilitychange',resumeDisplay);
   function destroy() {if (destroyed) return;hide();destroyed = true;window.removeEventListener('keydown', onEscape);motionPreference?.removeEventListener?.('change',resumeDisplay);document.removeEventListener('visibilitychange',resumeDisplay);resources.destroy();displayLighting.dispose();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
     while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}for (const material of Object.values(stageMaterials)) material.dispose();mounted.clear();lastInput = null;projection = null;rosterKey = null;selected = null;scopeText.title = '';scopeText.textContent = '';list.replaceChildren();shadow.replaceChildren();}
-  frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
+  frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}interactionEpoch++;privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
   exitButton.onclick = () => requestExit('button');
   host.hidden = true;
   return Object.freeze({update, show, hide, destroy, focus, requestExit, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();await Promise.all([...mounted.values()].map(a=>a.weaponWork));requestRender();}, getState,
