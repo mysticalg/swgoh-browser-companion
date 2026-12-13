@@ -8,7 +8,7 @@ import {chromium} from '@playwright/test';
 import {sourceFootprint,boxPolygon,circlePolygon,polygonsSeparated,polygonCoveredByTriangles,polygonTriangleIntersection,polygonArea,expandSourcePolygon,sweptSourceFootprint} from '../modern-source-footprint.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),work=path.join(root,'work/scene-view-integration'),build=path.resolve(root,process.env.CANTINA_NATIVE_BUILD||'work/scene-view-integration/build'),origin='https://scene-fixture.invalid',prefix='/starwars/';
 const finalFixture=path.join(process.env.LOCALAPPDATA,'SWGoHBrowserCompanion/private-hosting/handoff-final-idle-status.json'),fixture=await fs.readFile(finalFixture),expectedAccounts=JSON.parse(fixture).savedAccounts.length,errors=[],warnings=[],blocked=[],failures=[],apiReads=[];
-const cached=JSON.parse(fixture);cached.nonce='scene-test-nonce';let fixturePayload=Buffer.from(JSON.stringify(cached));const saves=[];
+const cached=JSON.parse(fixture);cached.nonce='scene-test-nonce';let fixturePayload=Buffer.from(JSON.stringify(cached));const saves=[],staticReads=[];
 await fs.mkdir(work,{recursive:true});
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--use-angle=d3d11','--renderer-process-limit=2','--num-raster-threads=1']});let page;
 try{
@@ -22,7 +22,7 @@ try{
   if(u.pathname===prefix+'local-native-audio/manifest.json')return route.fulfill({contentType:'application/json',body:'{"version":1,"events":{}}'});
   const rel=u.pathname===prefix?'index.html':decodeURIComponent(u.pathname).slice(prefix.length),file=path.resolve(build,rel);
   if(!file.startsWith(build+path.sep)){blocked.push({path:u.pathname});return route.abort();}
-  const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.ttf':'font/ttf','.woff2':'font/woff2'};
+  staticReads.push(rel);const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.ttf':'font/ttf','.woff2':'font/woff2'};
   try{return route.fulfill({body:rel==='index.html'?(await fs.readFile(file,'utf8')).replace('<head>','<head><meta name="swgoh-companion-base" content="/starwars/">'):await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}catch{
    // The existing dynamic model catalogue is a separately generated local
    // artifact, not copied/replaced by the staged app build.
@@ -77,6 +77,16 @@ try{
  await page.setViewportSize({width:390,height:740});await page.waitForTimeout(400);const narrow=await geometry();assert(!narrow.bodyOverflow);await page.screenshot({path:path.join(work,'roster-narrow.png')});
  await page.locator('.swgoh-scene-controls select').nth(0).selectOption('cantina');await page.waitForFunction(()=>__game.scenes?.view==='cantina'&&__game.scenes.variant==='classic');const returned=await page.evaluate(()=>__game.scenes);assert.equal(returned.roster.shown,false);
  await page.setViewportSize({width:1280,height:720});const reentry=[];for(let i=0;i<2;i++){await page.locator('.swgoh-scene-controls select').nth(1).selectOption('modern');await page.waitForFunction(()=>__game.scenes?.variant==='modern'&&!__game.scenes.modern.loadingActors);await page.evaluate(()=>__game.sceneViews.whenSettled());const s=await page.evaluate(()=>__game.scenes);assert.equal(s.modern.actors.filter(a=>a.role==='account').length,8);assert.equal(s.modern.actorError,null);assert(s.modern.npcPlayback.ownership.activeLease);reentry.push({actors:s.modern.actors.length,crowd:s.modern.crowd.actors.length,room:s.modern.room.resources.live});await page.locator('.swgoh-scene-controls select').nth(1).selectOption('classic');await page.waitForFunction(()=>__game.scenes?.variant==='classic');assert.equal(await page.evaluate(()=>__game.scenes.modern),null);}
+ const warmTransitions=[];if(process.env.MODERN_CHECK_WARM_ROUNDTRIPS==='1'){
+ for(let i=0;i<3;i++)for(const view of ['roster-room','cantina']){
+  const start=Date.now(),reads=staticReads.length;await page.locator('.swgoh-scene-controls select').first().selectOption(view);
+  await page.evaluate(()=>__game.sceneViews.whenSettled());const state=await page.evaluate(()=>__game.scenes);
+  assert.equal(state.view,view);assert.equal(state.preparationError,null);if(view==='roster-room')assert.equal(state.roster.counts.rendered,214);
+  const row={view,ms:Date.now()-start,staticGETs:staticReads.length-reads,retainedBytes:state.provider.retainedBytes};warmTransitions.push(row);assert.equal(row.staticGETs,0);assert(row.ms<3000);assert(row.retainedBytes<=state.provider.maxBytes);
+ }
+ await page.locator('.swgoh-scene-controls select').first().selectOption('roster-room');await page.evaluate(()=>__game.sceneViews.whenSettled());await page.keyboard.press('Escape');await page.waitForFunction(()=>__game.scenes.view==='cantina');
+ await fs.writeFile(path.join(work,'warm-transitions.json'),JSON.stringify({warmTransitions,errors,warnings,blocked,failures},null,2));
+ }
  const preferences=await page.evaluate(()=>Object.keys(localStorage).filter(k=>/scene|variant/.test(k)));assert(preferences.every(k=>['swgoh-scene-view-v1','swgoh-cantina-variant-v1'].includes(k)));assert(saves.length>0);assert.deepEqual(errors,[]);assert.deepEqual(warnings,[]);assert.deepEqual(failures,[]);assert.deepEqual(blocked,[]);
- const report={buildIndexSha256:crypto.createHash('sha256').update(await fs.readFile(path.join(build,'index.html'))).digest('hex'),fixtureSha256:crypto.createHash('sha256').update(fixture).digest('hex'),modern,crowd,classic,full,single,unavailable,narrow,sizes,rosterSizes,privacy,reentry,returned,preferences,errors,warnings,blocked,failures,apiReads,saves};await fs.writeFile(path.join(work,'scene-smoke-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({full:full.state.roster.counts,single:single.roster.counts,actual:full.actual,sizes,narrow,privacy,reentry,errors,warnings,failures,blocked,saves:saves.length},null,2));
+ const report={buildIndexSha256:crypto.createHash('sha256').update(await fs.readFile(path.join(build,'index.html'))).digest('hex'),fixtureSha256:crypto.createHash('sha256').update(fixture).digest('hex'),modern,crowd,warmTransitions,classic,full,single,unavailable,narrow,sizes,rosterSizes,privacy,reentry,returned,preferences,errors,warnings,blocked,failures,apiReads,saves};await fs.writeFile(path.join(work,'scene-smoke-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({full:full.state.roster.counts,single:single.roster.counts,actual:full.actual,sizes,narrow,privacy,reentry,errors,warnings,failures,blocked,saves:saves.length},null,2));
 }catch(error){let state;try{state=await page.evaluate(()=>({controls:__game.sceneControls?.getState(),scene:__game.scenes,status:document.querySelector('.swgoh-scene-controls__status')?.textContent}));await page.screenshot({path:path.join(work,'scene-failure.png')});}catch{}await fs.writeFile(path.join(work,'scene-failure.json'),JSON.stringify({error:String(error),errors,warnings,blocked,failures,state},null,2));throw error;}finally{await browser.close();}

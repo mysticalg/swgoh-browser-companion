@@ -1,0 +1,13 @@
+# Bounded warm room transitions
+
+The previous scene owner destroyed Modern on every departure and released all roster models on every hide. A fresh live trace confirmed a Modern return taking32.4seconds/472GETs; three UI transitions in that trace succeeded, so a separate reported transient reverse rejection was not assigned an invented cause.
+
+The owner now retains exactly one Modern room, disabled OrbitControls, its existing native playback/motion resources and actor pool. The existing frame guard stops its clock/rendering while inactive. Modern is still reported as inactive/null in the public active-scene state for Classic/Roster; `warmModernCached` distinguishes retained resources. No second room loop or poll is created. Final destroy releases the same retained room, and source/account changes reconcile before showing its actors.
+
+Roster Room opts into `retainOnHide` only in the main scene owner. Its one existing bounded512-resident/512MiB-provider collection pool remains leased while hidden; RAF/labels stop. Reopening the same confirmed scope reuses those leases. Changed scope/provider still reconciles exact identities. An unavailable authoritative feed explicitly calls `hide({release:true})`; destroy always releases everything. Standalone viewers preserve their previous release-on-hide default.
+
+Original geometry, matrices, skins, source textures, camera/output policy and ownership receipts are not relaxed to save time. Failed activations retain phase, target, previous view and the complete error message in diagnostics, rather than losing the cause behind the generic status text. A successful transition clears that old error.
+
+The full214-character staged app checked three complete UI round trips plus Escape, single/all scope, missing-scope release, privacy, narrow view and two Modern/Classic reentries. Repeat transitions took328–530ms with0staticGETs; provider retention stayed238,845,706bytes, below its configured512MiB limit. Browser errors/warnings/failed/blocked requests were zero. These local fixture times are not advertised as a network speedup ratio against the separate live cold trace; post-deployment browser measurement is required.
+
+Reproduce the owner-only full cached-account fixture with `CANTINA_NATIVE_BUILD=<staged build>`, `MODERN_REUSE_SEALED_MOTION=1` and `MODERN_CHECK_WARM_ROUNDTRIPS=1`, then `node tools/check_scene_views.mjs`. It reads only the explicitly held cached roster fixture and serves local bytes; no live game/helper operation is executed. The native crowd's earlier75second collision/motion evidence remains separately sealed and is not mislabeled as newly remeasured here.

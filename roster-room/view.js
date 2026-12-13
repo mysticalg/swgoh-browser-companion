@@ -17,10 +17,11 @@ const create = (document, tag, className, text) => {const node = document.create
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
   maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24,
-  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit} = {}) {
+  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit, retainOnHide = false} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
   if (onPrivacyChange !== undefined && typeof onPrivacyChange !== 'function') throw new TypeError('Privacy owner callback must be a function');
+  if (typeof retainOnHide !== 'boolean') throw new TypeError('Explicit bounded hidden-room retention required');
   if (onExit !== undefined && typeof onExit !== 'function') throw new TypeError('Roster Room exit owner callback must be a function');
   const document = host.ownerDocument, window = document.defaultView, shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
   if (shadow.childNodes.length) throw new TypeError('Roster Room host must be empty and exclusively owned');
@@ -194,11 +195,22 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     try {initializeRenderer();lastError = null;error.hidden = true;} catch {lastError = '3D renderer unavailable';error.textContent = lastError;error.hidden = false;}
     if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
     resize();requestRender();if (onExit) exitButton.focus({preventScroll: true});emit();return getState();}
-  function hide() {if (destroyed || !shown) return;shown = false;host.hidden = true;rosterKey = null;if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}generation++;resources.setEntries([], generation);syncScene();renderCoverage();emit();}
+  function hide({release = false} = {}) {
+    if (destroyed || !shown && !release) return;
+    shown = false;host.hidden = true;
+    if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}
+    if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}
+    // One bounded collection remains leased for normal view changes. Its render
+    // loop is stopped; source/account changes still reconcile on the next show.
+    // Missing authoritative scope explicitly releases it, as does destroy().
+    if (!retainOnHide || release) {rosterKey = null;generation++;resources.setEntries([], generation);syncScene();renderCoverage();}
+    emit();
+  }
+
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
     completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
     framing: layout.framing ? {...layout.framing, bodyBand: [...layout.framing.bodyBand]} : null,
-    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
+    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, retainOnHide, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
   async function requestExit(source = 'button') {
     if (!shown || destroyed || !onExit || exitPending) return false;
