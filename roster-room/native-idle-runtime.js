@@ -151,23 +151,23 @@ export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset
   if(typeof allowLoopSeams!=='boolean')throw TypeError('Explicit source loop seam policy required');
   let recoveryCatalogue=null,recoveryStore=null,recoveryCycles=null;
   if(recoveryCatalogueBytes){const b=recoveryCatalogueBytes instanceof ArrayBuffer?recoveryCatalogueBytes:recoveryCatalogueBytes.buffer.slice(recoveryCatalogueBytes.byteOffset,recoveryCatalogueBytes.byteOffset+recoveryCatalogueBytes.byteLength);const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(v=>v.toString(16).padStart(2,'0')).join('');if(h!==NATIVE_SKIN_RECOVERY_CATALOGUE_SHA256)fail('native-idle-recovery-catalogue-fingerprint-mismatch');recoveryCatalogue=JSON.parse(new TextDecoder().decode(b));const skinBudget=Math.max(1,Math.floor(maxBytes/16)),cycleBudget=Math.max(1,Math.floor(maxBytes/4));recoveryStore=createSkinRecoveryStore({catalogue:recoveryCatalogue,resolveAsset:resolveRecoveryAsset,fetcher,maxBytes:skinBudget});recoveryCycles=createRecoveredIdleStore({catalogue:recoveryCatalogue,resolveAsset:resolveRecoveryAsset,fetcher,maxBytes:cycleBudget});}
-  const catalogue=JSON.parse(new TextDecoder().decode(bytes)),store=createNativeIdleStore({catalogue,resolveAsset,fetcher,maxBytes:recoveryCatalogue?Math.max(1,maxBytes-Math.max(1,Math.floor(maxBytes/16))-Math.max(1,Math.floor(maxBytes/4))):maxBytes});let dead=false;
+  const catalogue=JSON.parse(new TextDecoder().decode(bytes)),store=createNativeIdleStore({catalogue,resolveAsset,fetcher,maxBytes:recoveryCatalogue?Math.max(1,maxBytes-Math.max(1,Math.floor(maxBytes/16))-Math.max(1,Math.floor(maxBytes/4))):maxBytes});let dead=false;const preparationTimings=[];
   const unsupported=(reason)=>({available:false,reason});
   async function prepare({entry,record,gltf,basis,signal}){
     const recovered=Boolean(recoveryCatalogue?.models[record.modelKey]),row=(recovered?recoveryCatalogue:catalogue).models[record.modelKey],selectedStore=recovered?recoveryCycles:store;
     if(dead)fail('native-idle-runtime-disposed');
     if(row?.status!=='source-cycle-ready')return unsupported(row?.reason||'native-idle-source-cycle-unavailable');
     if(row.modelSha256!==record.modelSha256||!row.definitions.includes(entry.definition))return unsupported('native-idle-exact-model-cycle-unavailable');
-    let held,recoveryHeld,installed,rollback;
+    let held,recoveryHeld,installed,rollback;const timing={modelKey:record.modelKey,recovered,cycleMs:0,skinAcquireMs:0,restoreMs:0,seamMs:0,envelopeMs:0,totalMs:0};const started=performance.now();let stage=started;
     try{
-      held=await selectedStore.acquire(record.modelKey,{signal});abort(signal);let metadata=held.metadata;const variant=metadata.variants.find(v=>v.modelSha256===record.modelSha256&&v.receiptSha256===basis.receiptSha256&&v.priorSourcePoseSha256===basis.poseEvidence.sha256);
+      held=await selectedStore.acquire(record.modelKey,{signal});timing.cycleMs=performance.now()-stage;abort(signal);let metadata=held.metadata;const variant=metadata.variants.find(v=>v.modelSha256===record.modelSha256&&v.receiptSha256===basis.receiptSha256&&v.priorSourcePoseSha256===basis.poseEvidence.sha256);
       if(!variant)return unsupported('native-idle-original-skin-receipt-unavailable');
       if(!allowLoopSeams&&metadata.proof.wrapSeamMaxVertexDisplacement>.01)return unsupported('native-idle-original-loop-correction-unavailable');
-      rollback=snapshotModel(gltf.scene,gltf.parser.associations);if(recovered){recoveryHeld=await recoveryStore.acquire(record.modelKey,{modelSha256:record.modelSha256,signal});abort(signal);installed=installRecoveredNativeSkins({gltf,metadata,recovery:recoveryHeld,basis});metadata=installed.metadata;}
+      rollback=snapshotModel(gltf.scene,gltf.parser.associations);stage=performance.now();if(recovered){recoveryHeld=await recoveryStore.acquire(record.modelKey,{modelSha256:record.modelSha256,signal});timing.skinAcquireMs=performance.now()-stage;stage=performance.now();abort(signal);installed=installRecoveredNativeSkins({gltf,metadata,recovery:recoveryHeld,basis});metadata=installed.metadata;}
       const skinAudit=restoreSkin(gltf,metadata,basis),adapter=createNativeIdleMatrixAdapter({object:gltf.scene,metadata});
-      adapter.applyRestPose();const apply=frameApplier(metadata,held.data,adapter);apply(0);
-      const loopSeam=recovered?measureSourceLoopSeam(gltf.scene,metadata,held.data,adapter):metadata.proof.wrapSeamMaxVertexDisplacement;if(!allowLoopSeams&&loopSeam>.01)fail('native-idle-original-loop-correction-unavailable');
-      const envelope=measureNativeIdleEnvelope(gltf.scene,metadata,held.data,adapter);apply(0);abort(signal);
+      adapter.applyRestPose();const apply=frameApplier(metadata,held.data,adapter);apply(0);timing.restoreMs=performance.now()-stage;stage=performance.now();
+      const loopSeam=recovered?measureSourceLoopSeam(gltf.scene,metadata,held.data,adapter):metadata.proof.wrapSeamMaxVertexDisplacement;timing.seamMs=performance.now()-stage;stage=performance.now();if(!allowLoopSeams&&loopSeam>.01)fail('native-idle-original-loop-correction-unavailable');
+      const envelope=measureNativeIdleEnvelope(gltf.scene,metadata,held.data,adapter);timing.envelopeMs=performance.now()-stage;apply(0);abort(signal);
       const skinReceipt={mode:variant.skinMode,originalWeightedSkinRestored:true,basisReceiptSha256:variant.receiptSha256,priorSourcePoseSha256:variant.priorSourcePoseSha256,sourceBundleSha256:metadata.sourceBundleSha256,...(recovered?{recoveryOverlaySha256:recoveryHeld.recoveryOverlaySha256,recoveredSkinsInstalled:true}:{})};
       installed?.commit();let released=false;const templateLease=held;held=null;
       return {available:true,envelope,skinAudit,semanticAliases:installed?.semanticAliases,
@@ -183,7 +183,7 @@ export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset
         },
         release(){if(released)return;released=true;templateLease.release();}};
     }catch(error){rollback?.();if(signal?.aborted)throw error;return unsupported(error.code||'native-idle-source-restoration-failed');}
-    finally{held?.release();recoveryHeld?.release();}
+    finally{held?.release();recoveryHeld?.release();timing.totalMs=performance.now()-started;if(preparationTimings.length>=512)preparationTimings.shift();preparationTimings.push(timing);}
   }
-  return {prepare,admissionFor({definition,modelKey,modelSha256}){const r=(recoveryCatalogue?.models[modelKey]?recoveryCatalogue:catalogue).models[modelKey];return r?.status==='source-cycle-ready'&&r.modelSha256===modelSha256&&r.definitions.includes(definition);},coverage:()=>Object.entries({...catalogue.models,...recoveryCatalogue?.models}).map(([modelKey,r])=>({modelKey,...r})),diagnostics:()=>{const b=store.getDiagnostics(),r=recoveryCycles?.getDiagnostics(),s=recoveryStore?.getDiagnostics();return {...b,bytes:b.bytes+(r?.bytes||0)+(s?.bytes||0),activeLeases:b.activeLeases+(r?.activeLeases||0)+(s?.leases||0),maxBytes,recoveredCycles:r,recoveredSkins:s,destroyed:dead,allowLoopSeams};},dispose(){if(dead)return;dead=true;store.dispose();recoveryCycles?.dispose();recoveryStore?.dispose();}};
+  return {prepare,admissionFor({definition,modelKey,modelSha256}){const r=(recoveryCatalogue?.models[modelKey]?recoveryCatalogue:catalogue).models[modelKey];return r?.status==='source-cycle-ready'&&r.modelSha256===modelSha256&&r.definitions.includes(definition);},coverage:()=>Object.entries({...catalogue.models,...recoveryCatalogue?.models}).map(([modelKey,r])=>({modelKey,...r})),diagnostics:()=>{const b=store.getDiagnostics(),r=recoveryCycles?.getDiagnostics(),s=recoveryStore?.getDiagnostics();return {...b,bytes:b.bytes+(r?.bytes||0)+(s?.bytes||0),activeLeases:b.activeLeases+(r?.activeLeases||0)+(s?.leases||0),maxBytes,preparationTimings:preparationTimings.map(t=>({...t})),recoveredCycles:r,recoveredSkins:s,destroyed:dead,allowLoopSeams};},dispose(){if(dead)return;dead=true;store.dispose();recoveryCycles?.dispose();recoveryStore?.dispose();}};
 }
