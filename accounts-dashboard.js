@@ -31,13 +31,15 @@ export function mountAccountsDashboard({dialog = globalThis.document?.querySelec
   };
   const on=(node,event,listener,options)=>{node.addEventListener(event,listener,options);listeners.push(()=>node.removeEventListener(event,listener,options));};
   const header=make('div','accounts-dashboard-header');
+  const headerActions=make('div','accounts-dashboard-header-actions');header.append(headerActions);
   const toolbar=make('div','accounts-dashboard-toolbar');
   const tabs=make('nav','accounts-dashboard-tabs');tabs.setAttribute('aria-label','Accounts dashboard views');
+  const runMetrics=make('div','accounts-dashboard-runmetrics');
   const primary=make('div','accounts-dashboard-primary');
   const content=make('div','accounts-dashboard-content');
   const connection=make('section','accounts-dashboard-connection');connection.setAttribute('aria-label','Connection and helper settings');
   const footer=make('div','accounts-dashboard-footer');
-  content.append(connection);toolbar.append(tabs,primary);dialog.append(header,toolbar,content,footer);
+  content.append(connection);toolbar.append(tabs,runMetrics,primary);dialog.append(header,toolbar,content,footer);
   const buttons=new Map();let view='overview',targetId='smartcontrols',frame=null,dead=false;
   for(const [key,label] of [['overview','Overview'],['tasks','Tasks & details'],['connection','Connection']]){
     const button=make('button','accounts-dashboard-tab',label);button.type='button';button.dataset.dashboardView=key;
@@ -75,16 +77,23 @@ export function mountAccountsDashboard({dialog = globalThis.document?.querySelec
     move(dialog.querySelector('.accounthead'),header);
     // scopeControls can create/reinsert these later; adopt without rebuilding them.
     const views=dialog.querySelector('#accountviewcontrols');if(views)move(views,toolbar);
-    move(dialog.querySelector('#accountprivacymode')?.closest('.privacytoggle'),toolbar);
+    move(dialog.querySelector('#accountprivacymode')?.closest('.privacytoggle'),headerActions);
+    move(dialog.querySelector('#accountclose'),headerActions);
     move(dialog.querySelector('#livecontrolqueue'),header);
     move(dialog.querySelector('#accountinstructions'),connection);
     move(dialog.querySelector('.accountactions'),connection);
     move(dialog.querySelector('#multirunstatus'),connection);
     const profile=dialog.querySelector('#accountprofile');if(profile){move(profile,content);markCurrent(profile);}
-    move(dialog.querySelector('#operationdock'),footer);
+    const dock=dialog.querySelector('#operationdock');
+    move(dock,footer);
+    const metrics=dock?.operationMetrics||dock?.querySelector('.operationmetrics');
+    // Only borrow the owner's stable metrics node. Never rebuild values or clocks.
+    for(const old of [...runMetrics.children])if(old!==metrics){moved.get(old)?.remove();moved.delete(old);old.remove();}
+    move(metrics,runMetrics);
+    runMetrics.hidden=!metrics;
     // simplifyCompanion must first finish wrapping connection controls itself.
     if(dialog.classList.contains('simplified')){
-      move(dialog.querySelector('#accountrefresh'),toolbar);
+      move(dialog.querySelector('#accountrefresh'),headerActions);
       const settings=connection.querySelector('.accountactions>.helperdrawer');
       if(settings)move(dialog.querySelector('#accountlink'),settings);
     }

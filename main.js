@@ -59,6 +59,7 @@ import './quest-toast.css';
 mountQuestToasts();
 import {mountAccountsDashboard} from './accounts-dashboard.js';
 import './accounts-dashboard.css';
+import './native-ui-fonts.css';
 mountAccountsDashboard({dialog:document.querySelector('#accountdialog')});
 const canvas=$('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 let maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio);renderer.setPixelRatio(maxPixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

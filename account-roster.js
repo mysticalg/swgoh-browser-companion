@@ -1,3 +1,5 @@
+import {createConnectionNotice} from './connection-notice.js';
+const connectionNotice=createConnectionNotice({ttlMs:5000});
 import {selectedCantinaPortrait} from './cantina-identity.js';
 import {registerPrivateAccounts,privateText} from './privacy-mode.js';
 import {rosterFrame,rosterRelicBadge} from './roster-presentation.js';
@@ -33,6 +35,18 @@ mountCantinaRunStatus();
 import {renderStatistics,recordAccountStatistics} from './statistics-ui.js';
 
 const $=s=>document.querySelector(s),dialog=$('#accountdialog'),status=$('#accountstatus'),connectButton=$('#accountconnect');
+let connectionStatusKey='',connectionStatusAnimation=null;
+function setConnectionStatus(message,{persistent=false}={}){
+ const text=String(message||''),key=JSON.stringify([text,persistent]);
+ if(key===connectionStatusKey)return;
+ connectionStatusKey=key;connectionStatusAnimation?.cancel();connectionStatusAnimation=null;
+ status.textContent=text;
+ if(!persistent&&text&&typeof status.animate==='function'){
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  connectionStatusAnimation=status.animate([{opacity:1,visibility:'visible'},{opacity:1,visibility:'visible',offset:5000/5400},{opacity:0,visibility:'hidden'}],{duration:reduced?5000:5400,fill:'forwards'});
+ }
+}
+
 
 const local=location.hostname==='127.0.0.1'&&location.port==='5185',supported=local||location.origin==='https://mysticalg.github.io',apiBase=local?'':'http://127.0.0.1:5185',apiFetch=(path,options)=>fetch(apiBase+path,options),nf=new Intl.NumberFormat('en-GB');let nonce='',timer=null,units=[],selected=null,pollFlight=null,pollGeneration=0,requesting=false,lastKeys={};
 
@@ -309,7 +323,7 @@ function details(u,refreshRoster=true){unitModelCleanup?.();unitModelCleanup=nul
 
 function render(){const filters={search:$('#rostersearch').value,type:$('#rostertype').value,alignment:$('#rosteralignment').value,stars:$('#rosterstars').value,gear:$('#rostergear').value,sort:$('#rostersort').value};const filtered=filterRoster(units,filters);$('#rostercount').textContent=`${filtered.length} of ${units.length} units`;const grid=$('#roster');grid.replaceChildren();for(const u of filtered){const card=el('button',undefined,'rostercard');card.setAttribute('aria-pressed',String(selected===u.definition));card.dataset.unit=u.definition;if(changedRosterDefinitions.has(u.definition))card.classList.add('rosterchanged');const portraitNode=portrait(u);const changes=rosterChangeDeltas.get(u.definition);if(changes?.length){const badge=el('div',undefined,'rosterdelta');for(const change of changes){const value=el('b',`${change.delta>0?'+':''}${nf.format(change.delta)}`,'rosterdeltavalue');value.classList.add(change.delta>0?'positive':'negative');value.title=change.label;badge.append(value);}portraitNode.append(badge);}card.append(portraitNode);const info=el('div',undefined,'rostercardinfo');info.append(el('strong',`${u.name} (${u.level})`),Number.isFinite(u.galacticPower)?el('small',`GP ${nf.format(u.galacticPower)}`,'unitpower'):el('small','GP —','unitpower'),el('span','★'.repeat(u.stars)+'☆'.repeat(7-u.stars),'unitstars'),el('small',u.type===2?'Ship':`Gear ${u.gear}${u.relic?` · R${u.relic}`:''}`));card.append(info);card.onclick=()=>details(u);grid.append(card);}$('#rosterempty').hidden=filtered.length!==0;}
 
-function show(raw){lastStatus=raw;registerPrivateAccounts([...(raw.savedAccounts||[]),...(raw.accountBalances?.accounts||[]),...(raw.multiRun?.accounts||[]),raw.profile],[raw.profile?.guild]);publishCantinaRoster(raw);for(const button of document.querySelectorAll('.modmanagebutton'))button.disabled=Boolean(raw.busy);if(!viewCode&&!$('#runallaccounts').checked)viewCode=accountCode(raw.profile?.allyCode);if(viewCode&&!(raw.savedAccounts||[]).some(row=>accountCode(row.allyCode)===viewCode))viewCode='';const all=$('#runallaccounts').checked&&(raw.savedAccounts?.length||0)>1;$('#runallaccounts').checked=all;const data=scopedAccountData(raw,{all,code:viewCode,cached:inspectedProfiles.get(viewCode)});window.dispatchEvent(new CustomEvent('swgoh:resource-status',{detail:{status:raw,all,accountCode:viewCode,selectedProfile:data.profile}}));scopeControls(raw,data);renderOperationLog(raw,request);rememberPortrait(data.profile?.allyCode,data.profile?.roster,data.profile?.portraitId);const cancel=$('#jobcancel');if(cancel){/* Cancellation lives in the live-output dock, away from the account switcher. */cancel.hidden=true;cancel.disabled=true;}const link=raw.linkStatus;connectButton.disabled=data.busy;$('#accountlink').disabled=Boolean(link?.running);$('#accountlink').textContent=link?.running?'Linking running game…':raw.busy?'Link/reconnect running game':'Link running game';$('#accountforget').disabled=raw.busy||Boolean(viewCode&&viewCode!==accountCode(raw.profile?.allyCode));$('#accountrefresh').disabled=Boolean(data.busy&&!raw.liveControls?.supported)||!data.connected;$('#accountreload').disabled=raw.busy;$('#accountinbox').disabled=!data.connected;connectButton.textContent=data.busy?(data.connected?'Connected · busy':'Connecting…'):data.connected?'Reconnect saved account':'Connect saved account';status.textContent=raw.error||(link?.message)||(raw.busy?'Account jobs are running. You can inspect each alt without interrupting them.':all?(raw.connected?'Connected · shared settings for all saved accounts.':'Choose Inspect to reconnect a saved account.'):data.profile?.inspectionCached?'Loading the selected account…':data.connected?(data.profile?.sessionWarning||'Connected. SWGoH can stay closed; the helper uses your saved game session.'):'Connect the saved account, or link the official game once for first setup.');
+function show(raw){lastStatus=raw;registerPrivateAccounts([...(raw.savedAccounts||[]),...(raw.accountBalances?.accounts||[]),...(raw.multiRun?.accounts||[]),raw.profile],[raw.profile?.guild]);publishCantinaRoster(raw);for(const button of document.querySelectorAll('.modmanagebutton'))button.disabled=Boolean(raw.busy);if(!viewCode&&!$('#runallaccounts').checked)viewCode=accountCode(raw.profile?.allyCode);if(viewCode&&!(raw.savedAccounts||[]).some(row=>accountCode(row.allyCode)===viewCode))viewCode='';const all=$('#runallaccounts').checked&&(raw.savedAccounts?.length||0)>1;$('#runallaccounts').checked=all;const data=scopedAccountData(raw,{all,code:viewCode,cached:inspectedProfiles.get(viewCode)});window.dispatchEvent(new CustomEvent('swgoh:resource-status',{detail:{status:raw,all,accountCode:viewCode,selectedProfile:data.profile}}));scopeControls(raw,data);renderOperationLog(raw,request);rememberPortrait(data.profile?.allyCode,data.profile?.roster,data.profile?.portraitId);const cancel=$('#jobcancel');if(cancel){/* Cancellation lives in the live-output dock, away from the account switcher. */cancel.hidden=true;cancel.disabled=true;}const link=raw.linkStatus,linkNotice=connectionNotice.read(link,{accountCode:all?'':viewCode,runActive:Boolean(raw.busy||raw.multiRun?.running)});connectButton.disabled=data.busy;$('#accountlink').disabled=Boolean(link?.running);$('#accountlink').textContent=link?.running?'Linking running game…':raw.busy?'Link/reconnect running game':'Link running game';$('#accountforget').disabled=raw.busy||Boolean(viewCode&&viewCode!==accountCode(raw.profile?.allyCode));$('#accountrefresh').disabled=Boolean(data.busy&&!raw.liveControls?.supported)||!data.connected;$('#accountreload').disabled=raw.busy;$('#accountinbox').disabled=!data.connected;connectButton.textContent=data.busy?(data.connected?'Connected · busy':'Connecting…'):data.connected?'Reconnect saved account':'Connect saved account';setConnectionStatus(raw.error||linkNotice?.message||(raw.busy?'Account jobs are running. You can inspect each alt without interrupting them.':all?(raw.connected?'Connected · shared settings for all saved accounts.':'Choose Inspect to reconnect a saved account.'):data.profile?.inspectionCached?'Loading the selected account…':data.connected?(data.profile?.sessionWarning||'Connected. SWGoH can stay closed; the helper uses your saved game session.'):'Connect the saved account, or link the official game once for first setup.'),{persistent:Boolean(raw.error||linkNotice?.kind==='error'||data.profile?.sessionWarning)});
 
  const saved=data.savedAccounts||[],switcher=$('#accountswitch'),switchKey=saved.map(a=>`${a.allyCode}:${a.name}`).join('|');if(switcher.dataset.accounts!==switchKey){switcher.replaceChildren();for(const a of saved){const option=el('option',`${a.name} · ${a.allyCode==='legacy'?'legacy session':a.allyCode.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3')}`);option.value=a.allyCode;switcher.append(option);}switcher.dataset.accounts=switchKey;}switcher.hidden=all||saved.length<2;switcher.disabled=all;switcher.title=all?'All saved accounts are selected.':'Choose an account to inspect';$('#runalllabel').hidden=saved.length<2;$('#runallaccounts').disabled=saved.length<2;
 
@@ -351,7 +365,7 @@ async function poll(){
 
   const data=await response.json();if(generation!==pollGeneration)return;nonce=data.nonce;
 
-  try{show(data);}catch(error){console.error('Account display failed',error);status.textContent=data.connected?'Connected. The account display could not update; reload this page.':'The account display could not update; reload this page.';}
+  try{show(data);}catch(error){console.error('Account display failed',error);setConnectionStatus(data.connected?'Connected. The account display could not update; reload this page.':'The account display could not update; reload this page.',{persistent:true});}
 
   schedulePoll(data.busy?1000:5000);
 
@@ -359,7 +373,7 @@ async function poll(){
 
   if(generation!==pollGeneration)return;
 
-  status.textContent='Local companion not reachable on this computer. Start Start Local Companion.cmd here, then allow local network access in your browser. Each computer needs its own companion and account link. Retrying...';connectButton.disabled=true;$('#accountrefresh').disabled=true;schedulePoll(3000);
+  setConnectionStatus('Local companion not reachable on this computer. Start Start Local Companion.cmd here, then allow local network access in your browser. Each computer needs its own companion and account link. Retrying...',{persistent:true});connectButton.disabled=true;$('#accountrefresh').disabled=true;schedulePoll(3000);
 
  }finally{pollFlight=null;if(generation!==pollGeneration)schedulePoll(0);}})();return pollFlight;
 
@@ -369,7 +383,7 @@ async function request(path,payload={},allowMulti=true,targetOverride=''){
 
  if(!supported||requesting)return;const targetCode=accountCode(targetOverride)||viewCode||accountCode(lastStatus?.profile?.allyCode),allMode=$('#runallaccounts').checked;requesting=true;clearTimeout(timer);logLocal('Requested: '+path.replace('/api/',''));
 
- connectButton.disabled=true;$('#accountrefresh').disabled=true;$('#inboxclaim').disabled=true;$('#freeclaimall').disabled=true;status.textContent='Updating your account...';
+ connectButton.disabled=true;$('#accountrefresh').disabled=true;$('#inboxclaim').disabled=true;$('#freeclaimall').disabled=true;setConnectionStatus('Updating your account...');
 
  try{
 
@@ -395,13 +409,13 @@ async function request(path,payload={},allowMulti=true,targetOverride=''){
 
   if(queued)logLocal('Queued '+runPayload.kind+' · runs at the next safe planning boundary');
 
- }catch(error){logLocal(error.message||'Request failed','warning');status.textContent=error.message||'Could not complete the request. Refresh the account before retrying.';}
+ }catch(error){logLocal(error.message||'Request failed','warning');setConnectionStatus(error.message||'Could not complete the request. Refresh the account before retrying.',{persistent:true});}
 
  finally{requesting=false;schedulePoll(0);}
 
 }
 
-$('#account').onclick=()=>{dialog.showModal();if(supported){$('#opencompanion').hidden=local;if(!local)logLocal('Connecting to the companion on this PC. Allow local network access if your browser asks.');poll();}else{connectButton.hidden=true;$('#accountrefresh').hidden=true;$('#accountreload').hidden=true;$('#accountlink').hidden=true;$('#accountforget').hidden=true;status.textContent='Start the local companion on your PC to browse your account.';}};
+$('#account').onclick=()=>{dialog.showModal();if(supported){$('#opencompanion').hidden=local;if(!local)logLocal('Connecting to the companion on this PC. Allow local network access if your browser asks.');poll();}else{connectButton.hidden=true;$('#accountrefresh').hidden=true;$('#accountreload').hidden=true;$('#accountlink').hidden=true;$('#accountforget').hidden=true;setConnectionStatus('Start the local companion on your PC to browse your account.',{persistent:true});}};
 
 $('#accountclose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{pollGeneration++;schedulePoll(1000);unitModelCleanup?.();unitModelCleanup=null;selected=null;$('#unitdetail').hidden=true;});connectButton.onclick=()=>request(viewCode?'/api/refresh':'/api/connect');$('#accountrefresh').onclick=()=>request('/api/refresh');$('#accountreload').onclick=()=>request('/api/helper/reload');$('#accountlink').onclick=()=>request('/api/session/link');$('#accountforget').onclick=()=>request('/api/session/forget');
 

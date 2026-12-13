@@ -21,6 +21,8 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
   try{cached=JSON.parse(await fs.readFile(new URL('../work/post-load-cached-status.json',import.meta.url),'utf8'));}
   catch(error){if(error.code==='ENOENT'){t.skip('Private cached status is required for the full real-renderer browser fixture');return;}throw error;}
   cached.nonce='fixture-only';cached.busy=false;
+  cached.linkStatus={running:false,ok:true,queued:true,name:'HandoCumriseian',allyCode:'214545447',message:'Linked HandoCumriseian; the current run keeps its fixed queue. This account will join the next run.'};
+  cached.operationProgress={running:false,percent:65.9,elapsedSeconds:2640,etaSeconds:1364,requests:810,stage:{completed:13,total:20},path:['Daily objectives']};
   const html=(await fs.readFile(new URL('../index.html',import.meta.url),'utf8'))
     .replaceAll('src="./assets/','src="/assets/')
     .replace('id="runallaccounts" type="checkbox"','id="runallaccounts" type="checkbox" checked')
@@ -28,7 +30,7 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
   await fs.writeFile(new URL('../work/dashboard-fixture.html',import.meta.url),html);
   await fs.writeFile(new URL('../work/dashboard-entry.js',import.meta.url),`
     import '../multi-account.css';import '../style.css';import '../roster.css';import '../statistics.css';import '../inbox.css';
-    import '../account-roster.js';
+    import '../account-roster.js';import '../native-ui-fonts.css';import '../portrait-reward-gains.css';
     window.mountDashboard=async()=>{await import('../accounts-dashboard.css');const {mountAccountsDashboard}=await import('../accounts-dashboard.js');window.dashboard=mountAccountsDashboard({dialog:document.querySelector('#accountdialog')});return true;};
     document.querySelector('#accountdialog').showModal();
   `);
@@ -67,6 +69,16 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
     const before=await page.evaluate(()=>({dialogClient:accountdialog.clientHeight,dialogScroll:accountdialog.scrollHeight}));
     await page.evaluate(()=>mountDashboard());
     await page.waitForSelector('#accountdialog.accounts-dashboard');
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(!(await page.locator('#accountstatus').textContent()).includes('Linked HandoCumriseian'));
+    assert.equal(await page.locator('.accounts-dashboard-runmetrics #operationpercent').textContent(),'Run 65.9%');
+    assert.equal(await page.locator('#operationmetrics').count(),1);
+    assert.equal(await page.locator('#operationdock .operationmetrics').count(),0);
+    await page.waitForFunction(()=>getComputedStyle(accountstatus).visibility==='hidden',null,{timeout:7000});
+    assert.equal(await page.locator('#accountstatus').evaluate(n=>n.getAnimations().length),1);
+    await page.evaluate(()=>document.querySelector('#account').onclick());
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('#accountstatus').evaluate(n=>getComputedStyle(n).visibility),'hidden');
     for(const viewport of [{width:980,height:620},{width:1280,height:720},{width:1500,height:920},{width:1920,height:1080},{width:390,height:844}]){
       await page.setViewportSize(viewport);await page.waitForTimeout(150);
       const report=await page.evaluate(()=>{
@@ -75,6 +87,7 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
         return {viewport:{width:innerWidth,height:innerHeight},title:document.title,
           document:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,scrollHeight:document.documentElement.scrollHeight,clientHeight:document.documentElement.clientHeight},
           dialog:{...box(d),scrollHeight:d.scrollHeight,clientHeight:d.clientHeight,scrollWidth:d.scrollWidth,clientWidth:d.clientWidth},
+          metrics:{...box(document.querySelector('#operationmetrics')),font:getComputedStyle(document.querySelector('#operationmetrics')).fontFamily,bodyFont:getComputedStyle(document.body).fontFamily,progress:getComputedStyle(document.querySelector('#operationprogress')).display},
           cards:[...document.querySelectorAll('.altbalancecard')].map(card=>({...box(card),body:box(card.querySelector('.altbalancecardbody'))})),
           resources:[...document.querySelectorAll('.altbalancemoney .balancevalue')].map(node=>({text:node.textContent,...box(node),cell:box(node.parentElement),ellipsis:getComputedStyle(node).textOverflow})),
           columns:getComputedStyle(document.querySelector('.altbalancemoney')).gridTemplateColumns,
@@ -85,6 +98,9 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
       assert.equal(report.document.scrollHeight,report.document.clientHeight,JSON.stringify(report));
       assert.ok(report.dialog.scrollHeight<=report.dialog.clientHeight+1,JSON.stringify(report));
       assert.ok(report.dialog.scrollWidth<=report.dialog.clientWidth+1,JSON.stringify(report));
+      assert.ok(report.metrics.font.includes('SWGoHNativeUI'),JSON.stringify(report.metrics));
+      assert.ok(report.metrics.bodyFont.includes('SWGoHNativeUI'),JSON.stringify(report.metrics));
+      assert.ok(report.metrics.x>=report.dialog.x&&report.metrics.right<=report.dialog.right+1&&report.metrics.bottom<=report.dialog.bottom,JSON.stringify(report.metrics));
       assert.equal(report.resources.length,21);assert.equal(report.columns.split(' ').length,3);
       assert.ok(report.extraCurrenciesVisible>0);
       for(const value of report.resources){assert.notEqual(value.ellipsis,'ellipsis');assert.ok(!value.text.includes('…'));assert.ok(value.right<=value.cell.right+1);}
@@ -113,21 +129,25 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
     // Renderer-replaced bodies retain expansion state and get precisely one new toggle.
     assert.ok(await page.locator('.altbalanceextra>span').first().isVisible());
     // Mount/destroy/mount is reversible and does not replace the controls or their listeners.
-    const reversible=await page.evaluate(async()=>{const refresh=accountrefresh;dashboard.destroy();const back=refresh.closest('.accountactions')!==null;await mountDashboard();dashboard.refresh();return {back,same:refresh===accountrefresh,handler:typeof accountrefresh.onclick,views:document.querySelectorAll('.accounts-dashboard-tabs').length};});
-    assert.deepEqual(reversible,{back:true,same:true,handler:'function',views:1});
+    const reversible=await page.evaluate(async()=>{const refresh=accountrefresh,metrics=operationmetrics;dashboard.destroy();const back=refresh.closest('.accountactions')!==null&&metrics.closest('#operationdock')!==null;await mountDashboard();dashboard.refresh();return {back,same:refresh===accountrefresh,handler:typeof accountrefresh.onclick,views:document.querySelectorAll('.accounts-dashboard-tabs').length,metricsSame:metrics===operationmetrics,metricCount:document.querySelectorAll('#operationmetrics').length};});
+    assert.deepEqual(reversible,{back:true,same:true,handler:'function',views:1,metricsSame:true,metricCount:1});
     // Concurrent tasks come from the same mocked status feed, not a second dashboard poller.
-    cached.busy=true;cached.multiRun={running:true,accounts:cached.savedAccounts.map((account,index)=>({...account,current:index%2?'Quest-first completion · confirmed task progress':'Daily activities · current pass',ok:undefined})),completed:0,total:7};
+    cached.busy=true;cached.operationProgress={...cached.operationProgress,running:true,sampledAt:Date.now()/1000,percent:66.1,requests:811};cached.multiRun={running:true,accounts:cached.savedAccounts.map((account,index)=>({...account,current:index%2?'Quest-first completion · confirmed task progress':'Daily activities · current pass',ok:undefined})),completed:0,total:7};
     await page.waitForFunction(()=>document.querySelectorAll('.altaccountstate.running').length===7,{},{timeout:8000});
     const running=await page.evaluate(()=>({states:[...document.querySelectorAll('.altaccountstate')].map(n=>({text:n.textContent,visible:n.checkVisibility()})),overflow:accountdialog.scrollHeight>accountdialog.clientHeight||accountdialog.scrollWidth>accountdialog.clientWidth}));
     assert.ok(running.states.every(row=>row.visible));assert.equal(running.overflow,false);
+    assert.equal(await page.locator('.accounts-dashboard-runmetrics #operationpercent').textContent(),'Run 66.1%');
+    assert.equal(await page.locator('.accounts-dashboard-runmetrics #operationrequests').textContent(),'811 requests');
     await page.screenshot({path:fileURLToPath(new URL('running-980x620.png',output))});
     const catalogue=JSON.parse(await fs.readFile(new URL('../assets/roster/catalogue.json',import.meta.url),'utf8'));
     const [definition,unit]=Object.entries(catalogue.units).find(([,row])=>row.type===1&&row.portrait);
     const at=Date.now()/1000;
     for(const [index,account] of [cached.savedAccounts[0],cached.savedAccounts[6]].entries())cached.operationLog.push({id:100000+index,time:at,accountCode:account.allyCode,accountName:account.name,category:'Rewards',level:'success',message:'Rewards received',receiptId:`dashboard-layout-${index}`,rewardItems:[{id:`unitshard_${definition}`,name:`${unit.name} shards`,icon:`portrait:${unit.portrait}`,category:'Unit Shards',quantity:5}]});
     await page.waitForSelector('.altportraitreward',{timeout:8000});
-    const gains=await page.locator('.altportraitreward').evaluateAll(nodes=>nodes.map(n=>{const a=n.getBoundingClientRect(),card=n.closest('.altbalancecard'),b=card.getBoundingClientRect();return {code:card.dataset.allyCode,quantity:n.textContent,inside:a.y>=b.y&&a.bottom<=b.bottom&&a.x>=b.x&&a.right<=b.right,icon:!!n.querySelector('img')};}));
-    assert.equal(gains.length,2);assert.ok(gains.every(row=>row.inside&&row.icon&&row.quantity==='+5'));
+    const gains=await page.locator('.altportraitreward').evaluateAll(nodes=>nodes.map(n=>{const a=n.getBoundingClientRect(),card=n.closest('.altbalancecard'),b=card.getBoundingClientRect(),portrait=card.querySelector('.accountavatar').getBoundingClientRect(),name=card.querySelector('.altbalanceidentity').getBoundingClientRect();return {code:card.dataset.allyCode,quantity:n.textContent,inside:a.y>=b.y&&a.bottom<=b.bottom&&a.x>=b.x&&a.right<=b.right,icon:!!n.querySelector('img'),aboveFace:a.bottom<=portrait.top+2,toRight:a.left>=portrait.left+8,nameClear:a.bottom<=name.top||a.right<=name.left||a.left>=name.right};}));
+    assert.equal(gains.length,2);assert.ok(gains.every(row=>row.inside&&row.icon&&row.quantity==='+5'&&row.aboveFace&&row.toRight&&row.nameClear),JSON.stringify(gains));
+    const chipSpacing=await page.locator('.operationreward:has(.operationrewardicon)').evaluateAll(nodes=>nodes.slice(0,20).map(node=>({gap:parseFloat(getComputedStyle(node).columnGap),margin:parseFloat(getComputedStyle(node.querySelector('.operationrewardicon')).marginRight)})));
+    assert.ok(chipSpacing.length>0);assert.ok(chipSpacing.every(row=>row.gap<=2&&row.margin===0),JSON.stringify(chipSpacing));
     await page.screenshot({path:fileURLToPath(new URL('portrait-gains-980x620.png',output))});
     // Reproduce changing live samples, not only a one-time static layout.
     // Keep actual account/resource shapes while omitting unrelated heavy quest/roster payloads.
@@ -139,6 +159,7 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
     await page.evaluate(()=>{for(const card of document.querySelectorAll('.altbalancecard')){const reset=card.querySelector('.altdailyreset');for(let n=0;n<5;n++)card.append(reset.cloneNode(true));}});
     const repeated=[];
     for(let tick=1;tick<=48;tick++){
+      cached.operationProgress.percent=66.1+tick/10;cached.operationProgress.requests=811+tick;
       for(const [index,row] of cached.accountBalances.accounts.entries()){
         row.dashboardQaTick=tick;row.syncedAt=(row.syncedAt||1)+1;
         if(row.currencies?.[0])row.currencies[0].quantity+=1;
@@ -149,6 +170,8 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       if(tick%8===0)await page.evaluate(async()=>{dashboard.destroy();accountdialog.close();accountdialog.showModal();await mountDashboard();for(let n=0;n<4;n++)dashboard.refresh();});
       const sample=await page.evaluate(()=>({cards:[...document.querySelectorAll('.altbalancecard')].map(card=>({resets:card.querySelectorAll('.altdailyreset').length,footerCount:card.querySelectorAll(':scope > .altbalancecardfooter').length,footerOwns:card.querySelector('.altdailyreset')?.parentElement===card.querySelector('.altbalancecardfooter'),directResets:card.querySelectorAll(':scope > .altdailyreset').length,bodyHeight:card.querySelector('.altbalancecardbody').clientHeight,money:card.querySelectorAll('.altbalancemoney .balancevalue').length,extra:card.querySelectorAll('.altbalanceextra').length,visibleMoney:[...card.querySelectorAll('.altbalancemoney .balancevalue')].every(n=>n.checkVisibility())})),overflow:accountdialog.scrollHeight>accountdialog.clientHeight||accountdialog.scrollWidth>accountdialog.clientWidth}));
+      assert.equal(await page.locator('#operationmetrics').count(),1);
+      assert.equal(await page.locator('.accounts-dashboard-runmetrics #operationrequests').textContent(),`${811+tick} requests`);
       assert.equal(sample.cards.length,7);assert.equal(sample.overflow,false);
       for(const card of sample.cards){assert.equal(card.resets,1,JSON.stringify({tick,card}));assert.equal(card.footerCount,1);assert.equal(card.footerOwns,true);assert.equal(card.directResets,0);assert.equal(card.money,3);assert.equal(card.extra,1);assert.ok(card.visibleMoney&&card.bodyHeight>=60,JSON.stringify({tick,card}));}
       repeated.push(sample);

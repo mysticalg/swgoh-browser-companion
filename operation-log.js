@@ -52,11 +52,13 @@ function paintProgress(){
  let frame=lastData.operationProgress||[...(lastData.operationLog||[])].reverse().find(r=>r.progress)?.progress;
  if(lastData.busy&&!frame?.running)frame=null;
  const v=progressView(frame,lastData.busy,observedAt?(Date.now()-observedAt)/1000:0);
- box.querySelector('#operationpercent').textContent=v.progress;
- const bar=box.querySelector('#operationprogress');if(v.percent===null)bar.removeAttribute('value');else bar.value=v.percent;
- box.querySelector('#operationelapsed').textContent=`${v.elapsedLabel} ${v.elapsed}`;
- box.querySelector('#operationeta').textContent=`Remaining ${v.eta}`;box.querySelector('#operationeta').title=v.explanation;
- box.querySelector('#operationrequests').textContent=v.requests;
+ // This renderer owns the nodes even when the dashboard lends them toolbar space.
+ const metrics=box.operationMetrics||box;
+ metrics.querySelector('#operationpercent').textContent=v.progress;
+ const bar=metrics.querySelector('#operationprogress');if(v.percent===null)bar.removeAttribute('value');else bar.value=v.percent;
+ metrics.querySelector('#operationelapsed').textContent=`${v.elapsedLabel} ${v.elapsed}`;
+ metrics.querySelector('#operationeta').textContent=`Remaining ${v.eta}`;metrics.querySelector('#operationeta').title=v.explanation;
+ metrics.querySelector('#operationrequests').textContent=v.requests;
  box.querySelector('#operationpath').textContent=v.path;box.querySelector('#operationpath').title=v.path;
  if(lastData.busy&&frame?.current)box.querySelector('#operationcurrent').textContent=`Running · ${frame.current}`;
 }
@@ -117,7 +119,7 @@ export function renderOperationLog(data,request){
  observeRefillSounds(data.operationLog);
  sendCancel=request;
  let box=document.querySelector('#operationdock');
- if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div id="operationresize" role="separator" aria-orientation="horizontal" aria-label="Resize live output log" aria-valuemin="100" tabindex="0"></div><div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationcolumns" aria-hidden="true"><span>Time</span><span>Account</span><span>Type</span><span>Output</span></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';const bar=box.querySelector('.operationbar');bar.insertBefore(buildCategoryFilter(box),box.querySelector('#operationtoggle'));document.querySelector('#accountdialog').append(box);setupResize(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
+ if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div id="operationresize" role="separator" aria-orientation="horizontal" aria-label="Resize live output log" aria-valuemin="100" tabindex="0"></div><div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div id="operationmetrics" class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationcolumns" aria-hidden="true"><span>Time</span><span>Account</span><span>Type</span><span>Output</span></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';box.operationMetrics=box.querySelector('.operationmetrics');const bar=box.querySelector('.operationbar');bar.insertBefore(buildCategoryFilter(box),box.querySelector('#operationtoggle'));document.querySelector('#accountdialog').append(box);setupResize(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
  for(const row of data.operationLog||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,accountName:row.accountName||(data.multiRun?.accounts?.length>1?'All alts':data.profile?.name||''),category:row.category||categoryOf(row.message),id:key});}
  // Summarise results from every helper route, including older workers.
   function collect(value,path,depth=0,accountName='',aggregateOnly=false,scope=[path]){
