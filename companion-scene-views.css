@@ -22,3 +22,7 @@ body[data-scene-view="roster-room"] #cantinarunstatus{left:20px;top:372px;bottom
  .companion-roster-room{inset:278px 0 0}
  .companion-scene-note{bottom:5px;right:5px;max-width:calc(100vw - 200px);font-size:10px;padding:4px 6px}
 }
+
+/* Keep the main renderer's logical viewport while the Roster Room owns the
+   screen. Visibility hides it without collapsing its source-camera inputs. */
+#scene[hidden]{display:block!important;visibility:hidden;pointer-events:none}
