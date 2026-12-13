@@ -30,7 +30,7 @@ def overview(response,player_id,now):
     for zone_raw in participant.get(3,[]):
      duel=decode(zone_raw);zone=decode(first(duel,1,b''));squads=[decode(r) for r in duel.get(3,[])]
      remaining=[dict(id=text(s,5),playerId=text(s,1),playerName=text(s,2),power=first(s,3),squad=first(s,4,b''),status=first(s,6,1),lockName=text(s,7)) for s in squads if first(s,6,1)==1]
-     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5),attemptCompleted=bool(first(duel,6))))
+     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5),attemptCompleted=bool(first(duel,6)),returnedSquadStatuses={str(status):sum(first(s,6,1)==status for s in squads) for status in (1,2,3)}))
    active=bool(first(event,5)) and bool(own) and state in (1,2) and seconds(first(match,15))<=now and ends>now and (not first(event,4) or seconds(first(event,4))>now)
    player_status=decode(first(event,8,b''));used={text(decode(raw),1) for raw in player_status.get(2,[]) if text(decode(raw),2)}
    frozen=[]
@@ -107,6 +107,14 @@ def _find_match(response,session,profile):
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
 def run(session,payload,progress):
+ if 'inspectOnly' in payload:
+  if set(payload)-{'inspectOnly','questId'} or payload['inspectOnly'] is not True:raise ValueError('Grand Arena inspection requires inspectOnly=true and an optional questId')
+  quest_id=payload.get('questId')
+  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid Grand Arena quest ID')
+  import grand_arena_quests,gac_quest_reconcile
+  profile=grand_arena_quests.fresh_account_snapshot(session)
+  result=gac_quest_reconcile.inspect(session,profile,[quest_id] if quest_id else ())
+  return profile,dict(result,battles=0,error=None,running=False)
  # Explicit verification uses the existing action/account queue, but never
  # falls through to participation losses when the requested quest is absent.
  if {'questId','maxQuestBattles'}&set(payload):

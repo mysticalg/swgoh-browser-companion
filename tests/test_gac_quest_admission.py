@@ -122,5 +122,22 @@ class AdmissionTests(unittest.TestCase):
     profile=super().account();self._account_read_cache=profile;return profile
   result=self.run_case(CachedSession())
   self.assertEqual([(r['questId'],r['current']) for r in result['results'] if r['status']=='progress verified'],[('han',1),('shield',10)])
+ def test_queue_inspection_reports_exact_target_and_squad_admission_without_writes(self):
+  s=Session();s._gac_quest_journal=ledger.Journal(self.path)
+  with patch.object(qc,'conditions',return_value=rows()):
+   _,result=ga.run(s,dict(inspectOnly=True,questId='shield'),lambda _:None)
+  self.assertTrue(result['readOnly']);self.assertEqual(result['battles'],0)
+  self.assertEqual([m for _,m,_ in s.calls],['GetTerritoryMapStatuses'])
+  self.assertFalse(self.path.exists());self.assertEqual([r['questId'] for r in result['questPlans']],['shield'])
+  self.assertTrue(result['questPlans'][0]['eligibleSquad'])
+  target=result['targetEligibility'][0]['targets'][0]
+  self.assertTrue(target['eligible']);self.assertEqual(target['reasonCodes'],[])
+  self.assertEqual(result['targetEligibility'][0]['returnedSquadStatuses'],{'1':1,'2':0,'3':0})
+ def test_target_rejection_diagnostics_preserve_strict_identity_and_cell_guards(self):
+  match=ga.overview(tournament(),'me',1000)[0];zone=match['targets'][0];target=zone['remainingSquadRows'][0]
+  rejected=dict(target,playerId='',squad=b'')
+  self.assertEqual(gac.attack_target_reasons(zone,rejected,match),['squad-owner-mismatch','squad-cells-not-returned'])
+  self.assertFalse(gac.attack_target(zone,rejected,match))
+  self.assertIn('squad-lock-present',gac.attack_target_reasons(zone,dict(target,lockName='held'),match))
 
 if __name__=='__main__':unittest.main()

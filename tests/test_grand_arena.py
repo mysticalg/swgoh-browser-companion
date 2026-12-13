@@ -108,4 +108,10 @@ class GrandArenaTests(unittest.TestCase):
   for payload in invalid:
    with self.subTest(payload=payload),self.assertRaises(ValueError):grand_arena.run(Session(),payload,lambda _:None)
 
+ def test_read_inspection_rejects_mutation_options_before_account_reads(self):
+  class Session:
+   def account(self):raise AssertionError('Invalid options must fail before account reads')
+  for payload in (dict(inspectOnly=False),dict(inspectOnly=1),dict(inspectOnly=True,maxQuestBattles=1),dict(inspectOnly=True,maxLosses=1),dict(inspectOnly=True,questId='')):
+   with self.subTest(payload=payload),self.assertRaises(ValueError):grand_arena.run(Session(),payload,lambda _:None)
+
 if __name__=='__main__':unittest.main()

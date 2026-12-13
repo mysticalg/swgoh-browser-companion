@@ -15,6 +15,13 @@ def inspect(session,profile,quest_ids=()):
              replayAllowed=False)
  if not match:
   result.update(reason='No current joined unexpired attack phase; no battle sent',attempts=[]);return result
+ rows=quests.pending(session,profile)
+ if quest_ids:rows=[row for row in rows if row['id'] in quest_ids]
+ result['questPlans']=[]
+ for row in rows:
+  plan,reason=quests.select_squad(match,[row])
+  result['questPlans'].append(dict(questId=row['id'],description=row['description'],current=row['current'],target=row['target'],eligibleSquad=bool(plan),reason=reason,unitBases=[u['base'] for u in plan['units']] if plan else []))
+ result['targetEligibility']=[dict(zoneId=zone['id'],zoneState=zone['state'],attemptCompleted=zone.get('attemptCompleted',False),reportedSquadCount=zone['count'],returnedSquadStatuses=zone.get('returnedSquadStatuses',{}),targets=[dict(targetId=target['id'],ownerId=target.get('playerId'),opponentId=match.get('opponentId'),eligible=quests.attack_target(zone,target,match),reasonCodes=quests.attack_target_reasons(zone,target,match)) for target in zone.get('remainingSquadRows',[])]) for zone in match['targets']]
  journal=ledger.for_session(session);state=journal.state(journal.key(text(session._initial,1),match))
  native_used=set(match['usedUnitIds']);targets={t['id']:t for z in match['targets'] for t in z.get('remainingSquadRows',[])}
  result['attempts']=[dict(row,nativeConsumedUnits=sorted(set(row['units'])&native_used),targetStillAvailable=row['targetId'] in targets) for row in state['attempts']]

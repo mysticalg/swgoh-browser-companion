@@ -119,10 +119,21 @@ def entry_data(response,match=None):
  return raw
 
 def attack_target(zone,target,match):
- return (zone.get('state') in (2,3) and not zone.get('attemptCompleted')
-         and bool(zone.get('id')) and bool(target.get('id')) and target.get('status')==1
-         and not target.get('lockName') and target.get('playerId')==match.get('opponentId')
-         and character_target(target))
+ return not attack_target_reasons(zone,target,match)
+
+def attack_target_reasons(zone,target,match):
+ """Exact admission failures; inspection never relaxes the native guards."""
+ reasons=[]
+ if zone.get('state') not in (2,3):reasons.append('zone-not-reachable')
+ if zone.get('attemptCompleted'):reasons.append('zone-attempt-completed')
+ if not zone.get('id'):reasons.append('missing-zone-id')
+ if not target.get('id'):reasons.append('missing-squad-id')
+ if target.get('status')!=1:reasons.append('squad-not-available')
+ if target.get('lockName'):reasons.append('squad-lock-present')
+ if target.get('playerId')!=match.get('opponentId'):reasons.append('squad-owner-mismatch')
+ if not target.get('squad'):reasons.append('squad-cells-not-returned')
+ elif not character_target(target):reasons.append('squad-not-confirmed-character')
+ return reasons
 
 def diagnostic(session,match,zone,target,plan,phase,attempt_id,request,started,failure=None):
  import hashlib,time,job_control
