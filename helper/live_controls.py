@@ -5,10 +5,18 @@ The HTTP thread only appends commands; it never touches an active Session.
 """
 import copy,json,secrets,sys,threading,time,uuid
 from web_origin import trusted
+from quest_donation_diagnostics import failure_details, safe_command_result
 
-_lock=threading.RLock()
-_rows=[]
-_processing=set()
+_lock=globals().get('_lock') or threading.RLock()
+_rows=globals().get('_rows',[])
+_processing=globals().get('_processing',set())
+# Preserve uncertainty across idle module reloads. A fresh explicit read clears it.
+_reconciliation=globals().get('_reconciliation',{})
+
+class LiveCommandError(RuntimeError):
+ def __init__(self,diagnostic):
+  self.diagnostic=diagnostic
+  super().__init__('Live command '+diagnostic['commandKind']+' could not be confirmed during '+diagnostic['requestPhase']+'; refresh before continuing')
 
 def public():
  with _lock:return dict(supported=True,commands=copy.deepcopy(_rows[-50:]))
@@ -26,6 +34,7 @@ def enqueue(code,kind,payload=None,request_id=None):
   for row in _rows:
    if request_id and row.get('requestId')==request_id and row['allyCode']==code:return copy.deepcopy(row)
    if row['status'] in ('queued','running') and row['allyCode']==code and row['kind']==kind and row['payload'].get('energyType')==payload.get('energyType'):return copy.deepcopy(row)
+  if kind=='energy.refill' and str(code) in _reconciliation:raise ValueError('Refresh this account before another refill; the previous live command is unconfirmed')
   if sum(row['status'] in ('queued','running') for row in _rows)>=64:raise ValueError('The live command queue is full')
   row=dict(id=uuid.uuid4().hex,requestId=request_id,allyCode=code,kind=kind,payload=dict(payload),status='queued',queuedAt=time.time())
   _rows.append(row)
@@ -54,25 +63,43 @@ def boundary(session,profile):
     job_control.checkpoint()
     with _lock:command.update(status='running',startedAt=time.time())
     operation_log.emit('Queued live command · '+command['kind'])
+    phase='account-refresh' if command['kind']=='refresh' else 'refill-import';result=None;mutation_possible=False
     try:
      session._account_read_cache=None;session._account_enriched_cache=None
      if command['kind']=='refresh':
       profile=session.account(compact=True);result=dict(refreshed=True)
+      if str(profile.get('allyCode') or '').replace('-','')!=code:raise RuntimeError('Refresh returned a different account')
+      with _lock:_reconciliation.pop(code,None)
      else:
       from energy_refills import manual_refill
+      phase='manual-refill';mutation_possible=True
       profile,result=manual_refill(session,command['payload'],lambda value:None)
       spent=result.get('crystalsSpent')
       if type(spent) is int:session._manual_crystals_spent=getattr(session,'_manual_crystals_spent',0)+spent
-      if result.get('costUnconfirmed'):raise RuntimeError(result['error'])
+      if result.get('costUnconfirmed') or result.get('status')=='needs attention':
+       phase='refill-reconciliation';raise RuntimeError('Unconfirmed refill result')
      with _lock:command.update(status='failed' if result.get('error') else 'finished',result=result,finishedAt=time.time())
      operation_log.emit('Live command '+command['status']+' · '+command['kind'],'warning' if result.get('error') else 'success')
     except job_control.JobCancelled:
-     with _lock:command.update(status='cancelled',finishedAt=time.time())
+     with _lock:
+      command.update(status='cancelled',finishedAt=time.time(),reconciliationRequired=mutation_possible)
+      if mutation_possible:_reconciliation[code]=dict(commandId=command['id'],requestPhase=phase,mutationMayHaveOccurred=True)
      raise
-    except Exception:
-     with _lock:command.update(status='failed',error='Live command could not be confirmed; not retried',finishedAt=time.time())
-     operation_log.emit('Live command could not be confirmed; stopped without retrying','warning')
-     raise RuntimeError('Live command could not be confirmed; refresh before continuing') from None
+    except Exception as failure:
+     diagnostic=failure_details(failure,phase,mutation_possible)
+     token=job_control.current()
+     diagnostic.update(commandId=command['id'],commandKind=command['kind'],allyCode=code,runId=token.get('id') if token else None)
+     # Refill implementations may already return a bounded reconciliation result.
+     # Keep its facts without publishing arbitrary error strings or request data.
+     if result is not None:diagnostic['commandResult']=safe_command_result(result)
+     with _lock:
+      command.update(status='failed',error='Live command could not be confirmed; not retried',diagnostic=diagnostic,finishedAt=time.time())
+      if result is not None:command['result']=safe_command_result(result)
+      if mutation_possible:_reconciliation[code]=diagnostic
+      for queued in _rows:
+       if queued['allyCode']==code and queued['status']=='queued' and queued['kind']=='energy.refill':queued.update(status='blocked',error='Earlier live command needs reconciliation; refill not sent',finishedAt=time.time())
+     operation_log.emit('Live command '+command['kind']+' | '+phase+' | '+diagnostic['exceptionType']+'; stopped without retrying','warning')
+     raise LiveCommandError(diagnostic) from None
   if batch:batch.take(profile,0,{},0)
   return profile
  finally:
