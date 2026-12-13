@@ -1,0 +1,69 @@
+{
+  "originalBytes": 9760267,
+  "compactBytes": 8791736,
+  "savedBytes": 968531,
+  "reductionPercent": 9.923201896013701,
+  "projectionMs": 21.720299999287818,
+  "omittedHistoricalSnapshots": {
+    "remaining": 5,
+    "conditions": 3,
+    "objectives": 1
+  },
+  "topLevelBytes": [
+    {
+      "field": "multiRun",
+      "bytes": 5179437
+    },
+    {
+      "field": "accountBalances",
+      "bytes": 4145675
+    },
+    {
+      "field": "operationLog",
+      "bytes": 430941
+    },
+    {
+      "field": "liveControls",
+      "bytes": 1382
+    },
+    {
+      "field": "operationProgress",
+      "bytes": 950
+    },
+    {
+      "field": "savedAccounts",
+      "bytes": 543
+    },
+    {
+      "field": "accountRuns",
+      "bytes": 516
+    },
+    {
+      "field": "shipmentWatcher",
+      "bytes": 138
+    },
+    {
+      "field": "jobControl",
+      "bytes": 87
+    },
+    {
+      "field": "nonce",
+      "bytes": 45
+    },
+    {
+      "field": "operationHistory",
+      "bytes": 32
+    },
+    {
+      "field": "maintenance",
+      "bytes": 20
+    }
+  ],
+  "qualification": "Offline supplied snapshot only; size projection is not game RPC throughput or live network latency",
+  "repeatProjectionMs": [
+    21.720299999287818,
+    20.09659999930591,
+    23.170500000560423
+  ],
+  "fixture": "explicitly authorized held diagnostic; native values not persisted"
+}
