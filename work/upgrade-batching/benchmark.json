@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "scenario": "same-selected-unit-one-complete-tier-six-distinct-ready-recipes",
+  "nativeMutationDelaySeconds": 1.2,
+  "snapshotDelaySeconds": 2.3,
+  "baseline": {
+    "requests": 27,
+    "fullSnapshots": 14,
+    "elapsedSeconds": 47.8
+  },
+  "candidate": {
+    "requests": 7,
+    "fullSnapshots": 4,
+    "elapsedSeconds": 12.8
+  },
+  "sameConfirmedFinalState": true,
+  "sameCreditsSpent": 60,
+  "crystalsSpent": 0,
+  "liveBenchmark": false,
+  "gameRequestsSent": 0
+}
