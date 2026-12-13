@@ -186,7 +186,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
         geometry.deleteAttribute('skinWeight');geometry.deleteAttribute('skinIndex');geometry.morphAttributes = {};geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
         const bakedMesh = new THREE.Mesh(geometry, mesh.material);bakedMesh.name = mesh.name;bakedMesh.userData.rosterBodyRole=mesh.userData.rosterBodyRole;bakedMesh.userData.rosterBodySourceRef=reference.sourceRef;baked.add(bakedMesh);
       });
-      const packingBounds=referenceBodyPacking&&nativePose?measureNativeReferencePackingBounds({object:gltf.scene,record:row,pose:nativePose,sourceRef:reference.sourceRef}):undefined;
+      const packingBounds=dynamic?.packingBounds||(referenceBodyPacking&&nativePose?measureNativeReferencePackingBounds({object:gltf.scene,record:row,pose:nativePose,sourceRef:reference.sourceRef}):undefined);
       let anatomy;
       try {anatomy = measureAnatomicalSamples(samples, {verified: true, sourceRef: 'exact posed native bone skin/probe semantics; no renderer-height fit', modelSha256: row.modelSha256, space: 'export-local'});}
       catch {fail('native-anatomical-sole-or-head-probes-unavailable');}

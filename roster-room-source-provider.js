@@ -1,4 +1,5 @@
 import {createRosterNativeIdleRuntime, NATIVE_IDLE_CATALOGUE_SHA256,NATIVE_SKIN_RECOVERY_CATALOGUE_SHA256} from './roster-room/native-idle-runtime.js';
+import {createExactBodyPackingEvidence,EXACT_BODY_PACKING_CATALOGUE_SHA256} from './roster-room/native-exact-body-packing.js';
 import * as THREE from 'three';
 import {createRosterSourceEvidence, BASIS} from './assets/roster-room-source-evidence/provider-evidence.js';
 import {createNativeRosterModelProvider} from './roster-room/native-provider.js';
@@ -156,7 +157,7 @@ function resizeOverviewTextures(root, maximum) {
 export async function createRosterRoomSourceProvider({catalogue, bindings, manifest, baseURL, catalogueBytes,
   evidenceBaseURL = new URL('../assets/roster-room-source-evidence/', baseURL),
   fetcher = globalThis.fetch, crypto = globalThis.crypto, loader, maxTemplates = 8,
-  maxBytes = 512 * 1024 * 1024, maxTextureSize = 256, referenceBodyPacking = false, parent = ROSTER_STAGE_BASIS,
+  maxBytes = 512 * 1024 * 1024, maxTextureSize = 256, referenceBodyPacking = false, exactBodyPacking = false, bodyPackingCatalogueBytes, bodyPackingBaseURL=new URL('../roster-room-body-packing/',evidenceBaseURL), parent = ROSTER_STAGE_BASIS,
   poseOverlay = true, poseOverlayBaseURL = new URL('../roster-room-pose-gaps/', evidenceBaseURL),
   remainingPoseOverlay = poseOverlay, remainingPoseBaseURL = new URL('../roster-room-pose-remaining15/', evidenceBaseURL),
   animateNativeIdles = false, nativeIdleCatalogueBytes, nativeIdleBaseURL = new URL('../roster-room-animated-idles/', evidenceBaseURL),
@@ -193,6 +194,7 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
     remaining = await createRemainingPoseEvidence({catalogueBytes: matrixBytes, baseCatalogueBytes: intact, inputBytes, nativeProofBytes, crypto});
     remainingRecords = JSON.parse(new TextDecoder().decode(matrixBytes)).records;
   }
+  let bodyPacking=null;if(typeof exactBodyPacking!=='boolean')throw TypeError('Explicit exact-cycle body packing policy required');if(exactBodyPacking){const packingAssets=new URL(bodyPackingBaseURL);if(packingAssets.origin!==assets.origin||!packingAssets.pathname.endsWith('/roster-room-body-packing/')||packingAssets.username||packingAssets.password||packingAssets.search||packingAssets.hash)throw TypeError('Same-origin exact body packing package required');bodyPacking=await createExactBodyPackingEvidence({catalogueBytes:bodyPackingCatalogueBytes??await bytesAt('catalogue.json',EXACT_BODY_PACKING_CATALOGUE_SHA256,undefined,packingAssets),crypto});}
   let idleRuntime = null;
   if (typeof animateNativeIdles !== 'boolean') throw TypeError('Explicit original idle animation policy required');
   if (animateNativeIdles) {
@@ -249,13 +251,13 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
       qualifications: nativeMatrix ? 'Exact native local-matrix source photo; body/default fingers; no full Animator/finger/world-chain parity' :
         (replacement ? pose.nativeEvaluation.humanoid : pose.legacyHumanoid) ? 'Native source body/default fingers and complete generic channels at proven sample; no full graph/finger/loop parity' : 'Original complete native direct channels at proven sample; no live graph/loop parity'};
   }
-  const provider = createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL, loader, fetcher, crypto, maxTemplates, maxBytes: animateNativeIdles ? maxBytes-nativeIdleMaxBytes : maxBytes, referenceBodyPacking,
+  const provider = createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL, loader, fetcher, crypto, maxTemplates, maxBytes: animateNativeIdles ? maxBytes-nativeIdleMaxBytes : maxBytes, referenceBodyPacking:referenceBodyPacking||exactBodyPacking,
     animatedPoseAdmissionFor: idleRuntime ? record=>idleRuntime.admissionFor(record) : undefined,
-    animatedPoseFor: idleRuntime ? async context=>{const candidate=await idleRuntime.prepare({...context,basis:rowFor({...context.record,definition:context.entry.definition})});if(candidate.available===true)try{candidate.resizedTextures=resizeOverviewTextures(context.gltf.scene,maxTextureSize);}catch(error){candidate.release();throw error;}return candidate;} : undefined,
+    animatedPoseFor: idleRuntime ? async context=>{const basis=rowFor({...context.record,definition:context.entry.definition}),candidate=await idleRuntime.prepare({...context,basis});if(candidate.available===true)try{candidate.resizedTextures=resizeOverviewTextures(context.gltf.scene,maxTextureSize);if(bodyPacking)candidate.packingBounds=await bodyPacking.forCycle({record:{...context.record,definition:context.entry.definition},pose:candidate.nativePose,basis,source:candidate.packingSource,envelope:candidate.envelope});}catch(error){candidate.release();throw error;}return candidate;} : undefined,
     referenceFor: evidence.referenceFor, semanticFor: evidence.semanticFor, poseAdmissionFor, sourcePoseFor,
     poseIdentityFor(record) {return remainingFor(record)?.sha256 || overlayFor(record)?.sha256 || rowFor(record).poseEvidence.sha256;}});
   return Object.freeze({...provider, diagnostics:()=>({...provider.diagnostics(),...(idleRuntime?{idlePayload:idleRuntime.diagnostics(),totalBudgetBytes:maxBytes,estimatedCombinedBytes:provider.diagnostics().retainedBytes+idleRuntime.diagnostics().bytes}: {})}),nativeIdleCoverage:()=>idleRuntime?.coverage()||[], basis: ROSTER_STAGE_BASIS,
-    revision: (idleRuntime ? 'native-idle-v1:' : 'native-photo-v4:') + (idleRuntime ? NATIVE_IDLE_CATALOGUE_SHA256 + ':' : '') + (remaining ? REMAINING_SHA256 : 'no-matrix') + ':' + (overlay ? POSE_OVERLAY_SHA256 : 'base4958') + ':texture' + maxTextureSize + (referenceBodyPacking?':reference-body-packing-v1':''),
+    revision: (idleRuntime ? 'native-idle-v1:' : 'native-photo-v4:') + (idleRuntime ? NATIVE_IDLE_CATALOGUE_SHA256 + ':' : '') + (remaining ? REMAINING_SHA256 : 'no-matrix') + ':' + (overlay ? POSE_OVERLAY_SHA256 : 'base4958') + ':texture' + maxTextureSize + (referenceBodyPacking?':reference-body-packing-v1':'')+(exactBodyPacking?':exact-body-x:'+EXACT_BODY_PACKING_CATALOGUE_SHA256:''),
     sourceSummary: {...evidence.summary, poseOverlay: overlay?.coverage || null, remainingPose: remaining?.coverage || null}, sourceReceipt: record => rowFor(record), poseAudit: () => [...applied.values()].map(row => ({...row})),
     destroy() {if (dead) return;dead = true;provider.destroy();idleRuntime?.dispose();applied.clear();remaining?.dispose();overlay?.dispose();evidence.dispose();}});
 }

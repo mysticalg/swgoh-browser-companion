@@ -170,7 +170,7 @@ export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset
       const envelope=measureNativeIdleEnvelope(gltf.scene,metadata,held.data,adapter);timing.envelopeMs=performance.now()-stage;apply(0);abort(signal);
       const skinReceipt={mode:variant.skinMode,originalWeightedSkinRestored:true,basisReceiptSha256:variant.receiptSha256,priorSourcePoseSha256:variant.priorSourcePoseSha256,sourceBundleSha256:metadata.sourceBundleSha256,...(recovered?{recoveryOverlaySha256:recoveryHeld.recoveryOverlaySha256,recoveredSkinsInstalled:true}:{})};
       installed?.commit();let released=false;const templateLease=held;held=null;
-      return {available:true,envelope,skinAudit,semanticAliases:installed?.semanticAliases,
+      return {available:true,envelope,skinAudit,packingSource:{modelSha256:record.modelSha256,sourceCycleSha256:row.sha256,sourceMatricesRawSha256:metadata.matrices.rawSha256,sourceBundleSha256:metadata.sourceBundleSha256,basisReceiptSha256:variant.receiptSha256,priorSourcePoseSha256:variant.priorSourcePoseSha256,recoveryOverlaySha256:recovered?row.skinReceiptSha256:null,frames:metadata.sourceTime.frames},semanticAliases:installed?.semanticAliases,
         nativePose:{verified:true,applied:true,modelSha256:record.modelSha256,legacyPoseSha256:record.poseSha256,sha256:row.sha256,time:metadata.sourceTime.start,clipStart:metadata.sourceTime.start,clipStop:metadata.sourceTime.stop,
           source:/homescr|detail/i.test(metadata.clipName)?'native-home':'native-standing',name:metadata.clipName,binding:'original-source-native-idle-cycle',baked:false,limitations:metadata.limitations},
         async createAnimation({object,phaseSeed,signal,hasCompetingMixer}){
