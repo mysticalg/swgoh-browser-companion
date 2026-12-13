@@ -461,3 +461,10 @@ click requests across cancellation, mute and disposal. Stale settlements cannot
 replace active sound state or release a newer claim. A delayed-response test
 uses the real ClassicVoicebox with verified bytes and a shared arbiter; it failed
 before the fix and passes afterward. No timing, voice or manifest changes.
+
+Offline resume now treats exact-hash `pending-review` recordings as completed
+synthesis. Previously it skipped only `ready` rows, so resuming a bounded queue
+could regenerate a successful line that was merely awaiting listening review.
+Cache reuse verifies the exact key, expected filename and MP3 hash; missing,
+changed, malformed or failed receipts remain retryable. The Python-only resume
+regression runs without importing/loading a model or touching GPU/account data.

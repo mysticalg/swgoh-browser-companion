@@ -30,6 +30,14 @@ def admitted(profile,speaker):
  native=all(evidence.get(k) for k in ['eventName','eventId','mediaId','packageSha256','nativeBindingSha256'])
  online=evidence.get('kind')=='online-character-sample' and all(evidence.get(k) for k in ['sourceURL','boardURL','production','characterIdentity'])
  return profile.get('status')=='ready' and profile.get('speechReviewed') is True and profile.get('definition')==speaker and evidence.get('definition')==speaker and (native or online) and len(profile.get('referenceSha256',''))==64
+def cached_line_valid(key,row,target):
+ # Awaiting listening review is still a completed synthesis, not a retry.
+ if not row or row[0] not in {'ready','pending-review'} or not target.is_file():return False
+ try:
+  receipt=json.loads(row[1])
+  return receipt.get('id')==key and receipt.get('file')==target.name and file_sha(target)==receipt.get('sha256')
+ except (OSError,ValueError,TypeError):return False
+
 def main(args):
  voices=json.loads(args.voices.read_text(encoding='utf8'));profiles=voices['profiles'];lines=list(read_lines(args.lines));counts={};ready=[];pending={}
  for line in lines:
@@ -69,9 +77,7 @@ def main(args):
    if SHA(line['text'].encode())!=line['textHash']:raise ValueError('Dialogue content hash mismatch')
    identity={'speaker':speaker,'voiceVersion':profile['version'],'textHash':line['textHash'],'referenceSha256':profile['referenceSha256'],'engine':engine};key=SHA(canonical(identity).encode());target=args.output/(key+'.mp3')
    old=connection.execute('SELECT status,receipt,attempts FROM audio WHERE id=?',(key,)).fetchone()
-   if old and old[0]=='ready' and target.exists():
-    receipt=json.loads(old[1])
-    if file_sha(target)==receipt['sha256']:continue
+   if cached_line_valid(key,old,target):continue
    if old and old[2]>=args.retries:continue
    attempted+=1;tick=time.monotonic();tmp=args.output/(key+'.part.mp3');wav=args.work/(key+'.wav')
    connection.execute('INSERT INTO audio(id,speaker,status,attempts) VALUES(?,?,?,1) ON CONFLICT(id) DO UPDATE SET status=excluded.status,attempts=audio.attempts+1',(key,speaker,'generating'));connection.commit()
