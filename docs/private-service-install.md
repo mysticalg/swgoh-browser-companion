@@ -189,10 +189,33 @@ handoff. **Restart after a completed import** to release empty SQLite/cache
 handles before checking migrated state. Only the primary owner performs that
 safe handoff and any later automation enablement.
 
+## Updating an enabled but idle service
+
+`idle_update.py` is an administrative handoff utility; it sends no game
+requests. Its `freeze_and_stop` requires an idle, disconnected status, an
+unchanged saved-account count and no queued live commands. It writes a private
+maintenance flag owned by the existing service user, verifies that the helper
+observes it, drains existing HTTP handlers, then checks idle state again before
+the caller's service-stop callback. This prevents an already-admitted POST from
+racing the stop. Existing TCP TIME_WAIT entries are not active handlers.
+
+If any check fails, the utility restores the previous flag and never retries a
+game action or cancels an account job. A successful handoff retains maintenance;
+the caller must keep it through installation, read-only browser validation and
+history/session comparison. Only then restore the old flag and explicitly
+enable automation at the existing safe boundary. The initial older helper must
+also be disconnected because it lacks the watcher's later inside-lock gate.
+
+The updater must capture persisted history and session digests **after** the
+verified idle stop and compare those exact values after installation. Do not
+assume a previous migration's event count remains current after user activity.
+Never print session contents, keys, the owner's access file or private records.
+
 ## Local verification performed
 
 ```powershell
 python -m unittest discover -s tests -p test_private_deploy.py -v
+python -m unittest discover -s tests -p test_private_idle_update.py -v
 ```
 
 The tests compile the embedded Python and exercise pure archive/hash, origin,
