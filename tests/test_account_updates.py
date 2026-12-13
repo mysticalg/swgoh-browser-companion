@@ -58,6 +58,18 @@ class AccountUpdateTests(unittest.TestCase):
   for profile in (first,cached,self.state['profile'],self.state['accountBalances']['accounts'][0]):self.assertEqual(profile['questToasts'],evidence)
   import account_balances
   self.assertEqual(account_balances.summary(first)['questToasts'],evidence)
+ def test_replaced_protocol_methods_are_rewrapped_despite_retained_class_version(self):
+  cls=type(self.session);base=cls._account_updates_base_account
+  def new_account(session,compact=False):
+   result=base(session,compact=compact);result['newProtocolMethod']=True;return result
+  def new_rpc(session,*args,**kwargs):return None
+  cls.account=new_account;cls.rpc=new_rpc
+  updates.install(cls)
+  result=self.session.account(compact=True)
+  self.assertTrue(result['newProtocolMethod']);self.assertEqual(self.session.reads,1)
+  self.assertEqual(cls.account._account_updates_wrapper_version,updates._INSTALL_VERSION)
+  self.assertEqual(cls.rpc._account_updates_wrapper_version,updates._INSTALL_VERSION)
+  wrapped=cls.account;updates.install(cls);self.assertIs(cls.account,wrapped)
  def test_no_cache_outside_run_and_full_refresh_reuses_only_within_operation(self):
   self.scope=None
   self.session.account(compact=True);self.session.account(compact=True)

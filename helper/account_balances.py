@@ -1,6 +1,6 @@
 """Read-only, compact balance snapshots for saved accounts."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import time
+import time,copy
 
 from protocol import Session,decode,first,text
 import session_store
@@ -8,7 +8,7 @@ import session_store
 
 def summary(profile):
     """Return only public account labels and balance fields, never session data."""
-    return {
+    result = {
         'allyCode': str(profile.get('allyCode') or ''),
         'name': str(profile.get('name') or 'SWGoH account'),
         'portraitId': str(profile.get('portraitId') or ''),
@@ -26,6 +26,13 @@ def summary(profile):
         ],
         'syncedAt': int(profile.get('syncedAt') or time.time()),
     }
+    # This module is reloaded by the balance worker. Keep confirmed scene/feed
+    # metadata here rather than relying on an install-time wrapper that reload
+    # replaces. All fields come from this same completed account read.
+    for key in ('roster','rosterCount','snapshotRevision','balanceRevision','balanceSyncedAt','dailyResetAt','energyRefillQuotes','cantinaUnlockHistory','questToasts'):
+        if key in profile:
+            result[key] = copy.deepcopy(profile[key])
+    return result
 
 
 def fetch(accounts, active_profile=None, cached=None, max_age=120, progress=None, active_session=None, force=False):

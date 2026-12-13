@@ -9,7 +9,7 @@ import account_inspection
 
 _state=None
 _lock=None
-_INSTALL_VERSION=4
+_INSTALL_VERSION=5
 RESOURCE_FIELDS=('currencies','energy','serverTime','dailyResetAt','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -131,9 +131,13 @@ def install(session_class=None):
   from protocol import Session
   session_class=Session
  account_inspection.install_session(session_class)
- if session_class.__dict__.get('_account_updates_version')==_INSTALL_VERSION:return
+ if session_class.__dict__.get('_account_updates_version')==_INSTALL_VERSION and getattr(session_class.account,'_account_updates_wrapper_version',None)==_INSTALL_VERSION and getattr(session_class.rpc,'_account_updates_wrapper_version',None)==_INSTALL_VERSION:return
  installed=session_class.__dict__.get('_account_updates_installed')
- original_account=session_class.__dict__.get('_account_updates_base_account')
+ current_account=session_class.account
+ # Idle protocol reload replaces methods in-place but retains class flags.
+ # Adopt the new base method; never let an old flag suppress its observer.
+ was_wrapper=getattr(current_account,'__globals__',{}).get('__name__')==__name__ or hasattr(current_account,'_account_updates_wrapper_version')
+ original_account=session_class.__dict__.get('_account_updates_base_account') if was_wrapper else getattr(current_account,'__wrapped__',current_account)
  if original_account is None:
   original_account=getattr(session_class.account,'__wrapped__',session_class.account) if installed else session_class.account
  # Retain outer cancellation/transport guards on an older linked class.
@@ -168,6 +172,7 @@ def install(session_class=None):
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   return profile if compact else enriched_snapshot(self,profile,scope)
 
+ rpc._account_updates_wrapper_version=_INSTALL_VERSION;account._account_updates_wrapper_version=_INSTALL_VERSION
  session_class.rpc=rpc;session_class.account=account
  session_class._account_updates_installed=True
  session_class._account_updates_base_account=original_account
