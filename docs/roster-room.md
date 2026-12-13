@@ -3,7 +3,7 @@
 This module supplies a separate 3D collection scene, strict confirmed ownership
 projection, measured school-photo rows and a bounded original-source provider.
 The current real eight-account capture contains **214 unique characters / 770
-ownerships**: **156 render in original source poses; 58 remain explicitly
+ownerships**: **199 render in original source poses; 15 remain explicitly
 pending concrete pose evidence**. All 351 published models now have matching
 native unit-basis receipts. Missing scale evidence is no longer the reason for
 pending collection members. Primary still owns the actual app mount/feed/view
@@ -161,8 +161,7 @@ new source-evidence assets and matching tools/tests/docs/work were imported;
 no archive provider or root application replaced active code. The source
 catalogue is separately pinned at
 `c7f9ea4ed5ed319060a8465d3cfd3eb75f8dea3f84382470d545c448a99e87d0`.
-A package-local .gitattributes rule overrides the parent assets text/eol rule
-and preserves exact source-package bytes.
+A package-local .gitattributes rule preserves exact source-package bytes.
 
 The provider fetches that one static catalogue and lazily requests only admitted
 model/idle/source-pose records. All source model and pose receipt bytes are
@@ -206,7 +205,7 @@ full Animator, finger, blend, graph and loop parity is not claimed.
 
 A source-proven pose can be at any recorded nonnegative clip time within its
 pinned clip. The provider retains pose.time/source receipt; it never extrapolates
-an unsupported zero sample. The current supplied complete records are at zero.
+an unsupported zero sample. Base records use zero; the overlay below also supplies two proved nonzero endpoints.
 Non-unit source quaternions beyond the conservative Three conversion tolerance
 are not silently normalized. Euler-order and exact duplicate-path gaps are
 also pending until native conversion/binding evidence proves a correction.
@@ -234,6 +233,57 @@ sourceSummary, sourceReceipt(scope), poseAudit() and diagnostics() expose
 account-free fingerprints, pose times, original-skin round-trip errors,
 qualification/probe methods, resource bounds and retained-byte estimates.
 Destroy the provider only after all room/shared leases have been released.
+
+## 43-case exact source-pose overlay
+
+The default source provider now loads the immutable roster-room-pose-gaps
+catalogue and its 43 pose receipts. The base 4958 source package is unchanged.
+Production initialization reads only same-origin static asset paths:
+
+- assets/roster-room-source-evidence/catalogue.json
+- assets/roster-room-pose-gaps/catalogue.json
+- assets/roster-room-pose-gaps/source/primary-input-scope.json
+
+The last file is the exact 207633-byte original source-only input, including
+its CRLF bytes, SHA256 91b6df75937cbdd6d13ea4e54c719fd7de65ddba9f6c85e8555aa7a66b17b9da.
+Its package-local attributes preserve bytes. No work/ path is requested by the
+runtime. The overlay catalogue SHA is
+5cbef08c8aff04a27dc0fa26e238010d0f203a38dd09669a47c860e999f99a2d.
+For explicit base-regression/tooling use only, poseOverlay:false retains the
+previous base provider; the app default admits the corrected records.
+
+Exact original Transform IDs and GLTF node indices drive the full source
+hierarchy, including roots/ancestors. Original renderer IDs/indices select
+skinned inputs and rigid attachments; duplicate left/right props never match
+by display/mesh name. Original weighted binds use the same shared per-vertex
+inverse kernel as the base provider. Each posed renderer is independently
+checked against original source bounds, after converting only the audit
+points through modelToNativeMatrix. The actual meshes remain in export-local
+space and receive only the declared authored-stage outer scale.
+
+The original 773 unresolved channels classify as 16 exact own-target bindings
+and 757 proved nonbinding inputs. Every nonbinding CRC is checked against the
+complete own source hierarchy and Avatar IDs, retains null transform identity
+and no exported-skin influence, and remains in its immutable receipt. Unknown
+own-target channels still reject; none are remapped to similar names. Original
+component-channel nonbinding proof is checked separately. Native Avatar rows
+without an own runtime target are recorded without leaf-name substitution.
+
+Cal and IG11 use new exact own-controller clips/pose receipt hashes. Legacy
+idle SHA remains a relationship, never an assertion that those bytes contain
+the new clip. Cache identity includes the actual source-pose SHA, and provider
+revision identifies the overlay. Source clipStart/clipStop validate sourceTime
+independently of the legacy sidecar duration. Enfys retains 6.083332061767578s
+and Zombie 3.4583334922790527s; presentationTime 0 holds that exact sampled pose.
+No guessed zero, unsupported interpolation or native looping graph is claimed.
+
+Talon's weighted Euler uses its supplied original native conversion quaternion,
+with original degrees and icall evidence retained. Exact native vector values
+are preserved without normalization fitting. This overlay additionally has
+independently checked whole posed original geometry; remaining base quaternion,
+Euler and ambiguous-node cases lacking their own proof stay pending. All 43
+local actual-GLB replays match the source bounds within 4.629859401972247e-7
+source units. This does not establish full Animator/finger/graph parity.
 
 ## General original-record validation pipeline
 
@@ -411,7 +461,7 @@ final destroy after all other views have released it.
 
 ## Verification and exact remaining inputs
 
-    node --test --test-concurrency=1 tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js tests/roster-room-source-evidence.test.js tests/roster-room-source-provider.test.js tests/roster-room-source-browser.test.js
+    node --test --test-concurrency=1 tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js tests/roster-room-source-evidence.test.js tests/roster-room-source-provider.test.js tests/roster-room-pose-gaps.test.js tests/roster-room-pose-overlay-runtime.test.js tests/roster-room-source-browser.test.js
     python -m unittest discover -s tests -p test_roster_room_source_evidence.py -v
 
 The real cached check requires explicitly setting ROSTER_ROOM_CACHED_STATUS to
@@ -437,44 +487,42 @@ Actual scene evidence is work/roster-room/full-source/browser-report.json and:
 - actual-subset-980.png and actual-subset-mobile.png: confirmed selected subset,
   responsive viewport without outer document overflow.
 
-Recorded full-scope result: **214 total / 156 rendered / 58 pending**, with 770
-ownerships and 8/8 confirmed accounts. Source rendering uses 681,080 triangles,
-442 draw calls,426 geometries and346 textures. Estimated retained model data is
-174,063,903 bytes (about166 MiB), below 512 MiB. Initial source settling took
-13.75s in the first run; timings vary. Only two loads occur concurrently. There
+Recorded full-scope result: **214 total / 199 rendered / 15 pending**, with 770
+ownerships and 8/8 confirmed accounts. Source rendering uses 868,637 triangles,
+553 draw calls,535 geometries and440 textures. Estimated retained model data is
+221,994,488 bytes (about 211.7 MiB), below 512 MiB. Initial source settling took
+16.68s in the first overlay run; timings vary. Only two loads occur concurrently. There
 are zero active animation mixers, API/external/failed requests or browser
 errors. Actual single-account/subset changes, complete generation cleanup,
 hide/reentry, privacy, measured height ordering and provider teardown pass.
 
 All 351 basis references pass. Current complete-pose runtime admission across
-the entire source catalogue is 251; 100 remain pending precise original-pose
-conditions. The actual collection's 58 pending reasons are:
+the base source catalogue is 251; the disjoint 43 corrected records bring the
+current provider to 294 admitted catalogue records. The actual collection's 15
+pending reasons are:
 
 | Reason | Actual characters |
 | --- | ---: |
-| Unresolved original generic binding CRCs |39 |
 | Native quaternion-to-matrix semantics need proof |12 |
 | Native Euler order/units need proof |2 |
-| Exact own-controller idle unavailable |2 |
-| Exact source sample unavailable |2 |
 | Ambiguous original duplicate source path |1 |
 
-The exact58 definition IDs/model hashes/legacy idle hashes/source-pose hashes,
+The exact 15 remaining definition IDs/model hashes/legacy idle/source-pose hashes,
 source bundle/root/Avatar/controller/clip fingerprints, CRC values and offending
 conversion channels are in ignored
-work/roster-room/source-pose-gaps-actual58.json. All are real source gaps, not
+work/roster-room/source-pose-gaps-actual15.json. All are real source gaps, not
 missing scale, fabricated ownership or a small resident-budget cutoff. Initial
 43-source-gap and catalogue-wide23-conversion-gap artifacts remain available
 for the separately owned native evidence follow-up.
 
 The compatibility fixture's old two-character and230-entry synthetic tests
 remain useful admission/queue regressions; they are superseded as full-scene
-coverage evidence by the real156-character scene above. They do not certify
+coverage evidence by the real 199-character scene above. They do not certify
 unfixed legacy dynamic skin or all351 natural poses.
 
 Primary still owns the actual app mount/view selector, strict confirmed feed,
 shared provider/variant integration and served full-app QA after the Cantina
-owner releases main. Remaining58 pose corrections require their original
+owner releases main. Remaining 15 pose corrections require their original
 source sampling/binding/conversion evidence. This is a real full-collection
 rendering milestone with explicit source gaps, not completion of the user's
 all-collected request. No game mutation, publication or deployment occurred.

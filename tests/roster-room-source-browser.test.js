@@ -25,7 +25,8 @@ test('actual eight-account collection renders all admissible original source pos
   const server = await preview({configFile: false, root, logLevel: 'error', build: {outDir}, preview: {host: '127.0.0.1', port: 0},
     plugins: [{name: 'original-roster-static-assets', configurePreviewServer(vite) {
       for (const [prefix, directory, allow] of [['/character-models', 'dist/character-models', name => name === 'manifest.json' || /^[a-z0-9_-]+-[a-f0-9]{16}\.(glb|json)$/.test(name)],
-        ['/assets/roster-room-source-evidence', 'assets/roster-room-source-evidence', name => name === 'catalogue.json' || /^poses\/[a-z0-9_-]+\.json$/.test(name)]]) {
+        ['/assets/roster-room-source-evidence', 'assets/roster-room-source-evidence', name => name === 'catalogue.json' || /^poses\/[a-z0-9_-]+\.json$/.test(name)],
+        ['/assets/roster-room-pose-gaps', 'assets/roster-room-pose-gaps', name => name === 'catalogue.json' || name === 'source/primary-input-scope.json' || /^poses\/[a-z0-9_-]+\.json$/.test(name)]]) {
         vite.middlewares.use(prefix, async (request, response, next) => {
           const name = new URL(request.url, 'http://127.0.0.1').pathname.slice(1);
           if (request.method !== 'GET' || !allow(name)) return next();
@@ -47,15 +48,18 @@ test('actual eight-account collection renders all admissible original source pos
     const start = Date.now(), full = await page.evaluate(({frames, accounts}) => sourceRosterFixture.apply(frames, {mode: 'union', accounts}), {frames, accounts});
     const elapsedMs = Date.now() - start, audit = await page.evaluate(() => sourceRosterFixture.audit()), budget = await page.evaluate(() => sourceRosterFixture.budget());
     assert.equal(full.counts.total, 214);assert.equal(full.counts.ownerships, 770);assert.equal(full.counts.confirmedAccounts, 8);assert.equal(full.completeScope, true);
-    assert.equal(full.counts.rendered, 156, JSON.stringify(full.counts));assert.equal(full.counts.rendered + full.counts.pending, 214);
+    assert.equal(full.counts.rendered, 199, JSON.stringify(full.counts));assert.equal(full.counts.rendered + full.counts.pending, 214);
     assert.ok(full.counts.rendered > 96);assert.equal(full.counts.loading, 0);assert.ok(budget.loadHighWater <= 2);assert.ok(budget.retainedBytes < 512 * 1024 * 1024);
     const allowed = new Set(['native-source-direct-bindings-unresolved', 'native-source-own-controller-idle-unavailable', 'native-source-exact-pose-sample-unavailable',
       'native-source-quaternion-matrix-proof-unavailable', 'native-source-euler-order-proof-unavailable', 'native-source-pose-node-ambiguous']);
     const remaining = full.entries.filter(e => e.status !== 'ready');assert.ok(remaining.every(e => allowed.has(e.reason)), JSON.stringify(remaining.filter(e => !allowed.has(e.reason))));
     const placed = full.entries.filter(e => e.placement);
     for (const a of placed) for (const b of placed) if (a.side === b.side && a.placement.row < b.placement.row) assert.ok(a.placement.height <= b.placement.height + 1e-10);
-    const vader = placed.find(e => e.definition === 'VADER'), yoda = placed.find(e => e.definition === 'GRANDMASTERYODA');
+    const vader = placed.find(e => e.definition === 'VADER'), yoda = placed.find(e => e.definition === 'GRANDMASTERYODA'), r2 = placed.find(e => e.definition === 'R2D2_LEGENDARY');
     assert.ok(vader && yoda && yoda.placement.height < vader.placement.height * .75);
+    assert.ok(r2 && r2.placement.height < vader.placement.height * .75);
+    assert.equal(audit.filter(a => a.maxSourceBoundsError !== undefined).length, 43);
+    assert.ok(audit.filter(a => a.maxSourceBoundsError !== undefined).every(a => a.maxSourceBoundsError < .00002));
     assert.ok(audit.filter(a => placed.some(p => p.definition === a.definition)).every(a => a.maxRoundTripError < 1e-10));
     assert.equal(await page.evaluate(() => [...document.querySelector('#room').shadowRoot.querySelectorAll('*')].some(n => /\b\d{9}\b/.test(n.textContent + n.title))), false);
     await page.screenshot({path: path.join(out, 'actual-collection-1920.png')});

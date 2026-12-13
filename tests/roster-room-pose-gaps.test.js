@@ -1,12 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {webcrypto} from 'node:crypto';
 import {createRosterPoseGapOverlay,validatePoseStructure} from '../assets/roster-room-pose-gaps/provider-overlay.js';
 const root=new URL('../',import.meta.url),read=p=>readFile(new URL(p,root));
-const catalogueBytes=await read('assets/roster-room-pose-gaps/catalogue.json'),baseCatalogueBytes=await read('assets/roster-room-source-evidence/catalogue.json'),gapsBytes=await read('work/roster-room-pose-gaps/source-pose-gaps.json');
+const catalogueBytes=await read('assets/roster-room-pose-gaps/catalogue.json'),baseCatalogueBytes=await read('assets/roster-room-source-evidence/catalogue.json'),gapsBytes=await read('assets/roster-room-pose-gaps/source/primary-input-scope.json');
+const published=JSON.parse(await read('dist/character-models/manifest.json'));
 const catalogue=JSON.parse(catalogueBytes),gaps=JSON.parse(gapsBytes),make=()=>createRosterPoseGapOverlay({catalogueBytes,baseCatalogueBytes,gapsBytes,crypto:webcrypto});
 const scope=g=>({definition:g.definition,modelKey:g.modelKey,modelSha256:g.modelSha256,legacyPoseSha256:g.legacyPoseSha256});
 test('all exact 43 identities decode, retain source times, and carry per-model restored-skin evidence',async()=>{
  const a=await make();let bound=0,unbound=0;
- for(const gap of gaps.records){const rec=a.receiptFor(scope(gap)),p=await a.decodePose(scope(gap),await read('assets/roster-room-pose-gaps/'+rec.file));await a.verifyModelBytes(scope(gap),await read(`assets/cantina/avatars/${gap.modelKey}.glb`));
+ for(const gap of gaps.records){const rec=a.receiptFor(scope(gap)),p=await a.decodePose(scope(gap),await read('assets/roster-room-pose-gaps/'+rec.file));await a.verifyModelBytes(scope(gap),await read('dist/character-models/'+published.models[gap.modelKey].file));
   assert.equal(p.priorSourceReceiptSha256,gap.sourcePoseReceiptSha256);assert.equal(p.sourceBundleSha256,gap.sourceBundleSha256);
   if(gap.clipTreeSha256)assert.equal(p.clipTreeSha256,gap.clipTreeSha256);
   assert.equal(p.presentationTime,0);assert.equal(p.sourceSample.unresolvedDirect.length,0);assert.equal(p.sourceSample.muscles.length,95);assert.equal(p.geometryProof.renderers.reduce((n,r)=>n+r.vertices,0),p.geometryProof.vertices);assert.ok(p.geometryProof.maxSourceReplayError<2e-6);

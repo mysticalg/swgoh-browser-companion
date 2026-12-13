@@ -180,3 +180,19 @@ Visual source observations: Cal/IG11 use their own new idles; Enfys is crouched 
 | ZEBS3 | zeb_s3 |
 
 New files are only under the allowed overlay assets, four `tools/roster_room_pose_gaps*.py` helpers, two focused tests, this document and owned work evidence. The work evidence includes the pinned input, small fixture/actions, reviewed frames/state and progress/verification report. Full inspection intermediates are not required for consumption. No duplicate GLBs, existing package edits, root builds, account/game/helper RPC, manual battle work, Modern worker edits, public deployment or extra agents occurred. All owned browser/server/child processes are stopped at handoff; `output/owned-poses-v2/` is preserved.
+
+
+## Primary runtime integration note
+
+The original input bytes are copied intact to
+assets/roster-room-pose-gaps/source/primary-input-scope.json for production;
+the runtime never serves/fetches work/. SHA256 and CRLF bytes are unchanged.
+The primary source provider applies this overlay by default with exact GLTF
+node/renderer associations, original weighted skins, independently checked
+posed bounds, source-pose cache identity and sourceTime/presentationTime kept
+separate. Actual collection QA reports 199/214 rendered, 15 separate math/Euler/
+duplicate-path cases pending. Original source/compiler assets remain unchanged.
+Imported Node tests use the actual primary dist manifest model paths. The
+three installed-cache/native-VM Python replay cases are explicit opt-in via
+SWGOH_REPLAY_ROSTER_NATIVE_SOURCE=1; portable local hash/metadata tests and
+all 43 actual GLB runtime replays run independently without native VM recovery.

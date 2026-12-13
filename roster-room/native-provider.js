@@ -48,7 +48,7 @@ function dispose(root) {
  * evidence stays pending. All source/hash/rig/pose/anatomy tests run per model.
  */
 export function createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL,
-  records = {}, provenance, referenceFor, semanticFor, poseSnapshotFor, sourcePoseFor, poseAdmissionFor,
+  records = {}, provenance, referenceFor, semanticFor, poseSnapshotFor, sourcePoseFor, poseAdmissionFor, poseIdentityFor,
   loader = new GLTFLoader(), fetcher = globalThis.fetch, crypto = globalThis.crypto,
   maxTemplates = 8, maxBytes = 512 * 1024 * 1024} = {}) {
   if (!crypto?.subtle || typeof fetcher !== 'function' || typeof loader?.parseAsync !== 'function' || !Number.isInteger(maxTemplates) || maxTemplates < 0 || maxTemplates > 32
@@ -121,7 +121,9 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
       if (typeof sourcePoseFor === 'function') {
         nativePose = await sourcePoseFor({entry, record: row, gltf, data, modelBytes, poseBytes, normalizationRoot: original, scaleContract, signal});
         if (nativePose?.verified !== true || nativePose.applied !== true || nativePose.modelSha256 !== row.modelSha256 || nativePose.legacyPoseSha256 !== row.poseSha256
-            || !HASH.test(nativePose.sha256 || '') || !Number.isFinite(nativePose.time) || nativePose.time < 0 || nativePose.time > data.duration + .001
+            || !HASH.test(nativePose.sha256 || '') || !Number.isFinite(nativePose.time)
+            || !Number.isFinite(nativePose.clipStart) || !Number.isFinite(nativePose.clipStop) || nativePose.clipStart < 0 || nativePose.clipStop < nativePose.clipStart
+            || nativePose.time < nativePose.clipStart || nativePose.time > nativePose.clipStop + .001
             || !['native-home', 'native-standing'].includes(nativePose.source) || typeof nativePose.name !== 'string') fail('native-original-source-pose-receipt-mismatch');
       } else {
         const clip = strictPose(gltf.scene, data, original);mixer = new THREE.AnimationMixer(gltf.scene);mixer.clipAction(clip).play();mixer.setTime(0);
@@ -194,7 +196,9 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
   async function acquire(entry, {signal} = {}) {
     if (dead) return {pending: true, reason: 'native-provider-destroyed'};
     const supported = supports(entry.definition);if (supported !== true) return {pending: true, reason: supported.reason};
-    const row = record(entry.definition), key = `${entry.definition}:${row.modelSha256}:${row.poseSha256}`;
+    const row = record(entry.definition), identity = typeof poseIdentityFor === 'function' ? poseIdentityFor({...row, definition: entry.definition}) : row.poseSha256;
+    if (!HASH.test(identity || '')) return {pending: true, reason: 'native-source-pose-cache-identity-invalid'};
+    const key = `${entry.definition}:${row.modelSha256}:${row.poseSha256}:${identity}`;
     let template = templates.get(key);
     if (!template) {
       if (!promises.has(key)) promises.set(key, build(entry, row, signal).then(value => {if (dead) {disposeTemplate(value);fail('load-cancelled');}templates.set(key, value);return value;}).finally(() => promises.delete(key)));

@@ -3,40 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {webcrypto} from 'node:crypto';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createRosterRoomSourceProvider, ROSTER_STAGE_BASIS} from '../roster-room-source-provider.js';
-
-const root = fileURLToPath(new URL('../', import.meta.url)), read = name => fs.readFile(path.join(root, name));
-const catalogue = JSON.parse(await read('assets/roster/catalogue.json')), bindings = JSON.parse(await read('assets/cantina/roster-models.json'));
-const manifest = JSON.parse(await read('dist/character-models/manifest.json')), sourceBytes = await read('assets/roster-room-source-evidence/catalogue.json'), sources = JSON.parse(sourceBytes);
-
-// Original model bytes are hash-checked by the provider first. This Node-only
-// parser then omits material images, preserving all original geometry/bind/
-// hierarchy bytes. Actual original texture decoding is checked in the browser.
-function textureFreeGlb(bytes) {
-  const view = new DataView(bytes), size = view.getUint32(12, true), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)));
-  doc.images = [];doc.textures = [];
-  doc.materials = (doc.materials || []).map(m => ({name: m.name, doubleSided: m.doubleSided,
-    pbrMetallicRoughness: {baseColorFactor: m.pbrMetallicRoughness?.baseColorFactor, metallicFactor: 0, roughnessFactor: 1}}));
-  let json = JSON.stringify(doc);json += ' '.repeat((4 - json.length % 4) % 4);
-  const text = new TextEncoder().encode(json), tail = new Uint8Array(bytes, 20 + size), output = new Uint8Array(20 + text.length + tail.length), header = new DataView(output.buffer);
-  header.setUint32(0, 0x46546c67, true);header.setUint32(4, 2, true);header.setUint32(8, output.length, true);header.setUint32(12, text.length, true);header.setUint32(16, 0x4e4f534a, true);
-  output.set(text, 20);output.set(tail, 20 + text.length);return output.buffer;
-}
-async function make({maxBytes, tamperPose = false} = {}) {
-  const requested = [], gltf = new GLTFLoader();
-  const provider = await createRosterRoomSourceProvider({catalogue, bindings, manifest, baseURL: 'http://fixture.invalid/character-models/manifest.json',
-    catalogueBytes: sourceBytes, crypto: webcrypto, maxTemplates: 0, maxBytes,
-    loader: {parseAsync: (bytes, base) => gltf.parseAsync(textureFreeGlb(bytes), base)},
-    async fetcher(url) {
-      const target = new URL(url), file = target.pathname.startsWith('/character-models/') ? 'dist' + target.pathname : target.pathname.slice(1);
-      assert.ok(file.startsWith('dist/character-models/') || file.startsWith('assets/roster-room-source-evidence/poses/'));requested.push(file);
-      const bytes = tamperPose && file.includes('/poses/') ? Buffer.from('{}') : await read(file);
-      return new Response(bytes, {status: 200});
-    }});
-  return {provider, requested};
-}
+import {ROSTER_STAGE_BASIS} from '../roster-room-source-provider.js';
+import {createSourceNodeFixture, sourceCatalogue as sources} from './fixtures/roster-room/source-node-utils.js';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const make = options => createSourceNodeFixture({...options, poseOverlay: false});
 
 test('original exact source poses and weighted skin admit diverse real native bodies at native-unit scale', {timeout: 60000}, async () => {
   const {provider} = await make(), heights = {};
