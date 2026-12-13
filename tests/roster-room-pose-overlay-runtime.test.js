@@ -16,7 +16,7 @@ test('runtime overlay input preserves the exact source-only transferred bytes ou
 });
 
 test('all43 real source overlays restore exact source roots, palettes, props and independently captured bounds', {timeout: 120000}, async () => {
-  const {provider, requested} = await createSourceNodeFixture(), ready = [];
+  const {provider, requested} = await createSourceNodeFixture({remainingPoseOverlay: false}), ready = [];
   let bound = 0, unbound = 0, maximumBoundsError = 0;
   for (const [definition, receipt] of Object.entries(overlay.records)) {
     const lease = await provider.acquire({definition});assert.equal(lease.pending, undefined, definition + ': ' + lease.reason);
@@ -37,7 +37,7 @@ test('all43 real source overlays restore exact source roots, palettes, props and
 });
 
 test('new own idles, source endpoints and native weighted Euler remain source-identified', async () => {
-  const {provider} = await createSourceNodeFixture();
+  const {provider} = await createSourceNodeFixture({remainingPoseOverlay: false});
   for (const [definition, name] of [['CALKESTIS', 'hmn_sbr_calkestisscrapper_detailscreen_idle'], ['IG11', 'gen_rfl_ig11nurse_homescreen_idle']]) {
     const lease = await provider.acquire({definition});assert.equal(lease.pending, undefined, lease.reason);assert.equal(lease.pose.name, name);lease.release();
   }
@@ -50,13 +50,13 @@ test('new own idles, source endpoints and native weighted Euler remain source-id
 });
 
 test('tampered overlay pose never falls back to an old legacy or foreign-slot pose', async () => {
-  const {provider} = await createSourceNodeFixture({tamperOverlayPose: true});
+  const {provider} = await createSourceNodeFixture({tamperOverlayPose: true, remainingPoseOverlay: false});
   const result = await provider.acquire({definition: 'LUKESKYWALKER'});assert.equal(result.pending, true);assert.equal(result.reason, 'native-source-receipt-fingerprint-mismatch');
   assert.equal(provider.diagnostics().activeLeases, 0);provider.destroy();
 });
 
 test('original separate math/Euler/duplicate source gaps remain pending until their own evidence arrives', async () => {
-  const {provider} = await createSourceNodeFixture();
+  const {provider} = await createSourceNodeFixture({remainingPoseOverlay: false});
   for (const [definition, reason] of [['FULCRUMAHSOKA', 'native-source-quaternion-matrix-proof-unavailable'], ['BAILORGANA', 'native-source-euler-order-proof-unavailable'], ['IDENVERSIOEMPIRE', 'native-source-pose-node-ambiguous']]) {
     const result = await provider.acquire({definition});assert.equal(result.pending, true);assert.equal(result.reason, reason);
   }

@@ -3,8 +3,9 @@
 This module supplies a separate 3D collection scene, strict confirmed ownership
 projection, measured school-photo rows and a bounded original-source provider.
 The current real eight-account capture contains **214 unique characters / 770
-ownerships**: **199 render in original source poses; 15 remain explicitly
-pending concrete pose evidence**. All 351 published models now have matching
+ownerships**: **all 214 render in original source poses with zero pending**. Captain Rex
+retains a clearly disclosed captured static helmet; dynamic restoration of that
+part is not claimed. All 351 published models now have matching
 native unit-basis receipts. Missing scale evidence is no longer the reason for
 pending collection members. Primary still owns the actual app mount/feed/view
 selector; the isolated full-collection render is not a claim that mount is live.
@@ -25,7 +26,7 @@ const room = createRosterRoom({
   modelProvider: existingOrAdaptedExactNativeProvider,
   privacy: existingPrivacyPreference,
   maxConcurrent: 2,
-  maxResident: 48,
+  maxResident: 512,
   maxCache: 8,
   maxLabels: 24,
   onState: state => updateExistingViewStatus(state),
@@ -206,9 +207,9 @@ full Animator, finger, blend, graph and loop parity is not claimed.
 A source-proven pose can be at any recorded nonnegative clip time within its
 pinned clip. The provider retains pose.time/source receipt; it never extrapolates
 an unsupported zero sample. Base records use zero; the overlay below also supplies two proved nonzero endpoints.
-Non-unit source quaternions beyond the conservative Three conversion tolerance
-are not silently normalized. Euler-order and exact duplicate-path gaps are
-also pending until native conversion/binding evidence proves a correction.
+The final native-matrix overlay below supplies original hierarchy-conversion
+proof for its exact 15 records. Other non-unit/Euler/ambiguous-path records are
+not silently admitted or normalized without matching original source proof.
 
 Source semantic vertex indices exclude weapons, FX, cape/cloak/backpack and
 attached companion props from anatomical measurements. The selected posed
@@ -284,6 +285,47 @@ independently checked whole posed original geometry; remaining base quaternion,
 Euler and ambiguous-node cases lacking their own proof stay pending. All 43
 local actual-GLB replays match the source bounds within 4.629859401972247e-7
 source units. This does not establish full Animator/finger/graph parity.
+
+## Final 15-case native-matrix photo overlay
+
+The default provider additionally loads assets/roster-room-pose-remaining15/
+through the same-origin asset resolver. It validates catalogue SHA256
+946754a178ed34582faa8a950379877c7ff8f086fbfcbc07955f574f7d33b60a,
+native-math.json SHA256
+518a4bcc4cc19c9e8e308dfdb7618a1dbc4d354203152be3834b5eb8db52a85a,
+and the exact 230745-byte CRLF source/primary-input-scope.json SHA256
+adf83f1a6b4a5656756a49ddeb81abed0e775d2bf821317a28dd3fb2a2567a37.
+Runtime never requests work/. The immutable base and 43-case packages are
+unchanged. remainingPoseOverlay:false is a tooling/regression option only.
+
+Each model and prior original-skin receipt remains SHA-bound. Native local
+matrix columns from the proved original hierarchy boundary are copied directly,
+without decomposition/recomposition, generic JS quaternion normalization or
+Euler guessing. Only the root prefix N*inverse(originalRootWorld) changes its
+coordinate basis. The 445 matrices include 17 proved Euler degree/order-4
+samples and the actual native SIMD-normalization behavior for the 12 affected
+quaternion records. No contact or conversion tolerance is widened.
+
+Exact original Transform IDs and GLTF indices distinguish Iden's weighted human
+head, weighted ID10 head and actor-space weapon mesh. The weapon does not receive
+the skeletal transform a second time. Original weighted skin is restored from
+the matching pinned prior receipt before baking; per-renderer posed bounds are
+checked independently against original source. All 15 actual GLBs match within
+9.933064894218635e-8 source units. The complete 58-overlay group matches within
+4.629859401972247e-7 source units.
+
+Captain Rex's commanderrex_helm_mesh (node 38, 1,531 vertices) is retained exactly
+as its proved captured static reference. The pinned model lacks weights for
+that part. Its explicit static qualification appears in the character list,
+label tooltip, pose.staticRendererLimitations and state.renderingNote. No unit
+weights, dynamic binding or replacement helmet are invented. This qualification
+allows the source-proved photo, not dynamic full-character rig parity.
+
+The lease API is unchanged; source pose binding is
+original-native-local-matrix-source and cache identity uses the actual new pose
+SHA. SourceTime 0 and presentationHoldTime 0 remain separate. All meshes are baked
+for the still photo: full Animator graphs, clip-driven fingers, dynamic world
+chains, native live rendering and Cantina locomotion are outside this proof.
 
 ## General original-record validation pipeline
 
@@ -461,7 +503,7 @@ final destroy after all other views have released it.
 
 ## Verification and exact remaining inputs
 
-    node --test --test-concurrency=1 tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js tests/roster-room-source-evidence.test.js tests/roster-room-source-provider.test.js tests/roster-room-pose-gaps.test.js tests/roster-room-pose-overlay-runtime.test.js tests/roster-room-source-browser.test.js
+    node --test --test-concurrency=1 tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js tests/roster-room-source-evidence.test.js tests/roster-room-source-provider.test.js tests/roster-room-pose-gaps.test.js tests/roster-room-pose-overlay-runtime.test.js tests/roster-room-source-browser.test.js tests/roster-room-pose-remaining15.test.js tests/roster-room-native-matrices-runtime.test.js
     python -m unittest discover -s tests -p test_roster_room_source_evidence.py -v
 
 The real cached check requires explicitly setting ROSTER_ROOM_CACHED_STATUS to
@@ -487,42 +529,34 @@ Actual scene evidence is work/roster-room/full-source/browser-report.json and:
 - actual-subset-980.png and actual-subset-mobile.png: confirmed selected subset,
   responsive viewport without outer document overflow.
 
-Recorded full-scope result: **214 total / 199 rendered / 15 pending**, with 770
-ownerships and 8/8 confirmed accounts. Source rendering uses 868,637 triangles,
-553 draw calls,535 geometries and440 textures. Estimated retained model data is
-221,994,488 bytes (about 211.7 MiB), below 512 MiB. Initial source settling took
-16.68s in the first overlay run; timings vary. Only two loads occur concurrently. There
-are zero active animation mixers, API/external/failed requests or browser
-errors. Actual single-account/subset changes, complete generation cleanup,
+Recorded full-scope result: **214 total / 214 rendered / 0 pending**, with 770
+ownerships and 8/8 confirmed accounts (124 Light / 89 Dark / 1 Neutral). Source rendering
+uses 942,693 triangles, 604 draw calls, 585 geometries and 475 textures. Estimated
+retained model data is 238,845,706 bytes (about 227.8 MiB), below 512 MiB. Initial source
+settling took 19.127s in this fixture; timings vary. Only two loads occur concurrently. There
+are zero active animation mixers, API/external/unexpected failed requests or
+browser errors. The deliberate in-flight generation-cancellation check records
+its aborted static GETs separately; these are expected cancellation, not retries. Actual single-account/subset changes, complete generation cleanup,
 hide/reentry, privacy, measured height ordering and provider teardown pass.
 
-All 351 basis references pass. Current complete-pose runtime admission across
-the base source catalogue is 251; the disjoint 43 corrected records bring the
-current provider to 294 admitted catalogue records. The actual collection's 15
-pending reasons are:
+All 351 basis references pass. The explicit base-only audit admits 251 records
+and diagnoses 100; the two disjoint overlays add their scoped 43 + 15 source
+corrections. Actual collection coverage is independently measured, not inferred
+from that catalogue arithmetic: all 214 confirmed identities render. No actual
+collection definition remains pending. This does not certify all 351 natural
+poses or dynamic rigs outside the measured scope. Earlier 58/15-gap artifacts
+remain historical inputs, not current pending counts.
 
-| Reason | Actual characters |
-| --- | ---: |
-| Native quaternion-to-matrix semantics need proof |12 |
-| Native Euler order/units need proof |2 |
-| Ambiguous original duplicate source path |1 |
+Single scope renders 30/30; the tested two-account subset renders 197/197 with 243
+ownerships. Actual in-flight union-to-single generation switching retains only
+the new single scope, with the same max-two loader budget. Privacy, height
+ordering within all native sides, hide/reentry and zero-retained-byte teardown
+pass. The compatibility fixture's old two-character / 230-entry synthetic tests
+remain queue/admission regressions; they are superseded as coverage evidence
+by the real 214-character source scene.
 
-The exact 15 remaining definition IDs/model hashes/legacy idle/source-pose hashes,
-source bundle/root/Avatar/controller/clip fingerprints, CRC values and offending
-conversion channels are in ignored
-work/roster-room/source-pose-gaps-actual15.json. All are real source gaps, not
-missing scale, fabricated ownership or a small resident-budget cutoff. Initial
-43-source-gap and catalogue-wide23-conversion-gap artifacts remain available
-for the separately owned native evidence follow-up.
-
-The compatibility fixture's old two-character and230-entry synthetic tests
-remain useful admission/queue regressions; they are superseded as full-scene
-coverage evidence by the real 199-character scene above. They do not certify
-unfixed legacy dynamic skin or all351 natural poses.
-
-Primary still owns the actual app mount/view selector, strict confirmed feed,
-shared provider/variant integration and served full-app QA after the Cantina
-owner releases main. Remaining 15 pose corrections require their original
-source sampling/binding/conversion evidence. This is a real full-collection
-rendering milestone with explicit source gaps, not completion of the user's
-all-collected request. No game mutation, publication or deployment occurred.
+Primary owns actual application mount/view controls, confirmed feed and served
+full-app QA. This isolated room now completes rendering of the supplied
+confirmed collection; it does not claim a private application deployment, native
+live Animator parity or full dynamic restoration of Rex's static helmet. No
+game mutation, publication or deployment occurred.

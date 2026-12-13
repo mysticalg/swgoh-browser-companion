@@ -156,3 +156,27 @@ The bounded GET-only loopback fixture (`work/roster-room-pose-remaining15/serve.
 **Remaining source-math/path definition IDs in this exact 15 scope: none.** Captain Rex's separate static-renderer boundary and the native parity limits above remain explicit. Primary must measure final 214-room coverage after integration; this package does not infer ownership or claim that full-room UI result.
 
 Inventory: new catalogue and 15 per-model matrix/path receipts, native math proof/provenance, geometry report, `native-replay.js` and `provider-overlay.js`; four focused Python source tools; two tests; this handoff; pinned actual58 input, small fixture/actions, reviewed frames/state and verification/progress notes under the owned work path. No GLB duplication, existing package edits, root build, account/game RPC, refresh, credentials, spending, manual battle work, Modern worker interference, deployment or agents occurred. Pre-existing `output/owned-poses-v2/` remains untouched.
+
+
+## Primary runtime integration
+
+The source provider now applies all 15 receipts via
+roster-room/source-native-matrices.js. Exact original source IDs/GLTF indices,
+unchanged native local columns and the pinned prior weighted skins drive the
+static photo. The actual eight-account collection renders 214/214 with 0 pending;
+Captain Rex retains the disclosed static helmet qualification. Runtime uses the
+exact copied input at assets/roster-room-pose-remaining15/source/primary-input-scope.json
+(SHA adf83f1a6b4a5656756a49ddeb81abed0e775d2bf821317a28dd3fb2a2567a37),
+not a work/URL. Its CRLF bytes are preserved by a package-local -text rule.
+
+The imported four Node cases run against the primary dist/character-models
+manifest; five additional actual-GLB tests exercise unchanged 445 matrix columns,
+weighted bounds, Iden role disambiguation, explicit static helmet qualification
+and failure without legacy fallback. Portable Python verifies hashes/all 15;
+original source/native-VM replays remain opt-in via
+SWGOH_REPLAY_ROSTER_NATIVE_SOURCE=1 and retain their held-cache prerequisites.
+Full fixture evidence is work/roster-room/full-source/browser-report.json and
+native-matrices/node-report.json. Source bounds max 9.933064894218635e-8 for the 15;
+full 214 texture-retained scene estimated 238,845,706 bytes, with max 2 concurrent loads.
+No API/external requests or game mutations were made. Main-mounted/private app
+verification remains separately owned by the primary.

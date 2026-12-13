@@ -4,6 +4,8 @@ import {createNativeRosterModelProvider} from './roster-room/native-provider.js'
 import {createRosterPoseGapOverlay, CATALOGUE_SHA256 as POSE_OVERLAY_SHA256, INPUT_SHA256 as POSE_INPUT_SHA256} from './assets/roster-room-pose-gaps/provider-overlay.js';
 import {restoreWeightedSourceSkin} from './roster-room/original-skin.js';
 import {restoreRosterPoseOverlay} from './roster-room/source-pose-overlay.js';
+import {createRemainingPoseEvidence, CATALOGUE_SHA256 as REMAINING_SHA256, INPUT_SHA256 as REMAINING_INPUT_SHA256, MATH_SHA256} from './assets/roster-room-pose-remaining15/provider-overlay.js';
+import {restoreNativeMatrixRosterPose} from './roster-room/source-native-matrices.js';
 
 export const ROSTER_STAGE_BASIS = Object.freeze({
   verified: true, basisId: BASIS,
@@ -154,13 +156,16 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
   evidenceBaseURL = new URL('../assets/roster-room-source-evidence/', baseURL),
   fetcher = globalThis.fetch, crypto = globalThis.crypto, loader, maxTemplates = 8,
   maxBytes = 512 * 1024 * 1024, maxTextureSize = 256, parent = ROSTER_STAGE_BASIS,
-  poseOverlay = true, poseOverlayBaseURL = new URL('../roster-room-pose-gaps/', evidenceBaseURL)} = {}) {
+  poseOverlay = true, poseOverlayBaseURL = new URL('../roster-room-pose-gaps/', evidenceBaseURL),
+  remainingPoseOverlay = poseOverlay, remainingPoseBaseURL = new URL('../roster-room-pose-remaining15/', evidenceBaseURL)} = {}) {
   if (!crypto?.subtle || typeof fetcher !== 'function' || ![128, 256, 512, 1024, 2048].includes(maxTextureSize)) throw TypeError('Bounded original-source provider dependencies required');
   const assets = new URL(evidenceBaseURL), origin = new URL(baseURL);
   if (assets.origin !== origin.origin || assets.username || assets.password || assets.search || assets.hash || !assets.pathname.endsWith('/roster-room-source-evidence/')) throw TypeError('Same-origin static original source package required');
-  if (typeof poseOverlay !== 'boolean') throw TypeError('Explicit pose-overlay policy required');
+  if (typeof poseOverlay !== 'boolean' || typeof remainingPoseOverlay !== 'boolean') throw TypeError('Explicit pose-overlay policy required');
   const overlayAssets = new URL(poseOverlayBaseURL);
   if (overlayAssets.origin !== assets.origin || overlayAssets.username || overlayAssets.password || overlayAssets.search || overlayAssets.hash || !overlayAssets.pathname.endsWith('/roster-room-pose-gaps/')) throw TypeError('Same-origin static pose-overlay package required');
+  const remainingAssets = new URL(remainingPoseBaseURL);
+  if (remainingAssets.origin !== assets.origin || remainingAssets.username || remainingAssets.password || remainingAssets.search || remainingAssets.hash || !remainingAssets.pathname.endsWith('/roster-room-pose-remaining15/')) throw TypeError('Same-origin static native-matrix package required');
   async function bytesAt(path, expected, signal, assetRoot = assets) {
     const url = new URL(path, assetRoot);
     if (url.origin !== assetRoot.origin || !url.href.startsWith(assetRoot.href) || url.search || url.hash || url.username || url.password || !url.pathname.endsWith('.json')) fail('native-source-nonstatic-path-refused');
@@ -178,12 +183,22 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
     overlay = await createRosterPoseGapOverlay({catalogueBytes: overlayBytes, baseCatalogueBytes: intact, gapsBytes, crypto});
     overlayDefinitions = new Set(Object.keys(JSON.parse(new TextDecoder().decode(overlayBytes)).records));
   }
+  let remaining = null, remainingRecords = {};
+  if (remainingPoseOverlay) {
+    const [matrixBytes, inputBytes, nativeProofBytes] = await Promise.all([bytesAt('catalogue.json', REMAINING_SHA256, undefined, remainingAssets),
+      bytesAt('source/primary-input-scope.json', REMAINING_INPUT_SHA256, undefined, remainingAssets), bytesAt('source/native-math.json', MATH_SHA256, undefined, remainingAssets)]);
+    remaining = await createRemainingPoseEvidence({catalogueBytes: matrixBytes, baseCatalogueBytes: intact, inputBytes, nativeProofBytes, crypto});
+    remainingRecords = JSON.parse(new TextDecoder().decode(matrixBytes)).records;
+  }
   let dead = false;const applied = new Map();
   function rowFor(record) {return evidence.receiptFor({definition: record.definition, modelKey: record.modelKey, modelSha256: record.modelSha256});}
   function overlayFor(record) {return overlayDefinitions.has(record.definition) ? overlay.receiptFor({definition: record.definition, modelKey: record.modelKey, modelSha256: record.modelSha256, legacyPoseSha256: record.poseSha256}) : null;}
+  function remainingScope(record) {return {definition: record.definition, modelKey: record.modelKey, modelSha256: record.modelSha256,
+    legacyPoseSha256: record.poseSha256, sourceTime: remainingRecords[record.definition]?.sourceTime, sourcePoseReceiptSha256: rowFor(record).poseEvidence.sha256};}
+  function remainingFor(record) {return remainingRecords[record.definition] ? remaining.receiptFor(remainingScope(record)) : null;}
   function poseAdmissionFor(record) {
     let row;try {row = rowFor(record);} catch {return {reason: 'native-source-exact-model-receipt-unavailable'};}
-    let replacement;try {replacement = overlayFor(record);} catch {return {reason: 'native-overlay-source-substitution'};}
+    let replacement;try {replacement = remainingFor(record) || overlayFor(record);} catch {return {reason: 'native-overlay-source-substitution'};}
     if (replacement) return true;
     const p = row.poseEvidence;
     if (record.poseSha256 !== row.primaryPoseSha256) return {reason: 'native-source-legacy-pose-fingerprint-mismatch'};
@@ -193,29 +208,39 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
     return true;
   }
   async function sourcePoseFor({entry, record, gltf, data, normalizationRoot, signal}) {
-    const scoped = {...record, definition: entry.definition}, row = rowFor(scoped), replacement = overlayFor(scoped);
-    const receipt = replacement || row.poseEvidence;
-    const bytes = await bytesAt(receipt.file, receipt.sha256, signal, replacement ? overlayAssets : assets);
+    const scoped = {...record, definition: entry.definition}, row = rowFor(scoped), nativeMatrix = remainingFor(scoped), replacement = nativeMatrix ? null : overlayFor(scoped);
+    const receipt = nativeMatrix || replacement || row.poseEvidence;
+    const bytes = await bytesAt(receipt.file, receipt.sha256, signal, nativeMatrix ? remainingAssets : replacement ? overlayAssets : assets);
     if (dead || signal?.aborted) fail('load-cancelled');
-    const pose = replacement ? await overlay.decodePose({definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256, legacyPoseSha256: row.primaryPoseSha256}, bytes) : JSON.parse(new TextDecoder().decode(bytes));
-    const audit = replacement ? restoreRosterPoseOverlay({gltf, basis: row, pose}) : restoreOriginalRosterPose({gltf, row, pose, normalizationRoot});
+    const pose = nativeMatrix ? await remaining.decodePose(remainingScope(scoped), bytes)
+      : replacement ? await overlay.decodePose({definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256, legacyPoseSha256: row.primaryPoseSha256}, bytes) : JSON.parse(new TextDecoder().decode(bytes));
+    let audit;
+    if (nativeMatrix) {
+      if (pose.priorSourcePoseFile !== 'assets/roster-room-source-evidence/' + row.poseEvidence.file) fail('native-matrix-prior-source-path-mismatch');
+      const priorBytes = await bytesAt(row.poseEvidence.file, nativeMatrix.sourcePoseReceiptSha256, signal);
+      const prior = JSON.parse(new TextDecoder().decode(priorBytes));
+      audit = restoreNativeMatrixRosterPose({gltf, basis: row, pose, prior, evidence: remaining, scope: remainingScope(scoped)});
+    } else audit = replacement ? restoreRosterPoseOverlay({gltf, basis: row, pose}) : restoreOriginalRosterPose({gltf, row, pose, normalizationRoot});
     const resizedTextures = resizeOverviewTextures(gltf.scene, maxTextureSize);
     applied.set(entry.definition, {definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256, sourcePoseReceiptSha256: receipt.sha256,
       poseTime: pose.sourceTime, sourceClipSha256: pose.clipTreeSha256, ...audit, resizedTextures,
       soleMethod: row.anatomy.soleMethod, headMethod: row.anatomy.headMethod});
     return {verified: true, applied: true, modelSha256: row.modelSha256, legacyPoseSha256: row.primaryPoseSha256,
       sha256: receipt.sha256, time: pose.sourceTime, clipStart: replacement ? pose.clipStart : 0, clipStop: replacement ? pose.clipStop : data.duration,
-      ...(replacement ? {presentationTime: pose.presentationTime} : {}), source: /homescr|detail/i.test(pose.clipName) ? 'native-home' : 'native-standing', name: pose.clipName,
-      binding: replacement ? 'original-source-exact-transform-overlay' : 'original-source-posed-restored-weighted-skin',
-      sourceRef: (replacement ? 'roster-room-pose-gaps/' : 'roster-room-source-evidence/') + receipt.file,
+      ...(nativeMatrix ? {presentationTime: pose.presentationHoldTime, staticRendererLimitations: pose.staticRendererLimitations} : replacement ? {presentationTime: pose.presentationTime} : {}),
+      ...(nativeMatrix && pose.staticRendererLimitations.length ? {renderingNote: 'Helmet retains its source reference pose.'} : {}),
+      source: /homescr|detail/i.test(pose.clipName) ? 'native-home' : 'native-standing', name: pose.clipName,
+      binding: nativeMatrix ? 'original-native-local-matrix-source' : replacement ? 'original-source-exact-transform-overlay' : 'original-source-posed-restored-weighted-skin',
+      sourceRef: (nativeMatrix ? 'roster-room-pose-remaining15/' : replacement ? 'roster-room-pose-gaps/' : 'roster-room-source-evidence/') + receipt.file,
       anatomicalPolicy: {soleMethod: row.anatomy.soleMethod, headMethod: row.anatomy.headMethod},
-      qualifications: (replacement ? pose.nativeEvaluation.humanoid : pose.legacyHumanoid) ? 'Native source body/default fingers and complete generic channels at proven sample; no full graph/finger/loop parity' : 'Original complete native direct channels at proven sample; no live graph/loop parity'};
+      qualifications: nativeMatrix ? 'Exact native local-matrix source photo; body/default fingers; no full Animator/finger/world-chain parity' :
+        (replacement ? pose.nativeEvaluation.humanoid : pose.legacyHumanoid) ? 'Native source body/default fingers and complete generic channels at proven sample; no full graph/finger/loop parity' : 'Original complete native direct channels at proven sample; no live graph/loop parity'};
   }
   const provider = createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL, loader, fetcher, crypto, maxTemplates, maxBytes,
     referenceFor: evidence.referenceFor, semanticFor: evidence.semanticFor, poseAdmissionFor, sourcePoseFor,
-    poseIdentityFor(record) {return overlayFor(record)?.sha256 || rowFor(record).poseEvidence.sha256;}});
+    poseIdentityFor(record) {return remainingFor(record)?.sha256 || overlayFor(record)?.sha256 || rowFor(record).poseEvidence.sha256;}});
   return Object.freeze({...provider, basis: ROSTER_STAGE_BASIS,
-    revision: 'native-photo-v3:' + (overlay ? POSE_OVERLAY_SHA256 : 'base4958') + ':texture' + maxTextureSize,
-    sourceSummary: {...evidence.summary, poseOverlay: overlay?.coverage || null}, sourceReceipt: record => rowFor(record), poseAudit: () => [...applied.values()].map(row => ({...row})),
-    destroy() {if (dead) return;dead = true;provider.destroy();applied.clear();overlay?.dispose();evidence.dispose();}});
+    revision: 'native-photo-v4:' + (remaining ? REMAINING_SHA256 : 'no-matrix') + ':' + (overlay ? POSE_OVERLAY_SHA256 : 'base4958') + ':texture' + maxTextureSize,
+    sourceSummary: {...evidence.summary, poseOverlay: overlay?.coverage || null, remainingPose: remaining?.coverage || null}, sourceReceipt: record => rowFor(record), poseAudit: () => [...applied.values()].map(row => ({...row})),
+    destroy() {if (dead) return;dead = true;provider.destroy();applied.clear();remaining?.dispose();overlay?.dispose();evidence.dispose();}});
 }

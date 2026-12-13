@@ -90,6 +90,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
       }
       actor.entry = entry;actor.strong.textContent = entry.name;actor.small.textContent = `${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'}`;
       actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
+      if (lease.pose.renderingNote) actor.label.title += ' · ' + lease.pose.renderingNote;
     }
     layout = layoutSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, measured: true})));
     for (const [definition, actor] of mounted) {
@@ -137,12 +138,14 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     summary.textContent = `Model coverage · ${ready} rendered / ${pending} pending${state.loading ? ` · ${state.loading} loading` : ''}`;
     note.textContent = !projection.completeScope ? 'Scope incomplete: only held confirmed rosters are included. No account refresh is requested.'
       : pending ? `Pending entries show their required model, pose or scale evidence, or the ${state.maxResident}-model view budget. No proxy characters are displayed.`
+      : [...mounted.values()].some(actor => actor.lease.pose.renderingNote) ? 'All characters in this confirmed scope are rendered. Model-part qualifications appear in the list.'
       : 'All characters in this confirmed scope are rendered in native standing/home poses.';
     privacyButton.textContent = privacy ? 'Privacy on' : 'Privacy off';privacyButton.setAttribute('aria-pressed', String(privacy));
     const statuses = new Map(state.entries.map(row => [row.definition, row])), query = search.value.trim().toLowerCase();list.replaceChildren();
     for (const entry of projection.entries.filter(entry => !query || `${entry.name} ${entry.definition}`.toLowerCase().includes(query))) {
       const item = create(document, 'li'), button = create(document, 'button', '', entry.name), detail = create(document, 'span'), status = statuses.get(entry.definition);
       button.type = 'button';detail.textContent = `${entry.definition} · ${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'} · ${status?.status === 'ready' ? 'rendered' : status?.reason || 'pending'}`;
+      const modelNote = mounted.get(entry.definition)?.lease.pose.renderingNote;if (modelNote) detail.textContent += ' · ' + modelNote;
       button.append(detail);button.onclick = () => focus(entry.definition);item.append(button);list.append(item);
     }
   }
@@ -179,7 +182,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     resize();requestRender();emit();return getState();}
   function hide() {if (destroyed || !shown) return;shown = false;host.hidden = true;rosterKey = null;if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}generation++;resources.setEntries([], generation);syncScene();renderCoverage();emit();}
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
-    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {})})) : [],
+    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
     budgets: {maxConcurrent, maxResident, maxCache, maxLabels, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
   function destroy() {if (destroyed) return;hide();destroyed = true;resources.destroy();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
