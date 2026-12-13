@@ -4,7 +4,7 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 /** Authored display stage, not native Cantina navigation. Only measured native
  * world-space anatomy and inclusive static-pose radii determine spacing/order.
  */
-export function layoutSchoolPhoto(records, {maxColumns = 16, gap = .65, rowGap = 1, tierRatio = .18} = {}) {
+export function layoutSchoolPhoto(records, {maxColumns = 16, gap = .12, rowGap = .22, tierRatio = .18} = {}) {
   if (!Array.isArray(records) || records.length > 1024 || !Number.isInteger(maxColumns) || maxColumns < 1 || maxColumns > 32
       || ![gap, rowGap, tierRatio].every(finite) || gap < 0 || rowGap < 0 || tierRatio < 0 || tierRatio > .5) throw new TypeError('Bounded measured school-photo layout required');
   const buckets = {light: [], center: [], dark: []}, seen = new Set();
@@ -18,26 +18,37 @@ export function layoutSchoolPhoto(records, {maxColumns = 16, gap = .65, rowGap =
   for (const [side, rows] of Object.entries(buckets)) {
     rows.sort((a, b) => a.height - b.height || compare(a.definition, b.definition));
     const columns = Math.max(1, Math.min(maxColumns, Math.ceil(Math.sqrt(rows.length * 1.5)))), ordered = [];
-    let depth = 0, width = 0;
+    let depth = 0, width = 0, previousBack = null;
     for (let index = 0; index < rows.length; index += columns) {
-      const line = rows.slice(index, index + columns), radius = Math.max(...line.map(row => row.radius));
-      if (index) depth += radius + Math.max(...rows.slice(Math.max(0, index - columns), index).map(row => row.radius)) + rowGap;
-      const lineWidth = line.reduce((sum, row) => sum + row.radius * 2, 0) + gap * (line.length - 1);let cursor = -lineWidth / 2;
-      width = Math.max(width, lineWidth);
-      for (const row of line) {ordered.push({definition: row.definition, side: row.side, x: cursor + row.radius, y: Math.floor(index / columns) * tierRise, z: -depth,
-        row: Math.floor(index / columns), height: row.height, radius: row.radius});cursor += row.radius * 2 + gap;}
+      // Exact posed bounds include EVERY body/weapon/prop vertex. Do not infer
+      // shoulder width from height or strip a weapon to squeeze a character in.
+      // Without those bounds retain the conservative original radius contract.
+      const line = rows.slice(index, index + columns).map(row => ({...row, envelope: row.bounds ? {
+        minX: row.bounds.min[0], maxX: row.bounds.max[0], minZ: row.bounds.min[2], maxZ: row.bounds.max[2], source: 'inclusive-posed-bounds',
+      } : {minX: -row.radius, maxX: row.radius, minZ: -row.radius, maxZ: row.radius, source: 'inclusive-radius'}}));
+      const front = Math.max(...line.map(row => row.envelope.maxZ)), back = Math.min(...line.map(row => row.envelope.minZ));
+      if (previousBack !== null) depth = front - previousBack + rowGap;
+      previousBack = -depth + back;
+      const lineWidth = line.reduce((sum, row) => sum + row.envelope.maxX - row.envelope.minX, 0) + gap * (line.length - 1);
+      // Alternate rows by a measured quarter-cell, preserving height ordering.
+      // Radius-only callers retain their historical centered geometry.
+      const stagger = Math.floor(index / columns) % 2 && line.every(row => row.bounds) ? lineWidth / line.length * .25 : 0;
+      let cursor = -lineWidth / 2 + stagger;
+      width = Math.max(width, lineWidth + stagger * 2);
+      for (const row of line) {ordered.push({definition: row.definition, side: row.side, x: cursor - row.envelope.minX, y: Math.floor(index / columns) * tierRise, z: -depth,
+        row: Math.floor(index / columns), height: row.height, radius: row.radius, envelope: row.envelope});cursor += row.envelope.maxX - row.envelope.minX + gap;}
     }
-    groups[side] = {side, width: Math.max(median, width), depth, rows: Math.ceil(rows.length / columns), count: rows.length, ordered};
+    groups[side] = {side, width: rows.length ? Math.max(median, width) : 0, depth, rows: Math.ceil(rows.length / columns), count: rows.length, ordered};
   }
-  const separation = median * 1.15, centerWidth = groups.center.width;
+  const separation = median * .65, centerWidth = groups.center.width;
   groups.center.x = 0;groups.light.x = -centerWidth / 2 - separation - groups.light.width / 2;groups.dark.x = centerWidth / 2 + separation + groups.dark.width / 2;
   const min = [Math.min(...Object.values(groups).map(group => group.x - group.width / 2)), 0, -median],
     max = [Math.max(...Object.values(groups).map(group => group.x + group.width / 2)), 0, median];
   for (const group of Object.values(groups)) {
     for (const row of group.ordered) {
       const placed = {...row, x: row.x + group.x};placements[row.definition] = placed;
-      min[0] = Math.min(min[0], placed.x - row.radius);max[0] = Math.max(max[0], placed.x + row.radius);
-      min[2] = Math.min(min[2], placed.z - row.radius);max[2] = Math.max(max[2], placed.z + row.radius);max[1] = Math.max(max[1], placed.y + row.height);
+      min[0] = Math.min(min[0], placed.x + row.envelope.minX);max[0] = Math.max(max[0], placed.x + row.envelope.maxX);
+      min[2] = Math.min(min[2], placed.z + row.envelope.minZ);max[2] = Math.max(max[2], placed.z + row.envelope.maxZ);max[1] = Math.max(max[1], placed.y + row.height);
       const bounds = originals.get(row.definition).bounds;
       if (bounds) for (let axis = 0; axis < 3; axis++) {const origin = [placed.x, placed.y, placed.z][axis];min[axis] = Math.min(min[axis], origin + bounds.min[axis]);max[axis] = Math.max(max[axis], origin + bounds.max[axis]);}
     }

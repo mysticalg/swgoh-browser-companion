@@ -5,6 +5,7 @@ import {projectConfirmedRosterScope} from './projection.js';
 import {layoutSchoolPhoto, layoutResponsiveSchoolPhoto} from './layout.js';
 import {createRosterResources} from './resources.js';
 import {verifiedRosterLodLevels} from './lod.js';
+import {createRosterDisplayLighting} from './display-lighting.js';
 
 const HASH = /^[a-f0-9]{64}$/;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -16,27 +17,28 @@ const create = (document, tag, className, text) => {const node = document.create
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
   maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24,
-  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange} = {}) {
+  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange, onExit} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
   if (onPrivacyChange !== undefined && typeof onPrivacyChange !== 'function') throw new TypeError('Privacy owner callback must be a function');
+  if (onExit !== undefined && typeof onExit !== 'function') throw new TypeError('Roster Room exit owner callback must be a function');
   const document = host.ownerDocument, window = document.defaultView, shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
   if (shadow.childNodes.length) throw new TypeError('Roster Room host must be empty and exclusively owned');
   const style = create(document, 'style');style.textContent = styles;
   const shell = create(document, 'div', 'room'), viewport = create(document, 'div', 'viewport'), labels = create(document, 'div', 'labels'), header = create(document, 'header', 'header');
   const heading = create(document, 'div', 'heading'), title = create(document, 'h2', '', 'Roster Room'), counts = create(document, 'p', 'counts', 'Choose a confirmed account scope'), scopeText = create(document, 'p', 'scope'), help = create(document, 'p', 'help', 'Drag to orbit · scroll to zoom · select a character to inspect');heading.append(title, counts, scopeText, help);
-  const actions = create(document, 'div', 'actions'), frameButton = create(document, 'button', '', 'Frame all'), retryButton = create(document, 'button', '', 'Check models'), privacyButton = create(document, 'button', '', 'Privacy on');
-  for (const button of [frameButton, retryButton, privacyButton]) {button.type = 'button';actions.append(button);}header.append(heading, actions);
+  const actions = create(document, 'div', 'actions'), exitButton = create(document, 'button', 'exit', 'Return to Cantina'), frameButton = create(document, 'button', '', 'Frame all'), retryButton = create(document, 'button', '', 'Check models'), privacyButton = create(document, 'button', '', 'Privacy on');
+  exitButton.hidden = !onExit;exitButton.title = 'Return to Cantina (Escape)';exitButton.setAttribute('aria-keyshortcuts', 'Escape');
+  for (const button of [exitButton, frameButton, retryButton, privacyButton]) {button.type = 'button';actions.append(button);}header.append(heading, actions);
   const legend = create(document, 'div', 'legend'), sideLabels = {};
   for (const [key, label] of [['light', 'Light'], ['center', 'Neutral / unknown'], ['dark', 'Dark']]) {sideLabels[key] = create(document, 'span', key, label);legend.append(sideLabels[key]);}
   const coverage = create(document, 'details', 'coverage'), summary = create(document, 'summary', '', 'Model coverage'), inside = create(document, 'div', 'inside'), search = create(document, 'input'), note = create(document, 'p', 'note'), list = create(document, 'ul');
   search.type = 'search';search.placeholder = 'Find character or native identity';search.setAttribute('aria-label', 'Find a character in this confirmed roster');inside.append(search, note, list);coverage.append(summary, inside);
   const error = create(document, 'p', 'error');error.hidden = true;shell.append(viewport, labels, header, legend, coverage, error);shadow.append(style, shell);
   let destroyed = false, shown = false, generation = 0, renderer = null, controls = null, resizeObserver = null,
-    pendingFrame = null, pendingUI = null, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null;
-  const scene = new THREE.Scene();scene.background = new THREE.Color('#101a25');scene.add(new THREE.HemisphereLight(0xe2f0ff, 0x465263, 2.4));
-  const mainLight = new THREE.DirectionalLight(0xfff3de, 3.1);mainLight.position.set(-8, 15, 14);scene.add(mainLight);
-  const rim = new THREE.DirectionalLight(0x9fc9ff, 1.3);rim.position.set(10, 8, -10);scene.add(rim);
+    pendingFrame = null, pendingUI = null, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null, exitPending = false;
+  const scene = new THREE.Scene();scene.background = new THREE.Color('#101a25');
+  const displayLighting = createRosterDisplayLighting();scene.add(displayLighting.root);
   const actors = new THREE.Group(), stage = new THREE.Group();scene.add(stage, actors);
   const camera = new THREE.PerspectiveCamera(36, 1, .1, 1000), mounted = new Map(), admitted = new WeakMap();
   let layout = layoutSchoolPhoto([]), sceneBounds = new THREE.Box3(new THREE.Vector3(-10, 0, -4), new THREE.Vector3(10, 5, 4));
@@ -60,7 +62,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   }
   function detach(definition) {
     const actor = mounted.get(definition);if (!actor) return;
-    actor.wrapper.removeFromParent();actor.lease.object.removeFromParent();for (const level of actor.metrics.lodLevels) level.object.removeFromParent();actor.label.remove();mounted.delete(definition);
+    actor.shadowRelease?.();actor.wrapper.removeFromParent();actor.lease.object.removeFromParent();for (const level of actor.metrics.lodLevels) level.object.removeFromParent();actor.label.remove();mounted.delete(definition);
   }
   const resources = createRosterResources({provider: modelProvider, maxConcurrent, maxResident, maxCache, validate,
     onDetach: definition => detach(definition), onChange: () => {if (!destroyed && shown && pendingUI === null) pendingUI = window.requestAnimationFrame(flushUI);}});
@@ -68,13 +70,16 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   function rebuildStage() {
     while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}
     const b = layout.bounds, sx = b.max[0] - b.min[0] + 3, sz = b.max[2] - b.min[2] + 5;
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(sx, .25, sz), stageMaterials.floor);floor.position.set((b.min[0] + b.max[0]) / 2, -.14, (b.min[2] + b.max[2]) / 2);stage.add(floor);
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(sx, .25, sz), stageMaterials.floor);floor.receiveShadow = true;floor.position.set((b.min[0] + b.max[0]) / 2, -.14, (b.min[2] + b.max[2]) / 2);stage.add(floor);
     for (const [key, group] of Object.entries(layout.groups)) {
       const members = Object.values(layout.placements).filter(p => (p.side === 'neutral' || p.side === 'unknown' ? 'center' : p.side) === key);
+      if (!members.length) continue;
       const rows = new Set(members.map(p => p.row));if (!rows.size) rows.add(0);
       for (const row of rows) {
-        const line = members.filter(p => p.row === row), z = line[0]?.z ?? 0, y = line[0]?.y ?? 0, depth = line.length ? Math.max(...line.map(p => p.radius)) * 2 + .65 : 3;
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(group.width + .5, .16 + y, depth), stageMaterials[key]);mesh.position.set(group.x, y / 2 - .08, z);stage.add(mesh);
+        const line = members.filter(p => p.row === row), z = line[0]?.z ?? 0, y = line[0]?.y ?? 0,
+          front = line.length ? Math.max(...line.map(p => p.envelope?.maxZ ?? p.radius)) : 1.5,
+          back = line.length ? Math.min(...line.map(p => p.envelope?.minZ ?? -p.radius)) : -1.5;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.1, group.width + .3), .16 + y, front - back + .16), stageMaterials[key]);mesh.receiveShadow = true;mesh.castShadow = true;mesh.position.set(group.x, y / 2 - .08, z + (front + back) / 2);stage.add(mesh);
       }
     }
   }
@@ -89,7 +94,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         const label = create(document, 'div', 'label'), strong = create(document, 'strong'), small = create(document, 'small');label.append(strong, small);labels.append(label);
         wrapper.updateMatrixWorld(true);const sourceBox = new THREE.Box3().setFromObject(wrapper);
         metrics.bounds = {min: [sourceBox.min.x, sourceBox.min.y - metrics.soleY, sourceBox.min.z], max: [sourceBox.max.x, sourceBox.max.y - metrics.soleY, sourceBox.max.z]};
-        actor = {wrapper, lease, entry, label, strong, small, metrics};mounted.set(entry.definition, actor);
+        actor = {wrapper, lease, entry, label, strong, small, metrics, shadowRelease: displayLighting.configureActor(wrapper)};mounted.set(entry.definition, actor);
       }
       actor.entry = entry;actor.strong.textContent = entry.name;actor.small.textContent = `${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'}`;
       actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
@@ -101,6 +106,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
       assertNativeScalePlacement(actor.wrapper, actor.lease.scaleContract);
     }
     rebuildStage();
+    displayLighting.update(layout);
     sceneBounds = new THREE.Box3(new THREE.Vector3(...layout.bounds.min), new THREE.Vector3(...layout.bounds.max));
     for (const actor of mounted.values()) sceneBounds.union(new THREE.Box3().setFromObject(actor.wrapper));
     if (!cameraTouched) fitCamera(sceneBounds);requestRender();
@@ -115,7 +121,10 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     controls?.target.copy(center);controls?.update();
   }
   function positionLabels() {
-    let budget = maxLabels;
+    // A dense collection photo should show faces, not overlapping name boxes.
+    // Every identity remains in the searchable list; selected actors retain
+    // their label when clicked/focused, including the full214-character scope.
+    let budget = mounted.size > 48 ? 0 : maxLabels;
     const sorted = [...mounted.values()].sort((a, b) => (b.entry.definition === selected) - (a.entry.definition === selected) || a.wrapper.position.z - b.wrapper.position.z);
     for (const actor of sorted) {
       const point = new THREE.Vector3(...actor.lease.scaleContract.toWorldPoint(actor.lease.anatomy.headAnchor, actor.wrapper));point.y += Math.max(.03, Math.min(.14, actor.metrics.height * .08));
@@ -157,7 +166,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     if (changed && mounted.size) {syncScene();if (selected) focus(selected);}else if (!cameraTouched) fitCamera(sceneBounds);requestRender();}
   function initializeRenderer() {
     if (renderer) return;
-    renderer = rendererFactory({antialias: true, alpha: false, powerPreference: 'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));renderer.outputColorSpace = THREE.SRGBColorSpace;renderer.toneMapping = THREE.ACESFilmicToneMapping;renderer.toneMappingExposure = 1;viewport.append(renderer.domElement);
+    renderer = rendererFactory({antialias: true, alpha: false, powerPreference: 'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));renderer.outputColorSpace = THREE.SRGBColorSpace;renderer.toneMapping = THREE.ACESFilmicToneMapping;renderer.toneMappingExposure = 1;displayLighting.configureRenderer(renderer);viewport.append(renderer.domElement);
     controls = new OrbitControls(camera, renderer.domElement);controls.enableDamping = false;controls.minDistance = 2;controls.maxDistance = 1000;controls.maxPolarAngle = Math.PI / 2 - .03;
     controls.addEventListener('start', () => {cameraTouched = true;});controls.addEventListener('change', requestRender);
     renderer.domElement.addEventListener('click', pick);resizeObserver = new window.ResizeObserver(resize);resizeObserver.observe(host);resize();
@@ -184,17 +193,27 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   async function show(input) {if (destroyed) throw Error('Roster Room destroyed');host.hidden = false;shown = true;
     try {initializeRenderer();lastError = null;error.hidden = true;} catch {lastError = '3D renderer unavailable';error.textContent = lastError;error.hidden = false;}
     if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
-    resize();requestRender();emit();return getState();}
+    resize();requestRender();if (onExit) exitButton.focus({preventScroll: true});emit();return getState();}
   function hide() {if (destroyed || !shown) return;shown = false;host.hidden = true;rosterKey = null;if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}generation++;resources.setEntries([], generation);syncScene();renderCoverage();emit();}
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
     completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
     framing: layout.framing ? {...layout.framing, bodyBand: [...layout.framing.bodyBand]} : null,
-    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
+    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, displayLighting: displayLighting.diagnostics(), diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
-  function destroy() {if (destroyed) return;hide();destroyed = true;resources.destroy();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
+  async function requestExit(source = 'button') {
+    if (!shown || destroyed || !onExit || exitPending) return false;
+    exitPending = true;exitButton.disabled = true;
+    try {if (await onExit({source}) === false) throw Error('Exit declined');return true;}
+    catch {if (!destroyed && shown) {error.textContent = 'Could not return to Cantina. Please try again.';error.hidden = false;}return false;}
+    finally {exitPending = false;if (!destroyed) exitButton.disabled = false;}
+  }
+  const onEscape = event => {if (event.key === 'Escape' && !event.repeat && shown && onExit) {event.preventDefault();requestExit('escape');}};
+  window.addEventListener('keydown', onEscape);
+  function destroy() {if (destroyed) return;hide();destroyed = true;window.removeEventListener('keydown', onEscape);resources.destroy();displayLighting.dispose();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
     while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}for (const material of Object.values(stageMaterials)) material.dispose();mounted.clear();lastInput = null;projection = null;rosterKey = null;selected = null;scopeText.title = '';scopeText.textContent = '';list.replaceChildren();shadow.replaceChildren();}
   frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
+  exitButton.onclick = () => requestExit('button');
   host.hidden = true;
-  return Object.freeze({update, show, hide, destroy, focus, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();}, getState,
+  return Object.freeze({update, show, hide, destroy, focus, requestExit, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();}, getState,
     get scene() {return scene;}, get camera() {return camera;}});
 }
