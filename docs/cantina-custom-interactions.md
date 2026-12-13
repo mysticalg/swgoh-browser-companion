@@ -379,3 +379,41 @@ Unmute changes eligibility for future turns only; current/old turns are not
 replayed. Privacy, modal, scene scope changes and app invisibility still cancel
 captions, dialogue, click sounds and leases together. Runtime Sound/Effects
 flags map to this audio-only mute; they do not hide conversation controls.
+
+## Incremental immutable audio publication
+
+`primary-runtime.js` accepts optional metadataPaths keyed by the five existing
+relative JSON paths. Each mapped URL must stay within assetBase/same origin;
+MP3s continue using existing content-addressed audio paths. A publication must
+supply approvedDialogueIds containing exactly all ready entry IDs to exceed the
+legacy four-line cap. IDs are unique; generated rows still require approved
+voice scope, natural tempo1/no stretching and unchanged synthesized duration.
+preloadDialogueLimit remains explicit, integer0..64 (default4); an expanded small
+batch can preload its exact reviewed count. No automatic manifest polling occurs.
+Runtime retains the parent's native-definition display-name fix.
+
+`tools/cantina_custom_interactions_publish.py --root assets/cantina-custom-interactions
+--output work/cantina-custom-interactions/publication-preview` validates every
+admitted media SHA, writes five metadata files into metadata/<content SHA>/ and
+an exact publication.json with path/hash/size receipts, admission IDs and bounded
+preload recommendation. Optional --manifest selects the next reviewed combined
+manifest without changing old flat files. Existing bytes at a published path
+must match; files are created exclusively. Pending/reference/unmapped recordings
+are not included. Parent owns private emission/deployment and injects this
+publication's paths/admission IDs at its next frontend release.
+
+
+Batch002: six locally synthesized lines using the same approved Vader/Old Ben
+references/settings and seed41, 19.48s total audio in83.17s process wall time.
+Five pass exact offline faster-whisper base.en transcription plus finite PCM,
+duration, silence/clipping and file-hash checks; one Old Ben take (Luke/look)
+is withheld. Automated checks do not establish accent/timbre quality. The five
+new MP3s total215,932 bytes (see actual per-file receipt for authoritative size).
+The new immutable snapshot contains nine ready dialogue entries (eight generated
+and one original recording); old flat metadata and all published MP3s are intact.
+Batch receipt is audio/batch-002-review.json. Snapshot publication descriptor is
+metadata/13a202a873a21b3174a45fb50d3b39bc6e94216e6e40fa694ece827f1f131779/publication.json.
+Parent must inject its metadataPaths, approvedDialogueIds and preloadDialogueLimit
+for this release; runtime refuses silently expanding an unreviewed old manifest.
+Private MP3s remain ignored by Git and need separate exact-hash copy to the
+parent private audio/generated directory. No full catalogue synthesis ran.

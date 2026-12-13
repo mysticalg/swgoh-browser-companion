@@ -1,0 +1,58 @@
+{
+  "schema": "cantina-audio-batch-review/v1",
+  "generated": 6,
+  "admitted": 5,
+  "pending": [
+    {
+      "id": "ce50a870e5115a233d7b55907428277977effc96215086dfb5a44c28b2010ce8",
+      "speaker": "OLDBENKENOBI",
+      "text": "Still watching the horizon, Luke?",
+      "reason": "ASR word mismatch",
+      "actual": "Still watching the horizon look."
+    }
+  ],
+  "newAudio": [
+    {
+      "id": "7c741ac8235cb7bbdcb5a5110fac4468c9811e279b5654997d94a1c90eee54ca",
+      "file": "generated/7c741ac8235cb7bbdcb5a5110fac4468c9811e279b5654997d94a1c90eee54ca.mp3",
+      "sha256": "6d9e830edceb15ec1084f58e5fdc9d5ce834df84d9ad670f9758af5004cdf61f",
+      "duration": 2.96,
+      "speaker": "OLDBENKENOBI",
+      "text": "Then let us begin with the step in front of you."
+    },
+    {
+      "id": "664b091d3da5b9900124373518d2166a6a10f7f884ca1c931c427e30b8481240",
+      "file": "generated/664b091d3da5b9900124373518d2166a6a10f7f884ca1c931c427e30b8481240.mp3",
+      "sha256": "95ea9edee9b141b9481e702a61af9140882053be608670d770af777f6f6ae1d7",
+      "duration": 2.22,
+      "speaker": "VADER",
+      "text": "Your confidence is familiar."
+    },
+    {
+      "id": "7b7a8231309f08ea6f2f0cd7e729d483339dedd7d1ace2eea8cb00a4277d2f3a",
+      "file": "generated/7b7a8231309f08ea6f2f0cd7e729d483339dedd7d1ace2eea8cb00a4277d2f3a.mp3",
+      "sha256": "e62e0bd3efa86e61d3925d0f854f424418be9c306a9dc4f189c8e1a9c782ebac",
+      "duration": 3.86,
+      "speaker": "VADER",
+      "text": "Then perhaps you understand the difficulty."
+    },
+    {
+      "id": "36ea03e5189ab44a9b4dea9a6c61ba78c9a5b117f9bfe627a8eff4c8fa132760",
+      "file": "generated/36ea03e5189ab44a9b4dea9a6c61ba78c9a5b117f9bfe627a8eff4c8fa132760.mp3",
+      "sha256": "24c2f3eb3181cec43adf2892ecbc78af843ef955f8eed1dbcccf79c0557f6c04",
+      "duration": 4.66,
+      "speaker": "VADER",
+      "text": "Your instructions were precise. Their purpose was less so."
+    },
+    {
+      "id": "ac6054f2ad1f44cced196506cb58e627e51a4f4ca6437e59b2b25886d8e103bf",
+      "file": "generated/ac6054f2ad1f44cced196506cb58e627e51a4f4ca6437e59b2b25886d8e103bf.mp3",
+      "sha256": "ad7c174429073efb8b676a0855cb681ef4a38cb97682448d88dbb2065ff4d987",
+      "duration": 3.86,
+      "speaker": "VADER",
+      "text": "A useful question for an apprentice to remember."
+    }
+  ],
+  "publicationRevision": "13a202a873a21b3174a45fb50d3b39bc6e94216e6e40fa694ece827f1f131779",
+  "reviewLimitation": "ASR/signal checks do not prove accent/timbre quality; same user-selected reference/settings retained."
+}
