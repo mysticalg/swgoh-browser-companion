@@ -453,3 +453,11 @@ separates68 original-click identities,2 generated-voice identities and2 audition
 candidates, and excludes nonverbal modes from human-speech pending counts. The
 prepared snapshot has8generated lines and1original dialogue recording; its
 prepared state is explicit and does not imply live publication.
+
+A cancellation regression exposed a late-load audio-claim race: the promise for
+an older aborted character click could resolve null after a newer click started
+and release that newer click's shared arbiter claim. ParentAdapter now versions
+click requests across cancellation, mute and disposal. Stale settlements cannot
+replace active sound state or release a newer claim. A delayed-response test
+uses the real ClassicVoicebox with verified bytes and a shared arbiter; it failed
+before the fix and passes afterward. No timing, voice or manifest changes.
