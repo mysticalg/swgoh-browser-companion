@@ -16,4 +16,4 @@ def refresh():
  if not runtime.stop():raise RuntimeError('Shipment watcher is still finishing')
  importlib.reload(runtime)
  server=sys.modules.get('__main__')
- if getattr(server,'PORT',None)==5185 and hasattr(server,'state') and hasattr(server,'lock'):runtime.start(server.state,server.lock)
+ if getattr(server,'PORT',None)==__import__('runtime_config').port() and hasattr(server,'state') and hasattr(server,'lock') and __import__('runtime_config').automation_allowed():runtime.start(server.state,server.lock)

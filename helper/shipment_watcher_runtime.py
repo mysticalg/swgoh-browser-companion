@@ -5,7 +5,7 @@ import shop,relic_deals,objective_resources
 from protocol import account_snapshot,finish_snapshot,decode,first
 from operation_log import emit
 INTERVAL=24*60*60
-_path=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'SWGoHBrowserCompanion'/'shipment-watcher.json'
+_path=__import__('runtime_config').data_directory()/'shipment-watcher.json'
 
 def load():
  try:value=json.loads(_path.read_text(encoding='utf8'))
@@ -76,6 +76,9 @@ def check_now(session,payload,progress):
  return check(session,progress)
 
 def tick(state,lock,now=None):
+ # A next-idle migration handoff must also stop background work from racing
+ # the HTTP maintenance gate after the foreground run finishes.
+ if __import__('maintenance_gate').public().get('requested'):return False
  now=time.time() if now is None else now
  with lock:
   account=key(state.get('profile'));last=attempts.get(account,0)

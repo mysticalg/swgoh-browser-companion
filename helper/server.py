@@ -5,9 +5,10 @@ Game sessions may be saved in the current user's Windows Credential Manager vaul
 """
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
-import json,threading,secrets,sys,webbrowser
+import json,threading,secrets,sys,webbrowser,os
+from runtime_config import validate as validate_runtime,server_mode
 import importlib
-from session_reader import Reader
+from platform_reader import Reader
 from protocol import Session,ALLOWED_HOSTS
 from urllib.parse import urlparse,parse_qs
 import session_store
@@ -16,7 +17,8 @@ import operation_progress as op
 import shipment_watcher
 import job_control
 from web_origin import trusted
-ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
+CONFIG=validate_runtime()
+ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=CONFIG['port'];ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
 state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None,'linkStatus':None,'accountBalances':{'running':False,'accounts':[]}};lock=threading.Lock();ally_cancel=threading.Event()
 import account_updates
 account_updates.install();account_updates.bind(state,lock)
@@ -181,8 +183,18 @@ class Handler(SimpleHTTPRequestHandler):
  def do_GET(self):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
+  if urlparse(self.path).path=='/__companion_entry' and CONFIG['server']:
+   self.send_response(308);self.send_header('Location','/starwars/');self.send_header('Content-Length','0');self.end_headers();return
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],linkStatus=state.get('linkStatus'),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],linkStatus=state.get('linkStatus'),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),operationHistory=__import__('private_run_log').public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
+  elif self.path=='/api/browser-settings' and CONFIG['server']:
+   try:
+    from runtime_config import data_directory
+    self.reply(json.loads((data_directory()/'browser-settings.json').read_text(encoding='utf-8')))
+   except (OSError,ValueError):self.reply(dict(schema=1,values={}))
+  elif self.path=='/api/migration/public-key' and CONFIG['server']:
+   from private_migration import public_key
+   self.reply(public_key())
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -192,10 +204,27 @@ class Handler(SimpleHTTPRequestHandler):
     import telemetry_history
     self.reply(telemetry_history.instance().history(int(query.get('after',['0'])[0]),int(query.get('limit',['1000'])[0]),query.get('account',[None])[0]))
    except (ValueError,TypeError):self.reply({'error':'Invalid telemetry history filter'},400)
+  elif self.path.startswith('/api/quest-history'):
+   try:
+    query=parse_qs(urlparse(self.path).query);limit=int(query.get('limit',['200'])[0]);ally_code=query.get('account',[''])[0]
+    if not 1<=limit<=1000 or ally_code and (not ally_code.isdigit() or not 3<=len(ally_code)<=12):raise ValueError()
+   except (ValueError,TypeError):return self.reply({'error':'Invalid quest history filter'},400)
+   import quest_history
+   self.reply(quest_history.history(limit,ally_code or None))
   elif self.path.startswith('/api/'):self.reply({'error':'Unknown endpoint'},404)
   else:super().do_GET()
  def do_POST(self):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
+  if self.path=='/api/migration/import' and CONFIG['server']:
+   from private_migration import import_envelope,MAX_ENVELOPE
+   try:
+    size=int(self.headers.get('Content-Length','0'))
+    if not 0<size<=MAX_ENVELOPE:return self.reply({'error':'Encrypted import exceeds its size bound'},413)
+    value=json.loads(self.rfile.read(size))
+    with lock:result=import_envelope(value,busy=state['busy'])
+    return self.reply(result)
+   except Exception:return self.reply({'error':'Private migration was rejected. The service remains read-only; inspect the private migration validation.'},400)
+  if not __import__('runtime_config').automation_allowed():return self.reply({'error':'Private service is read-only until the local account handoff is complete.'},423)
   size=int(self.headers.get('Content-Length','0'))
   if size>(1048576 if self.path=='/api/results/restore' else 262144 if self.path=='/api/bronzium/resume' else 65536 if self.path=='/api/accounts/run' else 1024):return self.reply({'error':'Request too large'},413)
   if self.path=='/api/accounts/balances':
@@ -462,9 +491,16 @@ def run_activities(path,previous=None):
    if profile:state['profile']=profile
 if __name__=='__main__':
  if not ROOT.joinpath('index.html').exists():sys.exit('Build the browser game first with npm run build.')
- print(f'SWGoH local companion: {ORIGIN}\nConnect using the saved Windows game session. The official game is only needed for first linking or an expired session.\nAccount and activity functions use client calls. Live battle rendering is not connected.\nPress Ctrl+C to stop.')
+ print(f'SWGoH companion: {ORIGIN}\nConnect using the saved Windows game session. The official game is only needed for first linking or an expired session.\nAccount and activity functions use client calls. Live battle rendering is not connected.\nPress Ctrl+C to stop.')
  server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
- shipment_watcher.start(state,lock)
+ from local_http import configure as configure_local_http
+ configure_local_http(server,Handler)
+ if CONFIG['server']:
+  from private_migration import restore_cached_accounts
+  restore_cached_accounts(state)
+ import account_inspection,live_controls
+ account_inspection.install();live_controls.install();__import__('maintenance_gate').install()
+ if __import__('runtime_config').automation_allowed():shipment_watcher.start(state,lock)
  if session_store.available() and '--no-auto-connect' not in sys.argv:
   state['busy']=True;launch_worker(connect)
  if '--no-browser' not in sys.argv:webbrowser.open(ORIGIN)

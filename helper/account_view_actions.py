@@ -6,7 +6,7 @@ from web_origin import trusted
 def install(handler_class=None,state=None,lock=None,saved_accounts=None,launch_worker=None,nonce=None):
  if handler_class is None:
   server=sys.modules.get('__main__')
-  if getattr(server,'PORT',None)!=5185 or not hasattr(server,'Handler'):return
+  if getattr(server,'PORT',None)!=__import__('runtime_config').port() or not hasattr(server,'Handler'):return
   handler_class,state,lock=server.Handler,server.state,server.lock
   saved_accounts,launch_worker,nonce=server.saved_accounts,server.launch_worker,server.NONCE
  if handler_class.__dict__.get('_account_view_actions_installed'):return
@@ -52,6 +52,7 @@ def install(handler_class=None,state=None,lock=None,saved_accounts=None,launch_w
 
  def do_POST(self):
   if self.path!='/api/accounts/action':return original_post(self)
+  if not __import__('runtime_config').automation_allowed():return self.reply({'error':'Private service is read-only until the account handoff is complete.'},423)
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),nonce):return self.reply({'error':'Trusted origin and local nonce required'},403)
   try:
    size=int(self.headers.get('Content-Length','0'))

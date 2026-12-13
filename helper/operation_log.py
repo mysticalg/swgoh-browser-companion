@@ -15,5 +15,6 @@ def emit(message,level='info',reward_items=None,category=None):
   if account:row['accountName']=account
   if progress:row['progress']=progress
   _rows.append(row)
+  __import__('private_run_log').append(row)
 def snapshot():
  with _lock:return list(_rows)

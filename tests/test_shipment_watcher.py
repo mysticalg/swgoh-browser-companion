@@ -22,6 +22,11 @@ class ShipmentWatcherTests(unittest.TestCase):
   for name,value in dict(_path=Path(directory)/'watcher.json',enabled=True,seen=set(),attempts={},checks={},errors={}).items():self.stack.enter_context(patch.object(w,name,value))
   self.session=Session();self.state=dict(busy=False,connected=True,session=self.session,profile=self.session.profile,actionResults={});self.lock=threading.Lock()
   self.stack.enter_context(patch.object(w,'_state',self.state));self.deals=self.stack.enter_context(patch.object(w.relic_deals,'deals',return_value=[]))
+  self.stack.enter_context(patch('maintenance_gate.public',return_value={'requested':False}))
+ def test_requested_handoff_does_not_launch_a_background_account_request(self):
+  with patch('maintenance_gate.public',return_value={'requested':True}):
+   self.assertFalse(w.tick(self.state,self.lock,1000000))
+  self.assertEqual(self.session.refreshes,0);self.assertFalse(self.state['busy']);self.assertEqual(w.attempts,{})
  def test_1440_local_wakeups_make_one_account_request_then_next_day_is_due(self):
   start=1000000
   for minute in range(1440):self.assertEqual(w.tick(self.state,self.lock,start+minute*60),minute==0)

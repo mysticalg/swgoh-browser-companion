@@ -3,7 +3,7 @@ import copy,re,sys
 from urllib.parse import urlsplit,parse_qs
 from web_origin import trusted
 
-PUBLIC_FIELDS=('name','level','xp','allyCode','guild','highestGalacticPower','currencies','energy','serverTime','dailyResetAt','syncedAt','roster','rosterCount','inbox','freeClaims','dailies','connection','liveBattles','portraitId','snapshotRevision','balanceRevision','balanceSyncedAt','sessionWarning','sessionSaved','requiresExe')
+PUBLIC_FIELDS=('name','level','xp','allyCode','guild','highestGalacticPower','currencies','energy','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','syncedAt','roster','rosterCount','inbox','freeClaims','dailies','connection','liveBattles','portraitId','snapshotRevision','balanceRevision','balanceSyncedAt','sessionWarning','sessionSaved','requiresExe','smartOrderVersion','smartNativeBurstVersion')
 DERIVED_FIELDS=('bronzium','unlocks','freeUnavailable','eraArena','fleet','shipBlueprintOffers','wars','guildActivities','farming','shopOffers','conquest','relicFarming','legendGoals','legendUpgrades','objectives','questCombat','questUpgradePreview','inventoryItems')
 _state=globals().get('_state');_lock=globals().get('_lock')
 
@@ -49,10 +49,19 @@ def read(state,lock,code,enrich=None):
    current=state.get('profile') or {};session=state.get('session')
    if str(current.get('allyCode') or '').replace('-','')==code and session:
     record=dict(profile={key:copy.deepcopy(current[key]) for key in PUBLIC_FIELDS if key in current},initial=copy.deepcopy(getattr(session,'_initial',{})),rendered={key:copy.deepcopy(current[key]) for key in (*PUBLIC_FIELDS,*DERIVED_FIELDS) if key in current})
- if record is None:return None
+ if record is None:
+  if __import__('runtime_config').server_mode():
+   with lock:cached=next((row for row in state.get('accountBalances',{}).get('accounts',[]) if str(row.get('allyCode'))==code and row.get('syncedAt')),None)
+   if cached:return dict({key:copy.deepcopy(cached[key]) for key in PUBLIC_FIELDS if key in cached},inspectionCached=True,inspectionPartial=True)
+  return None
  default=enrich is None;profile=record['profile']
  from galactic_power import attach
  attach(record.get('initial',{}),profile)
+ # Old live profiles predate instance-ID projection. Resolve identities only
+ # from this account's already-held matching native inventory, without a read.
+ from roster_identity import attach as attach_roster_identity
+ attach_roster_identity(record.get('initial',{}),profile)
+ profile['smartNativeBurstVersion']=getattr(sys.modules.get('smart'),'NATIVE_BURST_VERSION',0)
  if default:
   from account_inventory import snapshot
   from activities import bronzium_quote
@@ -80,7 +89,7 @@ def install(handler_class=None,state=None,lock=None,saved_accounts=None):
   importlib.reload(account_view_actions);account_view_actions.install()
  if handler_class is None:
   server=sys.modules.get('__main__')
-  if getattr(server,'PORT',None)!=5185 or not hasattr(server,'Handler'):return
+  if getattr(server,'PORT',None)!=__import__('runtime_config').port() or not hasattr(server,'Handler'):return
   handler_class=server.Handler;state=server.state;lock=server.lock;saved_accounts=server.saved_accounts
  if handler_class.__dict__.get('_account_inspection_installed'):return
  original=handler_class.do_GET

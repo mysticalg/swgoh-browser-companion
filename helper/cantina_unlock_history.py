@@ -49,6 +49,6 @@ _history=None
 def record_snapshot(profile):
  global _history
  try:
-  if _history is None:_history=CantinaUnlockHistory(Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'SWGoHBrowserCompanion'/'cantina-unlocks.sqlite3')
+  if _history is None:_history=CantinaUnlockHistory(__import__('runtime_config').data_directory()/'cantina-unlocks.sqlite3')
   return _history.observe(profile)
  except (OSError,ValueError,TypeError,sqlite3.Error):return None

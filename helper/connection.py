@@ -2,7 +2,7 @@
 from protocol import Session,RpcError,ALLOWED_HOSTS
 from urllib.parse import urlparse
 import session_store
-from session_reader import Reader
+from platform_reader import Reader
 
 def auth_recovery_message(failure):
  if not isinstance(failure,RpcError) or failure.code not in (4,5):return None

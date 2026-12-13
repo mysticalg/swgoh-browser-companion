@@ -33,6 +33,14 @@ class InspectionTests(unittest.TestCase):
   state={'profile':dict(allyCode=CODE,name='Active'),'session':SimpleNamespace(_initial={21:[b'existing']})}
   result=inspection.read(state,threading.Lock(),CODE,enrich=lambda initial,p:p.update(count=len(initial[21])))
   self.assertEqual(result['count'],1);self.assertEqual(result['name'],'Active')
+ def test_old_public_roster_gets_exact_ids_from_its_held_matching_inventory(self):
+  from protocol import decode,field
+  native=decode(field(2,field(19,int(CODE)))+field(5,field(1,field(1,'native-instance')+field(2,'HANSOLO:SEVEN_STAR'))))
+  state={};inspection.store(state,SimpleNamespace(_initial=native),dict(allyCode=CODE,name='Alt',roster=[dict(definition='HANSOLO')]))
+  result=inspection.read(state,threading.Lock(),CODE,enrich=lambda *_:None)
+  self.assertEqual(result['roster'][0]['instanceId'],'native-instance')
+  self.assertEqual(result['roster'][0]['definitionId'],'HANSOLO:SEVEN_STAR')
+  self.assertNotIn('instanceId',state['_accountInspection'][CODE]['profile']['roster'][0])
  def handler(self,path,origin='http://127.0.0.1:5185',allowed=True,saved=True):
   class Handler:
    def do_GET(self):return 'original'
