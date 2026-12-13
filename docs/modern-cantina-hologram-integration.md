@@ -1,0 +1,11 @@
+# Modern hologram parent integration
+
+`modern-cantina-holograms.js` consumes the original687/821 package. It verifies original PNG bytes (using the bounded room cache while available), leases existing matching textures, and creates only genuinely missing secondary textures. No parent/shared texture is disposed by its lease. All69 exact source geometry/material bindings are admitted by the package verifier; unrelated programs remain unchanged.
+
+The original room already contains its single Unity-to-Three Z reflection. Per-draw matrices remove that mounting transform for object/world source inputs, then use the actual camera view through the same mounting frame. Native projection preserves the GL camera's XY/W and maps GL clip Z to D3D Z. Scanline height uses the actual physical drawing-buffer height. Parent explicitly supplies projection sign+1 for this WebGL/default-framebuffer branch; the active original game target sign/output chain is still unobserved. No source renderer/light/camera/global output changes are made here.
+
+The sole existing room update supplies elapsed time `[t/20,t,2t,3t]`; hidden rooms do not advance that parent clock. Original shader programs already output source Gamma RGB, without another encoding. The source time vector and projection convention are explicit parent integration choices, not a capture of the game's live engine globals. Distortion, Fresnel, scanlines, native shader defaults and transparent render states remain those in the pinned package.
+
+The cached room opts in only with `holograms:true` plus `getHologramFrame`. The full companion provides physical canvas dimensions. Attach is transactional, restore/dispose precede parent room teardown, and every model/texture/source catalogue fingerprint is checked. Full-room Edge tests compare original/legacy/cache/color/glow/hologram modes, camera/pose invariance, all69bindings, real presented pixel changes and released resources. Independent original instruction/GPU golden tests are retained in the package.
+
+No API polling, game operation, account mutation, second clock/renderer, synthetic bloom or fake character hologram is added. Inactive scripted content is not activated merely to increase visible coverage. Native campaign operator/featured-era selection and remaining unsupported effects stay separate.

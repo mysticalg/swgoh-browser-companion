@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 // Emit exact bytes; Vite's normal hashed URL handling cannot rewrite their JSON.
 export const NATIVE_SCENE_PACKAGES = Object.freeze([
   'assets/cantina-modern', 'assets/cantina-modern-runtime', 'assets/cantina-modern-engine-globals',
-  'assets/cantina-modern-npc-playback', 'assets/cantina-modern-lighting-fx',
+  'assets/cantina-modern-npc-playback', 'assets/cantina-modern-lighting-fx', 'assets/cantina-modern-hologram-shaders',
   'assets/cantina-modern-home-state', 'assets/cantina-owned-interactions',
   'assets/cantina-owned-social-roster', 'assets/cantina/mandalorian-locomotion',
   'assets/roster-room-source-evidence', 'assets/roster-room-pose-gaps', 'assets/roster-room-pose-remaining15',
