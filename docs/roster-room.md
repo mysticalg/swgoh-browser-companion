@@ -193,6 +193,65 @@ The adapter can process all351 original records without changing its code when
 their native references/probe metadata are supplied. It refuses absent evidence
 before loading that model instead of guessing human proportions.
 
+### Source-package contract for automatic admission
+
+An exporter can write one common-basis receipt plus a model table under the
+separately owned source-evidence package. The provider does not require a
+handwritten approval for each character. When a source traversal proves that
+many prefabs share the same native unit basis, derive their model-scoped rows
+automatically from that common receipt and the exact manifest hashes. Do not
+infer the shared basis from species, rendered height or a matching idle name.
+
+`referenceFor({definition, modelKey, modelSha256, record})` returns this exact
+consumed shape, or `null` for a genuinely absent reference:
+
+```js
+{
+  verified: true,                  // Produced by the source-evidence validation.
+  unitBasisVerified: true,
+  forDefinition: definition,        // Exact native base UnitDef, not display name.
+  forModelSha256: modelSha256,      // All 64 lowercase SHA256 hex characters.
+  nativeActorId: sourceActorId,     // Native reference prefab/path ID.
+  nativeActorMatrix: actorLocalMatrix16,
+  roomMatrix: roomToSceneMatrix16,
+  sourceRef: sourceReceiptPathAndRecord,
+}
+```
+
+Matrices are finite column-major affine arrays, without shear or reflection,
+with positive uniform scale. `nativeActorMatrix` is the reference actor's
+**local transform before the room transform**, not its already-scaled world
+matrix. `roomMatrix` contains the room-to-scene conversion exactly once.
+`nativeActorScale` and `roomScale` are accepted instead of their matrices when
+the source receipt explicitly measures those scalars; if both forms are given
+they must agree. The accepted fixture's measured factors are
+`2.752976417541504` and `0.72`, respectively. These values apply to another
+model only after the original source/export chain proves the common unit
+basis. The loader obtains each model's own signed export-root scale `S` from
+its hash-verified GLB and computes `K = actorScale * roomScale / abs(S.y)`.
+Source-relative proportions remain intact, including shorter species.
+
+Retain these supporting fields in the source package, even though the adapter
+returns only the fields above: exact definition/model key/model SHA, original
+prefab and transform path IDs, original native root/local matrix, exported
+normalization-node name and signed scale, source bundle/cache revision and
+hash, exporter/converter hashes, measured reference actor/room paths and
+matrices, and the evidence tying the original model units to the common basis.
+Different original model/export revisions need distinct rows. A stale hash
+must not inherit an older model's reference.
+
+`poseSnapshotFor({entry, record, data})` optionally returns an independently
+captured original native local pose. Its shape is
+`{verified:true, modelSha256, poseSha256, time:0, bones:[...]}`. Every animated
+bone/channel must have one exact-name row with the appropriate `position`,
+`quaternion` and/or `scale` arrays. Values are native local transforms at time0,
+before the outer presentation scale; quaternion order is `[x,y,z,w]`.
+Optional `angularTolerance` and `positionTolerance` are finite, nonnegative and
+at most `0.001` (defaults `0.0001` radians and `0.00001` local units). Empty,
+partial, duplicate or differently fingerprinted snapshots fail admission.
+This receipt can be generated for all original Animator/own-Avatar records in
+one bounded exporter pass; it is not a per-model visual approval process.
+
 For droids/creatures or ambiguous body structures, `semanticFor` can supply
 verified role, actual soleVertices/headVertices sets or exact native bone-name
 patterns per mesh. Missing soles/head remains
