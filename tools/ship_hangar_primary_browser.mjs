@@ -70,6 +70,7 @@ try {
   const warmRequests = requests.length;
   const warmStart = performance.now();await page.evaluate(async input => {fixture.a.hide();await fixture.a.show(input);fixture.render();}, input);
   const warmMs = performance.now() - warmStart;assert.equal(requests.length, warmRequests);assert.equal(await page.evaluate(() => fixture.a.getState().reused), true);
+  assert.equal(await page.evaluate(() => fixture.a.getScene().getObjectByName('original-imperial-fleet-exhibition').children[0].children.length), initial.displayed);
   await page.keyboard.press('Escape');assert.equal(await page.evaluate(() => fixture.exits), 1);
   await page.evaluate(() => fixture.a.hide());await page.keyboard.press('Escape');assert.equal(await page.evaluate(() => fixture.exits), 1);
   // Single/subset/full cycling reuses native static resources; no cached input written.
@@ -85,6 +86,7 @@ try {
   await page.evaluate(async input => {fixture.a.setPrivacy(false);await fixture.a.show(input);fixture.render();}, input);
   await page.setViewportSize({width: 390, height: 844});await page.evaluate(() => {fixture.renderer.setSize(390,844);fixture.render();});
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);assert.equal(mobileOverflow, false);
+  assert.ok(await page.locator('[aria-label="Ship Hangar"]').evaluate(e => e.getBoundingClientRect().right <= innerWidth));
   await page.screenshot({path: path.join(work, 'owned-mobile.png')});
   // Abort in-flight admission and resume against the same bounded cache.
   await page.evaluate(async input => {const job=fixture.a.show(input);fixture.a.hide();await job;await fixture.a.show(input);fixture.render();}, input);

@@ -1,7 +1,7 @@
 import {companionEndpoint} from './companion-endpoint.js';
 import {SCENE_VIEW_KEY, CANTINA_VARIANT_KEY} from './scene-view-controls.js';
 
-const enums = new Map([[SCENE_VIEW_KEY, ['cantina', 'roster-room']], [CANTINA_VARIANT_KEY, ['modern', 'classic']]]);
+const enums = new Map([[SCENE_VIEW_KEY, ['cantina', 'roster-room', 'ship-hangar']], [CANTINA_VARIANT_KEY, ['modern', 'classic']]]);
 const eventName = 'swgoh:resource-status';
 function browserStorage() {try {return globalThis.localStorage ?? null;} catch {return null;}}
 export class ScenePreferenceError extends Error {

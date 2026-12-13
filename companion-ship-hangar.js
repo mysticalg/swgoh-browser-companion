@@ -12,6 +12,8 @@ const HMP_SOURCE_SHA = '05dba0e2fc02b325a524249b0e78cf25fe21d09f8acabd4a5c5e7400
 const HMP_EQUIVALENCE_SHA = 'd8c8d7794968c86b11bffa9466f6ca57c7490b4735717598e9528f5a596c9c78';
 const HMP_CONTEXT = {coordinates: 'c3b8-source-Fz/raw-Unity-UV0', profile: 'original-HMP-authored-off', output: 'raw-Gamma-no-extra-encoding'};
 const abortError = () => new DOMException('Hangar source admission cancelled', 'AbortError');
+export const SHIP_HANGAR_PRIMARY_PACKAGES = Object.freeze(['assets/ship-hangar',
+  'assets/ship-hangar-hmp-shader', 'assets/ship-hangar-tie-silencer', 'assets/ship-hangar-primary-definitions.json']);
 
 /** Additive dispatch around the immutable cache. Original 83 records/factories
  * are untouched. HMP owns only its two exact program profiles; TIE uses the
@@ -102,7 +104,7 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
   const camera = new THREE.PerspectiveCamera(45, 1, .01, 5000);
   const panel = doc.createElement('section');panel.setAttribute('aria-label', 'Ship Hangar');
   Object.assign(panel.style, {position: 'absolute', left: '12px', bottom: '12px', maxWidth: 'min(720px,calc(100% - 24px))',
-    padding: '10px', display: 'none', flexWrap: 'wrap', gap: '8px', alignItems: 'center', zIndex: '12',
+    padding: '10px', boxSizing: 'border-box', display: 'none', flexWrap: 'wrap', gap: '8px', alignItems: 'center', zIndex: '12',
     background: 'rgba(4,16,28,.92)', color: '#e9f9ff', border: '1px solid #518aa7', borderRadius: '5px', font: 'inherit'});
   const el = (tag, text) => {const n = doc.createElement(tag);if (text) n.textContent = text;panel.append(n);return n;};
   const title = el('strong', 'Ship Hangar'), summary = el('span', 'Preparing original ship exhibition…');
@@ -179,14 +181,21 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     status.textContent = unavailable.length ? `${unavailable.length} owned models unavailable: ${unavailable.map(s => s.name + ' (' + s.reason + ')').join('; ')}`
       : 'Original Imperial architecture · APP exhibition layout/light inputs · native hull scale 1';
   }
-  async function show(input) {
+  function activate() {
     if (disposed) throw Error('Ship Hangar destroyed');
     visible = true;panel.style.display = 'flex';doc.addEventListener('keydown', escape);
+    if (view) view.root.visible = !privateMode;if (controls) controls.enabled = !privateMode;publish({});
+  }
+  async function show(input, {active: makeActive = true} = {}) {
+    if (disposed) throw Error('Ship Hangar destroyed');
+    if (makeActive) activate();
     if (privateMode) {publish({state: 'private'});return;}
-    const token = ++generation;aborter?.abort();aborter = new AbortController();const signal = aborter.signal;
+    // A ready native TIE lease remains tied to its load signal. Abort pending
+    // work only; a warm hide/re-show retains that lease until view.release().
+    const token = ++generation;if (state.state === 'loading') aborter?.abort();aborter = new AbortController();const signal = aborter.signal;
     const work = (async () => {
       await init();if (disposed || signal.aborted || token !== generation) return;
-      view.root.visible = true;controls.enabled = true;resize();
+      view.root.visible = visible;controls.enabled = visible;resize();
       const projection = projectShipHangarInput(input, {catalogue, definitions, capabilities});
       if (!projection.ready) {
         view.cancel();loadedKey = null;loadedProjection = null;ship.replaceChildren();summary.textContent = 'Confirmed fleet unavailable';
@@ -208,7 +217,7 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     });activeJob = work;return work;
   }
   function hide() {
-    if (disposed) return;visible = false;generation++;aborter?.abort();panel.style.display = 'none';
+    if (disposed) return;visible = false;generation++;if (state.state === 'loading') aborter?.abort();panel.style.display = 'none';
     doc.removeEventListener('keydown', escape);if (controls) controls.enabled = false;
     if (state.state === 'loading') {view?.cancel();loadedKey = null;loadedProjection = null;}
     if (view) view.root.visible = false;publish({state: 'hidden'});
@@ -225,7 +234,8 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
   };
   const inspectClick = () => {const job = inspectShip();auxiliaryJobs.add(job);job.finally(() => auxiliaryJobs.delete(job));};
   zone.addEventListener('change', zoneChange);inspect.addEventListener('click', inspectClick);fit.addEventListener('click', () => frame());exit.addEventListener('click', onExit);
-  return {show, hide, update() {if (visible && !privateMode && !disposed) {resize();controls?.update();}},
+  return {show, activate, hide, update() {if (visible && !privateMode && !disposed) {resize();controls?.update();}},
+    resetCamera() {if (view) {view.setZone(zone.value);frame();}},
     getScene: () => scene, getCamera: () => camera, getState: () => ({...state, cache: cache?.stats(), privacy: privateMode}),
     whenSettled: async () => {await Promise.allSettled([activeJob, ...auxiliaryJobs]);await view?.settled();},
     setPrivacy(value) {privateMode = !!value;generation++;aborter?.abort();view?.setPrivacy(privateMode);

@@ -15,7 +15,7 @@ import uuid
 import runtime_config
 
 SCENE_PREFERENCE_VALUES = {
-    'swgoh-scene-view-v1': frozenset(('cantina', 'roster-room')),
+    'swgoh-scene-view-v1': frozenset(('cantina', 'roster-room', 'ship-hangar')),
     'swgoh-cantina-variant-v1': frozenset(('modern', 'classic')),
 }
 _NAME = 'scene-preferences.json'

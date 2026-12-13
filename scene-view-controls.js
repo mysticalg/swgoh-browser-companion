@@ -1,7 +1,8 @@
 export const SCENE_VIEW_KEY = 'swgoh-scene-view-v1';
 export const CANTINA_VARIANT_KEY = 'swgoh-cantina-variant-v1';
-const views = ['cantina', 'roster-room'], variants = ['modern', 'classic'];
-const names = {'cantina': 'Cantina', 'roster-room': 'Roster Room', modern: 'Modern', classic: 'Classic'};
+export const SCENE_VIEWS = Object.freeze(['cantina', 'roster-room', 'ship-hangar']);
+const views = SCENE_VIEWS, variants = ['modern', 'classic'];
+const names = {'cantina': 'Cantina', 'roster-room': 'Roster Room', 'ship-hangar': 'Ship Hangar', modern: 'Modern', classic: 'Classic'};
 const copy = value => JSON.parse(JSON.stringify(value));
 const valid = (value, choices) => typeof value === 'string' && choices.includes(value);
 const message = value => typeof value === 'string' && value.length <= 180 && !/[\x00-\x1f\x7f]/.test(value) ? value : '';
@@ -20,7 +21,7 @@ export function createSceneViewController({activate, storage = browserStorage(),
   initial = {view: 'cantina', variant: 'classic'}, capabilities = {}, onChange = () => {}} = {}) {
   if (typeof activate !== 'function' || !valid(initial.view, views) || !valid(initial.variant, variants)
       || savePreference !== undefined && typeof savePreference !== 'function') throw TypeError('Actual scene activation callback and confirmed initial selection required');
-  const caps = {views: {'cantina': capability('ready'), 'roster-room': capability('unavailable')},
+  const caps = {views: {'cantina': capability('ready'), 'roster-room': capability('unavailable'), 'ship-hangar': capability('unavailable')},
     variants: {modern: capability('unavailable'), classic: capability('ready')}};
   function mergeCaps(update) {
     if (!update || typeof update !== 'object' || Array.isArray(update) || Object.keys(update).some(key => !['views', 'variants'].includes(key))) throw TypeError('Scene/room capability map required');
@@ -51,7 +52,7 @@ export function createSceneViewController({activate, storage = browserStorage(),
     if (preferredView && preferredView !== current.view && caps.views[preferredView].state !== 'ready') return names[preferredView] + ' ' + caps.views[preferredView].state + '; ' + names[current.view] + ' remains active.';
     const wanted = preferredVariant || (!explicitVariant ? 'modern' : null);
     if (current.view === 'cantina' && wanted && wanted !== current.variant && caps.variants[wanted].state !== 'ready') return names[wanted] + ' room ' + caps.variants[wanted].state + '; ' + names[current.variant] + ' remains active.';
-    return current.view === 'cantina' ? names[current.variant] + ' Cantina active.' : 'Roster Room active.';
+    return current.view === 'cantina' ? names[current.variant] + ' Cantina active.' : names[current.view] + ' active.';
   }
   function getState() {
     return {view: current.view, variant: current.variant, pending: pending ? {view: pending.view, variant: pending.variant, generation: pending.generation, reason: pending.reason} : null,

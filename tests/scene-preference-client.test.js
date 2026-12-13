@@ -8,6 +8,11 @@ const memory = (values = {}) => {const data = new Map(Object.entries(values)), w
 const context = (url = 'https://private.invalid/game/', meta = '/game/') => ({location: new URL(url), document: {querySelector: () => meta === null ? null : {content: meta}}});
 const response = (request, extra = {}) => new Response(JSON.stringify({schema: 1, values: {...extra, ...JSON.parse(request.body).values}}), {status: 200});
 const make = options => createScenePreferenceClient({...context(), initialStatus: {nonce: 'fixture-nonce-one'}, storage: memory(), ...options});
+test('Ship Hangar enum saves through the existing tiny preference route without account fields', async () => {
+  const calls = [], c = make({fetcher: async (url, request) => {calls.push({url, request});return response(request);}});
+  await c.savePreference(VIEW, 'ship-hangar');await c.whenIdle();assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, '/game/api/browser-settings');assert.deepEqual(JSON.parse(calls[0].request.body), {schema: 1, values: {[VIEW]: 'ship-hangar'}});c.destroy();
+});
 function statusEvent(target, status, other = {}) {const event = new Event('swgoh:resource-status');event.detail = {status, ...other};target.dispatchEvent(event);}
 
 test('local Windows and non-private modes save only the fixed local enums without any transport or status subscription', async () => {

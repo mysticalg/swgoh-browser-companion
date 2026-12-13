@@ -16,6 +16,12 @@ VARIANT = 'swgoh-cantina-variant-v1'
 
 
 class PrivateScenePreferenceTests(unittest.TestCase):
+    def test_ship_hangar_is_only_an_additive_scene_enum_with_existing_private_storage(self):
+        self.store.set_preference(VARIANT, 'classic')
+        result = self.store.set_preference(VIEW, 'ship-hangar')
+        self.assertEqual(result['values'], {VIEW: 'ship-hangar', VARIANT: 'classic'})
+        self.assertEqual(PrivateScenePreferences(self.env).read(), result)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.base = Path(self.temp.name)

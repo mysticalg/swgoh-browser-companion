@@ -7,6 +7,20 @@ function storage(values = {}) {const data = new Map(Object.entries(values)), wri
 const ready = {views: {'roster-room': 'ready'}, variants: {modern: 'ready'}};
 const acknowledge = async ({view, variant}) => ({view, variant});
 
+test('third Ship Hangar view round-trips without changing explicit room preference and restores only after readiness', async () => {
+  const store = storage({[CANTINA_VARIANT_KEY]: 'classic'}), calls = [];
+  const c = createSceneViewController({storage: store, capabilities: {...ready, views: {...ready.views, 'ship-hangar': 'ready'}},
+    activate: async target => {calls.push(target.view);return acknowledge(target);}});
+  for (const view of ['ship-hangar', 'cantina', 'roster-room', 'ship-hangar', 'cantina']) {
+    assert.equal((await c.selectView(view)).ok, true);assert.equal(c.getState().view, view);assert.equal(c.getState().variant, 'classic');
+  }
+  assert.equal(store.data.get(CANTINA_VARIANT_KEY), 'classic');assert.equal(calls.filter(v => v === 'ship-hangar').length, 2);c.destroy();
+  const restore = createSceneViewController({storage: storage({[SCENE_VIEW_KEY]: 'ship-hangar', [CANTINA_VARIANT_KEY]: 'classic'}), activate: acknowledge});
+  await restore.whenSettled();assert.equal(restore.getState().view, 'cantina');
+  restore.setCapabilities({views: {'ship-hangar': 'ready'}});await restore.whenSettled();assert.equal(restore.getState().view, 'ship-hangar');
+  assert.equal(restore.getState().message, 'Ship Hangar active.');restore.destroy();
+});
+
 test('Modern is the default only after an actual provider is ready, once without retries', async () => {
   const store = storage(), calls = [], controller = createSceneViewController({storage: store, activate: async target => {calls.push(target);return acknowledge(target);}, capabilities: {variants: {modern: 'loading'}}});
   await controller.whenSettled();assert.equal(controller.getState().variant, 'classic');assert.equal(calls.length, 0);assert.match(controller.getState().message, /Modern room loading/);
