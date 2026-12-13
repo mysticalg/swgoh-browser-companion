@@ -1,0 +1,11 @@
+# Loaded quest repair and bounded verification
+
+The helper-only update was installed on 13 December 2026 after the active multi-account run finished. Private deployment run49130264454 passed all nine Linux handoff fixtures, retained the existing frontend and open browser access, and preserved all eight encrypted session records unchanged. The loaded helper manifest is `1c1c363c3f4575691b349e3a60a6555bf992a7fd646494f7d59c48b8438ed62e`; the managed composition release is `f7a3b45b28a4ccd309727c44f5eadaf9d5c1468f4cba4bf0fa8ca06e6c621b85`.
+
+The payload includes the corrected native Grand Arena entry fields, durable attempt/reconciliation guards, queued refill/donation uncertainty diagnostics and grouped Upgrade all requests. The final local quest/refill/control/automation regression ran127 tests successfully. Upgrade batching request reductions remain fixture measurements, not a live spending benchmark. Optional compact-status and asset-cache modules are present but are not enabled by this update.
+
+One selected-account queue check was submitted for Shahnit Sleemo's `Achievement_TacticalGenius_10`, with `maxQuestBattles:1`. It used `/api/accounts/action` with exactly one saved account, not the all-account route or a foreground account switch. This preserves saved credentials even if session validation fails.
+
+The actual result was waiting: **“No available character defense target remains in this match.”** The queue completed without error, returned zero battles and retained eight saved accounts. No BattleStart, BattleFinish, refill, reward claim or retry was sent by this check. No quest completion or counter increase is claimed. The corrected battle-entry request remains unverified live until a suitable current character defense target is available; do not call the historical server-code3 problem resolved solely from the source fix.
+
+Full final-run and bounded-check evidence is retained privately outside the webroot. Durable history/log files remain intact. Restart does not automatically repopulate the old in-memory multi-account result cards; the final full status snapshot preserves that evidence separately. No account data, credentials or deployment address belongs in this document or public artifacts.
