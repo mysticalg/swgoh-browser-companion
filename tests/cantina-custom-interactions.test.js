@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {performance} from 'node:perf_hooks';
+import {createDialogueDatabase,validateDatabase} from '../cantina-custom-interactions/database.js';
+import {selectCohort} from '../cantina-custom-interactions/cohort.js';
+import {createInteractionScheduler} from '../cantina-custom-interactions/scheduler.js';
+const raw=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json',import.meta.url))),db=createDialogueDatabase(raw);
+const ids=Object.keys(raw.characters);
+function input(count=8,definitions=ids){const frames=Array.from({length:count},(_,i)=>({source:'confirmed-snapshot',confirmed:true,profile:{allyCode:String(111111111+i),snapshotRevision:'fixture-1',syncedAt:1,roster:definitions.map((definition,j)=>({definition,instanceId:'owned-'+j,type:1})),rosterCount:definitions.length}}));return {ready:true,frames,scope:{accounts:frames.map(f=>f.profile.allyCode)}};}
+test('all actual UnitDef characters have individual authored profiles; every directed pair resolves coherent targeted turns',()=>{
+ const catalogue=JSON.parse(fs.readFileSync(new URL('../assets/roster/catalogue.json',import.meta.url)));
+ assert.deepEqual(ids.filter(k=>catalogue.units[k]).sort(),Object.keys(catalogue.units).filter(k=>catalogue.units[k].type===1).sort());assert(ids.includes('BIBFORTUNA'));assert(ids.includes('ASAJVENTRESS_BOUNTYHUNTER'));
+ assert.equal(new Set(ids.map(k=>raw.characters[k].question)).size,ids.length);
+ assert.equal(new Set(ids.map(k=>raw.characters[k].answer)).size,ids.length);
+ for(const a of ids)for(const b of ids)if(a!==b){const e=db.lookup(a,b);assert(e.turns.length>=2);assert(e.turns.every(t=>t.text.length<=300&&!t.text.includes('{topic}')));if(e.contentClass!=='bespoke'){assert(e.turns[0].text.includes(raw.characters[b].topic));assert.equal(e.turns[1].text,raw.characters[b].answer);assert(e.turns[2].text.includes(raw.characters[a].topic));assert.equal(e.turns[3].text,raw.characters[a].answer);}}
+ const audit=db.audit();assert.equal(audit.coveredPairs,ids.length*(ids.length-1));assert(audit.bespokeDirectedPairs>=50);assert.equal(audit.missingPairs.length,0);
+});
+test('exact variants, deliberate cross-era encounters, verified quotes and user overrides remain distinct',()=>{
+ assert.match(db.lookup('LUKESKYWALKER','OLDBENKENOBI').turns[0].text,/father/);
+ assert.notEqual(db.lookup('JEDIKNIGHTLUKE','OLDBENKENOBI').turns[0].text,db.lookup('LUKESKYWALKER','OLDBENKENOBI').turns[0].text);
+ assert.equal(db.lookup('VADER','ANAKINKNIGHT').source,'user');
+ assert.equal(db.lookup('LUKESKYWALKER','GRANDMASTERLUKE').relationship,'same-person-crossover');
+ assert.equal(db.lookup('PRINCESSLEIA','HANSOLO',{variant:1}).turns[0].kind,'quote');
+ assert.equal(db.lookup('PADMEAMIDALA','ANAKINKNIGHT').source,'user');
+ assert.equal(db.lookup('WAMPA','R2D2_LEGENDARY').turns[0].voiceMode,'vocalization-subtitle');
+ assert.equal(db.lookup('REY','TUSKENCHIEFTAIN').relationship,'unknown');
+ assert.equal(db.lookup('SHIPS_ARE_NOT_CHARACTERS','VADER'),null);
+ const copy=structuredClone(raw);copy.exchanges[0].turns[0].kind='quote';assert.throws(()=>validateDatabase(copy),/quotation/);
+});
+test('four TOTAL per account from entire confirmed ownership; stable on polls, deterministic replay, no duplicate fills',()=>{
+ const all=input(),first=selectCohort(all,raw.characters,{seed:'run'});assert.equal(first.length,32);
+ for(const key of all.scope.accounts){assert.equal(first.filter(x=>x.accountKey===key).length,4);}
+ assert.deepEqual(selectCohort(all,raw.characters,{seed:'run'}),first);
+ for(const f of all.frames){f.profile.snapshotRevision='wallet-poll';f.profile.roster.reverse();}
+ const poll=selectCohort(all,raw.characters,{seed:'run',previous:first});assert.deepEqual(poll.map(x=>x.id),first.map(x=>x.id));
+ const small=selectCohort(input(2,['VADER','R2D2_LEGENDARY']),raw.characters,{seed:'run'});assert.equal(small.length,4);assert.equal(new Set(small.map(x=>x.id)).size,4);
+ const selected=new Set();for(let i=0;i<2000;i++)for(const row of selectCohort(input(1),raw.characters,{seed:'seed-'+i}))selected.add(row.definition);
+ assert.equal(selected.size,ids.length,'Every unit is in the random selection universe');
+ all.scope.accounts.pop();assert.equal(selectCohort(all,raw.characters,{seed:'run',previous:first}).length,28);
+});
+test('partial/opponent/loaned/shard/duplicate proofs and ships never become actors',()=>{
+ for(const mutation of [x=>x.ready=false,x=>x.frames[0].confirmed=false,x=>x.frames[0].profile.rosterPartial=true,x=>x.frames.push(x.frames[0]),x=>x.frames[0].profile.rosterCount=999]){const x=input(1,['VADER']);mutation(x);assert.equal(selectCohort(x,raw.characters,{seed:'s'}).length,0);}
+ const x=input(1,['VADER','REY','HANSOLO','LUKESKYWALKER']);x.frames[0].profile.roster[0].loaned=true;x.frames[0].profile.roster[1].instanceId='owned-2';x.frames[0].profile.roster[3].type=2;assert.equal(selectCohort(x,raw.characters,{seed:'s'}).length,0);
+});
+test('full native coverage separates 459 type-1 definitions from collectible personas; real owned unknown event IDs remain selected',()=>{
+ const audit=db.audit();assert.equal(audit.meshCataloguePersonas,351);assert.equal(audit.characters,353);assert.equal(audit.nativeDefinitionCounts.nativeCharacterDefinitions,459);assert(audit.nativeIdentityGaps.length>0);assert.equal(audit.nativeRuntimeCoveredPairs,445*444);assert.equal(audit.fullNativeDirectedPairs,459*458);assert.equal(audit.nativeRuntimePairGaps,12642);
+ const pending=audit.nativeIdentityGaps[0].definition,cohort=selectCohort(input(1,[pending,'BIBFORTUNA','ASAJVENTRESS_BOUNTYHUNTER','VADER']),db.ownershipDefinitions,{seed:'new-native'});assert.equal(cohort.length,4);assert(cohort.some(x=>x.definition===pending));assert.equal(db.lookup(pending,'VADER'),null);
+ const alias=db.lookup('VADER_JKL_EVENT','OLDBENKENOBI');assert(alias);assert.equal(alias.from,'VADER_JKL_EVENT');assert.equal(alias.turns[0].speaker,'VADER_JKL_EVENT');assert.equal(db.lookup('CT210408_GLE_INHERIT','VADER'),null,'fake Echo event trooper is not silently cast as Echo');
+});
+function fixture(extra={}){
+ const actors=selectCohort(input(1,['LUKESKYWALKER','OLDBENKENOBI']),raw.characters,{seed:'f'});actors.sort((a,b)=>a.definition==='LUKESKYWALKER'?-1:1);
+ const seen=[],clears=[],leases=[];let revoked=false;
+ const scheduler=createInteractionScheduler({database:db,seed:'s',isOwned:()=>!revoked,isCurrent:()=>true,safePairs:()=>[{a:actors[0],b:actors[1],slot:'safe'}],
+  requestConversation:request=>{const l={valid:()=>!l.released,ready:()=>true,restore:r=>l.restores.push(r),release:()=>{l.released=true;l.releases++;},restores:[],releases:0,request};leases.push(l);return l;},onTurn:t=>seen.push(t),onClear:()=>clears.push(1),...extra});
+ return {actors,seen,clears,leases,scheduler,revoke(){revoked=true;}};
+}
+test('coherent turn chain, one speaker at a time, completion restores and cooldown blocks rapid repetition',()=>{
+ const f=fixture();for(let now=0;now<40;now+=.1)f.scheduler.update({now,actors:f.actors});
+ assert.equal(f.seen.length,3);assert.match(f.seen[0].turn.text,/father/);assert.match(f.seen[1].turn.text,/pilot/);assert.equal(f.clears.length,3);assert.equal(f.leases.length,1);assert.equal(f.leases[0].releases,1);assert.deepEqual(f.leases[0].restores,['complete']);assert.equal(f.scheduler.state(),null);
+});
+test('the same character pair in another account cannot repeat the same dialogue immediately',()=>{
+ const actors=selectCohort(input(2,['LUKESKYWALKER','OLDBENKENOBI']),db.ownershipDefinitions,{seed:'duplicates'});let starts=0;
+ const scheduler=createInteractionScheduler({database:db,seed:'same-cast',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>[{a:actors[0],b:actors[1]},{a:actors[2],b:actors[3]}],requestConversation:()=>{starts++;return {valid:()=>true,ready:()=>true,restore(){},release(){}};}});
+ for(let now=0;now<60;now+=.1)scheduler.update({now,actors});assert.equal(starts,1);assert.equal(scheduler.inspect().definitionPairHistorySize,1);scheduler.dispose();
+});
+test('privacy, hidden, modal, disable, reduced motion, scope/rig replacement and ownership revocation restore all leases',()=>{
+ for(const policy of [{privacy:true},{visible:false},{modal:true},{reducedMotion:true},{scopeRevision:'changed'}]){const f=fixture();f.scheduler.update({now:0,actors:f.actors});f.scheduler.update({now:1,actors:f.actors,...policy});assert.equal(f.scheduler.state(),null);assert.equal(f.leases[0].releases,1);assert.equal(f.clears.length,1);f.scheduler.dispose();assert.equal(f.leases[0].releases,1);}
+ const f=fixture();f.scheduler.update({now:0,actors:f.actors});f.revoke();f.scheduler.update({now:1,actors:f.actors});assert.equal(f.scheduler.state(),null);
+ const g=fixture();g.scheduler.update({now:0,actors:g.actors});g.scheduler.setEnabled(false);assert.equal(g.leases[0].releases,1);
+ const h=fixture();h.scheduler.update({now:0,actors:h.actors});h.scheduler.update({now:1,actors:h.actors.map(x=>({...x}))});assert.equal(h.scheduler.state(),null);
+});
+test('approach timeout and callback failure clean up; source/native-only request is explicit; stalled audio is bounded',()=>{
+ let restored=0,released=0;const f=fixture({requestConversation:r=>{assert.equal(r.exclusive,true);assert.equal(r.posePolicy,'verified-native-only');return {valid:()=>true,ready:()=>false,restore(){restored++;},release(){released++;}};}});f.scheduler.update({now:0,actors:f.actors});f.scheduler.update({now:9,actors:f.actors});assert.equal(restored,1);assert.equal(released,1);
+ const g=fixture({onTurn(){throw Error('view failed');}});assert.throws(()=>g.scheduler.update({now:0,actors:g.actors}),/view failed/);assert.equal(g.leases[0].releases,1);
+ let stopped=0;const h=fixture({audio:{play:()=>({duration:4,ended:()=>false,stop(){stopped++;}})}});h.scheduler.update({now:0,actors:h.actors});h.scheduler.update({now:33,actors:h.actors});assert.equal(stopped,1);
+});
+test('lease validity exceptions restore admission and active pose reservations',()=>{
+ let restored=0,released=0,fail=false;const lease={valid(){if(fail)throw Error('reservation failed');return true;},ready:()=>true,restore(){restored++;},release(){released++;}};
+ const f=fixture({requestConversation:()=>lease});f.scheduler.update({now:0,actors:f.actors});fail=true;assert.throws(()=>f.scheduler.update({now:1,actors:f.actors}),/reservation failed/);assert.equal(restored,1);assert.equal(released,1);assert.equal(f.scheduler.state(),null);
+ restored=0;released=0;const g=fixture({requestConversation:()=>lease});assert.equal(g.scheduler.update({now:0,actors:g.actors}),null);assert.equal(restored,1);assert.equal(released,1);
+});
+test('32 actor scheduling stays bounded and deterministic under eight account fixture load',()=>{
+ const actors=selectCohort(input(8),raw.characters,{seed:'perf'}),pairs=actors.flatMap((a,i)=>actors.slice(i+1).map(b=>({a,b}))),times=[];
+ const scheduler=createInteractionScheduler({database:db,seed:'perf',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>pairs,requestConversation:()=>null});
+ for(let i=0;i<100;i++){const t=performance.now();scheduler.update({now:i,actors});times.push(performance.now()-t);}
+ times.sort((a,b)=>a-b);console.log(JSON.stringify({actors:actors.length,candidates:pairs.length,schedulerP95ms:times[94]}));assert(times[94]<100);scheduler.dispose();
+});
