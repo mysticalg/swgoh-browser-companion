@@ -1,10 +1,10 @@
 # SWGoH browser companion
 
-[Open the browser app](https://mysticalg.github.io/swgoh-browser-companion/)
+Source and automated checks for the companion. Production is privately hosted; its address, access credentials, saved game sessions and account logs are kept outside this repository. GitHub Actions runs tests and builds without publishing a Pages deployment.
 
-Run `npm ci` and `npm run build`, then double-click **Start Local Companion.cmd** on your Windows PC. Keep the companion running while using the hosted app. Select **Account** on the page and allow local network access if your browser asks. For initial linking or an expired session, sign in to the official game and select **Link running game**. Saved sessions stay in Windows Credential Manager; the game can then close while that session remains valid.
+For a local Windows setup, run `npm ci` and `npm run build`, then double-click **Start Local Companion.cmd**. For initial linking or an expired session, sign into the official game and select **Link running game**. Local saved sessions use Windows Credential Manager.
 
-The hosted frontend talks directly to `127.0.0.1:5185` on your PC. GitHub never receives the session credentials. The helper accepts the local frontend and `https://mysticalg.github.io`, requires a per-process nonce for mutations, and binds only to loopback. Account data and public activity logs are visible to the browser frontend; do not host untrusted scripts on that allowed origin.
+The private Linux service uses the [isolated service installer](docs/private-service-install.md), an authenticated HTTPS proxy, encrypted server-side sessions and a private data directory outside the served files. The encrypted migration retains confirmed account snapshots, quest/unlock history and browser preferences. Confirmed statistics are persisted in SQLite and per-account append-only JSONL logs; operational output has a separate redacted log. No session credentials are delivered to browser JavaScript. A controlled idle handoff prevents the same accounts running on both companions.
 
 **Quests** has one Complete all button, optional upgrade/spending limits, and a collapsed searchable list. One timestamped output dock shows RPC activity, current operations, verified progress, claims and failures. Quest counters are server state; unsupported tasks, premium requirements and shard locks remain incomplete. The tool does not guarantee every quest, event, raid, or campaign can be completed. Special combat uses client-reported criteria and checks refreshed counters.
 
@@ -16,13 +16,13 @@ Buff-gain, unsupported debuff/Expose and combined enemy-faction/squad Journey Qu
 
 # SWGoH opening battles — browser reconstruction
 
-An unofficial, offline JavaScript / WebGL playtest using Three.js. The offline playtest uses JavaScript and WebGL. Account automation uses a Windows local companion; GitHub Pages hosts only the frontend.
+An unofficial, offline JavaScript / WebGL playtest using Three.js. The offline playtest uses JavaScript and WebGL. The original account bridge used a Windows local companion. Private production hosting now also supports the Python service described above.
 
 ## Playable scope
 
 Three short **provisional introductory missions** on Geonosis, with Anakin and Ahsoka against B1 battle droids, Droideka and Asajj Ventress. Two waves per mission, speed-based turn order, basic and special abilities, cooldowns, team healing, enemy turns, auto battle, pause, retries, victory/defeat, stars and browser-local unlocks.
 
-This is an early reconstruction, **not a faithful port of the first three campaign nodes**. Mission names, formations, values, AI and battle rules are newly implemented approximations. Native combat logic has not been fully decompiled or reproduced. Original skeletons and animation curves are converted for WebGL; material rendering, movement, weapon attachments, particles and sound still need fidelity work. Sound effects currently use synthesized browser audio.
+This is an early reconstruction, **not a faithful port of the first three campaign nodes**. Mission names, formations, values, AI and battle rules are newly implemented approximations. Native combat logic has not been fully decompiled or reproduced. Original skeletons and animation curves are converted for WebGL; material rendering, movement, weapon attachments, particles and sound still need fidelity work. Verified native cues and ambient audio are supported in private/local builds; some provisional playtest effects remain synthesized.
 
 ## Local account roster and balances
 
@@ -30,7 +30,7 @@ Run `npm run build`, then open `Start Local Companion.cmd` on this PC. For first
 
 The account panel shows credits, crystals, ship building materials, all returned energy balances, other currencies, guild, ally code, player XP and highest galactic power. Values are server snapshots; **Refresh account** reloads them. Energy quantities follow the native full-timestamp/regen/overflow calculation. Highest galactic power is explicitly a high-water mark, not a calculated current GP.
 
-Browse owned characters and ships with portraits, search by name/unit ID/faction, filter by type/alignment/stars/gear, sort by name/level/stars/gear/relic, and inspect unit details. Unit levels, stars, gear and relics come from the account; names and categories use the versioned [swgoh-utils/gamedata catalogue](https://github.com/swgoh-utils/gamedata), with its GPL-3.0 licence preserved in `GAMEDATA_LICENSE.txt`. Portraits are extracted from the locally cached game assets. No account snapshots are bundled or stored on disk by the helper. Session credentials stay server-side and may be stored in Windows Credential Manager; they are never sent to browser JavaScript or written into the project.
+Browse owned characters and ships with portraits, search by name/unit ID/faction, filter by type/alignment/stars/gear, sort by name/level/stars/gear/relic, and inspect unit details. Unit levels, stars, gear and relics come from the account; names and categories use the versioned [swgoh-utils/gamedata catalogue](https://github.com/swgoh-utils/gamedata), with its GPL-3.0 licence preserved in `GAMEDATA_LICENSE.txt`. Portraits are extracted from the locally cached game assets. Account snapshots are never bundled with the frontend. Confirmed history is stored in the companion’s private data directory, and server telemetry is also written to per-account JSONL logs. Session credentials stay server-side and may be stored in Windows Credential Manager; they are never sent to browser JavaScript or written into the project.
 
 The inbox reader shows active messages, senders, expiry times and reward attachments, with a message search. **Claim all rewards** fetches a fresh inbox, accepts ordinary reward-bearing messages one at a time, then reloads the account to verify removal and update balances. No automatic claim occurs when connecting or refreshing. Invitations, coupons and special purchase/entitlement actions stay in the inbox for the official game. An uncertain claim stops the batch without automatic retries. Live battles remain unfinished.
 
@@ -83,7 +83,7 @@ npm run build
 npm run preview
 ```
 
-GitHub Actions builds and deploys `dist/` to GitHub Pages. Runtime assets are bundled; no CDN dependency is required.
+GitHub Actions tests and builds `dist/` without publishing it. Production deployment is managed separately through private server configuration. Runtime assets are bundled; no CDN dependency is required.
 
 ## Source investigation
 
