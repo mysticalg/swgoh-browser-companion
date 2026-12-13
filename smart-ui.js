@@ -1,13 +1,10 @@
 import {addEnergyRefillSettings,energyRefillSettings} from './energy-refill-ui.js';
+import {iconForText} from './game-icons.js';
+import {nativeSimBurstSettings,supportsNativeSimBursts} from './smart-burst-settings.js';
+export {nativeSimBurstSettings,supportsNativeSimBursts};
 const nf=new Intl.NumberFormat('en-GB');
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 let latest,send;
-export function supportsNativeSimBursts(data){return Number.isInteger(data?.profile?.smartNativeBurstVersion)&&data.profile.smartNativeBurstVersion>=1;}
-export function nativeSimBurstSettings(data,value){
- if(data?.busy||!supportsNativeSimBursts(data))return {};
- const selected=typeof value==='number'||typeof value==='string'?Number(value):NaN;
- return {nativeSimBurstLimit:Number.isInteger(selected)&&selected>=1&&selected<=3?selected:1};
-}
 let objectiveCategory='all',objectiveFilter='not-claimed',objectiveSearch='',objectiveVisible=30;
 const objectiveCategoryLabels={daily:'Daily quests',episode:'Episode quests',character:'Character quests',journey:'Journey quests','journey-guide':'Journey Guide','galactic-legends':'Galactic Legends',achievements:'Achievements',quests:'Quests',feats:'Feats',returning:'Returning player'};
 function recentQuestRewards(data){const map=new Map();const visit=value=>{if(!value||typeof value!=='object')return;if(Array.isArray(value)){for(const row of value)visit(row);return;}if(value.questId&&value.rewards?.length)map.set(value.questId,value.rewards);for(const child of Object.values(value))visit(child);};visit(data.actionResults);return map;}
