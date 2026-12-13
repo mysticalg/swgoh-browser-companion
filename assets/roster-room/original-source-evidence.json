@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "provenance": {
+    "verified": true,
+    "originalCharacterAnimator": true,
+    "ownAvatar": true,
+    "sourceRef": "tools/export_native_idles.py payload uses exact char_<key>_pre Animator/Avatar, without sourceAvatar borrowing",
+    "exporterSha256": "7823e1438f57c84a809142fb720da1950cd4bcb1f78260ea2902d362be313603",
+    "converterSha256": "618c324557ec28ecdab7a441488fca642244b0a9f8b31602126a6fabfafa95ec"
+  },
+  "heldCatalogue": {
+    "characters": 351,
+    "publishedModels": 351,
+    "directBoneIdleSidecars": 133,
+    "ownAvatarHumanoidSidecars": 218,
+    "unitBindingsSha256": "bd78e1d25d83f353557a594c85c5f3316ae447e5562af121d734661ee16d0e77",
+    "manifestSha256": "cd402b0b50b6991ac3a2e7c9d668ceeb57373e171f7c5edafe9ad036db5b6a3c"
+  },
+  "fixtureReferences": {
+    "VADER": {
+      "modelSha256": "8a75cc76d67cd88d39c41977eb62ca976f58c4542740493e6acb643117f8ae8b",
+      "nativeActorScale": 2.752976417541504,
+      "roomScale": 0.72,
+      "nativeActorId": "bartender_8455269819567369642",
+      "sourceRef": "docs/cantina-world-scale-audit.md; exact Vader original model/root and native actor+room basis"
+    },
+    "HANSOLO": {
+      "modelSha256": "85015e46c94054ff689a1e8a1853c08a5a6ace0af3ad2d00dc7cdbfab259345e",
+      "nativeActorScale": 2.752976417541504,
+      "roomScale": 0.72,
+      "nativeActorId": "bartender_8455269819567369642",
+      "sourceRef": "docs/cantina-world-scale-audit.md; exact owned-poses-v2 Han root/model/home pose"
+    }
+  },
+  "note": "The general pipeline admits supplied original records by deterministic source/hash/rig/pose/anatomy tests. These two fixture references are not a full-catalogue scale policy; remaining references must come from actual model-specific source evidence. No original sprites/fonts/audio/models are duplicated here."
+}

@@ -1,0 +1,191 @@
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {assertNativeScalePlacement} from '../cantina-native-scale.js';
+import {projectConfirmedRosterScope} from './projection.js';
+import {layoutSchoolPhoto} from './layout.js';
+import {createRosterResources} from './resources.js';
+import {verifiedRosterLodLevels} from './lod.js';
+
+const HASH = /^[a-f0-9]{64}$/;
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const styles = `:host{display:block;position:relative;min-height:240px;width:100%;height:100%;overflow:hidden;font-family:var(--game-ui-font,inherit);font-synthesis:none;color:#ecf6ff;background:#101820}*{box-sizing:border-box}button,input{font:inherit;color:inherit}button{border:1px solid #879caa66;border-radius:4px;background:#1b2d3deb;padding:5px 9px;cursor:pointer}button:hover,button:focus-visible{border-color:#f4d891;outline:1px solid #f4d891}.room{position:absolute;inset:0;overflow:hidden}.viewport{position:absolute;inset:0}.viewport canvas{display:block;width:100%;height:100%;touch-action:none}.header{position:absolute;inset:12px 14px auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;pointer-events:none}.heading{flex:1;min-width:180px;background:#111e2cd9;border:1px solid #8aa9b333;border-radius:5px;padding:7px 10px}.heading h2{font-family:var(--game-ui-heading-font,inherit);font-size:18px;line-height:1.2;margin:0 0 3px}.counts,.scope,.help{margin:0;line-height:1.3;font-size:14px}.scope,.help{color:#afc5d7;font-size:12px}.actions{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}.legend{position:absolute;top:92px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;pointer-events:none}.legend span{justify-self:center;padding:3px 10px;border-bottom:2px solid #adb7c3;background:#111c29cc;font-size:14px}.legend .light{border-color:#70bbed;color:#bddfff}.legend .dark{border-color:#cf7c76;color:#f0b8b1}.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.label{position:absolute;left:0;top:0;transform:translate(-50%,-100%);max-width:164px;min-width:80px;text-align:center;background:#0b1428d9;border:1px solid #74858c55;border-radius:3px;padding:3px 5px;font-size:12px;line-height:1.1;text-shadow:0 1px #000}.label[hidden]{display:none}.label strong{display:block;font-weight:700}.label small{color:#c6d6df;font-size:11px}.label.selected{border-color:#f4d891;background:#182232ef}.coverage{position:absolute;bottom:10px;left:14px;right:14px;background:#111e2cf0;border:1px solid #7d9cac66;border-radius:5px;max-height:36%;overflow:auto;font-size:13px}.coverage summary{cursor:pointer;padding:7px 10px;position:sticky;top:0;background:#111e2c;z-index:1}.coverage .inside{padding:0 10px 8px}.coverage input{max-width:100%;width:260px;background:#0e1822;border:1px solid #70828e;padding:4px 6px;border-radius:3px}.coverage ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding:0;margin:7px 0 0;gap:4px 12px}.coverage li{min-width:0}.coverage li button{display:block;width:100%;text-align:left;font-size:12px;padding:5px 6px}.coverage li span{color:#afc5d7;display:block;font-size:11px}.coverage .note{color:#efcf91;margin:6px 0;line-height:1.3}.error{position:absolute;inset:40% 15%;text-align:center;background:#182433;padding:15px;border:1px solid #c9ad77;border-radius:5px}.error[hidden]{display:none}@media(max-width:600px){.header{inset:8px;gap:5px}.heading{padding:5px 7px}.heading h2{font-size:16px}.counts{font-size:12px}.scope,.help{font-size:11px}.actions button{font-size:11px;padding:5px}.legend{top:119px;left:5px;right:5px;gap:2px}.legend span{padding:2px 5px;font-size:11px}.coverage{left:8px;right:8px;bottom:8px;font-size:12px}.coverage ul{grid-template-columns:1fr}.label{font-size:11px;max-width:125px}.label small{font-size:10px}}`;
+const create = (document, tag, className, text) => {const node = document.createElement(tag);if (className) node.className = className;if (text !== undefined) node.textContent = text;return node;};
+
+/** Isolated 3D view. Provider leases are exact native frozen/baked standing/home
+ * poses in export-local space; the room applies only the verified outer scale.
+ */
+export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
+  maxConcurrent = 2, maxResident = 48, maxCache = 8, maxLabels = 24,
+  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}} = {}) {
+  if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
+  if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
+  const document = host.ownerDocument, window = document.defaultView, shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
+  if (shadow.childNodes.length) throw new TypeError('Roster Room host must be empty and exclusively owned');
+  const style = create(document, 'style');style.textContent = styles;
+  const shell = create(document, 'div', 'room'), viewport = create(document, 'div', 'viewport'), labels = create(document, 'div', 'labels'), header = create(document, 'header', 'header');
+  const heading = create(document, 'div', 'heading'), title = create(document, 'h2', '', 'Roster Room'), counts = create(document, 'p', 'counts', 'Choose a confirmed account scope'), scopeText = create(document, 'p', 'scope'), help = create(document, 'p', 'help', 'Drag to orbit · scroll to zoom · select a character to inspect');heading.append(title, counts, scopeText, help);
+  const actions = create(document, 'div', 'actions'), frameButton = create(document, 'button', '', 'Frame all'), retryButton = create(document, 'button', '', 'Check models'), privacyButton = create(document, 'button', '', 'Privacy on');
+  for (const button of [frameButton, retryButton, privacyButton]) {button.type = 'button';actions.append(button);}header.append(heading, actions);
+  const legend = create(document, 'div', 'legend'), sideLabels = {};
+  for (const [key, label] of [['light', 'Light'], ['center', 'Neutral / unknown'], ['dark', 'Dark']]) {sideLabels[key] = create(document, 'span', key, label);legend.append(sideLabels[key]);}
+  const coverage = create(document, 'details', 'coverage'), summary = create(document, 'summary', '', 'Model coverage'), inside = create(document, 'div', 'inside'), search = create(document, 'input'), note = create(document, 'p', 'note'), list = create(document, 'ul');
+  search.type = 'search';search.placeholder = 'Find character or native identity';search.setAttribute('aria-label', 'Find a character in this confirmed roster');inside.append(search, note, list);coverage.append(summary, inside);
+  const error = create(document, 'p', 'error');error.hidden = true;shell.append(viewport, labels, header, legend, coverage, error);shadow.append(style, shell);
+  let destroyed = false, shown = false, generation = 0, renderer = null, controls = null, resizeObserver = null,
+    pendingFrame = null, pendingUI = null, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null;
+  const scene = new THREE.Scene();scene.background = new THREE.Color('#101a25');scene.add(new THREE.HemisphereLight(0xe2f0ff, 0x465263, 2.4));
+  const mainLight = new THREE.DirectionalLight(0xfff3de, 3.1);mainLight.position.set(-8, 15, 14);scene.add(mainLight);
+  const rim = new THREE.DirectionalLight(0x9fc9ff, 1.3);rim.position.set(10, 8, -10);scene.add(rim);
+  const actors = new THREE.Group(), stage = new THREE.Group();scene.add(stage, actors);
+  const camera = new THREE.PerspectiveCamera(36, 1, .1, 1000), mounted = new Map(), admitted = new WeakMap();
+  let layout = layoutSchoolPhoto([]), sceneBounds = new THREE.Box3(new THREE.Vector3(-10, 0, -4), new THREE.Vector3(10, 5, 4));
+  const stageMaterials = {floor: new THREE.MeshStandardMaterial({color: 0x202b36, roughness: .92}),
+    light: new THREE.MeshStandardMaterial({color: 0x24485c, roughness: .8}), center: new THREE.MeshStandardMaterial({color: 0x454550, roughness: .8}),
+    dark: new THREE.MeshStandardMaterial({color: 0x583639, roughness: .8})};
+  function emit() {if (!destroyed) onState(getState());}
+  function validate(lease, entry) {
+    const c = lease?.scaleContract, a = lease?.anatomy, pose = lease?.pose;
+    if (lease?.definition !== entry.definition || lease.exact !== true || typeof lease.modelSha256 !== 'string' || !HASH.test(lease.modelSha256)
+        || !lease.object?.isObject3D || lease.object.parent || typeof lease.release !== 'function'
+        || c?.definition !== entry.definition || c.modelSha256 !== lease.modelSha256 || !finite(c.outerScale) || c.outerScale <= 0 || typeof c.toWorldLength !== 'function'
+        || lease.sourceValidated !== true || pose?.verified !== true || !['native-home', 'native-standing'].includes(pose.source)
+        || typeof pose.name !== 'string' || !HASH.test(pose.sha256) || pose.baked !== true
+        || a?.verified !== true || a.modelSha256 !== lease.modelSha256 || a.space !== 'export-local' || !finite(a.soleY) || !finite(a.soleToHead) || a.soleToHead <= 0
+        || !Array.isArray(a.headAnchor) || a.headAnchor.length !== 3 || !a.headAnchor.every(finite)
+        || !finite(lease.radius) || lease.radius <= 0 || lease.radiusSpace !== 'export-local' || lease.facing?.verified !== true || !finite(lease.facing.yaw)) throw Error('Exact native standing model receipt required');
+    const height = c.toWorldLength(a.soleToHead), radius = c.toWorldLength(lease.radius);
+    admitted.set(lease, {height, radius, soleY: a.soleY * c.outerScale, lodLevels: verifiedRosterLodLevels(lease)});
+    return lease;
+  }
+  function detach(definition) {
+    const actor = mounted.get(definition);if (!actor) return;
+    actor.wrapper.removeFromParent();actor.lease.object.removeFromParent();for (const level of actor.metrics.lodLevels) level.object.removeFromParent();actor.label.remove();mounted.delete(definition);
+  }
+  const resources = createRosterResources({provider: modelProvider, maxConcurrent, maxResident, maxCache, validate,
+    onDetach: definition => detach(definition), onChange: () => {if (!destroyed && shown && pendingUI === null) pendingUI = window.requestAnimationFrame(flushUI);}});
+  function flushUI() {if (pendingUI !== null) window.cancelAnimationFrame(pendingUI);pendingUI = null;if (!destroyed) {syncScene();renderCoverage();emit();}}
+  function rebuildStage() {
+    while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}
+    const b = layout.bounds, sx = b.max[0] - b.min[0] + 3, sz = b.max[2] - b.min[2] + 5;
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(sx, .25, sz), stageMaterials.floor);floor.position.set((b.min[0] + b.max[0]) / 2, -.14, (b.min[2] + b.max[2]) / 2);stage.add(floor);
+    for (const [key, group] of Object.entries(layout.groups)) {
+      const members = Object.values(layout.placements).filter(p => (p.side === 'neutral' || p.side === 'unknown' ? 'center' : p.side) === key);
+      const rows = new Set(members.map(p => p.row));if (!rows.size) rows.add(0);
+      for (const row of rows) {
+        const line = members.filter(p => p.row === row), z = line[0]?.z ?? 0, y = line[0]?.y ?? 0, depth = line.length ? Math.max(...line.map(p => p.radius)) * 2 + .65 : 3;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(group.width + .5, .16 + y, depth), stageMaterials[key]);mesh.position.set(group.x, y / 2 - .08, z);stage.add(mesh);
+      }
+    }
+  }
+  function syncScene() {
+    const ready = resources.getReady(), wanted = new Set(ready.map(row => row.entry.definition));
+    for (const key of mounted.keys()) if (!wanted.has(key)) detach(key);
+    for (const {entry, lease} of ready) {
+      let actor = mounted.get(entry.definition);
+      if (!actor) {
+        const wrapper = new THREE.Group(), metrics = admitted.get(lease);wrapper.userData.rosterRoomDefinition = entry.definition;wrapper.scale.setScalar(lease.scaleContract.outerScale);wrapper.rotation.y = lease.facing.yaw;
+        const lod = new THREE.LOD();lod.addLevel(lease.object, 0);for (const level of metrics.lodLevels) lod.addLevel(level.object, level.distanceInHeights * metrics.height);wrapper.add(lod);actors.add(wrapper);
+        const label = create(document, 'div', 'label'), strong = create(document, 'strong'), small = create(document, 'small');label.append(strong, small);labels.append(label);
+        actor = {wrapper, lease, entry, label, strong, small, metrics: admitted.get(lease)};mounted.set(entry.definition, actor);
+      }
+      actor.entry = entry;actor.strong.textContent = entry.name;actor.small.textContent = `${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'}`;
+      actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
+    }
+    layout = layoutSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, measured: true})));
+    for (const [definition, actor] of mounted) {
+      const p = layout.placements[definition];actor.wrapper.position.set(p.x, p.y - actor.metrics.soleY, p.z);actor.wrapper.updateMatrixWorld(true);
+      assertNativeScalePlacement(actor.wrapper, actor.lease.scaleContract);
+    }
+    rebuildStage();
+    sceneBounds = new THREE.Box3(new THREE.Vector3(...layout.bounds.min), new THREE.Vector3(...layout.bounds.max));
+    for (const actor of mounted.values()) sceneBounds.union(new THREE.Box3().setFromObject(actor.wrapper));
+    if (!cameraTouched) fitCamera(sceneBounds);requestRender();
+  }
+  function fitCamera(box) {
+    const center = box.getCenter(new THREE.Vector3()), direction = new THREE.Vector3(0, .47, 1).normalize();
+    camera.position.copy(center).add(direction);camera.lookAt(center);camera.updateMatrixWorld(true);
+    const inverse = camera.quaternion.clone().invert(), tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), corners = [];
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y - .4, box.max.y + .7]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z).sub(center).applyQuaternion(inverse));
+    let distance = 5;for (const p of corners) distance = Math.max(distance, Math.abs(p.x) / (tangent * camera.aspect * .86) + p.z, Math.abs(p.y) / (tangent * .76) + p.z);
+    camera.position.copy(center).addScaledVector(direction, distance + 1);camera.lookAt(center);camera.near = Math.max(.05, distance / 1000);camera.far = Math.max(100, distance * 10);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    controls?.target.copy(center);controls?.update();
+  }
+  function positionLabels() {
+    let budget = maxLabels;
+    const sorted = [...mounted.values()].sort((a, b) => (b.entry.definition === selected) - (a.entry.definition === selected) || a.wrapper.position.z - b.wrapper.position.z);
+    for (const actor of sorted) {
+      const point = new THREE.Vector3(...actor.lease.scaleContract.toWorldPoint(actor.lease.anatomy.headAnchor, actor.wrapper));point.y += .28;
+      const top = point.clone().project(camera), bottom = new THREE.Vector3(actor.wrapper.position.x, layout.placements[actor.entry.definition].y, actor.wrapper.position.z).project(camera);
+      const pixels = Math.abs(top.y - bottom.y) * height / 2, focus = actor.entry.definition === selected;
+      const visible = top.z > -1 && top.z < 1 && Math.abs(top.x) <= .96 && top.y < .7 && top.y > -.87 && (focus || pixels >= 50) && (focus || budget-- > 0);
+      actor.label.hidden = !visible;actor.label.classList.toggle('selected', focus);
+      if (visible) {actor.label.style.left = `${(top.x + 1) * width / 2}px`;actor.label.style.top = `${(1 - top.y) * height / 2}px`;}
+    }
+  }
+  function requestRender() {
+    if (!shown || destroyed || !renderer || pendingFrame !== null) return;
+    pendingFrame = window.requestAnimationFrame(() => {pendingFrame = null;if (!shown || destroyed) return;renderer.render(scene, camera);positionLabels();});
+  }
+  function renderCoverage() {
+    if (!projection) return;
+    const state = resources.snapshot(), ready = state.resident, pending = projection.entries.length - ready;
+    counts.textContent = `${projection.counts.total} confirmed owned · ${ready} rendered · ${pending} pending`;
+    scopeText.textContent = `${projection.scope.mode === 'single' ? 'Single account' : 'Exact-identity union'} · ${projection.counts.confirmedAccounts}/${projection.counts.requestedAccounts} accounts confirmed · ${projection.counts.ownerships} ownerships`;
+    scopeText.title = privacy ? '' : projection.accounts.filter(a => a.confirmed).map(a => `${a.name} (${a.allyCode})`).join(', ');
+    sideLabels.light.textContent = `Light · ${projection.counts.light}`;sideLabels.dark.textContent = `Dark · ${projection.counts.dark}`;
+    sideLabels.center.textContent = `Neutral ${projection.counts.neutral} / unknown ${projection.counts.unknown}`;
+    summary.textContent = `Model coverage · ${ready} rendered / ${pending} pending${state.loading ? ` · ${state.loading} loading` : ''}`;
+    note.textContent = !projection.completeScope ? 'Scope incomplete: only held confirmed rosters are included. No account refresh is requested.'
+      : pending ? `Pending entries show their required model, pose or scale evidence, or the ${state.maxResident}-model view budget. No proxy characters are displayed.`
+      : 'All characters in this confirmed scope are rendered in native standing/home poses.';
+    privacyButton.textContent = privacy ? 'Privacy on' : 'Privacy off';privacyButton.setAttribute('aria-pressed', String(privacy));
+    const statuses = new Map(state.entries.map(row => [row.definition, row])), query = search.value.trim().toLowerCase();list.replaceChildren();
+    for (const entry of projection.entries.filter(entry => !query || `${entry.name} ${entry.definition}`.toLowerCase().includes(query))) {
+      const item = create(document, 'li'), button = create(document, 'button', '', entry.name), detail = create(document, 'span'), status = statuses.get(entry.definition);
+      button.type = 'button';detail.textContent = `${entry.definition} · ${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'} · ${status?.status === 'ready' ? 'rendered' : status?.reason || 'pending'}`;
+      button.append(detail);button.onclick = () => focus(entry.definition);item.append(button);list.append(item);
+    }
+  }
+  function resize() {if (!renderer) return;const box = host.getBoundingClientRect();width = Math.max(1, Math.round(box.width));height = Math.max(1, Math.round(box.height));renderer.setSize(width, height, false);camera.aspect = width / height;camera.updateProjectionMatrix();if (!cameraTouched) fitCamera(sceneBounds);requestRender();}
+  function initializeRenderer() {
+    if (renderer) return;
+    renderer = rendererFactory({antialias: true, alpha: false, powerPreference: 'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));renderer.outputColorSpace = THREE.SRGBColorSpace;renderer.toneMapping = THREE.ACESFilmicToneMapping;renderer.toneMappingExposure = 1;viewport.append(renderer.domElement);
+    controls = new OrbitControls(camera, renderer.domElement);controls.enableDamping = false;controls.minDistance = 2;controls.maxDistance = 1000;controls.maxPolarAngle = Math.PI / 2 - .03;
+    controls.addEventListener('start', () => {cameraTouched = true;});controls.addEventListener('change', requestRender);
+    renderer.domElement.addEventListener('click', pick);resizeObserver = new window.ResizeObserver(resize);resizeObserver.observe(host);resize();
+  }
+  function pick(event) {
+    if (!renderer) return;const rect = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
+    const hit = ray.intersectObjects([...mounted.values()].map(actor => actor.wrapper), true)[0];let node = hit?.object;
+    while (node && !node.userData.rosterRoomDefinition) node = node.parent;if (node) focus(node.userData.rosterRoomDefinition);
+  }
+  function focus(definition) {const actor = mounted.get(definition);if (!actor) {coverage.open = true;return false;}selected = definition;cameraTouched = true;fitCamera(new THREE.Box3().setFromObject(actor.wrapper));requestRender();return true;}
+  const projectionKey = (p, revision) => JSON.stringify([p.scope, p.entries.map(entry => [entry.definition, entry.side, entry.owners.map(owner => [owner.allyCode, owner.instanceId])]), revision]);
+  async function update(input = {}) {
+    if (destroyed) throw Error('Roster Room destroyed');
+    if ('privacy' in input) privacy = Boolean(input.privacy);
+    if (input.frames || input.scope) {
+      const frames = input.frames ?? lastInput?.frames, scope = input.scope ?? lastInput?.scope;
+      projection = projectConfirmedRosterScope(frames, scope, catalogue);lastInput = {frames, scope};
+      const nextProvider = String(modelProvider.revision ?? 'default'), key = projectionKey(projection, nextProvider);
+      if (key !== rosterKey) {generation++;selected = null;cameraTouched = false;resources.setEntries(shown ? projection.entries : [], generation, {reuse: providerRevision === null || providerRevision === nextProvider});rosterKey = shown ? key : null;providerRevision = nextProvider;}
+      else if (shown) resources.refreshEntries(projection.entries);
+    }
+    syncScene();renderCoverage();emit();return getState();
+  }
+  async function show(input) {if (destroyed) throw Error('Roster Room destroyed');host.hidden = false;shown = true;
+    try {initializeRenderer();lastError = null;error.hidden = true;} catch {lastError = '3D renderer unavailable';error.textContent = lastError;error.hidden = false;}
+    if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
+    resize();requestRender();emit();return getState();}
+  function hide() {if (destroyed || !shown) return;shown = false;host.hidden = true;rosterKey = null;if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}generation++;resources.setEntries([], generation);syncScene();renderCoverage();emit();}
+  function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
+    completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {})})) : [],
+    budgets: {maxConcurrent, maxResident, maxCache, maxLabels, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
+    renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
+  function destroy() {if (destroyed) return;hide();destroyed = true;resources.destroy();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
+    while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}for (const material of Object.values(stageMaterials)) material.dispose();mounted.clear();lastInput = null;projection = null;rosterKey = null;selected = null;scopeText.title = '';scopeText.textContent = '';list.replaceChildren();shadow.replaceChildren();}
+  frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
+  host.hidden = true;
+  return Object.freeze({update, show, hide, destroy, focus, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();}, getState,
+    get scene() {return scene;}, get camera() {return camera;}});
+}

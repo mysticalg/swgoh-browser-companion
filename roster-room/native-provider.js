@@ -1,0 +1,182 @@
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createNativeScaleContract, assertNativeSourceNormalization, measureAnatomicalSamples} from '../cantina-native-scale.js';
+import {enumerateRosterModelCoverage} from './coverage.js';
+
+const HASH = /^[a-f0-9]{64}$/;
+const get = ['getX', 'getY', 'getZ', 'getW'];
+function fail(code) {const error = new Error(code);error.code = code;throw error;}
+const sha = async (bytes, crypto) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(v => v.toString(16).padStart(2, '0')).join('');
+const prop = /^(?:swd_|rfl_|pst_|stf_|fx_|vfx_|effect)|lightsaber|thechild|pram/i;
+const soles = /ankle|ballJNT|toe|foot/i, heads = /headJNT|helmet|^head$/i;
+function documentFromGlb(bytes) {
+  if (!(bytes instanceof ArrayBuffer) || bytes.byteLength < 20) fail('native-glb-header-invalid');
+  const view = new DataView(bytes), size = view.getUint32(12, true);
+  if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.byteLength || view.getUint32(16, true) !== 0x4e4f534a || size > bytes.byteLength - 20) fail('native-glb-header-invalid');
+  const data = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)));
+  for (const row of [...(data.buffers || []), ...(data.images || [])]) if (row.uri && !row.uri.startsWith('data:')) fail('unverified-external-native-buffer-or-texture-refused');
+  return data;
+}
+
+function strictPose(root, data, normalizationRoot) {
+  if (data?.version !== 1 || !Array.isArray(data.tracks) || !data.tracks.length || data.tracks.length > 2048 || !(data.duration > 0) || !Number.isFinite(data.duration)
+      || data.source !== 'Native AnimationClip and character Avatar' || typeof data.humanoid !== 'boolean' || data.sourceAvatar || data.retarget) fail('native-idle-origin-or-own-avatar-evidence-unavailable');
+  const names = new Map(), keys = new Set(), tracks = [];
+  root.traverse(node => {const name = node.userData.nativeBoneName;if (name) names.set(name, names.has(name) ? null : node);});
+  for (const track of data.tracks) {
+    const node = names.get(track.bone), width = track.property === 'quaternion' ? 4 : 3, key = `${track.bone}.${track.property}`;
+    if (!node || keys.has(key) || !['quaternion', 'position', 'scale'].includes(track.property) || !Array.isArray(track.times) || !track.times.length || !Array.isArray(track.values)
+        || track.values.length !== track.times.length * width || !track.values.every(Number.isFinite)
+        || track.times.some((v, i) => !Number.isFinite(v) || v < -.001 || v > data.duration + .001 || i > 0 && v < track.times[i - 1])) fail('native-idle-skeleton-or-track-binding-mismatch');
+    if (node === normalizationRoot && track.property === 'scale') fail('native-idle-overwrites-export-normalization');
+    if (width === 4) for (let i = 0; i < track.values.length; i += 4) if (Math.abs(Math.hypot(...track.values.slice(i, i + 4)) - 1) > .002) fail('native-idle-quaternion-invalid');
+    keys.add(key);node.matrixAutoUpdate = true;
+    tracks.push(new (width === 4 ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(`${node.uuid}.${track.property}`, track.times.map(v => Math.max(0, v)), track.values));
+  }
+  return new THREE.AnimationClip(data.name, data.duration, tracks);
+}
+
+function dispose(root) {
+  const geometries = new Set(), materials = new Set(), textures = new Set(), skeletons = new Set();
+  root?.traverse(node => {if (node.geometry) geometries.add(node.geometry);if (node.skeleton) skeletons.add(node.skeleton);for (const value of [node.material].flat().filter(Boolean)) materials.add(value);});
+  for (const material of materials) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+  skeletons.forEach(value => value.dispose());geometries.forEach(value => value.dispose());materials.forEach(value => value.dispose());textures.forEach(value => {value.dispose();value.source?.data?.close?.();});
+}
+
+/** General original-record pipeline, not a per-model manual approval list.
+ * referenceFor supplies model-scoped native prefab/room evidence; missing
+ * evidence stays pending. All source/hash/rig/pose/anatomy tests run per model.
+ */
+export function createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL,
+  records = {}, provenance, referenceFor, semanticFor, poseSnapshotFor,
+  loader = new GLTFLoader(), fetcher = globalThis.fetch, crypto = globalThis.crypto,
+  maxTemplates = 8} = {}) {
+  if (!crypto?.subtle || typeof fetcher !== 'function' || typeof loader?.parseAsync !== 'function' || !Number.isInteger(maxTemplates) || maxTemplates < 0 || maxTemplates > 32) throw TypeError('Bounded exact native provider dependencies required');
+  const coverage = enumerateRosterModelCoverage({catalogue, bindings, manifest, baseURL}), byDefinition = new Map(coverage.map(row => [row.definition, row]));
+  const templates = new Map(), activeLeases = new Set(), promises = new Map();let dead = false, loads = 0, highWater = 0;
+  const originProof = provenance?.verified === true && provenance.originalCharacterAnimator === true && provenance.ownAvatar === true && HASH.test(provenance.exporterSha256 || '') && HASH.test(provenance.converterSha256 || '') && typeof provenance.sourceRef === 'string';
+  const record = definition => {
+    const base = byDefinition.get(definition), override = records[definition];
+    return override ? {...base, ...override, definition} : base;
+  };
+  function supports(definition) {
+    const row = record(definition);
+    if (!row?.modelAvailable || !row.modelURL || !HASH.test(row.modelSha256 || '')) return {reason: row?.reason || 'exact-unit-model-binding-unavailable'};
+    if (!row.poseSidecarAvailable || !row.poseURL || !HASH.test(row.poseSha256 || '')) return {reason: 'native-idle-sidecar-unavailable'};
+    if (!originProof) return {reason: 'native-character-animator-origin-proof-unavailable'};
+    if (typeof referenceFor !== 'function') return {reason: 'native-unit-basis-evidence-unavailable'};
+    return true;
+  }
+  async function verified(url, expected, signal) {
+    const target = new URL(url), origin = new URL(baseURL), roots = [new URL('.', origin).href, new URL('../assets/', origin).href];
+    if (target.origin !== origin.origin || target.username || target.password || target.search || target.hash || !roots.some(root => target.href.startsWith(root)) || !/\.(glb|json)$/.test(target.pathname) || target.pathname.includes('/api/')) fail('non-asset-or-cross-origin-url-refused');
+    const response = await fetcher(url, {signal});if (!response?.ok) fail('exact-native-asset-unavailable');
+    const bytes = await response.arrayBuffer();if (await sha(bytes, crypto) !== expected) fail('exact-native-asset-sha256-mismatch');return bytes;
+  }
+  function evict() {
+    for (const [key, template] of templates) {
+      if (templates.size <= maxTemplates) break;if (template.refs > 0) continue;
+      templates.delete(key);dispose(template.object);
+    }
+  }
+  async function build(entry, row, signal) {
+    const reference = await referenceFor({definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256, record: {...row}});
+    if (!reference) fail('native-unit-basis-evidence-unavailable');
+    if (reference.verified !== true || reference.unitBasisVerified !== true || reference.forDefinition !== entry.definition || reference.forModelSha256 !== row.modelSha256) fail('native-unit-basis-scope-mismatch');
+    loads++;highWater = Math.max(highWater, loads);
+    let gltf, baked;
+    try {
+      const [modelBytes, poseBytes] = await Promise.all([verified(row.modelURL, row.modelSha256, signal), verified(row.poseURL, row.poseSha256, signal)]);
+      if (signal?.aborted || dead) fail('load-cancelled');
+      const document = documentFromGlb(modelBytes);
+      if (document.asset?.extras?.sourceBundle?.toLowerCase() !== `char_${row.modelKey}_pre`.toLowerCase()) fail('native-model-prefab-provenance-mismatch');
+      const data = JSON.parse(new TextDecoder().decode(poseBytes));
+      gltf = await loader.parseAsync(modelBytes, new URL('.', row.modelURL).href);
+      const sourceBundle = gltf.asset?.extras?.sourceBundle;
+      if (typeof row.modelKey !== 'string' || sourceBundle?.toLowerCase() !== `char_${row.modelKey}_pre`.toLowerCase() || gltf.asset?.extras?.nativeRig !== true) fail('native-model-prefab-provenance-mismatch');
+      const roots = [];gltf.scene.traverse(node => {if (node.userData.nativeBoneName?.toLowerCase() === `unit.char_${row.modelKey}_pre`.toLowerCase()) roots.push(node);});
+      if (roots.length !== 1) fail('native-normalization-root-unavailable');
+      const original = roots[0], signed = original.scale.toArray(), negative = signed.map((value, index) => value < 0 ? index : -1).filter(index => index >= 0);
+      const scaleContract = createNativeScaleContract({source: {verified: true, normalized: true, definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256,
+        nodeName: original.name, scale: signed, sourceRef: `${row.modelURL}#native-root`,
+        ...(negative.length ? {reflection: {verified: true, axis: ['x', 'y', 'z'][negative[0]], policy: 'preserve-inner-export', sourceRef: provenance.sourceRef}} : {})}, reference});
+      assertNativeSourceNormalization(original, scaleContract, {modelSha256: row.modelSha256});
+      const clip = strictPose(gltf.scene, data, original), mixer = new THREE.AnimationMixer(gltf.scene), action = mixer.clipAction(clip);action.play();mixer.setTime(0);gltf.scene.updateMatrixWorld(true);
+      assertNativeSourceNormalization(original, scaleContract, {modelSha256: row.modelSha256});
+      const snapshot = typeof poseSnapshotFor === 'function' ? await poseSnapshotFor({entry, record: row, data}) : null;
+      if (snapshot) {
+        if (snapshot.verified !== true || snapshot.modelSha256 !== row.modelSha256 || snapshot.poseSha256 !== row.poseSha256 || snapshot.time !== 0 || !Array.isArray(snapshot.bones) || !snapshot.bones.length) fail('native-pose-snapshot-identity-mismatch');
+        const expectedByName = new Map(snapshot.bones.map(row => [row.name, row])), properties = new Map();
+        if (expectedByName.size !== snapshot.bones.length) fail('native-pose-snapshot-binding-mismatch');
+        for (const track of data.tracks) {if (!properties.has(track.bone)) properties.set(track.bone, new Set());properties.get(track.bone).add(track.property);}
+        const angleTolerance = snapshot.angularTolerance ?? 1e-4, positionTolerance = snapshot.positionTolerance ?? 1e-5;
+        if (!Number.isFinite(angleTolerance) || angleTolerance < 0 || angleTolerance > .001 || !Number.isFinite(positionTolerance) || positionTolerance < 0 || positionTolerance > .001 || [...properties.keys()].some(name => !expectedByName.has(name))) fail('native-pose-snapshot-incomplete');
+        for (const expected of snapshot.bones) {
+          const matched = [];gltf.scene.traverse(node => {if (node.userData.nativeBoneName === expected.name) matched.push(node);});
+          if (matched.length !== 1) fail('native-pose-snapshot-binding-mismatch');
+          for (const property of properties.get(expected.name) || ['quaternion']) {
+            const values = expected[property], size = property === 'quaternion' ? 4 : 3;
+            if (!Array.isArray(values) || values.length !== size || !values.every(Number.isFinite)) fail('native-pose-snapshot-incomplete');
+            if (property === 'quaternion') {const q = new THREE.Quaternion().fromArray(values);if (Math.abs(q.length() - 1) > 1e-5 || matched[0].quaternion.angleTo(q) > angleTolerance) fail('native-pose-snapshot-value-mismatch');}
+            else if (matched[0][property].distanceTo(new THREE.Vector3().fromArray(values)) > positionTolerance) fail('native-pose-snapshot-value-mismatch');
+          }
+        }
+      }
+      baked = new THREE.Group();const samples = [], point = new THREE.Vector3();let radius = 0, vertices = 0;
+      gltf.scene.traverse(mesh => {
+        if (!mesh.isMesh || !mesh.geometry?.attributes.position) return;
+        if (mesh.isSkinnedMesh) mesh.skeleton.update();
+        const geometry = mesh.geometry.clone(), position = geometry.getAttribute('position'), sourceWeights = mesh.geometry.getAttribute('skinWeight'), joints = mesh.geometry.getAttribute('skinIndex');
+        const custom = semanticFor?.({entry, record: row, mesh, root: gltf.scene}), role = custom?.role ?? (prop.test(mesh.name) ? 'prop' : 'anatomy');
+        for (let i = 0; i < position.count; i++) {
+          mesh.getVertexPosition(i, point);point.applyMatrix4(mesh.matrixWorld);position.setXYZ(i, point.x, point.y, point.z);radius = Math.max(radius, Math.hypot(point.x, point.z));vertices++;
+          if (vertices > 200000) fail('native-model-vertex-budget-exceeded');
+          if (role !== 'anatomy') continue;
+          let foot = 0, head = 0;
+          if (mesh.isSkinnedMesh && sourceWeights && joints) for (let j = 0; j < 4; j++) {
+            const bone = mesh.skeleton.bones[joints[get[j]](i)], boneName = bone?.userData.nativeBoneName || '', weight = sourceWeights[get[j]](i);
+            if ((custom?.solePattern ?? soles).test(boneName)) foot += weight;if ((custom?.headPattern ?? heads).test(boneName)) head += weight;
+          }
+          if (custom?.soleVertices?.has(i) || foot > .2) samples.push({role: 'anatomy', part: 'sole', point: point.toArray()});
+          if (custom?.headVertices?.has(i) || head > .2) samples.push({role: 'anatomy', part: 'head', point: point.toArray()});
+        }
+        geometry.deleteAttribute('skinWeight');geometry.deleteAttribute('skinIndex');geometry.morphAttributes = {};geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+        const bakedMesh = new THREE.Mesh(geometry, mesh.material);bakedMesh.name = mesh.name;baked.add(bakedMesh);
+      });
+      let anatomy;
+      try {anatomy = measureAnatomicalSamples(samples, {verified: true, sourceRef: 'exact posed native bone skin/probe semantics; no renderer-height fit', modelSha256: row.modelSha256, space: 'export-local'});}
+      catch {fail('native-anatomical-sole-or-head-probes-unavailable');}
+      mixer.stopAllAction();mixer.uncacheRoot(gltf.scene);
+      if (!Number.isFinite(radius) || radius <= 0) fail('native-static-pose-footprint-unavailable');
+      if (signal?.aborted || dead) fail('load-cancelled');
+      // Baked geometry owns new position/index buffers. Native materials/textures
+      // are retained by this template; original rig geometry can now be released.
+      const sourceGeometry = new Set(), sourceSkeleton = new Set();gltf.scene.traverse(node => {if (node.geometry) sourceGeometry.add(node.geometry);if (node.skeleton) sourceSkeleton.add(node.skeleton);});sourceGeometry.forEach(value => value.dispose());sourceSkeleton.forEach(value => value.dispose());
+      return {definition: entry.definition, object: baked, refs: 0, modelSha256: row.modelSha256, scaleContract,
+        anatomy: {...anatomy, verified: true}, radius, radiusSpace: 'export-local', sourceValidated: true,
+        pose: {verified: true, source: /homescr|detail/i.test(data.name) ? 'native-home' : 'native-standing', name: data.name, sha256: row.poseSha256, baked: true,
+          binding: data.humanoid ? 'original-own-avatar-humanoid' : 'original-direct-native-bone'}, facing: {verified: true, yaw: Math.PI, sourceRef: 'original native forward axis after exporter Z handedness conversion'}};
+    } catch (error) {
+      if (baked) {const geometries = new Set();baked.traverse(node => {if (node.geometry) geometries.add(node.geometry);});geometries.forEach(value => value.dispose());}
+      if (gltf) dispose(gltf.scene);throw error;
+    } finally {loads--;}
+  }
+  async function acquire(entry, {signal} = {}) {
+    if (dead) return {pending: true, reason: 'native-provider-destroyed'};
+    const supported = supports(entry.definition);if (supported !== true) return {pending: true, reason: supported.reason};
+    const row = record(entry.definition), key = `${entry.definition}:${row.modelSha256}:${row.poseSha256}`;
+    let template = templates.get(key);
+    if (!template) {
+      if (!promises.has(key)) promises.set(key, build(entry, row, signal).then(value => {if (dead) {dispose(value.object);fail('load-cancelled');}templates.set(key, value);return value;}).finally(() => promises.delete(key)));
+      try {template = await promises.get(key);} catch (error) {return {pending: true, reason: typeof error?.code === 'string' ? error.code : 'exact-native-model-or-pose-load-failed'};}
+    }
+    if (dead || signal?.aborted) {evict();return {pending: true, reason: 'load-cancelled'};}
+    templates.delete(key);templates.set(key, template);template.refs++;
+    const object = template.object.clone(true);let released = false;
+    const lease = {...template, object, exact: true, release() {if (released) return;released = true;object.removeFromParent();template.refs--;activeLeases.delete(lease);if (dead && template.refs === 0) {templates.delete(key);dispose(template.object);}else evict();}};
+    activeLeases.add(lease);evict();return lease;
+  }
+  function destroy() {if (dead) return;dead = true;for (const lease of [...activeLeases]) lease.release();for (const template of templates.values()) dispose(template.object);templates.clear();}
+  return Object.freeze({supports, acquire, destroy, coverage: () => coverage.map(row => ({...row})),
+    diagnostics: () => ({templates: templates.size, activeLeases: activeLeases.size, loading: loads, loadHighWater: highWater, maxTemplates, destroyed: dead})});
+}
