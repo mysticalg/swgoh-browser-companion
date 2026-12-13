@@ -45,6 +45,20 @@ class PrivateDeploymentTests(unittest.TestCase):
         finally:
             os.umask(previous_mask)
 
+    @unittest.skipUnless(os.name == 'posix', 'Linux socket restart semantics')
+    def test_port_probe_rejects_live_listener_but_accepts_stopped_time_wait(self):
+        import socket
+        with socket.socket() as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind(('127.0.0.1', 0)); listener.listen(1)
+            address = listener.getsockname()
+            with self.assertRaises(InstallError): NAMESPACE['probe_service_port'](address)
+            with socket.create_connection(address) as client:
+                accepted, _ = listener.accept()
+                accepted.close()  # Server actively closes, retaining normal TIME_WAIT.
+                self.assertEqual(client.recv(1), b'')
+        NAMESPACE['probe_service_port'](address)
+
     def bundle(self, extra=(), *, required=True):
         target = self.directory / 'bundle.tar'
         with tarfile.open(target, 'w') as archive:

@@ -23,10 +23,17 @@ with tempfile.TemporaryDirectory(prefix='private-service-smoke-') as temporary:
    request=urllib.request.Request('http://127.0.0.1:18865'+path,data=b'{}',headers={'Origin':'https://private.invalid','X-Companion-Nonce':data['nonce'],'Content-Type':'application/json'},method='POST')
    try:urllib.request.urlopen(request,timeout=3);raise AssertionError('Read-only gate did not block '+path)
    except urllib.error.HTTPError as error:assert error.code==423,(path,error.code)
+  preferences={'schema':1,'values':{'swgoh-scene-view-v1':'roster-room'}}
+  request=urllib.request.Request('http://127.0.0.1:18865/api/browser-settings',data=json.dumps(preferences).encode(),headers={'Origin':'https://private.invalid','X-Companion-Nonce':data['nonce'],'Content-Type':'application/json'},method='POST')
+  with urllib.request.urlopen(request,timeout=3) as response:assert json.load(response)==preferences
+  with urllib.request.urlopen('http://127.0.0.1:18865/api/browser-settings',timeout=3) as response:assert json.load(response)['values']==preferences['values']
+  request=urllib.request.Request('http://127.0.0.1:18865/api/browser-settings',data=b'{"schema":1,"values":{"token":"synthetic-invalid"}}',headers={'Origin':'https://private.invalid','X-Companion-Nonce':data['nonce'],'Content-Type':'application/json'},method='POST')
+  try:urllib.request.urlopen(request,timeout=3);raise AssertionError('Scene preference allowlist accepted an unknown key')
+  except urllib.error.HTTPError as error:assert error.code==400
   with urllib.request.urlopen('http://127.0.0.1:18865/api/migration/public-key',timeout=3) as response:assert json.load(response)['algorithm']=='RSA-OAEP-SHA256+AES-256-GCM'
   with urllib.request.urlopen('http://127.0.0.1:18865/',timeout=3) as response:
    body=response.read();assert b'swgoh-companion-base' in body or '--allow-local-index' in sys.argv
-  print(json.dumps(dict(passed=True,privateStartup=True,readonlyGates=3,savedAccounts=0,gameOperations=0)))
+  print(json.dumps(dict(passed=True,privateStartup=True,readonlyGates=3,scenePreferencePersistence=True,savedAccounts=0,gameOperations=0)))
  finally:
   process.terminate()
   try:process.wait(timeout=8)

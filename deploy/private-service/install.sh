@@ -479,6 +479,19 @@ def main(arguments):
         return install_locked(bundle, digest, origin, auth, source, unit, requirements)
 
 
+def probe_service_port(address=('127.0.0.1', 18865)):
+    # A safely stopped HTTP server can leave accepted sockets in TIME_WAIT.
+    # Linux SO_REUSEADDR permits that normal restart, but bind+listen still
+    # refuses an actual live listener. Never use SO_REUSEPORT here.
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(address)
+            probe.listen(1)
+        except OSError:
+            raise InstallError('Loopback service port is already owned; nothing changed.') from None
+
+
 def install_locked(bundle, digest, origin, auth, source, unit, requirements):
     user = service_identity()
     for path in (BASE, CONFIG):
@@ -493,11 +506,7 @@ def install_locked(bundle, digest, origin, auth, source, unit, requirements):
         raise InstallError('Unexpected service fragment or drop-in ownership.')
     if checked_status(['systemctl', 'is-active', '--quiet', SERVICE]) == 0:
         raise InstallError('Existing companion is active; arrange a safe idle stop first.')
-    with socket.socket() as probe:
-        try:
-            probe.bind(('127.0.0.1', 18865))
-        except OSError:
-            raise InstallError('Loopback port18865 is already owned; nothing changed.') from None
+    probe_service_port()
     for path in (BASE / 'releases', CONFIG / 'backups', UNIT.parent, SNIPPET.parent):
         safe_directory(path)
     site, old_site, new_site = discover_site()

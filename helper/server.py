@@ -190,8 +190,14 @@ class Handler(SimpleHTTPRequestHandler):
   elif self.path=='/api/browser-settings' and CONFIG['server']:
    try:
     from runtime_config import data_directory
-    self.reply(json.loads((data_directory()/'browser-settings.json').read_text(encoding='utf-8')))
-   except (OSError,ValueError):self.reply(dict(schema=1,values={}))
+    preferences=json.loads((data_directory()/'browser-settings.json').read_text(encoding='utf-8'))
+   except (OSError,ValueError):preferences=dict(schema=1,values={})
+   if not isinstance(preferences,dict) or preferences.get('schema')!=1 or not isinstance(preferences.get('values'),dict):preferences=dict(schema=1,values={})
+   try:
+    from private_scene_preferences import PrivateScenePreferences
+    preferences['values'].update(PrivateScenePreferences().read()['values'])
+   except (OSError,ValueError):return self.reply({'error':'Private scene preferences could not be read securely'},503)
+   self.reply(preferences)
   elif self.path=='/api/migration/public-key' and CONFIG['server']:
    from private_migration import public_key
    self.reply(public_key())
@@ -215,6 +221,15 @@ class Handler(SimpleHTTPRequestHandler):
   else:super().do_GET()
  def do_POST(self):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
+  if self.path=='/api/browser-settings' and CONFIG['server']:
+   try:
+    size=int(self.headers.get('Content-Length','0'))
+    if not 0<size<=4096:raise ValueError()
+    value=json.loads(self.rfile.read(size))
+    if not isinstance(value,dict) or set(value)!={'schema','values'} or type(value['schema']) is not int or value['schema']!=1:raise ValueError()
+    from private_scene_preferences import PrivateScenePreferences
+    return self.reply(PrivateScenePreferences().update(value['values']))
+   except (ValueError,TypeError,OSError):return self.reply({'error':'Choose a supported scene view or Cantina room'},400)
   if self.path=='/api/migration/import' and CONFIG['server']:
    from private_migration import import_envelope,MAX_ENVELOPE
    try:
@@ -501,7 +516,7 @@ if __name__=='__main__':
  import account_inspection,live_controls
  account_inspection.install();live_controls.install();__import__('maintenance_gate').install()
  if __import__('runtime_config').automation_allowed():shipment_watcher.start(state,lock)
- if session_store.available() and '--no-auto-connect' not in sys.argv:
+ if session_store.available() and '--no-auto-connect' not in sys.argv and not __import__('maintenance_gate').public()['requested']:
   state['busy']=True;launch_worker(connect)
  if '--no-browser' not in sys.argv:webbrowser.open(ORIGIN)
  try:server.serve_forever()

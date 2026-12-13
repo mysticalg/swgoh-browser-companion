@@ -1,7 +1,7 @@
 // Full built HTTPS/subpath smoke using cached data only. No real network/action.
 import fs from 'node:fs/promises';import path from 'node:path';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';import {chromium} from '@playwright/test';
 const base=fileURLToPath(new URL('../work/private-app-build/',import.meta.url)),fallback=fileURLToPath(new URL('../dist/',import.meta.url)),out=new URL('../work/private-deployment/browser/',import.meta.url);await fs.mkdir(out,{recursive:true});
-const data=JSON.parse(await fs.readFile(new URL('../work/post-load-cached-status.json',import.meta.url),'utf8'));data.nonce='fixture-only';data.busy=false;if(data.multiRun)data.multiRun.running=false;
+const cachedPath=process.env.SWGOH_CACHED_STATUS||new URL('../work/post-load-cached-status.json',import.meta.url);const data=JSON.parse(await fs.readFile(cachedPath,'utf8'));data.nonce='fixture-only';data.busy=false;if(data.multiRun)data.multiRun.running=false;
 const origin='https://private.invalid',prefix='/starwars/',requests=[],errors=[],mutations=[];
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.ttf':'font/ttf','.wav':'audio/wav','.ogg':'audio/ogg'};
 const browser=await chromium.launch({headless:true,args:['--renderer-process-limit=1','--num-raster-threads=1']});
@@ -28,10 +28,13 @@ try{
  await page.locator('#account').click();await page.waitForSelector('#accountdialog[open]');
  const fonts=await page.locator('#accountstatus').evaluate(n=>getComputedStyle(n).fontFamily);assert.ok(fonts.includes('SWGoHNativeUI'));
  assert.equal(await page.locator('#accountlink').isVisible(),false);assert.equal(await page.locator('#opencompanion').isVisible(),false);
- await page.locator('#accountclose').click();await page.getByRole('button',{name:'Manual battles',exact:true}).click();
- await page.getByRole('button',{name:'Open original practice presets',exact:true}).waitFor();await page.getByRole('button',{name:'Return to Cantina',exact:true}).click();
+ await page.locator('#viewallaccounts').click();await page.locator('.altbalancecard').first().waitFor();
+ const cards=await page.locator('.altbalancecard').count();assert.equal(cards,data.accountBalances.accounts.length);
+ const resetTexts=await page.locator('.altdailyreset').allTextContents();assert.equal(resetTexts.length,cards);assert.ok(resetTexts.every(text=>!text.includes('unavailable')));
+ await page.locator('#accountclose').click();await page.waitForFunction(()=>!window.__game.cantinaBuildState.building);
+ assert.equal(await page.evaluate(()=>window.__game.cantinaBuildState.accounts),data.accountBalances.accounts.length);
  assert.deepEqual(mutations,[]);assert.deepEqual(errors,[]);
  await page.screenshot({path:fileURLToPath(new URL('private-subpath.png',out))});
- await fs.writeFile(new URL('report.json',out),JSON.stringify({passed:true,privatePrefix:true,preferenceBootstrap:true,nativeAudioPrivateManifest:true,nativeFonts:true,manualEntry:true,requests:requests.length,mutations,errors},null,2));
+ await fs.writeFile(new URL('report.json',out),JSON.stringify({passed:true,privatePrefix:true,preferenceBootstrap:true,nativeAudioPrivateManifest:true,nativeFonts:true,accountCards:cards,nativeResetLabels:resetTexts.length,requests:requests.length,mutations,errors},null,2));
  console.log(JSON.stringify({passed:true,requests:requests.length,mutations:0,errors:0}));
 }finally{await browser.close();}
