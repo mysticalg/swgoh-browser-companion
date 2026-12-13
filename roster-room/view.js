@@ -96,7 +96,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   search.type = 'search';search.placeholder = 'Find character or native identity';search.setAttribute('aria-label', 'Find a character in this confirmed roster');inside.append(search, note, list);coverage.append(summary, inside);
   const error = create(document, 'p', 'error');error.hidden = true;shell.append(viewport, labels, header, legend, coverage, error);shadow.append(style, shell);
   let destroyed = false, shown = false, generation = 0, interactionEpoch = 0, renderer = null, controls = null, resizeObserver = null,
-    pendingFrame = null, pendingUI = null, lastFrameTime = null, lastShadowTime = -Infinity, projection = null, selected = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null, exitPending = false;
+    pendingFrame = null, pendingUI = null, lastFrameTime = null, lastShadowTime = -Infinity, projection = null, selected = null, hovered = null, cameraTouched = false, width = 1, height = 1, lastInput = null, lastError = null, rosterKey = null, providerRevision = null, exitPending = false;
   const scene = new THREE.Scene();scene.background = new THREE.Color('#101a25');
   const displayLighting = createRosterDisplayLighting();scene.add(displayLighting.root);
   const actors = new THREE.Group(), stage = new THREE.Group();scene.add(stage, actors);
@@ -205,16 +205,13 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     controls?.target.copy(center);controls?.update();
   }
   function positionLabels() {
-    // A dense collection photo should show faces, not overlapping name boxes.
-    // Every identity remains in the searchable list; selected actors retain
-    // their label when clicked/focused, including the full214-character scope.
-    let budget = mounted.size > 48 ? 0 : maxLabels;
+    // Collection names appear only over the body under the pointer.
     const sorted = [...mounted.values()].sort((a, b) => (b.entry.definition === selected) - (a.entry.definition === selected) || a.wrapper.position.z - b.wrapper.position.z);
     for (const actor of sorted) {
       const point = new THREE.Vector3(...actor.lease.scaleContract.toWorldPoint(actor.lease.anatomy.headAnchor, actor.wrapper));point.y += Math.max(.03, Math.min(.14, actor.metrics.height * .08));
       const top = point.clone().project(camera), bottom = new THREE.Vector3(actor.wrapper.position.x, layout.placements[actor.entry.definition].y, actor.wrapper.position.z).project(camera);
-      const pixels = Math.abs(top.y - bottom.y) * height / 2, focus = actor.entry.definition === selected;
-      const visible = top.z > -1 && top.z < 1 && Math.abs(top.x) <= .96 && top.y < .7 && top.y > -.87 && (focus || pixels >= 50) && (focus || budget-- > 0);
+      const focus = actor.entry.definition === selected;
+      const visible = actor.entry.definition === hovered && top.z > -1 && top.z < 1 && Math.abs(top.x) <= .96 && top.y < .7 && top.y > -.87;
       actor.label.hidden = !visible;actor.label.classList.toggle('selected', focus);
       if (visible) {actor.label.style.left = `${(top.x + 1) * width / 2}px`;actor.label.style.top = `${(1 - top.y) * height / 2}px`;}
     }
@@ -269,8 +266,15 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     if (renderer) return;
     renderer = rendererFactory({antialias: true, alpha: false, powerPreference: 'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));renderer.outputColorSpace = THREE.SRGBColorSpace;renderer.toneMapping = THREE.ACESFilmicToneMapping;renderer.toneMappingExposure = 1;displayLighting.configureRenderer(renderer);viewport.append(renderer.domElement);
     controls = new OrbitControls(camera, renderer.domElement);controls.enableDamping = false;controls.minDistance = 2;controls.maxDistance = 1000;controls.maxPolarAngle = Math.PI / 2 - .03;
-    controls.addEventListener('start', () => {cameraTouched = true;});controls.addEventListener('change', requestRender);
-    renderer.domElement.addEventListener('click', pick);resizeObserver = new window.ResizeObserver(resize);resizeObserver.observe(host);resize();
+    controls.addEventListener('start', () => {cameraTouched = true;clearHover();});controls.addEventListener('change', requestRender);
+    renderer.domElement.addEventListener('click', pick);renderer.domElement.addEventListener('pointermove', hover);renderer.domElement.addEventListener('pointerleave',clearHover);resizeObserver = new window.ResizeObserver(resize);resizeObserver.observe(host);resize();
+  }
+  function clearHover(){if(hovered!==null){hovered=null;requestRender();}}
+  function hover(event){
+    if(!renderer||!shown||destroyed||event.buttons){clearHover();return;}
+    const rect=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),camera);
+    let node=ray.intersectObjects([...mounted.values()].map(actor=>actor.wrapper),true)[0]?.object;while(node&&!node.userData.rosterRoomDefinition)node=node.parent;
+    const next=node?.userData.rosterRoomDefinition||null;if(next!==hovered){hovered=next;requestRender();}
   }
   function pick(event) {
     if (!renderer || !shown || destroyed) return;const rect = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
@@ -299,7 +303,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
       const frames = input.frames ?? lastInput?.frames, scope = input.scope ?? lastInput?.scope;
       projection = projectConfirmedRosterScope(frames, scope, catalogue);lastInput = {frames, scope};
       const nextProvider = String(modelProvider.revision ?? 'default'), key = projectionKey(projection, nextProvider);
-      if (key !== rosterKey) {generation++;selected = null;cameraTouched = false;resources.setEntries(shown ? projection.entries : [], generation, {reuse: providerRevision === null || providerRevision === nextProvider});rosterKey = shown ? key : null;providerRevision = nextProvider;}
+      if (key !== rosterKey) {generation++;selected = null;hovered = null;cameraTouched = false;resources.setEntries(shown ? projection.entries : [], generation, {reuse: providerRevision === null || providerRevision === nextProvider});rosterKey = shown ? key : null;providerRevision = nextProvider;}
       else if (shown) resources.refreshEntries(projection.entries);
     }
     syncScene();renderCoverage();emit();return getState();
@@ -309,6 +313,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     if (input) await update(input);else if (projection) {const nextProvider = String(modelProvider.revision ?? 'default');generation++;resources.setEntries(projection.entries, generation, {reuse: providerRevision === null || providerRevision === nextProvider});providerRevision = nextProvider;rosterKey = projectionKey(projection, nextProvider);syncScene();renderCoverage();}
     resize();requestRender();if (onExit) exitButton.focus({preventScroll: true});emit();return getState();}
   function hide({release = false} = {}) {
+    hovered=null;
     interactionEpoch++;
     if (destroyed || !shown && !release) return;
     shown = false;host.hidden = true;lastFrameTime=null;for(const a of mounted.values()){a.lease.animation?.setPaused(true);a.lease.animation?.setVisible(false);a.weapon?.setPaused?.(true);a.weapon?.setVisible?.(false);}
@@ -338,7 +343,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const resumeDisplay=()=>{lastFrameTime=null;requestRender();};
   motionPreference?.addEventListener?.('change',resumeDisplay);document.addEventListener('visibilitychange',resumeDisplay);
-  function destroy() {if (destroyed) return;hide();destroyed = true;window.removeEventListener('keydown', onEscape);motionPreference?.removeEventListener?.('change',resumeDisplay);document.removeEventListener('visibilitychange',resumeDisplay);resources.destroy();displayLighting.dispose();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
+  function destroy() {if (destroyed) return;hide();destroyed = true;window.removeEventListener('keydown', onEscape);motionPreference?.removeEventListener?.('change',resumeDisplay);document.removeEventListener('visibilitychange',resumeDisplay);resources.destroy();displayLighting.dispose();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.domElement.removeEventListener('pointermove',hover);renderer?.domElement.removeEventListener('pointerleave',clearHover);renderer?.dispose();renderer?.forceContextLoss?.();
     while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}for (const material of Object.values(stageMaterials)) material.dispose();mounted.clear();lastInput = null;projection = null;rosterKey = null;selected = null;scopeText.title = '';scopeText.textContent = '';list.replaceChildren();shadow.replaceChildren();}
   frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}interactionEpoch++;privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
   exitButton.onclick = () => requestExit('button');
