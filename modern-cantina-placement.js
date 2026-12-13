@@ -39,7 +39,7 @@ export function createModernPlacementEvidence(room){
  if(!floors.some(f=>f.id==='912'))throw Error('Native Modern main-floor triangles unavailable');
  const markers=room.getMarkers(),C=new THREE.Matrix4().fromArray(markers.nativeToRoomMatrix),focus=markers.markers.find(m=>m.nodeId===markers.centralBoardNodeId),target=focus?new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(focus.worldMatrix)).applyMatrix4(C):null;
  if(!target)throw Error('Native Modern table marker unavailable');
- const placed=[],audits=[];
+ const placed=[],audits=[];let reservationEpoch=0;
  const highest=point=>floors.filter(f=>f.floor.contains(point,0)).sort((a,b)=>b.y-a.y)[0];
  function sourceSweepClear(poly,{y,height,padding=0,sourceFloor='912'}={}){
   const floor=floors.find(f=>f.id===sourceFloor&&Math.abs(f.y-y)<.035);if(!floor)return false;
@@ -82,7 +82,15 @@ export function createModernPlacementEvidence(room){
   }
   if(best){placed.push(best);audit.chosen={x:best.x,y:best.y,z:best.z,floor:best.sourceFloor};}return best;
  }
- return {choose,sourceSweepClear,navigationForHeight,sourceGeometry:()=>({floors:floors.map(f=>({id:f.id,y:f.y,triangles:structuredClone(f.triangles)})),obstacles:structuredClone(obstacles)}),reset(){placed.length=0;},floors:floors.map(f=>({id:f.id,y:f.y,triangles:f.floor.triangles})),obstacles,markers,
+ function reserveSourceActors(poses){
+  if(!Array.isArray(poses)||!poses.length||poses.length>4||poses.some(p=>!p||!['x','y','z','yaw','height','radius'].every(k=>Number.isFinite(p[k]))||p.height<=0||p.radius<=0||!p.footprint||!['minX','maxX','minZ','maxZ'].every(k=>Number.isFinite(p.footprint[k]))||p.footprint.minX>=p.footprint.maxX||p.footprint.minZ>=p.footprint.maxZ||typeof p.sourceFloor!=='string'))return null;
+  const rows=poses.map(p=>({...p,footprint:{...p.footprint},source:'Reserved complete original role/own-pose body and weapons'})),epoch=reservationEpoch;let released=false;
+  const shape=p=>p.reservedPolygon||(p.footprint?sourceFootprint(p):circlePolygon(p));
+  function safe(){return !released&&reservationEpoch===epoch&&rows.every((p,i)=>sourceSweepClear(shape(p),p)&&placed.filter(o=>!rows.includes(o)).every(o=>polygonsSeparated(shape(p),shape(o),.1))&&rows.every((o,j)=>i===j||polygonsSeparated(shape(p),shape(o),.1)));}
+  if(!safe())return null;placed.push(...rows);
+  return {fullFootprintReserved:true,poses:rows,valid:safe,release(){if(released)return;released=true;for(const row of rows){const i=placed.indexOf(row);if(i>=0)placed.splice(i,1);}}};
+ }
+ return {choose,sourceSweepClear,reserveSourceActors,navigationForHeight,sourceGeometry:()=>({floors:floors.map(f=>({id:f.id,y:f.y,triangles:structuredClone(f.triangles)})),obstacles:structuredClone(obstacles)}),reset(){reservationEpoch++;placed.length=0;},floors:floors.map(f=>({id:f.id,y:f.y,triangles:f.floor.triangles})),obstacles,markers,
   overviewBounds,diagnostics:()=>({coordinateBasis:'Modern native world units; unchanged scale-one root and one source Z reflection',floors:floors.map(f=>({id:f.id,y:f.y,triangles:f.floor.triangles})),obstacles:obstacles.length,placements:placed.map(p=>({...p})),choices:audits.map(a=>({...a})),navigation:'authored collision-safe routes on original main-floor triangles; no recovered NavMesh or step transitions',entry:markers.entry})};
 }
 
