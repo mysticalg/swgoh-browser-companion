@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {webcrypto,createHash} from 'node:crypto';
 import {createDialogueAudio} from '../cantina-custom-interactions/audio/player.js';
+import {SELECTED_DIALOGUE_PUBLICATION as publication} from '../cantina-custom-interactions/publication-selection.js';
 const bytes=new Uint8Array([9,8,7]),sha=createHash('sha256').update(bytes).digest('hex'),id='a'.repeat(64);
 test('selected Conversation 1 speech retains natural timing and generation tools cannot stretch it',()=>{
  const read=name=>JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/audio/'+name,import.meta.url)));
@@ -25,7 +26,8 @@ test('manual character sample priority can veto automatic speech without losing 
  const f=fixture('ready',()=>false),turn={speaker:'VADER',definition:'VADER',text:'Test speech.',voiceMode:'speech'};await f.audio.preload([turn]);assert.equal(f.audio.play(turn),null);assert.equal(f.sources.length,0);assert.equal(f.audio.inspect().cached,1);f.audio.dispose();
 });
 test('classic mappings keep the requested 30 Ewok sounds and the exact Vader/Old Ben encounter separate from unknown transcripts',()=>{
- const db=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json',import.meta.url))),manifest=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/audio/classic-manifest.json',import.meta.url)));
+ const selected='../assets/cantina-custom-interactions/metadata/'+publication.revision+'/';
+ const db=JSON.parse(fs.readFileSync(new URL(selected+'database.json',import.meta.url))),manifest=JSON.parse(fs.readFileSync(new URL(selected+'classic-manifest.json',import.meta.url)));
  const ewoks=manifest.clips.filter(c=>c.identityScope==='species-ewok');assert.equal(ewoks.length,30);assert.deepEqual(ewoks.map(c=>Number(c.label)).sort((a,b)=>a-b),Array.from({length:30},(_,i)=>i+1));assert(ewoks.every(c=>c.definitions.includes('WICKET')&&c.mappingReviewed));
  const empireEwoks=manifest.clips.filter(c=>c.identityScope==='species-ewok-empire-at-war');assert.equal(empireEwoks.length,34);assert(empireEwoks.every(c=>c.definitions.includes('WICKET')&&c.mappingReviewed));
  const trandoshan=manifest.clips.filter(c=>c.identityScope==='species-trandoshan-game-performance'||c.identityScope==='species-trandoshan-prequel-performance');assert.equal(trandoshan.length,71);assert(trandoshan.every(c=>c.definitions.includes('BOSSK')&&c.mappingReviewed));assert.equal(manifest.coverage.voiceboxReadySamples,1225);

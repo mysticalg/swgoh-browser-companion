@@ -1,7 +1,7 @@
 // Explicit source-reviewed immutable publication. No filesystem/JSON imports:
 // the SAME pins and policy are consumed by the browser and Node asset emitter.
 export const DIALOGUE_METADATA_KEYS=Object.freeze(['database.json','native-definitions.json','audio/dialogue-audio-manifest.json','audio/classic-manifest.json','audio/delivery-settings.json']);
-export const SELECTED_DIALOGUE_PUBLICATION=Object.freeze({revision:'a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70',path:'metadata/a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70/publication.json',sha256:'7ed48d40987492350140da7e0c29299cf821c8f3a092977b6a35455b7e0f0da6',bytes:248503});
+export const SELECTED_DIALOGUE_PUBLICATION=Object.freeze({revision:'89a42c3fffc072263482f0d1e75306afd305f6726d29cadea4d8fb797bc6c9de',path:'metadata/89a42c3fffc072263482f0d1e75306afd305f6726d29cadea4d8fb797bc6c9de/publication.json',sha256:'e4863ee10c5b43fa95e53ba9459122ab5aafd6fce491e00c40d708014e4515c7',bytes:271337});
 const HASH=/^[a-f0-9]{64}$/;
 export function assertPublicationSelection(s){if(!s||!HASH.test(s.revision||'')||s.path!==`metadata/${s.revision}/publication.json`||!HASH.test(s.sha256||'')||!Number.isSafeInteger(s.bytes)||s.bytes<1||s.bytes>4*1024**2)throw Error('Invalid static dialogue publication selection');return s;}
 export function publicationOptions(p,s=SELECTED_DIALOGUE_PUBLICATION){

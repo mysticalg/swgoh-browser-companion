@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createDialogueDatabase} from '../cantina-custom-interactions/database.js';
 
-const raw = JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json', import.meta.url)));
+import {SELECTED_DIALOGUE_PUBLICATION as publication} from '../cantina-custom-interactions/publication-selection.js';
+const raw = JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/metadata/'+publication.revision+'/database.json', import.meta.url)));
 const db = createDialogueDatabase(raw);
 
 test('recognizable parody exchanges are explicit user-authored content, never mislabeled film quotes', () => {
