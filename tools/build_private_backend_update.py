@@ -93,16 +93,79 @@ def helper_source(root=ROOT):
     return files,inventory,sha(canonical(inventory))
 
 
-def build(root=ROOT, output=WORK, *, expected_helper_sha256, parent=PARENT, index_sha256=INDEX):
+def pinned_json(path, expected_sha256, maximum=2*1024**2):
+    if not isinstance(expected_sha256,str) or not SHA.fullmatch(expected_sha256): raise UpdateError('Explicit evidence SHA required')
+    raw=regular(path,maximum)
+    if sha(raw)!=expected_sha256: raise UpdateError('Baseline evidence fingerprint mismatch')
+    return json.loads(raw),raw
+
+
+def composition_identity(composition, release):
+    """Recompute the actual generated release identity, never trust a flag."""
+    keys=('schema','kind','parentRelease','parentTreeSha256','archiveSha256','maintenanceSha256','helperTreeSha256','preservedParentTreeSha256','expectedFrontendIndexSha256')
+    if composition.get('schema')==2: keys+=('baselineEvidenceSha256',)
+    elif composition.get('schema')!=1: raise UpdateError('Unsupported parent composition schema')
+    if composition.get('kind')!='backend-overlay-clone' or composition.get('release')!=release or not SHA.fullmatch(release): raise UpdateError('Wrong generated parent identity')
+    seed={k:composition.get(k) for k in keys}
+    if any(not isinstance(seed[k],str) or not SHA.fullmatch(seed[k]) for k in keys if k not in ('schema','kind')) or sha(canonical(seed))!=release:
+        raise UpdateError('Generated parent composition does not derive its release ID')
+    if not isinstance(composition.get('baseBundleSha256'),str) or not SHA.fullmatch(composition['baseBundleSha256']): raise UpdateError('Original bundle provenance is absent')
+    return composition
+
+
+def receipt_inventory(receipt):
+    if receipt.get('schema') not in (1,2) or receipt.get('kind')!='private-helper-only-update' or any(receipt.get(k) is not False for k in ('containsSessions','containsHistory','containsFrontend','requirementsChanged')):
+        raise UpdateError('Invalid prior helper receipt')
+    inventory=receipt.get('files')
+    if not isinstance(inventory,dict) or not 3<=len(inventory)<=1024 or sha(canonical(inventory))!=receipt.get('helperTreeSha256'): raise UpdateError('Prior helper inventory digest mismatch')
+    for name,row in inventory.items():
+        name_ok(name)
+        if not isinstance(row,dict) or set(row)!= {'sha256','size'} or not isinstance(row['sha256'],str) or not SHA.fullmatch(row['sha256']) or type(row['size']) is not int or not 0<=row['size']<=MAX_FILE: raise UpdateError('Malformed prior helper member')
+    if not {'helper/server.py','helper/protocol.py','helper/session_store.py'}<=inventory.keys() or receipt.get('serverSha256')!=inventory['helper/server.py']['sha256']: raise UpdateError('Prior helper core identity mismatch')
+    if not isinstance(receipt.get('archiveSha256'),str) or not SHA.fullmatch(receipt['archiveSha256']): raise UpdateError('Prior helper archive identity missing')
+    return inventory
+
+
+def generated_baseline(*, parent, index_sha256, baseline_receipt, baseline_receipt_sha256, parent_composition, parent_composition_sha256, frontend_override, frontend_override_sha256):
+    prior,_=pinned_json(baseline_receipt,baseline_receipt_sha256)
+    inventory=receipt_inventory(prior)
+    comp,_=pinned_json(parent_composition,parent_composition_sha256)
+    composition_identity(comp,parent)
+    if comp['archiveSha256']!=prior['archiveSha256'] or comp['helperTreeSha256']!=prior['helperTreeSha256'] or comp['parentRelease']!=prior['parentRelease'] or comp['expectedFrontendIndexSha256']!=prior['expectedFrontendIndexSha256']:
+        raise UpdateError('Prior receipt is not the helper update that created this parent')
+    if comp['schema']!=prior['schema'] or prior['schema']==2 and comp.get('baselineEvidenceSha256')!=sha(canonical(prior.get('generatedBaseline'))): raise UpdateError('Prior generated lineage evidence mismatch')
+    override,raw=pinned_json(frontend_override,frontend_override_sha256)
+    if override.get('schema')!=1 or override.get('kind')!='additive-private-frontend' or override.get('indexAfterSha256')!=index_sha256 or override.get('helperRestarted') is not False or override.get('serverConfigurationChanged') is not False:
+        raise UpdateError('Current frontend override is not a verified additive update')
+    # A backend-only child may inherit its parent's earlier frontend marker.
+    inherited=comp.get('protected',{}).get('markers',{}).get('frontend-overrides.json')==sha(raw) and comp['expectedFrontendIndexSha256']==index_sha256
+    if override.get('release')!=parent and not inherited: raise UpdateError('Frontend override does not belong to or inherit from this generated parent')
+    evidence={'kind':'generated-backend-release','priorHelperReceiptSha256':baseline_receipt_sha256,'parentCompositionSha256':parent_composition_sha256,'frontendOverrideSha256':frontend_override_sha256,'helperTreeSha256':prior['helperTreeSha256'],'priorHelperArchiveSha256':prior['archiveSha256'],'baseBundleSha256':comp['baseBundleSha256'],'files':inventory}
+    return evidence
+
+
+def build(root=ROOT, output=WORK, *, expected_helper_sha256, parent=PARENT, index_sha256=INDEX,
+          baseline_receipt=None, baseline_receipt_sha256=None, parent_composition=None, parent_composition_sha256=None, frontend_override=None, frontend_override_sha256=None):
     files,inventory,digest=helper_source(root)
     if digest!=expected_helper_sha256 or not SHA.fullmatch(parent) or not SHA.fullmatch(index_sha256): raise UpdateError('Final helper or parent/frontend pin mismatch')
-    sealed=Path(root)/'work/private-deployment/previous-380-source-sealed'
-    baseline_raw=regular(sealed/'bundle-files.json',4*1024**2);baseline=json.loads(baseline_raw)
-    baseline={n.removeprefix('app/'):h for n,h in baseline.items() if n.startswith('app/helper/')}
-    oldmeta=json.loads(regular(sealed/'bundle.json',8192))
-    identity_path=sealed/'parent-identity.json';identity=json.loads(regular(identity_path,8192)) if identity_path.exists() else None
-    if oldmeta['sha256']!=parent and not (identity and identity.get('servedParentSha256')==parent and identity.get('localSourceArchiveSha256')==oldmeta['sha256'] and identity.get('sameVerifiedLogicalTree') is True): raise UpdateError('Sealed baseline is not the expected parent')
-    if (sealed/'companion-app.tar.gz').exists() and file_sha(sealed/'companion-app.tar.gz')!=oldmeta['sha256']: raise UpdateError('Sealed baseline archive changed')
+    supplied=(baseline_receipt,baseline_receipt_sha256,parent_composition,parent_composition_sha256,frontend_override,frontend_override_sha256)
+    evidence=None
+    if any(v is not None for v in supplied):
+        if any(v is None for v in supplied): raise UpdateError('Generated baseline requires all three evidence files and independent SHA pins')
+        if Path(output).resolve()==Path(baseline_receipt).resolve().parent: raise UpdateError('New output must not overwrite its prior baseline receipt')
+        evidence=generated_baseline(parent=parent,index_sha256=index_sha256,baseline_receipt=baseline_receipt,baseline_receipt_sha256=baseline_receipt_sha256,parent_composition=parent_composition,parent_composition_sha256=parent_composition_sha256,frontend_override=frontend_override,frontend_override_sha256=frontend_override_sha256)
+        baseline_raw=canonical(evidence['files']);baseline={n:r['sha256'] for n,r in evidence['files'].items()}
+        baseline_archive=evidence['baseBundleSha256'];identity_sha=evidence['parentCompositionSha256']
+    else:
+        if parent!=PARENT: raise UpdateError('A generated/non-original parent requires explicit pinned baseline evidence')
+        sealed=Path(root)/'work/private-deployment/previous-380-source-sealed'
+        baseline_raw=regular(sealed/'bundle-files.json',4*1024**2);baseline=json.loads(baseline_raw)
+        baseline={n.removeprefix('app/'):h for n,h in baseline.items() if n.startswith('app/helper/')}
+        oldmeta=json.loads(regular(sealed/'bundle.json',8192))
+        identity_path=sealed/'parent-identity.json';identity=json.loads(regular(identity_path,8192)) if identity_path.exists() else None
+        if oldmeta['sha256']!=parent and not (identity and identity.get('servedParentSha256')==parent and identity.get('localSourceArchiveSha256')==oldmeta['sha256'] and identity.get('sameVerifiedLogicalTree') is True): raise UpdateError('Sealed baseline is not the expected parent')
+        if (sealed/'companion-app.tar.gz').exists() and file_sha(sealed/'companion-app.tar.gz')!=oldmeta['sha256']: raise UpdateError('Sealed baseline archive changed')
+        baseline_archive=oldmeta['sha256'];identity_sha=file_sha(identity_path) if identity_path.exists() else None
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     archive=output/'helper-update.tar.gz'
     with archive.open('wb') as target,gzip.GzipFile(fileobj=target,mode='wb',filename='',mtime=0) as gz,tarfile.open(fileobj=gz,mode='w',format=tarfile.USTAR_FORMAT) as tar:
@@ -112,11 +175,12 @@ def build(root=ROOT, output=WORK, *, expected_helper_sha256, parent=PARENT, inde
     delta={'changed':[n for n in files if n in baseline and baseline[n]!=inventory[n]['sha256']],
            'added':[n for n in files if n not in baseline], 'removed':[n for n in baseline if n not in files],
            'unchanged':[n for n in files if baseline.get(n)==inventory[n]['sha256']]}
-    receipt={'schema':1,'kind':'private-helper-only-update','parentRelease':parent,'expectedFrontendIndexSha256':index_sha256,
+    receipt={'schema':2 if evidence else 1,'kind':'private-helper-only-update','parentRelease':parent,'expectedFrontendIndexSha256':index_sha256,
         'helperTreeSha256':digest,'serverSha256':inventory['helper/server.py']['sha256'], 'files':inventory,
         'archiveSha256':file_sha(archive),'archiveBytes':archive.stat().st_size,'baselineManifestSha256':sha(baseline_raw),
-        'baselineSourceArchiveSha256':oldmeta['sha256'],'baselineParentIdentitySha256':file_sha(identity_path) if identity_path.exists() else None,
+        'baselineSourceArchiveSha256':baseline_archive,'baselineParentIdentitySha256':identity_sha,
         'delta':delta,'deltaSha256':sha(canonical(delta)),'containsSessions':False,'containsHistory':False,'containsFrontend':False,'requirementsChanged':False}
+    if evidence: receipt['generatedBaseline']=evidence
     raw=canonical(receipt);(output/'receipt.json').write_bytes(raw)
     (output/'receipt.sha256').write_text(sha(raw)+'\n')
     return receipt
@@ -126,7 +190,9 @@ def verify_package(archive, receipt_path, expected_receipt_sha256):
     raw=regular(receipt_path,2*1024**2)
     if sha(raw)!=expected_receipt_sha256: raise UpdateError('Receipt pin mismatch')
     r=json.loads(raw)
-    if r.get('schema')!=1 or r.get('kind')!='private-helper-only-update' or canonical(r)!=raw or r.get('containsFrontend') is not False or r.get('containsSessions') is not False or r.get('containsHistory') is not False: raise UpdateError('Unsupported backend receipt')
+    if r.get('schema') not in (1,2) or r.get('kind')!='private-helper-only-update' or canonical(r)!=raw or r.get('containsFrontend') is not False or r.get('containsSessions') is not False or r.get('containsHistory') is not False: raise UpdateError('Unsupported backend receipt')
+    receipt_inventory(r)
+    if r['schema']==2 and not isinstance(r.get('generatedBaseline'),dict): raise UpdateError('Generated baseline evidence is required')
     if Path(archive).is_symlink() or not stat.S_ISREG(Path(archive).lstat().st_mode) or file_sha(archive)!=r['archiveSha256']: raise UpdateError('Archive pin/type mismatch')
     files={};total=0
     with tarfile.open(archive,'r:gz') as tar:
@@ -169,11 +235,38 @@ def _tree(root, *, omit_helper=False, metadata_only=False):
     return records
 
 
-def preflight(base, *, expected_parent=PARENT, expected_index=INDEX):
+def validate_generated_parent(parent,config,receipt):
+    """Check the real parent bytes and current frontend override before cloning."""
+    if receipt.get('schema')==1:
+        if receipt.get('parentRelease')!=PARENT: raise UpdateError('Non-original parent needs schema2 generated baseline')
+        return
+    evidence=receipt.get('generatedBaseline')
+    if receipt.get('schema')!=2 or not isinstance(evidence,dict) or evidence.get('kind')!='generated-backend-release': raise UpdateError('Invalid generated baseline')
+    for key in ('priorHelperReceiptSha256','parentCompositionSha256','frontendOverrideSha256','helperTreeSha256','priorHelperArchiveSha256','baseBundleSha256'):
+        if not isinstance(evidence.get(key),str) or not SHA.fullmatch(evidence[key]): raise UpdateError('Invalid generated evidence pin')
+    inventory=evidence.get('files')
+    if not isinstance(inventory,dict) or sha(canonical(inventory))!=evidence['helperTreeSha256'] or sha(canonical(inventory))!=receipt.get('baselineManifestSha256'): raise UpdateError('Generated baseline inventory changed')
+    parent=Path(parent);comp,raw=pinned_json(parent/'.backend-update.json',evidence['parentCompositionSha256'])
+    composition_identity(comp,receipt['parentRelease'])
+    if comp['helperTreeSha256']!=evidence['helperTreeSha256'] or comp['archiveSha256']!=evidence['priorHelperArchiveSha256'] or comp['baseBundleSha256']!=evidence['baseBundleSha256'] or receipt.get('baselineSourceArchiveSha256')!=evidence['baseBundleSha256']: raise UpdateError('Generated parent lineage mismatch')
+    if regular(parent/'.bundle-sha256',65).decode().strip()!=evidence['baseBundleSha256']: raise UpdateError('Original bundle marker changed')
+    override,_=pinned_json(Path(config)/'frontend-overrides.json',evidence['frontendOverrideSha256'])
+    if override.get('schema')!=1 or override.get('kind')!='additive-private-frontend' or override.get('indexAfterSha256')!=receipt['expectedFrontendIndexSha256'] or override.get('helperRestarted') is not False or override.get('serverConfigurationChanged') is not False: raise UpdateError('Current frontend override changed')
+    inherited=comp.get('protected',{}).get('markers',{}).get('frontend-overrides.json')==evidence['frontendOverrideSha256'] and comp['expectedFrontendIndexSha256']==receipt['expectedFrontendIndexSha256']
+    if override.get('release')!=parent.name and not inherited: raise UpdateError('Current override is unrelated to generated parent')
+    actual={'helper/'+n:row for n,row in _tree(parent/'app/helper').items()}
+    if actual!=inventory: raise UpdateError('Actual generated parent helper differs from pinned prior inventory')
+
+
+def preflight(base, *, expected_parent=PARENT, expected_index=INDEX, config=None, receipt=None):
     """Read-only timing/link admission before the owner stops anything."""
     base=Path(base);current=base/'current';releases=base/'releases'
     if not current.is_symlink() or current.resolve().parent!=releases.resolve() or current.resolve().name!=expected_parent: raise UpdateError('Unexpected current release')
     parent=current.resolve();start=time.monotonic();links=[]
+    if receipt is not None:
+        if config is None or receipt.get('parentRelease')!=expected_parent or receipt.get('expectedFrontendIndexSha256')!=expected_index: raise UpdateError('Preflight receipt/parent/frontend mismatch')
+        validate_generated_parent(parent,config,receipt)
+    elif (parent/'.backend-update.json').exists(): raise UpdateError('Generated parent preflight requires a pinned new update receipt')
     for source in parent.rglob('*'):
         if not source.is_symlink():continue
         rel=source.relative_to(parent)
@@ -220,6 +313,7 @@ def stage_clone(base, data, config, receipt, files, status, *, service_stopped, 
     if not SHA.fullmatch(expected_maintenance_sha256) or sha(hold_raw)!=expected_maintenance_sha256 or hold.get('requested') is not True or (status.get('maintenance') or {}).get('requestedAt')!=hold.get('requestedAt'): raise UpdateError('Explicit owner maintenance lease does not match')
     base=Path(base);releases=base/'releases';parent=releases/receipt['parentRelease']
     if base.is_symlink() or releases.is_symlink() or parent.is_symlink() or not parent.is_dir(): raise UpdateError('Managed parent directory required')
+    validate_generated_parent(parent,config,receipt)
     if file_sha(parent/'app/dist/index.html')!=receipt['expectedFrontendIndexSha256']: raise UpdateError('Live frontend index drifted')
     if (parent/'venv').is_symlink() or not (parent/'venv').is_dir(): raise UpdateError('Existing isolated venv required')
     protected=_protected(data,config);parent_inventory=_tree(parent);front=_tree(parent,omit_helper=True)
@@ -248,8 +342,9 @@ def stage_clone(base, data, config, receipt, files, status, *, service_stopped, 
             _atomic(target,raw,uid=owner.st_uid,gid=owner.st_gid)
         actual={n:{'sha256':file_sha(stage/'app'/n),'size':(stage/'app'/n).stat().st_size} for n in files}
         if actual!=receipt['files'] or _tree(stage,omit_helper=True)!=front or _tree(parent)!=parent_inventory or _protected(data,config)!=protected: raise UpdateError('Clone touched protected/parent/frontend bytes')
-        composition={'schema':1,'kind':'backend-overlay-clone','parentRelease':parent.name,'parentTreeSha256':sha(canonical(parent_inventory)),'archiveSha256':receipt['archiveSha256'],'maintenanceSha256':expected_maintenance_sha256,
+        composition={'schema':receipt['schema'],'kind':'backend-overlay-clone','parentRelease':parent.name,'parentTreeSha256':sha(canonical(parent_inventory)),'archiveSha256':receipt['archiveSha256'],'maintenanceSha256':expected_maintenance_sha256,
             'helperTreeSha256':receipt['helperTreeSha256'],'preservedParentTreeSha256':sha(canonical(front)), 'expectedFrontendIndexSha256':receipt['expectedFrontendIndexSha256']}
+        if receipt['schema']==2: composition['baselineEvidenceSha256']=sha(canonical(receipt['generatedBaseline']))
         release_id=sha(canonical(composition));destination=releases/release_id
         if destination.exists() or destination.is_symlink(): raise UpdateError('Destination release already exists')
         # Preserve .bundle-sha256 as original base archive provenance. New
@@ -303,9 +398,11 @@ def stopped_service():
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
     sub.add_parser('digest')
-    pre=sub.add_parser('preflight');pre.add_argument('--base',type=Path,default=Path('/opt/swgoh-companion'))
+    pre=sub.add_parser('preflight');pre.add_argument('--base',type=Path,default=Path('/opt/swgoh-companion'));pre.add_argument('--parent-release',default=PARENT);pre.add_argument('--frontend-index-sha256',default=INDEX);pre.add_argument('--config',type=Path,default=Path('/etc/swgoh-companion'));pre.add_argument('--update-receipt',type=Path);pre.add_argument('--update-receipt-sha256')
     verify=sub.add_parser('verify');verify.add_argument('--archive',type=Path,required=True);verify.add_argument('--receipt',type=Path,required=True);verify.add_argument('--receipt-sha256',required=True)
-    b=sub.add_parser('build');b.add_argument('--expected-helper-sha256',required=True)
+    b=sub.add_parser('build');b.add_argument('--expected-helper-sha256',required=True);b.add_argument('--output',type=Path,default=WORK);b.add_argument('--parent-release',default=PARENT);b.add_argument('--frontend-index-sha256',default=INDEX)
+    for name in ('baseline-receipt','parent-composition','frontend-override'):
+        b.add_argument('--'+name,type=Path);b.add_argument('--'+name+'-sha256')
     for command in ('stage','switch','rollback'):
         s=sub.add_parser(command);s.add_argument('--base',type=Path,default=Path('/opt/swgoh-companion'));s.add_argument('--data',type=Path,default=Path('/var/lib/swgoh-companion'));s.add_argument('--config',type=Path,default=Path('/etc/swgoh-companion'));s.add_argument('--composition',type=Path,required=True)
         if command!='rollback':s.add_argument('--status-snapshot',type=Path,required=True);s.add_argument('--maintenance-sha256',required=True)
@@ -314,8 +411,13 @@ def main():
     if args.command=='digest':
         _,inventory,digest=helper_source();print(json.dumps({'helperTreeSha256':digest,'serverSha256':inventory['helper/server.py']['sha256'],'files':len(inventory)}));return
     if args.command=='build':
-        r=build(expected_helper_sha256=args.expected_helper_sha256);print(json.dumps({k:r[k] for k in ('archiveSha256','archiveBytes','helperTreeSha256','serverSha256','deltaSha256')}));return
-    if args.command=='preflight':print(json.dumps(preflight(args.base)));return
+        r=build(expected_helper_sha256=args.expected_helper_sha256,output=args.output,parent=args.parent_release,index_sha256=args.frontend_index_sha256,baseline_receipt=args.baseline_receipt,baseline_receipt_sha256=args.baseline_receipt_sha256,parent_composition=args.parent_composition,parent_composition_sha256=args.parent_composition_sha256,frontend_override=args.frontend_override,frontend_override_sha256=args.frontend_override_sha256);print(json.dumps({k:r[k] for k in ('archiveSha256','archiveBytes','helperTreeSha256','serverSha256','deltaSha256')}));return
+    if args.command=='preflight':
+        receipt=None
+        if args.update_receipt is not None:
+            receipt,_=pinned_json(args.update_receipt,args.update_receipt_sha256);receipt_inventory(receipt)
+        elif args.update_receipt_sha256 is not None: raise UpdateError('Preflight update receipt path required')
+        print(json.dumps(preflight(args.base,expected_parent=args.parent_release,expected_index=args.frontend_index_sha256,config=args.config,receipt=receipt)));return
     if args.command=='verify':
         start=time.monotonic();r,files=verify_package(args.archive,args.receipt,args.receipt_sha256);print(json.dumps({'helperTreeSha256':r['helperTreeSha256'],'files':len(files),'verifiedSeconds':round(time.monotonic()-start,3),'filesChanged':0}));return
     if os.name!='posix' or os.geteuid()!=0 or not stopped_service(): raise UpdateError('Linux root and inactive helper/MainPID=0 required')

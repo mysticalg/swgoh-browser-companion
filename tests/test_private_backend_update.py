@@ -112,5 +112,95 @@ class BackendUpdateTests(unittest.TestCase):
         self.assertEqual((new/'venv/lib64').resolve(),new/'venv/lib')
         self.assertEqual(os.readlink(self.parent/'venv/lib64'),'lib')
 
+    def generation_two(self):
+        gac=('grand_arena.py','grand_arena_quests.py','gac_quest_reconcile.py')
+        for name in gac:(self.source/'helper'/name).write_bytes(b'VERSION=1\n')
+        self.receipt=u.build(self.source,self.out,expected_helper_sha256=u.helper_source(self.source)[2],index_sha256=u.sha(b'current frontend'))
+        self.files=u.verify_package(self.out/'helper-update.tar.gz',self.out/'receipt.json',u.file_sha(self.out/'receipt.json'))[1]
+        first=self.stage();parent=self.base/'releases'/first['release']
+        # Model the real atomic additive frontend update on the generated parent.
+        u._atomic(parent/'app/dist/index.html',b'new published frontend',mode=0o644)
+        (parent/'app/dist/assets/next-immutable.js').write_bytes(b'published immutable asset')
+        marker={'schema':1,'kind':'additive-private-frontend','release':first['release'],'indexAfterSha256':u.sha(b'new published frontend'),'helperRestarted':False,'serverConfigurationChanged':False}
+        u._atomic(self.config/'frontend-overrides.json',u.canonical(marker),mode=0o600)
+        for name in gac:(self.source/'helper'/name).write_bytes(b'VERSION=2\n')
+        evidence=self.root/'baseline-evidence';evidence.mkdir()
+        prior=evidence/'prior-receipt.json';prior.write_bytes((self.out/'receipt.json').read_bytes())
+        comp=evidence/'composition.json';comp.write_bytes((parent/'.backend-update.json').read_bytes())
+        override=evidence/'frontend.json';override.write_bytes((self.config/'frontend-overrides.json').read_bytes())
+        args={'parent':first['release'],'index_sha256':u.sha(b'new published frontend'),'baseline_receipt':prior,'baseline_receipt_sha256':u.file_sha(prior),'parent_composition':comp,'parent_composition_sha256':u.file_sha(comp),'frontend_override':override,'frontend_override_sha256':u.file_sha(override)}
+        output=self.root/'second-package'
+        second=u.build(self.source,output,expected_helper_sha256=u.helper_source(self.source)[2],**args)
+        files=u.verify_package(output/'helper-update.tar.gz',output/'receipt.json',u.file_sha(output/'receipt.json'))[1]
+        return first,parent,args,output,second,files
+
+    def test_second_generation_exact_three_gac_changes_preserves_frontend_and_original_bundle(self):
+        first,parent,args,output,second,files=self.generation_two()
+        self.assertEqual(second['schema'],2);self.assertEqual(second['parentRelease'],first['release'])
+        self.assertEqual(second['delta']['changed'],['helper/gac_quest_reconcile.py','helper/grand_arena.py','helper/grand_arena_quests.py'])
+        self.assertEqual(second['delta']['added'],[]);self.assertEqual(second['delta']['removed'],[])
+        old=u._tree(self.parent);before=u._tree(parent);private=u._tree(self.data);config=u._tree(self.config)
+        new=u.stage_clone(self.base,self.data,self.config,second,files,self.status,service_stopped=True,expected_maintenance_sha256=u.sha(self.hold))
+        child=self.base/'releases'/new['release'];u.composition_identity(new,new['release'])
+        self.assertEqual(new['schema'],2);self.assertEqual((child/'.bundle-sha256').read_bytes(),(self.parent/'.bundle-sha256').read_bytes())
+        self.assertEqual(new['baseBundleSha256'],u.PARENT)
+        self.assertEqual((child/'app/dist/index.html').read_bytes(),b'new published frontend')
+        self.assertEqual((child/'app/dist/assets/next-immutable.js').read_bytes(),b'published immutable asset')
+        self.assertEqual(u._tree(parent),before);self.assertEqual(u._tree(self.parent),old);self.assertEqual(u._tree(self.data),private);self.assertEqual(u._tree(self.config),config)
+        self.assertEqual((child/'app/helper/server.py').stat().st_ino,(parent/'app/helper/server.py').stat().st_ino)
+        self.assertNotEqual((child/'app/helper/grand_arena.py').stat().st_ino,(parent/'app/helper/grand_arena.py').stat().st_ino)
+        self.assertNotEqual((child/'.backend-update.json').stat().st_ino,(parent/'.backend-update.json').stat().st_ino)
+        self.assertEqual(second['generatedBaseline']['parentCompositionSha256'],u.file_sha(parent/'.backend-update.json'))
+
+    def test_generated_baseline_rejects_missing_or_forged_evidence_and_reused_output(self):
+        first,parent,args,output,second,files=self.generation_two()
+        def build(**changes):return u.build(self.source,self.root/'rejected-package',expected_helper_sha256=u.helper_source(self.source)[2],**dict(args,**changes))
+        for changes in ({'parent_composition_sha256':'0'*64},{'frontend_override_sha256':'0'*64},{'baseline_receipt':None},{'parent':'f'*64},{'index_sha256':u.sha(b'unrelated frontend')}):
+            with self.assertRaises(u.UpdateError):build(**changes)
+        fake=json.loads(args['parent_composition'].read_bytes());fake['sameVerifiedLogicalTree']=True;fake['release']='f'*64
+        bad=self.root/'forged-composition.json';bad.write_bytes(u.canonical(fake))
+        with self.assertRaises(u.UpdateError):build(parent='f'*64,parent_composition=bad,parent_composition_sha256=u.file_sha(bad))
+        with self.assertRaises(u.UpdateError):u.build(self.source,args['baseline_receipt'].parent,expected_helper_sha256=u.helper_source(self.source)[2],**args)
+        with self.assertRaises(u.UpdateError):u.build(self.source,self.root/'no-evidence',expected_helper_sha256=u.helper_source(self.source)[2],parent=first['release'],index_sha256=args['index_sha256'])
+
+    def test_generated_parent_actual_helper_composition_and_override_drift_fail_before_clone(self):
+        first,parent,args,output,second,files=self.generation_two()
+        u.validate_generated_parent(parent,self.config,second)
+        paths=(parent/'app/helper/grand_arena.py',parent/'.backend-update.json',self.config/'frontend-overrides.json')
+        for target in paths:
+            raw=target.read_bytes();u._atomic(target,b'changed',mode=0o640)
+            with self.assertRaises(u.UpdateError):u.stage_clone(self.base,self.data,self.config,second,files,self.status,service_stopped=True,expected_maintenance_sha256=u.sha(self.hold))
+            u._atomic(target,raw,mode=0o640)
+        self.assertFalse(any(p.name.startswith('.backend-stage-') for p in (self.base/'releases').iterdir()))
+
+    def test_generated_preflight_checks_identity_with_explicit_update_receipt(self):
+        first,parent,args,output,second,files=self.generation_two()
+        try:(self.base/'current').symlink_to(parent,target_is_directory=True)
+        except OSError:self.skipTest('Directory symlink permission unavailable')
+        with self.assertRaises(u.UpdateError):u.preflight(self.base,expected_parent=first['release'],expected_index=args['index_sha256'])
+        result=u.preflight(self.base,expected_parent=first['release'],expected_index=args['index_sha256'],config=self.config,receipt=second)
+        self.assertEqual(result['parentRelease'],first['release']);self.assertEqual(result['filesChanged'],0)
+
+    def test_third_generation_can_inherit_unchanged_frontend_override_with_proof(self):
+        first,parent,args,output,second,files=self.generation_two()
+        child=u.stage_clone(self.base,self.data,self.config,second,files,self.status,service_stopped=True,expected_maintenance_sha256=u.sha(self.hold))
+        comp=self.base/'releases'/child['release']/'.backend-update.json'
+        (self.source/'helper/grand_arena.py').write_bytes(b'VERSION=3\n')
+        third=u.build(self.source,self.root/'third-package',expected_helper_sha256=u.helper_source(self.source)[2],parent=child['release'],index_sha256=args['index_sha256'],baseline_receipt=output/'receipt.json',baseline_receipt_sha256=u.file_sha(output/'receipt.json'),parent_composition=comp,parent_composition_sha256=u.file_sha(comp),frontend_override=args['frontend_override'],frontend_override_sha256=args['frontend_override_sha256'])
+        self.assertEqual(third['delta']['changed'],['helper/grand_arena.py'])
+        u.validate_generated_parent(comp.parent,self.config,third)
+
+    def test_second_generation_atomic_switch_and_rollback_on_linux(self):
+        if os.name=='nt':self.skipTest('Run generated-parent atomic switch/rollback on Linux before cutover')
+        first,parent,args,output,second,files=self.generation_two()
+        (self.base/'current').symlink_to(parent,target_is_directory=True)
+        before=u._tree(parent);private=u._tree(self.data);config=u._tree(self.config)
+        child=u.stage_clone(self.base,self.data,self.config,second,files,self.status,service_stopped=True,expected_maintenance_sha256=u.sha(self.hold))
+        u.activate(self.base,self.data,self.config,child,self.status,service_stopped=True)
+        self.assertEqual((self.base/'current').resolve().name,child['release'])
+        u.rollback(self.base,self.data,self.config,child,service_stopped=True)
+        self.assertEqual((self.base/'current').resolve(),parent)
+        self.assertEqual(u._tree(parent),before);self.assertEqual(u._tree(self.data),private);self.assertEqual(u._tree(self.config),config)
+
 
 if __name__=='__main__':unittest.main()
