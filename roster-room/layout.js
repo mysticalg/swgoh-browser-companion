@@ -4,7 +4,7 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 /** Authored display stage, not native Cantina navigation. Only measured native
  * world-space anatomy and inclusive static-pose radii determine spacing/order.
  */
-export function layoutSchoolPhoto(records, {maxColumns = 8, gap = .65, rowGap = 1, tierRatio = .18} = {}) {
+export function layoutSchoolPhoto(records, {maxColumns = 16, gap = .65, rowGap = 1, tierRatio = .18} = {}) {
   if (!Array.isArray(records) || records.length > 1024 || !Number.isInteger(maxColumns) || maxColumns < 1 || maxColumns > 32
       || ![gap, rowGap, tierRatio].every(finite) || gap < 0 || rowGap < 0 || tierRatio < 0 || tierRatio > .5) throw new TypeError('Bounded measured school-photo layout required');
   const buckets = {light: [], center: [], dark: []}, seen = new Set();

@@ -15,7 +15,7 @@ const create = (document, tag, className, text) => {const node = document.create
  * poses in export-local space; the room applies only the verified outer scale.
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
-  maxConcurrent = 2, maxResident = 48, maxCache = 8, maxLabels = 24,
+  maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24,
   rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
@@ -114,7 +114,7 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
     let budget = maxLabels;
     const sorted = [...mounted.values()].sort((a, b) => (b.entry.definition === selected) - (a.entry.definition === selected) || a.wrapper.position.z - b.wrapper.position.z);
     for (const actor of sorted) {
-      const point = new THREE.Vector3(...actor.lease.scaleContract.toWorldPoint(actor.lease.anatomy.headAnchor, actor.wrapper));point.y += .28;
+      const point = new THREE.Vector3(...actor.lease.scaleContract.toWorldPoint(actor.lease.anatomy.headAnchor, actor.wrapper));point.y += Math.max(.03, Math.min(.14, actor.metrics.height * .08));
       const top = point.clone().project(camera), bottom = new THREE.Vector3(actor.wrapper.position.x, layout.placements[actor.entry.definition].y, actor.wrapper.position.z).project(camera);
       const pixels = Math.abs(top.y - bottom.y) * height / 2, focus = actor.entry.definition === selected;
       const visible = top.z > -1 && top.z < 1 && Math.abs(top.x) <= .96 && top.y < .7 && top.y > -.87 && (focus || pixels >= 50) && (focus || budget-- > 0);

@@ -48,12 +48,13 @@ function dispose(root) {
  * evidence stays pending. All source/hash/rig/pose/anatomy tests run per model.
  */
 export function createNativeRosterModelProvider({catalogue, bindings, manifest, baseURL,
-  records = {}, provenance, referenceFor, semanticFor, poseSnapshotFor,
+  records = {}, provenance, referenceFor, semanticFor, poseSnapshotFor, sourcePoseFor, poseAdmissionFor,
   loader = new GLTFLoader(), fetcher = globalThis.fetch, crypto = globalThis.crypto,
-  maxTemplates = 8} = {}) {
-  if (!crypto?.subtle || typeof fetcher !== 'function' || typeof loader?.parseAsync !== 'function' || !Number.isInteger(maxTemplates) || maxTemplates < 0 || maxTemplates > 32) throw TypeError('Bounded exact native provider dependencies required');
+  maxTemplates = 8, maxBytes = 512 * 1024 * 1024} = {}) {
+  if (!crypto?.subtle || typeof fetcher !== 'function' || typeof loader?.parseAsync !== 'function' || !Number.isInteger(maxTemplates) || maxTemplates < 0 || maxTemplates > 32
+      || !Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 4 * 1024 ** 3) throw TypeError('Bounded exact native provider dependencies required');
   const coverage = enumerateRosterModelCoverage({catalogue, bindings, manifest, baseURL}), byDefinition = new Map(coverage.map(row => [row.definition, row]));
-  const templates = new Map(), activeLeases = new Set(), promises = new Map();let dead = false, loads = 0, highWater = 0;
+  const templates = new Map(), activeLeases = new Set(), promises = new Map();let dead = false, loads = 0, highWater = 0, retainedBytes = 0;
   const originProof = provenance?.verified === true && provenance.originalCharacterAnimator === true && provenance.ownAvatar === true && HASH.test(provenance.exporterSha256 || '') && HASH.test(provenance.converterSha256 || '') && typeof provenance.sourceRef === 'string';
   const record = definition => {
     const base = byDefinition.get(definition), override = records[definition];
@@ -63,7 +64,11 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
     const row = record(definition);
     if (!row?.modelAvailable || !row.modelURL || !HASH.test(row.modelSha256 || '')) return {reason: row?.reason || 'exact-unit-model-binding-unavailable'};
     if (!row.poseSidecarAvailable || !row.poseURL || !HASH.test(row.poseSha256 || '')) return {reason: 'native-idle-sidecar-unavailable'};
-    if (!originProof) return {reason: 'native-character-animator-origin-proof-unavailable'};
+    if (typeof sourcePoseFor === 'function') {
+      if (typeof poseAdmissionFor !== 'function') return {reason: 'native-original-source-pose-proof-unavailable'};
+      const admitted = poseAdmissionFor({...row, definition});
+      if (admitted !== true) return {reason: admitted?.reason || 'native-original-source-pose-proof-unavailable'};
+    } else if (!originProof) return {reason: 'native-character-animator-origin-proof-unavailable'};
     if (typeof referenceFor !== 'function') return {reason: 'native-unit-basis-evidence-unavailable'};
     return true;
   }
@@ -76,15 +81,23 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
   function evict() {
     for (const [key, template] of templates) {
       if (templates.size <= maxTemplates) break;if (template.refs > 0) continue;
-      templates.delete(key);dispose(template.object);
+      templates.delete(key);disposeTemplate(template);
     }
+  }
+  function disposeTemplate(template) {if (template.disposed) return;template.disposed = true;retainedBytes -= template.estimatedBytes || 0;dispose(template.object);}
+  function estimateBytes(root) {
+    const geometries = new Set(), textures = new Set();let bytes = 0;
+    root.traverse(node => {if (node.geometry) geometries.add(node.geometry);for (const material of [node.material].flat().filter(Boolean)) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);});
+    for (const geometry of geometries) {for (const attribute of Object.values(geometry.attributes)) bytes += attribute.array.byteLength * 2;bytes += (geometry.index?.array.byteLength || 0) * 2;}
+    for (const texture of textures) {const image = texture.source?.data;bytes += Math.ceil((image?.width || 0) * (image?.height || 0) * 4 * (1 + (texture.generateMipmaps ? 4 / 3 : 1)));}
+    return bytes;
   }
   async function build(entry, row, signal) {
     const reference = await referenceFor({definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256, record: {...row}});
     if (!reference) fail('native-unit-basis-evidence-unavailable');
     if (reference.verified !== true || reference.unitBasisVerified !== true || reference.forDefinition !== entry.definition || reference.forModelSha256 !== row.modelSha256) fail('native-unit-basis-scope-mismatch');
     loads++;highWater = Math.max(highWater, loads);
-    let gltf, baked;
+    let gltf, baked, mixer;
     try {
       const [modelBytes, poseBytes] = await Promise.all([verified(row.modelURL, row.modelSha256, signal), verified(row.poseURL, row.poseSha256, signal)]);
       if (signal?.aborted || dead) fail('load-cancelled');
@@ -99,9 +112,21 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
       const original = roots[0], signed = original.scale.toArray(), negative = signed.map((value, index) => value < 0 ? index : -1).filter(index => index >= 0);
       const scaleContract = createNativeScaleContract({source: {verified: true, normalized: true, definition: entry.definition, modelKey: row.modelKey, modelSha256: row.modelSha256,
         nodeName: original.name, scale: signed, sourceRef: `${row.modelURL}#native-root`,
-        ...(negative.length ? {reflection: {verified: true, axis: ['x', 'y', 'z'][negative[0]], policy: 'preserve-inner-export', sourceRef: provenance.sourceRef}} : {})}, reference});
+        ...(negative.length ? {reflection: {verified: true, axis: ['x', 'y', 'z'][negative[0]], policy: 'preserve-inner-export', sourceRef: typeof sourcePoseFor === 'function' ? reference.sourceRef : provenance.sourceRef}} : {})}, reference});
       assertNativeSourceNormalization(original, scaleContract, {modelSha256: row.modelSha256});
-      const clip = strictPose(gltf.scene, data, original), mixer = new THREE.AnimationMixer(gltf.scene), action = mixer.clipAction(clip);action.play();mixer.setTime(0);gltf.scene.updateMatrixWorld(true);
+      // Capture source signatures before a proved original-skin restoration
+      // changes positions; vertex indices/semantic probes remain identical.
+      const semanticByMesh = new WeakMap();gltf.scene.traverse(mesh => {if (mesh.isMesh) semanticByMesh.set(mesh, semanticFor?.({entry, record: row, mesh, root: gltf.scene}));});
+      let nativePose = null;
+      if (typeof sourcePoseFor === 'function') {
+        nativePose = await sourcePoseFor({entry, record: row, gltf, data, modelBytes, poseBytes, normalizationRoot: original, scaleContract, signal});
+        if (nativePose?.verified !== true || nativePose.applied !== true || nativePose.modelSha256 !== row.modelSha256 || nativePose.legacyPoseSha256 !== row.poseSha256
+            || !HASH.test(nativePose.sha256 || '') || !Number.isFinite(nativePose.time) || nativePose.time < 0 || nativePose.time > data.duration + .001
+            || !['native-home', 'native-standing'].includes(nativePose.source) || typeof nativePose.name !== 'string') fail('native-original-source-pose-receipt-mismatch');
+      } else {
+        const clip = strictPose(gltf.scene, data, original);mixer = new THREE.AnimationMixer(gltf.scene);mixer.clipAction(clip).play();mixer.setTime(0);
+      }
+      gltf.scene.updateMatrixWorld(true);
       assertNativeSourceNormalization(original, scaleContract, {modelSha256: row.modelSha256});
       const snapshot = typeof poseSnapshotFor === 'function' ? await poseSnapshotFor({entry, record: row, data}) : null;
       if (snapshot) {
@@ -127,7 +152,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
         if (!mesh.isMesh || !mesh.geometry?.attributes.position) return;
         if (mesh.isSkinnedMesh) mesh.skeleton.update();
         const geometry = mesh.geometry.clone(), position = geometry.getAttribute('position'), sourceWeights = mesh.geometry.getAttribute('skinWeight'), joints = mesh.geometry.getAttribute('skinIndex');
-        const custom = semanticFor?.({entry, record: row, mesh, root: gltf.scene}), role = custom?.role ?? (prop.test(mesh.name) ? 'prop' : 'anatomy');
+        const custom = semanticByMesh.get(mesh), role = custom?.role ?? (prop.test(mesh.name) ? 'prop' : 'anatomy');
         for (let i = 0; i < position.count; i++) {
           mesh.getVertexPosition(i, point);point.applyMatrix4(mesh.matrixWorld);position.setXYZ(i, point.x, point.y, point.z);radius = Math.max(radius, Math.hypot(point.x, point.z));vertices++;
           if (vertices > 200000) fail('native-model-vertex-budget-exceeded');
@@ -146,17 +171,22 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
       let anatomy;
       try {anatomy = measureAnatomicalSamples(samples, {verified: true, sourceRef: 'exact posed native bone skin/probe semantics; no renderer-height fit', modelSha256: row.modelSha256, space: 'export-local'});}
       catch {fail('native-anatomical-sole-or-head-probes-unavailable');}
-      mixer.stopAllAction();mixer.uncacheRoot(gltf.scene);
+      mixer?.stopAllAction();mixer?.uncacheRoot(gltf.scene);
       if (!Number.isFinite(radius) || radius <= 0) fail('native-static-pose-footprint-unavailable');
       if (signal?.aborted || dead) fail('load-cancelled');
+      const estimatedBytes = estimateBytes(baked);
+      for (const [key, template] of templates) if (retainedBytes + estimatedBytes > maxBytes && template.refs === 0) {templates.delete(key);disposeTemplate(template);}
+      if (retainedBytes + estimatedBytes > maxBytes) fail('native-static-view-memory-budget');
       // Baked geometry owns new position/index buffers. Native materials/textures
       // are retained by this template; original rig geometry can now be released.
       const sourceGeometry = new Set(), sourceSkeleton = new Set();gltf.scene.traverse(node => {if (node.geometry) sourceGeometry.add(node.geometry);if (node.skeleton) sourceSkeleton.add(node.skeleton);});sourceGeometry.forEach(value => value.dispose());sourceSkeleton.forEach(value => value.dispose());
-      return {definition: entry.definition, object: baked, refs: 0, modelSha256: row.modelSha256, scaleContract,
+      retainedBytes += estimatedBytes;
+      return {definition: entry.definition, object: baked, refs: 0, modelSha256: row.modelSha256, scaleContract, estimatedBytes,
         anatomy: {...anatomy, verified: true}, radius, radiusSpace: 'export-local', sourceValidated: true,
-        pose: {verified: true, source: /homescr|detail/i.test(data.name) ? 'native-home' : 'native-standing', name: data.name, sha256: row.poseSha256, baked: true,
+        pose: nativePose ? {...nativePose, baked: true} : {verified: true, source: /homescr|detail/i.test(data.name) ? 'native-home' : 'native-standing', name: data.name, sha256: row.poseSha256, baked: true,
           binding: data.humanoid ? 'original-own-avatar-humanoid' : 'original-direct-native-bone'}, facing: {verified: true, yaw: Math.PI, sourceRef: 'original native forward axis after exporter Z handedness conversion'}};
     } catch (error) {
+      mixer?.stopAllAction();if (gltf) mixer?.uncacheRoot(gltf.scene);
       if (baked) {const geometries = new Set();baked.traverse(node => {if (node.geometry) geometries.add(node.geometry);});geometries.forEach(value => value.dispose());}
       if (gltf) dispose(gltf.scene);throw error;
     } finally {loads--;}
@@ -167,16 +197,16 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
     const row = record(entry.definition), key = `${entry.definition}:${row.modelSha256}:${row.poseSha256}`;
     let template = templates.get(key);
     if (!template) {
-      if (!promises.has(key)) promises.set(key, build(entry, row, signal).then(value => {if (dead) {dispose(value.object);fail('load-cancelled');}templates.set(key, value);return value;}).finally(() => promises.delete(key)));
+      if (!promises.has(key)) promises.set(key, build(entry, row, signal).then(value => {if (dead) {disposeTemplate(value);fail('load-cancelled');}templates.set(key, value);return value;}).finally(() => promises.delete(key)));
       try {template = await promises.get(key);} catch (error) {return {pending: true, reason: typeof error?.code === 'string' ? error.code : 'exact-native-model-or-pose-load-failed'};}
     }
     if (dead || signal?.aborted) {evict();return {pending: true, reason: 'load-cancelled'};}
     templates.delete(key);templates.set(key, template);template.refs++;
     const object = template.object.clone(true);let released = false;
-    const lease = {...template, object, exact: true, release() {if (released) return;released = true;object.removeFromParent();template.refs--;activeLeases.delete(lease);if (dead && template.refs === 0) {templates.delete(key);dispose(template.object);}else evict();}};
+    const lease = {...template, object, exact: true, release() {if (released) return;released = true;object.removeFromParent();template.refs--;activeLeases.delete(lease);if (dead && template.refs === 0) {templates.delete(key);disposeTemplate(template);}else evict();}};
     activeLeases.add(lease);evict();return lease;
   }
-  function destroy() {if (dead) return;dead = true;for (const lease of [...activeLeases]) lease.release();for (const template of templates.values()) dispose(template.object);templates.clear();}
+  function destroy() {if (dead) return;dead = true;for (const lease of [...activeLeases]) lease.release();for (const template of templates.values()) disposeTemplate(template);templates.clear();}
   return Object.freeze({supports, acquire, destroy, coverage: () => coverage.map(row => ({...row})),
-    diagnostics: () => ({templates: templates.size, activeLeases: activeLeases.size, loading: loads, loadHighWater: highWater, maxTemplates, destroyed: dead})});
+    diagnostics: () => ({templates: templates.size, activeLeases: activeLeases.size, loading: loads, loadHighWater: highWater, maxTemplates, retainedBytes, maxBytes, destroyed: dead})});
 }

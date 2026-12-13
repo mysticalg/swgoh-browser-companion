@@ -1,0 +1,2669 @@
+{
+  "modelKey": "astromech_r2d2",
+  "modelSha256": "09163d9829b6c8e05688a1d751de49027a0fe3cd6354285464adf7fc4b1804a1",
+  "poseSha256": "c443f525021222e36afe6d9a9b05ae92baead6580019515b89df9446f3220876",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_astromech_r2d2_pre",
+  "avatarPathId": "-1544463525998332986",
+  "avatarTreeSha256": "923d0fef89b2ae752d4ab3b4fc4fe979f94234129ace5809598bdfa237b54d92",
+  "controllerPathId": "-4118339102402624711",
+  "controllerTreeSha256": "1aae1c6d4c546072708d0ff3c4e4e3d17e2e1df71392db4e520098a3218b52e5",
+  "clipPathId": "2003051464457083050",
+  "clipAssetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+  "clipName": "gen_astromech_idle",
+  "clipTreeSha256": "b873ae66c21c54560cbba80789081ca65e140b2bb1f26d1e9b09d6b50ff3a133",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "Idle",
+      "feetIK": true,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "q": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "RootJNT/HeadRotateJNT",
+        "bone": "HeadRotateJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          6.6664946427970846e-18,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "position",
+        "value": [
+          9.619983032393975e-09,
+          0.6572995185852051,
+          0.05755487084388733
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "position",
+        "value": [
+          9.619983032393975e-09,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT",
+        "bone": "HeadRotateJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.1289069950580597,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT/TopWeaponFeatureJNT",
+        "bone": "TopWeaponFeatureJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.25716888904571533,
+          -5.551115123125783e-17
+        ]
+      },
+      {
+        "path": "RootJNT/rightThruster",
+        "bone": "rightThruster",
+        "property": "position",
+        "value": [
+          0.14079999923706055,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/leftThruster",
+        "bone": "leftThruster",
+        "property": "position",
+        "value": [
+          -0.14079999923706055,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/droidHatchJNT",
+        "bone": "droidHatchJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.19994519650936127
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.025567669421434402,
+          0.1397005021572113
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.28186291456222534,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ChopperThrusterJNT",
+        "bone": "ChopperThrusterJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.17995460331439972,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "quaternion",
+        "value": [
+          -0.237685889005661,
+          0.0,
+          -0.0,
+          0.9713420867919922
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "quaternion",
+        "value": [
+          0.4617486298084259,
+          2.0990695848155383e-09,
+          1.0927065918764356e-09,
+          0.8870108723640442
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "quaternion",
+        "value": [
+          -0.237685889005661,
+          0.0,
+          -0.0,
+          0.9713420867919922
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT/TopWeaponFeatureJNT",
+        "bone": "TopWeaponFeatureJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/rightThruster",
+        "bone": "rightThruster",
+        "property": "quaternion",
+        "value": [
+          0.4617486298084259,
+          -0.0,
+          -0.0,
+          0.8870108723640442
+        ]
+      },
+      {
+        "path": "RootJNT/leftThruster",
+        "bone": "leftThruster",
+        "property": "quaternion",
+        "value": [
+          0.4617486298084259,
+          -0.0,
+          -0.0,
+          0.8870108723640442
+        ]
+      },
+      {
+        "path": "RootJNT/droidHatchJNT",
+        "bone": "droidHatchJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ChopperThrusterJNT",
+        "bone": "ChopperThrusterJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "quaternion",
+        "value": [
+          0.237685889005661,
+          -0.0,
+          -0.0,
+          0.9713420867919922
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT",
+        "bone": "HeadRotateJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT/TopWeaponFeatureJNT",
+        "bone": "TopWeaponFeatureJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/rightThruster",
+        "bone": "rightThruster",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/leftThruster",
+        "bone": "leftThruster",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/droidHatchJNT",
+        "bone": "droidHatchJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ChopperThrusterJNT",
+        "bone": "ChopperThrusterJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": [
+      {
+        "pathCrc": 1880448403,
+        "attribute": 1,
+        "value": [
+          -0.14079999923706055,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "pathCrc": 118648069,
+        "attribute": 1,
+        "value": [
+          0.14079996943473816,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "pathCrc": 2644771248,
+        "attribute": 1,
+        "value": [
+          -9.619983032393975e-09,
+          0.02556767128407955,
+          0.1397004872560501
+        ]
+      },
+      {
+        "pathCrc": 2400399596,
+        "attribute": 1,
+        "value": [
+          -0.0,
+          -0.28186294436454773,
+          0.0
+        ]
+      },
+      {
+        "pathCrc": 1940545692,
+        "attribute": 1,
+        "value": [
+          -0.0,
+          0.0,
+          0.19994518160820007
+        ]
+      },
+      {
+        "pathCrc": 1880448403,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 118648069,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2644771248,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2400399596,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 1940545692,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 1880448403,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 118648069,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2644771248,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2400399596,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 1940545692,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "RootJNT/HeadRotateJNT",
+        "bone": "HeadRotateJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          6.6664946427970846e-18,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "position",
+        "value": [
+          9.619983032393975e-09,
+          0.6572995185852051,
+          0.05755487084388733
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "position",
+        "value": [
+          9.619983032393975e-09,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT",
+        "bone": "HeadRotateJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.1289069950580597,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT/TopWeaponFeatureJNT",
+        "bone": "TopWeaponFeatureJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.25716888904571533,
+          -5.551115123125783e-17
+        ]
+      },
+      {
+        "path": "RootJNT/rightThruster",
+        "bone": "rightThruster",
+        "property": "position",
+        "value": [
+          0.14079999923706055,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/leftThruster",
+        "bone": "leftThruster",
+        "property": "position",
+        "value": [
+          -0.14079999923706055,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/droidHatchJNT",
+        "bone": "droidHatchJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.19994519650936127
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.025567669421434402,
+          0.1397005021572113
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.28186291456222534,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ChopperThrusterJNT",
+        "bone": "ChopperThrusterJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.17995460331439972,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "quaternion",
+        "value": [
+          -0.237685889005661,
+          0.0,
+          -0.0,
+          0.9713420867919922
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "quaternion",
+        "value": [
+          0.4617486298084259,
+          2.0990695848155383e-09,
+          1.0927065918764356e-09,
+          0.8870108723640442
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "quaternion",
+        "value": [
+          -0.237685889005661,
+          0.0,
+          -0.0,
+          0.9713420867919922
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT/TopWeaponFeatureJNT",
+        "bone": "TopWeaponFeatureJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/rightThruster",
+        "bone": "rightThruster",
+        "property": "quaternion",
+        "value": [
+          0.4617486298084259,
+          -0.0,
+          -0.0,
+          0.8870108723640442
+        ]
+      },
+      {
+        "path": "RootJNT/leftThruster",
+        "bone": "leftThruster",
+        "property": "quaternion",
+        "value": [
+          0.4617486298084259,
+          -0.0,
+          -0.0,
+          0.8870108723640442
+        ]
+      },
+      {
+        "path": "RootJNT/droidHatchJNT",
+        "bone": "droidHatchJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ChopperThrusterJNT",
+        "bone": "ChopperThrusterJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "quaternion",
+        "value": [
+          0.237685889005661,
+          -0.0,
+          -0.0,
+          0.9713420867919922
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT",
+        "bone": "HeadRotateJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/HeadRotateJNT/TopWeaponFeatureJNT",
+        "bone": "TopWeaponFeatureJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/rightThruster",
+        "bone": "rightThruster",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/leftThruster",
+        "bone": "leftThruster",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/droidHatchJNT",
+        "bone": "droidHatchJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ChopperThrusterJNT",
+        "bone": "ChopperThrusterJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": false
+  },
+  "clipCandidates": [
+    {
+      "pathId": "2003051464457083050",
+      "treeSha256": "b873ae66c21c54560cbba80789081ca65e140b2bb1f26d1e9b09d6b50ff3a133"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "astromech_mesh",
+      "meshPathId": "-7152958996548146349",
+      "originalPositionsSha256": "3fa45e59821e2e4d3115452e96cdafdea1f51e6e6b76dfae6a3ff5b4ebbfe3aa",
+      "originalNormalsSha256": "744571a569ee3006e792059f1118596035149d3bac21166c9165f5f7110e5951",
+      "sourcePositionRecoveryMaxError": 5.816210824072243e-08,
+      "bones": [
+        {
+          "name": "ArmsRotOuterJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "ChopperThrusterJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.541260614991188,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.5412606000900269,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "HeadRotateJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.850122258067131,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.8501222133636475,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "LeftRightFeetJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.15553462505340576,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "RootJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "TopWeaponFeatureJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            1.107291117310524,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -1.1072911024093628,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "armPivotOneJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.7467829193919897,
+            0.13970049117066274,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.7467828989028931,
+            -0.1397004872560501,
+            1.0
+          ]
+        },
+        {
+          "name": "armPivotTwoJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.464919975027442,
+            0.13970049117066274,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.46491995453834534,
+            -0.1397004872560501,
+            1.0
+          ]
+        },
+        {
+          "name": "droidHatchJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.7212152481079102,
+            0.1999451855228127,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.7212152481079102,
+            -0.19994518160820007,
+            1.0
+          ]
+        },
+        {
+          "name": "leftThruster",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.39999999634048145,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.3999999761581421,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "r2WheelBND",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.15553462505340576,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "r2WheelMountBND",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.15553462505340576,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "rightThruster",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.4000000155804475,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.4000000059604645,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "renderer": "astromech_roundtop_mesh",
+      "meshPathId": "9182254102929846177",
+      "originalPositionsSha256": "fcbe597871acbaa4650b2e67fe53cc2c9a3a61bf2a1242ee62a1f0d9920ffe01",
+      "originalNormalsSha256": "f44539fb76a49c670ad669545a2a155ba43455f7fe741dc7cf09125c4ad7b79e",
+      "sourcePositionRecoveryMaxError": 7.780867838924621e-08,
+      "bones": [
+        {
+          "name": "ArmsRotOuterJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "ChopperThrusterJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.541260614991188,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.5412606000900269,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "HeadRotateJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.850122258067131,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.8501222133636475,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "LeftRightFeetJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.15553462505340576,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "RootJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "TopWeaponFeatureJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            1.107291117310524,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -1.1072911024093628,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "armPivotOneJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.7467829193919897,
+            0.13970049117066274,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.7467828989028931,
+            -0.1397004872560501,
+            1.0
+          ]
+        },
+        {
+          "name": "armPivotTwoJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.464919975027442,
+            0.13970049117066274,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.46491995453834534,
+            -0.1397004872560501,
+            1.0
+          ]
+        },
+        {
+          "name": "droidHatchJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.7212152481079102,
+            0.1999451855228127,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.7212152481079102,
+            -0.19994518160820007,
+            1.0
+          ]
+        },
+        {
+          "name": "leftThruster",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.39999999634048145,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.3999999761581421,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "r2WheelBND",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.15553462505340576,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "r2WheelMountBND",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            9.619983032393975e-09,
+            0.15553462505340576,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "rightThruster",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.4000000155804475,
+            0.7212152481079102,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.4000000059604645,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "HeadRotateJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "RootJNT",
+      "property": "quaternion",
+      "value": [
+        -0.2376859,
+        0,
+        0,
+        0.9713421
+      ]
+    },
+    {
+      "bone": "ArmsRotOuterJNT",
+      "property": "quaternion",
+      "value": [
+        0.4617486,
+        0,
+        0,
+        0.8870109
+      ]
+    },
+    {
+      "bone": "LeftRightFeetJNT",
+      "property": "quaternion",
+      "value": [
+        -0.2376859,
+        0,
+        0,
+        0.9713421
+      ]
+    },
+    {
+      "bone": "TopWeaponFeatureJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "rightThruster",
+      "property": "quaternion",
+      "value": [
+        0.4617486,
+        0,
+        0,
+        0.8870109
+      ]
+    },
+    {
+      "bone": "leftThruster",
+      "property": "quaternion",
+      "value": [
+        0.4617486,
+        0,
+        0,
+        0.8870109
+      ]
+    },
+    {
+      "bone": "droidHatchJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "armPivotOneJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "armPivotTwoJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "ChopperThrusterJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "midLeg_OffsetNul",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelMountBND",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelBND",
+      "property": "quaternion",
+      "value": [
+        0.2376859,
+        0,
+        0,
+        0.9713421
+      ]
+    },
+    {
+      "bone": "RootJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.6572995,
+        0.0575549
+      ]
+    },
+    {
+      "bone": "ArmsRotOuterJNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "LeftRightFeetJNT",
+      "property": "position",
+      "value": [
+        0,
+        -0.5656806,
+        0
+      ]
+    },
+    {
+      "bone": "HeadRotateJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.128907,
+        0
+      ]
+    },
+    {
+      "bone": "TopWeaponFeatureJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.2571689,
+        0
+      ]
+    },
+    {
+      "bone": "rightThruster",
+      "property": "position",
+      "value": [
+        0.1408,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "leftThruster",
+      "property": "position",
+      "value": [
+        -0.1408,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "droidHatchJNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0.1999452
+      ]
+    },
+    {
+      "bone": "armPivotOneJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.0255677,
+        0.1397005
+      ]
+    },
+    {
+      "bone": "armPivotTwoJNT",
+      "property": "position",
+      "value": [
+        0,
+        -0.2818629,
+        0
+      ]
+    },
+    {
+      "bone": "ChopperThrusterJNT",
+      "property": "position",
+      "value": [
+        0,
+        -0.1799546,
+        0
+      ]
+    },
+    {
+      "bone": "midLeg_OffsetNul",
+      "property": "position",
+      "value": [
+        0,
+        -0.5656806,
+        0
+      ]
+    },
+    {
+      "bone": "r2WheelMountBND",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "r2WheelBND",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "RootJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "ArmsRotOuterJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "LeftRightFeetJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "HeadRotateJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "TopWeaponFeatureJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "rightThruster",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "leftThruster",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "droidHatchJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "armPivotOneJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "armPivotTwoJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "ChopperThrusterJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "midLeg_OffsetNul",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelMountBND",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelBND",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

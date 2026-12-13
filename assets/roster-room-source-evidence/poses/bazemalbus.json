@@ -1,0 +1,4488 @@
+{
+  "modelKey": "bazemalbus",
+  "modelSha256": "dcea38ddabb2c949fc711dd1a91742b9256ab08b2ef55bd319fedcde6e429666",
+  "poseSha256": "d2f7bae25da065ea764b102fb39fd566038d131eac2f96ce5386bd499bc94149",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_bazemalbus_pre",
+  "avatarPathId": "-3306348362762396887",
+  "avatarTreeSha256": "00f126bc583221bdac49ef105df0114a92bdb7add72a600ae1a62d387c01ee55",
+  "controllerPathId": "-563921732058423655",
+  "controllerTreeSha256": "8c176330820b6d306ff4c503b800e25ebba0c9eee2aad87668150beed5599ab7",
+  "clipPathId": "-6411680991775771255",
+  "clipAssetsFile": "CAB-7d62e889cccf1060ae1547d82c33da31",
+  "clipName": "gen_baze_idle",
+  "clipTreeSha256": "5bec9dbd64128f803d08cef8bc1c3e48b1587753fd4ed29f1c1dc620eaac24e6",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "Idle",
+      "feetIK": false,
+      "speed": 1.0
+    },
+    {
+      "name": "Homescreen Idle",
+      "feetIK": false,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "q": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "BaseJoint/pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "position",
+        "value": [
+          -0.09553974866867065,
+          0.8907800316810608,
+          -0.02500000037252903
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1",
+        "bone": "weaponChainJNT1",
+        "property": "position",
+        "value": [
+          -0.12057627737522125,
+          1.3316363096237183,
+          -0.25996339321136475
+        ]
+      },
+      {
+        "path": "BaseJoint/GunJNT",
+        "bone": "GunJNT",
+        "property": "position",
+        "value": [
+          0.010371903888881207,
+          0.9506731629371643,
+          0.25135746598243713
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "quaternion",
+        "value": [
+          -0.5928712487220764,
+          0.6307918429374695,
+          -0.34369099140167236,
+          0.3639804720878601
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "property": "quaternion",
+        "value": [
+          0.06239538639783859,
+          -0.0065380181185901165,
+          0.037664834409952164,
+          0.9973191022872925
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "property": "quaternion",
+        "value": [
+          0.9767459630966187,
+          0.15656611323356628,
+          0.06749659776687622,
+          -0.12999506294727325
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "property": "quaternion",
+        "value": [
+          0.9961347579956055,
+          -0.06989679485559464,
+          -0.03476946800947189,
+          -0.04027463123202324
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "property": "quaternion",
+        "value": [
+          0.4187258780002594,
+          -0.5981183052062988,
+          0.3303672969341278,
+          0.5981481671333313
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "property": "quaternion",
+        "value": [
+          -0.5524387955665588,
+          0.5724323391914368,
+          0.4044574797153473,
+          0.4511600434780121
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "property": "quaternion",
+        "value": [
+          -0.19128669798374176,
+          0.04971941560506821,
+          0.6919114589691162,
+          0.6943982839584351
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.6079866886138916,
+          0.0,
+          0.7939308285713196
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "property": "quaternion",
+        "value": [
+          -0.6051576137542725,
+          -0.00598463648930192,
+          0.34258753061294556,
+          0.7185821533203125
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "property": "quaternion",
+        "value": [
+          0.4928273558616638,
+          0.4523414969444275,
+          -0.531633198261261,
+          0.5194835066795349
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "property": "quaternion",
+        "value": [
+          0.17991656064987183,
+          0.11349484324455261,
+          0.4694075882434845,
+          0.856965959072113
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "property": "quaternion",
+        "value": [
+          2.660094878592645e-06,
+          0.6693667769432068,
+          -2.4769228730292525e-06,
+          0.742924690246582
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "property": "quaternion",
+        "value": [
+          -0.2367563545703888,
+          0.28995227813720703,
+          0.30681779980659485,
+          0.8750631809234619
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "property": "quaternion",
+        "value": [
+          0.13510622084140778,
+          -0.228263720870018,
+          0.918144941329956,
+          0.29435399174690247
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "property": "quaternion",
+        "value": [
+          0.9277504682540894,
+          0.35676491260528564,
+          0.029373956844210625,
+          -0.10540128499269485
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "property": "quaternion",
+        "value": [
+          0.8754259943962097,
+          0.4670446217060089,
+          0.12149505317211151,
+          0.027071943506598473
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "property": "quaternion",
+        "value": [
+          0.03738770633935928,
+          -0.09931309521198273,
+          -0.16904671490192413,
+          0.9798761606216431
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "property": "quaternion",
+        "value": [
+          0.9212192893028259,
+          0.3735075294971466,
+          0.030812948942184448,
+          -0.10427754372358322
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "property": "quaternion",
+        "value": [
+          0.7797987461090088,
+          0.6078153252601624,
+          0.10489116609096527,
+          0.10707966238260269
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1",
+        "bone": "weaponChainJNT1",
+        "property": "quaternion",
+        "value": [
+          0.4937480688095093,
+          0.845352828502655,
+          0.004105962812900543,
+          -0.20389074087142944
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2",
+        "bone": "weaponChainJNT2",
+        "property": "quaternion",
+        "value": [
+          -0.10477444529533386,
+          -0.1603795737028122,
+          0.022323256358504295,
+          0.981224775314331
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3",
+        "bone": "weaponChainJNT3",
+        "property": "quaternion",
+        "value": [
+          -0.2346383035182953,
+          -0.11211711913347244,
+          -0.016940852627158165,
+          0.9654461741447449
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4",
+        "bone": "weaponChainJNT4",
+        "property": "quaternion",
+        "value": [
+          -0.21994680166244507,
+          -0.1349768042564392,
+          -0.08280915021896362,
+          0.9625673890113831
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5",
+        "bone": "weaponChainJNT5",
+        "property": "quaternion",
+        "value": [
+          -0.04176605865359306,
+          -0.18046168982982635,
+          -0.17080576717853546,
+          0.9677326679229736
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6",
+        "bone": "weaponChainJNT6",
+        "property": "quaternion",
+        "value": [
+          -0.061534103006124496,
+          -0.33048245310783386,
+          -0.32235604524612427,
+          0.884913444519043
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7",
+        "bone": "weaponChainJNT7",
+        "property": "quaternion",
+        "value": [
+          -0.05738526210188866,
+          -0.2186269611120224,
+          -0.3976684510707855,
+          0.8892461061477661
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8",
+        "bone": "weaponChainJNT8",
+        "property": "quaternion",
+        "value": [
+          0.08449000120162964,
+          0.0853324830532074,
+          -0.1797759085893631,
+          0.9763490557670593
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8/weaponChainJNT9",
+        "bone": "weaponChainJNT9",
+        "property": "quaternion",
+        "value": [
+          -0.6620875597000122,
+          0.2459980696439743,
+          0.20896878838539124,
+          0.67635178565979
+        ]
+      },
+      {
+        "path": "BaseJoint",
+        "bone": "BaseJoint",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "property": "position",
+        "value": [
+          -0.09885848313570023,
+          2.7755575615628914e-17,
+          2.1950992831354427e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "property": "position",
+        "value": [
+          -0.17100292444229126,
+          3.469446951953614e-18,
+          3.647586583439564e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "property": "position",
+        "value": [
+          -0.33121687173843384,
+          0.013704040087759495,
+          -6.850226097941954e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "property": "position",
+        "value": [
+          -0.08438102900981903,
+          -0.017590763047337532,
+          1.3362972928437991e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "property": "position",
+        "value": [
+          -0.225754052400589,
+          -0.007752895355224609,
+          0.03500000014901161
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "property": "position",
+        "value": [
+          -0.17858894169330597,
+          -0.035121385008096695,
+          0.0016392453107982874
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "property": "position",
+        "value": [
+          -0.25062981247901917,
+          8.881784197001252e-16,
+          0.002806504722684622
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "property": "position",
+        "value": [
+          -0.25,
+          1.7957219045145896e-33,
+          -4.163336342344337e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "property": "position",
+        "value": [
+          -0.225754052400589,
+          -0.007752895355224609,
+          -0.03500000014901161
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "property": "position",
+        "value": [
+          0.1785890907049179,
+          0.035123784095048904,
+          -0.001639253576286137
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "property": "position",
+        "value": [
+          0.2506263852119446,
+          -1.959743940460612e-06,
+          -0.0028065000660717487
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "property": "position",
+        "value": [
+          0.24999850988388062,
+          -1.7902283389048534e-06,
+          -1.0366231890657218e-06
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/transform1",
+        "bone": "transform1",
+        "property": "position",
+        "value": [
+          0.19413983821868896,
+          0.10537184774875641,
+          -0.251728892326355
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "property": "position",
+        "value": [
+          0.04877679422497749,
+          -0.012522951699793339,
+          -0.09399999678134918
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "property": "position",
+        "value": [
+          -0.4111264944076538,
+          2.2332283058199725e-16,
+          1.1082087736591409e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "property": "position",
+        "value": [
+          -0.4230000078678131,
+          -3.361200111761455e-17,
+          6.626209706194833e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "property": "position",
+        "value": [
+          -0.11951987445354462,
+          -8.097832671917511e-18,
+          -5.330881792279336e-16
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "property": "position",
+        "value": [
+          0.04877679422497749,
+          -0.012522951699793339,
+          0.09399999678134918
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "property": "position",
+        "value": [
+          0.4111264944076538,
+          -4.0939474033052647e-16,
+          1.3877787807814457e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "property": "position",
+        "value": [
+          0.4230000078678131,
+          1.8041124150158794e-16,
+          5.551115123125783e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "property": "position",
+        "value": [
+          0.11951987445354462,
+          -2.42861286636753e-17,
+          6.800116025829084e-16
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2",
+        "bone": "weaponChainJNT2",
+        "property": "position",
+        "value": [
+          -0.16176415979862213,
+          -1.1275702593849246e-17,
+          -1.0408340855860843e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3",
+        "bone": "weaponChainJNT3",
+        "property": "position",
+        "value": [
+          -0.16415897011756897,
+          -1.268855354986942e-18,
+          -9.280770596475918e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4",
+        "bone": "weaponChainJNT4",
+        "property": "position",
+        "value": [
+          -0.19367192685604095,
+          -1.6306400674181987e-16,
+          0.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5",
+        "bone": "weaponChainJNT5",
+        "property": "position",
+        "value": [
+          -0.2334073930978775,
+          1.1102230246251565e-16,
+          0.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6",
+        "bone": "weaponChainJNT6",
+        "property": "position",
+        "value": [
+          -0.23270918428897858,
+          -3.122502256758253e-17,
+          6.938893903907228e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7",
+        "bone": "weaponChainJNT7",
+        "property": "position",
+        "value": [
+          -0.18867143988609314,
+          4.163336342344337e-17,
+          -2.2551405187698492e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8",
+        "bone": "weaponChainJNT8",
+        "property": "position",
+        "value": [
+          -0.18034271895885468,
+          1.1102230246251565e-16,
+          -3.642919299551295e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8/weaponChainJNT9",
+        "bone": "weaponChainJNT9",
+        "property": "position",
+        "value": [
+          -0.21604669094085693,
+          -4.440892098500626e-16,
+          -1.1102230246251565e-16
+        ]
+      },
+      {
+        "path": "BaseJoint",
+        "bone": "BaseJoint",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/transform1",
+        "bone": "transform1",
+        "property": "quaternion",
+        "value": [
+          0.5849097967147827,
+          -0.030366836115717888,
+          0.44570839405059814,
+          0.6769803762435913
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "property": "quaternion",
+        "value": [
+          -8.498984627181017e-09,
+          3.174167773067893e-08,
+          -0.31102222204208374,
+          0.9504027366638184
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "property": "quaternion",
+        "value": [
+          8.300379050751872e-09,
+          2.3512074065479283e-08,
+          -0.3110220432281494,
+          0.9504027366638184
+        ]
+      },
+      {
+        "path": "BaseJoint/GunJNT",
+        "bone": "GunJNT",
+        "property": "quaternion",
+        "value": [
+          0.08215738832950592,
+          -0.42567577958106995,
+          -0.052147988229990005,
+          0.899628221988678
+        ]
+      },
+      {
+        "path": "BaseJoint",
+        "bone": "BaseJoint",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/transform1",
+        "bone": "transform1",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1",
+        "bone": "weaponChainJNT1",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2",
+        "bone": "weaponChainJNT2",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3",
+        "bone": "weaponChainJNT3",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4",
+        "bone": "weaponChainJNT4",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5",
+        "bone": "weaponChainJNT5",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6",
+        "bone": "weaponChainJNT6",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7",
+        "bone": "weaponChainJNT7",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8",
+        "bone": "weaponChainJNT8",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8/weaponChainJNT9",
+        "bone": "weaponChainJNT9",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/GunJNT",
+        "bone": "GunJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": []
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "BaseJoint/pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "position",
+        "value": [
+          -0.09553974866867065,
+          0.8907800316810608,
+          -0.02500000037252903
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1",
+        "bone": "weaponChainJNT1",
+        "property": "position",
+        "value": [
+          -0.12057627737522125,
+          1.3316363096237183,
+          -0.25996339321136475
+        ]
+      },
+      {
+        "path": "BaseJoint/GunJNT",
+        "bone": "GunJNT",
+        "property": "position",
+        "value": [
+          0.010371903888881207,
+          0.9506731629371643,
+          0.25135746598243713
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "quaternion",
+        "value": [
+          -0.5928712487220764,
+          0.6307918429374695,
+          -0.34369099140167236,
+          0.3639804720878601
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "property": "quaternion",
+        "value": [
+          0.06239538639783859,
+          -0.0065380181185901165,
+          0.037664834409952164,
+          0.9973191022872925
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "property": "quaternion",
+        "value": [
+          0.9767459630966187,
+          0.15656611323356628,
+          0.06749659776687622,
+          -0.12999506294727325
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "property": "quaternion",
+        "value": [
+          0.9961347579956055,
+          -0.06989679485559464,
+          -0.03476946800947189,
+          -0.04027463123202324
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "property": "quaternion",
+        "value": [
+          0.4187258780002594,
+          -0.5981183052062988,
+          0.3303672969341278,
+          0.5981481671333313
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "property": "quaternion",
+        "value": [
+          -0.5524387955665588,
+          0.5724323391914368,
+          0.4044574797153473,
+          0.4511600434780121
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "property": "quaternion",
+        "value": [
+          -0.19128669798374176,
+          0.04971941560506821,
+          0.6919114589691162,
+          0.6943982839584351
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.6079866886138916,
+          0.0,
+          0.7939308285713196
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "property": "quaternion",
+        "value": [
+          -0.6051576137542725,
+          -0.00598463648930192,
+          0.34258753061294556,
+          0.7185821533203125
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "property": "quaternion",
+        "value": [
+          0.4928273558616638,
+          0.4523414969444275,
+          -0.531633198261261,
+          0.5194835066795349
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "property": "quaternion",
+        "value": [
+          0.17991656064987183,
+          0.11349484324455261,
+          0.4694075882434845,
+          0.856965959072113
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "property": "quaternion",
+        "value": [
+          2.660094878592645e-06,
+          0.6693667769432068,
+          -2.4769228730292525e-06,
+          0.742924690246582
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "property": "quaternion",
+        "value": [
+          -0.2367563545703888,
+          0.28995227813720703,
+          0.30681779980659485,
+          0.8750631809234619
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "property": "quaternion",
+        "value": [
+          0.13510622084140778,
+          -0.228263720870018,
+          0.918144941329956,
+          0.29435399174690247
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "property": "quaternion",
+        "value": [
+          0.9277504682540894,
+          0.35676491260528564,
+          0.029373956844210625,
+          -0.10540128499269485
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "property": "quaternion",
+        "value": [
+          0.8754259943962097,
+          0.4670446217060089,
+          0.12149505317211151,
+          0.027071943506598473
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "property": "quaternion",
+        "value": [
+          0.03738770633935928,
+          -0.09931309521198273,
+          -0.16904671490192413,
+          0.9798761606216431
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "property": "quaternion",
+        "value": [
+          0.9212192893028259,
+          0.3735075294971466,
+          0.030812948942184448,
+          -0.10427754372358322
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "property": "quaternion",
+        "value": [
+          0.7797987461090088,
+          0.6078153252601624,
+          0.10489116609096527,
+          0.10707966238260269
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1",
+        "bone": "weaponChainJNT1",
+        "property": "quaternion",
+        "value": [
+          0.4937480688095093,
+          0.845352828502655,
+          0.004105962812900543,
+          -0.20389074087142944
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2",
+        "bone": "weaponChainJNT2",
+        "property": "quaternion",
+        "value": [
+          -0.10477444529533386,
+          -0.1603795737028122,
+          0.022323256358504295,
+          0.981224775314331
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3",
+        "bone": "weaponChainJNT3",
+        "property": "quaternion",
+        "value": [
+          -0.2346383035182953,
+          -0.11211711913347244,
+          -0.016940852627158165,
+          0.9654461741447449
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4",
+        "bone": "weaponChainJNT4",
+        "property": "quaternion",
+        "value": [
+          -0.21994680166244507,
+          -0.1349768042564392,
+          -0.08280915021896362,
+          0.9625673890113831
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5",
+        "bone": "weaponChainJNT5",
+        "property": "quaternion",
+        "value": [
+          -0.04176605865359306,
+          -0.18046168982982635,
+          -0.17080576717853546,
+          0.9677326679229736
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6",
+        "bone": "weaponChainJNT6",
+        "property": "quaternion",
+        "value": [
+          -0.061534103006124496,
+          -0.33048245310783386,
+          -0.32235604524612427,
+          0.884913444519043
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7",
+        "bone": "weaponChainJNT7",
+        "property": "quaternion",
+        "value": [
+          -0.05738526210188866,
+          -0.2186269611120224,
+          -0.3976684510707855,
+          0.8892461061477661
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8",
+        "bone": "weaponChainJNT8",
+        "property": "quaternion",
+        "value": [
+          0.08449000120162964,
+          0.0853324830532074,
+          -0.1797759085893631,
+          0.9763490557670593
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8/weaponChainJNT9",
+        "bone": "weaponChainJNT9",
+        "property": "quaternion",
+        "value": [
+          -0.6620875597000122,
+          0.2459980696439743,
+          0.20896878838539124,
+          0.67635178565979
+        ]
+      },
+      {
+        "path": "BaseJoint",
+        "bone": "BaseJoint",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "property": "position",
+        "value": [
+          -0.09885848313570023,
+          2.7755575615628914e-17,
+          2.1950992831354427e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "property": "position",
+        "value": [
+          -0.17100292444229126,
+          3.469446951953614e-18,
+          3.647586583439564e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "property": "position",
+        "value": [
+          -0.33121687173843384,
+          0.013704040087759495,
+          -6.850226097941954e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "property": "position",
+        "value": [
+          -0.08438102900981903,
+          -0.017590763047337532,
+          1.3362972928437991e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "property": "position",
+        "value": [
+          -0.225754052400589,
+          -0.007752895355224609,
+          0.03500000014901161
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "property": "position",
+        "value": [
+          -0.17858894169330597,
+          -0.035121385008096695,
+          0.0016392453107982874
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "property": "position",
+        "value": [
+          -0.25062981247901917,
+          8.881784197001252e-16,
+          0.002806504722684622
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "property": "position",
+        "value": [
+          -0.25,
+          1.7957219045145896e-33,
+          -4.163336342344337e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "property": "position",
+        "value": [
+          -0.225754052400589,
+          -0.007752895355224609,
+          -0.03500000014901161
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "property": "position",
+        "value": [
+          0.1785890907049179,
+          0.035123784095048904,
+          -0.001639253576286137
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "property": "position",
+        "value": [
+          0.2506263852119446,
+          -1.959743940460612e-06,
+          -0.0028065000660717487
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "property": "position",
+        "value": [
+          0.24999850988388062,
+          -1.7902283389048534e-06,
+          -1.0366231890657218e-06
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/transform1",
+        "bone": "transform1",
+        "property": "position",
+        "value": [
+          0.19413983821868896,
+          0.10537184774875641,
+          -0.251728892326355
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "property": "position",
+        "value": [
+          0.04877679422497749,
+          -0.012522951699793339,
+          -0.09399999678134918
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "property": "position",
+        "value": [
+          -0.4111264944076538,
+          2.2332283058199725e-16,
+          1.1082087736591409e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "property": "position",
+        "value": [
+          -0.4230000078678131,
+          -3.361200111761455e-17,
+          6.626209706194833e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "property": "position",
+        "value": [
+          -0.11951987445354462,
+          -8.097832671917511e-18,
+          -5.330881792279336e-16
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "property": "position",
+        "value": [
+          0.04877679422497749,
+          -0.012522951699793339,
+          0.09399999678134918
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "property": "position",
+        "value": [
+          0.4111264944076538,
+          -4.0939474033052647e-16,
+          1.3877787807814457e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "property": "position",
+        "value": [
+          0.4230000078678131,
+          1.8041124150158794e-16,
+          5.551115123125783e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "property": "position",
+        "value": [
+          0.11951987445354462,
+          -2.42861286636753e-17,
+          6.800116025829084e-16
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2",
+        "bone": "weaponChainJNT2",
+        "property": "position",
+        "value": [
+          -0.16176415979862213,
+          -1.1275702593849246e-17,
+          -1.0408340855860843e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3",
+        "bone": "weaponChainJNT3",
+        "property": "position",
+        "value": [
+          -0.16415897011756897,
+          -1.268855354986942e-18,
+          -9.280770596475918e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4",
+        "bone": "weaponChainJNT4",
+        "property": "position",
+        "value": [
+          -0.19367192685604095,
+          -1.6306400674181987e-16,
+          0.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5",
+        "bone": "weaponChainJNT5",
+        "property": "position",
+        "value": [
+          -0.2334073930978775,
+          1.1102230246251565e-16,
+          0.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6",
+        "bone": "weaponChainJNT6",
+        "property": "position",
+        "value": [
+          -0.23270918428897858,
+          -3.122502256758253e-17,
+          6.938893903907228e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7",
+        "bone": "weaponChainJNT7",
+        "property": "position",
+        "value": [
+          -0.18867143988609314,
+          4.163336342344337e-17,
+          -2.2551405187698492e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8",
+        "bone": "weaponChainJNT8",
+        "property": "position",
+        "value": [
+          -0.18034271895885468,
+          1.1102230246251565e-16,
+          -3.642919299551295e-17
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8/weaponChainJNT9",
+        "bone": "weaponChainJNT9",
+        "property": "position",
+        "value": [
+          -0.21604669094085693,
+          -4.440892098500626e-16,
+          -1.1102230246251565e-16
+        ]
+      },
+      {
+        "path": "BaseJoint",
+        "bone": "BaseJoint",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/transform1",
+        "bone": "transform1",
+        "property": "quaternion",
+        "value": [
+          0.5849097967147827,
+          -0.030366836115717888,
+          0.44570839405059814,
+          0.6769803762435913
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "property": "quaternion",
+        "value": [
+          -8.498984627181017e-09,
+          3.174167773067893e-08,
+          -0.31102222204208374,
+          0.9504027366638184
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "property": "quaternion",
+        "value": [
+          8.300379050751872e-09,
+          2.3512074065479283e-08,
+          -0.3110220432281494,
+          0.9504027366638184
+        ]
+      },
+      {
+        "path": "BaseJoint/GunJNT",
+        "bone": "GunJNT",
+        "property": "quaternion",
+        "value": [
+          0.08215738832950592,
+          -0.42567577958106995,
+          -0.052147988229990005,
+          0.899628221988678
+        ]
+      },
+      {
+        "path": "BaseJoint",
+        "bone": "BaseJoint",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT",
+        "bone": "pelvicJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT",
+        "bone": "spine1JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT",
+        "bone": "spine2JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT",
+        "bone": "neckJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/neckJNT/headJNT",
+        "bone": "headJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT",
+        "bone": "Left_clavJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT",
+        "bone": "Left_shldrJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT",
+        "bone": "Left_elbwJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Left_clavJNT/Left_shldrJNT/Left_elbwJNT/Left_wrstJNT",
+        "bone": "Left_wrstJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT",
+        "bone": "Right_clavJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT",
+        "bone": "Right_shldrJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT",
+        "bone": "Right_elbwJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT",
+        "bone": "Right_wrstJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/spine1JNT/spine2JNT/Right_clavJNT/Right_shldrJNT/Right_elbwJNT/Right_wrstJNT/transform1",
+        "bone": "transform1",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT",
+        "bone": "Left_hipJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT",
+        "bone": "Left_kneeJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT",
+        "bone": "Left_ankleJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Left_hipJNT/Left_kneeJNT/Left_ankleJNT/Left_ballJNT",
+        "bone": "Left_ballJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT",
+        "bone": "Right_hipJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT",
+        "bone": "Right_kneeJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT",
+        "bone": "Right_ankleJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/pelvicJNT/Right_hipJNT/Right_kneeJNT/Right_ankleJNT/Right_ballJNT",
+        "bone": "Right_ballJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1",
+        "bone": "weaponChainJNT1",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2",
+        "bone": "weaponChainJNT2",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3",
+        "bone": "weaponChainJNT3",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4",
+        "bone": "weaponChainJNT4",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5",
+        "bone": "weaponChainJNT5",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6",
+        "bone": "weaponChainJNT6",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7",
+        "bone": "weaponChainJNT7",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8",
+        "bone": "weaponChainJNT8",
+        "property": "scale",
+        "value": [
+          1.0000685453414917,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/weaponChainJNT1/weaponChainJNT2/weaponChainJNT3/weaponChainJNT4/weaponChainJNT5/weaponChainJNT6/weaponChainJNT7/weaponChainJNT8/weaponChainJNT9",
+        "bone": "weaponChainJNT9",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "BaseJoint/GunJNT",
+        "bone": "GunJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": true
+  },
+  "clipCandidates": [
+    {
+      "pathId": "-6411680991775771255",
+      "treeSha256": "5bec9dbd64128f803d08cef8bc1c3e48b1587753fd4ed29f1c1dc620eaac24e6"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "bazemalbus_mesh",
+      "meshPathId": "3340355024527709394",
+      "originalPositionsSha256": "3436a849e689411abda2e2d4940bacfeb6c618524df64a9adfd517ad151aab91",
+      "originalNormalsSha256": "84ac139d7af7a4f7328097c0a66c654f59a6434e6fe4090c35cb07adbe1d98dc",
+      "sourcePositionRecoveryMaxError": 1.4988578678210018e-07,
+      "bones": [
+        {
+          "name": "pelvicJNT",
+          "referenceActorMatrix": [
+            -0.086564582797509,
+            -0.9955287808842659,
+            -0.03780226983585422,
+            0.0,
+            -0.7393370164736179,
+            0.08962825887470238,
+            -0.6673436481464812,
+            0.0,
+            0.6677479623671978,
+            -0.029819709600406696,
+            -0.7437899105966679,
+            0.0,
+            -0.08085598051548004,
+            0.8253565430641174,
+            -0.0776054859161377,
+            1.0
+          ],
+          "originalBindMatrix": [
+            6.07005978442848e-17,
+            5.31802224395324e-17,
+            1.0,
+            0.0,
+            -0.991316020488739,
+            0.1315010040998459,
+            5.318022574825485e-17,
+            0.0,
+            -0.1315010040998459,
+            -0.991316020488739,
+            6.07005978442848e-17,
+            0.0,
+            0.9701849818229675,
+            -0.15391699969768524,
+            -5.07054734090636e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "spine1JNT",
+          "referenceActorMatrix": [
+            0.008085721965473795,
+            -0.9998020800718023,
+            0.018177347856647836,
+            0.0,
+            -0.6213901063167317,
+            -0.01926586503898383,
+            -0.783264422324997,
+            0.0,
+            0.7834596037581358,
+            -0.004961969958549668,
+            -0.6214228975812126,
+            0.0,
+            -0.07229833716684375,
+            0.9237730082602689,
+            -0.07386841086107875,
+            1.0
+          ],
+          "originalBindMatrix": [
+            6.123129707296413e-17,
+            6.087426606825154e-17,
+            1.0,
+            0.0,
+            -0.999983012676239,
+            0.0058478498831391335,
+            6.087425945080664e-17,
+            0.0,
+            -0.0058478498831391335,
+            -0.999983012676239,
+            6.123129045551923e-17,
+            0.0,
+            1.0799109935760498,
+            -0.018315499648451805,
+            -6.500939488996333e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "spine2JNT",
+          "referenceActorMatrix": [
+            0.026532630019942268,
+            -0.9248836292298995,
+            -0.3793234520851267,
+            0.0,
+            0.7819233837204667,
+            -0.21721112371103504,
+            0.5843073487507405,
+            0.0,
+            -0.6228095736356213,
+            -0.3121050971318985,
+            0.7174249519426108,
+            0.0,
+            -0.07368101926916681,
+            1.094742087816033,
+            -0.07697679050317036,
+            1.0
+          ],
+          "originalBindMatrix": [
+            6.11420211238125e-17,
+            5.790742067393004e-17,
+            -1.0,
+            0.0,
+            -0.9985250234603882,
+            0.054300401359796524,
+            -5.790740082159534e-17,
+            0.0,
+            0.054300401359796524,
+            0.9985250234603882,
+            6.11420012714778e-17,
+            0.0,
+            1.2497520446777344,
+            -0.05694609880447388,
+            7.311471271924383e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "neckJNT",
+          "referenceActorMatrix": [
+            -0.07160166903285495,
+            -0.9179992644314408,
+            -0.3900647889351894,
+            0.0,
+            -0.4704777156256731,
+            0.37591474530334085,
+            -0.7983352300041056,
+            0.0,
+            0.8795022627963541,
+            0.1263546642010935,
+            -0.4588143132222351,
+            0.0,
+            -0.07175356537803745,
+            1.3981025078284866,
+            0.05666891930906137,
+            1.0
+          ],
+          "originalBindMatrix": [
+            6.05445187888634e-17,
+            5.2080247587126734e-17,
+            1.0,
+            0.0,
+            -0.9887670278549194,
+            0.14946499466896057,
+            5.2080247587126734e-17,
+            0.0,
+            -0.14946499466896057,
+            -0.9887670278549194,
+            6.05445187888634e-17,
+            0.0,
+            1.5624099969863892,
+            -0.2516529858112335,
+            -8.148920835473889e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "headJNT",
+          "referenceActorMatrix": [
+            0.9942018007631998,
+            -0.03401577313543507,
+            -0.10201010352779975,
+            0.0,
+            0.046391298462205924,
+            0.9915052780508882,
+            0.12151206902466517,
+            0.0,
+            0.09701021622106065,
+            -0.12553997194472097,
+            0.9873343286292252,
+            0.0,
+            -0.05743568085160078,
+            1.4689516031808372,
+            0.10362631344325444,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -1.663275957107544,
+            -0.014703799970448017,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_clavJNT",
+          "referenceActorMatrix": [
+            0.3483000214110052,
+            0.20962518230895213,
+            -0.9136435327005715,
+            0.0,
+            0.032659340581791874,
+            0.9713692145525461,
+            0.2353199319042148,
+            0.0,
+            0.9368141614439862,
+            -0.11180101021323952,
+            0.33148154562073895,
+            0.0,
+            -0.10753137335685503,
+            1.2942986517796453,
+            0.02923681567037044,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9939979910850525,
+            -0.030698800459504128,
+            -0.10500600188970566,
+            0.0,
+            0.030869483947753906,
+            0.9995229840278625,
+            3.4405467363995967e-09,
+            0.0,
+            0.10495594888925552,
+            -0.0032414805609732866,
+            0.9944720268249512,
+            0.0,
+            -0.007519766688346863,
+            -1.476472020149231,
+            0.027153396978974342,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_shldrJNT",
+          "referenceActorMatrix": [
+            0.02960578961927537,
+            0.9309908524122216,
+            -0.3638406279654185,
+            0.0,
+            -0.6315068534389071,
+            0.2995741292616765,
+            0.7151606253716272,
+            0.0,
+            0.7748051128546383,
+            0.20859487794285525,
+            0.5967958883867861,
+            0.0,
+            -0.16934527851678993,
+            1.2225628108547608,
+            0.18468206493967637,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.5735759735107422,
+            -0.8191519975662231,
+            -0.0,
+            0.0,
+            0.8191519975662231,
+            0.5735759735107422,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -1.0544209480285645,
+            -0.9966430068016052,
+            0.04800000041723251,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_elbwJNT",
+          "referenceActorMatrix": [
+            -0.7727897947480676,
+            -0.3183701808800743,
+            -0.5490324593533124,
+            0.0,
+            -0.6315068534389071,
+            0.2995741292616767,
+            0.7151606253716271,
+            0.0,
+            -0.06320985737646252,
+            0.899386652341685,
+            -0.4325607060660134,
+            0.0,
+            -0.17459087780897597,
+            0.9898141706050783,
+            0.27754628377813484,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.4698457717895508,
+            -0.8191519975662231,
+            0.3289898633956909,
+            0.0,
+            0.6710100769996643,
+            0.5735759735107422,
+            0.46984609961509705,
+            0.0,
+            -0.573576033115387,
+            3.161840709253738e-07,
+            0.8191519975662231,
+            0.0,
+            -0.6843491792678833,
+            -0.9966430068016052,
+            -0.42401617765426636,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_wrstJNT",
+          "referenceActorMatrix": [
+            -0.9562509000729974,
+            -0.24405849342107552,
+            -0.1613075353032627,
+            0.0,
+            0.25545345270219344,
+            -0.9653223409202737,
+            -0.053825330675886275,
+            0.0,
+            -0.14257731857900346,
+            -0.09267724759872654,
+            0.9854354956407378,
+            0.0,
+            0.018606570878040962,
+            1.0694067158250968,
+            0.41480439861646295,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.4698457717895508,
+            -0.8191519975662231,
+            0.3289898633956909,
+            0.0,
+            0.6710100769996643,
+            0.5735759735107422,
+            0.46984609961509705,
+            0.0,
+            -0.573576033115387,
+            3.161840709253738e-07,
+            0.8191519975662231,
+            0.0,
+            -0.4343492090702057,
+            -0.9966430068016052,
+            -0.42401617765426636,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_clavJNT",
+          "referenceActorMatrix": [
+            0.5364804823983332,
+            0.310122408106705,
+            -0.7848648321225687,
+            0.0,
+            -0.0325417910555352,
+            -0.9217370656319488,
+            -0.38644781321116256,
+            0.0,
+            -0.8432850635604661,
+            0.23286259312107735,
+            -0.48440204156923333,
+            0.0,
+            -0.06393470301674942,
+            1.3161460086718928,
+            -0.020982931179421613,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9939979910850525,
+            -0.030698800459504128,
+            -0.10500600188970566,
+            0.0,
+            -0.030869483947753906,
+            -0.9995229840278625,
+            -3.440546070265782e-09,
+            0.0,
+            -0.10495594888925552,
+            0.0032414805609732866,
+            -0.9944720268249512,
+            0.0,
+            0.007519766688346863,
+            1.476472020149231,
+            -0.027153396978974342,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_shldrJNT",
+          "referenceActorMatrix": [
+            0.4784732256760786,
+            -0.6060854237545366,
+            -0.6353927087866784,
+            0.0,
+            -0.8664975032204332,
+            -0.4431393147282398,
+            -0.22980374545630844,
+            0.0,
+            -0.14228676058150422,
+            0.6605211758789273,
+            -0.7372017419076029,
+            0.0,
+            0.03211422572887379,
+            1.3387738730186711,
+            -0.1739306796506892,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.5735759735107422,
+            -0.8191519975662231,
+            1.0031721552498509e-16,
+            0.0,
+            -0.8191519975662231,
+            -0.5735759735107422,
+            7.024282104179852e-17,
+            0.0,
+            7.980047936574142e-32,
+            -1.2246464555384738e-16,
+            -1.0,
+            0.0,
+            1.0544190406799316,
+            0.996641993522644,
+            -0.04800000041723251,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_elbwJNT",
+          "referenceActorMatrix": [
+            -0.14492242318721907,
+            -0.21721625117591267,
+            0.9653054970476646,
+            0.0,
+            -0.8664912343526084,
+            -0.44315018072284407,
+            -0.22980642917027883,
+            0.0,
+            0.47769290633683836,
+            -0.8697328666467832,
+            -0.1239935314525783,
+            0.0,
+            0.15243326661697276,
+            1.1850199898492628,
+            -0.3311074503500506,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.4698457717895508,
+            -0.8191519975662231,
+            0.3289898633956909,
+            0.0,
+            -0.6710100769996643,
+            -0.5735759735107422,
+            -0.46984609961509705,
+            0.0,
+            0.573576033115387,
+            -3.161840709253738e-07,
+            -0.8191519975662231,
+            0.0,
+            0.6843512058258057,
+            0.9966440200805664,
+            0.42401617765426636,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_wrstJNT",
+          "referenceActorMatrix": [
+            0.07614806153324905,
+            -0.11495641019504554,
+            0.9904476756695598,
+            0.0,
+            -0.938485599110189,
+            0.3272830335012389,
+            0.11013920122092623,
+            0.0,
+            -0.33681791458916327,
+            -0.9379078096257675,
+            -0.08296292656928825,
+            0.0,
+            0.11620393280102626,
+            1.1307179456579917,
+            -0.08978197456486381,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.4698457717895508,
+            -0.8191519975662231,
+            0.3289898633956909,
+            0.0,
+            -0.6710100769996643,
+            -0.5735759735107422,
+            -0.46984609961509705,
+            0.0,
+            0.573576033115387,
+            -3.161840709253738e-07,
+            -0.8191519975662231,
+            0.0,
+            0.43435221910476685,
+            0.9966449737548828,
+            0.42401716113090515,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_hipJNT",
+          "referenceActorMatrix": [
+            0.1389502716372914,
+            0.674849517077139,
+            -0.7247561183149419,
+            0.0,
+            0.13823344368050405,
+            0.711473133976324,
+            0.6889832537419894,
+            0.0,
+            0.9806041325405545,
+            -0.1959198177937769,
+            0.005572810763828067,
+            0.0,
+            -0.13858794792386586,
+            0.7784784828235174,
+            -0.0011759979781691965,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.004864663816988468,
+            -0.19605597853660583,
+            0.9805809259414673,
+            0.0,
+            0.9996920228004456,
+            0.0248051006346941,
+            1.925445225481326e-08,
+            0.0,
+            -0.024323394522070885,
+            0.9802790284156799,
+            0.1961163729429245,
+            0.0,
+            -0.9317179918289185,
+            -0.022922297939658165,
+            0.09590078890323639,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_kneeJNT",
+          "referenceActorMatrix": [
+            0.33178176130331016,
+            0.9433333922134928,
+            -0.006595313613823185,
+            0.0,
+            -0.1504368210021922,
+            0.04600595732699676,
+            -0.9875488753329658,
+            0.0,
+            -0.931283988705053,
+            0.3286427437038787,
+            0.15717580328181577,
+            0.0,
+            -0.1957140859990969,
+            0.5010299666148953,
+            0.29679044424515183,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.004728127270936966,
+            -0.03413639962673187,
+            -0.9994059801101685,
+            0.0,
+            0.9905440807342529,
+            0.13719700276851654,
+            2.4076851623533457e-10,
+            0.0,
+            0.13711559772491455,
+            -0.9899550080299377,
+            0.03446229547262192,
+            0.0,
+            -0.5143850445747375,
+            -0.08366650342941284,
+            -0.09563279896974564,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_ankleJNT",
+          "referenceActorMatrix": [
+            -0.1603559561095903,
+            0.6944455159464776,
+            -0.7014499611689884,
+            0.0,
+            0.15476232847775595,
+            0.7195456943309333,
+            0.6769812656639194,
+            0.0,
+            0.974851480630778,
+            -3.767778471360342e-08,
+            -0.22285718655232675,
+            0.0,
+            -0.3360577736407939,
+            0.10199993428661702,
+            0.29958026195568976,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.5457993995937613e-08,
+            -1.5662706687180616e-08,
+            1.0,
+            0.0,
+            0.694445013999939,
+            0.7195460200309753,
+            5.353117948914132e-10,
+            0.0,
+            -0.7195460200309753,
+            0.694445013999939,
+            2.199961990356769e-08,
+            0.0,
+            -0.11904300004243851,
+            -0.026865800842642784,
+            0.09799999743700027,
+            1.0
+          ]
+        },
+        {
+          "name": "Left_ballJNT",
+          "referenceActorMatrix": [
+            -0.22082663246818363,
+            0.13470105017572612,
+            -0.9659670095337646,
+            0.0,
+            0.030018972595931004,
+            0.990886579355671,
+            0.13131372527840743,
+            0.0,
+            0.974851414421637,
+            2.440616260048303e-07,
+            -0.22285747617261897,
+            0.0,
+            -0.31689204989869824,
+            0.018999893405866997,
+            0.38341747325005116,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -8.187051161795064e-15,
+            -3.4938902881975764e-09,
+            1.0,
+            0.0,
+            0.13470199704170227,
+            0.9908859729766846,
+            3.462049091851327e-09,
+            0.0,
+            -0.9908859729766846,
+            0.13470199704170227,
+            4.706260381404093e-10,
+            0.0,
+            0.016267500817775726,
+            -0.021386200562119484,
+            0.09799999743700027,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_hipJNT",
+          "referenceActorMatrix": [
+            0.48167178491887014,
+            -0.8390208171615836,
+            0.2530542087952749,
+            0.0,
+            -0.6068942478565167,
+            -0.5276688326135507,
+            -0.5943442019016076,
+            0.0,
+            0.6321959455582269,
+            0.13270168825717726,
+            -0.7633600328848708,
+            0.0,
+            -0.013051335297327604,
+            0.7728723776105995,
+            -0.14100849638234275,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.0048646642826497555,
+            -0.19605597853660583,
+            0.9805809259414673,
+            0.0,
+            -0.9996920228004456,
+            -0.0248051006346941,
+            -1.870858312713608e-08,
+            0.0,
+            0.024323394522070885,
+            -0.9802790284156799,
+            -0.1961163729429245,
+            0.0,
+            0.9317179918289185,
+            0.022922297939658165,
+            -0.09590078890323639,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_kneeJNT",
+          "referenceActorMatrix": [
+            -0.2621544875320198,
+            -0.7705158894239627,
+            -0.5810166544382718,
+            0.0,
+            0.6092190906269774,
+            -0.5990723594437696,
+            0.5195810917171428,
+            0.0,
+            -0.7484164766796844,
+            -0.21775591961734128,
+            0.6264624382191095,
+            0.0,
+            0.18497669709144526,
+            0.42792869031591274,
+            -0.03697120662523867,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.004728127736598253,
+            -0.03413639962673187,
+            -0.9994059801101685,
+            0.0,
+            -0.9905440807342529,
+            -0.13719700276851654,
+            -7.720323824678132e-10,
+            0.0,
+            -0.13711559772491455,
+            0.9899550080299377,
+            -0.03446229547262192,
+            0.0,
+            0.5143850445747375,
+            0.08366650342941284,
+            0.09563279896974564,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_ankleJNT",
+          "referenceActorMatrix": [
+            0.5177571954833052,
+            -0.6944463828965,
+            0.4996717015241798,
+            0.0,
+            -0.4996965246800422,
+            -0.7195445015229748,
+            -0.4822438983017086,
+            0.0,
+            0.6944285256214453,
+            1.0429689961692586e-06,
+            -0.7195617226235987,
+            0.0,
+            0.07408534680281864,
+            0.10200046302730142,
+            -0.28274125602395794,
+            1.0
+          ],
+          "originalBindMatrix": [
+            4.252249324643172e-17,
+            1.0529183340676469e-16,
+            1.0,
+            0.0,
+            -0.694445013999939,
+            -0.7195460200309753,
+            1.0529182017187489e-16,
+            0.0,
+            0.7195460200309753,
+            -0.694445013999939,
+            4.252248662898682e-17,
+            0.0,
+            0.11904300004243851,
+            0.026865800842642784,
+            -0.09799999743700027,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_ballJNT",
+          "referenceActorMatrix": [
+            0.7130037774916829,
+            -0.13470326583507278,
+            0.6880993833317853,
+            0.0,
+            -0.09692656033656857,
+            -0.9908860167580565,
+            -0.09354255978548827,
+            0.0,
+            0.6944285150021652,
+            1.0994651917645206e-06,
+            -0.7195617328718794,
+            0.0,
+            0.13596762180440303,
+            0.019000318528793594,
+            -0.22302055698979945,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.5232362897063534e-14,
+            4.214701121441067e-08,
+            1.0,
+            0.0,
+            -0.13470199704170227,
+            -0.9908859729766846,
+            4.1762898916886115e-08,
+            0.0,
+            0.9908859729766846,
+            -0.13470199704170227,
+            5.677273318127618e-09,
+            0.0,
+            -0.016267500817775726,
+            0.021386200562119484,
+            -0.09799999743700027,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "renderer": "rfl_bazemalbus_mesh",
+      "meshPathId": "-8867586922823396803",
+      "originalPositionsSha256": "21277fb8822c6ff8684e6011835189cdfbb3a45d926b6a8f3c1d6747240a9097",
+      "originalNormalsSha256": "c6bf3a2b77c4bd1e307165b6881d1dcfd4997461e005cacee1aeb95b436b7de5",
+      "sourcePositionRecoveryMaxError": 9.774563491937727e-08,
+      "bones": [
+        {
+          "name": "weaponChainJNT1",
+          "referenceActorMatrix": [
+            -0.5416517848507215,
+            0.7460001764733346,
+            0.3876008872321358,
+            0.0,
+            0.758952295461329,
+            0.6321592571302828,
+            -0.1560966100427521,
+            0.0,
+            -0.3614488142444253,
+            0.20960620340448521,
+            -0.9085264611088508,
+            0.0,
+            -0.32085710763931274,
+            1.1952470541000366,
+            -0.24756769835948944,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.4474090337753296,
+            0.8630079627037048,
+            -0.2345529943704605,
+            0.0,
+            0.8877130150794983,
+            0.46028000116348267,
+            3.6660170454894114e-09,
+            0.0,
+            0.10795268416404724,
+            -0.20823009312152863,
+            -0.9721029996871948,
+            0.0,
+            -1.0935031175613403,
+            -0.6528720259666443,
+            -0.3168190121650696,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT2",
+          "referenceActorMatrix": [
+            -0.7606885490338137,
+            0.6491597078539344,
+            -0.013813457828547059,
+            0.0,
+            0.6463736858196565,
+            0.7591124762461499,
+            0.07718568719409226,
+            0.0,
+            0.06061186113499945,
+            0.049739699503560976,
+            -0.9969315498631935,
+            0.0,
+            -0.23323726175951176,
+            1.0745709623432038,
+            -0.31026763021979636,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.5123498439788818,
+            0.858722984790802,
+            -0.007511449512094259,
+            0.0,
+            0.8586890697479248,
+            0.5123990178108215,
+            6.677411956701462e-10,
+            0.0,
+            0.003848598338663578,
+            -0.006450434681028128,
+            -0.9999719858169556,
+            0.0,
+            -0.9300611019134521,
+            -0.6420620083808899,
+            -0.3427790105342865,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT3",
+          "referenceActorMatrix": [
+            -0.7778997518785219,
+            0.5985248726093073,
+            -0.1923435023520013,
+            0.0,
+            0.4473743451022293,
+            0.7420255520573046,
+            0.4992912684693898,
+            0.0,
+            0.4415098448433515,
+            0.3022404392318495,
+            -0.8448303103488101,
+            0.0,
+            -0.10836341296989316,
+            0.96800557326008,
+            -0.3080000272088995,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.5230662822723389,
+            0.6701557040214539,
+            0.5265499949455261,
+            0.0,
+            0.7882307171821594,
+            0.61531001329422,
+            3.260996095377777e-08,
+            0.0,
+            -0.3239692747592926,
+            0.4150714874267578,
+            -0.8501439690589905,
+            0.0,
+            -0.8074597716331482,
+            -0.5691447854042053,
+            -0.3747260272502899,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT4",
+          "referenceActorMatrix": [
+            -0.701690520113302,
+            0.5956607052764329,
+            -0.391492779112636,
+            0.0,
+            0.10542642283596322,
+            0.6300816724856116,
+            0.7693950443432156,
+            0.0,
+            0.7048304444526429,
+            0.49841476185456657,
+            -0.5047888027428364,
+            0.0,
+            0.04229393087725608,
+            0.8520881079105689,
+            -0.27074849049014804,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.3185581564903259,
+            0.136187344789505,
+            0.9380618333816528,
+            0.0,
+            0.39304113388061523,
+            0.9195089936256409,
+            -1.9656615677376976e-06,
+            0.0,
+            -0.8624972701072693,
+            0.36872151494026184,
+            -0.34646838903427124,
+            0.0,
+            -0.4882984161376953,
+            -0.6983364820480347,
+            -0.33910325169563293,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT5",
+          "referenceActorMatrix": [
+            -0.17930249990924624,
+            0.2925081074001826,
+            -0.939434920468544,
+            0.0,
+            -0.2781014479231471,
+            0.9009879212023929,
+            0.3334752031850592,
+            0.0,
+            0.9438140376195243,
+            0.3207855840522132,
+            -0.08015263560717223,
+            0.0,
+            0.2060736859383958,
+            0.7130564955211536,
+            -0.1793711815008244,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.14565707743167877,
+            -0.006763592828065157,
+            0.9893100261688232,
+            0.0,
+            -0.04637303948402405,
+            0.9989240169525146,
+            8.322404028149322e-07,
+            0.0,
+            -0.988178014755249,
+            -0.04588037729263306,
+            -0.14582397043704987,
+            0.0,
+            0.0038558028172701597,
+            -0.7429431676864624,
+            -0.3400946259498596,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT6",
+          "referenceActorMatrix": [
+            0.36556803427149964,
+            -0.7594793704011772,
+            -0.5385110972327948,
+            0.0,
+            -0.14005307011760554,
+            0.5271737651891476,
+            -0.8383051873429109,
+            0.0,
+            0.9203468034869007,
+            0.3815779247198348,
+            0.08636109548041077,
+            0.0,
+            0.24779902443325108,
+            0.6449871724501441,
+            0.03924395253399196,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.09641470015048981,
+            -0.049597688019275665,
+            0.9941040277481079,
+            0.0,
+            -0.45739784836769104,
+            0.8892459869384766,
+            -1.3238211522548227e-06,
+            0.0,
+            -0.8839430809020996,
+            -0.4547320604324341,
+            -0.10842965543270111,
+            0.0,
+            0.5124480128288269,
+            -0.5832931995391846,
+            -0.3474615514278412,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT7",
+          "referenceActorMatrix": [
+            0.2507016338618126,
+            -0.9471791540880171,
+            -0.20147448560754694,
+            0.0,
+            0.014211371845644446,
+            0.21168621179759475,
+            -0.977340242720595,
+            0.0,
+            0.9681159217876779,
+            0.24183962674418397,
+            0.06654092119607816,
+            0.0,
+            0.17882678247830697,
+            0.7882792275103933,
+            0.14084560861910256,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.06000002101063728,
+            -0.09080464392900467,
+            0.9940589666366577,
+            0.0,
+            -0.8342418670654297,
+            0.5513120293617249,
+            2.7106196398563043e-07,
+            0.0,
+            -0.5479992032051086,
+            -0.8293430209159851,
+            -0.10883919149637222,
+            0.0,
+            0.8969999551773071,
+            -0.16507498919963837,
+            -0.3473150432109833,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT8",
+          "referenceActorMatrix": [
+            0.05769231269698696,
+            -0.9981791460466511,
+            0.03044972650143475,
+            0.0,
+            0.2186200778655742,
+            -0.017239500962904122,
+            -0.975766891093221,
+            0.0,
+            0.9742581932451183,
+            0.06263848048544124,
+            0.21717626467972637,
+            0.0,
+            0.1336145681802403,
+            0.9590960914997743,
+            0.1771800651544041,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.002129714237526059,
+            0.018209300935268402,
+            0.9998319745063782,
+            0.0,
+            -0.9931610822677612,
+            0.11617399752140045,
+            -8.856957833813794e-09,
+            0.0,
+            -0.11614653468132019,
+            -0.9930620193481445,
+            0.01833343878388405,
+            0.0,
+            1.0305728912353516,
+            0.29068300127983093,
+            -0.4024680256843567,
+            1.0
+          ]
+        },
+        {
+          "name": "weaponChainJNT9",
+          "referenceActorMatrix": [
+            -0.5062426876015378,
+            -0.861826996326595,
+            0.03452701914573383,
+            0.0,
+            -0.8611895267563309,
+            0.5076474623843966,
+            0.03618378303393432,
+            0.0,
+            -0.04871614236810885,
+            -0.011431875453014178,
+            -0.998855601388832,
+            0.0,
+            0.12115033492933103,
+            1.1747493929693236,
+            0.17060150250371542,
+            1.0
+          ],
+          "originalBindMatrix": [
+            -0.4723130464553833,
+            -0.8810909986495972,
+            -0.02446720004081726,
+            0.0,
+            -0.8813549876213074,
+            0.4724549949169159,
+            -3.7110345147084445e-05,
+            0.0,
+            0.011592351831495762,
+            0.02154674008488655,
+            -0.9997010231018066,
+            0.0,
+            1.2427810430526733,
+            -0.2310200184583664,
+            0.45041900873184204,
+            1.0
+          ]
+        },
+        {
+          "name": "Right_wrstJNT",
+          "referenceActorMatrix": [
+            0.07614806153324905,
+            -0.11495641019504554,
+            0.9904476756695598,
+            0.0,
+            -0.938485599110189,
+            0.3272830335012389,
+            0.11013920122092623,
+            0.0,
+            -0.33681791458916327,
+            -0.9379078096257675,
+            -0.08296292656928825,
+            0.0,
+            0.11620393280102626,
+            1.1307179456579917,
+            -0.08978197456486381,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.4698457717895508,
+            -0.8191519975662231,
+            0.3289898633956909,
+            0.0,
+            -0.6710100769996643,
+            -0.5735759735107422,
+            -0.46984609961509705,
+            0.0,
+            0.573576033115387,
+            -3.161840709253738e-07,
+            -0.8191519975662231,
+            0.0,
+            0.43435221910476685,
+            0.9966449737548828,
+            0.42401716113090515,
+            1.0
+          ]
+        },
+        {
+          "name": "GunJNT",
+          "referenceActorMatrix": [
+            0.9989251226010346,
+            -0.039792801727245974,
+            -0.023772514774418524,
+            0.0,
+            0.03948350953772706,
+            0.9991311525558597,
+            -0.013341384521172117,
+            0.0,
+            0.024282751133017727,
+            0.012388421895207002,
+            0.9996283684609958,
+            0.0,
+            0.12097475677728653,
+            1.1038075685501099,
+            0.17702683806419373,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.3944520056247711,
+            -1.2044939994812012,
+            -0.4408549964427948,
+            1.0
+          ]
+        },
+        {
+          "name": "spine2JNT",
+          "referenceActorMatrix": [
+            0.026532630019942268,
+            -0.9248836292298995,
+            -0.3793234520851267,
+            0.0,
+            0.7819233837204667,
+            -0.21721112371103504,
+            0.5843073487507405,
+            0.0,
+            -0.6228095736356213,
+            -0.3121050971318985,
+            0.7174249519426108,
+            0.0,
+            -0.07368101926916681,
+            1.094742087816033,
+            -0.07697679050317036,
+            1.0
+          ],
+          "originalBindMatrix": [
+            6.11420211238125e-17,
+            5.790742067393004e-17,
+            -1.0,
+            0.0,
+            -0.9985250234603882,
+            0.054300401359796524,
+            -5.790740082159534e-17,
+            0.0,
+            0.054300401359796524,
+            0.9985250234603882,
+            6.11420012714778e-17,
+            0.0,
+            1.2497520446777344,
+            -0.05694609880447388,
+            7.311471271924383e-17,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "pelvicJNT",
+      "property": "quaternion",
+      "value": [
+        -0.5928712,
+        0.6307918,
+        -0.343691,
+        0.3639805
+      ]
+    },
+    {
+      "bone": "spine1JNT",
+      "property": "quaternion",
+      "value": [
+        0.0623954,
+        -0.006538,
+        0.0376648,
+        0.9973191
+      ]
+    },
+    {
+      "bone": "spine2JNT",
+      "property": "quaternion",
+      "value": [
+        0.976746,
+        0.1565661,
+        0.0674966,
+        -0.1299951
+      ]
+    },
+    {
+      "bone": "neckJNT",
+      "property": "quaternion",
+      "value": [
+        0.9961348,
+        -0.0698968,
+        -0.0347695,
+        -0.0402746
+      ]
+    },
+    {
+      "bone": "headJNT",
+      "property": "quaternion",
+      "value": [
+        0.4187259,
+        -0.5981183,
+        0.3303673,
+        0.5981482
+      ]
+    },
+    {
+      "bone": "Left_clavJNT",
+      "property": "quaternion",
+      "value": [
+        -0.5524388,
+        0.5724323,
+        0.4044575,
+        0.45116
+      ]
+    },
+    {
+      "bone": "Left_shldrJNT",
+      "property": "quaternion",
+      "value": [
+        -0.1912867,
+        0.0497194,
+        0.6919115,
+        0.6943983
+      ]
+    },
+    {
+      "bone": "Left_elbwJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0.6079867,
+        0,
+        0.7939308
+      ]
+    },
+    {
+      "bone": "Left_wrstJNT",
+      "property": "quaternion",
+      "value": [
+        -0.6051576,
+        -0.0059846,
+        0.3425875,
+        0.7185822
+      ]
+    },
+    {
+      "bone": "Right_clavJNT",
+      "property": "quaternion",
+      "value": [
+        0.4928274,
+        0.4523415,
+        -0.5316332,
+        0.5194835
+      ]
+    },
+    {
+      "bone": "Right_shldrJNT",
+      "property": "quaternion",
+      "value": [
+        0.1799166,
+        0.1134948,
+        0.4694076,
+        0.856966
+      ]
+    },
+    {
+      "bone": "Right_elbwJNT",
+      "property": "quaternion",
+      "value": [
+        2.7e-06,
+        0.6693668,
+        -2.5e-06,
+        0.7429247
+      ]
+    },
+    {
+      "bone": "Right_wrstJNT",
+      "property": "quaternion",
+      "value": [
+        -0.2367564,
+        0.2899523,
+        0.3068178,
+        0.8750632
+      ]
+    },
+    {
+      "bone": "Left_hipJNT",
+      "property": "quaternion",
+      "value": [
+        0.1351062,
+        -0.2282637,
+        0.9181449,
+        0.294354
+      ]
+    },
+    {
+      "bone": "Left_kneeJNT",
+      "property": "quaternion",
+      "value": [
+        0.9277505,
+        0.3567649,
+        0.029374,
+        -0.1054013
+      ]
+    },
+    {
+      "bone": "Left_ankleJNT",
+      "property": "quaternion",
+      "value": [
+        0.875426,
+        0.4670446,
+        0.1214951,
+        0.0270719
+      ]
+    },
+    {
+      "bone": "Right_hipJNT",
+      "property": "quaternion",
+      "value": [
+        0.0373877,
+        -0.0993131,
+        -0.1690467,
+        0.9798762
+      ]
+    },
+    {
+      "bone": "Right_kneeJNT",
+      "property": "quaternion",
+      "value": [
+        0.9212193,
+        0.3735075,
+        0.0308129,
+        -0.1042775
+      ]
+    },
+    {
+      "bone": "Right_ankleJNT",
+      "property": "quaternion",
+      "value": [
+        0.7797987,
+        0.6078153,
+        0.1048912,
+        0.1070797
+      ]
+    },
+    {
+      "bone": "weaponChainJNT1",
+      "property": "quaternion",
+      "value": [
+        0.4937481,
+        0.8453528,
+        0.004106,
+        -0.2038907
+      ]
+    },
+    {
+      "bone": "weaponChainJNT2",
+      "property": "quaternion",
+      "value": [
+        -0.1047744,
+        -0.1603796,
+        0.0223233,
+        0.9812248
+      ]
+    },
+    {
+      "bone": "weaponChainJNT3",
+      "property": "quaternion",
+      "value": [
+        -0.2346383,
+        -0.1121171,
+        -0.0169409,
+        0.9654462
+      ]
+    },
+    {
+      "bone": "weaponChainJNT4",
+      "property": "quaternion",
+      "value": [
+        -0.2199468,
+        -0.1349768,
+        -0.0828092,
+        0.9625674
+      ]
+    },
+    {
+      "bone": "weaponChainJNT5",
+      "property": "quaternion",
+      "value": [
+        -0.0417661,
+        -0.1804617,
+        -0.1708058,
+        0.9677327
+      ]
+    },
+    {
+      "bone": "weaponChainJNT6",
+      "property": "quaternion",
+      "value": [
+        -0.0615341,
+        -0.3304825,
+        -0.322356,
+        0.8849134
+      ]
+    },
+    {
+      "bone": "weaponChainJNT7",
+      "property": "quaternion",
+      "value": [
+        -0.0573853,
+        -0.218627,
+        -0.3976685,
+        0.8892461
+      ]
+    },
+    {
+      "bone": "weaponChainJNT8",
+      "property": "quaternion",
+      "value": [
+        0.08449,
+        0.0853325,
+        -0.1797759,
+        0.9763491
+      ]
+    },
+    {
+      "bone": "weaponChainJNT9",
+      "property": "quaternion",
+      "value": [
+        -0.6620876,
+        0.2459981,
+        0.2089688,
+        0.6763518
+      ]
+    },
+    {
+      "bone": "BaseJoint",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "Left_ballJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        -0.3110222,
+        0.9504027
+      ]
+    },
+    {
+      "bone": "Right_ballJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        -0.311022,
+        0.9504027
+      ]
+    },
+    {
+      "bone": "GunJNT",
+      "property": "quaternion",
+      "value": [
+        0.0821574,
+        -0.4256758,
+        -0.052148,
+        0.8996282
+      ]
+    },
+    {
+      "bone": "pelvicJNT",
+      "property": "position",
+      "value": [
+        -0.0955397,
+        0.89078,
+        -0.025
+      ]
+    },
+    {
+      "bone": "weaponChainJNT1",
+      "property": "position",
+      "value": [
+        -0.1205763,
+        1.3316363,
+        -0.2599634
+      ]
+    },
+    {
+      "bone": "GunJNT",
+      "property": "position",
+      "value": [
+        0.0103719,
+        0.9506732,
+        0.2513575
+      ]
+    },
+    {
+      "bone": "BaseJoint",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "spine1JNT",
+      "property": "position",
+      "value": [
+        -0.0988585,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "spine2JNT",
+      "property": "position",
+      "value": [
+        -0.1710029,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "neckJNT",
+      "property": "position",
+      "value": [
+        -0.3312169,
+        0.013704,
+        0
+      ]
+    },
+    {
+      "bone": "headJNT",
+      "property": "position",
+      "value": [
+        -0.084381,
+        -0.0175908,
+        0
+      ]
+    },
+    {
+      "bone": "Left_clavJNT",
+      "property": "position",
+      "value": [
+        -0.2257541,
+        -0.0077529,
+        0.035
+      ]
+    },
+    {
+      "bone": "Left_shldrJNT",
+      "property": "position",
+      "value": [
+        -0.1785889,
+        -0.0351214,
+        0.0016392
+      ]
+    },
+    {
+      "bone": "Left_elbwJNT",
+      "property": "position",
+      "value": [
+        -0.2506298,
+        0,
+        0.0028065
+      ]
+    },
+    {
+      "bone": "Left_wrstJNT",
+      "property": "position",
+      "value": [
+        -0.25,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "Right_clavJNT",
+      "property": "position",
+      "value": [
+        -0.2257541,
+        -0.0077529,
+        -0.035
+      ]
+    },
+    {
+      "bone": "Right_shldrJNT",
+      "property": "position",
+      "value": [
+        0.1785891,
+        0.0351238,
+        -0.0016393
+      ]
+    },
+    {
+      "bone": "Right_elbwJNT",
+      "property": "position",
+      "value": [
+        0.2506264,
+        -2e-06,
+        -0.0028065
+      ]
+    },
+    {
+      "bone": "Right_wrstJNT",
+      "property": "position",
+      "value": [
+        0.2499985,
+        -1.8e-06,
+        -1e-06
+      ]
+    },
+    {
+      "bone": "Left_hipJNT",
+      "property": "position",
+      "value": [
+        0.0487768,
+        -0.012523,
+        -0.094
+      ]
+    },
+    {
+      "bone": "Left_kneeJNT",
+      "property": "position",
+      "value": [
+        -0.4111265,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "Left_ankleJNT",
+      "property": "position",
+      "value": [
+        -0.423,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "Left_ballJNT",
+      "property": "position",
+      "value": [
+        -0.1195199,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "Right_hipJNT",
+      "property": "position",
+      "value": [
+        0.0487768,
+        -0.012523,
+        0.094
+      ]
+    },
+    {
+      "bone": "Right_kneeJNT",
+      "property": "position",
+      "value": [
+        0.4111265,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "Right_ankleJNT",
+      "property": "position",
+      "value": [
+        0.423,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "Right_ballJNT",
+      "property": "position",
+      "value": [
+        0.1195199,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT2",
+      "property": "position",
+      "value": [
+        -0.1617642,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT3",
+      "property": "position",
+      "value": [
+        -0.164159,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT4",
+      "property": "position",
+      "value": [
+        -0.1936719,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT5",
+      "property": "position",
+      "value": [
+        -0.2334074,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT6",
+      "property": "position",
+      "value": [
+        -0.2327092,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT7",
+      "property": "position",
+      "value": [
+        -0.1886714,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT8",
+      "property": "position",
+      "value": [
+        -0.1803427,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "weaponChainJNT9",
+      "property": "position",
+      "value": [
+        -0.2160467,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "BaseJoint",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "pelvicJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "spine1JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "spine2JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "neckJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "headJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_clavJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_shldrJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_elbwJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_wrstJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_clavJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_shldrJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_elbwJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_wrstJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_hipJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_kneeJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_ankleJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Left_ballJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_hipJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_kneeJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_ankleJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Right_ballJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT1",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT2",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT3",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT4",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT5",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT6",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT7",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT8",
+      "property": "scale",
+      "value": [
+        1.0000685,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "weaponChainJNT9",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "GunJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,341 @@
+Pinned primary module SHA256 ff07c9dcde6f76454368e9a40b83f43fc0fcf31c8640d22ce404572e81120ffc
+
+def local_matrix(transform) -> np.ndarray:
+    p = as_vec(transform.m_LocalPosition, 3)
+    q = as_vec(transform.m_LocalRotation, 4)
+    s = as_vec(transform.m_LocalScale, 3)
+    x, y, z, w = q
+    result = np.eye(4)
+    result[:3, :3] = np.asarray([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+    ]) @ np.diag(s)
+    result[:3, 3] = p
+    return result
+
+
+def transform_maps(objects, *, activate_roots=False):
+    gameobjects, transforms, transform_for_go = {}, {}, {}
+    for obj in objects:
+        if obj.type.name != "GameObject":
+            continue
+        go = obj.read()
+        gameobjects[obj.path_id] = go
+        for ptr in go.m_Components:
+            component = ptr.read()
+            if type(component).__name__ == "Transform":
+                transforms[component.object_reader.path_id] = component
+                transform_for_go[obj.path_id] = component
+    world_cache = {}
+
+    def world(path_id):
+        if path_id in world_cache:
+            return world_cache[path_id]
+        transform = transforms.get(path_id)
+        if transform is None:
+            return np.eye(4)
+        own = local_matrix(transform)
+        parent = transform.m_Father.m_PathID
+        result = world(parent) @ own if parent in transforms else own
+        world_cache[path_id] = result
+        return result
+
+    active_cache = {}
+
+    def active(go_id):
+        if go_id in active_cache:
+            return active_cache[go_id]
+        go = gameobjects.get(go_id)
+        if go is None:
+            active_cache[go_id] = False
+            return False
+        transform = transform_for_go.get(go_id)
+        father = transform.m_Father.read() if transform and transform.m_Father.m_PathID else None
+        parent = father.m_GameObject.m_PathID if father else 0
+        # A character prefab may be pooled inactive until the game spawns it.
+        # Standalone previews activate that outer root, while retaining native
+        # disabled child branches (alternate weapons, VFX and LOD variants).
+        if not go.m_IsActive and not (activate_roots and not parent):
+            active_cache[go_id] = False
+            return False
+        answer = active(parent) if parent else True
+        active_cache[go_id] = answer
+        return answer
+
+    return gameobjects, transforms, transform_for_go, world, active
+
+
+def compressed_skin_weights(weight_data, index_data, vertex_count):
+    """Unity compressed skin: three explicit 5-bit weights, implicit fourth.
+
+    Keep the accumulator in integer 0..31 units until each weight is divided
+    by31. UnityPy's implicit `1 - sum` mixes units and produces negative
+    fourth weights; clamping those values would still leave incorrect poses.
+    """
+    weights=np.zeros((vertex_count,4),dtype=np.float32)
+    indices=np.zeros((vertex_count,4),dtype=np.int32)
+    bone_indices=iter(index_data);vertex=slot=total=0
+    for value in weight_data:
+        value=int(value)
+        if vertex>=vertex_count or not 0<=value<=31 or total+value>31:
+            raise ValueError('Invalid compressed skin weight stream')
+        try:indices[vertex,slot]=int(next(bone_indices))
+        except StopIteration:raise ValueError('Truncated compressed bone index stream') from None
+        weights[vertex,slot]=value/31;total+=value;slot+=1
+        if total==31:
+            vertex+=1;slot=total=0
+        elif slot==3:
+            weights[vertex,3]=(31-total)/31
+            try:indices[vertex,3]=int(next(bone_indices))
+            except StopIteration:raise ValueError('Missing implicit-weight bone index') from None
+            vertex+=1;slot=total=0
+    if vertex!=vertex_count or slot or next(bone_indices,None) is not None:
+        raise ValueError('Compressed skin stream does not match vertex count')
+    return indices,weights
+
+
+def compact_skin(bones,indices,weights):
+    positive=weights>0;used=np.unique(indices[positive]);remapped=np.zeros_like(indices)
+    for new,old in enumerate(used):remapped[(indices==old)&positive]=new
+    return dict(bones=[bones[int(index)] for index in used],indices=remapped,weights=weights)
+
+
+def mesh_arrays(mesh):
+    handler = MeshHandler(mesh)
+    handler.process()
+    positions = np.asarray(handler.m_Vertices, dtype=np.float32).reshape((-1, 3))
+    compressed=mesh.m_CompressedMesh
+    if compressed and compressed.m_Weights.m_NumItems:
+        indices,weights=compressed_skin_weights(unpack_ints(compressed.m_Weights),unpack_ints(compressed.m_BoneIndices),len(positions))
+        handler.m_BoneIndices=indices.tolist();handler.m_BoneWeights=weights.tolist()
+    elif len(mesh.m_VertexData.m_Channels)>12:
+        channel=mesh.m_VertexData.m_Channels[12]
+        if channel.dimension:handler.m_BoneWeights=normalized_vertex_weights(handler.m_BoneWeights,channel.format).tolist()
+    normal_data = np.asarray(handler.m_Normals, dtype=np.float32).reshape(-1) if handler.m_Normals else np.zeros(0, dtype=np.float32)
+    normal_width = normal_data.size // len(positions) if len(positions) and normal_data.size % len(positions) == 0 else 0
+    normals = normal_data.reshape((len(positions), normal_width))[:, :3] if normal_width >= 3 else None
+    uv_data = np.asarray(handler.m_UV0, dtype=np.float32).reshape(-1) if handler.m_UV0 else np.zeros(0, dtype=np.float32)
+    uv_width = uv_data.size // len(positions) if len(positions) and uv_data.size % len(positions) == 0 else 0
+    uvs = uv_data.reshape((len(positions), uv_width))[:, :2] if uv_width >= 2 else np.zeros((len(positions), 2), dtype=np.float32)
+    triangles = [np.asarray(part, dtype=np.uint32).reshape(-1) for part in handler.get_triangles()]
+    if normals is None or len(normals) != len(positions):
+        normals = np.zeros_like(positions)
+        for indices in triangles:
+            faces = indices.reshape((-1, 3))
+            p0, p1, p2 = positions[faces[:, 0]], positions[faces[:, 1]], positions[faces[:, 2]]
+            face_normals = np.cross(p1 - p0, p2 - p0)
+            for corner in range(3):
+                np.add.at(normals, faces[:, corner], face_normals)
+        lengths = np.linalg.norm(normals, axis=1)
+        normals /= np.maximum(lengths[:, None], 1e-8)
+    return positions, normals, uvs, triangles, handler
+
+
+def renderer_parts(env, main_file, gameobjects, transform_for_go, world, active, glb, *, character_root=None,exclude_go_ids=None,lightmaps=None):
+    rows, geometry_cache = [], {}
+    for obj in env.objects:
+        if obj.assets_file.name != main_file or obj.type.name != "GameObject":
+            continue
+        go = gameobjects.get(obj.path_id)
+        if exclude_go_ids and obj.path_id in exclude_go_ids:continue
+        if not go or not active(obj.path_id):
+            continue
+        components = [ptr.read() for ptr in go.m_Components]
+        renderer = next((c for c in components if type(c).__name__ in ("MeshRenderer", "SkinnedMeshRenderer")), None)
+        if not renderer or not renderer.m_Enabled or not renderer.m_Materials:
+            continue
+        kind = type(renderer).__name__
+        # The static home-scene prefab also contains animated patrons. Their
+        # skinned meshes need the game's live animation rig; exporting them as
+        # ordinary room geometry bakes incorrect global bone coordinates into
+        # the room. Player characters are exported separately with bind poses.
+        if character_root is None and kind == "SkinnedMeshRenderer":
+            continue
+        try:
+            mesh = renderer.m_Mesh.read() if kind == "SkinnedMeshRenderer" else next((c.m_Mesh.read() for c in components if type(c).__name__ == "MeshFilter"), None)
+        except Exception:
+            continue
+        if not mesh:
+            continue
+        if character_root is not None and ("shadow" in go.m_Name.lower() or "shadow" in mesh.m_Name.lower()):
+            continue
+        positions, normals, uvs, triangles, handler = mesh_arrays(mesh)
+        lightmap=(lightmaps or {}).get(obj.path_id);light_uv=None
+        if lightmap:
+            raw=np.asarray(handler.m_UV1,dtype=np.float32)
+            if raw.size!=len(positions)*2:raise ValueError(f'Missing native lightmap UVs in {mesh.m_Name}')
+            light_uv=native_lightmap_uvs(raw,lightmap['scaleOffset'])
+        tr = transform_for_go.get(obj.path_id)
+        object_world = world(tr.object_reader.path_id) if tr else np.eye(4)
+        skin=None
+        if kind == "SkinnedMeshRenderer":
+            bone_ptrs = renderer.m_Bones or []
+            bindposes = mesh.m_BindPose or []
+            raw_indices = np.asarray(handler.m_BoneIndices, dtype=np.int32).reshape(-1)
+            raw_weights = np.asarray(handler.m_BoneWeights, dtype=np.float32).reshape(-1)
+            index_width = raw_indices.size // len(positions) if len(positions) and raw_indices.size % len(positions) == 0 else 0
+            weight_width = raw_weights.size // len(positions) if len(positions) and raw_weights.size % len(positions) == 0 else 0
+            skin_width = min(index_width, weight_width)
+            skin_indices = raw_indices.reshape((len(positions), index_width))[:, :skin_width] if skin_width else np.zeros((0, 0), dtype=np.int32)
+            skin_weights = raw_weights.reshape((len(positions), weight_width))[:, :skin_width] if skin_width else np.zeros((0, 0), dtype=np.float32)
+            if bone_ptrs and len(bindposes) == len(bone_ptrs) and len(skin_indices) == len(positions):
+                if not np.isfinite(skin_weights).all() or (skin_weights<0).any() or not np.allclose(skin_weights.sum(axis=1),1,atol=1e-6):
+                    raise ValueError(f'Invalid bone weights in {mesh.m_Name}')
+                if ((skin_indices<0)|(skin_indices>=len(bone_ptrs)))[skin_weights>0].any():
+                    raise ValueError(f'Bone index outside renderer rig in {mesh.m_Name}')
+                object_positions = np.zeros_like(positions, dtype=np.float64)
+                object_normals = np.zeros_like(normals, dtype=np.float64)
+                for bone_index, pointer in enumerate(bone_ptrs):
+                    mask = skin_indices == bone_index
+                    if not mask.any():
+                        continue
+                    weights = np.where(mask, skin_weights, 0).sum(axis=1)
+                    if not weights.any():continue
+                    try:
+                        bone_transform = pointer.read()
+                        bone_world = world(bone_transform.object_reader.path_id)
+                        skin_matrix = np.linalg.inv(character_root) @ bone_world @ matrix4(bindposes[bone_index]) if character_root is not None else bone_world @ matrix4(bindposes[bone_index])
+                        weights = np.where(mask, skin_weights, 0).sum(axis=1)
+                        if not weights.any():
+                            continue
+                        object_positions += ((positions @ skin_matrix[:3, :3].T) + skin_matrix[:3, 3]) * weights[:, None]
+                        normal_matrix = np.linalg.inv(skin_matrix[:3, :3]).T
+                        object_normals += (normals @ normal_matrix.T) * weights[:, None]
+                    except Exception as error:
+                        raise ValueError(f'Cannot resolve skin bone {bone_index} in {mesh.m_Name}') from error
+                positions = object_positions.astype(np.float32)
+                lengths = np.linalg.norm(object_normals, axis=1)
+                normals = (object_normals / np.maximum(lengths[:, None], 1e-8)).astype(np.float32)
+                skin=compact_skin([ptr.m_PathID for ptr in bone_ptrs],skin_indices,skin_weights)
+        elif character_root is not None:
+            relative = np.linalg.inv(character_root) @ object_world
+            positions = (relative[:3, :3] @ positions.T + relative[:3, 3:4]).T.astype(np.float32)
+            normals = (np.linalg.inv(relative[:3, :3]).T @ normals.T).T.astype(np.float32)
+            if tr:skin=dict(bones=[tr.object_reader.path_id],indices=np.zeros((len(positions),4),dtype=np.int32),weights=np.tile([1.,0.,0.,0.],(len(positions),1)))
+        materials = [glb.material(ptr.read()) for ptr in renderer.m_Materials]
+        submeshes = []
+        for index, faces in enumerate(triangles):
+            if len(faces) < 3:
+                continue
+            # Reflect Unity's forward axis into Three.js coordinates.
+            faces = faces.reshape((-1, 3))[:, [0, 2, 1]].reshape(-1)
+            material_id = materials[min(index, len(materials) - 1)] if materials else None
+            submeshes.append((faces, material_id))
+        if not submeshes:
+            continue
+        if character_root is None and kind != "SkinnedMeshRenderer":
+            positions = positions.copy(); positions[:, 2] *= -1
+            normals = normals.copy(); normals[:, 2] *= -1
+            # Keep room geometry local and carry each Unity transform on its
+            # node. This also lets repeated meshes share geometry safely.
+            matrix = REFLECTION @ object_world @ REFLECTION
+        else:
+            # Character rows remain in Unity coordinates until export_character
+            # centers/scales the complete actor and reflects it exactly once.
+            # Reflecting here as well reverses handedness twice while triangle
+            # winding changes once, causing inverted lighting/back faces.
+            positions = positions.copy()
+            normals = normals.copy()
+            matrix = None
+        if len(uvs) != len(positions):
+            uvs = np.zeros((len(positions), 2), dtype=np.float32)
+        # Each material owns its UV transform. Baking all material scales into
+        # the shared mesh UVs compounds them and moves unrelated atlas tiles.
+        if character_root is None:
+            uvs=uvs.copy();uvs[:,1]=1.0-uvs[:,1]
+        key = (object_key(mesh), tuple(materials),tuple(lightmap['scaleOffset']) if lightmap else None)
+        if character_root is None and kind != "SkinnedMeshRenderer" and key in geometry_cache:
+            mesh_id = geometry_cache[key]
+            node=glb.node(go.m_Name, mesh_id, matrix)
+            if lightmap:glb.nodes[node]['extras']={'nativeLightmap':lightmap}
+        else:
+            if character_root is not None:
+                rows.append((positions, normals, uvs, submeshes, go.m_Name,skin,dict(lightmap=lightmap,uv1=light_uv)) if lightmap else (positions, normals, uvs, submeshes, go.m_Name,skin))
+            else:
+                mesh_id = glb.mesh(go.m_Name or mesh.m_Name, positions, normals, uvs, submeshes,uv1=light_uv)
+                if kind != "SkinnedMeshRenderer":
+                    geometry_cache[key] = mesh_id
+                node=glb.node(go.m_Name, mesh_id, matrix)
+                if lightmap:glb.nodes[node]['extras']={'nativeLightmap':lightmap}
+    return rows
+
+
+def export_character(cache: Path, slug: str, output: Path):
+    bundle = f"char_{slug}_pre"
+    env, source_path, main_file = load_bundle(cache, bundle, include_animation=False)
+    source_objects = [obj for obj in env.objects if obj.assets_file.name == main_file]
+    gameobjects, transforms, transform_for_go, world, active = transform_maps(source_objects, activate_roots=True)
+    root_transforms = [tr for tr in transforms.values() if not tr.m_Father.m_PathID]
+    main_root = None
+    for obj in source_objects:
+        if obj.type.name != "GameObject":
+            continue
+        go = gameobjects.get(obj.path_id)
+        if not go:
+            continue
+        for ptr in go.m_Components:
+            component = ptr.read()
+            if type(component).__name__ == "SkinnedMeshRenderer" and component.m_RootBone.m_PathID:
+                bone = component.m_RootBone.read()
+                tr = transforms.get(bone.object_reader.path_id)
+                while tr and tr.m_Father.m_PathID in transforms:
+                    tr = transforms[tr.m_Father.m_PathID]
+                main_root = world(tr.object_reader.path_id) if tr else np.eye(4)
+                break
+        if main_root is not None:
+            break
+    if main_root is None:
+        main_root = world(root_transforms[0].object_reader.path_id) if root_transforms else np.eye(4)
+    glb = Glb()
+    parts = renderer_parts(env, main_file, gameobjects, transform_for_go, world, active, glb, character_root=main_root)
+    if not parts:
+        raise RuntimeError(f"No visible character meshes found in {bundle}")
+    meshes,vertices=write_character_rig(glb,parts,transforms,gameobjects,world,main_root,output,{"sourceBundle":bundle,"unityCacheFile":source_path.name})
+    print(f"Avatar {slug}: {meshes} meshes, {vertices:,} vertices, {output.stat().st_size:,} bytes")
+
+
+def write_character_rig(glb,parts,transforms,gameobjects,world,main_root,output,extras,*,normalize=True):
+    all_positions = np.concatenate([part[0] for part in parts], axis=0).astype(np.float64)
+    minimum, maximum = all_positions.min(axis=0), all_positions.max(axis=0)
+    height = max(0.1, float(maximum[1] - minimum[1]))
+    scale = 1.75 / height if normalize else 1.
+    center = np.asarray([(minimum[0] + maximum[0]) * 0.5, minimum[1], (minimum[2] + maximum[2]) * 0.5])
+    if not normalize:center=np.zeros(3)
+    normalization=np.diag([scale,scale,-scale,1.])
+    normalization[:3,3]=[-center[0]*scale,-center[1]*scale,center[2]*scale]
+    normalized_world={id:normalization @ np.linalg.inv(main_root) @ world(id) for id in transforms}
+    needed=set()
+    for part in parts:
+        for bone in (part[5] or {}).get('bones',[]):
+            while bone in transforms and bone not in needed:
+                needed.add(bone);bone=transforms[bone].m_Father.m_PathID
+    bone_nodes={}
+    for id in sorted(needed):
+        tr=transforms[id];parent=tr.m_Father.m_PathID
+        matrix=np.linalg.inv(normalized_world[parent])@normalized_world[id] if parent in needed else normalized_world[id]
+        name=gameobjects.get(tr.m_GameObject.m_PathID).m_Name
+        bone_nodes[id]=len(glb.nodes)
+        glb.nodes.append(dict(name=name,matrix=matrix.reshape(16,order='F').astype(float).tolist(),extras={'nativeBoneName':name}))
+    for id,index in bone_nodes.items():
+        parent=transforms[id].m_Father.m_PathID
+        if parent in bone_nodes:glb.nodes[bone_nodes[parent]].setdefault('children',[]).append(index)
+    for part in parts:
+        positions,normals,uvs,submeshes,name,skin=part[:6]
+        mapping=part[6] if len(part)>6 else None
+        positions = ((positions.astype(np.float64) - center) * scale).astype(np.float32)
+        positions[:, 2] *= -1
+        normals = normals.copy(); normals[:, 2] *= -1
+        # Unity UVs use a lower-left origin; glTF's image convention is
+        # upper-left. Preserve the atlas layout instead of wrapping head/body
+        # textures onto the wrong parts of the model.
+        uvs = uvs.copy(); uvs[:, 1] = 1.0 - uvs[:, 1]
+        glb.mesh(name, positions, normals, uvs, submeshes,skin,uv1=mapping['uv1'] if mapping else None)
+        node=glb.node(name, len(glb.meshes) - 1)
+        if mapping:glb.nodes[node]['extras']={'nativeLightmap':mapping['lightmap']}
+        if skin:
+            inverse_binds=np.array([np.linalg.inv(normalized_world[id]).reshape(16,order='F') for id in skin['bones']],dtype=np.float32)
+            glb.nodes[node]['skin']=len(glb.skins)
+            glb.skins.append(dict(joints=[bone_nodes[id] for id in skin['bones']],inverseBindMatrices=glb.accessor(inverse_binds,'MAT4',target=None)))
+    glb.write(output, {**extras,"normalizedHeight":1.75 if normalize else height,"nativeRig":True})
+    return len(parts),len(all_positions)

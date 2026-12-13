@@ -1,0 +1,1406 @@
+{
+  "modelKey": "t3m4",
+  "modelSha256": "748d231353cb8a0dfaff303a0e4d28ece259e2d4f3ef08a3e8eaaa1771e65fab",
+  "poseSha256": "613117e9aadd7272748f51dee90236f7ad44f87d651be786429bc82a14f8533a",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_t3m4_pre",
+  "avatarPathId": "-5444652761618016448",
+  "avatarTreeSha256": "88f256cb76f0baef62879840570765b9f778e3af7006944663607d6ada50a21b",
+  "controllerPathId": "4203442285610494153",
+  "controllerTreeSha256": "95b22ed1c976a5bd61c21d472124d92c3a73c3dfda24fb958d49eac124fb3f06",
+  "clipPathId": "-8356768358521285703",
+  "clipAssetsFile": "CAB-3a307658d920cb93167f4550b1d62424",
+  "clipName": "gen_t3m4_idle",
+  "clipTreeSha256": "b7a8f80ad268b88088fb0020e16c842063a0090c1f0b753f1b80ad65341effca",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "Idle",
+      "feetIK": false,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "q": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "backLegJNT",
+        "bone": "backLegJNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.11899854987859726,
+          -0.35363343358039856
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT",
+        "bone": "headRotJNT",
+        "property": "quaternion",
+        "value": [
+          -0.0011043617269024253,
+          0.00011430965969339013,
+          -4.452894586393086e-07,
+          -1.000003695487976
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT/frontRotJNT",
+        "bone": "frontRotJNT",
+        "property": "quaternion",
+        "value": [
+          -0.00037482279003597796,
+          0.0,
+          0.0,
+          0.9999959468841553
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT",
+        "bone": "hullJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.3819185793399811,
+          0.3576398491859436
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT",
+        "bone": "headRotJNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.2678794264793396,
+          0.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT/headGunJoint",
+        "bone": "headGunJoint",
+        "property": "position",
+        "value": [
+          0.0,
+          -0.09000000357627869,
+          -4.411773173725555e-18
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT",
+        "bone": "frontLegJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT/frontRotJNT",
+        "bone": "frontRotJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.4048008620738983,
+          0.3991583287715912
+        ]
+      },
+      {
+        "path": "backLegJNT/backRotJNT",
+        "bone": "backRotJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -2.8966422593867946e-09,
+          8.000726303691863e-09
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT",
+        "bone": "pistol1JNT",
+        "property": "position",
+        "value": [
+          0.0744519978761673,
+          0.39681392908096313,
+          0.49814385175704956
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT/pistol2JNT",
+        "bone": "pistol2JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.11420010775327682,
+          0.1297551840543747
+        ]
+      },
+      {
+        "path": "backLegJNT",
+        "bone": "backLegJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT",
+        "bone": "hullJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT/headGunJoint",
+        "bone": "headGunJoint",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT",
+        "bone": "frontLegJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/backRotJNT",
+        "bone": "backRotJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT",
+        "bone": "pistol1JNT",
+        "property": "quaternion",
+        "value": [
+          0.8923901319503784,
+          -0.0,
+          0.0,
+          0.45126476883888245
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT/pistol2JNT",
+        "bone": "pistol2JNT",
+        "property": "quaternion",
+        "value": [
+          -0.9515814781188965,
+          0.005929669830948114,
+          0.007891600951552391,
+          -0.3072381913661957
+        ]
+      },
+      {
+        "path": "backLegJNT",
+        "bone": "backLegJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT",
+        "bone": "hullJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT",
+        "bone": "headRotJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT/headGunJoint",
+        "bone": "headGunJoint",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT",
+        "bone": "frontLegJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT/frontRotJNT",
+        "bone": "frontRotJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/backRotJNT",
+        "bone": "backRotJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT",
+        "bone": "pistol1JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT/pistol2JNT",
+        "bone": "pistol2JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": []
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "backLegJNT",
+        "bone": "backLegJNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.11899854987859726,
+          -0.35363343358039856
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT",
+        "bone": "headRotJNT",
+        "property": "quaternion",
+        "value": [
+          -0.0011043617269024253,
+          0.00011430965969339013,
+          -4.452894586393086e-07,
+          -1.000003695487976
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT/frontRotJNT",
+        "bone": "frontRotJNT",
+        "property": "quaternion",
+        "value": [
+          -0.00037482279003597796,
+          0.0,
+          0.0,
+          0.9999959468841553
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT",
+        "bone": "hullJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.3819185793399811,
+          0.3576398491859436
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT",
+        "bone": "headRotJNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.2678794264793396,
+          0.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT/headGunJoint",
+        "bone": "headGunJoint",
+        "property": "position",
+        "value": [
+          0.0,
+          -0.09000000357627869,
+          -4.411773173725555e-18
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT",
+        "bone": "frontLegJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT/frontRotJNT",
+        "bone": "frontRotJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.4048008620738983,
+          0.3991583287715912
+        ]
+      },
+      {
+        "path": "backLegJNT/backRotJNT",
+        "bone": "backRotJNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -2.8966422593867946e-09,
+          8.000726303691863e-09
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT",
+        "bone": "pistol1JNT",
+        "property": "position",
+        "value": [
+          0.0744519978761673,
+          0.39681392908096313,
+          0.49814385175704956
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT/pistol2JNT",
+        "bone": "pistol2JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.11420010775327682,
+          0.1297551840543747
+        ]
+      },
+      {
+        "path": "backLegJNT",
+        "bone": "backLegJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT",
+        "bone": "hullJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT/headGunJoint",
+        "bone": "headGunJoint",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT",
+        "bone": "frontLegJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/backRotJNT",
+        "bone": "backRotJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT",
+        "bone": "pistol1JNT",
+        "property": "quaternion",
+        "value": [
+          0.8923901319503784,
+          -0.0,
+          0.0,
+          0.45126476883888245
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT/pistol2JNT",
+        "bone": "pistol2JNT",
+        "property": "quaternion",
+        "value": [
+          -0.9515814781188965,
+          0.005929669830948114,
+          0.007891600951552391,
+          -0.3072381913661957
+        ]
+      },
+      {
+        "path": "backLegJNT",
+        "bone": "backLegJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT",
+        "bone": "hullJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT",
+        "bone": "headRotJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/headRotJNT/headGunJoint",
+        "bone": "headGunJoint",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT",
+        "bone": "frontLegJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/hullJNT/frontLegJNT/frontRotJNT",
+        "bone": "frontRotJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/backRotJNT",
+        "bone": "backRotJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT",
+        "bone": "pistol1JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "backLegJNT/pistol1JNT/pistol2JNT",
+        "bone": "pistol2JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": true
+  },
+  "clipCandidates": [
+    {
+      "pathId": "-8356768358521285703",
+      "treeSha256": "b7a8f80ad268b88088fb0020e16c842063a0090c1f0b753f1b80ad65341effca"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "t3m4_mesh",
+      "meshPathId": "2697264927079226517",
+      "originalPositionsSha256": "c9df54fee4fe0b00f769e9b5959419c7297b607aa31174d384663a1964087b73",
+      "originalNormalsSha256": "558aaca186a35343c00740f2e17a5f37185c2216ad631e6aca7894faf668977a",
+      "sourcePositionRecoveryMaxError": 6.197732527191135e-08,
+      "bones": [
+        {
+          "name": "backLegJNT",
+          "referenceActorMatrix": [
+            1.0,
+            -9.652728017666642e-09,
+            -2.464512823605299e-10,
+            0.0,
+            9.624309770162828e-09,
+            0.99846845565542,
+            -0.05532398266992544,
+            0.0,
+            7.801011893158906e-10,
+            0.05532398266992544,
+            0.99846845565542,
+            0.0,
+            0.0,
+            0.12729854974895716,
+            -0.43398648500442505,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.11899899691343307,
+            0.35363298654556274,
+            1.0
+          ]
+        },
+        {
+          "name": "hullJNT",
+          "referenceActorMatrix": [
+            1.0,
+            -9.652728017666642e-09,
+            -2.464512823605299e-10,
+            0.0,
+            9.651947468164838e-09,
+            0.9999955245593078,
+            -0.002991866313685306,
+            0.0,
+            2.75329851630483e-10,
+            0.0029918663136853014,
+            0.9999955245593078,
+            0.0,
+            3.954697902486259e-09,
+            0.5284182646670978,
+            -0.09802363397162628,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.5009170174598694,
+            -0.004006410017609596,
+            1.0
+          ]
+        },
+        {
+          "name": "headRotJNT",
+          "referenceActorMatrix": [
+            0.9972828605046733,
+            -0.0007848586427868927,
+            0.07366329040859211,
+            0.0,
+            0.001375464460670042,
+            0.999967315147038,
+            -0.007967254160668666,
+            0.0,
+            -0.07365462953706199,
+            0.008046927254321566,
+            0.9972513440061409,
+            0.0,
+            6.514870642959636e-09,
+            0.7962977643590037,
+            -0.09797158427127749,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.768796980381012,
+            -0.004006410017609596,
+            1.0
+          ]
+        },
+        {
+          "name": "frontLegJNT",
+          "referenceActorMatrix": [
+            1.0,
+            -9.652728017666642e-09,
+            -2.464512823605299e-10,
+            0.0,
+            9.653129348604144e-09,
+            0.9987816233891511,
+            0.04934845071649992,
+            0.0,
+            -2.301961605209905e-10,
+            -0.049348450716499924,
+            0.9987816233891511,
+            0.0,
+            3.954697902486259e-09,
+            0.5284182646670978,
+            -0.09802363397162628,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.5009170174598694,
+            -0.004006410017609596,
+            1.0
+          ]
+        },
+        {
+          "name": "frontRotJNT",
+          "referenceActorMatrix": [
+            1.0,
+            -9.652728017666642e-09,
+            -2.464512823605299e-10,
+            0.0,
+            9.652728028587095e-09,
+            1.0000000004063465,
+            2.8391477818022266e-08,
+            0.0,
+            2.4645100886228784e-10,
+            -2.839147782110556e-08,
+            1.0000000004063465,
+            0.0,
+            -4.4781955921280314e-11,
+            0.1044127573801365,
+            0.2806720742361136,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.09611629694700241,
+            -0.4031650125980377,
+            1.0
+          ]
+        },
+        {
+          "name": "backRotJNT",
+          "referenceActorMatrix": [
+            1.0,
+            -9.652728017666642e-09,
+            -2.464512823605299e-10,
+            0.0,
+            9.65272801764235e-09,
+            0.9999999999973815,
+            -2.1711732797164096e-18,
+            0.0,
+            2.464512828167112e-10,
+            -2.1711732797164096e-18,
+            0.9999999999973815,
+            0.0,
+            0.0,
+            0.12729854729938328,
+            -0.4339864768556984,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.11899899691343307,
+            0.35363298654556274,
+            1.0
+          ]
+        },
+        {
+          "name": "pistol1JNT",
+          "referenceActorMatrix": [
+            1.0,
+            -9.652728017666642e-09,
+            -2.464512823605299e-10,
+            0.0,
+            -5.076223635873672e-09,
+            -0.5472541144807793,
+            0.8369665817957976,
+            0.0,
+            -8.21388225249266e-09,
+            -0.8369665817957975,
+            -0.5472541144807793,
+            0.0,
+            0.07445200208382974,
+            0.551064012047379,
+            0.041441112048452855,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0744519978761673,
+            -0.5158119797706604,
+            -0.14451000094413757,
+            1.0
+          ]
+        },
+        {
+          "name": "pistol2JNT",
+          "referenceActorMatrix": [
+            0.9998051234755723,
+            0.018350365647155944,
+            -0.007278682734546108,
+            0.0,
+            -0.006435926244405658,
+            -0.04557381666148242,
+            -0.9989404020486732,
+            0.0,
+            -0.018662635035051157,
+            0.998792577097063,
+            -0.04544683379572338,
+            0.0,
+            0.0744520001592146,
+            0.3799668091181928,
+            0.06601371073763125,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0744519978761673,
+            -0.6300129890441895,
+            -0.27426600456237793,
+            1.0
+          ]
+        },
+        {
+          "name": "headGunJoint",
+          "referenceActorMatrix": [
+            0.9972828605046733,
+            -0.0007848586427868927,
+            0.07366329040859211,
+            0.0,
+            0.001375464460670042,
+            0.999967315147038,
+            -0.007967254160668666,
+            0.0,
+            -0.07365462953706199,
+            0.008046927254321566,
+            0.9972513440061409,
+            0.0,
+            6.514870642959636e-09,
+            0.7962977643590069,
+            -0.09797158427127751,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.768796980381012,
+            -0.004006410017609596,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "headRotJNT",
+      "property": "quaternion",
+      "value": [
+        -0.0011044,
+        0.0001143,
+        -4e-07,
+        -1.0000037
+      ]
+    },
+    {
+      "bone": "frontRotJNT",
+      "property": "quaternion",
+      "value": [
+        -0.0003748,
+        0,
+        0,
+        0.9999959
+      ]
+    },
+    {
+      "bone": "backLegJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "hullJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "headGunJoint",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "frontLegJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "backRotJNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "pistol1JNT",
+      "property": "quaternion",
+      "value": [
+        0.8923901,
+        0,
+        0,
+        0.4512648
+      ]
+    },
+    {
+      "bone": "pistol2JNT",
+      "property": "quaternion",
+      "value": [
+        -0.9515815,
+        0.0059297,
+        0.0078916,
+        -0.3072382
+      ]
+    },
+    {
+      "bone": "backLegJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.1189985,
+        -0.3536334
+      ]
+    },
+    {
+      "bone": "hullJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.3819186,
+        0.3576398
+      ]
+    },
+    {
+      "bone": "headRotJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.2678794,
+        0
+      ]
+    },
+    {
+      "bone": "headGunJoint",
+      "property": "position",
+      "value": [
+        0,
+        -0.09,
+        0
+      ]
+    },
+    {
+      "bone": "frontLegJNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "frontRotJNT",
+      "property": "position",
+      "value": [
+        0,
+        -0.4048009,
+        0.3991583
+      ]
+    },
+    {
+      "bone": "backRotJNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "pistol1JNT",
+      "property": "position",
+      "value": [
+        0.074452,
+        0.3968139,
+        0.4981439
+      ]
+    },
+    {
+      "bone": "pistol2JNT",
+      "property": "position",
+      "value": [
+        0,
+        0.1142001,
+        0.1297552
+      ]
+    },
+    {
+      "bone": "backLegJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "hullJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "headRotJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "headGunJoint",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "frontLegJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "frontRotJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "backRotJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "pistol1JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "pistol2JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

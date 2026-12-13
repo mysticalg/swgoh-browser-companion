@@ -1,0 +1,683 @@
+{
+  "modelKey": "bb8",
+  "modelSha256": "61011bd0b63a7a3b843591455d56fc16ea0a1d8235a24dc6fe423835ec8e0ac2",
+  "poseSha256": "e6845095c54ff24dddeba9e11692780783576d4ce1f17d93a90f78a3c543807f",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_bb8_pre",
+  "avatarPathId": "3509281587404159936",
+  "avatarTreeSha256": "6cf16c41b24091c1d25e75435d6efb0b3c1a27031fcdc4da3975f23d7139e513",
+  "controllerPathId": "8071862717152212173",
+  "controllerTreeSha256": "98b9ee99eb68fed2f5bb2c42e5195c72d626efd60d2352d3d45f2d416c852c46",
+  "clipPathId": "6126133161124192239",
+  "clipAssetsFile": "CAB-c72ca27891ad01dff57054e191eeaa89",
+  "clipName": "gen_bb8_idle",
+  "clipTreeSha256": "9a2591181f3172dab87a9078744510a7f9f1d04426b4f906017f73ca5dea2eb8",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "Idle",
+      "feetIK": false,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "q": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "bb8_root_JNT",
+        "bone": "bb8_root_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.24580569565296173,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT",
+        "bone": "bb8_neck_JNT",
+        "property": "quaternion",
+        "value": [
+          0.04870431125164032,
+          1.779013492075876e-09,
+          -0.007719056215137243,
+          0.9987833499908447
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT/bb8_head_rot_JNT",
+        "bone": "bb8_head_rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0039146943017840385,
+          0.0,
+          1.0000128746032715
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_rot_JNT",
+        "bone": "bb8_rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0018839796539396048,
+          0.0,
+          0.0,
+          0.9999368190765381
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT",
+        "bone": "bb8_neck_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT/bb8_head_rot_JNT",
+        "bone": "bb8_head_rot_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.4078781008720398,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_rot_JNT",
+        "bone": "bb8_rot_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT",
+        "bone": "bb8_root_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT",
+        "bone": "bb8_root_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT",
+        "bone": "bb8_neck_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT/bb8_head_rot_JNT",
+        "bone": "bb8_head_rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_rot_JNT",
+        "bone": "bb8_rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": []
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "bb8_root_JNT",
+        "bone": "bb8_root_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.24580569565296173,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT",
+        "bone": "bb8_neck_JNT",
+        "property": "quaternion",
+        "value": [
+          0.04870431125164032,
+          1.779013492075876e-09,
+          -0.007719056215137243,
+          0.9987833499908447
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT/bb8_head_rot_JNT",
+        "bone": "bb8_head_rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0039146943017840385,
+          0.0,
+          1.0000128746032715
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_rot_JNT",
+        "bone": "bb8_rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0018839796539396048,
+          0.0,
+          0.0,
+          0.9999368190765381
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT",
+        "bone": "bb8_neck_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT/bb8_head_rot_JNT",
+        "bone": "bb8_head_rot_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.4078781008720398,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_rot_JNT",
+        "bone": "bb8_rot_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT",
+        "bone": "bb8_root_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT",
+        "bone": "bb8_root_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT",
+        "bone": "bb8_neck_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_neck_JNT/bb8_head_rot_JNT",
+        "bone": "bb8_head_rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "bb8_root_JNT/bb8_rot_JNT",
+        "bone": "bb8_rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": true
+  },
+  "clipCandidates": [
+    {
+      "pathId": "6126133161124192239",
+      "treeSha256": "9a2591181f3172dab87a9078744510a7f9f1d04426b4f906017f73ca5dea2eb8"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "bb8_mesh",
+      "meshPathId": "-6178464110237513136",
+      "originalPositionsSha256": "6b8de44ffd349213c5043db2c3ff42b394daba5374b1c41bac08febac207dd8a",
+      "originalNormalsSha256": "1a8e69e88c5b8bed416cffb016fa94a2d81154030f55c1b140121c337a21c6ea",
+      "sourcePositionRecoveryMaxError": 4.975585532474014e-08,
+      "bones": [
+        {
+          "name": "bb8_rot_JNT",
+          "referenceActorMatrix": [
+            1.100000023841858,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.100000023841858,
+            -5.388446268166164e-16,
+            0.0,
+            0.0,
+            5.388446268166164e-16,
+            1.100000023841858,
+            0.0,
+            0.0,
+            0.2703862710787224,
+            0.0,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.24580565094947815,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "bb8_head_rot_JNT",
+          "referenceActorMatrix": [
+            1.0998697627623621,
+            -0.01690791672674026,
+            -0.0008244958431708103,
+            0.0,
+            0.016907917106390658,
+            1.0946511128100964,
+            0.10701923741132494,
+            0.0,
+            -0.0008244880576522593,
+            -0.10701923747130573,
+            1.0947813738895924,
+            0.0,
+            0.0068963686151612994,
+            0.7168704554660241,
+            0.04365080012268335,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.6536837220191956,
+            0.0,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "bb8_neck_JNT",
+      "property": "quaternion",
+      "value": [
+        0.0487043,
+        0,
+        -0.0077191,
+        0.9987833
+      ]
+    },
+    {
+      "bone": "bb8_head_rot_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0.0039147,
+        0,
+        1.0000129
+      ]
+    },
+    {
+      "bone": "bb8_rot_JNT",
+      "property": "quaternion",
+      "value": [
+        0.001884,
+        0,
+        0,
+        0.9999368
+      ]
+    },
+    {
+      "bone": "bb8_root_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "bb8_root_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0.2458057,
+        0
+      ]
+    },
+    {
+      "bone": "bb8_neck_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "bb8_head_rot_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0.4078781,
+        0
+      ]
+    },
+    {
+      "bone": "bb8_rot_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "bb8_root_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "bb8_neck_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "bb8_head_rot_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "bb8_rot_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

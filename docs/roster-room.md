@@ -1,17 +1,18 @@
 # Separate 3D Roster Room
 
-This milestone supplies an isolated functional3D scene, confirmed-scope
-projection, measured school-photo layout, bounded lease controller and a general
-exact native model/pose admission pipeline. It does not edit the Cantina,
-account feed, navigation, shared provider, hosting or selector. Primary wiring
-and full live roster coverage are still outstanding.
+This module supplies a separate 3D collection scene, strict confirmed ownership
+projection, measured school-photo rows and a bounded original-source provider.
+The current real eight-account capture contains **214 unique characters / 770
+ownerships**: **156 render in original source poses; 58 remain explicitly
+pending concrete pose evidence**. All 351 published models now have matching
+native unit-basis receipts. Missing scale evidence is no longer the reason for
+pending collection members. Primary still owns the actual app mount/feed/view
+selector; the isolated full-collection render is not a claim that mount is live.
 
-**Current evidence distinction:** all351 character model/idle records exist in
-the held published package. The real fixture renders exact native Vader and Han
-home poses. In its realistic230-character union,228 remain pending because that
-fixture supplies model-specific native unit-basis evidence for only those two.
-Those models are not described as missing or universally broken. This is not
-completion of all230/351 native characters in the final integrated scene.
+Use createRosterRoomSourceProvider for the current source package. The earlier
+two-character compatibility fixture remains a regression check, not the final
+coverage result. Native species dimensions are restored in a deliberately
+authored native-unit photo stage, separate from Classic/Modern Cantina units.
 
 ## Integration API
 
@@ -132,6 +133,107 @@ accounts. If a primary variant/provider selection changes source bytes, bump
 `provider.revision`; the view invalidates old leases/cache instead of reusing an
 old model for that base. Unchanged roster identities update metadata without
 aborting loads or resetting the user's camera on each status publication.
+
+## Current original-source provider
+
+    import {
+      createRosterRoom, createRosterRoomSourceProvider,
+    } from './roster-room/index.js';
+
+    const provider = await createRosterRoomSourceProvider({
+      catalogue, bindings, manifest,
+      baseURL: publishedCharacterManifestURL,
+      // Optional if these static assets live at another same-origin prefix:
+      evidenceBaseURL: originalRosterSourcePackageURL,
+      maxTemplates: 8,
+      maxBytes: 512 * 1024 * 1024,
+      maxTextureSize: 256,
+    });
+    const room = createRosterRoom({host, catalogue, modelProvider: provider});
+    await room.show({frames, scope, privacy: true});
+    await room.whenSettled();
+
+The transferred artifact is pinned at SHA256
+`afe9e912b5caebbc502b676ef88dba54086f78379b6cbbcf2d69cbe12de8d9bd`
+and 44,922,880 bytes. All archive members were checked for ownership, traversal,
+links/devices, bounds and pre-existing-file collisions before extraction. Only
+new source-evidence assets and matching tools/tests/docs/work were imported;
+no archive provider or root application replaced active code. The source
+catalogue is separately pinned at
+`c7f9ea4ed5ed319060a8465d3cfd3eb75f8dea3f84382470d545c448a99e87d0`.
+A package-local .gitattributes rule overrides the parent assets text/eol rule
+and preserves exact source-package bytes.
+
+The provider fetches that one static catalogue and lazily requests only admitted
+model/idle/source-pose records. All source model and pose receipt bytes are
+SHA256 checked. Original own-Animator/Avatar/controller and clip fingerprints
+are preserved; they are not synthesized from legacy cache track names.
+Missing own origin, sample or generic binding proof stays pending. No subjective
+per-model approval flags or replacement characters exist.
+
+The authored stage explicitly uses **one original Unity character-prefab
+unit per stage unit**, Y up. These are authoring units, not proven SI metres or
+an original Modern/Classic room transform. The original reference root scale
+is 1 for 350 models and about 1.15 for Malak. The loader preserves the exact
+signed inner normalization root and applies only
+`K = originalActorScale / abs(exportRootScale.y)` outside it. Each character's
+original species dimensions remain distinct; no 1.75-height human fit or
+Classic NPC multiplier is applied. The source package's full reversal matrix
+is retained for evidence; it is not applied a second time on top of K.
+
+The legacy exporter baked reference-skinned vertices and replaced inverse binds.
+Applying new bone poses to those weighted vertices can deform the character.
+For each source-proven original skinned vertex this adapter reconstructs
+
+    raw = inverse(sum(weight * referenceActorBone * originalBind))
+          * inverse(exportNormalization) * exportedPosition
+
+then restores the original binds in export coordinates before applying the
+source-evaluated own pose. Weighted matrix inversion is per vertex, not a
+single-bone approximation. Rigid original MeshRenderer attachments retain their
+inverse-reference bind only after proving every vertex is exactly 100% one
+matching native node; this affine special case is deformation-equivalent.
+No arbitrary joint angles, floor offsets or borrowed Humanoid Avatar are used.
+All source geometry is then baked once; source skeletons/mixers are released.
+
+Exact source paths are preferred over duplicate leaf names. The Humanoid body
+may additionally select the unique positive-weight anatomical subtree proved
+by source renderer semantics; unresolved ambiguous bindings still reject.
+Source-evaluated bones with no exported weighted descendants are recorded as
+unexported, not silently applied to another similarly named joint. Native body
+poses retain their documented default-finger / single-state qualification;
+full Animator, finger, blend, graph and loop parity is not claimed.
+
+A source-proven pose can be at any recorded nonnegative clip time within its
+pinned clip. The provider retains pose.time/source receipt; it never extrapolates
+an unsupported zero sample. The current supplied complete records are at zero.
+Non-unit source quaternions beyond the conservative Three conversion tolerance
+are not silently normalized. Euler-order and exact duplicate-path gaps are
+also pending until native conversion/binding evidence proves a correction.
+
+Source semantic vertex indices exclude weapons, FX, cape/cloak/backpack and
+attached companion props from anatomical measurements. The selected posed
+geometry supplies sole-to-head height; twelve unusual source rigs use explicitly
+labelled body-only support/top-envelope probes instead of invented bones. The
+provider retains soleMethod/headMethod in pose receipts and audit output. All
+visible parts still contribute to collision/spacing radius. Feet are grounded
+on the authored stage using measured posed probes, not a universal lift.
+
+For the overview, native texture images larger than 256px are resampled at
+runtime with preserved material/color-space/sampler semantics. This is a
+source-derived overview texture level, not a newly discovered native LOD or
+new art. Original encoded GLB/texture bytes remain unchanged on disk; obsolete
+decoded source images close after replacement. Callers may choose another
+explicit bounded texture size. Estimated retained memory counts geometry CPU
+and GPU buffers, decoded RGBA and texture mip allocation; it is not total
+browser-process memory or transient parser/evidence overhead. A 512 MiB
+retained-data budget produces an explicit reason if exhausted; it did not cap
+any member of the tested real collection.
+
+sourceSummary, sourceReceipt(scope), poseAudit() and diagnostics() expose
+account-free fingerprints, pose times, original-skin round-trip errors,
+qualification/probe methods, resource bounds and retained-byte estimates.
+Destroy the provider only after all room/shared leases have been released.
 
 ## General original-record validation pipeline
 
@@ -282,7 +384,7 @@ and Frame all provide inspection. Readable nearby labels are budgeted; the
 bounded local coverage drawer identifies every entry, including non-labeled or
 pending ones. No clipped root page, account action or additional poll is used.
 
-Defaults are two concurrent loads,48 resident exact models, eight unused cached
+Defaults are two concurrent loads,512 resident exact models, eight unused cached
 leases and24 projected labels. All remaining characters remain explicitly
 pending, including `render-budget` when appropriate. A provider with validated
 larger-roster performance may raise the resident limit up to1024; this is not
@@ -309,56 +411,70 @@ final destroy after all other views have released it.
 
 ## Verification and exact remaining inputs
 
-```sh
-node --test tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js
-```
+    node --test --test-concurrency=1 tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js tests/roster-room-source-evidence.test.js tests/roster-room-source-provider.test.js tests/roster-room-source-browser.test.js
+    python -m unittest discover -s tests -p test_roster_room_source_evidence.py -v
 
-An optional real cached check requires explicitly setting
-`ROSTER_ROOM_CACHED_STATUS` to the authorized `handoff-final-idle-status.json`.
-There is no automatic private-directory scan. Only whitelisted public roster
-fields enter the isolated browser; credential/access files are never read.
+The real cached check requires explicitly setting ROSTER_ROOM_CACHED_STATUS to
+the authorized handoff-final-idle-status.json. There is no private-directory
+scan. Only whitelisted public roster fields enter an isolated browser; no
+credential/access file is read. Actual account names, codes and instance IDs
+are excluded from screenshots/exported reports. The complete source catalogue
+also receives an account-free texture-free GLB skeleton/skin audit in Node.
 
-20 tests pass. The isolated browser fixture is built under ignored
-`work/roster-room/build` and served on an ephemeral loopback preview server; it
-does not start/stop or query the running companion. A dev watcher was avoided
-because watching the large shared extraction workspace stalled startup.
+The final source fixture builds under work/roster-room/full-source/build and
+runs an ephemeral loopback preview, without starting/querying the companion.
+The original-cache/native-VM Python replays are opt-in using
+SWGOH_REPLAY_ROSTER_NATIVE_SOURCE=1; the original producer already performed
+that recovery. Portable local Python tests verify the pinned metadata and all
+351 pose hashes without rerunning the native evaluator. Transferred replay
+scripts retain their own held-cache/tool prerequisites.
 
-The actual browser evidence is `work/roster-room/browser-report.json` and:
+Actual scene evidence is work/roster-room/full-source/browser-report.json and:
 
-- `native-union-1280.png`: exact native Han/Vader home poses and correct native
-  scale in Light/Dark groups, Neutral center, explicit total/rendered/pending.
-- `native-230-scope-980.png`:230-base union with290 per-account ownerships;
-  source IDs are clearly synthetic fixture IDs, not invented live history.
-- `native-230-scope-mobile.png`: adapted390px view with no outer overflow.
-- `actual-eight-account-union-1280.png`: when the explicit cached input is
-  supplied, the real eight-account214-character union with privacy enabled.
-  This scope admitsVADER from the supplied references;HANSOLO is not owned in
-  this captured scope. The other213 characters have present source assets but
-  remain pending their model-specific native unit-basis references.
+- actual-collection-1920.png and actual-collection-1280.png: the real eight-account
+  union, native Light/Dark rows, Neutral center, all counts, real original poses.
+- native-yoda-focus.png: short-species source dimensions and actual posed mesh.
+- actual-subset-980.png and actual-subset-mobile.png: confirmed selected subset,
+  responsive viewport without outer document overflow.
 
-The measured real fixture uses11 draw calls and13,439 triangles for its two
-original characters/stage. The230-entry union/count/settling pass took88ms in
-the recorded first run; subsequent report timings may vary. No API/external
-requests, page errors, failed source requests or active mixer budget occurred.
-Single-account switching, privacy, zero-instance refusal, unchanged-generation
-updates, hide/reentry and complete provider teardown are checked. Synthetic
-resource tests additionally verify230 entries with three admitted mock leases
-and227 explicit budget-pending entries; that is not230 actual rendered models.
+Recorded full-scope result: **214 total / 156 rendered / 58 pending**, with 770
+ownerships and 8/8 confirmed accounts. Source rendering uses 681,080 triangles,
+442 draw calls,426 geometries and346 textures. Estimated retained model data is
+174,063,903 bytes (about166 MiB), below 512 MiB. Initial source settling took
+13.75s in the first run; timings vary. Only two loads occur concurrently. There
+are zero active animation mixers, API/external/failed requests or browser
+errors. Actual single-account/subset changes, complete generation cleanup,
+hide/reentry, privacy, measured height ordering and provider teardown pass.
 
-Primary still needs to supply:
+All 351 basis references pass. Current complete-pose runtime admission across
+the entire source catalogue is 251; 100 remain pending precise original-pose
+conditions. The actual collection's 58 pending reasons are:
 
-1. Wire the matching captured native instances already supplied by the primary
-   into the actual view feed; older missing/zero-ID snapshots stay not-ready.
-2. Model-specific native actor/prefab unit-basis references for the rest of the
-   original catalogue; the fixture's228 pending entries have present assets but
-   no supplied matching reference. Do not relabel this as missing models or
-   require subjective manual approval for every valid original idle.
-3. Native semantic/contact probes for any nonstandard bodies where automatic
-   source bone/mesh semantics are insufficient, and optional independent pose
-   snapshots/native LOD receipts where available.
-4. Discoverable mount/view selector, shared provider/variant wiring and a served
-   local check with actual account rosters once the safe identity hook is loaded.
+| Reason | Actual characters |
+| --- | ---: |
+| Unresolved original generic binding CRCs |39 |
+| Native quaternion-to-matrix semantics need proof |12 |
+| Native Euler order/units need proof |2 |
+| Exact own-controller idle unavailable |2 |
+| Exact source sample unavailable |2 |
+| Ambiguous original duplicate source path |1 |
 
-Until those inputs and full-coverage scene checks are supplied, report this as a
-functional integration-ready milestone with explicit coverage gaps, not the
-complete all-collected Roster Room request. Nothing was deployed or published.
+The exact58 definition IDs/model hashes/legacy idle hashes/source-pose hashes,
+source bundle/root/Avatar/controller/clip fingerprints, CRC values and offending
+conversion channels are in ignored
+work/roster-room/source-pose-gaps-actual58.json. All are real source gaps, not
+missing scale, fabricated ownership or a small resident-budget cutoff. Initial
+43-source-gap and catalogue-wide23-conversion-gap artifacts remain available
+for the separately owned native evidence follow-up.
+
+The compatibility fixture's old two-character and230-entry synthetic tests
+remain useful admission/queue regressions; they are superseded as full-scene
+coverage evidence by the real156-character scene above. They do not certify
+unfixed legacy dynamic skin or all351 natural poses.
+
+Primary still owns the actual app mount/view selector, strict confirmed feed,
+shared provider/variant integration and served full-app QA after the Cantina
+owner releases main. Remaining58 pose corrections require their original
+source sampling/binding/conversion evidence. This is a real full-collection
+rendering milestone with explicit source gaps, not completion of the user's
+all-collected request. No game mutation, publication or deployment occurred.
