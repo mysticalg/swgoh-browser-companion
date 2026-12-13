@@ -331,8 +331,8 @@ or `hidden`. `visible` means whole application/document visibility, not Cantina
 visibility. Set `sceneScope:'roster'` on roster entry while leaving visible true.
 The adapter cancels dialogue immediately on scope change, keeps matching roster
 clicks available, rejects stale Cantina clicks even if parent isCurrent is broad,
-and drives scheduler/view visibility only in Cantina. Privacy/modal/muted and
-whole-app invisibility stop both channels. Supply a DEDICATED empty overlay host,
+and drives scheduler/view visibility only in Cantina. Privacy/modal and whole-app invisibility stop both channels. Audio mute stops
+voices only; visible Cantina captions and Conversation controls continue. Supply a DEDICATED empty overlay host,
 not the canvas or a shared UI container: its hidden property controls the entire
 conversation overlay including controls, and is restored on disposal. Parent's
 existing clock may continue calling frame(seconds) while roster renders; there
@@ -370,3 +370,12 @@ explicit scene scope and cancellation. clickCharacter(handle,{scope,event}) uses
 the real voicebox options contract. cancel/dispose/inspect complete the facade.
 Dispose owns audio nodes and overlays, never the injected context/master route.
 The parent should supply stable handle order and a dedicated empty overlay host.
+
+
+Audio mute is independent from the Conversations toggle. ParentAdapter muted
+policy suppresses new speech/click playback and stops active/pending audio,
+while retaining the scheduler lease, current caption and text turn progression.
+Unmute changes eligibility for future turns only; current/old turns are not
+replayed. Privacy, modal, scene scope changes and app invisibility still cancel
+captions, dialogue, click sounds and leases together. Runtime Sound/Effects
+flags map to this audio-only mute; they do not hide conversation controls.
