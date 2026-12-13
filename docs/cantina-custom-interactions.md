@@ -382,6 +382,41 @@ flags map to this audio-only mute; they do not hide conversation controls.
 
 ## Incremental immutable audio publication
 
+### Current incremental handoff (2026-12-13)
+
+The latest isolated content commits are `254077b`, `896eaa4` and `0da9586`.
+They add hover-only identity labels (head anchored, hidden until actor
+hover/focus, with connector lines suppressed), twelve bespoke humorous/parody
+relationship pairs (24 directed turns, explicitly marked user-authored rather
+than film quotations), and conservative Ewok/Trandoshan soundboard pools.
+The isolated suite is 36/36 passing. The rebuilt database contains 148
+exchanges, including 24 directed humorous exchanges. The classic board index
+contains 87 boards/1,925 indexed entries/1,923 cached entries, with 1,225
+voicebox-ready mapped samples across 69 identities; the two Jedi Academy Tusken
+URLs (sample 5 and 29) remain indexed but uncached because their source files
+are unavailable.
+
+Using the parent’s current nine-ready dialogue manifest plus the updated
+database and classic manifest, the immutable preview tool produced revision
+`89a42c3fffc072263482f0d1e75306afd305f6726d29cadea4d8fb797bc6c9de`.
+The authoritative receipt is generated at
+`work/cantina-custom-interactions/metadata-next/metadata/89a42c3fffc072263482f0d1e75306afd305f6726d29cadea4d8fb797bc6c9de/publication.json`
+in the isolated checkout (the parent should regenerate it in its own private
+asset tree rather than copying ignored work files). It admits 1,233 media
+files (1,225 classic clips plus the nine already reviewed dialogue files),
+retains natural timing (`tempo=1`, `playbackRate=1`, no time-stretching), and
+does not include the two uncached Tusken entries. Parent integration must use
+this as a new immutable metadata namespace, merge the three commits, wire the
+existing scene pick raycast to `createCantinaHoverLabels`, then verify the
+served metadata/media hashes before calling the update live.
+
+Smart Complete remains parent-owned. Its profile control should persist one
+strategy per account: Galactic Legend (with a selected legend), hoard (energy,
+crystals, credits or all), Galactic Power, or fastest leveling. A daily run is
+eligible only after that account's reset and must be guarded by durable
+account-local reset/last-run markers, with no duplicate run on repeated polls;
+the existing safe action executor remains the only mutation path.
+
 `primary-runtime.js` accepts optional metadataPaths keyed by the five existing
 relative JSON paths. Each mapped URL must stay within assetBase/same origin;
 MP3s continue using existing content-addressed audio paths. A publication must
