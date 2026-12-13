@@ -1,0 +1,194 @@
+{
+  "passed": true,
+  "fixtureSha256": "30e65c22d9c6144fa2d4c80be4944a2d48152b39bef38c709a04db1118fced71",
+  "checks": {
+    "setup": {
+      "ready": true,
+      "instances": 2,
+      "source": "same-production-factory/scheduler; isolated authored stage",
+      "skins": [
+        {
+          "definition": "OLDBENKENOBI",
+          "modelSha256": "21da9d6c6e24a7448972258c6c0fbb6da4ed34f1202009b09b67a17587ce0483",
+          "originalWeightedSkinRestored": true
+        },
+        {
+          "definition": "VADER",
+          "modelSha256": "8a75cc76d67cd88d39c41977eb62ca976f58c4542740493e6acb643117f8ae8b",
+          "originalWeightedSkinRestored": true
+        }
+      ],
+      "bounds": [
+        {
+          "min": [
+            -1.3705545557604626,
+            -0.12188671150879217,
+            -0.5362917706789477
+          ],
+          "max": [
+            -0.346726833836299,
+            1.778440410767358,
+            0.6008098009997589
+          ]
+        },
+        {
+          "min": [
+            0.053273166163700925,
+            -0.02331747033055471,
+            -0.8959629038269477
+          ],
+          "max": [
+            1.3705545557604626,
+            2.0577935523036452,
+            0.4097953555152963
+          ]
+        }
+      ]
+    },
+    "selectedPublication": true,
+    "readyDialogue": 9,
+    "firstExchange": "bespoke-49:forward",
+    "generated": [
+      {
+        "index": 0,
+        "speaker": "OLDBENKENOBI",
+        "sha256": "af488eee0c5300b241b901cc81cfae3d25c07bf549811497d1cd3bdc38cda000",
+        "captionWall": 19288.10000000149,
+        "startWall": 19287,
+        "endWall": 22044.800000000745,
+        "playbackRate": 1,
+        "duration": 2.76,
+        "decodedDuration": 2.76,
+        "elapsedMs": 2757.800000000745,
+        "naturalEnd": true
+      },
+      {
+        "index": 1,
+        "speaker": "VADER",
+        "sha256": "b16218450efc4677b2a57a28fd61cc06b2838504f6f5232210a151413db2c82f",
+        "captionWall": 24563.10000000149,
+        "startWall": 24562.10000000149,
+        "endWall": 28227.10000000149,
+        "playbackRate": 1,
+        "duration": 3.66,
+        "decodedDuration": 3.66,
+        "elapsedMs": 3665,
+        "naturalEnd": true
+      },
+      {
+        "index": 2,
+        "speaker": "OLDBENKENOBI",
+        "sha256": "80d905afed8262f4e3c3fa7a9353514e47b772eb89a7c15150de8330f4689869",
+        "captionWall": 29328.60000000149,
+        "startWall": 29327.400000002235,
+        "endWall": 32044.70000000298,
+        "playbackRate": 1,
+        "duration": 2.72,
+        "decodedDuration": 2.72,
+        "elapsedMs": 2717.300000000745,
+        "naturalEnd": true
+      }
+    ],
+    "gaps": [
+      {
+        "captionGapMs": 802.1999999992549,
+        "noOverlap": true
+      },
+      {
+        "captionGapMs": 801.6999999992549,
+        "noOverlap": true
+      }
+    ],
+    "contexts": 1,
+    "sameFactoryRuntime": true,
+    "naturalThreeTurnComplete": true,
+    "muteRestoreNoReplay": true,
+    "renderedRootsUnchanged": true
+  },
+  "errors": [],
+  "warnings": [],
+  "blocked": [],
+  "failures": [],
+  "apiReadCount": 0,
+  "staticGETs": 86,
+  "prefWrites": 0,
+  "sourceFallbacks": [
+    {
+      "path": "character-models/manifest.json",
+      "kind": "existing-native-model-store"
+    },
+    {
+      "path": "character-models/obiwanep4-21da9d6c6e24a744.glb",
+      "kind": "existing-native-model-store"
+    },
+    {
+      "path": "character-models/obiwanep4-idle-0ae49817fe49471a.json",
+      "kind": "existing-native-model-store"
+    },
+    {
+      "path": "character-models/vader-8a75cc76d67cd88d.glb",
+      "kind": "existing-native-model-store"
+    },
+    {
+      "path": "character-models/vader-idle-97efc37a69108126.json",
+      "kind": "existing-native-model-store"
+    }
+  ],
+  "qualification": "Authorized fallback: ONE instance of the SAME production primary-runtime/scheduler modules on an isolated authored stage with actual confirmed-owned Ben/Vader source-provider skins. Not the native room/main instance: its unchanged near-floor guard rejected the bounded real-room candidate. Inactive-only parent-clock cooldown skips; natural speech through ONE silent shared UI Effects context. No generation/game/backend/deploy or physical speaker verification.",
+  "timeline": [
+    {
+      "wall": 3453,
+      "visible": false,
+      "text": null,
+      "name": null
+    },
+    {
+      "wall": 19288.10000000149,
+      "visible": true,
+      "text": "You have made a formidable wall of that armor.",
+      "name": "Obi-Wan Kenobi (Old Ben)"
+    },
+    {
+      "wall": 23760.900000002235,
+      "visible": false,
+      "text": null,
+      "name": null
+    },
+    {
+      "wall": 24563.10000000149,
+      "visible": true,
+      "text": "You mistake strength for concealment.",
+      "name": "Darth Vader"
+    },
+    {
+      "wall": 28526.900000002235,
+      "visible": false,
+      "text": null,
+      "name": null
+    },
+    {
+      "wall": 29328.60000000149,
+      "visible": true,
+      "text": "Walls can serve both purposes.",
+      "name": "Obi-Wan Kenobi (Old Ben)"
+    },
+    {
+      "wall": 32726.400000002235,
+      "visible": false,
+      "text": null,
+      "name": null
+    }
+  ],
+  "factorySourceManifest": {
+    "cantina-custom-interactions/primary-runtime.js": "ff61e3bcf1fb317c3449ac318e814270700281f04bafda5a9ae742f45e330a0c",
+    "cantina-custom-interactions/scheduler.js": "ec58e053e49a83632a6459bd2e8f00b8ddee03c1cd24a857e889ec4fa448d52d",
+    "cantina-custom-interactions/parent-adapter.js": "b0aa193e703274039d574b78ae6dc6562020408f3b48762ea58b9f70fc3c5979",
+    "cantina-custom-interactions/audio/player.js": "29dc5db93a10166b415658fa208942c935c6e05f09ab9f8e9a9b33e055e05033",
+    "cantina-custom-interactions/load-publication.js": "8a7ae0dea8208d91e284232f947f66840952a8f9094fe27d2172477b91bc624c",
+    "cantina-custom-interactions/publication-selection.js": "5b4c25d879463fefee1e64edad564ac18545b62f561ef290da55e2192d402e0c",
+    "ui-sfx.js": "d39d40617c08950e5210a20b3861435ff24f726d5c50b22ebd666cf9a12caf34",
+    "roster-room-source-provider.js": "5cfda5dc457d6bb369b548bfa035f41f9c4eadd6f1d4a81ca4bc3ebe26e6b09f",
+    "tests/fixtures/cantina-approved-c1/fixture.mjs": "7ccdc29019ad0c93a805a6cbb2622a6b458258adafd625ff4e947f8501a343b9"
+  },
+  "contextBuildIndexSha256": "43aa180f9ecba4c22ec9c1837b894204d5b1eac0b3d544a57c0a68d498646d2b"
+}

@@ -3,9 +3,9 @@
 export function nativeSourcePackingPriority(provider,item){try{const record=provider.coverage().find(r=>r.definition===item.definition),source=provider.sourceReceipt({...record,definition:item.definition}),boxes=source.renderers.map(r=>r.nativeBounds).filter(b=>b?.min?.length===3&&b?.max?.length===3);if(!boxes.length)return 0;const low=[0,1,2].map(i=>Math.min(...boxes.map(b=>b.min[i]))),high=[0,1,2].map(i=>Math.max(...boxes.map(b=>b.max[i]))),area=(high[0]-low[0])*(high[2]-low[2]);return Number.isFinite(area)&&area>0?area:0;}catch{return 0;}}
 export function createCantinaConfirmedPopulation({THREE,provider,root,choose,roomScale=1,roomId,prepareSpecial,onChanged=()=>{}}={}){
  if(!root?.isObject3D||!provider?.acquire||typeof choose!=='function'||!(roomScale>0))throw TypeError('Native provider, room root and source-floor placement required');
- const rows=new Map();let dead=false,generation=0,key='',work=Promise.resolve(),abort=null,pending=[];
+ const rows=new Map();let dead=false,generation=0,key='',work=Promise.resolve(),abort=null,pending=[],handleOrder=[];
  const identity=cohort=>JSON.stringify(cohort.map(h=>[h.accountKey,h.instanceId,h.definition]));
- const handles=()=>[...rows.values()].map(r=>r.handle);
+ const handles=()=>handleOrder.map(id=>rows.get(id)?.handle).filter(Boolean);
  function clear(){for(const row of rows.values()){row.lease.animation?.setPaused(true);row.lease.release();row.anchor.removeFromParent();}rows.clear();}
  async function build(cohort,version,signal){
   clear();pending=[];choose.reset?.();onChanged();const representatives=new Map();for(const h of cohort)if(!representatives.has(h.accountKey))representatives.set(h.accountKey,h.id);
@@ -44,9 +44,9 @@ export function createCantinaConfirmedPopulation({THREE,provider,root,choose,roo
   }
   for(const [account,representative]of representatives)if(!rows.has(representative)){const fallback=cohort.find(h=>h.accountKey===account&&rows.has(h.id)),row=rows.get(fallback?.id);if(row){row.entry.role='account';row.anchor.userData.role='account';}}onChanged();
  }
- return {rows,handles,reconcile(cohort){if(dead)return Promise.resolve();if(!Array.isArray(cohort)||cohort.length>128||new Set(cohort.map(h=>h?.id)).size!==cohort.length||cohort.some(h=>!h||!/^\d{9}$/.test(h.accountKey)||typeof h.instanceId!=='string'||!h.instanceId||h.instanceId==='0'||h.id!==h.accountKey+':'+h.instanceId||typeof h.definition!=='string'))throw TypeError('Unique exact confirmed cohort instances required');const next=identity(cohort);if(key===next)return work;key=next;abort?.abort();const controller=new AbortController();abort=controller;const version=++generation;const previous=work;work=(async()=>{try{await previous;}catch{}if(!dead&&!controller.signal.aborted)await build(cohort,version,controller.signal);})();return work;},
+ return {rows,handles,reconcile(cohort){if(dead)return Promise.resolve();if(!Array.isArray(cohort)||cohort.length>128||new Set(cohort.map(h=>h?.id)).size!==cohort.length||cohort.some(h=>!h||!/^\d{9}$/.test(h.accountKey)||typeof h.instanceId!=='string'||!h.instanceId||h.instanceId==='0'||h.id!==h.accountKey+':'+h.instanceId||typeof h.definition!=='string'))throw TypeError('Unique exact confirmed cohort instances required');const next=identity(cohort);if(key===next)return work;key=next;handleOrder=cohort.map(h=>h.id);abort?.abort();const controller=new AbortController();abort=controller;const version=++generation;const previous=work;work=(async()=>{try{await previous;}catch{}if(!dead&&!controller.signal.aborted)await build(cohort,version,controller.signal);})();return work;},
   isCurrent(h){const current=rows.get(h?.accountKey+':'+h?.instanceId)?.handle;return !dead&&current?.root===h.root&&current?.generation===h.generation&&current?.definition===h.definition;},
   frame(dt,{visible=true,paused=false,reducedMotion=false}={}){for(const r of rows.values()){r.lease.animation?.setVisible(visible);r.lease.animation?.setPaused(paused||!visible);r.lease.animation?.setReducedMotion(reducedMotion);if(visible&&!paused&&!reducedMotion)r.lease.animation?.update(Math.max(0,Math.min(.1,dt)));}},
   whenSettled:()=>work,diagnostics:()=>({generation,expected:key?JSON.parse(key).length:0,rendered:rows.size,pending:pending.map(p=>({definition:p.definition,reason:p.reason})),roomScale,source:'exact-original-weighted-skin/native-idle',dead}),
-  dispose(){if(dead)return;dead=true;++generation;abort?.abort();clear();onChanged();}};
+  dispose(){if(dead)return;dead=true;++generation;abort?.abort();clear();handleOrder=[];onChanged();}};
 }
