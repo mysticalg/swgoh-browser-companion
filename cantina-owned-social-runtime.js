@@ -24,8 +24,13 @@ function visiblePose(camera,pose,height){const p=new THREE.Vector3(pose.x,pose.y
 
 /** Authored pair/cooldown policy over original native role frames. No timer,
  * mixer, account request or native social/contact parity is introduced. */
+function unavailableSocial(reason) {
+ return {ready:false,reason,rows:[],sync(){return false;},pause(){},update(){return false;},
+  getState:()=>({ready:false,reason}),measure:()=>[],dispose(){}};
+}
+
 export async function createOwnedSocialRuntime({provider,entries,input,catalogue,placement,actorRoot,camera,generation,isCurrent,signal,onReleased=()=>{},playerFactory=createStandingPairPlayer}={}){
- const selected=selectOwnedStandingPair(entries,input(),catalogue);if(selected.length!==2)return {ready:false,reason:'compatible-confirmed-owned-pair-unavailable',rows:[],dispose(){}};
+ const selected=selectOwnedStandingPair(entries,input(),catalogue);if(selected.length!==2)return unavailableSocial('compatible-confirmed-owned-pair-unavailable');
  if(!actorRoot?.isObject3D||!camera?.isCamera||typeof placement?.reserveSourceActors!=='function'||!Number.isSafeInteger(generation)||typeof isCurrent!=='function')throw TypeError('Source stage, safe reservations and current scene generation required');actorRoot.updateWorldMatrix(true,false);if(actorRoot.matrixWorld.elements.some((v,i)=>Math.abs(v-new THREE.Matrix4().elements[i])>1e-9))throw Error('Social source-unit host must retain its explicit identity world frame');
  const actors=[],rows=[],gates=[],idleLeases=[];let dead=false,paused=false,reservation=null,player=null,cycles=0,elapsed=0,cooldown=2+(hash(selected.map(key).join('|'))%2000)/1000,lastReason=null,lastFailure=null,reduced=false;
  const current=(entry,proof)=>{const now=confirmedSocialOwnership(entry,input(),catalogue);return !dead&&!signal?.aborted&&isCurrent(generation)===true&&now?.instanceId===proof.instanceId;};
@@ -53,5 +58,5 @@ export async function createOwnedSocialRuntime({provider,entries,input,catalogue
    update(dt,{active=true,reducedMotion=false}={}){if(dead)return false;if(!valid()){dispose('ownership-or-clearance-change');return false;}if(!active){if(!paused)this.pause();return false;}paused=false;if(!finite(dt)||dt<0)throw TypeError('Finite nonnegative social timestep required');dt=Math.min(.1,dt);elapsed+=dt;if(reduced!==Boolean(reducedMotion)){reduced=Boolean(reducedMotion);cancel('reduced-motion-change');cooldown=2;}try{if(reduced){holdIdle(0);}else if(player.state){if(!player.update(dt)){cycles++;cooldown=5+(hash(selected.map(key).join('|')+cycles)%3000)/1000;holdIdle(0);}}else{cooldown-=dt;if(cooldown<=0){releaseIdle();player.begin(actors,{signal,outerScales:actors.map(a=>a.outerScale)});}else holdIdle(dt);}updateHeads();return true;}catch(error){dispose('native-frame-or-owner-failure');throw error;}},
    getState:()=>({ready:!dead,paused,reducedMotion:reduced,elapsed,cooldown,cycles,phase:player?.state?.phase||(paused?'restored-own-idle':'native-role-idle'),time:player?.state?.time??null,reservation:reservation?.valid()||false,lastReason,lastFailure,actors:actors.map((a,i)=>({key:key(selected[i]),definition:a.definition,modelSha256:a.modelSha256,currentFrame:a.currentFrame,worldMatrix:a.root.matrix.toArray(),sourceBounds:bounds[i],gateHeld:Boolean(gates[i].token),restores:gates[i].restores,releases:gates[i].releases}))}),
    measure:()=>dead?[]:actors.map(a=>({id:a.id,definition:a.definition,head:a.headAnchor(),...a.measure(),worldBounds:a.sweptWorldBounds(),sourceFootRanges:a.capability.soleRanges})),dispose};
- }catch(error){dispose('admission-failed');return {ready:false,reason:error.code||error.message||'Native standing pair unavailable',rows:[],dispose(){}};}
+ }catch(error){dispose('admission-failed');return unavailableSocial(error.code||error.message||'Native standing pair unavailable');}
 }
