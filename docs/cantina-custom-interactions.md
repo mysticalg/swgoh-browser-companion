@@ -337,3 +337,36 @@ not the canvas or a shared UI container: its hidden property controls the entire
 conversation overlay including controls, and is restored on disposal. Parent's
 existing clock may continue calling frame(seconds) while roster renders; there
 is no additional RAF. rosterRoomInput's confirmed projection passes directly.
+
+## Primary runtime facade
+
+`await createPrimaryRuntime(options)` from `primary-runtime.js` fetches exactly
+five static JSON inputs below `assetBase`: database.json, native-definitions.json,
+audio/dialogue-audio-manifest.json, audio/classic-manifest.json and
+ audio/delivery-settings.json. `assetBase` is an absolute private directory URL;
+optional resolveAsset(relativePath) must resolve within that same origin/base.
+No game/account requests, reference downloads, generation or timers occur.
+
+Inject nativeEffectsContext (getter only; parent owns trusted gesture creation
+and resume), nativeEffectsEnabled (combined Sound/Effects flag),
+nativeEffectsVolume (0..1), optional audioDestination(context) for existing
+master gain (default context.destination), plus existing adapter scene callbacks.
+Audio services are created lazily when getter returns a context; context changes
+replace only runtime-owned nodes. Runtime never resumes or closes the context.
+Click while locked returns null without deferred replay; parent may unlock the
+same context in its existing trusted gesture before invoking clickCharacter.
+`event` is accepted as parent metadata, not used to bypass autoplay policy.
+Only the four ready exact-text dialogue entries are preloaded once per context.
+Original click samples remain lazy, SHA-checked, character-mapped and separate.
+
+API: confirmedProjection(input) returns stable FOUR TOTAL recommendations and
+validates the ENTIRE confirmed native character roster for roster click ownership.
+Partial/revoked ownership clears eligibility and cancels current playback.
+setActors(handles,rootGeneration) compares account/instance/definition, root,
+generation, exactRig, modelKey, sourceCapability and head references; identical
+polls do not reset scheduler state. frame(monotonicSeconds) uses parent clock.
+setScenePolicy(scope,visible=true,privacy=false,modal=false,muted=false) forwards
+explicit scene scope and cancellation. clickCharacter(handle,{scope,event}) uses
+the real voicebox options contract. cancel/dispose/inspect complete the facade.
+Dispose owns audio nodes and overlays, never the injected context/master route.
+The parent should supply stable handle order and a dedicated empty overlay host.
