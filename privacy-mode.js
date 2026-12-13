@@ -54,11 +54,12 @@ export function sanitizePrivateView(root){
  }
 }
 export function setPrivacyMode(value){
- enabled=Boolean(value);try{localStorage.setItem(KEY,String(enabled));}catch{}
+ const changed=enabled!==Boolean(value);enabled=Boolean(value);try{localStorage.setItem(KEY,String(enabled));}catch{}
  if(typeof document!=='undefined'){
   for(const toggle of document.querySelectorAll('[data-privacy-toggle]'))toggle.checked=enabled;
   document.body.classList.toggle('privacy-mode',enabled);sanitizePrivateView(document.body);
  }
+ if(changed&&globalThis.window?.dispatchEvent&&typeof globalThis.CustomEvent==='function')window.dispatchEvent(new CustomEvent('swgoh:privacy-mode',{detail:{enabled}}));
 }
 if(typeof document!=='undefined'){
  const control=id=>{

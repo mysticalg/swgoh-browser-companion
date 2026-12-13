@@ -15,3 +15,13 @@ test('newly linked accounts keep existing aliases stable',()=>{
  assert.equal(privateText('Test [Player]'),'Account 1');assert.equal(privateText('New Player'),'Account 3');
  setPrivacyMode(false);
 });
+
+test('all scene owners receive only the changed global privacy boolean, including programmatic updates',()=>{
+ const previous=globalThis.window,target=new EventTarget(),events=[];globalThis.window=target;
+ target.addEventListener('swgoh:privacy-mode',event=>events.push(event.detail));
+ try{
+  setPrivacyMode(true);for(let i=0;i<50;i++)setPrivacyMode(true);setPrivacyMode(false);
+  assert.deepEqual(events,[{enabled:true},{enabled:false}]);
+  assert.equal(privateText('Test [Player]'),'Test [Player]');
+ }finally{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;}
+});
