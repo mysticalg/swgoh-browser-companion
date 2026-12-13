@@ -20,6 +20,10 @@ MAPPINGS={
  'sw-snowtrooper':(['SNOWTROOPER'],'class-imperial-snowtrooper'), 'sw-ig88':(['IG88'],'character-ig88'),
  'sw-lando':(['ADMINISTRATORLANDO','UNDERCOVERLANDO'],'character-adult-lando'), 'sw-lobot':(['LOBOT'],'character-lobot'),
  'sw-ewoks':(['CHIEFCHIRPA','EWOKELDER','EWOKSCOUT','LOGRAY','PAPLOO','TEEBO','WICKET','PRINCESSKNEESAA'],'species-ewok'),
+ # Empire at War uses the singular board slug, but these are the same
+ # anonymous Ewok vocalizations. Keep them in the species pool rather than
+ # pretending an individual Ewok identity was proven by the source board.
+ 'sweaw-ewok':(['CHIEFCHIRPA','EWOKELDER','EWOKSCOUT','LOGRAY','PAPLOO','TEEBO','WICKET','PRINCESSKNEESAA'],'species-ewok-empire-at-war'),
  'sw-wampa':(['WAMPA'],'species-wampa'), 'sw-gg':(['GRIEVOUS'],'character-grievous'),
  'sw-battledroids':(['B1BATTLEDROIDV2','B1MERCDROID','STAP'],'class-b1-battle-droid'),
  'sw-wedge':(['WEDGEANTILLES'],'character-wedge-game-performance'), 'sw-mace':(['MACEWINDU','JEDIMASTERMACEWINDU'],'character-mace'),
