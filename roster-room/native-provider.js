@@ -126,7 +126,7 @@ export function createNativeRosterModelProvider({catalogue, bindings, manifest, 
       let nativePose = null;
       if (typeof animatedPoseFor === 'function') {
         const candidate = await animatedPoseFor({entry, record: row, gltf, data, modelBytes, poseBytes, normalizationRoot: original, scaleContract, signal});
-        if (candidate?.available === true) {dynamic = candidate;nativePose = candidate.nativePose;}
+        if (candidate?.available === true) {dynamic = candidate;nativePose = candidate.nativePose;for(const [oldMesh,newMesh]of candidate.semanticAliases||[])semanticByMesh.set(newMesh,semanticByMesh.get(oldMesh));delete candidate.semanticAliases;}
         else animationUnavailable = {reason: candidate?.reason || 'native-idle-source-cycle-unavailable'};
       }
       if (!dynamic && typeof sourcePoseFor === 'function') {

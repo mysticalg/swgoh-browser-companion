@@ -77,7 +77,7 @@ test('idle lifecycle is per-clone, paused/reduced/hidden time holds, source leas
 
 test('unsupported skin evidence and unresolved loop correction keep honest static native poses', {timeout:60000},async()=>{
  const {provider}=await fixture();
- const blocked=Object.entries(idle.models).find(([k,r])=>r.status!=='source-cycle-ready'&&sources.models[k]&&r.definitions?.length);
+ const blocked=Object.entries(idle.models).find(([k,r])=>k==='anakinknight'&&r.status!=='source-cycle-ready'&&sources.models[k]&&r.definitions?.length);
  assert(blocked);const [key]=blocked,lease=await provider.acquire({definition:sources.models[key].definitions[0]});assert.equal(lease.pending,undefined,key+': '+lease.reason);assert.equal(lease.animation,undefined);assert(lease.animationUnavailable.reason);assert.equal(lease.pose.baked,true);lease.release();
  const seam=Object.entries(idle.models).find(([k,r])=>r.status==='source-cycle-ready'&&k==='batcher');assert(seam);const s=await provider.acquire({definition:sources.models.batcher.definitions[0]});assert.equal(s.pending,undefined,s.reason);assert.equal(s.animation,undefined);assert.equal(s.animationUnavailable.reason,'native-idle-original-loop-correction-unavailable');s.release();provider.destroy();
 });
@@ -112,4 +112,20 @@ test('source semantic body envelope excludes proven props without deleting origi
  assert(meshes.every(m=>['verified-prop','verified-anatomy','ambiguous-included'].includes(m.userData.rosterBodyRole)));assert(lease.bodyBounds.min.every(Number.isFinite)&&lease.bodyBounds.max.every(Number.isFinite));
  for(let axis=0;axis<3;axis++){assert(lease.bodyBounds.min[axis]>=lease.animationEnvelope.min[axis]);assert(lease.bodyBounds.max[axis]<=lease.animationEnvelope.max[axis]);}
  lease.release();provider.destroy();
+});
+
+
+test('recovered single-index skins deform exact original meshes, retain renderer states and extra native nodes', {timeout:120000},async()=>{
+ const recovered=JSON.parse(await read('assets/roster-room-skin-recovery/catalogue.json')),{provider}=await fixture(),result=[];
+ for(const key of ['captainrex','bobafett','seventhsister','raccoon']){
+  const row=recovered.models[key],lease=await provider.acquire({definition:row.definitions[0]});assert.equal(lease.pending,undefined,key+': '+lease.reason);assert(lease.animation,key+': '+JSON.stringify(lease.animationUnavailable));
+  assert.equal(lease.animation.sourceReceipt.recoveryOverlaySha256,row.skinReceiptSha256);assert.equal(lease.animation.sourceReceipt.recoveredSkinsInstalled,true);
+  const metadata=JSON.parse(await read('assets/roster-room-skin-recovery/'+row.file)),parts=[];lease.object.traverse(m=>{if(m.userData.recoveredOriginalSkin)parts.push(m);});assert(parts.length>0);assert(parts.every(m=>m.isSkinnedMesh&&m.userData.recoveredOriginalSkin.overlaySha256===row.skinReceiptSha256));
+  // Producer probe order retains the source GLB renderer order; only the exact
+  // newly recovered original nodes are added, not replacement character rigs.
+  let maxNativeError=0;const phase=lease.animation.getDiagnostics().phase,duration=metadata.sourceTime.duration;
+  for(const sample of metadata.proof.samples.slice(0,4)){const elapsed=((sample.frame/metadata.sourceTime.rate-phase*duration)%duration+duration)%duration+1e-8;lease.animation.seek(elapsed);const actual=originalSourceProbePoints(lease,metadata);for(let i=0;i<actual.length;i++)for(let j=0;j<3;j++)maxNativeError=Math.max(maxNativeError,Math.abs(actual[i][j]-sample.probeVertices[i][j]));}
+  assert(maxNativeError<.00003,key+' native recovered replay '+maxNativeError);const a=points(lease);lease.animation.seek(duration*.37);const moved=motion(a,points(lease));assert(moved>1e-5);result.push({key,recoveredParts:parts.length,maxNativeError,moved,sourceSeam:lease.animation.getDiagnostics().wrapSeamMaxVertexDisplacement});lease.release();
+ }
+ provider.destroy();assert.equal(provider.diagnostics().idlePayload.bytes,0);assert.equal(provider.diagnostics().retainedBytes,0);await fs.writeFile(path.join(root,'work/roster-room-idle-integration/recovered-deformation.json'),JSON.stringify({passed:true,result},null,2));
 });

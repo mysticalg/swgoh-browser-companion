@@ -1,4 +1,4 @@
-import {createRosterNativeIdleRuntime, NATIVE_IDLE_CATALOGUE_SHA256} from './roster-room/native-idle-runtime.js';
+import {createRosterNativeIdleRuntime, NATIVE_IDLE_CATALOGUE_SHA256,NATIVE_SKIN_RECOVERY_CATALOGUE_SHA256} from './roster-room/native-idle-runtime.js';
 import * as THREE from 'three';
 import {createRosterSourceEvidence, BASIS} from './assets/roster-room-source-evidence/provider-evidence.js';
 import {createNativeRosterModelProvider} from './roster-room/native-provider.js';
@@ -160,7 +160,7 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
   poseOverlay = true, poseOverlayBaseURL = new URL('../roster-room-pose-gaps/', evidenceBaseURL),
   remainingPoseOverlay = poseOverlay, remainingPoseBaseURL = new URL('../roster-room-pose-remaining15/', evidenceBaseURL),
   animateNativeIdles = false, nativeIdleCatalogueBytes, nativeIdleBaseURL = new URL('../roster-room-animated-idles/', evidenceBaseURL),
-  nativeIdleMaxBytes = Math.min(128 * 1024 * 1024, Math.floor(maxBytes / 4)), allowNativeIdleLoopSeams = false} = {}) {
+  nativeIdleMaxBytes = Math.min(128 * 1024 * 1024, Math.floor(maxBytes / 4)), allowNativeIdleLoopSeams = false, recoverNativeIdleSkins=true, nativeSkinRecoveryCatalogueBytes, nativeSkinRecoveryBaseURL=new URL('../roster-room-skin-recovery/',evidenceBaseURL)} = {}) {
   if (!crypto?.subtle || typeof fetcher !== 'function' || ![128, 256, 512, 1024, 2048].includes(maxTextureSize)) throw TypeError('Bounded original-source provider dependencies required');
   const assets = new URL(evidenceBaseURL), origin = new URL(baseURL);
   if (assets.origin !== origin.origin || assets.username || assets.password || assets.search || assets.hash || !assets.pathname.endsWith('/roster-room-source-evidence/')) throw TypeError('Same-origin static original source package required');
@@ -199,8 +199,9 @@ export async function createRosterRoomSourceProvider({catalogue, bindings, manif
     const idleAssets = new URL(nativeIdleBaseURL);
     if (idleAssets.origin !== assets.origin || !idleAssets.pathname.endsWith('/roster-room-animated-idles/') || idleAssets.username || idleAssets.password || idleAssets.search || idleAssets.hash) throw TypeError('Same-origin original idle package required');
     if (!Number.isSafeInteger(nativeIdleMaxBytes) || nativeIdleMaxBytes < 1 || nativeIdleMaxBytes >= maxBytes) throw TypeError('Bounded combined geometry and native idle payload budget required');
+    const recoveryAssets=new URL(nativeSkinRecoveryBaseURL);if(typeof recoverNativeIdleSkins!=='boolean'||recoveryAssets.origin!==assets.origin||!recoveryAssets.pathname.endsWith('/roster-room-skin-recovery/')||recoveryAssets.username||recoveryAssets.password||recoveryAssets.search||recoveryAssets.hash)throw TypeError('Same-origin original skin recovery package required');
     idleRuntime = await createRosterNativeIdleRuntime({catalogueBytes:nativeIdleCatalogueBytes ?? await bytesAt('catalogue.json', NATIVE_IDLE_CATALOGUE_SHA256, undefined, idleAssets),crypto,fetcher,
-      maxBytes:nativeIdleMaxBytes,allowLoopSeams:allowNativeIdleLoopSeams,resolveAsset:path=>new URL(path.replace(/^assets\/roster-room-animated-idles\//,''),idleAssets).href});
+      recoveryCatalogueBytes:recoverNativeIdleSkins?(nativeSkinRecoveryCatalogueBytes??await bytesAt('catalogue.json',NATIVE_SKIN_RECOVERY_CATALOGUE_SHA256,undefined,recoveryAssets)):undefined,resolveRecoveryAsset:path=>new URL(path.replace(/^assets\/roster-room-skin-recovery\//,''),recoveryAssets).href,maxBytes:nativeIdleMaxBytes,allowLoopSeams:allowNativeIdleLoopSeams,resolveAsset:path=>new URL(path.replace(/^assets\/roster-room-animated-idles\//,''),idleAssets).href});
   }
   let dead = false;const applied = new Map();
   function rowFor(record) {return evidence.receiptFor({definition: record.definition, modelKey: record.modelKey, modelSha256: record.modelSha256});}

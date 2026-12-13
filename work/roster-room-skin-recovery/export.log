@@ -1,0 +1,61 @@
+000 skins 1 source-cycle-ready
+ahsokatano_gray skins 1 source-cycle-ready
+baylanskoll skins 1 source-cycle-ready
+bobafett skins 1 source-cycle-ready
+captainrex skins 1 source-cycle-ready
+carsonteva skins 1 source-cycle-ready
+cinta skins 1 source-cycle-ready
+darthmalgus skins 1 source-cycle-ready
+darthrey skins 2 source-cycle-ready
+dedrameero skins 1 source-cycle-ready
+fifthbrother skins 1 source-cycle-ready
+python : Traceback (most recent call last):
+At line:2 char:1
++ python -B tools/roster_room_skin_recovery_export.py *> work/roster-ro ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  File "C:\Users\drhoo\Documents\Codex\2026-12-12\swgoh-quest-overlay\tools\roster_room_skin_recovery_export.py", line
+114, in main
+    row=old.export_one(key,basis,prior,scalar,body,pipeline,names);cycleproof=copy.deepcopy(old._recovery_evaluations);
+ptr,states=source.select_clip(s,prior);clip=ptr.read_typetree();held=[]
+  File "pinned-5a-export-one-with-proven-skin-overlay", line 15, in export_one
+    tid,r=matches[0];rows.append(dict(nodeIndex=i,transformPathId=str(tid),sourcePath=r['path'],bone=r['bone']))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Native Avatar skeleton ID has no proven source target 3716940616
+hondo_gl skins 2 pending ValueError: Native Avatar skeleton ID has no proven source target 3716940616
+hondoohnaka skins 1 source-cycle-ready
+hunters3 skins 2 source-cycle-ready
+huyang skins 2 source-cycle-ready
+ig12 skins 6 source-cycle-ready
+jangofett skins 1 source-cycle-ready
+k2so skins 2 source-cycle-ready
+kix skins 1 source-cycle-ready
+kleya skins 1 source-cycle-ready
+krrsantan skins 1 source-cycle-ready
+leia_gl skins 2 source-cycle-ready
+leiaboushh skins 1 source-cycle-ready
+lukestarkiller skins 1 source-cycle-ready
+Traceback (most recent call last):
+  File "C:\Users\drhoo\Documents\Codex\2026-12-12\swgoh-quest-overlay\tools\roster_room_skin_recovery_export.py", line
+114, in main
+    row=old.export_one(key,basis,prior,scalar,body,pipeline,names);cycleproof=copy.deepcopy(old._recovery_evaluations);
+ptr,states=source.select_clip(s,prior);clip=ptr.read_typetree();held=[]
+  File "pinned-5a-export-one-with-proven-skin-overlay", line 77, in export_one
+    rr=targets[0];component_channels.append(dict(slot=slot,sourceTransformId=str(tid),sourceRendererId=str(rr.path_id),
+renderer=rr.read().m_GameObject.read().m_Name,sourceClass=rr.type.name,property='m_Enabled',pathCrc=b['path'],attribute
+Crc=b['attribute']));slot+=width;continue
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Renderer enabled target has no unique exported renderer
+mazkanata skins 2 pending ValueError: Renderer enabled target has no unique exported renderer
+omega_fugitive skins 1 source-cycle-ready
+padawansabine skins 1 source-cycle-ready
+raccoon skins 1 source-cycle-ready
+remnantsnowcommander skins 1 source-cycle-ready
+seventhsister skins 1 source-cycle-ready
+shinhati skins 1 source-cycle-ready
+stap skins 1 source-cycle-ready
+vaderduelsend skins 1 source-cycle-ready
+ventress skins 1 source-cycle-ready
+wrecker_s3 skins 1 source-cycle-ready

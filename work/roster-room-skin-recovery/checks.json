@@ -1,0 +1,36 @@
+{
+  "base": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+  "branch": "codex/roster-room-skin-recovery",
+  "checks": [
+    {
+      "command": "node --test tests/roster-room-skin-recovery.test.js",
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "python -B -m unittest discover -s tests -p test_roster_room_skin_recovery.py -v",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "command": "node tools/roster_room_skin_recovery_browser.mjs",
+      "result": "PASS: desktop/mobile recovered skin movement, off-grid CPU comparison, same-context GPU transform-feedback against native raw inputs, all leases zero and no page errors"
+    }
+  ],
+  "coverage": {
+    "targetModels": 35,
+    "nativeSkinInputsRecovered": 35,
+    "meshes": 47,
+    "vertices": 20526,
+    "additionalCycles": 33,
+    "cyclePending": 2
+  },
+  "maxBoneAabbError": 1.1358867846311682e-07,
+  "maxOffGridInstallError": 2.1496327651249203e-07,
+  "maxGpuNativeReferenceError": 2.9052745276203495e-07,
+  "remaining": [
+    "hondo_gl: original native target CRC3716940616 mapping",
+    "mazkanata: original grip renderer variant/state consumers"
+  ],
+  "otherSevenOriginalBlockers": "unchanged, outside scope"
+}
