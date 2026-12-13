@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {assertNativeScalePlacement} from '../cantina-native-scale.js';
 import {projectConfirmedRosterScope} from './projection.js';
-import {layoutSchoolPhoto} from './layout.js';
+import {layoutSchoolPhoto, layoutResponsiveSchoolPhoto} from './layout.js';
 import {createRosterResources} from './resources.js';
 import {verifiedRosterLodLevels} from './lod.js';
 
@@ -16,9 +16,10 @@ const create = (document, tag, className, text) => {const node = document.create
  */
 export function createRosterRoom({host, catalogue, modelProvider, privacy = true,
   maxConcurrent = 2, maxResident = 512, maxCache = 8, maxLabels = 24,
-  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}} = {}) {
+  rendererFactory = options => new THREE.WebGLRenderer(options), onState = () => {}, onPrivacyChange} = {}) {
   if (!host?.ownerDocument || !catalogue?.units || typeof modelProvider?.acquire !== 'function') throw new TypeError('Roster Room requires an isolated host, native catalogue and exact model provider');
   if (!Number.isInteger(maxLabels) || maxLabels < 1 || maxLabels > 128) throw new TypeError('Bounded label budget required');
+  if (onPrivacyChange !== undefined && typeof onPrivacyChange !== 'function') throw new TypeError('Privacy owner callback must be a function');
   const document = host.ownerDocument, window = document.defaultView, shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
   if (shadow.childNodes.length) throw new TypeError('Roster Room host must be empty and exclusively owned');
   const style = create(document, 'style');style.textContent = styles;
@@ -86,13 +87,15 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
         const wrapper = new THREE.Group(), metrics = admitted.get(lease);wrapper.userData.rosterRoomDefinition = entry.definition;wrapper.scale.setScalar(lease.scaleContract.outerScale);wrapper.rotation.y = lease.facing.yaw;
         const lod = new THREE.LOD();lod.addLevel(lease.object, 0);for (const level of metrics.lodLevels) lod.addLevel(level.object, level.distanceInHeights * metrics.height);wrapper.add(lod);actors.add(wrapper);
         const label = create(document, 'div', 'label'), strong = create(document, 'strong'), small = create(document, 'small');label.append(strong, small);labels.append(label);
-        actor = {wrapper, lease, entry, label, strong, small, metrics: admitted.get(lease)};mounted.set(entry.definition, actor);
+        wrapper.updateMatrixWorld(true);const sourceBox = new THREE.Box3().setFromObject(wrapper);
+        metrics.bounds = {min: [sourceBox.min.x, sourceBox.min.y - metrics.soleY, sourceBox.min.z], max: [sourceBox.max.x, sourceBox.max.y - metrics.soleY, sourceBox.max.z]};
+        actor = {wrapper, lease, entry, label, strong, small, metrics};mounted.set(entry.definition, actor);
       }
       actor.entry = entry;actor.strong.textContent = entry.name;actor.small.textContent = `${entry.ownershipCount} ${entry.ownershipCount === 1 ? 'account' : 'accounts'}`;
       actor.label.title = privacy ? `${entry.name} · ${actor.small.textContent}` : entry.owners.map(owner => `${owner.name} (${owner.allyCode})`).join(', ');
       if (lease.pose.renderingNote) actor.label.title += ' · ' + lease.pose.renderingNote;
     }
-    layout = layoutSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, measured: true})));
+    layout = layoutResponsiveSchoolPhoto([...mounted.values()].map(actor => ({definition: actor.entry.definition, side: actor.entry.side, height: actor.metrics.height, radius: actor.metrics.radius, bounds: actor.metrics.bounds, measured: true})), {width, height, previousColumns: layout.framing?.columns});
     for (const [definition, actor] of mounted) {
       const p = layout.placements[definition];actor.wrapper.position.set(p.x, p.y - actor.metrics.soleY, p.z);actor.wrapper.updateMatrixWorld(true);
       assertNativeScalePlacement(actor.wrapper, actor.lease.scaleContract);
@@ -149,7 +152,9 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
       button.append(detail);button.onclick = () => focus(entry.definition);item.append(button);list.append(item);
     }
   }
-  function resize() {if (!renderer) return;const box = host.getBoundingClientRect();width = Math.max(1, Math.round(box.width));height = Math.max(1, Math.round(box.height));renderer.setSize(width, height, false);camera.aspect = width / height;camera.updateProjectionMatrix();if (!cameraTouched) fitCamera(sceneBounds);requestRender();}
+  function resize() {if (!renderer) return;const box = host.getBoundingClientRect(), nextWidth = Math.max(1, Math.round(box.width)), nextHeight = Math.max(1, Math.round(box.height)), changed = width !== nextWidth || height !== nextHeight;
+    width = nextWidth;height = nextHeight;renderer.setSize(width, height, false);camera.aspect = width / height;camera.updateProjectionMatrix();
+    if (changed && mounted.size) {syncScene();if (selected) focus(selected);}else if (!cameraTouched) fitCamera(sceneBounds);requestRender();}
   function initializeRenderer() {
     if (renderer) return;
     renderer = rendererFactory({antialias: true, alpha: false, powerPreference: 'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));renderer.outputColorSpace = THREE.SRGBColorSpace;renderer.toneMapping = THREE.ACESFilmicToneMapping;renderer.toneMappingExposure = 1;viewport.append(renderer.domElement);
@@ -183,11 +188,12 @@ export function createRosterRoom({host, catalogue, modelProvider, privacy = true
   function hide() {if (destroyed || !shown) return;shown = false;host.hidden = true;rosterKey = null;if (pendingFrame !== null) {window.cancelAnimationFrame(pendingFrame);pendingFrame = null;}if (pendingUI !== null) {window.cancelAnimationFrame(pendingUI);pendingUI = null;}generation++;resources.setEntries([], generation);syncScene();renderCoverage();emit();}
   function getState() {const state = resources.snapshot();return {shown, destroyed, privacy, generation, error: lastError, counts: projection ? {...projection.counts, rendered: state.resident, pending: projection.entries.length - state.resident, loading: state.loading, cached: state.cache} : {total: 0, rendered: 0, pending: 0, loading: state.loading, cached: state.cache},
     completeScope: projection?.completeScope ?? false, entries: projection ? projection.entries.map(entry => ({definition: entry.definition, name: entry.name, side: entry.side, ownershipCount: entry.ownershipCount, status: 'pending', reason: shown ? 'not-yet-loaded' : 'view-hidden', ...state.entries.find(row => row.definition === entry.definition), ...(layout.placements[entry.definition] ? {placement: {...layout.placements[entry.definition]}} : {}), ...(mounted.get(entry.definition)?.lease.pose.renderingNote ? {renderingNote: mounted.get(entry.definition).lease.pose.renderingNote} : {})})) : [],
+    framing: layout.framing ? {...layout.framing, bodyBand: [...layout.framing.bodyBand]} : null,
     budgets: {maxConcurrent, maxResident, maxCache, maxLabels, animatedActors: 0, lodCapableActors: [...mounted.values()].filter(actor => actor.metrics.lodLevels.length).length}, diagnostics: projection?.diagnostics.map(value => privacy ? {reason: value.reason, ...(value.definition ? {definition: value.definition} : {})} : {...value}) ?? [],
     renderer: renderer ? {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures} : null};}
   function destroy() {if (destroyed) return;hide();destroyed = true;resources.destroy();resizeObserver?.disconnect();controls?.dispose();renderer?.domElement.removeEventListener('click', pick);renderer?.dispose();renderer?.forceContextLoss?.();
     while (stage.children.length) {const child = stage.children[0];stage.remove(child);child.geometry?.dispose();}for (const material of Object.values(stageMaterials)) material.dispose();mounted.clear();lastInput = null;projection = null;rosterKey = null;selected = null;scopeText.title = '';scopeText.textContent = '';list.replaceChildren();shadow.replaceChildren();}
-  frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
+  frameButton.onclick = () => {selected = null;cameraTouched = false;fitCamera(sceneBounds);requestRender();};retryButton.onclick = () => resources.retry();privacyButton.onclick = () => {if (onPrivacyChange) {onPrivacyChange(!privacy);return;}privacy = !privacy;syncScene();renderCoverage();emit();};search.oninput = renderCoverage;
   host.hidden = true;
   return Object.freeze({update, show, hide, destroy, focus, retryPending: resources.retry, async whenSettled() {await resources.whenIdle();flushUI();}, getState,
     get scene() {return scene;}, get camera() {return camera;}});

@@ -17,13 +17,14 @@ const nativeProvider = createNativeRosterModelProvider({catalogue, bindings, man
 });
 await Promise.all(['SWGoHNativeUI', 'SWGoHNativeHeading'].map(name => document.fonts.load(`700 16px ${name}`)));
 const providerCalls = [], provider = {supports: definition => nativeProvider.supports(definition), acquire(entry, options) {providerCalls.push(entry.definition);return nativeProvider.acquire(entry, options);}};
-const room = createRosterRoom({host: document.querySelector('#room'), catalogue, modelProvider: provider, maxConcurrent: 2, maxResident: 48, maxCache: 2, privacy: true});
+const privacyRequests = [];
+const room = createRosterRoom({onPrivacyChange: new URL(location.href).searchParams.has('privacyOwner') ? value => privacyRequests.push(value) : undefined, host: document.querySelector('#room'), catalogue, modelProvider: provider, maxConcurrent: 2, maxResident: 48, maxCache: 2, privacy: true});
 const account = (allyCode, revision, definitions, zeroIds = false) => ({source: 'confirmed-snapshot', confirmed: true, profile: {allyCode, name: `Fixture private ${allyCode}`, snapshotRevision: revision,
   syncedAt: 1800000000, rosterCount: definitions.length, roster: definitions.map((definition, index) => ({definition, definitionId: `${definition}:SEVEN_STAR`, instanceId: zeroIds ? '' : `fixture-${allyCode}-${index}`}))}});
 const allCharacters = Object.keys(catalogue.units).filter(key => catalogue.units[key].type === 1).sort(), realistic = ['VADER', 'HANSOLO', ...allCharacters.filter(key => !['VADER', 'HANSOLO'].includes(key))].slice(0, 230);
 const frames = [account('111222333', 'a1', ['VADER', 'HANSOLO', 'HONDO']), account('444555666', 'b1', ['VADER', 'GRANDMASTERYODA'])];
 async function settle() {await room.whenSettled();await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));return room.getState();}
-window.rosterRoomFixture = {room, account, frames, realistic, providerCalls, coverage: nativeProvider.coverage(),
+window.rosterRoomFixture = {room, privacyRequests, account, frames, realistic, providerCalls, coverage: nativeProvider.coverage(),
   async union() {await room.show({frames, scope: {mode: 'union', accounts: ['111222333', '444555666']}, privacy: true});return settle();},
   async single() {await room.update({frames, scope: {mode: 'single', accounts: ['444555666']}});return settle();},
   async large() {const inputs = [account('111222333', 'large-a', realistic.slice(0, 180)), account('444555666', 'large-b', realistic.slice(120))];await room.show({frames: inputs, scope: {mode: 'union', accounts: ['111222333', '444555666']}});return settle();},

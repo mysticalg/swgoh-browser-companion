@@ -30,6 +30,7 @@ const room = createRosterRoom({
   maxCache: 8,
   maxLabels: 24,
   onState: state => updateExistingViewStatus(state),
+  onPrivacyChange: value => requestGlobalPrivacyMode(value), // Optional owner.
 });
 
 await room.show({frames, scope:{mode:'single', accounts:[allyCode]}});
@@ -47,7 +48,11 @@ room.destroy();              // Idempotent; releases own leases/UI/GPU/observers
 The host must be empty and exclusively owned. The module creates its own open
 Shadow DOM, renderer, OrbitControls, camera and authored photo stage. Its UI
 inherits `--game-ui-font` / `--game-ui-heading-font`; it does not change global
-styles. Primary owns the discoverable view selector/mount and must hide the
+styles. With optional onPrivacyChange(value), the local Privacy button requests
+the global owner change and retains its confirmed value until room.update({privacy})
+acknowledges it. Without this callback the isolated view keeps its standalone
+local toggle. This prevents a Shadow DOM setting from contradicting global
+privacy. Primary owns the discoverable view selector/mount and must hide the
 Cantina's active rendering while this separate view is shown.
 
 `update`/`show` resolve after scope projection and scheduling, not after every
@@ -501,6 +506,40 @@ stage GPU resources, controls, listeners, observers and rendering context. It
 does not dispose a shared primary provider. The creator owns that provider's
 final destroy after all other views have released it.
 
+## Responsive measured photo framing
+
+The view evaluates a bounded 4–16 column range per native side for the actual
+host width/height. It chooses the largest median projected anatomical
+sole-to-head pixel height using the same fixed camera direction, FOV and
+frame-all margins. This is not a measured face-pixel count. A one-percent
+previous-choice band avoids column jitter from tiny resizes. All characters,
+source relative heights, static envelopes and deterministic height/tie ordering
+remain unchanged; no body scaling, cropping or identity removal makes the
+photo fit.
+
+Inclusive posed source bounds reserve tall weapons/props for framing while
+anatomical height alone is scored. Light, Dark and center groups remain
+separate. Loading batches and host resizes recompute rows; normal rendering
+remains on demand. Frame all includes every source part. Focus still zooms to
+the selected exact body, including after a resize.
+
+The actual 214-character source comparison is recorded under
+work/roster-room/framing/report.json. Before is sealed source milestone 3579534;
+after uses the same exact source models/poses. All actual mesh bounds remain
+inside the frame and every model scale/anatomical height/radius is identical.
+
+| Host | Chosen columns | Median projected body height, before → after | Photo vertical band, before → after |
+| --- | ---: | ---: | ---: |
+|746×620 |7 |13.90→17.19px (+23.65%) |147.2→318.4px |
+|1686×1080 |9 |29.90→34.47px (+15.28%) |320.0→504.4px |
+|390×740 |4 |8.03→13.23px (+64.80%) |83.6→400.7px |
+
+before-/after-746x620.png,1686x1080.png and390x740.png show that comparison.
+All 214 remain present at narrow width; individual focus/zoom is still needed to
+inspect small faces. The comparison has zero API/external/failed requests or
+browser errors. It also exercises exact Yoda focus and complete teardown.
+
+
 ## Verification and exact remaining inputs
 
     node --test --test-concurrency=1 tests/roster-room-model.test.js tests/roster-room-provider.test.js tests/roster-room-browser.test.js tests/roster-room-source-evidence.test.js tests/roster-room-source-provider.test.js tests/roster-room-pose-gaps.test.js tests/roster-room-pose-overlay-runtime.test.js tests/roster-room-source-browser.test.js tests/roster-room-pose-remaining15.test.js tests/roster-room-native-matrices-runtime.test.js
@@ -530,8 +569,9 @@ Actual scene evidence is work/roster-room/full-source/browser-report.json and:
   responsive viewport without outer document overflow.
 
 Recorded full-scope result: **214 total / 214 rendered / 0 pending**, with 770
-ownerships and 8/8 confirmed accounts (124 Light / 89 Dark / 1 Neutral). Source rendering
-uses 942,693 triangles, 604 draw calls, 585 geometries and 475 textures. Estimated
+ownerships and 8/8 confirmed accounts (124 Light / 89 Dark / 1 Neutral). The sealed source milestone
+uses 942,693 triangles, 604 draw calls, 585 geometries and 475 textures at its
+recorded viewport; responsive authored row geometry changes those stage counts. Estimated
 retained model data is 238,845,706 bytes (about 227.8 MiB), below 512 MiB. Initial source
 settling took 19.127s in this fixture; timings vary. Only two loads occur concurrently. There
 are zero active animation mixers, API/external/unexpected failed requests or

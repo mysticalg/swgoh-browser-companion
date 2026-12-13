@@ -57,6 +57,8 @@ test('real native Roster Room: exact 3D home poses, full manifest coverage,230-u
     assert.equal(await page.evaluate(() => rosterRoomFixture.coverage.filter(row => row.modelAvailable).length), 351);
     assert.equal(first.budgets.animatedActors, 0);assert.ok(first.renderer.triangles > 1000);assert.ok(first.renderer.calls < 100);
     assert.equal(await page.evaluate(() => [...document.querySelector('#room').shadowRoot.querySelectorAll('*')].some(node => (node.textContent + node.title).includes('111222333') || (node.textContent + node.title).includes('444555666'))), false);
+    await page.getByRole('button', {name: 'Privacy on', exact: true}).click();assert.equal(await page.evaluate(() => rosterRoomFixture.state().privacy), false);
+    await page.getByRole('button', {name: 'Privacy off', exact: true}).click();assert.equal(await page.evaluate(() => rosterRoomFixture.state().privacy), true);
     const sourceMetrics = await page.evaluate(() => {const result = [];rosterRoomFixture.room.scene.traverse(node => {if (node.userData.rosterRoomDefinition) {const meshes = [];node.traverse(child => {if (child.isMesh) meshes.push(child.name);});result.push({definition: node.userData.rosterRoomDefinition, scale: node.scale.toArray(), meshes, x: node.position.x, y: node.position.y});}});return result;});
     assert.equal(sourceMetrics.length, 2);assert.ok(sourceMetrics.every(row => row.scale[1] > 2));
     await page.screenshot({path: path.join(output, 'native-union-1280.png')});
@@ -88,6 +90,26 @@ test('real native Roster Room: exact 3D home poses, full manifest coverage,230-u
     const absent = await page.evaluate(() => rosterRoomFixture.zeroIdentity());assert.equal(absent.counts.total, 0);assert.equal(absent.counts.rendered, 0);assert.equal(absent.completeScope, false);assert.ok(absent.diagnostics.some(row => row.reason === 'invalid-or-ambiguous-owned-unit-identity'));
     const ended = await page.evaluate(() => rosterRoomFixture.destroy());assert.equal(ended.state.destroyed, true);assert.equal(ended.provider.activeLeases, 0);assert.equal(ended.provider.templates, 0);
     assert.equal(await page.evaluate(() => document.querySelector('#room').shadowRoot.childNodes.length), 0);
+    // The mounted view delegates privacy to the global owner. A request alone
+    // cannot expose account text while the owner still confirms Privacy on.
+    await page.goto(origin + '/tests/fixtures/roster-room/?privacyOwner', {waitUntil: 'domcontentloaded'});
+    await page.waitForFunction(() => window.rosterRoomFixture?.ready);
+    await page.getByRole('button', {name: 'Privacy on', exact: true}).click();
+    assert.deepEqual(await page.evaluate(() => rosterRoomFixture.privacyRequests), [false]);
+    assert.equal(await page.evaluate(() => rosterRoomFixture.state().privacy), true);
+    assert.equal(await page.evaluate(() => [...document.querySelector('#room').shadowRoot.querySelectorAll('*')].some(n => /111222333|444555666/.test(n.textContent + n.title))), false);
+    await page.evaluate(() => rosterRoomFixture.privacy(false));
+    await page.getByRole('button', {name: 'Privacy off', exact: true}).click();
+    assert.deepEqual(await page.evaluate(() => rosterRoomFixture.privacyRequests), [false, true]);
+    assert.equal(await page.evaluate(() => rosterRoomFixture.state().privacy), false);
+    await page.evaluate(() => rosterRoomFixture.privacy(true));
+    assert.equal(await page.evaluate(() => rosterRoomFixture.state().privacy), true);
+    await page.evaluate(() => rosterRoomFixture.hideShow());
+    await page.getByRole('button', {name: 'Privacy on', exact: true}).click();
+    assert.deepEqual(await page.evaluate(() => rosterRoomFixture.privacyRequests), [false, true, false]);
+    await page.evaluate(() => rosterRoomFixture.destroy());
+    assert.equal(await page.evaluate(() => document.querySelector('#room').shadowRoot.childNodes.length), 0);
+
     assert.deepEqual(errors, []);assert.deepEqual(blocked, []);assert.deepEqual(failed, []);
     await fs.writeFile(path.join(output, 'browser-report.json'), JSON.stringify({passed: true, first, sourceMetrics, large, largeMs, geometry, actualCached, ended, errors, blocked, failed,
       modelCoverage: 351, renderedFixtureDefinitions: ['VADER', 'HANSOLO'], remainingBasisProof: 228, requestCount: requests.length,

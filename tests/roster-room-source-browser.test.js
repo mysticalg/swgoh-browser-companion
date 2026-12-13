@@ -53,6 +53,7 @@ test('actual eight-account collection renders all admissible original source pos
     assert.equal(full.counts.rendered, 214, JSON.stringify(full.counts));assert.equal(full.counts.pending, 0);
     const rex = full.entries.find(e => e.definition === 'CAPTAINREX');assert.match(rex.renderingNote, /reference pose/);
     assert.equal(full.entries.filter(e => e.renderingNote).length, 1);
+    assert.ok(full.framing.columns < 16);assert.ok(full.framing.medianBodyPixels > 0);
     assert.ok(full.counts.rendered > 96);assert.equal(full.counts.loading, 0);assert.ok(budget.loadHighWater <= 2);assert.ok(budget.retainedBytes < 512 * 1024 * 1024);
     const allowed = new Set(['native-source-direct-bindings-unresolved', 'native-source-own-controller-idle-unavailable', 'native-source-exact-pose-sample-unavailable',
       'native-source-quaternion-matrix-proof-unavailable', 'native-source-euler-order-proof-unavailable', 'native-source-pose-node-ambiguous']);
