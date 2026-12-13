@@ -706,7 +706,8 @@ def run(session,payload,progress,enrich_result=True):
    if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
   except Exception as failure:
    error=f'Quest battle could not be confirmed; stopped without retrying ({type(failure).__name__})'
-   results.append(dict(activity=row['description'],status='battle-unconfirmed',reason=f'{phase}: {type(failure).__name__}; no retry was sent',mission=plan['id']))
+   from rpc_diagnostics import failure_context
+   results.append(dict(activity=row['description'],questId=row['id'],status='battle-unconfirmed',reason=f'{phase}: {type(failure).__name__}; no retry was sent',mission=plan['id'],failurePhase=phase,exceptionType=type(failure).__name__,before=row['current'],**failure_context(failure)))
    emit(f"{row['description']}: stopped after an unconfirmed {phase} ({type(failure).__name__}); no retry sent",'warning')
    break
   progress(dict(results=list(results),running=True,**totals.snapshot()))
