@@ -14,13 +14,16 @@ async function temporary(run) {
   }
 }
 test('native runtime paths and original bytes survive a build; unrelated private files are not emitted', async () => temporary(async root => {
+  const originalMotion=Buffer.from('{\"native\":true}');
   await fs.mkdir(path.join(root, 'assets/cantina-modern/meshes'), {recursive: true});
+  await fs.mkdir(path.join(root, 'assets/cantina/mandalorian-locomotion'), {recursive: true});
+  await fs.writeFile(path.join(root, 'assets/cantina/mandalorian-locomotion/exact.json'), originalMotion);
   await fs.mkdir(path.join(root, 'private'), {recursive: true});
   const original = Buffer.from([0, 255, 128, 13, 10, 42]);
   await fs.writeFile(path.join(root, 'assets/cantina-modern/meshes/exact.bin'), original);
   await fs.writeFile(path.join(root, 'private/credentials.json'), 'not-an-asset');
   const emitted = [];await nativeSceneAssets({root}).generateBundle.call({emitFile: asset => emitted.push(asset)});
-  assert.equal(emitted.length, 1);assert.equal(emitted[0].fileName, 'assets/cantina-modern/meshes/exact.bin');
+  assert.equal(emitted.length, 2);assert.equal(emitted[0].fileName, 'assets/cantina-modern/meshes/exact.bin');assert.deepEqual(emitted[1].source,originalMotion);assert.equal(emitted[1].fileName,'assets/cantina/mandalorian-locomotion/exact.json');
   assert.deepEqual(emitted[0].source, original);
 }));
 test('source links cannot expose files outside an allowed native package', async t => temporary(async root => {
