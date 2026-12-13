@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {webcrypto} from 'node:crypto';import {createPrimaryRuntime} from '../cantina-custom-interactions/primary-runtime.js';
+const base=new URL('../assets/cantina-custom-interactions/',import.meta.url);
+test('runtime owns full confirmed roster, stable four recommendations and shared lazy audio lifecycle',async()=>{
+ let context=null,enabled=true,volume=.4,starts=0,closed=0;const calls=[];
+ const fake={state:'running',destination:{},createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),createBufferSource:()=>({connect(){},disconnect(){},start(){starts++;},stop(){}}),decodeAudioData:async()=>({duration:1}),close(){closed++;}};
+ const fetcher=async url=>{calls.push(url.href);if(url.pathname.endsWith('.json'))return new Response(fs.readFileSync(new URL(url.pathname.replace('/cci/',''),base)));return new Response(new Uint8Array([0]));};
+ const runtime=await createPrimaryRuntime({assetBase:'https://private.invalid/cci/',fetcher,nativeEffectsContext:()=>context,nativeEffectsEnabled:()=>enabled,nativeEffectsVolume:()=>volume,isCurrent:()=>true,seed:'runtime',host:{hidden:false},projectHead:()=>null,safePairs:()=>[],requestConversation:()=>null,viewFactory:()=>({show(){},hide(){},update(){},dispose(){}}),crypto:webcrypto});
+ const defs=['VADER','OLDBENKENOBI','HANSOLO','LUKESKYWALKER','WICKET','CHEWBACCALEGENDARY'];const projection={ready:true,scope:{accounts:['111111111']},frames:[{source:'confirmed-snapshot',confirmed:true,profile:{allyCode:'111111111',snapshotRevision:'a',syncedAt:1,rosterCount:6,roster:defs.map((definition,i)=>({definition,instanceId:String(i+1),type:1}))}}]};
+ const cohort=runtime.confirmedProjection(projection);assert.equal(cohort.length,4);assert.equal(runtime.inspect().ownedInstances,6);assert.deepEqual(runtime.confirmedProjection(projection),cohort);runtime.frame(1);assert.equal(runtime.inspect().audioContextReady,false);
+ context=fake;runtime.frame(2);assert(runtime.inspect().audioContextReady);assert.equal(runtime.inspect().readyDialogue,4);runtime.setScenePolicy('roster');
+ const unselected=projection.frames[0].profile.roster.find(u=>!cohort.some(c=>c.instanceId===u.instanceId));await runtime.clickCharacter({...unselected,accountKey:'111111111',id:'111111111:'+unselected.instanceId},{scope:'roster'});assert(runtime.inspect().voicebox.coverage[unselected.definition]>0);
+ runtime.confirmedProjection({ready:false});assert.equal(runtime.inspect().ownedInstances,0);enabled=false;runtime.frame(3);assert.equal(runtime.inspect().voicebox.muted,true);runtime.dispose();runtime.dispose();assert.equal(closed,0);assert.equal(starts,0);assert.equal(calls.filter(u=>u.endsWith('.json')).length,5);
+});
