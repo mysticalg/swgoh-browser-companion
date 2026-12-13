@@ -417,6 +417,28 @@ eligible only after that account's reset and must be guarded by durable
 account-local reset/last-run markers, with no duplicate run on repeated polls;
 the existing safe action executor remains the only mutation path.
 
+The narrow profile-to-run contract can be represented as:
+
+```js
+{
+  accountCode,
+  strategy: { mode: 'galactic-legend', legendId },
+  // or { mode: 'hoard', resources: ['energy']|'crystals'|'credits'|['all'] }
+  // or { mode: 'galactic-power' } / { mode: 'fastest-leveling' }
+  automaticDaily: true
+}
+```
+
+The alt card can edit this record before `Inspect`; the inspected profile then
+hydrates the same record rather than falling back to one browser-wide
+`localStorage` value. The scheduler should persist a reset generation (the
+confirmed native reset timestamp/identifier) and `lastRunGeneration` keyed by
+account. It may submit a run only when `automaticDaily` is enabled, the
+generation is newer than `lastRunGeneration`, and the account is not already
+busy. Mark the generation only after the existing safe action runner accepts
+the account job; repeated status polls must be idempotent. Strategy-specific
+resource limits remain account-local and are never shared by an All-alts run.
+
 `primary-runtime.js` accepts optional metadataPaths keyed by the five existing
 relative JSON paths. Each mapped URL must stay within assetBase/same origin;
 MP3s continue using existing content-addressed audio paths. A publication must
