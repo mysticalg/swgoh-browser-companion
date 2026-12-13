@@ -1,0 +1,70 @@
+{
+  "schema": "cantina-voice-audition-candidates/v1",
+  "status": "awaiting-human-listening-selection",
+  "liveEnabled": false,
+  "profiles": {
+    "HANSOLO": {
+      "definition": "HANSOLO",
+      "board": "https://www.realmofdarkness.net/sb/sw-hansolo",
+      "url": "https://www.realmofdarkness.net/audio/sw/hansolo/goodblaster.mp3",
+      "production": "Star Wars: A New Hope (Episode IV)",
+      "identity": "Adult Han Solo, original trilogy",
+      "expectedSourceSha256": "f7d0326c4c846881ff1df714ef419a617d17e34398fa0595cd3a60c20b7fd684",
+      "sourceClipId": "2cd2bad364571e4a4c86c9a365777a3e72bb5f2e0095e65a2e38f7bcbc886fe2",
+      "sourceSha256": "f7d0326c4c846881ff1df714ef419a617d17e34398fa0595cd3a60c20b7fd684",
+      "referenceSha256": "e47cbb35041890c81c949ebbd5018d61a820e6a5621b393c0a43bdca2590997a",
+      "reference": "HANSOLO-reference.wav",
+      "excerptSeconds": 4.284083333333333,
+      "identityBasis": "Named character board plus matching film performance; source recording, not native game media",
+      "speechReview": "Conditioning reference; generated identity still requires audition"
+    },
+    "PRINCESSLEIA": {
+      "definition": "PRINCESSLEIA",
+      "board": "https://www.realmofdarkness.net/sb/sw-leia",
+      "url": "https://www.realmofdarkness.net/audio/sw/leia/reward.mp3",
+      "production": "Star Wars: A New Hope (Episode IV)",
+      "identity": "Princess Leia Organa, original trilogy",
+      "expectedSourceSha256": "21f5ffa1cf4d4aa2df654a3de9771c05665477331d950ae315bc4ea441d98a97",
+      "sourceClipId": "3e788fceb7cc4eaf8169d8532abe98c02a321113657288cfce0fdddba4790a0b",
+      "sourceSha256": "21f5ffa1cf4d4aa2df654a3de9771c05665477331d950ae315bc4ea441d98a97",
+      "referenceSha256": "0193ef6a0dc30c5ac5163c64e2467abaffd96f936e436f2c2854286b1691e576",
+      "reference": "PRINCESSLEIA-reference.wav",
+      "excerptSeconds": 5.459625,
+      "identityBasis": "Named character board plus matching film performance; source recording, not native game media",
+      "speechReview": "Conditioning reference; generated identity still requires audition"
+    }
+  },
+  "settings": {
+    "exaggeration": 0.2,
+    "cfg_weight": 0.15,
+    "temperature": 0.7,
+    "repetition_penalty": 1.2,
+    "min_p": 0.05,
+    "top_p": 1.0
+  },
+  "seed": 41,
+  "naturalTiming": true,
+  "lineReceipts": [
+    {
+      "id": "b41e2216878e4754b293e82abbfa703d832c4fc98b8a9d22690170364df0b1e5",
+      "speaker": "HANSOLO",
+      "text": "Admit it. You would miss my brilliant suggestions.",
+      "sha256": "53f59d5ab5752cefb51fc4625b282572b92ccfb1c3d6f30105ddc320a0237542",
+      "duration": 2.8
+    },
+    {
+      "id": "e3db625249e52b3be6a7090c791f301ba2d6891f669f2f03fa1eac424bebe98f",
+      "speaker": "PRINCESSLEIA",
+      "text": "I would miss correcting them.",
+      "sha256": "9cf0cacc066f6cd7ecbf8fa71c9e13df4f584f9f11754522a66f213bf34d8a75",
+      "duration": 1.96
+    },
+    {
+      "id": "32249bb115bfd4fb3d8588463069f5844a8cd29b2e28268966dcc05715875f3c",
+      "speaker": "HANSOLO",
+      "text": "I knew we made a good team.",
+      "sha256": "461e7913a2f843a2d7cf8926b00be5ab553c59a1106c454cdf4b52a7350c94a4",
+      "duration": 1.44
+    }
+  ]
+}

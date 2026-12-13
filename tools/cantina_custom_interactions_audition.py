@@ -14,11 +14,15 @@ def run(a):
  'VADER':{'board':'https://www.realmofdarkness.net/sb/sw-vader/','url':'https://www.realmofdarkness.net/audio/sw/vader/proud.mp3','production':'Star Wars: A New Hope (Episode IV)','identity':'Darth Vader, original trilogy armored voice','definition':'VADER'},
  'OLDBENKENOBI':{'board':'https://www.realmofdarkness.net/sb/sw-ben/','url':'https://www.realmofdarkness.net/audio/sw/ben/1/mos.mp3','production':'Star Wars: A New Hope (Episode IV)','identity':'Obi-Wan Kenobi, Old Ben incarnation','definition':'OLDBENKENOBI'}}
  sources['OLDBENKENOBI']['url']='https://www.realmofdarkness.net/audio/sw/ben/1/'+a.ben_clip+'.mp3'
+ if a.references_json:
+  sources=json.loads(a.references_json.read_text(encoding='utf8'))
+  assert 1<=len(sources)<=4 and all(s.get('definition')==speaker and s['url'].startswith('https://www.realmofdarkness.net/audio/sw/') and len(s.get('expectedSourceSha256',''))==64 for speaker,s in sources.items()), 'Exact named soundboard reference receipt required'
  receipts={}
  for speaker,s in sources.items():
   source=a.output/(speaker+'-reference.mp3');ref=a.output/(speaker+'-reference.wav')
   if not source.exists():
    with urllib.request.urlopen(s['url'],timeout=30) as r:source.write_bytes(r.read())
+  if s.get('expectedSourceSha256'):assert SHA(source.read_bytes())==s['expectedSourceSha256'], 'Reference source fingerprint mismatch'
   subprocess.run([a.ffmpeg,'-v','error','-y','-i',str(source),'-t','10','-ac','1','-ar','24000',str(ref)],check=True,timeout=45)
   with wave.open(str(ref)) as f:duration=f.getnframes()/f.getframerate()
   receipts[speaker]={**s,'sourceSha256':SHA(source.read_bytes()),'referenceSha256':SHA(ref.read_bytes()),'reference':ref.name,'excerptSeconds':duration,'identityBasis':'Named character board plus matching film performance; source recording, not native game media','speechReview':'Conditioning reference; generated identity still requires audition'}
@@ -59,6 +63,6 @@ def run(a):
  manifest={'schema':'cantina-dialogue-audition/v1','generatedEntries':entries,'references':receipts,'engine':engine,'elapsed':time.monotonic()-started,'fullBatchApproved':False,'liveSpeechEnabled':False}
  (a.output/'audition.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--lines-json',type=Path);p.add_argument('--seed',type=int,default=41);p.add_argument('--checkpoint',type=Path);p.add_argument('--ffmpeg',default='ffmpeg');p.add_argument('--limit',type=int,choices=range(1,7),default=6);p.add_argument('--seconds',type=int,default=600);p.add_argument('--cancel-file',type=Path);p.add_argument('--references-only',action='store_true');p.add_argument('--ben-clip',choices=['mos','strike'],default='mos');p.add_argument('--cfg',type=float,default=.5);p.add_argument('--exaggeration',type=float,default=.5);p.add_argument('--temperature',type=float,default=.8);p.add_argument('--tempo',type=float,default=1);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--lines-json',type=Path);p.add_argument('--seed',type=int,default=41);p.add_argument('--references-json',type=Path);p.add_argument('--checkpoint',type=Path);p.add_argument('--ffmpeg',default='ffmpeg');p.add_argument('--limit',type=int,choices=range(1,7),default=6);p.add_argument('--seconds',type=int,default=600);p.add_argument('--cancel-file',type=Path);p.add_argument('--references-only',action='store_true');p.add_argument('--ben-clip',choices=['mos','strike'],default='mos');p.add_argument('--cfg',type=float,default=.5);p.add_argument('--exaggeration',type=float,default=.5);p.add_argument('--temperature',type=float,default=.8);p.add_argument('--tempo',type=float,default=1);a=p.parse_args()
  if a.tempo!=1:raise ValueError('The user prohibited ALL time-stretching; tempo must remain 1')
  run(a)

@@ -429,3 +429,27 @@ It includes the preceding five additions and one replacement: nine ready entries
 not ten, with the old original MP3 retained at its existing immutable path.
 The review tool accepts --base-manifest for incremental releases and replaces
 only matching speaker/text entries, retaining all unrelated admitted dialogue.
+
+
+Han/Leia audition: three original bespoke exchange lines generated on the
+existing local Chatterbox installation (seed41, same restrained settings,
+6.2s speech/51.85s process wall time). References are exact-hash original Han
+Solo goodblaster.mp3 and Princess Leia reward.mp3 from their named boards;
+conditioning receipts are recorded in audio/audition-candidates.json. All three
+transcribe to intended words and pass PCM signal/hash checks. These new voices
+remain audition-only pending human listening/selection; no ready/live profile,
+publication snapshot or approved MP3 directory was changed for them. A local
+playable page has desktop/mobile browser metadata checks (four tracks including
+joined exchange, playbackRate1; no page errors/overflow). Han's last natural take
+is quick; it has not been slowed or represented as user-approved.
+
+The shared audition tool accepts exact-hash named source overrides and bounded
+text input; samples must match source receipts before conditioning. Audition
+labels now use actual identity names. Combined playback is assembled from decoded
+PCM plus exact silence, preserving sample timing; this avoids MP3 concat timestamp
+warnings without any tempo or playback-rate operation. Individual source MP3s
+are unchanged. The exact-native audio audit now enumerates all459 definitions,
+separates68 original-click identities,2 generated-voice identities and2 audition
+candidates, and excludes nonverbal modes from human-speech pending counts. The
+prepared snapshot has8generated lines and1original dialogue recording; its
+prepared state is explicit and does not imply live publication.
