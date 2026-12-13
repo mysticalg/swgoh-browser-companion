@@ -5,7 +5,8 @@ import {fileURLToPath} from 'node:url';
 // These original runtime packages resolve hash-pinned relative paths at runtime.
 // Emit exact bytes; Vite's normal hashed URL handling cannot rewrite their JSON.
 export const NATIVE_SCENE_PACKAGES = Object.freeze([
-  'assets/cantina-modern', 'assets/cantina-modern-runtime', 'assets/cantina-modern-engine-globals', 'assets/roster-room-source-evidence',
+  'assets/cantina-modern', 'assets/cantina-modern-runtime', 'assets/cantina-modern-engine-globals',
+  'assets/roster-room-source-evidence', 'assets/roster-room-pose-gaps',
 ]);
 export function nativeSceneAssets({root = fileURLToPath(new URL('.', import.meta.url))} = {}) {
   return {name: 'native-scene-immutable-assets', apply: 'build', async generateBundle() {
