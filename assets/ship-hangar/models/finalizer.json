@@ -1,0 +1,467 @@
+{
+  "key": "finalizer",
+  "prefab": "unit.ship_finalizer_pre",
+  "bundle": "ship_finalizer_pre",
+  "bundleSha256": "a22a0cf5ce8075502b8f35912cdc76208021880cd19055bbbcd1d90f55b9c055",
+  "assetFile": "CAB-4f83caf7526d26e7d083986a0fc0feab",
+  "file": "models/finalizer.glb",
+  "sha256": "15e3af43708ab800a87fe06a9175fa783a93026e7e047cd5d87d975c15fcb1d0",
+  "bytes": 519952,
+  "vertices": 13270,
+  "meshes": 13,
+  "bounds": {
+    "min": [
+      -49.525604248046875,
+      -10.846665382385254,
+      -71.05135345458984
+    ],
+    "max": [
+      14.52540111541748,
+      11.306028366088867,
+      54.692588806152344
+    ]
+  },
+  "materialShaders": [
+    "Custom/MatCap/Master Lit Ship",
+    "Custom/Unlit/Texture (Additive)"
+  ],
+  "sourceMaterialCount": 3,
+  "sourceTextureCount": 8,
+  "presentation": [
+    {
+      "type": "ShipUnitPresentation",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 6273477874628355115
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 4557537891206319591
+        },
+        "m_Name": "",
+        "_shipDetailPosition": {
+          "x": 0.5199999809265137,
+          "y": -0.23999999463558197,
+          "z": -0.12999999523162842
+        },
+        "_shipDetailRotation": {
+          "x": -7.533999919891357,
+          "y": -36.029998779296875,
+          "z": -5.599999904632568
+        },
+        "_shipDetailScale": 5.0,
+        "_leftBlueprintPosition": {
+          "x": 6.900000095367432,
+          "y": 2.180000066757202,
+          "z": 0.4699999988079071
+        },
+        "_leftBlueprintRotation": {
+          "x": 0.0,
+          "y": 180.0,
+          "z": 0.0
+        },
+        "_leftBlueprintScale": 12.0,
+        "_rightBlueprintPosition": {
+          "x": -3.569999933242798,
+          "y": -1.2899999618530273,
+          "z": 0.2529999911785126
+        },
+        "_rightBlueprintRotation": {
+          "x": 0.0,
+          "y": 90.0,
+          "z": 0.0
+        },
+        "_rightBlueprintScale": 12.0,
+        "_unlockCinematicName": "cap",
+        "_unlockScale": 1.7000000476837158,
+        "_packOpeningPosition": {
+          "x": -0.699999988079071,
+          "y": 0.6600000262260437,
+          "z": 6.03000020980835
+        },
+        "_packOpeningRotation": {
+          "x": 21.389999389648438,
+          "y": 138.47999572753906,
+          "z": -20.549999237060547
+        },
+        "_packOpeningScale": 5.0,
+        "_preBattlePosition": {
+          "x": 9.0,
+          "y": 7.699999809265137,
+          "z": 0.0
+        },
+        "_preBattleRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleScale": 0.6000000238418579,
+        "_preBattleReinforcementPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementScale": 1.0
+      }
+    },
+    {
+      "type": "ShipComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 6273477874628355115
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": -1747606629927779935
+        },
+        "m_Name": "",
+        "_vfxType": 0,
+        "_thrusterSFXKey": "Play_ANM_ship_stardestroyer_thrust",
+        "_laserSFXKey": ""
+      }
+    },
+    {
+      "type": "UnitComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 6273477874628355115
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 6907970109121684514
+        },
+        "m_Name": "",
+        "_hologramVFX": [],
+        "_persistentHologramVFX": [],
+        "_materializeVFX": [],
+        "_stealthVFX": [],
+        "_locked": [],
+        "_propStates": [],
+        "_unitReferenceAreas": {
+          "_head": {
+            "m_FileID": 0,
+            "m_PathID": 6273477874628355115
+          },
+          "_center": {
+            "m_FileID": 0,
+            "m_PathID": 4691756151476678551
+          },
+          "_hitAreas": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 4938586693227116985
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -6115794090756202681
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -2500051044299708711
+            }
+          ],
+          "_weapon": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -8106278230013262465
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -5515625527593890343
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 1685840898240611912
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -1378603882495018190
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 4360739256229755981
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -7550754147470348713
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 666147524361755829
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 1908618194880925283
+            }
+          ],
+          "_offhand": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 1468861097808369485
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 7804208591842311763
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 2359098764801686970
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 8586418109030599265
+            }
+          ],
+          "_feet": {
+            "m_FileID": 0,
+            "m_PathID": 6273477874628355115
+          },
+          "_uiArea": {
+            "m_FileID": 0,
+            "m_PathID": 5786164597246816496
+          },
+          "_opponentUIArea": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "_targetReticle": {
+            "m_FileID": 0,
+            "m_PathID": 4691756151476678551
+          },
+          "_genericAreas": [
+            {
+              "Name": "finalizer_cap_special_player_01",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 366934172518723042
+              }
+            },
+            {
+              "Name": "finalizer_cap_special_enemy_01",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -5133757066351029745
+              }
+            },
+            {
+              "Name": "camermakerformations",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 3081053479535940102
+              }
+            },
+            {
+              "Name": "CapShipHitArea",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -9157136407963233219
+              }
+            },
+            {
+              "Name": "ENGINE",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 4850724884008171028
+              }
+            },
+            {
+              "Name": "HANGAR",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 5920157982121411921
+              }
+            }
+          ]
+        },
+        "_mainRenderer": {
+          "m_FileID": 0,
+          "m_PathID": 546324655669450744
+        },
+        "_weaponRenderer": {
+          "m_FileID": 0,
+          "m_PathID": -2976847626560154183
+        },
+        "_suppressDeathSequence": 0,
+        "_boundsSizeOverride": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_unitRendererElements": [],
+        "_effectTimelines": []
+      }
+    }
+  ],
+  "controllers": [
+    {
+      "animatorId": "-5897645366440146441",
+      "controllerId": "0",
+      "avatarId": "0",
+      "controller": null,
+      "avatarSha256": null,
+      "animationEnabled": false,
+      "reason": "Authored prefab reference skin only; no combat/default-controller execution or landing-gear motion claimed"
+    }
+  ],
+  "pose": "original-prefab-reference-static",
+  "originalSourceUnitScale": 1,
+  "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+  "recipe": 2,
+  "sourceMeshes": [
+    {
+      "rendererId": "-8493480496342868642",
+      "gameObjectId": "884173543506815947",
+      "name": "vfx_engine_flame2",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-8305093027482482095",
+      "gameObjectId": "-5400986884481772239",
+      "name": "vfx_engine_flame1 (4)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-7562567075279917937",
+      "gameObjectId": "1047375501857469584",
+      "name": "vfx_engine_flame1 (2)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-6173937245862891338",
+      "gameObjectId": "-221457312047874324",
+      "name": "vfx_engine_flame1 (3)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-3125823705748753275",
+      "gameObjectId": "1856953808202014194",
+      "name": "vfx_engine_flame3",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-2976847626560154183",
+      "gameObjectId": "-8736593139923998027",
+      "name": "ship_finalizer_2_mesh",
+      "meshId": "-6636321675712314933",
+      "meshSha256": "9ef37660917acfcb5bf6e0da211dd9c4425015e91a4f1e74af0fc16f3a4468cc",
+      "vertices": 9585,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-1416812201607978193",
+      "gameObjectId": "2422189411349712004",
+      "name": "vfx_engine_flame2 (2)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-1361889207374289927",
+      "gameObjectId": "6403181667723988768",
+      "name": "vfx_engine_flame1 (1)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "546324655669450744",
+      "gameObjectId": "8631012057884178509",
+      "name": "ship_finalizer_1_mesh",
+      "meshId": "-2414503935501687519",
+      "meshSha256": "49a6ec05657de98d6f914539050b63445b0ec0479051999c1849c0696cb270fc",
+      "vertices": 3025,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "3030846318278228290",
+      "gameObjectId": "3595923614411283103",
+      "name": "vfx_engine_flame2 (4)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "4459724735042007186",
+      "gameObjectId": "-1022831495613473659",
+      "name": "vfx_engine_flame2 (3)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "5302112387634279984",
+      "gameObjectId": "6094585466852819422",
+      "name": "vfx_engine_flame1",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "6788241204891140602",
+      "gameObjectId": "-2545282287310779396",
+      "name": "vfx_engine_flame2 (1)",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+}

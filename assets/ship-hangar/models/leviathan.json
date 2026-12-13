@@ -1,0 +1,323 @@
+{
+  "key": "leviathan",
+  "prefab": "unit.ship_leviathan_pre",
+  "bundle": "ship_leviathan_pre",
+  "bundleSha256": "42502c5813dd07804494a5ac83dd207271778e422d6bd908b4e5985a6f5bb9ef",
+  "assetFile": "CAB-f3f052ba36a41a7e2ad82a5a90d7089e",
+  "file": "models/leviathan.glb",
+  "sha256": "af621a3e6e66ce51afd2bd756fbd88249833f731683c00ccce73a9b6ea3b1daa",
+  "bytes": 315132,
+  "vertices": 8303,
+  "meshes": 1,
+  "bounds": {
+    "min": [
+      -10.982915878295898,
+      -6.013549327850342,
+      -33.230472564697266
+    ],
+    "max": [
+      10.98290729522705,
+      14.75537109375,
+      33.230472564697266
+    ]
+  },
+  "materialShaders": [
+    "Custom/MatCap/Master Lit Ship"
+  ],
+  "sourceMaterialCount": 1,
+  "sourceTextureCount": 5,
+  "presentation": [
+    {
+      "type": "ShipUnitPresentation",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 2441324855543651411
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 4557537891206319591
+        },
+        "m_Name": "",
+        "_shipDetailPosition": {
+          "x": 0.0,
+          "y": -0.30000001192092896,
+          "z": -0.6420000195503235
+        },
+        "_shipDetailRotation": {
+          "x": -11.125,
+          "y": -20.996999740600586,
+          "z": 9.873000144958496
+        },
+        "_shipDetailScale": 5.0,
+        "_leftBlueprintPosition": {
+          "x": 9.619999885559082,
+          "y": 2.2300000190734863,
+          "z": 0.4699999988079071
+        },
+        "_leftBlueprintRotation": {
+          "x": 0.0,
+          "y": 180.0,
+          "z": 0.0
+        },
+        "_leftBlueprintScale": 13.0,
+        "_rightBlueprintPosition": {
+          "x": -3.240000009536743,
+          "y": -1.340000033378601,
+          "z": 0.2529999911785126
+        },
+        "_rightBlueprintRotation": {
+          "x": 0.0,
+          "y": 90.0,
+          "z": 0.0
+        },
+        "_rightBlueprintScale": 11.0,
+        "_unlockCinematicName": "cap",
+        "_unlockScale": 1.5,
+        "_packOpeningPosition": {
+          "x": 0.7099999785423279,
+          "y": 0.4000000059604645,
+          "z": 7.130000114440918
+        },
+        "_packOpeningRotation": {
+          "x": 14.890000343322754,
+          "y": 122.54000091552734,
+          "z": -25.549999237060547
+        },
+        "_packOpeningScale": 4.0,
+        "_preBattlePosition": {
+          "x": -19.549999237060547,
+          "y": 12.899999618530273,
+          "z": 0.0
+        },
+        "_preBattleRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleScale": 1.0,
+        "_preBattleReinforcementPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementScale": 1.0
+      }
+    },
+    {
+      "type": "UnitComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 2441324855543651411
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 6907970109121684514
+        },
+        "m_Name": "",
+        "_hologramVFX": [],
+        "_persistentHologramVFX": [],
+        "_materializeVFX": [],
+        "_stealthVFX": [],
+        "_locked": [],
+        "_propStates": [],
+        "_unitReferenceAreas": {
+          "_head": {
+            "m_FileID": 0,
+            "m_PathID": 5366158637188731637
+          },
+          "_center": {
+            "m_FileID": 0,
+            "m_PathID": 6285362708141246944
+          },
+          "_hitAreas": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 4639586247798185624
+            }
+          ],
+          "_weapon": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 6756406601047926261
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -4000783432433941750
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -1974430964863836066
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 1869275289625333945
+            }
+          ],
+          "_offhand": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -7749878086238805298
+            }
+          ],
+          "_feet": {
+            "m_FileID": 0,
+            "m_PathID": 2441324855543651411
+          },
+          "_uiArea": {
+            "m_FileID": 0,
+            "m_PathID": 7283049376962493351
+          },
+          "_opponentUIArea": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "_targetReticle": {
+            "m_FileID": 0,
+            "m_PathID": 6285362708141246944
+          },
+          "_genericAreas": [
+            {
+              "Name": "raddus_cap_special_player_01",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 447657817840132845
+              }
+            },
+            {
+              "Name": "raddus_cap_special_enemy_01",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 6616559121254123492
+              }
+            },
+            {
+              "Name": "camermakerformations",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 5472837266094661117
+              }
+            },
+            {
+              "Name": "CapShipHitArea",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -2972511736520310687
+              }
+            },
+            {
+              "Name": "ENGINE",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -6147921303858808863
+              }
+            },
+            {
+              "Name": "HANGAR",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -4393207721420262
+              }
+            },
+            {
+              "Name": "cruiser_special_player_03",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 6285362708141246944
+              }
+            },
+            {
+              "Name": "cruiser_special_enemy_03",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 6285362708141246944
+              }
+            }
+          ]
+        },
+        "_mainRenderer": {
+          "m_FileID": 0,
+          "m_PathID": 1863253719367120713
+        },
+        "_weaponRenderer": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "_suppressDeathSequence": 0,
+        "_boundsSizeOverride": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_unitRendererElements": [
+          {
+            "MainRenderer": {
+              "m_FileID": 0,
+              "m_PathID": 1863253719367120713
+            },
+            "ShadowRenderer": {
+              "m_FileID": 0,
+              "m_PathID": 0
+            }
+          }
+        ],
+        "_effectTimelines": []
+      }
+    },
+    {
+      "type": "ShipComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 2441324855543651411
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": -1747606629927779935
+        },
+        "m_Name": "",
+        "_vfxType": 0,
+        "_thrusterSFXKey": "",
+        "_laserSFXKey": ""
+      }
+    }
+  ],
+  "controllers": [
+    {
+      "animatorId": "807524296598140007",
+      "controllerId": "0",
+      "avatarId": "0",
+      "controller": null,
+      "avatarSha256": null,
+      "animationEnabled": false,
+      "reason": "Authored prefab reference skin only; no combat/default-controller execution or landing-gear motion claimed"
+    }
+  ],
+  "pose": "original-prefab-reference-static",
+  "originalSourceUnitScale": 1,
+  "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+  "recipe": 2,
+  "sourceMeshes": [
+    {
+      "rendererId": "1863253719367120713",
+      "gameObjectId": "8420349039325329900",
+      "name": "ship_leviathan_mesh",
+      "meshId": "6183194519091049024",
+      "meshSha256": "da124cf8e67550b5cd5d5d056b75ca0ed7e39a4551e567a40808ee59b8092da4",
+      "vertices": 8303,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+}

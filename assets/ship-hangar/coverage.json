@@ -1,0 +1,181 @@
+{
+  "schema": "ship-hangar-coverage/v1",
+  "cachedNativeShipPrefabs": 83,
+  "successfulNativeExports": 83,
+  "nativeBundleFailures": {},
+  "bodyShaderAdmitted": 82,
+  "unsupportedBodyModels": [
+    {
+      "prefab": "unit.ship_hmp_droid_gunship_pre",
+      "shaders": [
+        "Custom/MatCap/Master Lit"
+      ],
+      "reason": "Generic Custom/MatCap/Master Lit variant not implemented; never use transport PBR"
+    }
+  ],
+  "knownThinShipDefinitions": 70,
+  "exactUnitDefPrefabJoinsIncluded": 0,
+  "pendingDefinitionIds": [
+    "ARC170CLONESERGEANT",
+    "ARC170REX",
+    "BLADEOFDORIN",
+    "BWINGREBEL",
+    "CAPITALCHIMAERA",
+    "CAPITALEXECUTOR",
+    "CAPITALFINALIZER",
+    "CAPITALJEDICRUISER",
+    "CAPITALLEVIATHAN",
+    "CAPITALMALEVOLENCE",
+    "CAPITALMONCALAMARICRUISER",
+    "CAPITALNEGOTIATOR",
+    "CAPITALPROFUNDITY",
+    "CAPITALRADDUS",
+    "CAPITALSTARDESTROYER",
+    "COMEUPPANCE",
+    "COMMANDSHUTTLE",
+    "EBONHAWK",
+    "EMPERORSSHUTTLE",
+    "FIRSTORDERTIEECHELON",
+    "FURYCLASSINTERCEPTOR",
+    "GAUNTLETSTARFIGHTER",
+    "GEONOSIANSTARFIGHTER1",
+    "GEONOSIANSTARFIGHTER2",
+    "GEONOSIANSTARFIGHTER3",
+    "GHOST",
+    "HOUNDSTOOTH",
+    "HYENABOMBER",
+    "IG2000",
+    "JEDISTARFIGHTERAHSOKATANO",
+    "JEDISTARFIGHTERANAKIN",
+    "JEDISTARFIGHTERCONSULAR",
+    "MARAUDER",
+    "MG100STARFORTRESSSF17",
+    "MILLENNIUMFALCON",
+    "MILLENNIUMFALCONEP7",
+    "MILLENNIUMFALCONPRISTINE",
+    "OUTRIDER",
+    "PHANTOM2",
+    "PUNISHINGONE",
+    "RAVENSCLAW",
+    "RAZORCREST",
+    "ROGUEONESHIP",
+    "SCYTHE",
+    "SITHBOMBER",
+    "SITHFIGHTER",
+    "SITHINFILTRATOR",
+    "SITHSUPREMACYCLASS",
+    "SLAVE1",
+    "TIEADVANCED",
+    "TIEBOMBERIMPERIAL",
+    "TIEDAGGER",
+    "TIEDEFENDER",
+    "TIEFIGHTERFIRSTORDER",
+    "TIEFIGHTERFOSF",
+    "TIEFIGHTERIMPERIAL",
+    "TIEINTERCEPTOR",
+    "TIEREAPER",
+    "TIESILENCER",
+    "UMBARANSTARFIGHTER",
+    "UWINGROGUEONE",
+    "UWINGSCARIF",
+    "VULTUREDROID",
+    "XANADUBLOOD",
+    "XWINGBLACKONE",
+    "XWINGRED2",
+    "XWINGRED3",
+    "XWINGRESISTANCE",
+    "YWINGCLONEWARS",
+    "YWINGREBEL"
+  ],
+  "pendingReason": "Thin source-derived local roster catalogue omits UnitDef.unitPrefab; primary must inject source-proven definitions. No portrait/name/crew join fabricated.",
+  "realConfirmedScope": "Not supplied/ingested. User-reported 87 ownerships across 8 accounts is not a unique ship count. Synthetic fixture only.",
+  "room": {
+    "bundle": "env_empire_hangar_pre",
+    "sourceBundleSha256": "72dfdb6cd01b6d3c093d01c9fd08291561871375c0f197052043c783f3c25b98",
+    "glbSha256": "7ad948425e1ff25de5e047c8cc87d2fd2edc57311abef9d3aad31f0f0be37939",
+    "rendererInstances": 112,
+    "unsupportedRendererCount": 14,
+    "floor": {
+      "gameObjectId": "1218079085136896265",
+      "meshId": "10210",
+      "meshName": "Quad",
+      "source": "Original prefab MeshFilter -> installed unity default resources; original source transform unchanged",
+      "colorInput": "APP display COLOR white where native engine absent-channel default is unproved; not native backbuffer parity"
+    }
+  },
+  "textures": {
+    "uniqueOriginalDecodedBaseImages": 211,
+    "pngBytes": 20120055
+  },
+  "nativeScalarProof": {
+    "cases": [
+      {
+        "prefab": "unit.ship_tiefighter_pre",
+        "modelSha256": "146aff9b96043e1e6d3fbbc1eb47badca016237f11a12753b988734cc01422a6",
+        "sourceBundleSha256": "2319a642b4b1e886113344f98236e6812a77ca394462791f25ba023c8a51c881",
+        "vertices": 2085,
+        "maxAbsPositionError": 0,
+        "rig": "Original rigid MeshRenderers; no Human/skin substitution",
+        "formula": "f32(inv(prefabRootWorld)*sourceRendererWorld*sourceMeshPosition); Fz once"
+      },
+      {
+        "prefab": "unit.ship_xwing_pre",
+        "modelSha256": "c7a9732b5984106e3a3364284dfc54287b896e3fccfb027b06109868b0dba398",
+        "sourceBundleSha256": "c2735b8fcc2cbff0035bf9ff3245531bc9242a22bc7841c4bad45100908f3770",
+        "vertices": 2568,
+        "maxAbsPositionError": 0,
+        "rig": "Original rigid MeshRenderers; no Human/skin substitution",
+        "formula": "f32(inv(prefabRootWorld)*sourceRendererWorld*sourceMeshPosition); Fz once"
+      },
+      {
+        "prefab": "unit.ship_mfalcon_pre",
+        "modelSha256": "d0d7c158f272848a4461ccd44657e4c5b63290027e9e8d15de3e44982e8ad932",
+        "sourceBundleSha256": "1935a78315de2654217eaaa2d4c6a6365553baa3d85fc4fa6e33d988a66ab04c",
+        "vertices": 3075,
+        "maxAbsPositionError": 0,
+        "rig": "Original rigid MeshRenderers; no Human/skin substitution",
+        "formula": "f32(inv(prefabRootWorld)*sourceRendererWorld*sourceMeshPosition); Fz once"
+      },
+      {
+        "prefab": "unit.ship_imperialshuttle_pre",
+        "modelSha256": "9b24271519c8857d81b4ad42f79de988b43676096ad81761657a2a46dce58b56",
+        "sourceBundleSha256": "d01906033a73ca0cd53161ba6298e7acdc952b4240c662f5b47c4a584d831648",
+        "vertices": 2271,
+        "maxAbsPositionError": 0,
+        "rig": "Original rigid MeshRenderers; no Human/skin substitution",
+        "formula": "f32(inv(prefabRootWorld)*sourceRendererWorld*sourceMeshPosition); Fz once"
+      },
+      {
+        "prefab": "unit.ship_executor_pre",
+        "modelSha256": "7da16b6dc6a571fd379ff615fcfd6d7379976b270ad7653f0ddff60195e6e1c5",
+        "sourceBundleSha256": "be14a289a1fb67c0e48b20321affcf2bc2d63568ed7944bf42f381711175185a",
+        "vertices": 10157,
+        "maxAbsPositionError": 0,
+        "rig": "Original rigid MeshRenderers; no Human/skin substitution",
+        "formula": "f32(inv(prefabRootWorld)*sourceRendererWorld*sourceMeshPosition); Fz once"
+      },
+      {
+        "prefab": "unit.ship_negotiator_pre",
+        "modelSha256": "47b313ef59ecbc1435357ff4c687d922c41e88ff6b2987df20b5e84c86b5ecc5",
+        "sourceBundleSha256": "59b47a9fdca9ce433c22395d6a68c05bf8dc6fe78e83b9ed4abaf412f4d271c3",
+        "vertices": 7173,
+        "maxAbsPositionError": 0,
+        "rig": "Original rigid MeshRenderers; no Human/skin substitution",
+        "formula": "f32(inv(prefabRootWorld)*sourceRendererWorld*sourceMeshPosition); Fz once"
+      }
+    ],
+    "helperSha256": "ff07c9dcde6f76454368e9a40b83f43fc0fcf31c8640d22ce404572e81120ffc",
+    "note": "Scalar source transform/reference-pose replay; not native Animator/docking dynamics"
+  },
+  "shaderNumerical": {
+    "source": "Original compiled D3D 8 no-hologram/no-stealth PS variants",
+    "samples": 192,
+    "maxAbsError": 4.730068925429265e-07,
+    "domain": "raw/Gamma RGBA; inputs include APP vertex light",
+    "notClaimed": "original backbuffer/captured light globals/driver FMA parity"
+  },
+  "staticOnly": "All 83 exported source ships use rigid MeshRenderers in their original hierarchy/reference pose; no Humanoid, weighted skin substitution, Animator/default-combat/landing/gear clip playback.",
+  "disabledOptionalEffects": "Ship additive flames without original COLOR channel omitted. Native absent-input stream defaults not proved. 14 room particle/distortion/sun FX omitted.",
+  "sourceDomain": "Original raw numeric Unity UVs; texture upload flipped once; NoColorSpace; explicit source Gamma fragment equations. APP ambient/key display lighting; no shared renderer output changes/backbuffer parity.",
+  "floorDisplayPolicy": "Original built-in Quad/source material/transform/texture. Explicit APP white COLOR input and no-fog/non-soft variant; native absent-channel/default-stream behavior not proved. Original texture includes floor imagery/reflection; no dynamic ship reflection/contact solver."
+}

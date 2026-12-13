@@ -1,0 +1,297 @@
+{
+  "key": "raddus",
+  "prefab": "unit.ship_raddus_pre",
+  "bundle": "ship_raddus_pre",
+  "bundleSha256": "6000fc6bf9e32b8d3671ccb068b8fc79157736007d46aacaa2bc2c2b50d04a26",
+  "assetFile": "CAB-a5527e9766436bb676c4c212292bad99",
+  "file": "models/raddus.glb",
+  "sha256": "83775c76b78efc13625cd21b95aaafe39001efb5a66f5b839e111afdd6543f44",
+  "bytes": 236660,
+  "vertices": 5655,
+  "meshes": 2,
+  "bounds": {
+    "min": [
+      -9.133010864257812,
+      -7.4922566413879395,
+      -43.93636703491211
+    ],
+    "max": [
+      9.133035659790039,
+      6.085631847381592,
+      45.76504898071289
+    ]
+  },
+  "materialShaders": [
+    "Custom/MatCap/Master Lit Ship"
+  ],
+  "sourceMaterialCount": 2,
+  "sourceTextureCount": 6,
+  "presentation": [
+    {
+      "type": "UnitComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 1050661392472793737
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 6907970109121684514
+        },
+        "m_Name": "",
+        "_hologramVFX": [],
+        "_persistentHologramVFX": [],
+        "_materializeVFX": [],
+        "_stealthVFX": [],
+        "_locked": [],
+        "_propStates": [],
+        "_unitReferenceAreas": {
+          "_head": {
+            "m_FileID": 0,
+            "m_PathID": 4579347255647199427
+          },
+          "_center": {
+            "m_FileID": 0,
+            "m_PathID": 7903097313123806374
+          },
+          "_hitAreas": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 575373283266803819
+            }
+          ],
+          "_weapon": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 2910542388320407814
+            }
+          ],
+          "_offhand": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -3581429078456407681
+            }
+          ],
+          "_feet": {
+            "m_FileID": 0,
+            "m_PathID": 1050661392472793737
+          },
+          "_uiArea": {
+            "m_FileID": 0,
+            "m_PathID": 542976630533811868
+          },
+          "_opponentUIArea": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "_targetReticle": {
+            "m_FileID": 0,
+            "m_PathID": 7903097313123806374
+          },
+          "_genericAreas": [
+            {
+              "Name": "raddus_cap_special_player_01",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -3600997909584623971
+              }
+            },
+            {
+              "Name": "raddus_cap_special_enemy_01",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -576645095574434005
+              }
+            },
+            {
+              "Name": "camermakerformations",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -3129903233783679283
+              }
+            },
+            {
+              "Name": "CapShipHitArea",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -8468653086607816870
+              }
+            },
+            {
+              "Name": "ENGINE",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -8256827745753578687
+              }
+            },
+            {
+              "Name": "HANGAR",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 7247959757726221445
+              }
+            }
+          ]
+        },
+        "_mainRenderer": {
+          "m_FileID": 0,
+          "m_PathID": -1748745116763343130
+        },
+        "_weaponRenderer": {
+          "m_FileID": 0,
+          "m_PathID": -1748745116763343130
+        },
+        "_suppressDeathSequence": 0,
+        "_boundsSizeOverride": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_unitRendererElements": [],
+        "_effectTimelines": []
+      }
+    },
+    {
+      "type": "ShipComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 1050661392472793737
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": -1747606629927779935
+        },
+        "m_Name": "",
+        "_vfxType": 0,
+        "_thrusterSFXKey": "",
+        "_laserSFXKey": ""
+      }
+    },
+    {
+      "type": "ShipUnitPresentation",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 1050661392472793737
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 4557537891206319591
+        },
+        "m_Name": "",
+        "_shipDetailPosition": {
+          "x": 0.7260000109672546,
+          "y": -0.30000001192092896,
+          "z": -0.6420000195503235
+        },
+        "_shipDetailRotation": {
+          "x": -17.125,
+          "y": -20.996999740600586,
+          "z": 9.873000144958496
+        },
+        "_shipDetailScale": 5.0,
+        "_leftBlueprintPosition": {
+          "x": 9.619999885559082,
+          "y": 2.2300000190734863,
+          "z": 0.4699999988079071
+        },
+        "_leftBlueprintRotation": {
+          "x": 0.0,
+          "y": 180.0,
+          "z": 0.0
+        },
+        "_leftBlueprintScale": 13.0,
+        "_rightBlueprintPosition": {
+          "x": -3.240000009536743,
+          "y": -1.340000033378601,
+          "z": 0.2529999911785126
+        },
+        "_rightBlueprintRotation": {
+          "x": 0.0,
+          "y": 90.0,
+          "z": 0.0
+        },
+        "_rightBlueprintScale": 11.0,
+        "_unlockCinematicName": "cap",
+        "_unlockScale": 1.5,
+        "_packOpeningPosition": {
+          "x": 0.7099999785423279,
+          "y": 0.4000000059604645,
+          "z": 7.130000114440918
+        },
+        "_packOpeningRotation": {
+          "x": 14.890000343322754,
+          "y": 122.54000091552734,
+          "z": -25.549999237060547
+        },
+        "_packOpeningScale": 4.0,
+        "_preBattlePosition": {
+          "x": -19.549999237060547,
+          "y": 12.899999618530273,
+          "z": 0.0
+        },
+        "_preBattleRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleScale": 1.0,
+        "_preBattleReinforcementPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementScale": 1.0
+      }
+    }
+  ],
+  "controllers": [
+    {
+      "animatorId": "6747760599913431392",
+      "controllerId": "0",
+      "avatarId": "0",
+      "controller": null,
+      "avatarSha256": null,
+      "animationEnabled": false,
+      "reason": "Authored prefab reference skin only; no combat/default-controller execution or landing-gear motion claimed"
+    }
+  ],
+  "pose": "original-prefab-reference-static",
+  "originalSourceUnitScale": 1,
+  "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+  "recipe": 2,
+  "sourceMeshes": [
+    {
+      "rendererId": "-6207643684106906738",
+      "gameObjectId": "5413653114064992113",
+      "name": "raddus_capship_2_mesh",
+      "meshId": "8602200852015719073",
+      "meshSha256": "e845874a9b1618a677c454462fb2ec6e2bbacc6d2b46de91c3f769be026faa33",
+      "vertices": 3728,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-1748745116763343130",
+      "gameObjectId": "-2666665447161134662",
+      "name": "raddus_capship_1_mesh",
+      "meshId": "6754158748660386017",
+      "meshSha256": "89b8b696c14eef23a2ef56a08b3440aae55a7cc9539b4a6876ae1c57745595ca",
+      "vertices": 1927,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+}

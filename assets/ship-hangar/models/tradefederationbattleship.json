@@ -1,0 +1,338 @@
+{
+  "key": "tradefederationbattleship",
+  "prefab": "unit.ship_tradefederationbattleship_pre",
+  "bundle": "ship_tradefederationbattleship_pre",
+  "bundleSha256": "3239334690fe76f432f594486d43aa6891c0a9f6aab9993f2a2507482d98d257",
+  "assetFile": "CAB-d3e31b5a30e0405b713c1ee494fea688",
+  "file": "models/tradefederationbattleship.glb",
+  "sha256": "8da2cbd60b760980a7367df1080372f67e63c8d841da6b008b52ffb950e93d18",
+  "bytes": 264468,
+  "vertices": 10000,
+  "meshes": 5,
+  "bounds": {
+    "min": [
+      -32.10975646972656,
+      0.6163011193275452,
+      -19.80160903930664
+    ],
+    "max": [
+      21.221567153930664,
+      14.493997573852539,
+      31.062898635864258
+    ]
+  },
+  "materialShaders": [
+    "Custom/MatCap/Master Lit Ship",
+    "Custom/Unlit/Texture (Additive)"
+  ],
+  "sourceMaterialCount": 4,
+  "sourceTextureCount": 9,
+  "presentation": [
+    {
+      "type": "ShipUnitPresentation",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": -5168763502039213672
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 4557537891206319591
+        },
+        "m_Name": "",
+        "_shipDetailPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_shipDetailRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_shipDetailScale": 1.0,
+        "_leftBlueprintPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_leftBlueprintRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_leftBlueprintScale": 1.0,
+        "_rightBlueprintPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_rightBlueprintRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_rightBlueprintScale": 1.0,
+        "_unlockCinematicName": "",
+        "_unlockScale": 1.5,
+        "_packOpeningPosition": {
+          "x": 0.8899999856948853,
+          "y": 0.6200000047683716,
+          "z": 6.760000228881836
+        },
+        "_packOpeningRotation": {
+          "x": 21.389999389648438,
+          "y": 138.47999572753906,
+          "z": -20.549999237060547
+        },
+        "_packOpeningScale": 2.5,
+        "_preBattlePosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleScale": 1.0,
+        "_preBattleReinforcementPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementScale": 1.0
+      }
+    },
+    {
+      "type": "ShipComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": -5168763502039213672
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": -1747606629927779935
+        },
+        "m_Name": "",
+        "_vfxType": 0,
+        "_thrusterSFXKey": "Play_ANM_ship_xwing_thrust",
+        "_laserSFXKey": "Play_VFX_xwing_laser_fire"
+      }
+    },
+    {
+      "type": "UnitComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": -5168763502039213672
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 6907970109121684514
+        },
+        "m_Name": "",
+        "_hologramVFX": [],
+        "_persistentHologramVFX": [],
+        "_materializeVFX": [],
+        "_stealthVFX": [],
+        "_locked": [],
+        "_propStates": [],
+        "_unitReferenceAreas": {
+          "_head": {
+            "m_FileID": 0,
+            "m_PathID": -5168763502039213672
+          },
+          "_center": {
+            "m_FileID": 0,
+            "m_PathID": -1092421772845837284
+          },
+          "_hitAreas": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -5390844650356051491
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 2368575307307320769
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 2805154500801524716
+            }
+          ],
+          "_weapon": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 6398870613545693601
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -5502373395503766486
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 2128993605837484463
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -5796771893264401382
+            }
+          ],
+          "_offhand": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -7466355736035572751
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -4795461395211154055
+            }
+          ],
+          "_feet": {
+            "m_FileID": 0,
+            "m_PathID": -5168763502039213672
+          },
+          "_uiArea": {
+            "m_FileID": 0,
+            "m_PathID": -1092421772845837284
+          },
+          "_opponentUIArea": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "_targetReticle": {
+            "m_FileID": 0,
+            "m_PathID": -1092421772845837284
+          },
+          "_genericAreas": [
+            {
+              "Name": "ENGINE",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 6901672780781047772
+              }
+            },
+            {
+              "Name": "HANGAR",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -8401790960465790820
+              }
+            }
+          ]
+        },
+        "_mainRenderer": {
+          "m_FileID": 0,
+          "m_PathID": 5452026667735814462
+        },
+        "_weaponRenderer": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "_suppressDeathSequence": 0,
+        "_boundsSizeOverride": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_unitRendererElements": [
+          {
+            "MainRenderer": {
+              "m_FileID": 0,
+              "m_PathID": -5802891953544761068
+            },
+            "ShadowRenderer": {
+              "m_FileID": 0,
+              "m_PathID": 0
+            }
+          }
+        ],
+        "_effectTimelines": []
+      }
+    }
+  ],
+  "controllers": [
+    {
+      "animatorId": "5805359657271641996",
+      "controllerId": "0",
+      "avatarId": "0",
+      "controller": null,
+      "avatarSha256": null,
+      "animationEnabled": false,
+      "reason": "Authored prefab reference skin only; no combat/default-controller execution or landing-gear motion claimed"
+    }
+  ],
+  "pose": "original-prefab-reference-static",
+  "originalSourceUnitScale": 1,
+  "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+  "recipe": 2,
+  "sourceMeshes": [
+    {
+      "rendererId": "-5802891953544761068",
+      "gameObjectId": "2834764164547730163",
+      "name": "unit_ship_tradefederation_battleship_mesh",
+      "meshId": "3275884895331465274",
+      "meshSha256": "2c584a2da4afe5fd0144c9bfcb4df5f7c09e5229e24fcbe86bdbdc984c091c44",
+      "vertices": 3891,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-2434165869012500716",
+      "gameObjectId": "8212889772125784437",
+      "name": "vfx_engine_flame3",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "5408934106016657276",
+      "gameObjectId": "1602211915051004564",
+      "name": "vfx_engine_flame2",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "5452026667735814462",
+      "gameObjectId": "7994318576266305868",
+      "name": "unit_ship_tradefederation_battleship_c_mesh",
+      "meshId": "-9199144114411213316",
+      "meshSha256": "1f3d57ccc28191d68f6e0915d38a77b8bbc4a5f3a524e765b21527d5c8791f9b",
+      "vertices": 2038,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "6336985235395957972",
+      "gameObjectId": "4363187884559950121",
+      "name": "vfx_engine_flame1",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+}

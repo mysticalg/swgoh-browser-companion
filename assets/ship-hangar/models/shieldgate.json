@@ -1,0 +1,49 @@
+{
+  "key": "shieldgate",
+  "prefab": "unit.ship_shieldgate_pre",
+  "bundle": "ship_shieldgate_pre",
+  "bundleSha256": "7b08f106e0558cf4118409b7571d117301e3b76ebd6793de445fda28a4ebf672",
+  "assetFile": "CAB-9c2b67d0eb7e93b462f90014b5e1cf25",
+  "file": "models/shieldgate.glb",
+  "sha256": "0e2bff2b2209ee4a927186b52a81f01c88349a6fd87a1f489cf3b1584f705723",
+  "bytes": 416376,
+  "vertices": 31650,
+  "meshes": 1,
+  "bounds": {
+    "min": [
+      -23.081453323364258,
+      -3.587440013885498,
+      -20.915451049804688
+    ],
+    "max": [
+      23.081453323364258,
+      1.7824387550354004,
+      20.915451049804688
+    ]
+  },
+  "materialShaders": [
+    "Custom/MatCap/Master Lit Ship"
+  ],
+  "sourceMaterialCount": 3,
+  "sourceTextureCount": 9,
+  "presentation": [],
+  "controllers": [],
+  "pose": "original-prefab-reference-static",
+  "originalSourceUnitScale": 1,
+  "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+  "recipe": 2,
+  "sourceMeshes": [
+    {
+      "rendererId": "-1190303104835881285",
+      "gameObjectId": "-4943718957931570600",
+      "name": "shield_gate_mesh",
+      "meshId": "6741278652722101111",
+      "meshSha256": "527fe37f4be6c3fb7ecec4bfe60faf9f18c73da97042d503428f56a67ec4da07",
+      "vertices": 10550,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+}
