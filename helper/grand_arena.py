@@ -107,6 +107,19 @@ def _find_match(response,session,profile):
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
 def run(session,payload,progress):
+ # Explicit verification uses the existing action/account queue, but never
+ # falls through to participation losses when the requested quest is absent.
+ if {'questId','maxQuestBattles'}&set(payload):
+  if set(payload)!={'questId','maxQuestBattles'}:raise ValueError('Choose questId and maxQuestBattles only for a bounded Grand Arena quest check')
+  quest_id=payload['questId'];maximum=payload['maxQuestBattles']
+  if not isinstance(quest_id,str) or not 1<=len(quest_id)<=300:raise ValueError('Choose a valid Grand Arena quest ID')
+  if type(maximum) is not int or maximum!=1:raise ValueError('A bounded Grand Arena quest check permits exactly one battle')
+  import grand_arena_quests
+  profile=account_snapshot(session)
+  if not grand_arena_quests.pending(session,profile,quest_id):
+   result=dict(results=[dict(activity='Grand Arena quest check',questId=quest_id,status='waiting',reason='No supported pending Grand Arena quest matches this quest ID; no battle sent')],battles=0,error=None)
+  else:profile,result=grand_arena_quests.run(session,profile,maximum=maximum,quest_id=quest_id,progress=progress)
+  return finish_snapshot(session,profile),dict(result,running=False)
  if set(payload)-{'maxLosses'}:raise ValueError('Unknown Grand Arena option')
  maximum=payload.get('maxLosses',1)
  if type(maximum)!=int or not 0<=maximum<=10:raise ValueError('Choose 0–10 native loss attempts')
