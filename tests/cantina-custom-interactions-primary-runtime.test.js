@@ -11,3 +11,11 @@ test('runtime owns full confirmed roster, stable four recommendations and shared
  const unselected=projection.frames[0].profile.roster.find(u=>!cohort.some(c=>c.instanceId===u.instanceId));await runtime.clickCharacter({...unselected,accountKey:'111111111',id:'111111111:'+unselected.instanceId},{scope:'roster'});assert(runtime.inspect().voicebox.coverage[unselected.definition]>0);
  runtime.confirmedProjection({ready:false});assert.equal(runtime.inspect().ownedInstances,0);enabled=false;runtime.frame(3);assert.equal(runtime.inspect().voicebox.muted,true);runtime.dispose();runtime.dispose();assert.equal(closed,0);assert.equal(starts,0);assert.equal(calls.filter(u=>u.endsWith('.json')).length,5);
 });
+test('versioned metadata paths require exact publication admission IDs and bounded preloading',async()=>{
+ const original=JSON.parse(fs.readFileSync(new URL('audio/dialogue-audio-manifest.json',base)));const extra={...original.entries[0],id:'f'.repeat(64),file:'classic/'+ 'f'.repeat(64)+'.mp3'};const expanded={...original,entries:[...original.entries,extra]};const fetched=[];
+ const options={assetBase:'https://private.invalid/cci/',metadataPaths:{'audio/dialogue-audio-manifest.json':'metadata/release-002/dialogue.json'},fetcher:async url=>{fetched.push(url.pathname);return new Response(url.pathname.endsWith('/dialogue.json')?JSON.stringify(expanded):fs.readFileSync(new URL(url.pathname.replace('/cci/',''),base)));},nativeEffectsContext:()=>null,isCurrent:()=>true,seed:'release',safePairs:()=>[],requestConversation:()=>null,viewFactory:()=>({show(){},hide(){},update(){},dispose(){}})};
+ await assert.rejects(createPrimaryRuntime(options),/unreviewed dialogue expansion/);
+ await assert.rejects(createPrimaryRuntime({...options,approvedDialogueIds:original.entries.map(r=>r.id)}),/admission IDs mismatch/);
+ const runtime=await createPrimaryRuntime({...options,approvedDialogueIds:expanded.entries.map(r=>r.id),preloadDialogueLimit:5});assert.equal(runtime.inspect().readyDialogue,5);assert(fetched.includes('/cci/metadata/release-002/dialogue.json'));runtime.dispose();
+ await assert.rejects(createPrimaryRuntime({...options,metadataPaths:{'database.json':'https://elsewhere.invalid/db.json'}}),/same-origin/);
+});
