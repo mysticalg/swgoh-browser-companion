@@ -1,0 +1,297 @@
+# Custom Cantina interactions — isolated integration handoff
+
+This package adds automatic Cantina dialogue and random original soundboard
+samples on character clicks in either the roster or Cantina. It creates no
+renderer, animation mixer, navigation engine, account poller, game RPC, TTS
+request, login gate or live deployment. Fixtures own their own test stages.
+
+Base checkout: `f54613cbc08e555c1f6725150fb3ba8f7b025ec1`. All implementation
+changes are in this package's assigned new-file namespaces. The parent retains
+population, task/reward anchors, scene lifecycle, models, movement and main UI.
+
+## Content and native identities
+
+`assets/cantina-custom-interactions/profiles.txt` and
+`cantina-custom-interactions/content.js` are the inspectable authored sources.
+`database.json` is their versioned, indexed runtime database; `schema.json`
+documents its records. The build rejects missing profiles, bad IDs, overlong
+turns, broken authored reply chains and unverified quotation text.
+
+The original mesh catalogue has 351 character identities. The newer primary
+native projection contains 534 base definitions: 459 type-1 rows and 75 ships.
+Those 459 rows are NOT 459 distinct collectible characters. The independent
+native audit distinguishes event, inherited, transformed and speeder-bike rows,
+retains record hashes, and never treats `any_obtainable` as ownership proof.
+The two additional authored persona candidates are `BIBFORTUNA` and
+`ASAJVENTRESS_BOUNTYHUNTER`; their presence is not a claim that a new model or
+live account unlock has been verified. See `native-definitions.json` and
+`coverage.json` for exact counts and remaining event/NPC identity gaps.
+
+Every authored persona has a distinct question style, subject, answer and
+speech/subtitle mode. Unknown-pair exchanges combine the speaker's authored
+question with the OTHER character's subject, that character's answer, their
+reciprocal question, and the first speaker's answer. These are coherent
+character-specific compositions, not individually hand-written scenes for
+every Cartesian pair. Bespoke directed exchanges are counted separately.
+Unknown relationships stay unknown; shared game affiliation is explicitly not
+proof of acquaintance. Significant relationships outside the explicit table
+remain an editorial expansion opportunity, not a claim of complete lore coverage.
+
+Exact runtime alias IDs are retained in turns and actor identity. Dialogue
+aliases NEVER authorize model, rig, animation, voice or ownership substitution.
+Unresolved native event/NPC IDs remain selectable when genuinely confirmed
+owned; dialogue stays unavailable rather than silently dropping the character.
+
+Short verified quotations have production/scene/source provenance. Original
+banter is labelled original. User-requested humorous characterization and
+cross-era meetings are explicit custom overrides. Nonverbal characters use
+vocalization/gesture subtitles rather than a forced human voice.
+
+## Parent population and cohort contract
+
+```js
+import {createDialogueDatabase} from './cantina-custom-interactions/database.js';
+import {selectCohort} from './cantina-custom-interactions/cohort.js';
+const dialogue = createDialogueDatabase(databaseJSON);
+const recommendation = selectCohort(confirmedProjection,
+  dialogue.ownershipDefinitions, {seed: sessionSeed, previous: previousCohort});
+```
+
+`confirmedProjection` is `{ready:true, scope:{accounts:[allyCode,...]}, frames}`.
+Each frame is `source:'confirmed-snapshot', confirmed:true`, with a profile
+containing allyCode, nonempty snapshotRevision, positive syncedAt, complete
+rosterCount and roster. Each roster row needs a unique nonzero native instanceId
+and exact definition/definitionId. Ships, conflicting types, partial/opponent
+frames, duplicates, preview/loan/temporary/NPC flags and unowned rows are rejected.
+Do not pass portraits, shard balances or supported-model lists as ownership.
+
+The recommendation is FOUR TOTAL per selected account, or the genuine smaller
+roster. Selection covers the full native character index, including characters
+without a current model or dialogue profile. Retained owned instances survive
+wallet/revision polls. New session seeds change the cohort deterministically.
+The parent applies this population and preserves its representative task/reward
+key `accountKey:instanceId`; do not add these four on top of another representative.
+
+## Automatic conversation mount/update contract
+
+```js
+import {createInteractionScheduler} from './cantina-custom-interactions/scheduler.js';
+import {mountConversationView} from './cantina-custom-interactions/view.js';
+// Import view.css through the parent's existing stylesheet/bundler route.
+const captions = mountConversationView({host: canvasOverlayHost,
+  projectHead, reservedRects, onEnabled: v => interactions.setEnabled(v),
+  onPacing: v => interactions.setPacing(v)});
+const interactions = createInteractionScheduler({database: dialogue,
+  seed: sessionSeed, isOwned, isCurrent, safePairs, requestConversation,
+  onTurn: intent => captions.show(intent), onClear: () => captions.hide(),
+  audio: optionalCachedDialogueAudio});
+// Called in the EXISTING scene update, with monotonic seconds.
+interactions.update({now, actors, visible, privacy, modal, reducedMotion,
+  scopeRevision: stableRoomAccountAndCohortRevision});
+captions.update({visible, privacy});
+// Scope/model removal, room exit, teardown, abort or parent motion takeover:
+interactions.cancel('parent-scene-change'); // or dispose() for final teardown
+```
+
+Actor handles must be stable for the life of the actual actor and include
+`{id:accountKey+':'+instanceId, accountKey, instanceId, definition, root, head}`.
+Optional native playback uses `nativeActor`, the EXACT existing source-provider
+object, with its verified original rig/skin receipt and pose lease adapter.
+Replacing a handle, revoking ownership/current generation or invalidating its
+reservation cancels the conversation. Ordinary snapshot revision changes should
+not recreate actor handles.
+
+`safePairs(actors,{reducedMotion})` returns nearby compatible pairs
+`{a:handle,b:handle,slot}` chosen by the parent navigation/reservation system.
+Actors can belong to different accounts. A matching UnitDef in two accounts
+still has two distinct actor identities. Maximum 128 injected actors and 8192
+candidate pairs; typical eight-account input is 32 actors and 496 candidate pairs.
+
+`requestConversation({actors:[a,b],exchange,slot,exclusive:true,posePolicy,
+maxMoving:2})` returns null or a synchronous lifecycle lease:
+
+* `valid()` checks current actors, generation, floor/furniture/full motion bounds
+  and exclusive motion ownership.
+* `ready()` becomes true only after safe approach, mutual attention/orientation
+  and stopping movement. It may initially be false; approach times out after 8s.
+* `update(now,{reducedMotion})` optionally advances parent-owned choreography.
+* `restore(reason)` restores previous motion/attention state, even on failures.
+* `release()` releases all spatial/pose claims; it must tolerate teardown.
+
+The parent reserves complete bodies and held objects, observes floor/furniture
+constraints, caps movers, and handles stop/restore. The module never synthesizes
+bone poses. `createNativeConversationRequest` optionally bridges to the existing
+immutable native standing-pair player. It validates exact source identities,
+opposite roles, full swept bounds and exclusive leases. Unsupported source rigs
+remain attention-only, explicitly reported by `lease.mode`. It does not claim
+unsupported walking, seating, cup contact, retargeting or full native social FSM.
+
+Only one conversation/caption/audible turn is scheduled. Default pair cooldown
+is 120s, speaker cooldown 30s and global conversation gap 15s. Bounded session
+history rotates variants. Caption pacing can be slowed without speeding audio.
+Audio duration/end controls turn completion, with a bounded stalled-device timeout.
+Hidden/modal/privacy/disable/reduced-motion/scope transitions cancel and restore.
+
+`projectHead(handle)` returns current native/anatomical head projection
+`{x,y,visible}` in overlay CSS pixels. `reservedRects()` returns task/reward and
+other UI rectangles in that coordinate system. Existing label layout keeps a
+single short bubble within the viewport and away from reserved UI, with a leader
+to the untouched head projection. Text uses DOM textContent, never HTML injection.
+
+## Character clicks in BOTH rooms
+
+```js
+import {createClassicVoicebox} from './cantina-custom-interactions/audio/voicebox.js';
+const voicebox = createClassicVoicebox({context: existingTrustedAudioContext,
+  destination: existingMasterGain, clips: classicManifest.clips,
+  characters: dialogue.ownershipDefinitions,
+  baseURL: new URL('./assets/cantina-custom-interactions/audio/classic/', appBase),
+  isOwned, isCurrent, now: () => sceneClockSeconds, seed: sessionSeed,
+  onBeforePlay: () => { interactions.cancel('character-click'); cachedDialogueAudio?.stop(); },
+  onSample: optionalSampleIndicator});
+// Keep all existing character selection/detail behavior, and add:
+await voicebox.playCharacter(clickedConfirmedHandle,{scope:'roster'});
+await voicebox.playCharacter(clickedConfirmedHandle,{scope:'cantina'});
+// Parent's existing update/lifecycle and Sound controls:
+voicebox.update({visible,privacy,modal,scope:currentRoom});
+voicebox.setMuted(masterSoundMuted); voicebox.setVolume(dialogueVolume);
+```
+
+Only reviewed character mappings are selected. Ewoks share the explicitly
+labelled species pool of the 30 numbered original sounds supplied by the user;
+these are not represented as recordings of a particular named Ewok. Adult
+prequel Kenobi and Old Ben have separate mappings. Adult unarmored Anakin never
+inherits armored Vader's voice; young Han/Lando never inherit the older film
+performances. Named original game performances and nonverbal species pools retain
+their game/film provenance; unsupported identities remain unmapped. Joke edits such
+as the board's altered sister line are excluded from actor pools. Stop buttons,
+hidden board intros and non-character effects are not random character samples.
+Unverified board labels are not displayed as film transcripts.
+
+Click selection is deterministic in tests, random across the matching pool,
+avoids immediate repeats and debounces rapid clicks. Playback checks ownership
+and room/generation both before and after loading, hashes the MP3, bounds the
+decode cache, stops the prior sample and cancels delayed starts on privacy/scope.
+It uses the existing trusted context and master destination and never resumes a
+context itself. The parent trusted click handles ordinary autoplay unlock.
+Music/ambience/effects controls remain independent.
+
+For the reverse direction, pass `onBeforePlay: () => !voicebox.inspect().active`
+to `createDialogueAudio`. A manually clicked sample then has priority over an
+automatic spoken turn; captions can continue while that turn stays silent.
+
+`audio/dialogue-audio-manifest.json` admits only transcript-verified original
+recordings to coherent automatic dialogue. The requested Vader/Old Ben greeting
+has an exact `classicAudioId` on its authored exchange. Use `createDialogueAudio`
+with that manifest and baseURL `assets/cantina-custom-interactions/audio/`;
+preload selected exchanges' turns before scheduling audio. Missing audio leaves
+captions intact. Do not treat every random click sample as a coherent reply.
+
+## Offline voice production and the human audition gate
+
+The human explicitly requested an audition before full generated speech and then
+reported that the first Old Ben sounded Australian and the delivery felt rushed.
+The revised audition uses a longer Old Ben reference, restrained generation,
+pitch-preserving pacing and 0.8s speaker pauses. Vader's accepted identity is
+preserved as the voice direction. Revised pacing/accent selection remains with
+the human. Do not start full-catalogue generation or enable generated speech live
+before the selected audition is approved. Original click samples are a separate,
+explicitly requested feature.
+
+Verified installed engine on **DAVE-DESKTOP**, not DAVE-DESKTOP-II:
+
+* Python: `C:/Users/drhoo/Documents/Codex/2026-05-31/can-you-make-me-a-gui/outputs/chatterbox_gui/.venv/Scripts/python.exe`
+* Chatterbox 0.1.7; PyTorch 2.6.0+cu124; CUDA available; RTX 4060 Ti.
+* Checkpoints: `C:/Users/drhoo/.cache/huggingface/hub/models--ResembleAI--chatterbox/snapshots/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18`.
+* Local `from_local(checkpoint,device)` and `generate(text,audio_prompt_path=...,...)`
+  verified against the actual installation; no reinstall or model download.
+
+The first six new lines produced 15.3s of MP3 speech in 24.25s for synthesis,
+including initial model loading (about 40s process wall time). Warm short-line
+generation was roughly 1.6–2.6s per line. All six transcribed to the intended
+text with the installed offline faster-whisper base.en model. These measurements
+do NOT prove accent or timbre quality; the user's audition supplies that judgment.
+The line inventory is over 120,000 unique speaker/text combinations. Full
+generation is therefore a substantial, resumable job, not a six-sample completion
+claim. Recompute a storage/time estimate after final voice/pacing choices.
+
+`cantina_custom_interactions_audio.py` implements hashed engine/settings/reference
+and text identity, local checkpoints only, one locked producer, bounded chunks,
+retry limits, SQLite checkpoints, atomic MP3/receipt publication, silence/clipping
+and duration checks, cancellation and per-line progress. Generated files remain
+`pending-review`; a generated file does not automatically enter live playback.
+`cantina_custom_interactions_audition.py` runs only a bounded six-line audition;
+the pacing and page tools create inspectable comparisons. No full batch has run.
+
+The initial read-only native audit inspected all 351 model packages, found 271
+voice-event names, resolved 247 to 498 media IDs, and traced exact Vader breathing
+and death references. Those references are not clean speech cloning sources.
+The user then explicitly authorized online samples and supplied Realm of Darkness.
+Online sources have independent provenance; never label them native game assets.
+
+## Import, rebuild and validation
+
+Original/generated recordings and scratch evidence are private ignored assets.
+No original audio, GLB, session file or account data is committed or published.
+Metadata has source URLs, hashes and exact readiness/gap counts. The importer
+reads the user's two character index pages, expands their linked boards, retains
+failures and unsupported formats, and caches bounded resumable chunks. Its
+`--limit` is an original-sample cache limit, not full TTS generation.
+
+```powershell
+python tools/cantina_custom_interactions_native_audit.py <primary-native-projection>
+node tools/cantina_custom_interactions_build.mjs
+python tools/cantina_custom_interactions_classics.py --limit 500
+python tools/cantina_custom_interactions_classic_manifest.py
+node --test tests/cantina-custom-interactions*.test.js
+node tools/cantina_custom_interactions_server.mjs
+node tools/cantina_custom_interactions_browser.mjs <evidence-directory>
+node tools/cantina_custom_interactions_native_browser.mjs <evidence-directory>
+node tools/cantina_custom_interactions_voicebox_browser.mjs <evidence-directory>
+```
+
+The localhost server reuses installed primary dependencies and private original
+models without copying them into Git. Configure `CANTINA_PRIMARY_ROOT` if moved.
+Browser plugin was unavailable, so validation used installed Playwright. Desktop
+and mobile screenshots, original MP3 decoding/playback state, privacy/mute and
+click behavior were inspected. The native fixture plays exact Ahsoka/Vader
+gesture frames 914/918, then verifies both pose owners and reservation release.
+The larger fixture exercises 4/16/32 actors, known pairs, strangers, variants and
+nonverbal characters. Missing primary pose admissions remain explicitly pending.
+
+Software-rendered fixture frame submission timings are not production GPU FPS.
+Scheduler-only 32-actor/496-pair p95 was approximately 7–13ms during testing;
+candidate admission is rate limited, and active conversation ticks avoid a full
+pair scan. Parent room nav, furniture placement, full population integration,
+physical output audibility and deployment are outside this isolated fixture.
+
+## Completed validation snapshot
+
+* 18 focused tests pass. Browser fixtures report no page errors and no horizontal
+  overflow at 1280×850 and 390×844. Exact native gesture lease/cancellation,
+  actual Cantina actor clicks, actual roster button clicks, Ewok original-sample
+  playback and mute/privacy stopping were exercised.
+* 353 authored persona profiles; 124,256/124,256 directed persona pairs resolve.
+  120 directed pairs have bespoke scenes; the other 124,136 use the distinct
+  authored character/topic compositions described above.
+* 92 native event/transformed aliases retain exact runtime IDs. All 210,222
+  directed pairs across the 459 native character definitions were checked:
+  197,580 pairs resolve across 445 supported runtime identities; 12,642 pairs
+  touch 14 unresolved event/NPC identities and remain explicit gaps. These are
+  not asserted to be missing collectible personas. `TKTROOPER_EVENT` is the only
+  unresolved row carrying `any_obtainable`; that tag alone is insufficient.
+* 125,401 unique speaker/text lines; 102,723 are English speech-mode lines.
+  Twelve generated audition lines exist across the two six-line revisions.
+  No generated line is enabled for live playback and no full TTS batch ran.
+* 87 soundboards indexed: 1,925 original sample entries, 1,923 privately cached.
+  Two source URLs return 404 (Jedi Academy Tusken samples 5 and 29). There are
+  1,120 cached mapped samples for 68 roster identities, including exactly 30
+  numbered Ewok sounds. Unmapped characters/effects remain in the archive and
+  are never substituted into a different character's click pool.
+
+Private source MP3s are under this checkout's
+`assets/cantina-custom-interactions/audio/classic/`. A cherry-pick transfers the
+metadata/code, not those ignored recordings: the parent should copy only this
+private asset directory to its corresponding private asset location, retaining
+the manifest fingerprints. The source importer can reconstruct the cache.
+Do not add those recordings to Git or a public asset release.
