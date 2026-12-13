@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conditional source Home state check</title><style>body{margin:0;background:#17151c}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../fixture/vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {createModernCantinaRoom} from '../cantina-modern-runtime/room.mjs';
+import {loadModernHomeCatalogue,resolveModernHomeState} from './home-state.mjs';
+const base=new URL('../../',import.meta.url),resolveAsset=path=>new URL(path,base);
+try{
+ const catalogue=await loadModernHomeCatalogue({resolveAsset});
+ const input={THREE,viewport:{width:innerWidth,height:innerHeight},state:'constructor-default-entry',
+  cameraStack:{scope:'pinned-rig-only',soloCamera:null,brainOverride:false,timelineOverride:false,priorities:{VCam_ArcMain:50,VCam_CloseUp:10}},
+  sceneContext:{resourceHandleClass:'RC.SceneResourceHandle',requestedSceneName:'scene.home_scene',renderSettingsSceneKey:'main'}};
+ const state=resolveModernHomeState(catalogue,input),room=await createModernCantinaRoom({THREE,resolveAsset,nativeGlobals:state.nativeGlobals});
+ const scene=new THREE.Scene();scene.add(room.root);
+ const camera=new THREE.PerspectiveCamera(state.camera.lens.verticalFieldOfView,innerWidth/innerHeight,state.camera.lens.near,state.camera.lens.far);
+ new THREE.Matrix4().fromArray(state.camera.roomLocalMatrix).decompose(camera.position,camera.quaternion,camera.scale);
+ const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x17151c);document.body.append(renderer.domElement);
+ const render=()=>{room.update(0);renderer.render(scene,camera);};render();
+ window.fixture={ready:true,THREE,state,input,catalogue,room,scene,camera,renderer,render,resolveAsset};
+}catch(error){window.fixture={ready:false,error:String(error)};throw error;}
+</script>

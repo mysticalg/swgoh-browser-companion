@@ -1,0 +1,1978 @@
+{
+  "schema": 1,
+  "baseCommit": "ea0b689364f9008b530dc419dd5b2be094bdd311",
+  "runtimeCommit": "b9040af366bb75357cfdc731f08c863859b8fe28",
+  "sceneCommit": "1e21851b8f3f6ac8711b7c41db4c126d496114c5",
+  "engineGlobalsCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+  "gameAssembly": {
+    "path": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+    "sha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6"
+  },
+  "metadata": {
+    "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\il2cpp_data\\Metadata\\global-metadata.dat",
+    "sha256": "9218503a79be217b31f544fc04a100470f6656f67348a9b85f775280c331a2fb",
+    "version": 39,
+    "literalLayout": "uint32 offset table with terminal sentinel; exact UTF8 spans"
+  },
+  "sources": [
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\level2",
+      "sha256": "593a38839dc94023ce60c446a4d54ad8696169f38ab1defcbb29373a9d5cb58d",
+      "bytes": 11223732
+    },
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\sharedassets2.assets",
+      "sha256": "3c7193e57ffe713dff71b80eec1ec2372861007d5f07fd8f9365706804809917",
+      "bytes": 4437368
+    },
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\resources.assets",
+      "sha256": "83f0811ad9222b45c80dcdbd022dbea468d106127a62a68efea34fe3ebb121b2",
+      "bytes": 45928624
+    },
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\globalgamemanagers.assets",
+      "sha256": "ebf70fcea32bd30747b6cdb68e10fab2522ed956949b4e546287e568b36a6d61",
+      "bytes": 1326340
+    }
+  ],
+  "sceneSpecSha256": "aa715118ac31d1cc748de516a9422d5859a219970299edff22589d33e4e6acd1",
+  "constructorDefaults": {
+    "HomeBaseEnvironment": {
+      "fieldOffset": "0x11b0",
+      "storeRva": "0x125d396",
+      "literal": {
+        "slotRva": "0x58576e8",
+        "encodedUsage": "0xa000db0f",
+        "literalIndex": 28039,
+        "metadataByteOffset": 1047527,
+        "utf8Hex": "7363656e652e686f6d655f7363656e65",
+        "value": "scene.home_scene"
+      }
+    },
+    "HomeBaseTableLayout": {
+      "fieldOffset": "0x11f8",
+      "storeRva": "0x125d414",
+      "literal": {
+        "slotRva": "0x5857ea0",
+        "encodedUsage": "0xa000d833",
+        "literalIndex": 27673,
+        "metadataByteOffset": 1042822,
+        "utf8Hex": "7072656661622e726f746174696f6e5f63616d6572615f726967",
+        "value": "prefab.rotation_camera_rig"
+      }
+    }
+  },
+  "rig": {
+    "requestedKey": "prefab.rotation_camera_rig",
+    "package": {
+      "name": "rotation_camera_rig",
+      "version": "18137480830392472528",
+      "declaredDownloadBytes": 5072,
+      "dependencies": []
+    },
+    "catalogueSha256": "5b42010148d22d6c41cb19e1be5f1b7cfd198f72ba0f6479d66a2210dc58cef6",
+    "cachePath": "C:\\Users\\drhoo\\AppData\\LocalLow\\Unity\\Electronic Arts_SWGoH\\rotation_camera_rig\\b846b5fbd01300000000000000000000\\__data",
+    "cacheSha256": "6c905d478b4d09afb89480d623af60856e04b1c72d61d3fa5dde63b48705ed5e",
+    "records": [
+      {
+        "id": "-8358055161353132778",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "3838d193bf1cf10384dbe69b87ecb56c174eb767f6dcc80bff6388086c66b859",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "6000996908067854726"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "-5281308515024880280"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "VCam_ArcMain",
+          "m_Tag": 0,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "-7171115948867451240",
+        "type": "MonoBehaviour",
+        "script": "CinemachineBrain",
+        "serializedSha256": "36a49905a4f2fb8b3662d548d05c3b14aaa8749b62ffbcda7fea07a31a718ab8",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "7620008925444716441"
+          },
+          "m_Enabled": 1,
+          "m_Script": {
+            "m_FileID": 0,
+            "m_PathID": "6575507587308341833"
+          },
+          "m_Name": "",
+          "m_ShowDebugText": 0,
+          "m_ShowCameraFrustum": 1,
+          "m_IgnoreTimeScale": 0,
+          "m_WorldUpOverride": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_UpdateMethod": 2,
+          "m_BlendUpdateMethod": 1,
+          "m_DefaultBlend": {
+            "m_Style": 1,
+            "m_Time": 1.0,
+            "m_CustomCurve": {
+              "m_Curve": [],
+              "m_PreInfinity": 2,
+              "m_PostInfinity": 2,
+              "m_RotationOrder": 4
+            }
+          },
+          "m_CustomBlends": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_CameraCutEvent": {
+            "m_PersistentCalls": {
+              "m_Calls": []
+            }
+          },
+          "m_CameraActivatedEvent": {
+            "m_PersistentCalls": {
+              "m_Calls": []
+            }
+          }
+        }
+      },
+      {
+        "id": "-7065647511748968693",
+        "type": "MonoBehaviour",
+        "script": "CinemachinePipeline",
+        "serializedSha256": "1efce22f043dcb942b5164a4d2745096b4754ded741e5a3e08fde048de67c5ae",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-2780318418909327134"
+          },
+          "m_Enabled": 1,
+          "m_Script": {
+            "m_FileID": 0,
+            "m_PathID": "5155211351789178306"
+          },
+          "m_Name": ""
+        }
+      },
+      {
+        "id": "-5845823858853354253",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "b544d64ca668cbd63f9c8569797ff933ded0dd77ce3d21010092cb56eb96237e",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "7535301178665280046"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "92173570342213579"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "prefab.rotation_camera_rig",
+          "m_Tag": 0,
+          "m_IsActive": false
+        }
+      },
+      {
+        "id": "-5281308515024880280",
+        "type": "MonoBehaviour",
+        "script": "CinemachineVirtualCamera",
+        "serializedSha256": "30a47c554db730777ef3e5eb95e71ed48ad122e8d806024249633c0399615f7e",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-8358055161353132778"
+          },
+          "m_Enabled": 1,
+          "m_Script": {
+            "m_FileID": 0,
+            "m_PathID": "-4218646418832036569"
+          },
+          "m_Name": "",
+          "m_ExcludedPropertiesInInspector": [
+            "m_Script"
+          ],
+          "m_LockStageInInspector": [],
+          "m_StreamingVersion": 20170927,
+          "m_Priority": 50,
+          "m_StandbyUpdate": 2,
+          "m_LookAt": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_Follow": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_Lens": {
+            "FieldOfView": 40.0,
+            "OrthographicSize": 10.0,
+            "NearClipPlane": 0.10000000149011612,
+            "FarClipPlane": 5000.0,
+            "Dutch": 0.0,
+            "ModeOverride": 0,
+            "LensShift": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "GateFit": 2,
+            "FocusDistance": 10.0,
+            "m_SensorSize": {
+              "x": 1.0,
+              "y": 1.0
+            }
+          },
+          "m_Transitions": {
+            "m_BlendHint": 0,
+            "m_InheritPosition": 0,
+            "m_OnCameraLive": {
+              "m_PersistentCalls": {
+                "m_Calls": []
+              }
+            }
+          },
+          "m_LegacyBlendHint": 0,
+          "m_ComponentOwner": {
+            "m_FileID": 0,
+            "m_PathID": "8132641129027178837"
+          }
+        }
+      },
+      {
+        "id": "-4548003432214553072",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "94877f9be1dd8f57e09ef50a78c584d68e801fcd779678cbc33142b06d8012cc",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "8132641129027178837"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "112860545310866721"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "cm",
+          "m_Tag": 0,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "-3508814542714202795",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "ce6aba47188b8891b83090725d23c0738089e37f244b39549e8faa3d99d22c42",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-2780318418909327134"
+          },
+          "m_LocalRotation": {
+            "x": -0.09584575146436691,
+            "y": -0.0,
+            "z": -0.0,
+            "w": 0.9953961968421936
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": -0.055164337158203125,
+            "z": 10.197890281677246
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "5096886611729375439"
+          }
+        }
+      },
+      {
+        "id": "-2780318418909327134",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "5b7de35114031cb6717859f39ef6e399be0f5b8ff484a778fd9ff2a61fc3ddd7",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "-3508814542714202795"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "-7065647511748968693"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "cm",
+          "m_Tag": 0,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "-252260877834751773",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "8fe03601fe4585253e6af0be22adf7abe342040b9275da5e0e22f828bc9d3762",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "6968589689440322319"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "CameraRoot",
+          "m_Tag": 0,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "92173570342213579",
+        "type": "MonoBehaviour",
+        "script": "EnvironmentArcCameraController",
+        "serializedSha256": "68bd942b1007758c465cfabaa70808f10c6ab4c9bb3e37f86481116ae51f749f",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-5845823858853354253"
+          },
+          "m_Enabled": 1,
+          "m_Script": {
+            "m_FileID": 0,
+            "m_PathID": "1440007763705574896"
+          },
+          "m_Name": "",
+          "_rotationRoot": {
+            "m_FileID": 0,
+            "m_PathID": "7283481659348899538"
+          },
+          "_mainCamera": {
+            "m_FileID": 0,
+            "m_PathID": "6278568708956965452"
+          },
+          "_autoRotateTime": 1.7999999523162842,
+          "_autoRotateEase": {
+            "m_Curve": [
+              {
+                "time": 0.0,
+                "value": 0.0,
+                "inSlope": 0.0,
+                "outSlope": 0.0,
+                "weightedMode": 0,
+                "inWeight": 0.0,
+                "outWeight": 0.0
+              },
+              {
+                "time": 0.2532767653465271,
+                "value": 0.16780033707618713,
+                "inSlope": 2.035088300704956,
+                "outSlope": 2.035088300704956,
+                "weightedMode": 0,
+                "inWeight": 0.3333333432674408,
+                "outWeight": 0.18243816494941711
+              },
+              {
+                "time": 0.4564661681652069,
+                "value": 0.6041712164878845,
+                "inSlope": 1.9146227836608887,
+                "outSlope": 1.9146227836608887,
+                "weightedMode": 0,
+                "inWeight": 0.34301313757896423,
+                "outWeight": 0.12881669402122498
+              },
+              {
+                "time": 1.0,
+                "value": 1.0,
+                "inSlope": 0.0,
+                "outSlope": 0.0,
+                "weightedMode": 0,
+                "inWeight": 0.0,
+                "outWeight": 0.0
+              }
+            ],
+            "m_PreInfinity": 2,
+            "m_PostInfinity": 2,
+            "m_RotationOrder": 4
+          },
+          "_clampYaw": 1,
+          "_minYaw": -35.0,
+          "_maxYaw": 35.0,
+          "_drawDebugForward": 0,
+          "_debugForwardLength": 2.0
+        }
+      },
+      {
+        "id": "112860545310866721",
+        "type": "MonoBehaviour",
+        "script": "CinemachinePipeline",
+        "serializedSha256": "df040ad89b64d6a094b6b0e4a75629878d1750c84043b36febd8bd815521d763",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-4548003432214553072"
+          },
+          "m_Enabled": 1,
+          "m_Script": {
+            "m_FileID": 0,
+            "m_PathID": "5155211351789178306"
+          },
+          "m_Name": ""
+        }
+      },
+      {
+        "id": "288360093341229718",
+        "type": "MonoBehaviour",
+        "script": "CinemachineVirtualCamera",
+        "serializedSha256": "d61b74abcdab9f663af11f992d2f92b0a319e43c9e0a5ef5bec5cc13fa7d5f3a",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "1857008708907293687"
+          },
+          "m_Enabled": 1,
+          "m_Script": {
+            "m_FileID": 0,
+            "m_PathID": "-4218646418832036569"
+          },
+          "m_Name": "",
+          "m_ExcludedPropertiesInInspector": [
+            "m_Script"
+          ],
+          "m_LockStageInInspector": [],
+          "m_StreamingVersion": 20170927,
+          "m_Priority": 10,
+          "m_StandbyUpdate": 2,
+          "m_LookAt": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_Follow": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_Lens": {
+            "FieldOfView": 40.0,
+            "OrthographicSize": 10.0,
+            "NearClipPlane": 0.10000000149011612,
+            "FarClipPlane": 5000.0,
+            "Dutch": 0.0,
+            "ModeOverride": 0,
+            "LensShift": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "GateFit": 2,
+            "FocusDistance": 10.0,
+            "m_SensorSize": {
+              "x": 1.0,
+              "y": 1.0
+            }
+          },
+          "m_Transitions": {
+            "m_BlendHint": 0,
+            "m_InheritPosition": 0,
+            "m_OnCameraLive": {
+              "m_PersistentCalls": {
+                "m_Calls": []
+              }
+            }
+          },
+          "m_LegacyBlendHint": 0,
+          "m_ComponentOwner": {
+            "m_FileID": 0,
+            "m_PathID": "-3508814542714202795"
+          }
+        }
+      },
+      {
+        "id": "1857008708907293687",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "2c844ac151aa0c15b8928de11994a6d1310df6c15f1d09b4d846abc1efba3f36",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "5096886611729375439"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "288360093341229718"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "VCam_CloseUp",
+          "m_Tag": 0,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "3375113012216674064",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "78df7714e39d96509272cb3e9270581a164dbe9e72ab8ebd77a65e5481145cb8",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "7283481659348899538"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "RotationRoot",
+          "m_Tag": 0,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "5096886611729375439",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "4b646b69b58d69f9216f629036fb2609313f8a20c160878b3f9bbe7541bdfebe",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "1857008708907293687"
+          },
+          "m_LocalRotation": {
+            "x": -0.0,
+            "y": -4.708853862389617e-10,
+            "z": -0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 2.5
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "-3508814542714202795"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "6968589689440322319"
+          }
+        }
+      },
+      {
+        "id": "6000996908067854726",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "6473f4d83e6aa70aea8eb2faf6fe58383196332b5fe07676d029f11c39edf392",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-8358055161353132778"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "8132641129027178837"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "6968589689440322319"
+          }
+        }
+      },
+      {
+        "id": "6278568708956965452",
+        "type": "Camera",
+        "script": null,
+        "serializedSha256": "650786ed05c0211e0e8cb7aa0133c67e3ec5d8b7215bfaa60396e16914039301",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "7620008925444716441"
+          },
+          "m_Enabled": 1,
+          "m_ClearFlags": 1,
+          "m_BackGroundColor": {
+            "r": 0.1921568661928177,
+            "g": 0.3019607961177826,
+            "b": 0.4745098054409027,
+            "a": 0.0
+          },
+          "m_projectionMatrixMode": 1,
+          "m_GateFitMode": 2,
+          "m_Iso": 200,
+          "m_ShutterSpeed": 0.004999999888241291,
+          "m_Aperture": 16.0,
+          "m_FocusDistance": 10.0,
+          "m_FocalLength": 50.0,
+          "m_BladeCount": 5,
+          "m_Curvature": {
+            "x": 2.0,
+            "y": 11.0
+          },
+          "m_BarrelClipping": 0.25,
+          "m_Anamorphism": 0.0,
+          "m_SensorSize": {
+            "x": 36.0,
+            "y": 24.0
+          },
+          "m_LensShift": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "m_NormalizedViewPortRect": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 1.0,
+            "height": 1.0
+          },
+          "near clip plane": 0.10000000149011612,
+          "far clip plane": 5000.0,
+          "field of view": 40.0,
+          "orthographic": false,
+          "orthographic size": 10.0,
+          "m_Depth": -1.0,
+          "m_CullingMask": {
+            "m_Bits": 4294882871
+          },
+          "m_RenderingPath": -1,
+          "m_TargetTexture": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "m_TargetDisplay": 0,
+          "m_TargetEye": 3,
+          "m_HDR": false,
+          "m_AllowMSAA": true,
+          "m_AllowDynamicResolution": false,
+          "m_ForceIntoRT": false,
+          "m_OcclusionCulling": true,
+          "m_StereoConvergence": 10.0,
+          "m_StereoSeparation": 0.02199999988079071
+        }
+      },
+      {
+        "id": "6968589689440322319",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "871b65041fcef7e325d171e25bbd31b2b4574efd5ab85039b9720959f1efa4f1",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-252260877834751773"
+          },
+          "m_LocalRotation": {
+            "x": 0.13917312026023865,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.9902681112289429
+          },
+          "m_LocalPosition": {
+            "x": -0.0,
+            "y": 2.200000047683716,
+            "z": 6.039999961853027
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "9096127729557191970"
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": "6000996908067854726"
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": "5096886611729375439"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "7283481659348899538"
+          }
+        }
+      },
+      {
+        "id": "7283481659348899538",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "b34cec66abdca39895ba6a5ef4f84b0f8ee2fd9f7d738586468726a387b9d072",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "3375113012216674064"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": -0.7071068286895752,
+            "z": 0.0,
+            "w": 0.7071068286895752
+          },
+          "m_LocalPosition": {
+            "x": 8.880000114440918,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "6968589689440322319"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "7535301178665280046"
+          }
+        }
+      },
+      {
+        "id": "7535301178665280046",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "b0547415a1778e2c980a038d6ae0132f27fe6f3976c2360c06f3f43a9aa37860",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-5845823858853354253"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "7283481659348899538"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          }
+        }
+      },
+      {
+        "id": "7620008925444716441",
+        "type": "GameObject",
+        "script": null,
+        "serializedSha256": "a9cb9028bf658afd22cdfd6277a809f8611bdd57123dd2f36b0a349bbb70d334",
+        "data": {
+          "m_Component": [
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "9096127729557191970"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "6278568708956965452"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "260848735847796005"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "-7171115948867451240"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "793893343494109090"
+              }
+            },
+            {
+              "component": {
+                "m_FileID": 0,
+                "m_PathID": "-4528311571449185090"
+              }
+            }
+          ],
+          "m_Layer": 0,
+          "m_Name": "Main Camera",
+          "m_Tag": 5,
+          "m_IsActive": true
+        }
+      },
+      {
+        "id": "8132641129027178837",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "d653b215146ea14d14befcf775d6a50aaf7438ef7514198a518a64db894c844a",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "-4548003432214553072"
+          },
+          "m_LocalRotation": {
+            "x": -0.09584575146436691,
+            "y": -0.0,
+            "z": -0.0,
+            "w": 0.9953961968421936
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": -0.055164337158203125,
+            "z": 10.197890281677246
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "6000996908067854726"
+          }
+        }
+      },
+      {
+        "id": "9096127729557191970",
+        "type": "Transform",
+        "script": null,
+        "serializedSha256": "164a82e2594f151cf797a944b517d976d2de69fe96d131ff6715dc769e8847bc",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "7620008925444716441"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "6968589689440322319"
+          }
+        }
+      }
+    ],
+    "embeddedComparison": "Same named native TRS, lens, priorities and arc settings as resources.assets embedded rig used by b904; cache has its own original object IDs",
+    "originalActiveSelf": false,
+    "entryActivationRva": "0x17def45"
+  },
+  "uiParents": {
+    "sourcePackage": "homebaseui_v2_view",
+    "cachePath": "C:\\Users\\drhoo\\AppData\\LocalLow\\Unity\\Electronic Arts_SWGoH\\homebaseui_v2_view\\00d5308709b552000000000000000000\\__data",
+    "cacheSha256": "9dc13bb09dc09d8b889ab1160e82f9ea25ba379978c86ed3cbd6d86bdbb4bf28",
+    "sceneRootGameObjectId": "4002755495061393309",
+    "environmentMarkerTransformId": "2841512569301618374",
+    "authoredChains": [
+      {
+        "id": "1660889723169720999",
+        "name": "Scene",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "4002755495061393309"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "2841512569301618374"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "-5570685600464287663"
+          }
+        },
+        "serializedSha256": "1207b8c16522adb326d9ce7933964152a982105aa45d749c905b4500ac664fa9"
+      },
+      {
+        "id": "-5570685600464287663",
+        "name": "ui.homebaseui_v2_view",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "3415421852187223871"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "-8335463479727607361"
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": "1660889723169720999"
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": "637264851462959861"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          }
+        },
+        "serializedSha256": "ef47499397bbf5cd2c034c172cc80d25681bb4248f04a0b82ffecec31e8b28dd"
+      },
+      {
+        "id": "2841512569301618374",
+        "name": "EnvironmentMarker",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "6382281721470957559"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "1660889723169720999"
+          }
+        },
+        "serializedSha256": "710b6044f70260b7a7301200fae8fc401292f04acbab2c2c820fbc64cfd336cc"
+      },
+      {
+        "id": "1660889723169720999",
+        "name": "Scene",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "4002755495061393309"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "2841512569301618374"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "-5570685600464287663"
+          }
+        },
+        "serializedSha256": "1207b8c16522adb326d9ce7933964152a982105aa45d749c905b4500ac664fa9"
+      },
+      {
+        "id": "-5570685600464287663",
+        "name": "ui.homebaseui_v2_view",
+        "data": {
+          "m_GameObject": {
+            "m_FileID": 0,
+            "m_PathID": "3415421852187223871"
+          },
+          "m_LocalRotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          },
+          "m_LocalPosition": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "m_LocalScale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "m_Children": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "-8335463479727607361"
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": "1660889723169720999"
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": "637264851462959861"
+            }
+          ],
+          "m_Father": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          }
+        },
+        "serializedSha256": "ef47499397bbf5cd2c034c172cc80d25681bb4248f04a0b82ffecec31e8b28dd"
+      }
+    ],
+    "runtimeMountNotObserved": true
+  },
+  "homeEntry": {
+    "resourcesLoadedRva": "0x17de500",
+    "lightingSetupCallRva": "0x17de7a0",
+    "rigParentingCallRva": "0x17deff9",
+    "scrollField": "HomeBaseView._scrollBarValue",
+    "scrollInitialValue": 0.5,
+    "scrollInitializerRva": "0x17edb0a",
+    "scrollReadRva": "0x17df058",
+    "rotateCallRva": "0x17df060",
+    "triggerRotationRva": "0x17df077",
+    "selectionScope": "Conditional original constructor-default resources-loaded home entry; not live/current state attestation"
+  },
+  "cameraPolicy": {
+    "priorityComparatorRva": "0x24c2ae0",
+    "priorityFieldOffset": "0x3c",
+    "activationFieldOffset": "0x40",
+    "order": "descending priority; descending activation ID for equal priority",
+    "brainSelectionRva": "0x247eca0",
+    "layerFilter": "first sorted camera whose GameObject layer is in output camera culling mask",
+    "extraCameraOrOverrideSelectionUnproved": true,
+    "coldDefaultVcamName": "VCam_ArcMain",
+    "yawFormula": "clamp((1-scroll)*minYaw+scroll*maxYaw,minYaw,maxYaw)",
+    "yawSpace": "rotation about world up from Awake-captured horizontal initialForward; descriptor is source-native authored parent frame",
+    "lookAt": null,
+    "follow": null,
+    "syntheticOrbitTarget": null,
+    "aspectInput": "caller viewport width/height; preserved vertical source lens; no fitted aspect-dependent pose"
+  },
+  "environmentPolicy": {
+    "setupRva": "0x1c700b0",
+    "handleTypeTestSlotRva": "0x5862770",
+    "sceneHandleClass": "RC.SceneResourceHandle",
+    "sceneHandleTypeIndex": 14007,
+    "sceneBranchRva": "0x1c70782",
+    "sceneLookupCallRva": "0x1c7079c",
+    "transferCallRva": "0x1c707bc",
+    "transferMethod": "SceneUtil.TransferToMainGlobalSettings",
+    "transferRva": "0xcb72f0",
+    "mainSceneName": {
+      "slotRva": "0x5900890",
+      "encodedUsage": "0xa000d0c9",
+      "literalIndex": 26724,
+      "metadataByteOffset": 1026634,
+      "utf8Hex": "6d61696e",
+      "value": "main"
+    },
+    "order": [
+      "remember caller active scene",
+      "lazily snapshot original main fog/ambient",
+      "read requested scene fog/ambient",
+      "apply that snapshot to main",
+      "restore caller active scene"
+    ],
+    "sceneFogProfile": "scene-authored",
+    "sceneBranchCallsEnvironmentApplyFog": false,
+    "prefabBranchApplyFogCallRva": "0x1c70725",
+    "prefabFogProfile": "environment-authored",
+    "snapshotRva": "0xcb76e0",
+    "applySnapshotRva": "0xcb7900",
+    "copiedFields": [
+      "fog",
+      "fogColor",
+      "fogMode",
+      "fogDensity",
+      "fogStartDistance",
+      "fogEndDistance",
+      "ambientLight"
+    ],
+    "restoreApi": "SceneUtil.RestoreOriginalMainGlobalSettings",
+    "restoreRva": "0xcb7230",
+    "homeReleaseRestoreOrdering": "HomeBaseView.OnRelease restores cached prefab EnvironmentComponent/ShadowComponent when present; no direct SceneUtil restore call found in that method. Broader view/scene cleanup ordering remains unproved.",
+    "profiles": {
+      "scene-authored": {
+        "enabled": true,
+        "mode": 1,
+        "start": 6.0,
+        "end": 60.0,
+        "density": 0.009999999776482582,
+        "color": [
+          0.16057655215263367,
+          0.1426960676908493,
+          0.24528300762176514
+        ]
+      },
+      "environment-authored": {
+        "enabled": true,
+        "mode": 1,
+        "start": 0.0,
+        "end": 80.0,
+        "density": 1.0,
+        "color": [
+          0.16470588743686676,
+          0.21176472306251526,
+          0.16862745583057404
+        ]
+      }
+    },
+    "ambientLightSceneAuthored": {
+      "r": 0.15533395111560822,
+      "g": 0.15533395111560822,
+      "b": 0.21383637189865112,
+      "a": 1.0
+    }
+  },
+  "timeline": {
+    "id": "sharedassets2.assets:739",
+    "name": "holotable_scavenger_timeline",
+    "serializedSha256": "c1c6fef042f5bb40c40fbf526c7c3207588fdb4d29c1c1c1b7c5daff1eee62ef",
+    "size": 236,
+    "decodedPrefixBytes": 200,
+    "remainingPayloadBytes": 36,
+    "rootTracks": [
+      {
+        "id": "731",
+        "name": "Activation Track",
+        "class": "ActivationTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "f5d8513b38e33849f040c591efff73024ed68139fff0088952930193f39cd63a"
+      },
+      {
+        "id": "751",
+        "name": "Animation Track",
+        "class": "AnimationTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "1572a4b75454364b20e07d733f822fbbbc3a26a5a3b3bcebab6b4061e1fb2e26"
+      },
+      {
+        "id": "770",
+        "name": "Activation Track (1)",
+        "class": "ActivationTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "057d102be30705b35ba8ab1593f3d1cce59746ed87d9bb304e7646c704d592ff"
+      },
+      {
+        "id": "745",
+        "name": "Activation Track (2)",
+        "class": "ActivationTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "390922c567b2219a954d3eff415aa9921283d970bf20d6f2484a0b61bad1768d"
+      },
+      {
+        "id": "714",
+        "name": "Activation Track (3)",
+        "class": "ActivationTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "5b9d054d4f1034ddaf29d69fe0b1efd8d8ac1f2522d7933a9da6a5e3f79b882c"
+      },
+      {
+        "id": "766",
+        "name": "Animator Trigger Track",
+        "class": "AnimatorTriggerTrack",
+        "namespace": "TimelineExtensions",
+        "serializedSha256": "3a8123d749cffeb716d062f1371fbafb7a0f3331ece68d7090f0cc3f5279531d"
+      },
+      {
+        "id": "773",
+        "name": "VFX_01",
+        "class": "ControlTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "7ff4d9b12519742f19057f9a4333a80c185c1a46ec50a965dbc01682e00a023a"
+      },
+      {
+        "id": "783",
+        "name": "VFX_02",
+        "class": "ControlTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "fecb76d0bf92a7c28110544190b66f7836b15680f90ae19fe6fa8ac307ba1b48"
+      },
+      {
+        "id": "748",
+        "name": "vfx_Malfunction",
+        "class": "ControlTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "ee074790a62ca2e0d2141655a989a15c35c47defb92907c5ebde7107e104651c"
+      },
+      {
+        "id": "762",
+        "name": "Totem tracks",
+        "class": "GroupTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "c26598bc2e6ba63d93919858b7ffbc57f2532bf1c395bfa60e0328359ea567af"
+      },
+      {
+        "id": "721",
+        "name": "AUDIO",
+        "class": "GroupTrack",
+        "namespace": "UnityEngine.Timeline",
+        "serializedSha256": "2963f2af997e6dcaf0f799ec487f794a7af3bcb708be6c463c70ce1d4fde7be5"
+      }
+    ],
+    "director": {
+      "id": "5066",
+      "type": "PlayableDirector",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": "212"
+        },
+        "m_Enabled": 1,
+        "m_PlayableAsset": {
+          "m_FileID": 2,
+          "m_PathID": "739"
+        },
+        "m_InitialState": 1,
+        "m_WrapMode": 1,
+        "m_DirectorUpdateMode": 1,
+        "m_InitialTime": 0.0,
+        "m_SceneBindings": [
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "731"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "458"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "751"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "4390"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "770"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "1731"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "745"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "577"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "714"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "778"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "766"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "1456"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "765"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "4387"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "742"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "4389"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "734"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "4394"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "703"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "210"
+            }
+          },
+          {
+            "key": {
+              "m_FileID": 2,
+              "m_PathID": "774"
+            },
+            "value": {
+              "m_FileID": 0,
+              "m_PathID": "210"
+            }
+          }
+        ],
+        "m_ExposedReferences": {
+          "m_References": [
+            [
+              "-2102990829",
+              {
+                "m_FileID": 0,
+                "m_PathID": "907"
+              }
+            ],
+            [
+              "-2038836850",
+              {
+                "m_FileID": 0,
+                "m_PathID": "907"
+              }
+            ],
+            [
+              "-1970510920",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "-1632210480",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1125"
+              }
+            ],
+            [
+              "-1559343280",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1329"
+              }
+            ],
+            [
+              "-1422149502",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "-1411766831",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "-1407027058",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "-1352921596",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "-1267459040",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "-1154579030",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1229"
+              }
+            ],
+            [
+              "-1095066190",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "-1071240590",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "-986686176",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1448"
+              }
+            ],
+            [
+              "-973116775",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "-940559015",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "-772533775",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "-766259814",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "-663001200",
+              {
+                "m_FileID": 0,
+                "m_PathID": "670"
+              }
+            ],
+            [
+              "-338979423",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "-301839095",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "-252961663",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "-204191110",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1229"
+              }
+            ],
+            [
+              "52304983",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1318"
+              }
+            ],
+            [
+              "108723625",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "232045862",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "391600247",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "393143728",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "521628331",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1125"
+              }
+            ],
+            [
+              "783568692",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1329"
+              }
+            ],
+            [
+              "1068581163",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "1148646025",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "1233105803",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1246"
+              }
+            ],
+            [
+              "1271723092",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1246"
+              }
+            ],
+            [
+              "1342723200",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "1445637605",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "1516801474",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "1530026034",
+              {
+                "m_FileID": 0,
+                "m_PathID": "692"
+              }
+            ],
+            [
+              "1588883494",
+              {
+                "m_FileID": 0,
+                "m_PathID": "0"
+              }
+            ],
+            [
+              "1864823763",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1125"
+              }
+            ],
+            [
+              "1868285608",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1278"
+              }
+            ],
+            [
+              "2062856609",
+              {
+                "m_FileID": 0,
+                "m_PathID": "1590"
+              }
+            ],
+            [
+              "2132909146",
+              {
+                "m_FileID": 0,
+                "m_PathID": "670"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "cameraSeek": "No camera track in root tracks or camera binding in this director; this is holotable_scavenger_timeline. No camera seek is derived from its initial time."
+  },
+  "outputCameraAuthored": {
+    "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": "7620008925444716441"
+    },
+    "m_Enabled": 1,
+    "m_ClearFlags": 1,
+    "m_BackGroundColor": {
+      "r": 0.1921568661928177,
+      "g": 0.3019607961177826,
+      "b": 0.4745098054409027,
+      "a": 0.0
+    },
+    "m_projectionMatrixMode": 1,
+    "m_GateFitMode": 2,
+    "m_Iso": 200,
+    "m_ShutterSpeed": 0.004999999888241291,
+    "m_Aperture": 16.0,
+    "m_FocusDistance": 10.0,
+    "m_FocalLength": 50.0,
+    "m_BladeCount": 5,
+    "m_Curvature": {
+      "x": 2.0,
+      "y": 11.0
+    },
+    "m_BarrelClipping": 0.25,
+    "m_Anamorphism": 0.0,
+    "m_SensorSize": {
+      "x": 36.0,
+      "y": 24.0
+    },
+    "m_LensShift": {
+      "x": 0.0,
+      "y": 0.0
+    },
+    "m_NormalizedViewPortRect": {
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1.0,
+      "height": 1.0
+    },
+    "near clip plane": 0.10000000149011612,
+    "far clip plane": 5000.0,
+    "field of view": 40.0,
+    "orthographic": false,
+    "orthographic size": 10.0,
+    "m_Depth": -1.0,
+    "m_CullingMask": {
+      "m_Bits": 4294882871
+    },
+    "m_RenderingPath": -1,
+    "m_TargetTexture": {
+      "m_FileID": 0,
+      "m_PathID": "0"
+    },
+    "m_TargetDisplay": 0,
+    "m_TargetEye": 3,
+    "m_HDR": false,
+    "m_AllowMSAA": true,
+    "m_AllowDynamicResolution": false,
+    "m_ForceIntoRT": false,
+    "m_OcclusionCulling": true,
+    "m_StereoConvergence": 10.0,
+    "m_StereoSeparation": 0.02199999988079071
+  },
+  "sourceEase": {
+    "m_Curve": [
+      {
+        "time": 0.0,
+        "value": 0.0,
+        "inSlope": 0.0,
+        "outSlope": 0.0,
+        "weightedMode": 0,
+        "inWeight": 0.0,
+        "outWeight": 0.0
+      },
+      {
+        "time": 0.2532767653465271,
+        "value": 0.16780033707618713,
+        "inSlope": 2.035088300704956,
+        "outSlope": 2.035088300704956,
+        "weightedMode": 0,
+        "inWeight": 0.3333333432674408,
+        "outWeight": 0.18243816494941711
+      },
+      {
+        "time": 0.4564661681652069,
+        "value": 0.6041712164878845,
+        "inSlope": 1.9146227836608887,
+        "outSlope": 1.9146227836608887,
+        "weightedMode": 0,
+        "inWeight": 0.34301313757896423,
+        "outWeight": 0.12881669402122498
+      },
+      {
+        "time": 1.0,
+        "value": 1.0,
+        "inSlope": 0.0,
+        "outSlope": 0.0,
+        "weightedMode": 0,
+        "inWeight": 0.0,
+        "outWeight": 0.0
+      }
+    ],
+    "m_PreInfinity": 2,
+    "m_PostInfinity": 2,
+    "m_RotationOrder": 4
+  },
+  "nativeNumericalChecks": {
+    "method": "Exact original GameAssembly arithmetic, synthetic objects, bounded Unicorn; no DLL/OS/client execution",
+    "yawRva": "0x17b0faf..0x17b0ff0",
+    "yaw": [
+      {
+        "normalizedScroll": -0.25,
+        "targetYaw": -35.0
+      },
+      {
+        "normalizedScroll": 0,
+        "targetYaw": -35.0
+      },
+      {
+        "normalizedScroll": 0.25,
+        "targetYaw": -17.5
+      },
+      {
+        "normalizedScroll": 0.5,
+        "targetYaw": 0.0
+      },
+      {
+        "normalizedScroll": 0.75,
+        "targetYaw": 17.5
+      },
+      {
+        "normalizedScroll": 1,
+        "targetYaw": 35.0
+      },
+      {
+        "normalizedScroll": 1.25,
+        "targetYaw": 35.0
+      }
+    ],
+    "priorityRva": "0x24c2ae0",
+    "priorityComparator": [
+      {
+        "priorityA": 50,
+        "priorityB": 10,
+        "activationA": 0,
+        "activationB": 0,
+        "result": -1
+      },
+      {
+        "priorityA": 10,
+        "priorityB": 50,
+        "activationA": 0,
+        "activationB": 0,
+        "result": 1
+      },
+      {
+        "priorityA": 50,
+        "priorityB": 50,
+        "activationA": 3,
+        "activationB": 7,
+        "result": 1
+      },
+      {
+        "priorityA": 50,
+        "priorityB": 50,
+        "activationA": 7,
+        "activationB": 3,
+        "result": -1
+      }
+    ]
+  },
+  "unknowns": [
+    "GameConstants.ApplyOverrides/current values, returning-home retained scroll, user drag/focus/unlock/popup state",
+    "External/solo/timeline/brain override cameras and equal-priority activation IDs outside this pinned rig",
+    "AutoRotate/zoom coroutine execution and complete cinematic override graph; no source-selected seek invented",
+    "Runtime UI mount transforms beyond the authored identity chains",
+    "Caller ordering for restoring original main settings after home scene exit; original-main snapshot is runtime data",
+    "Final render-target/output transfer remains unproved; source camera HDR flag is false, not a swapchain capture"
+  ]
+}

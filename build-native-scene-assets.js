@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 export const NATIVE_SCENE_PACKAGES = Object.freeze([
   'assets/cantina-modern', 'assets/cantina-modern-runtime', 'assets/cantina-modern-engine-globals',
   'assets/cantina-modern-npc-playback',
+  'assets/cantina-modern-home-state', 'assets/cantina-owned-interactions',
   'assets/roster-room-source-evidence', 'assets/roster-room-pose-gaps', 'assets/roster-room-pose-remaining15',
 ]);
 export function nativeSceneAssets({root = fileURLToPath(new URL('.', import.meta.url))} = {}) {
