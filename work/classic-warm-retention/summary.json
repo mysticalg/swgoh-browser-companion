@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "sourceManifest": {
+    "main.js": "6649738b974b1eb85be437acf2ce92f29dd0ee10b3d43d438cdf616c4f31bcf2",
+    "companion-scene-views.js": "e44e90acff05b347b22f87cbe8f559b4dc8d997780129761169f383cb11668be"
+  },
+  "buildIndexSha256": "1d31237613e986daf42335974c9412c7c77ac836b71a28de5562c192d773e76b",
+  "initialClassicRequests": 0,
+  "classic": [
+    {
+      "cycle": 0,
+      "variant": "classic",
+      "ackMs": 18845,
+      "settledMs": 19249,
+      "staticGETs": 60,
+      "actorCount": 11,
+      "actorRootsReused": 11,
+      "geometryCount": 43,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 1,
+      "variant": "classic",
+      "ackMs": 85,
+      "settledMs": 505,
+      "staticGETs": 0,
+      "actorCount": 11,
+      "actorRootsReused": 11,
+      "geometryCount": 43,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 2,
+      "variant": "classic",
+      "ackMs": 96,
+      "settledMs": 525,
+      "staticGETs": 0,
+      "actorCount": 11,
+      "actorRootsReused": 11,
+      "geometryCount": 43,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 3,
+      "variant": "classic",
+      "ackMs": 182,
+      "settledMs": 630,
+      "staticGETs": 1,
+      "actorCount": 11,
+      "actorRootsReused": 11,
+      "geometryCount": 43,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 4,
+      "variant": "classic",
+      "ackMs": 82,
+      "settledMs": 498,
+      "staticGETs": 0,
+      "actorCount": 11,
+      "actorRootsReused": 11,
+      "geometryCount": 43,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    }
+  ],
+  "modern": [
+    {
+      "cycle": 0,
+      "variant": "modern",
+      "ackMs": 115,
+      "settledMs": 610,
+      "staticGETs": 0,
+      "actorCount": 12,
+      "actorRootsReused": 12,
+      "geometryCount": 36,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 1,
+      "variant": "modern",
+      "ackMs": 132,
+      "settledMs": 649,
+      "staticGETs": 0,
+      "actorCount": 12,
+      "actorRootsReused": 12,
+      "geometryCount": 36,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 2,
+      "variant": "modern",
+      "ackMs": 119,
+      "settledMs": 606,
+      "staticGETs": 0,
+      "actorCount": 12,
+      "actorRootsReused": 12,
+      "geometryCount": 36,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 3,
+      "variant": "modern",
+      "ackMs": 164,
+      "settledMs": 666,
+      "staticGETs": 0,
+      "actorCount": 12,
+      "actorRootsReused": 12,
+      "geometryCount": 36,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    },
+    {
+      "cycle": 4,
+      "variant": "modern",
+      "ackMs": 114,
+      "settledMs": 608,
+      "staticGETs": 0,
+      "actorCount": 12,
+      "actorRootsReused": 12,
+      "geometryCount": 36,
+      "labelsReused": true,
+      "fullyPreparedAtAck": true
+    }
+  ],
+  "noticeClock": {
+    "before": {
+      "time": 33.06399999809173,
+      "delay": 0,
+      "label": 3
+    },
+    "after": {
+      "connected": true,
+      "time": 0,
+      "delay": -50.6639999995823,
+      "label": 3
+    }
+  },
+  "cohort": {
+    "before": {
+      "oldRoots": 11,
+      "oldSkins": 32
+    },
+    "changed": {
+      "oldDetached": true,
+      "disposedSkins": 32,
+      "accounts": 7,
+      "labelsCorrect": true,
+      "cache": {
+        "building": false,
+        "ready": true,
+        "accounts": 7,
+        "actorCount": 10,
+        "cachedLabelRecords": 22,
+        "disposed": false
+      }
+    }
+  },
+  "hangarReturn": {
+    "elapsedMs": 3074,
+    "actorRootsPreserved": 11,
+    "labelsPreserved": 8,
+    "staticGETs": 115
+  },
+  "cancel": {
+    "oldSuperseded": true,
+    "modernAccepted": true
+  },
+  "teardown": {
+    "cache": {
+      "building": false,
+      "ready": true,
+      "accounts": 7,
+      "actorCount": 0,
+      "cachedLabelRecords": 0,
+      "disposed": true
+    },
+    "labels": 0
+  },
+  "errors": [],
+  "blocked": []
+}

@@ -37,7 +37,7 @@ function entriesFor(accounts){
 
 /** Actual renderer/view owner. Static assets and the existing status events are
  * its only inputs. Classic remains mounted and paused while another view runs. */
-export async function createCompanionSceneViews({renderer,canvas,controlHost,initialAccounts=[],initialStatus=null,savePreference,prepareClassic,prepareNativeMotion,onActiveChange=()=>{},resolveAsset=p=>new URL(p,document.baseURI).href}={}){
+export async function createCompanionSceneViews({renderer,canvas,controlHost,initialAccounts=[],initialStatus=null,savePreference,prepareClassic,whenClassicSettled,disposeClassic,prepareNativeMotion,onActiveChange=()=>{},resolveAsset=p=>new URL(p,document.baseURI).href}={}){
  if(!renderer?.render||!canvas||!controlHost?.ownerDocument)throw TypeError('Existing renderer, canvas and left control host required');
  await restorePrivateBrowserPreferences();
  const document=controlHost.ownerDocument,outer=document.createElement('section'),host=document.createElement('div'),note=document.createElement('aside'),rosterNotice=document.createElement('p');
@@ -138,6 +138,6 @@ export async function createCompanionSceneViews({renderer,canvas,controlHost,ini
   getAnchor:(account,id)=>active.view==='cantina'&&active.variant==='modern'?modern?.actors.get(String(account)+':'+id)||null:null,isClassic:()=>activeReady&&active.view==='cantina'&&active.variant==='classic',isRoster:()=>active.view==='roster-room',
   frame,pause(){lastClock=null;modern?.social?.pause();},resetCamera(){if(active.view==='ship-hangar')hangar?.resetCamera();else if(modern)resetModernHome(modern);},showOverview(){if(active.view==='ship-hangar')hangar?.resetCamera();else if(modern)resetModernOverview(modern);},
   setAccounts(next){accounts=Array.isArray(next)?next:[];if(modern)void scheduleActors(modern);},
-  async whenSettled(){await controls.whenSettled();if(modern)await modern.actorWork;if(roster&&active.view==='roster-room')await roster.whenSettled();await hangar?.whenSettled();return this.getState();},
-  destroy(){if(dead)return;dead=true;lifetime.abort();feed.destroy();controls.destroy();preferences.destroy();window.removeEventListener('swgoh:privacy-mode',privacyChange);destroyModern(modern);modern=null;const hangarCleanup=hangar?.destroy();roster?.destroy();rosterWeapons?.dispose();rosterProvider?.destroy();provider?.destroy();socialProvider?.dispose();outer.remove();note.remove();controlsHost.remove();canvas.hidden=false;delete document.body.dataset.sceneView;delete document.body.dataset.cantinaVariant;return hangarCleanup;}};
+  async whenSettled(){await ready;await controls.whenSettled();if(active.view==='cantina'&&active.variant==='classic')await whenClassicSettled?.();if(modern)await modern.actorWork;if(roster&&active.view==='roster-room')await roster.whenSettled();await hangar?.whenSettled();return this.getState();},
+  destroy(){if(dead)return;dead=true;lifetime.abort();feed.destroy();controls.destroy();preferences.destroy();window.removeEventListener('swgoh:privacy-mode',privacyChange);destroyModern(modern);modern=null;disposeClassic?.();const hangarCleanup=hangar?.destroy();roster?.destroy();rosterWeapons?.dispose();rosterProvider?.destroy();provider?.destroy();socialProvider?.dispose();outer.remove();note.remove();controlsHost.remove();canvas.hidden=false;delete document.body.dataset.sceneView;delete document.body.dataset.cantinaVariant;return hangarCleanup;}};
 }
