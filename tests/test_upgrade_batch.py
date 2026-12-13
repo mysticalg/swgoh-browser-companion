@@ -245,6 +245,44 @@ def integrated_upgrades():
 
 
 class UpgradeAllIntegrationTests(unittest.TestCase):
+    def test_default_grouping_preserves_budget_and_one_native_request_limit(self):
+        equipment, crafting = data();candidate = integrated_upgrades()
+        requirements = [{'base': 'A', 'name': 'Character A', 'kind': 'gear', 'target': 2}]
+        with patch.object(candidate, 'DATA', equipment), patch.object(traincraft, 'DATA', crafting):
+            s = Session()
+            _, result = candidate.run(s, {'legendGoal': 'chosen-targets', 'creditLimit': 25}, lambda value: None,
+                                      requirements=requirements, enrich_result=False)
+            self.assertIsNone(result['error']);self.assertEqual(result['creditsSpent'], 20)
+            self.assertEqual(len(s.slots), 2);self.assertEqual(s.tier, 1);self.assertEqual(s.wallet[2], 150)
+            self.assertEqual(s.calls, ['GetInitialData', 'Craft', 'GetInitialData', 'SlotEquipment', 'GetInitialData'])
+            s = Session()
+            _, result = candidate.run(s, {'legendGoal': 'chosen-targets', 'creditLimit': 100}, lambda value: None,
+                                      requirements=requirements, enrich_result=False, max_actions=1)
+            self.assertEqual(s.calls, ['GetInitialData', 'Craft', 'GetInitialData'])
+            self.assertEqual(result['creditsSpent'], 60);self.assertEqual(len(s.slots), 0)
+
+    def test_upgrade_loop_propagates_cancel_and_stops_after_ambiguous_applied_group(self):
+        from job_control import JobCancelled
+        from urllib.error import URLError
+        equipment, crafting = data();candidate = integrated_upgrades()
+        requirements = [{'base': 'A', 'name': 'Character A', 'kind': 'gear', 'target': 2}]
+        with patch.object(candidate, 'DATA', equipment), patch.object(traincraft, 'DATA', crafting):
+            s = Session();s.transport_error = JobCancelled('fixture cancelled')
+            with self.assertRaises(JobCancelled):
+                candidate.run(s, {'legendGoal': 'chosen-targets', 'creditLimit': 100}, lambda value: None,
+                              requirements=requirements, enrich_result=False)
+            self.assertEqual(s.calls, ['GetInitialData', 'Craft'])
+            s = Session();send = s.rpc
+            def applied_then_lost(service, method, payload):
+                send(service, method, payload)
+                raise URLError('fixture response lost after native apply')
+            s.rpc = applied_then_lost
+            _, result = candidate.run(s, {'legendGoal': 'chosen-targets', 'creditLimit': 100}, lambda value: None,
+                                      requirements=requirements, enrich_result=False)
+            self.assertTrue(result['error']);self.assertEqual(s.calls, ['GetInitialData', 'Craft'])
+            self.assertEqual(s.wallet[1], 940);self.assertEqual(s.slots, {});self.assertEqual(s.tier, 1)
+            self.assertTrue(s._native_gear_batch_state.blocked)
+
     def test_same_complete_tier_uses_fewer_real_native_requests_and_refreshes(self):
         equipment, crafting = data();candidate = integrated_upgrades();baseline = Session();grouped = Session()
         payload = {'legendGoal': 'chosen-targets', 'creditLimit': 100}

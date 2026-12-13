@@ -1,7 +1,8 @@
 """Opt-in owned-gear and relic upgrades for the selected Legend's prerequisite units."""
-import gzip,json,hashlib
+import gzip,json,hashlib,uuid
+import upgrade_batch
 from pathlib import Path
-from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot
+from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot,native_session
 import legends
 import traincraft
 from farming import balance
@@ -137,15 +138,25 @@ def quotes(initial,profile,goal,requirements=None):
     else:valid=False;break
    if valid and balance(profile,1)>=credits:rows.append(dict(base=base,name=req['name'],kind='relic',unitId=id,target=next_level,protoTier=next_level+2,credits=credits,materials=needed,equipment=[]))
  for row in rows:
+  if row['kind'] in ('craft','gear-slot'):
+   permission=next((r for r in selected['requirements'] if r['base']==row['base'] and r['kind'] in ('gear','relic')),None)
+   if permission:row.update(gearBatchAllowed=not permission.get('slotCounter',False),authorizedGearTarget=13 if permission['kind']=='relic' else permission['target'])
   req=next((r for r in selected['requirements'] if r['base']==row['base'] and r.get('questCounter') and (row['kind']=='gear-slot' if r.get('slotCounter') else row['kind']=='gear-tier')),None)
   if req:row['questCounter']=req['questCounter']
  return rows
 
-def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True,batch_slots=False):
+def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True,batch_slots=False,batch_actions=True):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
  profile=account_snapshot(session);results=[];spent=0;error=None;focus=None;rejection=None
+ gear_runner=upgrade_batch.NativeGearBatchRunner(session) if batch_actions else None
+ gear_run_id=uuid.uuid4().hex
+ if gear_runner:
+  try:gear_runner.accept_fresh_baseline(profile)
+  except (ValueError,upgrade_batch.UpgradeBatchBlocked):
+   if native_session(session):raise
+   gear_runner=None
  if requirements is None and payload['legendGoal']=='QUESTS':
   from objectives import upgrade_groups
   requirements=[]
@@ -179,6 +190,24 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
      candidate['target']=min(candidate['target'],max((int(index)+1 for index,value in table.items() if value<=candidate['expectedXp']),default=first(unit,9)))
   row=next((r for r in candidates if r['credits']<=budget-spent),None)
   if not row:break
+  if gear_runner:
+   batch=upgrade_batch.prepare(session._initial,profile,row,equipment_data=DATA,crafting_data=traincraft.DATA,craft_step=traincraft.craft_step,credit_limit=budget-spent,max_entries=6,request_token=getattr(session,'_request_token',None))
+   if batch:
+    try:
+     fresh,group=gear_runner.execute(batch,gear_run_id+':'+str(_))
+     if group.get('duplicate'):error='Gear group was already handled; stopped without resending';break
+     profile=fresh;spent+=group['creditsSpent']
+     receipt=dict(group,activity=row['name']+' '+batch.kind,target=row['target'],credits=group['creditsSpent'])
+     results.append(receipt);error=group.get('error')
+     emit(f"{row['name']} {batch.kind}: {batch.count} actions in one native request · {'verified' if not error else 'unverified'}",'warning' if error else 'success')
+     progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True,error=error))
+     if error:break
+     continue
+    except RpcError as failure:
+     error=f"{row['name']} {batch.kind}: server code {failure.code}; stopped without retrying"
+     results.append(dict(activity=row['name']+' '+batch.kind,status='rejected',serverCode=failure.code,expectedCredits=batch.credits,actionsGrouped=batch.count));break
+    except Exception:
+     error='Native gear group could not be confirmed; stopped without retrying';break
   if batch_slots:row=owned_slot_batch(session._initial,row)
   before=balance(profile,1);before_crystals=balance(profile,2);before_currencies={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   request=field(1,row['unitId'])
