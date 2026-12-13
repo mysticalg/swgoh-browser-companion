@@ -23,3 +23,15 @@ test('Cantina to roster hides dedicated controls host, stops dialogue and permit
  adapter.frame(1);assert.equal(viewPolicy.visible,false);adapter.setPolicy({sceneScope:'hidden'});await adapter.clickCharacter({},'roster');assert.equal(plays,2);
  adapter.setPolicy({sceneScope:'cantina'});assert.equal(host.hidden,false);adapter.setPolicy({muted:true});await adapter.clickCharacter({},'cantina');assert.equal(plays,2);adapter.dispose();assert.equal(host.hidden,false);
 });
+import fs from 'node:fs';import {createDialogueDatabase} from '../cantina-custom-interactions/database.js';
+test('muting stops voices while captions and controls progress; unmuting never replays current lines',()=>{
+ const database=createDialogueDatabase(JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json',import.meta.url))));
+ const actors=['LUKESKYWALKER','OLDBENKENOBI'].map((definition,i)=>({id:'111111111:'+i,accountKey:'111111111',instanceId:String(i),definition}));
+ let plays=0,stops=0,shown=[],current=null,releases=0;const host={hidden:false};
+ const adapter=createParentAdapter({database,characters:database.ownershipDefinitions,seed:'mute',host,isOwned:()=>true,isCurrent:()=>true,safePairs:rows=>[{a:rows[0],b:rows[1],slot:'safe'}],requestConversation:()=>({valid:()=>true,ready:()=>true,restore(){},release(){releases++;}}),dialogueAudio:{play(){plays++;current={done:false};const sound=current;return {duration:1,ended:()=>sound.done,stop(){sound.done=true;}};},stop(){stops++;if(current)current.done=true;}},voicebox:{stop(){}},viewFactory:()=>({show(t){shown.push(t);},hide(){},update(){},dispose(){}})});
+ adapter.setActors(actors,'a');adapter.frame(0);assert.equal(shown.length,1);assert.equal(plays,1);
+ adapter.setPolicy({muted:true});assert.equal(host.hidden,false);assert.equal(releases,0);assert(stops>0);assert(current.done);
+ for(let t=.1;t<10;t+=.1)adapter.frame(t);assert(shown.length>=2);assert.equal(plays,1);const count=shown.length;
+ adapter.setPolicy({muted:false});assert.equal(plays,1);adapter.frame(10);assert.equal(shown.length,count);assert.equal(plays,1);
+ adapter.setPolicy({privacy:true});assert(host.hidden);adapter.dispose();
+});
