@@ -160,7 +160,7 @@ async function loadAvatarTemplate(key,{staticOnly=false}={}){
  const cacheKey=staticOnly?'static:'+key:key;
  if(avatarTemplates.has(cacheKey)){const root=avatarTemplates.get(cacheKey);avatarTemplates.delete(cacheKey);avatarTemplates.set(cacheKey,root);await attachNativeAnimation(root,key,staticOnly);return root;}
  const url=(!staticOnly&&dynamicAvatarFiles.get(key))||avatarFiles[`./assets/cantina/avatars/${key}.glb`];if(!url)throw Error(`No cached model for ${key}`);
- const response=await fetch(url);if(!response.ok)throw Error('Exact avatar model unavailable');const bytes=await response.arrayBuffer(),gltf=await gltfLoader.parseAsync(bytes,new URL('.',url).href),root=gltf.scene;await prepareNativeAvatarRender(gltf);root.updateMatrixWorld(true);
+ const response=await fetch(url);if(!response.ok)throw Error('Exact avatar model unavailable');const bytes=await response.arrayBuffer(),gltf=await gltfLoader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href),root=gltf.scene;await prepareNativeAvatarRender(gltf);root.updateMatrixWorld(true);
  // Keep original normalized inner rig/handedness untouched. Cantina placement
  // restores native source units at a separate, positively scaled outer stand.
  root.userData.loadedModelSha256=await nativeAssetHash(bytes);
@@ -203,7 +203,7 @@ async function exactMotionRecord(key){
   const row=RIG_NATIVE_AXES.rigs[key],definition=row.definition,modelFile=row.modelFile,url=exactMotionFiles['./'+modelFile]||avatarFiles['./'+modelFile];
   if(!url)throw Error('Exact native model URL missing');const response=await fetch(url);if(!response.ok)throw Error('Exact native model unavailable');const bytes=await response.arrayBuffer(),avatarSha256=row.avatarSha256;
   const receipt=await verifyNativeAxesRig(bytes,{definition,modelKey:key,avatarSha256});
-  const gltf=await gltfLoader.parseAsync(bytes,new URL('.',url).href),template=gltf.scene;await prepareNativeAvatarRender(gltf);template.userData.loadedModelSha256=await nativeAssetHash(bytes);
+  const gltf=await gltfLoader.parseAsync(bytes,new URL('.',new URL(url,document.baseURI)).href),template=gltf.scene;await prepareNativeAvatarRender(gltf);template.userData.loadedModelSha256=await nativeAssetHash(bytes);
   const clips={},clearances={};
   for(const kind of ['idle','lookleft','shoulder']){
    const decision=nativeAxesDecision({receipt,definition,owned:true,kind});if(!decision.enabled)continue;
@@ -237,7 +237,7 @@ async function loadMandalorianMotion(patron){
  const owned=patron.definition==='THEMANDALORIAN'&&patron.account?.rosterConfirmed===true&&patron.account.ownedDefinitions?.includes('THEMANDALORIAN');
  if(!owned)throw Error('Original Mandalorian run requires confirmed owned THEMANDALORIAN; portrait proxies are distinct');
  if(!mandalorianRecordPromise)mandalorianRecordPromise=(async()=>{
-  const pkg=MANDALORIAN_LOCOMOTION,url=exactMotionFiles['./assets/cantina/mandalorian-locomotion/'+pkg.model.file],response=await fetch(url);if(!response.ok)throw Error('Original-skin Mandalorian unavailable');const modelBytes=await response.arrayBuffer(),receipt=await verifyMandalorian(modelBytes,{definition:'THEMANDALORIAN',modelKey:'mandalorian',avatarSha256:pkg.source.avatarSha256}),gltf=await gltfLoader.parseAsync(modelBytes,new URL('.',url).href);await prepareNativeAvatarRender(gltf);const template=gltf.scene;template.userData.loadedModelSha256=await nativeAssetHash(modelBytes);
+  const pkg=MANDALORIAN_LOCOMOTION,url=exactMotionFiles['./assets/cantina/mandalorian-locomotion/'+pkg.model.file],response=await fetch(url);if(!response.ok)throw Error('Original-skin Mandalorian unavailable');const modelBytes=await response.arrayBuffer(),receipt=await verifyMandalorian(modelBytes,{definition:'THEMANDALORIAN',modelKey:'mandalorian',avatarSha256:pkg.source.avatarSha256}),gltf=await gltfLoader.parseAsync(modelBytes,new URL('.',new URL(url,document.baseURI)).href);await prepareNativeAvatarRender(gltf);const template=gltf.scene;template.userData.loadedModelSha256=await nativeAssetHash(modelBytes);
   const clipBytes={};for(const [kind,row] of Object.entries(pkg.clips)){if(!row.enabled)continue;const r=await fetch(exactMotionFiles['./assets/cantina/mandalorian-locomotion/'+row.file]);if(!r.ok)throw Error('Original Mandalorian trace unavailable');clipBytes[kind]=await r.arrayBuffer();}
   const idleData=JSON.parse(new TextDecoder().decode(clipBytes.idle)),runData=JSON.parse(new TextDecoder().decode(clipBytes.native_run));template.userData.nativeAnimation=idleData;return {template,receipt,clipBytes,idleData,runData};
  })().catch(error=>{mandalorianRecordPromise=null;throw error;});
