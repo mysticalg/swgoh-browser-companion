@@ -5,11 +5,15 @@ import {fileURLToPath} from 'node:url';
 // These original runtime packages resolve hash-pinned relative paths at runtime.
 // Emit exact bytes; Vite's normal hashed URL handling cannot rewrite their JSON.
 export const NATIVE_SCENE_PACKAGES = Object.freeze([
+  'assets/roster-room-body-packing', 'assets/roster-room-native-weapons-families',
+  'assets/ship-hangar', 'assets/ship-hangar-hmp-shader', 'assets/ship-hangar-tie-silencer', 'assets/ship-hangar-primary-definitions.json',
   'assets/cantina-modern', 'assets/cantina-modern-runtime', 'assets/cantina-modern-engine-globals',
+  'assets/cantina-modern-matcap', 'assets/cantina-modern-matcap-tint',
   'assets/cantina-modern-npc-playback', 'assets/cantina-modern-lighting-fx', 'assets/cantina-modern-hologram-shaders', 'assets/cantina-modern-minimap',
   'assets/cantina-modern-home-state', 'assets/cantina-owned-interactions',
   'assets/cantina-owned-social-roster', 'assets/cantina/mandalorian-locomotion',
   'assets/roster-room-native-weapons', 'assets/roster-room-animated-idles', 'assets/roster-room-skin-recovery', 'assets/roster-room-source-evidence', 'assets/roster-room-pose-gaps', 'assets/roster-room-pose-remaining15',
+  'assets/roster-room-owned-idle-bindings', 'assets/roster-room-loop-playback',
 ]);
 export function nativeSceneAssets({root = fileURLToPath(new URL('.', import.meta.url))} = {}) {
   return {name: 'native-scene-immutable-assets', apply: 'build', async generateBundle() {
