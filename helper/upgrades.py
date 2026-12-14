@@ -126,7 +126,15 @@ def quotes(initial,profile,goal,requirements=None):
      crafted=traincraft.craft_step(item,gear,materials,profile.get('level',0))
      if crafted:rows.append(dict(**crafted,base=base,name=req['name'],unitId=id));break
   elif req['kind']=='relic' and unit['stars']==7 and first(u,9)>=85:
-   current=first(decode(first(u,22,b'')),1,1);next_level=max(1,current-1)
+   current=first(decode(first(u,22,b'')),1,1)
+   # The native character-details flow automatically promotes locked relics
+   # to RELICUNLOCKED before offering paid tiers. Protocol tiers 1/2 both
+   # display as R0, but 1 -> 3 skips this required, free unlock operation.
+   # The native promotion table has recipes only for R1 and above.
+   if current==1:
+    rows.append(dict(base=base,name=req['name'],kind='relic',unitId=id,target=0,protoTier=2,beforeProtoTier=1,relicUnlock=True,credits=0,materials=[],equipment=[]));continue
+   if type(current) is not int or not 2<=current<=52:continue
+   next_level=current-1
    if next_level>req['target']:continue
    costs=DATA['relicRecipes'].get(str(next_level),[]);credits=0;needed=[];valid=bool(costs)
    for c in costs:
@@ -137,7 +145,7 @@ def quotes(initial,profile,goal,requirements=None):
      needed.append(dict(id=c['id'],quantity=qty))
      if materials.get(c['id'],0)<qty:valid=False;break
     else:valid=False;break
-   if valid and balance(profile,1)>=credits:rows.append(dict(base=base,name=req['name'],kind='relic',unitId=id,target=next_level,protoTier=next_level+2,credits=credits,materials=needed,equipment=[]))
+   if valid and balance(profile,1)>=credits:rows.append(dict(base=base,name=req['name'],kind='relic',unitId=id,target=next_level,protoTier=next_level+2,beforeProtoTier=current,credits=credits,materials=needed,equipment=[]))
  for row in rows:
   if row['kind'] in ('craft','gear-slot'):
    permission=next((r for r in selected['requirements'] if r['base']==row['base'] and r['kind'] in ('gear','relic')),None)
@@ -224,7 +232,9 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
   if row['kind']=='training':method='TrainUnit';request+=b''.join(field(3,field(1,c['id'])+field(2,c['quantity'])) for c in row['materials'])
   elif row['kind']=='star':method='PromoteUnit'
   elif row['kind']=='craft':service='CraftingRpc';method='Craft';request=field(1,row['recipe'])
-  elif row['kind']=='relic':method='PromoteRelic';request+=field(2,row['protoTier'])
+  elif row['kind']=='relic':
+   method='PromoteRelic';request+=field(2,row['protoTier'])
+   emit(f"{row['name']} relic {'unlock' if row.get('relicUnlock') else 'promotion'} · protocol tier {row.get('beforeProtoTier','unknown')} → {row['protoTier']} · {row['credits']} credits")
   elif row['kind']=='gear-tier':method='TierUpUnit';request+=field(2,row['target'])
   elif row['kind']=='gear-slots':method='SlotEquipment';request+=b''.join(field(2,field(1,s['id'])+field(2,s['slot'])) for s in row['slots'])
   else:method='SlotEquipment';request+=field(2,field(1,row['item'])+field(2,row['slot']))
