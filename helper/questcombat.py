@@ -578,21 +578,26 @@ def shared_targets(condition,rows):
  return selected
 
 def battle_plan(session,profile,condition,companions=(),require_energy=True,refill_budget=None):
- options=[]
+ options=[];refill_quotes={}
  enemy_mission=condition.get('enemyMission')
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
   if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in ('C01L','C01D','C01H') or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
   if enemy_mission and key!=enemy_mission:continue
   if condition.get('battleCampaign') and m['campaign']!=condition['battleCampaign']:continue
-  entry=legacy_entry(session._initial,ENTRY[key])
+  entry=ENTRY[key]
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity') or require_energy and energy(profile,kind)<cost:continue
   if not require_energy and refill_budget is not None and energy(profile,kind)<cost:
    from farming import refill_quote,balance
-   quote=refill_quote(session._initial,kind,profile['serverTime'])
+   # This planner is pure: caps, policy and the response clock cannot change
+   # while it considers routes. Price each kind once, including unavailable
+   # quotes, and discard the cache before the next planner invocation.
+   if kind not in refill_quotes:refill_quotes[kind]=refill_quote(session._initial,kind,profile['serverTime'])
+   quote=refill_quotes[kind]
    if not quote or quote['price']>min(refill_budget,balance(profile,2)):continue
+  entry=legacy_entry(session._initial,entry)
   bases=list(dict.fromkeys(condition.get('requiredBases') or ([condition['base']] if condition.get('base') else [])))
   bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
