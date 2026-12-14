@@ -1,0 +1,89 @@
+"""Guarded in-memory native transport fixtures; no live sessions or vault."""
+import copy,sys,unittest
+from pathlib import Path
+from contextlib import ExitStack
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
+from protocol import field,decode,first,text,RpcError
+from snapshot_native_fixture import NativeFixture,NOW
+from test_grand_arena_quests import tournament,rows
+import smart,grand_arena as ga,grand_arena_quests as quests,questcombat as qc
+import account_updates,gac_quest_journal as ledger,smart_territory_updates as updates
+
+def pack(value):return b''.join(field(k,v) for k,values in value.items() for v in values)
+def current_tournament(phase=2):
+ response=tournament(phase);event=decode(response[4][0]);match=decode(event[2][0]);match[6]=[NOW+1000];match[15]=[NOW-100]
+ event[2]=[pack(match)];event[4]=[NOW+2000];return {4:[pack(event)]}
+
+class GacFixture(NativeFixture):
+ def initial(self):
+  value=super().initial();value[1]=[b'me'];value[21].append(field(1,'shield')+field(2,self.quest)+field(3,10));value[56]=current_tournament()[4];return value
+ def rpc(self,service,method,payload=b''):
+  if method not in ('GetTerritoryMapStatuses','BattleStart','BattleFinish'):return super().rpc(service,method,payload)
+  self.calls.append(method);self._last_rpc_updates=[]
+  match=decode(current_tournament()[4][0])[2][0]
+  if method=='GetTerritoryMapStatuses':return current_tournament()
+  if method=='BattleStart':
+   if self.options.get('reject'):raise RpcError(9)
+   self.start=decode(payload)
+   return {1:[field(1,123)+field(10,1)+field(4,field(1,field(1,field(1,'enemy-unit')+field(2,'VADER:SEVEN_STAR')))+field(3,'1'))],7:[match]}
+  if not self.options.get('noProgress'):self.quest+=1
+  return {22:[match],23:[b'event']}
+
+class SmartAttackTests(unittest.TestCase):
+ def run_case(self,**options):
+  session=GacFixture();session.options.update(options);journal=ledger.Journal()
+  with ExitStack() as stack:
+   for name in ('publish','publish_projection'):stack.enter_context(patch.object(account_updates,name))
+   stack.enter_context(patch.object(account_updates,'operation_scope',return_value='gac-smart-fixture'))
+   stack.enter_context(patch.object(ledger,'for_session',return_value=journal))
+   stack.enter_context(patch.dict(ga.DATA,{'maps':{'map':dict(configId='3v3',zones={'home':0})}}))
+   stack.enter_context(patch.object(qc,'conditions',side_effect=lambda initial,profile:rows({'shield':session.quest})))
+   profile,result=smart.run(session,dict(steps=['gac'],autoResources=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
+  return session,result,journal
+ def test_smart_gac_enters_bounded_locked_quest_and_verifies_on_second_snapshot(self):
+  session,result,journal=self.run_case()
+  self.assertIsNone(result['error'],result);self.assertEqual(session.calls.count('GetInitialData'),2)
+  self.assertEqual(result['snapshotStats']['fallbacks'],0);self.assertEqual(session.calls.count('BattleStart'),1);self.assertEqual(session.calls.count('BattleFinish'),1)
+  self.assertEqual(first(decode(first(session.start,4)),4),55)
+  detail=result['details']['Grand Arena setup and attack quests'];self.assertEqual(detail['battleLimit'],1)
+  shield=next(r for r in detail['results'] if r.get('questId')=='shield')
+  self.assertEqual(shield['status'],'progress verified');self.assertEqual(shield['savedAfter']['current'],1);self.assertFalse(shield['pendingFinalSnapshot'])
+  self.assertEqual(next(iter(journal.memory.values()))['attempts'][0]['state'],'verified')
+ def test_rejection_does_not_finish_or_bypass_two_snapshot_limit(self):
+  session,result,journal=self.run_case(reject=True)
+  self.assertEqual(session.calls.count('GetInitialData'),2);self.assertEqual(session.calls.count('BattleStart'),1);self.assertNotIn('BattleFinish',session.calls)
+  self.assertFalse(any(r.get('status')=='progress verified' for r in result['details']['Grand Arena setup and attack quests']['results']))
+ def test_feature_locked_smart_does_not_read_map_or_start_battle(self):
+  session=GacFixture();session.level=44
+  with patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),patch.object(account_updates,'operation_scope',return_value='gac-low-level'):
+   _,result=smart.run(session,dict(steps=['gac'],autoResources=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
+  self.assertIsNone(result['error']);self.assertEqual(session.calls,['GetInitialData','GetInitialData'])
+ def test_no_counter_gain_is_not_completion_even_with_native_finish_match(self):
+  session,result,journal=self.run_case(noProgress=True)
+  shield=next(r for r in result['details']['Grand Arena setup and attack quests']['results'] if r.get('questId')=='shield')
+  self.assertEqual(shield['status'],'no quest progress');self.assertEqual(shield['savedAfter']['current'],0)
+  self.assertEqual(next(iter(journal.memory.values()))['attempts'][0]['state'],'no-progress')
+ def test_match_projection_rejects_other_account_event_match_and_participants(self):
+  initial={56:current_tournament()[4]};raw=decode(initial[56][0])[2][0]
+  updates.tournament_battle(copy.deepcopy(initial),raw,event_id='event',match_id=7)
+  for event_id,match_id in (('other',7),('event',8)):
+   with self.assertRaises(ValueError):updates.tournament_battle(copy.deepcopy(initial),raw,event_id=event_id,match_id=match_id)
+  match=decode(raw);match[2]=[field(1,'other-account')]
+  with self.assertRaises(ValueError):updates.tournament_battle(copy.deepcopy(initial),pack(match),event_id='event',match_id=7)
+
+class ScopedClaimTests(unittest.TestCase):
+ def test_only_selected_ready_quest_key_is_claimed(self):
+  import free_rewards
+  class Session:
+   _initial={};claimed=False;calls=[]
+   def account(self):return dict(serverTime=1000,roster=[])
+   def rpc(self,service,method,payload):self.calls.append(text(decode(payload),1));self.claimed=True;return {1:[field(1,b'')]}
+  session=Session();session.calls=[]
+  def action(key):return dict(key='objective:'+key,category='Completed objectives',title=key,service='ChallengeRpc',method='ClaimChallenge',payload=field(1,key))
+  def plan(initial,now):return [action('unrelated')]+([] if session.claimed else [action('wanted')])
+  with patch.object(free_rewards,'plan',side_effect=plan):
+   _,result=free_rewards.claim_all_free(session,enrich_result=False,keys={'objective:wanted'})
+  self.assertEqual(session.calls,['wanted']);self.assertEqual(result['claimed'],1)
+
+if __name__=='__main__':unittest.main()

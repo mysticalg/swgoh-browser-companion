@@ -126,6 +126,33 @@ def attack_status(session,payload,progress):
  import gac_attack_status
  return gac_attack_status.run(session,payload,progress)
 
+def automatic(session,payload,progress):
+ """Phase-dispatched Smart stage; bound existing quest attacks to one entry."""
+ if payload:raise ValueError('Automatic Grand Arena does not accept outcome or spending overrides')
+ import grand_arena_quests as quests
+ profile=account_snapshot(session)
+ import gac_enrollment_admission as enrollment
+ if not enrollment.feature_admission(session._initial,profile)['eligible']:return auto_setup(session,{},progress)
+ response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
+ match,matches=_find_match(response,session,profile)
+ if not match:return auto_setup(session,{},progress)
+ rows=quests.pending(session,profile)
+ if rows:
+  profile,result=quests.run(session,profile,maximum=1,progress=progress)
+  result['automaticPhase']='Attack';result['battleLimit']=1
+ else:result=dict(results=[dict(activity='Grand Arena attack quests',status='waiting',reason='Attack phase is open, but no supported pending quest is available; no outcome was invented')],automaticPhase='Attack',battleLimit=1,battles=0,matches=public_matches(matches),error=None)
+ if not result.get('error'):
+  import objectives,free_rewards
+  keys={'objective:'+r['id'] for r in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if r['ready'] and 'grand arena' in (r.get('description','')+' '+r.get('name','')).lower()}
+  if keys:
+   profile,claims=free_rewards.claim_all_free(session,enrich_result=False,keys=keys)
+   result['rewardClaims']=claims
+   from rewards import RewardTotals
+   combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(claims);combined.receipts+=previous_receipts
+   result.update(combined.snapshot())
+   if claims.get('error'):result['error']=claims['error']
+ return finish_snapshot(session,profile),dict(result,running=False)
+
 def run(session,payload,progress):
  if 'autoSetup' in payload:
   if set(payload)!={'autoSetup'} or payload['autoSetup'] is not True:

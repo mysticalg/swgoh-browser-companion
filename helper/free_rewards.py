@@ -205,12 +205,12 @@ def reward_inventory_reply(service,method,response):
          ('BattleRpc','ClaimWarChest'):(2,)}.get((service,method),(1,))
  return {1:[raw for tag in fields for raw in response.get(tag,[])]}
 
-def claim_all_free(session,categories=None,enrich_result=True):
+def claim_all_free(session,categories=None,enrich_result=True,keys=None):
  if not hasattr(session,'_free_declined'):session._free_declined={}
  from rewards import RewardTotals
  results=[];seen=set();failure=None;profile=account_snapshot(session);totals=RewardTotals(u['definition'] for u in profile.get('roster',[]));refreshes=0;requests=0
  for _ in range(100):
-  available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
+  available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and (keys is None or a['key'] in keys) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
   if not available:break
   saga=('SagaRpc','ClaimQuestsAndHeadlines')
   if (available[0]['service'],available[0]['method'])==saga:

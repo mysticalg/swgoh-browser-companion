@@ -75,10 +75,10 @@ class FailureTests(unittest.TestCase):
   finish.assert_not_called();self.assertTrue(result['reconciliationNeeded']);self.assertTrue(result['error'])
   self.assertFalse(hasattr(self.s,'_smart_task_failure_run'))
 
- def test_smart_gac_stage_uses_setup_only_not_default_participation_losses(self):
-  with patch.object(smart.grand_arena,'run',side_effect=self.good) as setup:
+ def test_smart_gac_stage_dispatches_current_phase_without_participation_losses(self):
+  with patch.object(smart.grand_arena,'automatic',side_effect=self.good) as setup:
    result=self.run_smart(steps=['gac'])
-  setup.assert_called_once();self.assertEqual(setup.call_args.args[1],{'autoSetup':True});self.assertIsNone(result['error'])
+  setup.assert_called_once();self.assertEqual(setup.call_args.args[1],{});self.assertIsNone(result['error'])
 
  def test_rpc_error_class_replaced_by_idle_reload_remains_recoverable(self):
   class ReloadedRpcError(RuntimeError):

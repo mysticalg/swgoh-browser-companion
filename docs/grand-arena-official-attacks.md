@@ -18,6 +18,29 @@ claim rewards. Existing client-reported quest and participation actions remain
 separate. The legacy participation path now also requires changed tournament
 battle evidence and no longer counts a rejected request as a completed attempt.
 
+## Automatic Smart phase dispatch
+
+Smart's selected Grand Arena stage now calls `grandArena.automatic`, also exposed
+as `grandArena.auto`. Setup retains the existing enrollment/defense path. A
+current joined, started and unexpired Attack phase invokes the existing
+client-reported quest path with a maximum of one entry. Its squad comes from
+unused frozen tournament units, type 55, with exact target-owner and native
+event/match/zone/squad identities. Missing supported pending quests sends no
+invented outcome. This route is explicitly **client-reported**, not turn-by-turn
+combat; it is separate from the official-client battle documented above.
+
+The native BattleStart tournament match (field 7) and BattleFinish match/event
+(fields 22/23) are now handled by Smart's receipt projection. The returned event,
+current match, map and both participant identities must agree with the admitted
+battle. Missing or conflicting context stops subsequent work.
+
+Within Smart, accepted quest outcomes remain pending until its existing final
+full account snapshot proves exact saved counter or claim transitions. This
+uses two full snapshots per completed run, including the first planning read.
+No-progress, rejection, ambiguity and cancellation retain the durable replay
+guards. Ready Grand Arena objective rewards alone are selected for pickup;
+unrelated ready objectives are excluded from this stage.
+
 Live check on 2026-12-14: Shahnit Sleemo, match 3 (displayed Round 3), against
 Dark SebiRouxe. A real official-client attack on the 118,198-power bounty-hunter
 defense ended in defeat and was submitted. The client returned 10 First Attack

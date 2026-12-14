@@ -95,6 +95,19 @@ def saved_progress(session,row):
  if state is None:return None
  return dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)))
 
+def reconcile_smart_attacks(session,initial):
+ """Use Smart's existing final full snapshot, never an extra mid-run read."""
+ pending=getattr(session,'_gac_pending_final_quests',[]);session._gac_pending_final_quests=[]
+ states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
+ for journal,key,attempt_id,before,rows in pending:
+  advanced=False;proof={}
+  for row in rows:
+   state=states.get(row['questId']);after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4))) if state is not None else None
+   prior=before[row['questId']];verified=bool(prior and after and (after['current']>prior['current'] or after['claimed'] and not prior['claimed']))
+   advanced|=verified;proof[row['questId']]=dict(before=prior,after=after)
+   row.update(status='progress verified' if verified else 'no quest progress',current=after['current'] if after else row['before'],savedAfter=after,pendingFinalSnapshot=False)
+  journal.update(key,attempt_id,'verified' if advanced else 'no-progress',questState=proof,pendingFinalSnapshot=False)
+
 def failed_in_run(session):
  import job_control
  token=job_control.current();key=token.get('id') if token else 'direct'
@@ -213,14 +226,21 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
    job_control.checkpoint();request_phase='BattleFinish';journal.update(journal_key,attempt_id,'finishing')
    receipt=session.rpc('BattleRpc','BattleFinish',request);journal.update(journal_key,attempt_id,'finished');totals.receive(receipt)
    request_phase='quest-refresh';used.update(u['id'] for u in plan['units']);profile=fresh_account_snapshot(session)
-   advanced=False
+   advanced=False;attempt_rows=[]
+   local=getattr(session,'_smart_snapshot',None);deferred=bool(local is not None and getattr(local,'end_only',False))
    for row in plan['targets']:
     after=saved_progress(session,row);prior=before[row['id']]
     verified=bool(prior and after and (after['current']>prior['current'] or (after['claimed'] and not prior['claimed'])))
     advanced|=verified
-    results.append(dict(activity=row['description'],questId=row['id'],status='progress verified' if verified else 'no quest progress',before=row['current'],current=after['current'] if after else row['current'],method='client-reported Grand Arena result',matchId=match['matchId'],targetId=target['id'],attemptId=attempt_id,savedBefore=prior,savedAfter=after,entryEvidence=entry_evidence))
-    emit(row['description']+f": {row['current']} → {after['current'] if after else row['current']}"+(' verified by saved quest state' if verified else ' (no progress); paused for this run'),'success' if verified else 'warning')
-    if not verified:failed.add(row['id'])
+    result_row=dict(activity=row['description'],questId=row['id'],status='pending final account verification' if deferred else 'progress verified' if verified else 'no quest progress',before=row['current'],current=row['current'] if deferred else after['current'] if after else row['current'],method='client-reported Grand Arena result',matchId=match['matchId'],targetId=target['id'],attemptId=attempt_id,savedBefore=prior,savedAfter=None if deferred else after,entryEvidence=entry_evidence,pendingFinalSnapshot=deferred)
+    results.append(result_row);attempt_rows.append(result_row)
+    if deferred:emit(row['description']+': native receipt accepted; saved quest verification waits for the final account update')
+    else:emit(row['description']+f": {row['current']} → {after['current'] if after else row['current']}"+(' verified by saved quest state' if verified else ' (no progress); paused for this run'),'success' if verified else 'warning')
+    if not verified and not deferred:failed.add(row['id'])
+   if deferred:
+    pending_final=getattr(session,'_gac_pending_final_quests',[])
+    pending_final.append((journal,journal_key,attempt_id,before,attempt_rows));session._gac_pending_final_quests=pending_final
+    progress(dict(results=list(results),battles=battles,running=True));break
    journal.update(journal_key,attempt_id,'verified' if advanced else 'no-progress',questState={r['id']:dict(before=before[r['id']],after=saved_progress(session,r)) for r in plan['targets']})
    progress(dict(results=list(results),battles=battles,running=True))
    if not advanced:break

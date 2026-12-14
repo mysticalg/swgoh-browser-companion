@@ -164,6 +164,7 @@ ACTIONS={
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
  'grandArena.run':dict(label='Complete eligible Grand Arena quest attacks',handler=grand_arena.run),
  'grandArena.attack-status':dict(label='Check and verify official-game Grand Arena attacks',handler=grand_arena.attack_status),
+ 'grandArena.auto':dict(label='Run current Grand Arena phase and bounded attack quests',handler=grand_arena.automatic),
  'grandArena.setup':dict(label='Enroll and prepare Grand Arena 3v3/5v5 defenses',handler=grand_arena.auto_setup),
  'guild.auto-deploy-tb':dict(label='Automatically deploy eligible TB units following guild orders',handler=territory.auto_deploy_tb),
  **{f'guild.{id}':dict(label=label,handler=lambda session,payload,progress,mode=mode:territory.execute(session,payload,progress,mode)) for id,mode,label in (('scan-territories','scan','Scan guild deployments'),('preview-deployment','preview','Preview guild deployment'),('deploy','deploy','Deploy reviewed guild roster'))},
