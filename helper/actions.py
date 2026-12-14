@@ -53,6 +53,9 @@ importlib.reload(operation_log)
 import operation_log_stream
 importlib.reload(operation_log_stream)
 operation_log_stream.install()
+import status_transport
+importlib.reload(status_transport)
+status_transport.install()
 importlib.reload(protocol)
 import job_control
 # Reloading protocol creates a new Session class. Install observers and job
@@ -67,6 +70,13 @@ importlib.reload(account_balances)
 protocol.log_operation=operation_log.emit
 importlib.reload(guild)
 importlib.reload(guild_management);importlib.reload(social)
+import session_store
+if getattr(getattr(session_store,'save',None),'__module__',None)=='session_store_windows' and getattr(getattr(session_store,'__spec__',None),'origin',None):
+ import session_store_windows
+ if getattr(getattr(session_store_windows,'__spec__',None),'origin',None):
+  importlib.reload(session_store_windows);importlib.reload(session_store)
+import connection,session_recovery
+importlib.reload(connection);importlib.reload(session_recovery)
 importlib.reload(energy_refills)
 importlib.reload(receipt_state)
 importlib.reload(farming)
@@ -105,6 +115,7 @@ def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'session.restore-current':dict(label='Restore the connected saved account entry',handler=session_recovery.restore_current,manual=True,singleAccountOnly=True),
  'quests.donations':dict(label='Complete surplus-gear Guild donation quests',handler=questdonations.run),
  'quests.store-spend':dict(label='Complete native Guild Store spending lessons',handler=queststores.run),
  'quests.gear-inputs':dict(label='Inspect exact gear investment inputs and current offers',handler=questgear.inspect_investments),

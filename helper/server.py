@@ -564,6 +564,7 @@ if __name__=='__main__':
  import account_inspection,live_controls
  account_inspection.install();live_controls.install();__import__('maintenance_gate').install()
  __import__('operation_log_stream').install()
+ __import__('status_transport').install()
  if __import__('runtime_config').automation_allowed():shipment_watcher.start(state,lock)
  if session_store.available() and '--no-auto-connect' not in sys.argv and not __import__('maintenance_gate').public()['requested']:
   state['busy']=True;launch_worker(connect)

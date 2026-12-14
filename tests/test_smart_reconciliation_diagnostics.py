@@ -48,7 +48,7 @@ class ReconciliationDiagnosticTests(unittest.TestCase):
   tracker,fresh=self.snapshot(expected,actual)
   with patch.object(local.territory_updates,'verify',return_value=False),patch.object(local.conquest_updates,'matches',return_value=False):
    with self.assertRaises(RuntimeError):tracker.check(fresh)
-  self.assertIn(dict(domain='refill',field='purchaseCount',expected=1,actual=0,energyType=1),tracker.reconciliation_issues)
+  self.assertIn(dict(domain='refill',field='purchaseCount',expected=1,actual=0,energyType=1,expectedExpireAt=0,actualExpireAt=0,expectedExpires=False,actualExpires=True,period={}),tracker.reconciliation_issues)
   self.assertIn(dict(domain='territory',field='defenseLayoutMatches',expected=True,actual=False),tracker.reconciliation_issues)
   self.assertIn(dict(domain='conquest',field='stateMatches',expected=True,actual=False),tracker.reconciliation_issues)
 

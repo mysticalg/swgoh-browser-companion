@@ -8,6 +8,7 @@ import {selectedCantinaPortrait} from './cantina-identity.js';
 import {registerPrivateAccounts,privateText} from './privacy-mode.js';
 import {rosterFrame,rosterRelicBadge} from './roster-presentation.js';
 import {accountRenderKeys} from './account-render-state.js';
+import {createStatusPollPolicy,readStatusPollContext,statusNeedsFull,statusDetailsAvailable} from './status-poll-policy.js';
 
 import {accountCode,scopedAccountData,activityRequest,liveControlRequest} from './account-scope.js';
 
@@ -55,6 +56,16 @@ function setConnectionStatus(message,{persistent=false}={}){
 
 
 const {local,privateServer,supported,apiBase}=companionEndpoint(),apiFetch=(path,options)=>fetch(apiBase+path,options),nf=new Intl.NumberFormat('en-GB');let nonce='',timer=null,units=[],selected=null,pollFlight=null,pollGeneration=0,requesting=false,lastKeys={};
+const statusPollPolicy=createStatusPollPolicy();
+let statusDetailsNotice=null,statusDetailOwner=null;
+function updateStatusDetailsView(raw=lastStatus){
+ const loading=statusNeedsFull(readStatusPollContext(document))&&!statusDetailsAvailable(raw);
+ if(!statusDetailsNotice){statusDetailsNotice=el('p','Loading task details…','accountstatusdetails');statusDetailsNotice.id='accountstatusdetails';statusDetailsNotice.setAttribute('role','status');dialog.querySelector('.accounthead')?.after(statusDetailsNotice);}
+ statusDetailsNotice.hidden=!loading;
+ const profile=$('#accountprofile');
+ if(loading&&profile&&!statusDetailOwner){statusDetailOwner={profile,inert:profile.inert,visibility:profile.style.visibility,busy:profile.getAttribute('aria-busy')};profile.inert=true;profile.style.visibility='hidden';profile.setAttribute('aria-busy','true');}
+ else if(!loading&&statusDetailOwner){const old=statusDetailOwner;old.profile.inert=old.inert;old.profile.style.visibility=old.visibility;old.busy===null?old.profile.removeAttribute('aria-busy'):old.profile.setAttribute('aria-busy',old.busy);statusDetailOwner=null;}
+}
 
 const ACCOUNT_PORTRAITS='swgohAccountPortraits';let accountPortraits={};try{accountPortraits=JSON.parse(localStorage.getItem(ACCOUNT_PORTRAITS)||'{}')||{};}catch{}
 
@@ -360,7 +371,7 @@ function details(u,refreshRoster=true){unitModelCleanup?.();unitModelCleanup=nul
 
 function render(){const filters={search:$('#rostersearch').value,type:$('#rostertype').value,alignment:$('#rosteralignment').value,stars:$('#rosterstars').value,gear:$('#rostergear').value,sort:$('#rostersort').value};const filtered=filterRoster(units,filters);$('#rostercount').textContent=`${filtered.length} of ${units.length} units`;const grid=$('#roster');grid.replaceChildren();for(const u of filtered){const card=el('button',undefined,'rostercard');card.setAttribute('aria-pressed',String(selected===u.definition));card.dataset.unit=u.definition;if(changedRosterDefinitions.has(u.definition))card.classList.add('rosterchanged');const portraitNode=portrait(u);const changes=rosterChangeDeltas.get(u.definition);if(changes?.length){const badge=el('div',undefined,'rosterdelta');for(const change of changes){const value=el('b',`${change.delta>0?'+':''}${nf.format(change.delta)}`,'rosterdeltavalue');value.classList.add(change.delta>0?'positive':'negative');value.title=change.label;badge.append(value);}portraitNode.append(badge);}card.append(portraitNode);const info=el('div',undefined,'rostercardinfo');info.append(el('strong',`${u.name} (${u.level})`),Number.isFinite(u.galacticPower)?el('small',`GP ${nf.format(u.galacticPower)}`,'unitpower'):el('small','GP —','unitpower'),el('span','★'.repeat(u.stars)+'☆'.repeat(7-u.stars),'unitstars'),el('small',u.type===2?'Ship':`Gear ${u.gear}${u.relic?` · R${u.relic}`:''}`));card.append(info);card.onclick=()=>details(u);grid.append(card);}$('#rosterempty').hidden=filtered.length!==0;}
 
-function show(raw){lastStatus=raw;registerPrivateAccounts([...(raw.savedAccounts||[]),...(raw.accountBalances?.accounts||[]),...(raw.multiRun?.accounts||[]),raw.profile],[raw.profile?.guild]);publishCantinaRoster(raw);for(const button of document.querySelectorAll('.modmanagebutton'))button.disabled=Boolean(raw.busy);if(!viewCode&&!$('#runallaccounts').checked)viewCode=accountCode(raw.profile?.allyCode);if(viewCode&&!(raw.savedAccounts||[]).some(row=>accountCode(row.allyCode)===viewCode))viewCode='';const all=$('#runallaccounts').checked&&(raw.savedAccounts?.length||0)>1;$('#runallaccounts').checked=all;const data=scopedAccountData(raw,{all,code:viewCode,cached:inspectedProfiles.get(viewCode)});if(raw.maintenance?.requested)data.busy=true;window.dispatchEvent(new CustomEvent('swgoh:resource-status',{detail:{status:raw,all,accountCode:viewCode,selectedProfile:data.profile}}));scopeControls(raw,data);renderOperationLog(raw,request);rememberPortrait(data.profile?.allyCode,data.profile?.roster,data.profile?.portraitId);const cancel=$('#jobcancel');if(cancel){/* Cancellation lives in the live-output dock, away from the account switcher. */cancel.hidden=true;cancel.disabled=true;}const link=raw.linkStatus,linkNotice=connectionNotice.read(link,{accountCode:all?'':viewCode,runActive:Boolean(raw.busy||raw.multiRun?.running)});connectButton.disabled=data.busy;$('#accountlink').hidden=privateServer;$('#accountlink').disabled=Boolean(link?.running||raw.maintenance?.requested);$('#accountlink').textContent=link?.running?'Linking running game…':raw.busy?'Link/reconnect running game':'Link running game';$('#accountforget').disabled=raw.busy||Boolean(viewCode&&viewCode!==accountCode(raw.profile?.allyCode));$('#accountrefresh').disabled=Boolean(raw.maintenance?.requested||data.busy&&!raw.liveControls?.supported)||!data.connected;$('#accountreload').disabled=raw.busy;$('#accountinbox').disabled=!data.connected;connectButton.textContent=data.busy?(data.connected?'Connected · busy':'Connecting…'):data.connected?'Reconnect saved account':'Connect saved account';setConnectionStatus((raw.maintenance?.requested?'The current run is finishing for a private-service handoff. New account actions are paused.':null)||raw.error||linkNotice?.message||(raw.busy?'Account jobs are running. You can inspect each alt without interrupting them.':all?(raw.connected?'Connected · shared settings for all saved accounts.':'Choose Inspect to reconnect a saved account.'):data.profile?.inspectionCached?'Loading the selected account…':data.connected?(data.profile?.sessionWarning||(privateServer?'Connected to the private companion using the saved game session.':'Connected. SWGoH can stay closed; the helper uses your saved game session.')):'Connect the saved account, or link the official game once for first setup.'),{persistent:Boolean(raw.maintenance?.requested||raw.error||linkNotice?.kind==='error'||data.profile?.sessionWarning)});
+function show(raw){lastStatus=raw;updateStatusDetailsView(raw);registerPrivateAccounts([...(raw.savedAccounts||[]),...(raw.accountBalances?.accounts||[]),...(raw.multiRun?.accounts||[]),raw.profile],[raw.profile?.guild]);publishCantinaRoster(raw);for(const button of document.querySelectorAll('.modmanagebutton'))button.disabled=Boolean(raw.busy);if(!viewCode&&!$('#runallaccounts').checked)viewCode=accountCode(raw.profile?.allyCode);if(viewCode&&!(raw.savedAccounts||[]).some(row=>accountCode(row.allyCode)===viewCode))viewCode='';const all=$('#runallaccounts').checked&&(raw.savedAccounts?.length||0)>1;$('#runallaccounts').checked=all;const data=scopedAccountData(raw,{all,code:viewCode,cached:inspectedProfiles.get(viewCode)});if(raw.maintenance?.requested)data.busy=true;window.dispatchEvent(new CustomEvent('swgoh:resource-status',{detail:{status:raw,all,accountCode:viewCode,selectedProfile:data.profile}}));scopeControls(raw,data);renderOperationLog(raw,request);rememberPortrait(data.profile?.allyCode,data.profile?.roster,data.profile?.portraitId);const cancel=$('#jobcancel');if(cancel){/* Cancellation lives in the live-output dock, away from the account switcher. */cancel.hidden=true;cancel.disabled=true;}const link=raw.linkStatus,linkNotice=connectionNotice.read(link,{accountCode:all?'':viewCode,runActive:Boolean(raw.busy||raw.multiRun?.running)});connectButton.disabled=data.busy;$('#accountlink').hidden=privateServer;$('#accountlink').disabled=Boolean(link?.running||raw.maintenance?.requested);$('#accountlink').textContent=link?.running?'Linking running game…':raw.busy?'Link/reconnect running game':'Link running game';$('#accountforget').disabled=raw.busy||Boolean(viewCode&&viewCode!==accountCode(raw.profile?.allyCode));$('#accountrefresh').disabled=Boolean(raw.maintenance?.requested||data.busy&&!raw.liveControls?.supported)||!data.connected;$('#accountreload').disabled=raw.busy;$('#accountinbox').disabled=!data.connected;connectButton.textContent=data.busy?(data.connected?'Connected · busy':'Connecting…'):data.connected?'Reconnect saved account':'Connect saved account';setConnectionStatus((raw.maintenance?.requested?'The current run is finishing for a private-service handoff. New account actions are paused.':null)||raw.error||linkNotice?.message||(raw.busy?'Account jobs are running. You can inspect each alt without interrupting them.':all?(raw.connected?'Connected · shared settings for all saved accounts.':'Choose Inspect to reconnect a saved account.'):data.profile?.inspectionCached?'Loading the selected account…':data.connected?(data.profile?.sessionWarning||(privateServer?'Connected to the private companion using the saved game session.':'Connected. SWGoH can stay closed; the helper uses your saved game session.')):'Connect the saved account, or link the official game once for first setup.'),{persistent:Boolean(raw.maintenance?.requested||raw.error||linkNotice?.kind==='error'||data.profile?.sessionWarning)});
 
  const saved=data.savedAccounts||[],switcher=$('#accountswitch'),switchKey=saved.map(a=>`${a.allyCode}:${a.name}`).join('|');if(switcher.dataset.accounts!==switchKey){switcher.replaceChildren();for(const a of saved){const option=el('option',`${a.name} · ${a.allyCode==='legacy'?'legacy session':a.allyCode.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3')}`);option.value=a.allyCode;switcher.append(option);}switcher.dataset.accounts=switchKey;}switcher.hidden=all||saved.length<2;switcher.disabled=all;switcher.title=all?'All saved accounts are selected.':'Choose an account to inspect';$('#runalllabel').hidden=saved.length<2;$('#runallaccounts').disabled=saved.length<2;
 
@@ -376,13 +387,13 @@ function show(raw){lastStatus=raw;registerPrivateAccounts([...(raw.savedAccounts
 
  for(const button of document.querySelectorAll('[data-refill-available]'))button.disabled=button.dataset.refillAvailable!=='true'||Boolean(raw.busy&&!raw.liveControls?.supported||all&&!button.closest('.altbalancecard'));
 
- if(keys.panels!==lastKeys.panels){renderActivities(data,request);renderInbox(p,data.busy,data.claimResult,()=>request('/api/inbox/claim-all'),data.freeResult,()=>request('/api/free/claim-all'),()=>request('/api/free/retry-declined'));simplifyCompanion(data);}
+ if(statusDetailsAvailable(raw)&&keys.panels!==lastKeys.panels){renderActivities(data,request);renderInbox(p,data.busy,data.claimResult,()=>request('/api/inbox/claim-all'),data.freeResult,()=>request('/api/free/claim-all'),()=>request('/api/free/retry-declined'));simplifyCompanion(data);}
 
  if(rosterChanged){render();if(selected){const u=units.find(u=>u.definition===selected);if(u)details(u,false);else{selected=null;$('#unitdetail').hidden=true;}}}
 
  renderInventory(p);if(rosterChanged||keys.balances!==lastKeys.balances||keys.panels!==lastKeys.panels)decorateGameIcons();
 
- lastKeys=keys;scopeControls(raw,data);if(!all&&!p.inspectionCached)retryEvents(data,(path,payload)=>request(path,payload,false));$('#account').textContent=all?`All alts · ${saved.length}`:`Account · ${p.name}`;
+ lastKeys=statusDetailsAvailable(raw)?keys:{...keys,panels:lastKeys.panels};scopeControls(raw,data);if(!all&&!p.inspectionCached)retryEvents(data,(path,payload)=>request(path,payload,false));$('#account').textContent=all?`All alts · ${saved.length}`:`Account · ${p.name}`;
 
  if(!all&&viewCode){const revision=raw.accountRuns?.[viewCode]?.updatedAt;if(revision&&!raw.accountRuns[viewCode].running&&inspectionRevisions.get(viewCode)!==revision){inspectionRevisions.set(viewCode,revision);loadInspection(viewCode);}}
 
@@ -398,9 +409,8 @@ async function poll(){
 
  pollFlight=(async()=>{try{
 
-  const response=await apiFetch('/api/status',{cache:'no-store'});if(!response.ok)throw Error();
-
-  const data=await response.json();if(generation!==pollGeneration)return;nonce=data.nonce;
+  const {data}=await statusPollPolicy.request(apiFetch,readStatusPollContext(document));
+  if(generation!==pollGeneration)return;nonce=data.nonce;
 
   try{show(data);}catch(error){console.error('Account display failed',error);setConnectionStatus(data.connected?'Connected. The account display could not update; reload this page.':'The account display could not update; reload this page.',{persistent:true});}
 
@@ -415,6 +425,9 @@ async function poll(){
  }finally{pollFlight=null;if(generation!==pollGeneration)schedulePoll(0);}})();return pollFlight;
 
 }
+
+const statusViewObserver=new MutationObserver(()=>{pollGeneration++;updateStatusDetailsView();schedulePoll(0);});
+statusViewObserver.observe(dialog,{attributes:true,attributeFilter:['data-dashboard-view','open']});
 
 async function request(path,payload={},allowMulti=true,targetOverride=''){
 

@@ -35,12 +35,39 @@ class ConnectionTest(unittest.TestCase):
   self.assertEqual(profile['connection'],'saved-game-session');self.assertFalse(profile['requiresExe']);self.assertIsNone(store.saved)
  def test_saved_only_rejects_missing_session_without_native_access(self):
   with self.assertRaises(RuntimeError):connect_account(saved_only=True,store=Store(None),session_factory=Session,reader_factory=no_native)
- def test_expired_session_is_removed_and_requires_relink(self):
+ def test_expired_session_keeps_the_saved_slot_and_requires_relink(self):
   class Expired(Session):
    def active(self):return False
   store=Store(RECORD)
   with self.assertRaises(RuntimeError):connect_account(saved_only=True,store=store,session_factory=Expired,reader_factory=no_native)
-  self.assertTrue(store.forgot)
+  self.assertFalse(store.forgot);self.assertIs(store.record,RECORD)
+ def test_auth_rejections_keep_the_named_saved_slot(self):
+  class NamedStore:
+   def __init__(self):self.rows={'227215368':RECORD};self.deleted=[]
+   def load(self,code):return self.rows.get(code)
+   def forget(self,code):self.deleted.append(code);self.rows.pop(code,None)
+  for code in (4,5):
+   class Rejected(Session):
+    def active(self):raise RpcError(code)
+   store=NamedStore()
+   with self.subTest(code=code),self.assertRaisesRegex(RuntimeError,'Link this account again'):
+    connect_account(account_id='227215368',saved_only=True,store=store,session_factory=Rejected,reader_factory=no_native)
+   self.assertEqual(store.rows,{'227215368':RECORD});self.assertEqual(store.deleted,[])
+ def test_profile_auth_expiry_keeps_slot_and_successful_legacy_migration_still_forgets_legacy(self):
+  class NamedStore:
+   def __init__(self):self.rows={'legacy':RECORD};self.deleted=[]
+   def load(self,code):return self.rows.get(code)
+   def save(self,record,code,name):self.rows[code]=record
+   def forget(self,code):self.deleted.append(code);self.rows.pop(code,None)
+  class ExpiredProfile(Session):
+   def account(self):raise RpcError(4)
+  store=NamedStore()
+  with self.assertRaises(RuntimeError):connect_account(account_id='legacy',saved_only=True,store=store,session_factory=ExpiredProfile,reader_factory=no_native)
+  self.assertEqual(store.deleted,[]);self.assertEqual(store.rows,{'legacy':RECORD})
+  class Legacy(Session):
+   def account(self):return dict(name='Shahnit',allyCode='227215368')
+  _,profile=connect_account(account_id='legacy',saved_only=True,store=store,session_factory=Legacy,reader_factory=no_native)
+  self.assertEqual(store.deleted,['legacy']);self.assertEqual(store.rows,{'227215368':RECORD});self.assertTrue(profile['sessionSaved'])
  def test_network_failure_preserves_cache_and_does_not_reveal_secrets(self):
   class Offline(Session):
    def active(self):raise OSError('private-token-in-error')

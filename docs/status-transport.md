@@ -1,10 +1,10 @@
-# Compact confirmed status transport (owner hookup required)
+# Compact confirmed status transport
 
-This change adds ONLY helper/status_transport.py and status-poll-policy.js plus focused tests/docs/evidence. It does NOT install into the running helper, change account-roster/server source, start another poll/listener, make game calls, reload a busy helper or publish anything.
+The existing helper bootstrap and idle feature loader install the response projection after operation-log stream enrichment. The existing account-roster poll uses the capability-aware policy. This wiring introduces no second poll loop, account request, raw-state compaction or listener/server instance. It takes effect when the owner next loads the helper/frontend normally; changing source does not reload a running helper.
 
 ## Backend owner hook
 
-At the existing SAFE backend loading boundary, after all account-view/live-control/maintenance do_GET/reply enrichers are installed, call:
+helper/server.py calls this at the existing bootstrap boundary after operation_log_stream.install(). helper/actions.py reloads/installs it after the same stream owner during the existing idle-only feature reload:
 
 ```python
 import status_transport
@@ -35,9 +35,9 @@ Protected profile/roster/resource/currency/energy/inventory/confirmed snapshot/d
 - cantina-run-status.js uses per-account current/error/ok/stage and operationProgress; those are unchanged.
 - smart-ui.js, quests-ui.js, journey-ui.js and other Tasks/detail panels must request FULL. The Tasks views read completion details/remaining/conditions; do not render omitted lists as empty/confirmed while awaiting full.
 
-## Client owner hook: SAME poll only
+## Client owner: same poll only
 
-Instantiate createStatusPollPolicy once, then replace the existing status fetch WITH its request wrapper inside the existing pollFlight/generation/schedulePoll flow:
+account-roster.js instantiates createStatusPollPolicy once and uses its request wrapper inside the existing pollFlight/generation/schedulePoll flow:
 
 ```js
 const policy=createStatusPollPolicy();
@@ -47,7 +47,7 @@ nonce=result.data.nonce;
 show(result.data);
 ```
 
-Keep the existing one-poll concurrency guard, generation stale-response guard, cadence and all account operations. Do NOT create another timer or retain/merge a previous full account snapshot into a new compact response.
+The existing one-poll concurrency guard, generation stale-response guard, cadence and all account operations remain. No previous full account snapshot is retained/merged into a new compact response. A dialog view/open attribute change invalidates a prior-view reply and schedules this same poll promptly.
 
 First poll is FULL until explicit schema1 compactV1 advertisement. Then scene/overview/connection may use compact. Tasks/inspect/unknown views, detailsRequired:true or rawStatusRequired:true use FULL. readStatusPollContext reads only the existing #accountdialog open state and data-dashboard-view. Root can explicitly flag an Inspect/raw-detail requirement. Navigation to Tasks should invoke the SAME existing poll promptly and show a loading/incomplete-detail state while statusDetailsAvailable(lastStatus) is false; do not render omitted details as successful or zero. Existing full /api/accounts/inspect and server history feeds stay unchanged.
 
@@ -58,3 +58,9 @@ Compact404 produces exactly one sequential legacy fallback INSIDE that SAME poll
 The explicitly supplied quest-repair-current-status.json snapshot is an OLDER two-finished-account run, not the currently reported31.44MB payload. Default server json.dumps byte size:9,760,267 ->8,791,736;968,531 bytes saved(9.92%); projection about20-23ms with the conservative embedded-receipt/failure guard. It omits5 remaining,3 conditions and1 archived objectives collections. The remaining multiRun/accountBalances confirmed profile/roster copies dominate and are intentionally preserved. Aggregate field sizes/timing only are saved in work/status-transport/benchmark.json: no account identifiers/names/nonce/native payload values were copied. Current31MB all-completed history may shrink more, but that is unmeasured until the owner benchmarks the actual current status. No claim of faster game RPCs, Smart Complete protocol parallelism or measured hosted latency follows from this payload optimization.
 
 Tests cover unchanged legacy/full/input state, null/missing/running results, queued commands and cancellation fields, account scopes, all confirmed source fields, unverified errors/diagnostics, receipt identity/first-baseline/replay, wrapper layering/auth/errors/finally restoration, explicit capabilities/view fallback and bounded404 fallback. Run Python unittest test_status_transport.py and node --test tests/status-poll-policy.test.js. Current validation:9Python tests and16Node tests (including existing account-scope regressions) pass. All fixtures are synthetic except the authorized offline benchmark, whose values remain private and unpersisted.
+
+## Owner wiring verification
+
+The newer offline historical-result audit reduced 30,764,412 to 1,370,923 bytes (95.54%), preserving protected branches. This is a result-branch size comparison, not the whole status response, live latency or renderer FPS.
+
+The owner wiring tests execute actual bootstrap/reload install statements and the actual account-roster poll function with synthetic dependencies. They verify capability handshakes, view selection, one flight, stale replies and loading/full-detail transitions without a server or browser. Run `python -m unittest discover -s tests -p 'test_status_transport*.py'` and `node --test tests/account-status-owner.test.js tests/status-poll-policy.test.js`.

@@ -20,7 +20,7 @@ class DynamicUpdateTests(unittest.TestCase):
    (9,['DAILYACTIONCAPSTATUS','DAILYACTIONCAPSTATUSUPDATE','daily_action_cap_status_update'],field(1,field(1,'cap')+field(2,1))),
    (10,['COOLDOWNSTATUS','COOLDOWNSTATUSUPDATE'],field(1,field(1,'cooldown')+field(2,NOW+100))),
    (13,['CONQUESTPREVIEWINFO'],b''),
-   (17,['EPISODESTATUSUPDATE'],field(1,'episode')+field(2,5)),
+   (17,['EPISODESTATUS','EPISODESTATUSUPDATE','episode_status'],field(1,'episode')+field(2,5)),
    (19,['ERASTATUSUPDATE'],field(1,'era')+field(7,5)),
   ]
   for number,names,data in cases:

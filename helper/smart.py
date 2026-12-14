@@ -79,7 +79,13 @@ def run(session,payload,progress):
   if not auto:
    results.append(dict(activity='Owned-material character upgrades',status='skipped',reason='Apply upgrades is disabled; credits and training materials will not be used for character upgrades'))
    operation_log.emit('Character upgrades skipped · enable Apply upgrades to use owned credits and training materials')
- def emit(current=None):progress(dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,**task_failures.reporting(failures,error),**totals.snapshot()))
+ def emit(current=None):
+  report=dict(results=list(results),details=dict(details),current=current,crystalsSpent=spent,crystalLimit=budget,running=True,error=error,**task_failures.reporting(failures,error),**totals.snapshot())
+  tracker=getattr(session,'_smart_snapshot',None)
+  # Completed detail rows are retained, not mutated by later stages. Keep this
+  # fresh public report; only the exceptional reset finish needs a deep copy.
+  if tracker is not None and tracker.end_only:tracker.run_report=report
+  progress(report)
  def observe(value):failure_run.observe(value,failure_owner);op.observe(value)
  def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
  def upgrade_allowance():

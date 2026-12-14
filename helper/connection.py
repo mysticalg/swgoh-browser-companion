@@ -45,7 +45,9 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
       except session_store.StoreError:profile['sessionWarning']='Connected, but the legacy saved session could not be moved into the account list.'
      profile.update(connection='saved-game-session',sessionSaved=True,requiresExe=False)
      return session,profile
-   expired=True;_forget(store,selected_id)
+   # Authentication expiry invalidates the credentials, not the user's saved
+   # account slot. Keep its name/code available for relinking and later runs.
+   expired=True
   if saved_only or account_id is not None:raise RuntimeError('No valid saved session for this account. Link this account again from the official game.')
  try:reader=reader_factory()
  except RuntimeError:

@@ -12,10 +12,13 @@ from receipt_state import has_unknown,verify_resources
 import smart_conquest_updates as conquest_updates
 import smart_territory_updates as territory_updates
 import smart_dynamic_updates as misc_updates
+import smart_episode_updates as episode_updates
 import energy_bonus_projection as energy_bonus
+import smart_reset_periods as reset_periods
 # The idle feature loader refreshes this owner module; refresh its adapters
 # too so an existing linked Session gets the same implementation as new ones.
-importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates);importlib.reload(energy_bonus)
+importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates);importlib.reload(energy_bonus);importlib.reload(reset_periods)
+importlib.reload(episode_updates)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
@@ -437,7 +440,7 @@ def dynamic_updates(initial,messages):
          'GAMEEVENTUPDATE':5,'GAMEEVENTUPDATEMESSAGESET':5,'SEASONSTATUSUPDATE':12,
          'PLAYERRATING':14,'TERRITORYDEFENSESUPDATE':15,'DEFENSESZONECAPACITYUPDATE':15,
          'DATACRONSETEXPIRED':16,'DATACRONSETEXPIRATIONUPDATE':16,
-         'PLAYERUPDATE':11,'EPISODESTATUSUPDATE':17,'ERASTATUSUPDATE':19,'OVERVIEWDATA':20}.get(kind,int(kind) if kind.isdigit() else kind)
+         'PLAYERUPDATE':11,'EPISODESTATUS':17,'EPISODESTATUSUPDATE':17,'ERASTATUSUPDATE':19,'OVERVIEWDATA':20}.get(kind,int(kind) if kind.isdigit() else kind)
   kinds.add(kind);update=decode(data)
   if kind==13:continue # Presentation-only encounter preview.
   if kind==1:contextual_message_groups(initial,update)
@@ -472,12 +475,8 @@ def dynamic_updates(initial,messages):
    store[10]=upsert(store.get(10,[]),update.get(13,[]),key=lambda r:first(r,1,2))
    initial[18]=[encode(store)]
    if update.get(10) or update.get(11):initial[36]=upsert(initial.get(36,[]),update.get(10,[]),removed=[r.decode() for r in update.get(11,[])])
-  elif kind in (17,19):
-   if kind==19:
-    merge_era_status(initial,update);continue
-   target=83 if kind==17 else 84;status=decode(first(initial,target,b''))
-   if text(update,1) and text(status,1) and text(update,1)!=text(status,1):raise ValueError('Active episode or Era changed')
-   status.update(update);initial[target]=[encode(status)]
+  elif kind==17:episode_updates.apply(initial,data)
+  elif kind==19:merge_era_status(initial,update)
   elif misc_updates.apply(initial,kind,update):pass
   else:raise ValueError('Unsupported dynamic state update '+str(kind))
  return kinds
@@ -489,6 +488,7 @@ class LocalSnapshot:
   self.quest_expectation={};self.write_attempted=False
   self.end_only=end_only;self.stop_reason=None;self.battle_identifier=None
   self.crystals_spent=0;self._mod_overflow={}
+  self.daily_period=None;self.daily_reset_reached=False;self.period_rollover=None;self.run_report=None;self.daily_reset_partial=None
  def overflow_mods(self):
   """Receipt-backed pending deliveries, separate from owned/equippable mods."""
   owned={text(decode(raw),1) for raw in _owned_mod_records(self.session._initial)}
@@ -504,7 +504,19 @@ class LocalSnapshot:
    emit('Smart Complete initial account snapshot (1/2)')
   if self.end_only and self.profile is not None:
    if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be confirmed locally')
+   self.check_daily_boundary()
    if (service,method)==('PlayerRpc','GetInitialData'):raise self.unavailable('Intermediate account downloads are disabled')
+ def check_daily_boundary(self):
+  if not self.end_only or self.daily_period is None or self.daily_period.started_at is None:return
+  # Server timestamps advance on every reply. Monotonic projection also
+  # prevents long local planning from dispatching stale work after reset.
+  now=max(getattr(self.session,'server_time',0),self.daily_period.started_at+max(0,time.monotonic()-self.started))
+  if self.daily_period.reached(now):
+   self.daily_reset_reached=True
+   frames=getattr(getattr(self.session,'_smart_task_failure_run',None),'frames',[])
+   frame=next((row for row in frames if str(row.get('key','')).startswith('smart:')),None)
+   if frame and frame.get('progress'):self.daily_reset_partial=copy.deepcopy(frame['progress'])
+   raise reset_periods.DailyResetReached('Native daily reset reached; finish with the final account snapshot')
  def expect_quest_progress(self,targets,plan,yields):
   amounts={t['id']:yields.get((t['id'],plan['id'],plan['squad']),0) for t in targets}
   if self.end_only:
@@ -522,11 +534,15 @@ class LocalSnapshot:
    except RuntimeError as error:failure=error
   self.profile=copy.deepcopy(profile);self.valid=True;self.dirty=False;self.started=time.monotonic();self.stats['remoteSnapshots']+=1
   self.confirmed_initial=copy.deepcopy(self.session._initial)
+  if self.daily_period is None or not self.end_only:self.daily_period=reset_periods.NativeDailyPeriod(self.confirmed_initial,profile.get('serverTime'))
   self.write_attempted=False
   if failure:raise failure
  def check(self,fresh):
   from shop import inventory_counts
   self.reconciliation_issues=[]
+  period=self.daily_period
+  period_details=period.diagnostics(self.session._initial,fresh.get('serverTime')) if period is not None else {}
+  renewed_challenges=[];renewed_refills=[]
   def issue(domain,field,expected,actual,**details):
    if len(self.reconciliation_issues)<30:self.reconciliation_issues.append(dict(domain=domain,field=field,expected=expected,actual=actual,**details))
   wallet=lambda profile:{c['type']:(c['quantity'],c.get('bonus',0)) for c in profile.get('currencies',[])}
@@ -563,10 +579,13 @@ class LocalSnapshot:
   for raw in self.initial.get(21,[]):
    expected=decode(raw);row=actual.get(text(expected,1),{})
    if row:
+    if period is not None and period.renewed_challenge(expected,row,self.session._initial,fresh.get('serverTime')):
+     if len(renewed_challenges)<20:renewed_challenges.append(dict(challengeId=text(expected,1),previousExpireAt=first(expected,5),expireAt=first(row,5)))
+     continue
     if first(row,2)<first(expected,2):
-     valid=False;issue('challenge','progress',first(expected,2),first(row,2),challengeId=text(expected,1))
+     valid=False;issue('challenge','progress',first(expected,2),first(row,2),challengeId=text(expected,1),expectedExpireAt=first(expected,5),actualExpireAt=first(row,5),period=period_details)
     if first(expected,4) and not first(row,4):
-     valid=False;issue('challenge','claimed',True,False,challengeId=text(expected,1))
+     valid=False;issue('challenge','claimed',True,False,challengeId=text(expected,1),expectedExpireAt=first(expected,5),actualExpireAt=first(row,5),period=period_details)
   expected_units={text(decode(r),1):r for r in decode(first(self.initial,5,b'')).get(1,[])}
   actual_units={text(decode(r),1):r for r in decode(first(self.session._initial,5,b'')).get(1,[])}
   for index,(identity,raw) in enumerate(expected_units.items(),1):
@@ -602,9 +621,16 @@ class LocalSnapshot:
      if not matches:valid=False;issue('modOverflow','recordMatches',True,False,modId=identity)
   import farming
   for kind in farming.REFILL_CAPS:
-   expected=refill_count(self.initial,kind,self.profile['serverTime']);actual=refill_count(self.session._initial,kind,fresh['serverTime'])
+   expected=refill_count(self.initial,kind,fresh['serverTime']);actual=refill_count(self.session._initial,kind,fresh['serverTime'])
+   cap_id=farming.REFILL_CAPS[kind]
+   before=next((decode(raw) for raw in self.initial.get(33,[]) if text(decode(raw),1)==cap_id),{})
+   after=next((decode(raw) for raw in self.session._initial.get(33,[]) if text(decode(raw),1)==cap_id),{})
+   if expected!=actual and period is not None and period.renewed_refill(before,after,self.session._initial,fresh['serverTime']):
+    expected=0;renewed_refills.append(kind)
    if expected!=actual:
-    valid=False;issue('refill','purchaseCount',expected,actual,energyType=kind)
+    valid=False;issue('refill','purchaseCount',expected,actual,energyType=kind,expectedExpireAt=first(before,4),actualExpireAt=first(after,4),expectedExpires=bool(first(before,5,1)),actualExpires=bool(first(after,5,1)),period=period_details)
+  if period_details.get('nativePeriodAdvanced'):
+   self.period_rollover=dict(**period_details,renewedChallenges=renewed_challenges,renewedRefillTypes=renewed_refills)
   if not territory_updates.verify(self.initial,self.session._initial):
    valid=False;issue('territory','defenseLayoutMatches',True,False)
   if not conquest_updates.matches(self.initial,self.session._initial):
@@ -624,7 +650,8 @@ class LocalSnapshot:
  def read(self,compact):
   if self.end_only and self.profile is not None:
    if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be interpreted locally')
-   if self.profile.get('dailyResetAt',0) and getattr(self.session,'server_time',0)>=self.profile['dailyResetAt']:raise self.unavailable('The server daily reset was reached')
+   self.check_daily_boundary()
+   if (self.daily_period is None or self.daily_period.reset_at is None) and self.profile.get('dailyResetAt',0) and getattr(self.session,'server_time',0)>=self.profile['dailyResetAt']:raise self.unavailable('The server daily reset was reached')
    self.stats['localReads']+=1
    profile=copy.deepcopy(self.profile)
    if compact:return profile
@@ -831,10 +858,13 @@ class LocalSnapshot:
    # action. Native push updates below take precedence over these predictions.
    if method=='RefreshEnergy':
     import farming
+    from free_rewards import seconds
     kind=first(request,1,1);cap_id=farming.REFILL_CAPS[kind]
     count=refill_count(initial,kind,self.profile['serverTime'])
     caps=initial.get(33,[]);cap=next((decode(r) for r in caps if text(decode(r),1)==cap_id),{1:[cap_id.encode()]})
-    cap[3]=[count+1];cap[5]=[0];initial[33]=upsert(caps,[encode(cap)])
+    cap[3]=[count+1]
+    if first(cap,5,1)!=1 or seconds(first(cap,4))<=getattr(self.session,'server_time',self.profile['serverTime']):cap[5]=[0]
+    initial[33]=upsert(caps,[encode(cap)])
     if kind not in returned_kinds:raise ValueError('Refill energy is absent from reply')
    if method in ('ClaimChallenge','ClaimQuestsAndHeadlines'):
     claimed={v.decode() for v in request.get(1,[])}
@@ -961,6 +991,9 @@ def tracked(fn=None,*,end_only=False):
   session._account_read_cache=None;session._account_enriched_cache=None
   try:
    try:profile,result=fn(session,*args,**kwargs)
+   except reset_periods.DailyResetReached:
+    profile,result=copy.deepcopy(local.profile),copy.deepcopy(local.run_report or {})
+    result.setdefault('error',None);result.update(running=False,stoppedForDailyReset=True)
    except LocalStateUnavailable as failure:profile,result=copy.deepcopy(local.profile),dict(error=str(failure),running=False)
    except Exception as failure:
     from job_control import JobCancelled
@@ -983,6 +1016,14 @@ def tracked(fn=None,*,end_only=False):
      result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
      result['error']=result.get('error') or str(failure) or 'Final account reconciliation failed; refresh before continuing'
    if getattr(local,'reconciliation_issues',None):result['reconciliationIssues']=copy.deepcopy(local.reconciliation_issues)
+   if local.daily_reset_reached or local.period_rollover:
+    confirmed=local.stats['remoteSnapshots']>=2
+    period=local.period_rollover or (local.daily_period.diagnostics(session._initial,profile.get('serverTime')) if local.daily_period is not None else {})
+    result['dailyReset']=dict(period,reachedDuringRun=local.daily_reset_reached,finalAccountConfirmed=confirmed,
+                             notice=('Daily reset occurred; the final account update shows the current daily objectives. No previous-day action was replayed.' if confirmed else 'Daily reset boundary reached; no further action was sent. The final account update could not be confirmed.'))
+    if local.daily_reset_partial:result['dailyReset']['partialConfirmed']=copy.deepcopy(local.daily_reset_partial)
+    from operation_log import emit
+    emit(result['dailyReset']['notice'])
    result['snapshotStats']=dict(local.stats)
    from operation_log import emit
    emit(f"Smart account state · {local.stats['remoteSnapshots']} full snapshots · {local.stats['localUpdates']} local updates · {local.stats['localReads']} local reads")
