@@ -38,7 +38,9 @@ def disposition(before_player,returned_player,kind,amount,debit,before_time,now)
  regen=math.ceil((now-before_time)/before['regenSeconds']) if before['regenSeconds'] else 0
  # Only the explicit max increase and the elapsed native regen interval widen
  # the baseline; the receipt amount itself is never used as a tolerance.
- high=min(max(returned['maximum'],baseline),baseline+maximum_delta+regen)
+ # Native current is maximum + overflow - missing: an explicit max increase
+ # can raise an already-over-cap balance, while regeneration still cannot.
+ high=max(baseline+maximum_delta,min(returned['maximum'],baseline+maximum_delta+regen))
  pre=baseline<=returned['current']<=high
  post=baseline+amount<=returned['current']<=high+amount
  if pre==post:raise ValueError('Level-up energy receipt is ambiguous' if pre else 'Level-up energy receipt does not match returned player energy')

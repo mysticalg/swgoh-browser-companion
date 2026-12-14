@@ -65,5 +65,16 @@ class EnergyBonusProjectionTests(unittest.TestCase):
    returned={4:[row(1,106,1006+(106-current)*360)]}
    with self.assertRaisesRegex(ValueError,message):disposition(before,returned,1,amount,0,1000,1006)
 
+ def test_over_cap_pre_bonus_reply_keeps_explicit_maximum_increase_and_ambiguous_stop(self):
+  before={4:[row(1,100,900,overflow=20)]};returned={4:[row(1,101,900,overflow=20)]}
+  self.assertEqual(disposition(before,returned,1,35,0,1000,1006),'apply')
+  with self.assertRaisesRegex(ValueError,'ambiguous'):disposition(before,returned,1,1,0,1000,1006)
+
+ def test_over_cap_included_bonus_reply_keeps_maximum_increase_without_inventing_regeneration(self):
+  before={4:[row(1,100,900,overflow=20)]};returned={4:[row(1,101,900,overflow=55)]}
+  self.assertEqual(disposition(before,returned,1,35,0,1000,1006),'included')
+  unexplained={4:[row(1,101,900,overflow=21)]}
+  with self.assertRaisesRegex(ValueError,'does not match'):disposition(before,unexplained,1,35,0,1000,1006)
+
 
 if __name__=='__main__':unittest.main()
