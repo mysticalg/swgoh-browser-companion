@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import functools
 import re
 import copy
+import sys
 from rpc_diagnostics import failure_context
 import protocol
 
@@ -26,6 +27,29 @@ _SUMMARY=('crystalsSpent','creditsSpent','shipCreditsSpent','shipMaterialsSpent'
 
 
 def amount(value):return max(0,value) if type(value) is int else 0
+
+
+def local_snapshot_failure(session):
+ """Describe the held adapter failure, never a later blocked RPC or raw error.
+
+ Only source-owned diagnostic shapes are public. Unknown native identifiers,
+ exception text and response bodies are not copied into the task report.
+ """
+ local=getattr(session,'_smart_snapshot',None)
+ owner=getattr(sys.modules.get('smart_snapshot'),'LocalSnapshot',None)
+ if owner is None or not isinstance(local,owner) or local.valid or not isinstance(local.stop_reason,str):return {}
+ reason=local.stop_reason;request=None;detail=reason
+ match=re.fullmatch(r'([A-Za-z][A-Za-z0-9_]{0,95}\.[A-Za-z][A-Za-z0-9_]{0,95}): (.{1,400})',reason)
+ if match:request,detail=match.groups()
+ # Field numbers are sufficient to identify an unsupported native schema,
+ # including a newly introduced inventory segment, without logging its data.
+ fields=re.fullmatch(r'(Unsupported [A-Za-z][A-Za-z -]{0,95} fields) (\[(?:\d{1,9}(?:, \d{1,9})*)?\])',detail)
+ constants={'Missing action receipt','Unknown inventory delta','Account identity changed','Player level changed',
+            'Account identity or level changed','Guild membership changed','Intermediate account downloads are disabled',
+            'The server daily reset was reached','This activity requires a full snapshot confirmation'}
+ safe=detail if fields or detail in constants else 'Local account update could not be applied'
+ return dict(reason=(request+': ' if request else '')+safe,requestPhase='reply-processing',
+             **({'request':request} if request else {}))
 
 
 def safe_cause(failure):
@@ -74,6 +98,9 @@ class Run:
 
  def describe(self,label,failure,frame):
   context=failure_context(failure)
+  local_error=getattr(sys.modules.get('smart_snapshot'),'LocalStateUnavailable',None)
+  local=local_snapshot_failure(self.session) if not context or local_error is not None and isinstance(failure,local_error) else {}
+  if local:context={}
   unavailable=context.get('responseCode') in (4,5) or context.get('httpStatus') in (401,403)
   observed=frame['failure'] is failure
   writes=self.writes!=frame['writes']
@@ -84,10 +111,11 @@ class Run:
   recoverable=bool(read and transient and not unavailable and not writes and not pending)
   reconciliation=bool(writes or pending or not read and not unavailable)
   policy='account-unavailable' if unavailable else 'continue-independent' if recoverable else 'reconciliation-required' if reconciliation else 'stop'
-  return dict(activity=label,status='failed',reason=safe_cause(failure),errorType=type(failure).__name__,
-              requestPhase='post-mutation-read' if known_read and (writes or pending) else 'read-only' if known_read else 'mutation-submission' if observed else 'unclassified',
+  return dict(activity=label,status='failed',reason=local.get('reason') or safe_cause(failure),errorType=type(failure).__name__,
+              requestPhase=local.get('requestPhase') or ('post-mutation-read' if known_read and (writes or pending) else 'read-only' if known_read else 'mutation-submission' if observed else 'unclassified'),
               recoverable=recoverable,failurePolicy=policy,accountUnavailable=unavailable,
-              reconciliationNeeded=reconciliation,spendingUncertain=bool(writes or pending or not observed and not unavailable),**context)
+              reconciliationNeeded=reconciliation,spendingUncertain=bool(writes or pending or not observed and not unavailable),**context,
+              **({'request':local['request']} if local.get('request') else {}))
 
 
 def scoped(function):

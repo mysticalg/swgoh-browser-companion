@@ -42,6 +42,25 @@ authentication policy and unsupported successful push messages still stop
 further account mutations. Energy refills reuse the projection already applied
 by the RPC wrapper, preserving quest/cap pushes and applying spending once.
 
+Calendar rewards can also credit loaned Era unit levels. Native
+`InventoryDeltaSegment` field38 is repeated signed int32. The recovered
+`InventoryDeltaHelper.ProcessLoanedUnitEraLevelIncrease` (RVA0x1884BF0) sums
+credit values only when the current Era is active, adds them to `EraStatus`
+field5 inside InitialData field84, and clamps only to the Era definition's
+maximum. The native `EraStatusDO.AddLoanedUnitEraLevels` (RVA0x1AC1070) has the
+same upper clamp and no lower clamp. Missing/inactive Era status and debit38
+do not change that level. Packed and unpacked integers are supported; malformed
+or overflowing additions stop rather than guessing. Later absolute Era pushes
+override the projection, and the final snapshot checks its Era identity/level.
+
+The small `helper/loaned-era-level-catalogue.json` pins the four known Era
+definitions' timing and caps from `eraDefinition.json`, native data version
+`0.41.1:e3_sd4ruRxmH3SwIiNsItA`, source SHA256
+`372119228bad90114e6ec3a10a0013236fe1a6dbc41514871b233de6d7d6c4fd`.
+Its timing agrees with the existing activity catalogue. The owning native
+binary SHA256 is `be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6`.
+This applies the actual state change without an intermediate account read.
+
 After an accepted action it can also predict refill purchase counts, objective
 claimed flags, energy-claim timestamps, store purchase counts and shipment
 purchased flags. Native updates override these predictions. Quest progress can

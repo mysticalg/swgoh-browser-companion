@@ -5,7 +5,8 @@ published as a full snapshot until reconciliation. Smart uses one initial read
 and one final read. Uninterpretable writes end that run before more mutations.
 The older bounded-refresh scope remains available to standalone callers.
 """
-import copy,functools,time,uuid,sys,importlib
+import copy,functools,time,uuid,sys,importlib,json,math
+from pathlib import Path
 from protocol import decode,first,text,field,profile_from_initial,account_snapshot,native_session,finish_snapshot
 from receipt_state import has_unknown,verify_resources
 import smart_conquest_updates as conquest_updates
@@ -56,6 +57,9 @@ for _method in ('UpdateMods','SellMod','LevelMod','BatchLevelMod','PromoteMod','
  REPLIES['StatModRpc',_method]=((1,),None,{1})
 
 class LocalStateUnavailable(RuntimeError):pass
+
+with Path(__file__).with_name('loaned-era-level-catalogue.json').open(encoding='utf8') as _era_source:
+ LOANED_ERA_LEVELS=json.load(_era_source)['eras']
 
 def repeated_int32(values):
  """Strict native repeated int32 decoding, including packed signed varints."""
@@ -227,7 +231,38 @@ def _held_and_mail_mods(initial):
    if first(bucket,2)==15 and first(bucket,7,b''):rows.append(first(bucket,7))
  return rows
 
-def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None):
+def apply_loaned_era_level_credit(initial,values,now):
+ """Native0.41.1 InventoryDeltaHelper0x1884BF0 / EraStatusDO0x1AC1070.
+
+ Credit38 sums signed int32 levels only for the current active Era, then adds
+ and upper-clamps EraStatus5 to its definition's max. There is no lower clamp.
+ No current status / an inactive Era is a native no-op; debit38 is not applied.
+ """
+ amounts=repeated_int32(values)
+ if not amounts:return
+ records=initial.get(84,[])
+ if not records:return
+ if len(records)!=1:raise ValueError('Ambiguous current Era status')
+ status=decode(records[0])
+ if not status:return
+ identity=text(status,1);definition=LOANED_ERA_LEVELS.get(identity)
+ if len(status.get(1,[]))!=1 or definition is None:raise ValueError('Loaned Era level credit has no known Era definition')
+ if type(now) not in (int,float) or not math.isfinite(now):raise ValueError('Loaned Era level credit needs the native server time')
+ start=definition['startTimeMs']/1000;end=definition['endTimeMs']/1000;maximum=definition['maxLoanedUnitEraLevel']
+ if not start<=now<end:return
+ levels=repeated_int32(status.get(5,[0]))
+ if len(levels)!=1:raise ValueError('Ambiguous loaned Era level')
+ amount=0
+ for value in amounts:
+  amount+=value
+  if not -2**31<=amount<2**31:raise ValueError('Loaned Era level credit sum exceeds int32')
+ level=levels[0]+amount
+ if not -2**31<=level<2**31:raise ValueError('Loaned Era level addition exceeds int32')
+ # protocol.decode retains two's-complement varints as unsigned wire values.
+ status[5]=[min(level,maximum)&(2**64-1)];initial[84]=[encode(status)]
+
+
+def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None,now=None):
  delta=decode(raw)
  if has_unknown(delta,{1,2,4,6}):raise ValueError('Unknown inventory delta')
  inventory=decode(first(initial,5,b''));bonuses={};owned={text(decode(r),1) for r in inventory.get(1,[])}
@@ -235,8 +270,11 @@ def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None):
  for tag,sign in ((2,-1),(1,1)):
   for raw_part in delta.get(tag,[]):
    part=decode(raw_part)
-   allowed={1,2,4,11,13,15,16,17,18,19,20,26,30,33,36,39}
+   allowed={1,2,4,11,13,15,16,17,18,19,20,26,30,33,36,38,39}
    if has_unknown(part,allowed):raise ValueError('Unsupported inventory segment fields '+str([k for k,v in part.items() if has_unknown({k:v},allowed)]))
+   if 38 in part:
+    if sign>0:apply_loaned_era_level_credit(initial,part[38],now)
+    else:repeated_int32(part[38]) # Native ProcessDebit never applies this field.
    for source,target in ((19,54),(20,59),(30,77)):
     if sign<0 and part.get(source):raise ValueError('Unsupported account item removal')
     if part.get(source):initial[target]=upsert(initial.get(target,[]),part[source])
@@ -520,6 +558,14 @@ class LocalSnapshot:
    valid=False;issue('territory','defenseLayoutMatches',True,False)
   if not conquest_updates.matches(self.initial,self.session._initial):
    valid=False;issue('conquest','stateMatches',True,False)
+  expected_era=decode(first(self.initial,84,b''))
+  if 5 in expected_era:
+   actual_era=decode(first(self.session._initial,84,b''))
+   if text(expected_era,1)!=text(actual_era,1):
+    valid=False;issue('era','identityMatches',True,False)
+   expected_level=repeated_int32(expected_era[5]);actual_level=repeated_int32(actual_era.get(5,[0]))
+   if expected_level!=actual_level:
+    valid=False;issue('era','loanedUnitEraLevel',expected_level[0] if len(expected_level)==1 else expected_level,actual_level[0] if len(actual_level)==1 else actual_level)
   if not valid:
    if not self.reconciliation_issues:issue('resources','matches',True,False)
    summary='; '.join(f"{row['domain']}.{row['field']}: expected {row['expected']}, actual {row['actual']}" for row in self.reconciliation_issues[:3])
@@ -611,7 +657,7 @@ class LocalSnapshot:
    bonuses={};crystal_debits=0;energy_costs={}
    for tag in delta_tags:
     for raw in response.get(tag,[]):
-     for kind,amount in inventory_delta(initial,raw,allow_unlocks=self.end_only,mod_overflow=overflow_mods).items():bonuses[kind]=bonuses.get(kind,0)+amount
+     for kind,amount in inventory_delta(initial,raw,allow_unlocks=self.end_only,mod_overflow=overflow_mods,now=getattr(self.session,'server_time',self.profile['serverTime'])).items():bonuses[kind]=bonuses.get(kind,0)+amount
      for raw_debit in decode(raw).get(2,[]):
       for coin in decode(raw_debit).get(1,[]):
        if first(decode(coin),1,1)==2:crystal_debits+=first(decode(coin),2)

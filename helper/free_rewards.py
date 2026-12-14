@@ -9,6 +9,11 @@ importlib.reload(inbox_state)
 from inbox import localize,messages
 from quest_requirements import claim_block
 from operation_log import emit
+import smart_task_failures as task_failures
+# This owner is refreshed by the idle loader; update its diagnostic adapter
+# before importing newly added helpers into an already running companion.
+importlib.reload(task_failures)
+from smart_task_failures import local_snapshot_failure
 with gzip.open(Path(__file__).with_name('free-catalogue.json.gz'),'rt',encoding='utf8') as f:CATALOGUE=json.load(f)
 def seconds(value):return int(value)/1000 if int(value)>10**12 else int(value)
 def active(start,end,now):return (not start or seconds(start)<=now) and (not end or seconds(end)>now)
@@ -216,7 +221,7 @@ def claim_all_free(session,categories=None,enrich_result=True):
    # once, without a full snapshot between requests, then verify together.
    batch=[x for x in available if (x['service'],x['method'])!=saga][:20]
    groups=[[x] for x in batch]
-  before_initial=session._initial;claim_batch_id=uuid.uuid4().hex;completed=[];declined=[];combined=RewardTotals(u['definition'] for u in profile.get('roster',[]))
+  before_initial=session._initial;claim_batch_id=uuid.uuid4().hex;completed=[];declined=[];local_failure={};combined=RewardTotals(u['definition'] for u in profile.get('roster',[]))
   emit(f'Claim batch: {len(batch)} ready rewards · account check after the batch')
   for group in groups:
    a=group[0];seen.update(x['key'] for x in group);emit('Claim: '+a['title'])
@@ -226,6 +231,15 @@ def claim_all_free(session,categories=None,enrich_result=True):
     received=True;receipt=reward_inventory_reply(a['service'],a['method'],response)
     single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(receipt);combined.receive(receipt);totals.receive(receipt)
     completed.append((group,response,single))
+    local_failure=local_snapshot_failure(session)
+    if local_failure:
+     failure=local_failure['reason']+'; stopped without retrying. The final account update will reconcile the accepted claim.'
+     emit(local_failure.get('request',a['service']+'.'+a['method'])+': reply-processing failed: '+local_failure['reason']+'; stopped without retrying','warning')
+     # The receipt is retained above. Do not submit the next ready reward
+     # merely to discover that the accepted reply invalidated local state.
+     observer=getattr(session,'_smart_task_failure_run',None)
+     if observer is not None:observer.observe(totals.snapshot())
+     break
    except RpcError as e:
     declined.extend((claim,e.code) for claim in group)
     emit(a['title']+f': server declined (code {e.code})','warning')
@@ -237,11 +251,13 @@ def claim_all_free(session,categories=None,enrich_result=True):
     emit(request+': '+phase+' failed ('+type(error).__name__+'); stopped without retrying','warning')
     results.extend(dict(title=claim['title'],category=claim['category'],status='unverified',reason=failure,request=request,requestPhase=phase,errorType=type(error).__name__) for claim in group)
     break
-  try:profile=account_snapshot(session);refreshes+=1
+  try:
+   if local_failure:raise RuntimeError(local_failure['reason'])
+   profile=account_snapshot(session);refreshes+=1
   except Exception:
    failure=failure or 'The claim batch could not be checked. Processing stopped without retrying.'
    for group,_,single in completed:
-    for index,claim in enumerate(group):results.append(dict(title=claim['title'],category=claim['category'],status='unverified',rewards=single.snapshot()['rewards'] if index==0 else []))
+    for index,claim in enumerate(group):results.append(dict(title=claim['title'],category=claim['category'],status='unverified',rewards=single.snapshot()['rewards'] if index==0 else [],**local_failure))
    break
   still_ready={x['key'] for x in plan(session._initial,profile['serverTime'])}
   def verified(claim,response):

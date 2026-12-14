@@ -376,6 +376,9 @@ class FailureTests(unittest.TestCase):
   self.assertEqual((result['crystalsSpent'],result['rewardReceipts'],result['rewards'][0]['quantity']),(30,2,14))
 
  def test_eight_account_group_retains_warning_and_other_accounts_finish(self):
+  # The first registry import refreshes multi_account. Load it before patching
+  # that module's Session so all eight workers retain the offline fixture.
+  import actions
   accounts=[dict(allyCode=str(100000000+i),name='Fixture '+str(i)) for i in range(8)];reports=[]
   def events(session,**kwargs):
    if session.profile['allyCode']==accounts[0]['allyCode']:

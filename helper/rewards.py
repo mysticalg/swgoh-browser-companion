@@ -45,12 +45,19 @@ class RewardTotals:
   self.receipts+=1
   for raw_delta in response.get(1,[]):
    credit=decode(first(decode(raw_delta),1,b''))
-   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,16,17,18,22} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
+   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,16,17,18,22,38} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
    for raw in credit.get(16,[])+credit.get(17,[]):
     from modfarm import mod_name
     mod=decode(raw);self.add('Mods',text(mod,2),mod_name(mod),1)
    from free_rewards import numbers
    self.add('Conquest keycards','keycards','Conquest keycards',sum(n for n in numbers(credit.get(22,[])) if n>0))
+   if credit.get(38):
+    from smart_snapshot import repeated_int32
+    # InventoryDeltaHelper.ProcessLoanedUnitEraLevelIncrease1884BF0 sums
+    # signed int32 credits. This is the receipt total, before the current
+    # Era's level cap; the local-state adapter owns the actual level update.
+    levels=(sum(repeated_int32(credit[38]))+2**31)%2**32-2**31
+    self.add('Era progress','loaned_unit_era_level','Loaned Era unit levels',levels)
    for raw in credit.get(1,[]):
     c=decode(raw);id=first(c,1,1);self.add('Currencies',id,item_name('currency',id),first(c,2),first(c,3))
    for key,kind in ((4,'material'),(13,'equipment')):
