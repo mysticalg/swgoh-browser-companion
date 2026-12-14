@@ -47,6 +47,9 @@ importlib.reload(shipment_watcher)
 shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
+import operation_log_stream
+importlib.reload(operation_log_stream)
+operation_log_stream.install()
 importlib.reload(protocol)
 import job_control
 # Reloading protocol creates a new Session class. Install observers and job

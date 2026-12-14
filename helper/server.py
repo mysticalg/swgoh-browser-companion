@@ -521,3 +521,4 @@ if __name__=='__main__':
  if '--no-browser' not in sys.argv:webbrowser.open(ORIGIN)
  try:server.serve_forever()
  except KeyboardInterrupt:server.server_close()
+ __import__('operation_log_stream').install()
