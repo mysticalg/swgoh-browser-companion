@@ -2,13 +2,13 @@ import {createAccountSocialClient} from './account-social-client.js';
 import './guild-management.css';
 
 export function createGuildManagement({doc=document,win=window,client=createAccountSocialClient(),confirm=message=>win.confirm(message)}={}){
- const cache=new Map(),pending=new Set(),messages=new Map();let current=null,host=null;
+ const cache=new Map(),pending=new Set(),messages=new Map(),drafts=new Map(),blocked=new Set();let current=null,host=null;
  const node=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
  async function run(code,action,payload){
   if(pending.size)return;pending.add(code);messages.set(code,'Checking the current account and guild…');render(current,host);
-  try{const result=await client.run(code,action,payload);if(!result.management)throw Error('Guild management was not returned. Refresh before making another change.');cache.set(code,result.management);messages.set(code,action==='guild.view'?'Guild management loaded.':'Guild change confirmed.');if(action==='guild.manage')win.dispatchEvent(new CustomEvent('swgoh:social-updated'));}
-  catch(error){cache.delete(code);messages.set(code,error.message||'Guild management could not be confirmed.');}
+  try{const result=await client.run(code,action,payload);if(!result.management)throw Error('Guild management was not returned. Refresh before making another change.');cache.set(code,result.management);blocked.delete(code);if(action==='guild.manage'&&payload.action==='settings')drafts.delete(code);messages.set(code,action==='guild.view'?'Guild management loaded.':'Guild change confirmed.');if(action==='guild.manage')win.dispatchEvent(new CustomEvent('swgoh:social-updated'));}
+  catch(error){if(action==='guild.manage')blocked.add(code);messages.set(code,(error.message||'Guild management could not be confirmed.')+(action==='guild.manage'?' Your settings draft is preserved. Refresh guild management before another change.':''));}
   finally{pending.delete(code);render(current,host);}
  }
  function render(profile,container){
@@ -19,12 +19,18 @@ export function createGuildManagement({doc=document,win=window,client=createAcco
   const message=node('p',messages.get(code)||'Manage this account’s guild, members, invitations and raids.');message.setAttribute('role','status');panel.append(message);
   const value=cache.get(code);if(!value)return;if(!value.inGuild){panel.append(node('p','This account is not in a guild. Use a Cantina character’s Guild shortcut to join.'));return;}
   panel.append(node('p',`${value.name} · ${value.memberRole} · ${value.memberCount??'—'} / ${value.memberMax??'—'} members`));
-  const change=(action,options={},warning='')=>{if(busy)return;if(warning&&!confirm(warning))return;return run(code,'guild.manage',{action,guildId:value.id,actorCode:code,...options});};
+  const change=(action,options={},warning='')=>{if(busy||blocked.has(code))return;if(warning&&!confirm(warning))return;return run(code,'guild.manage',{action,guildId:value.id,actorCode:code,...options});};
   if(!value.canEdit)panel.append(node('p','Guild leader controls are available to the current leader account.'));
   if(value.canEdit){
-   const form=node('form'),label=node('label','Recruitment '),select=node('select');select.setAttribute('aria-label','Guild recruitment');
-   for(const [key,title] of [[1,'Open'],[2,'By request / invitation'],[3,'Closed']]){const option=node('option',title);option.value=key;select.append(option);}select.value=value.enrollmentStatus;label.append(select);form.append(label);
-   const save=node('button','Save recruitment');save.type='submit';form.append(save);form.onsubmit=e=>{e.preventDefault();change('enrollment',{enrollmentStatus:Number(select.value)});};panel.append(form);
+   if(!drafts.has(code)||drafts.get(code).guildId!==value.id)drafts.set(code,{guildId:value.id,name:value.name||'',description:value.description||'',levelRequirement:value.levelRequirement??'',enrollmentStatus:value.enrollmentStatus});const draft=drafts.get(code);
+   const form=node('form');form.className='guildmanagementsettings';
+   const titleLabel=node('label','Guild title'),name=node('input');name.name='name';name.required=true;name.maxLength=40;name.value=draft.name;titleLabel.append(name);
+   const descriptionLabel=node('label','Description'),description=node('textarea');description.name='description';description.rows=3;description.maxLength=500;description.value=draft.description;descriptionLabel.append(description);
+   const levelLabel=node('label','Entry level requirement'),level=node('input');level.name='levelRequirement';level.setAttribute('aria-label','Entry level requirement');level.type='number';level.min='1';level.max='95';level.step='1';level.required=true;level.value=String(draft.levelRequirement);levelLabel.append(level);
+   const label=node('label','Recruitment '),select=node('select');select.name='enrollmentStatus';select.setAttribute('aria-label','Guild recruitment');
+   for(const [key,title] of [[1,'Open'],[2,'By request / invitation'],[3,'Closed']]){const option=node('option',title);option.value=key;select.append(option);}select.value=draft.enrollmentStatus;label.append(select);form.append(titleLabel,descriptionLabel,levelLabel,label);
+   const remember=()=>drafts.set(code,{guildId:value.id,name:name.value,description:description.value,levelRequirement:level.value,enrollmentStatus:Number(select.value)});form.addEventListener('input',remember);form.addEventListener('change',remember);
+   const save=node('button','Save guild settings');save.type='submit';form.append(save);form.onsubmit=e=>{e.preventDefault();remember();change('settings',{settings:{name:name.value,description:description.value,levelRequirement:Number(level.value),enrollmentStatus:Number(select.value)}});};panel.append(form);
   }
   const roster=node('details');roster.open=true;roster.append(node('summary',`Members (${value.members.length})`));const list=node('div',undefined,'guildmemberlist');roster.append(list);panel.append(roster);
   for(const member of value.members){const row=node('div',undefined,'guildmember'),identity=node('span',`${member.name}${member.isSelf?' (this account)':''} · ${member.role} · Level ${member.level??'—'}`);row.append(identity);
@@ -50,7 +56,7 @@ export function createGuildManagement({doc=document,win=window,client=createAcco
    }
    for(const raid of value.raids){const row=node('div',undefined,'guildmember');row.append(node('span',`${raid.raidId} · ${({1:'In progress',2:'Tallying',3:'Complete',4:'Expired',5:'Completing'})[raid.state]||'Unknown'}`));if(raid.state===1)row.append(button('Cancel raid',()=>change('raid.cancel',{raidId:raid.raidId,instanceId:raid.instanceId},'Cancel this active raid? Spent tickets may not be returned.')));raids.append(row);}panel.append(raids);
   }
-  if(busy)for(const control of panel.querySelectorAll('button,input,select'))control.disabled=true;
+  if(busy||blocked.has(code))for(const control of panel.querySelectorAll('button,input,select,textarea'))if(control!==refresh||busy)control.disabled=true;
  }
  return {render};
 }

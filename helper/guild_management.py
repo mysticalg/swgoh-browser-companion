@@ -97,7 +97,7 @@ def change(session,payload,progress):
  action=payload.get('action');common={'action','guildId','actorCode'}
  fields={'promote':{'playerId'},'demote':{'playerId'},'remove':{'playerId'},'transfer':{'playerId'},
          'accept':{'playerId'},'reject':{'playerId'},'revoke':{'playerId'},'invite':{'allyCode'},
-         'enrollment':{'enrollmentStatus'},'raid.schedule':{'configKey','enabled','immediate','scheduledUtcOffsetSeconds'},
+         'settings':{'settings'},'enrollment':{'enrollmentStatus'},'raid.schedule':{'configKey','enabled','immediate','scheduledUtcOffsetSeconds'},
          'raid.launch':{'configKey'},'raid.cancel':{'raidId','instanceId'}}
  if not isinstance(action,str) or action not in fields or set(payload)!=common|fields[action]:raise ValueError('Choose a supported action and its required fields.')
  actual=str(first(decode(first(session._initial,2,b'')),19))
@@ -136,10 +136,9 @@ def change(session,payload,progress):
   if target in members:raise ValueError('This player is already a guild member.')
   if any(r['playerId']==target and r['type']==2 for r in _invites(value,getattr(session,'server_time',0))):raise ValueError('This player already has a guild invitation.')
   method='InviteToGuild';request=field(1,target)
- elif action=='enrollment':
-  status=payload['enrollmentStatus']
-  if type(status) is not int or status not in ENROLLMENT:raise ValueError('Choose Open, By request / invitation, or Closed.')
-  method='UpdateGuild';request=field(1,field(1,before['id'])+field(7,status));expected=status
+ elif action in ('settings','enrollment'):
+  expected=guild.validate_settings(payload['settings'] if action=='settings' else {'enrollmentStatus':payload['enrollmentStatus']})
+  method='UpdateGuild';request=guild.settings_request(first(value,1,b''),expected)
  elif action in ('raid.schedule','raid.launch'):
   pair=_raid_configs(value).get(payload['configKey'])
   if not pair:raise ValueError('Choose a raid tier returned by the current guild configuration.')
@@ -168,7 +167,7 @@ def change(session,payload,progress):
  elif action=='accept':verified=target in after_members and first(after_members[target],4,2) in (2,3,4) and not any(r['playerId']==target for r in after['applications'])
  elif action in ('reject','revoke'):verified=not any(r['playerId']==target for r in _invites(after_value,getattr(session,'server_time',0)))
  elif action=='invite':verified=any(r['playerId']==target for r in after['invitations']) or target in after_members
- elif action=='enrollment':verified=after['enrollmentStatus']==expected
+ elif action in ('settings','enrollment'):verified=all(after.get(key)==value for key,value in expected.items())
  elif action=='raid.schedule':
   confirmed=decode(first(decode(first(after_value,1,b'')),27,b''))
   verified=_same_config(config,confirmed)

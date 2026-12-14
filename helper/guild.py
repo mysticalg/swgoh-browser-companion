@@ -4,6 +4,12 @@ from free_rewards import raid_actions,numbers,seconds
 from rewards import RewardTotals
 
 MEMBER_LEVELS={0:'None',1:'Pending',2:'Member',3:'Officer',4:'Leader',5:'Undefined'}
+# Native GuildService.UpdateGuild (RVA 0x1798E60) calls
+# GuildTranslator.TranslateGuildProfile (RVA 0x17A3D70, length 0x15C).
+# This is its complete DO -> Protos field projection. In particular, banners,
+# logo, recruitment and entry level accompany an edit; chat/raid/event fields do
+# not. A partial profile is not the request produced by the native updater.
+PROFILE_UPDATE_FIELDS=frozenset((1,2,3,6,7,8,9,10,11,12,13,14,15,16,17,19,21,25))
 
 def _profile_values(profile,member=b''):
  """Project only the native guild settings needed by the local editor."""
@@ -28,63 +34,104 @@ def _current_player_id(session):
  initial=getattr(session,'_initial',{})
  return text(initial,1) if isinstance(initial,dict) else ''
 
-def settings(session):
+def _settings_with_profile(session):
  """Read the live guild profile and current member role.
 
  GetConsolidatedGuild is not accepted by the current live service (it returns
  code 9). GetGuild is the native read used by the game and contains the guild
  profile in field 1 and member records in field 2.
  """
- response=session.rpc('GuildRpc','GetGuild',b'')
- guild=decode(first(response,1,b''))
- profile=decode(first(guild,1,b''))
+ held=decode(first(getattr(session,'_initial',{}),40,b''));guild_id=text(decode(first(held,1,b'')),1)
+ response=session.rpc('GuildRpc','GetGuild',field(1,guild_id) if guild_id else b'')
+ native_guild=decode(first(response,1,b''));raw_profile=first(native_guild,1,b'');profile=decode(raw_profile)
+ if guild_id and text(profile,1)!=guild_id:raise RuntimeError('The guild identity did not match this account. Refresh before editing settings.')
  player_id=_current_player_id(session)
  member=b''
  if player_id:
-  for raw in guild.get(2,[]):
+  for raw in native_guild.get(2,[]):
    candidate=decode(raw)
    if text(candidate,1)==player_id:
     member=raw
     break
- if not profile:return dict(inGuild=False,canEdit=False,memberRole='Unknown')
- return dict(inGuild=bool(text(profile,1)),**_profile_values(profile,member))
+ if not profile:return dict(inGuild=False,canEdit=False,memberRole='Unknown'),b''
+ return dict(inGuild=bool(text(profile,1)),**_profile_values(profile,member)),raw_profile
+
+def settings(session):
+ return _settings_with_profile(session)[0]
+
+def validate_settings(payload):
+ """Only explicitly editable GuildProfile fields can come from the browser."""
+ if not isinstance(payload,dict) or not payload:raise ValueError('Change at least one guild setting')
+ allowed={'name','description','levelRequirement','enrollmentStatus'}
+ if set(payload)-allowed:raise ValueError('Choose only guild title, description, entry level or recruitment')
+ changes={}
+ if 'name' in payload:
+  name=payload['name']
+  if not isinstance(name,str) or not 1<=len(name.strip())<=40:raise ValueError('Guild title must be 1–40 characters')
+  changes['name']=name.strip()
+ if 'description' in payload:
+  description=payload['description']
+  if not isinstance(description,str) or len(description)>500:raise ValueError('Guild description must be at most 500 characters')
+  changes['description']=description
+ if 'levelRequirement' in payload:
+  level=payload['levelRequirement']
+  if type(level) is not int or not 1<=level<=95:raise ValueError('Guild entry level must be between 1 and 95')
+  changes['levelRequirement']=level
+ if 'enrollmentStatus' in payload:
+  enrollment=payload['enrollmentStatus']
+  if type(enrollment) is not int or enrollment not in (1,2,3):raise ValueError('Choose Open, By request / invitation, or Closed.')
+  changes['enrollmentStatus']=enrollment
+ return changes
+
+def settings_request(raw_profile,changes):
+ """Match the native updater's GuildProfile projection, then apply edits.
+
+ Preserve fresh banner/logo, recruitment, guild type and other forwarded fields.
+ Read-only chat, message criteria, event and raid-launch data are not forwarded
+ by GuildTranslator and stay out of the request. Keep retained wire bytes exact.
+ """
+ changes=validate_settings(changes)
+ if not isinstance(raw_profile,bytes) or not text(decode(raw_profile),1):raise RuntimeError('The complete current guild profile is required before saving.')
+ tags={'name':2,'description':3,'enrollmentStatus':7,'levelRequirement':13};replacements={tags[key]:value for key,value in changes.items()}
+ pos=0;kept=[]
+ def read_varint():
+  nonlocal pos
+  value=0;shift=0
+  while pos<len(raw_profile):
+   byte=raw_profile[pos];pos+=1;value|=(byte&127)<<shift
+   if byte<128:return value
+   shift+=7
+   if shift>70:raise ValueError('Invalid native guild profile')
+  raise ValueError('Truncated native guild profile')
+ while pos<len(raw_profile):
+  start=pos;key=read_varint();tag=key>>3;wire=key&7
+  if not tag:raise ValueError('Invalid native guild profile field')
+  if wire==0:read_varint()
+  elif wire==1:pos+=8
+  elif wire==2:
+   length=read_varint();pos+=length
+  elif wire==5:pos+=4
+  else:raise ValueError('Unsupported native guild profile field')
+  if pos>len(raw_profile):raise ValueError('Truncated native guild profile field')
+  if tag in PROFILE_UPDATE_FIELDS and tag not in replacements:kept.append(raw_profile[start:pos])
+ profile=b''.join(kept)+b''.join(field(tag,value) for tag,value in replacements.items())
+ return field(1,profile)
 
 def update_settings(session,payload):
- """Patch native GuildProfile fields and verify with a fresh live guild read."""
- if not isinstance(payload,dict):raise ValueError('Guild settings must be an object')
- current=settings(session)
+ """Preserve the complete native profile and verify an explicit settings edit."""
+ changes=validate_settings(payload);current,raw_profile=_settings_with_profile(session)
  if not current.get('inGuild'):raise RuntimeError('This account is not in a guild.')
  if not current.get('canEdit'):raise RuntimeError('This account is not the guild leader.')
- allowed={'name','description','levelRequirement'}
- if set(payload)-allowed:raise ValueError('Choose only guild title, description, or entry level')
  profile_id=current.get('id')
  if not profile_id:raise RuntimeError('The guild identity could not be confirmed.')
- profile=field(1,profile_id)
- name=payload.get('name')
- description=payload.get('description')
- level=payload.get('levelRequirement')
- if name is not None:
-  if not isinstance(name,str) or not 1<=len(name.strip())<=40:raise ValueError('Guild title must be 1–40 characters')
-  profile+=field(2,name.strip())
- if description is not None:
-  if not isinstance(description,str) or len(description)>500:raise ValueError('Guild description must be at most 500 characters')
-  profile+=field(3,description)
- if level is not None:
-  if type(level) is not int or not 1<=level<=95:raise ValueError('Guild entry level must be between 1 and 95')
-  profile+=field(13,level)
- if len(profile)==len(field(1,profile_id)):raise ValueError('Change at least one guild setting')
- response=session.rpc('GuildRpc','UpdateGuild',field(1,profile))
+ response=session.rpc('GuildRpc','UpdateGuild',settings_request(raw_profile,changes))
  # The update response contains a delta/profile, but the fresh guild read is
  # the authoritative confirmation and also handles servers that return only a
  # success envelope.
  confirmed=settings(session)
- expected={
-  'name':name.strip() if isinstance(name,str) else None,
-  'description':description if isinstance(description,str) else None,
-  'levelRequirement':level,
- }
- for key,value in expected.items():
-  if value is not None and confirmed.get(key)!=value:
+ if confirmed.get('id')!=profile_id:raise RuntimeError('The guild changed during confirmation. No retry was sent.')
+ for key,value in changes.items():
+  if confirmed.get(key)!=value:
    raise RuntimeError('Guild settings changed but could not be confirmed after refresh.')
  return confirmed
 

@@ -47,7 +47,7 @@ class GuildTests(unittest.TestCase):
   self.assertEqual(result['name'],'Knights');self.assertEqual(result['description'],'Welcome')
   self.assertEqual(result['levelRequirement'],85);self.assertTrue(result['canEdit']);self.assertEqual(result['memberRole'],'Leader')
 
- def test_update_settings_sends_native_profile_patch_and_confirms(self):
+ def test_update_settings_sends_native_profile_with_existing_recruitment_and_confirms(self):
   class Session:
    _initial={1:[b'self'],2:[field(7,'self')]}
    def __init__(self):self.calls=[];self.updated=False
@@ -61,6 +61,7 @@ class GuildTests(unittest.TestCase):
   self.assertEqual(result['name'],'New title');self.assertEqual(result['levelRequirement'],75)
   self.assertEqual([c[:2] for c in session.calls],[('GuildRpc','GetGuild'),('GuildRpc','UpdateGuild'),('GuildRpc','GetGuild')])
   sent=decode(session.calls[1][2]);profile=decode(first(sent,1));self.assertEqual(first(profile,1),b'guild-1');self.assertEqual(first(profile,2),b'New title');self.assertEqual(first(profile,3),b'New description');self.assertEqual(first(profile,13),75)
+  self.assertEqual(first(profile,7),1);self.assertEqual(first(profile,9),12);self.assertEqual(first(profile,10),50);self.assertEqual(first(profile,11),25)
 
  def test_update_settings_rejects_non_leader_before_write(self):
   class Session:
