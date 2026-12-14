@@ -36,6 +36,7 @@ import shipment_watcher
 import operation_progress,operation_log,protocol,multi_account
 import account_inspection,account_updates
 import account_planning
+import smart_task_failures
 importlib.reload(account_inspection)
 importlib.reload(account_updates)
 account_updates.refresh()
@@ -169,7 +170,7 @@ def enrich(initial,profile):
  profile['questCombat']=questcombat.conditions(initial,profile)
  profile['questUpgradePreview']=upgrades.quotes(initial,profile,'QUESTS')
 @operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
-@account_planning.planning(session_arg=1)
+@smart_task_failures.registry_planning
 def execute(id,session,payload,progress):
  if id not in ACTIONS:raise ValueError('Unknown activity')
  def report(value):operation_progress.observe(value);progress(value)
