@@ -72,6 +72,8 @@ importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
 importlib.reload(grand_arena)
+import gac_enrollment_admission
+importlib.reload(gac_enrollment_admission)
 import gac_auto_setup
 importlib.reload(gac_auto_setup)
 importlib.reload(smart)
