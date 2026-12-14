@@ -8,6 +8,13 @@ normal run, regardless of the number of nested account() calls**. Ordinary
 manual Refresh remains a full read; this optimization is scoped to Smart
 Complete. No intermediate account request is dispatched, including on error.
 
+The multi-account wrapper's identity-checked initial read is consumed as Smart's
+one-use starting snapshot. Per-account counters include that read. The outer
+selected-account repaint reuses the final snapshot within the same operation
+scope, even if another account takes longer than the ordinary cache timeout.
+A new manual refresh/job still gets a fresh account read. Thus eight accounts
+use sixteen account downloads for the complete batch, not twenty-five.
+
 The helper consumes inventory credits/debits and returned Player/roster records,
 plus native envelope updates for challenges, campaign progress, daily action
 caps, cooldowns, store offers/shipments and inbox additions/removals. Wire tags
@@ -33,6 +40,10 @@ account request to reconcile rather than adding a third download and resuming.
 A known daily reset also ends the run. Long local planning does not expire into
 another account download. Free offers with an omitted cooldown are treated as
 consumed for the run; the final read restores their actual availability.
+Historical store records can contain blank or duplicate IDs. Local merges
+preserve unrelated records byte-for-byte and replace only the returned ID;
+missing or duplicate IDs in incoming updates still stop the run. An unsupported
+reply records its precise local-merge reason in `snapshotIssue` and the log.
 
 Smart uses its ordinary single-route SIM requests (still up to twenty SIMs per
 request) and individual upgrade actions. Its optional multi-route native bursts
@@ -59,7 +70,9 @@ run instead of performing an intermediate download.
 path for a quest claim, bonus energy claim and one hundred SIMs with exactly two
 account downloads. It covers multiple farms, level-ups, new units, first-route
 quest projections, long planning, direct/forced refresh attempts, unknown claims
-and lost responses. No live game mutation is needed for these tests.
+and lost responses. It also covers the eight-account wrapper and parent repaint,
+failed final downloads, and free-store claims with ambiguous historical records.
+No live game mutation is needed for these tests.
 
 Load the changed helper code only when the helper is idle. A running process
 continues using its loaded modules until a helper feature reload or restart.

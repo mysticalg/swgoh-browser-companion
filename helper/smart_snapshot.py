@@ -109,14 +109,23 @@ def merge_war_status(initial,updates):
  initial[35]=rows
 
 def upsert(rows,updates,key=lambda row:text(row,1),removed=()):
- result={key(decode(raw)):raw for raw in rows}
- if '' in result or len(result)!=len(rows):raise ValueError('Ambiguous native record identity')
+ # Native snapshots may retain historical/default records with duplicate or
+ # empty keys. An update for one ID does not authorize rewriting that table.
+ # Preserve unrelated bytes; collapse only a specifically replaced identity.
+ replacements={}
  for raw in updates:
   identity=key(decode(raw))
   if identity in ('',b''):raise ValueError('Missing native update identity')
-  result[identity]=raw
- for identity in removed:result.pop(identity,None)
- return list(result.values())
+  if identity in replacements:raise ValueError('Duplicate native update identity')
+  replacements[identity]=raw
+ removed=set(removed);seen=set();result=[]
+ for raw in rows:
+  identity=key(decode(raw))
+  if identity in removed:continue
+  if identity not in replacements:result.append(raw)
+  elif identity not in seen:result.append(replacements[identity]);seen.add(identity)
+ result.extend(raw for identity,raw in replacements.items() if identity not in seen and identity not in removed)
+ return result
 
 def player_update(initial,raw,allow_level_change=False):
  old=decode(first(initial,2,b''));new=decode(raw)
@@ -135,7 +144,8 @@ def inventory_delta(initial,raw,allow_unlocks=False):
  for tag,sign in ((2,-1),(1,1)):
   for raw_part in delta.get(tag,[]):
    part=decode(raw_part)
-   if has_unknown(part,{1,2,4,11,13,15,16,18,19,20,26,30,33,36,39}):raise ValueError('Unsupported inventory segment')
+   allowed={1,2,4,11,13,15,16,18,19,20,26,30,33,36,39}
+   if has_unknown(part,allowed):raise ValueError('Unsupported inventory segment fields '+str([k for k,v in part.items() if has_unknown({k:v},allowed)]))
    for source,target in ((19,54),(20,59),(30,77)):
     if sign<0 and part.get(source):raise ValueError('Unsupported account item removal')
     if part.get(source):initial[target]=upsert(initial.get(target,[]),part[source])
@@ -218,7 +228,7 @@ def dynamic_updates(initial,messages):
    target=83 if kind==17 else 84;status=decode(first(initial,target,b''))
    if text(update,1) and text(status,1) and text(update,1)!=text(status,1):raise ValueError('Active episode or Era changed')
    status.update(update);initial[target]=[encode(status)]
-  else:raise ValueError('Unsupported dynamic state update')
+  else:raise ValueError('Unsupported dynamic state update '+str(kind))
  return kinds
 
 class LocalSnapshot:
@@ -230,6 +240,8 @@ class LocalSnapshot:
   self.crystals_spent=0
  def unavailable(self,reason):
   self.valid=False;self.stop_reason=reason
+  from operation_log import emit
+  emit('Local account update could not be applied: '+reason,'warning')
   return LocalStateUnavailable(reason+'; ending Smart Complete for its final account update')
  def before_rpc(self,service,method):
   if self.end_only and self.profile is None and (service,method)==('PlayerRpc','GetInitialData'):
@@ -318,7 +330,8 @@ class LocalSnapshot:
   initial=copy.deepcopy(self.session._initial)
   try:
    delta_tags,player_tag,allowed=spec
-   if not isinstance(response,dict) or has_unknown(response,allowed):raise ValueError('Unsupported action response')
+   if not isinstance(response,dict):raise ValueError('Unsupported action response')
+   if has_unknown(response,allowed):raise ValueError('Unsupported action response fields '+str([k for k,v in response.items() if has_unknown({k:v},allowed)]))
    if not any(response.get(tag) for tag in (*delta_tags,player_tag) if tag is not None):raise ValueError('Missing action receipt')
    bonuses={};crystal_debits=0;energy_costs={}
    for tag in delta_tags:
@@ -487,9 +500,16 @@ def tracked(fn=None,*,end_only=False):
  def wrapped(session,*args,**kwargs):
   if not native_session(session) or getattr(session,'_smart_snapshot',None) is not None:return fn(session,*args,**kwargs)
   import account_updates
-  account_updates.install(type(session))
-  local=LocalSnapshot(session,end_only=end_only);session._smart_snapshot=local
+  account_updates.install(type(session));account_updates.ensure_running_binding()
+  local=LocalSnapshot(session,end_only=end_only);session._smart_snapshot=local;session._smart_final_scope=None
   planning=sys.modules.get('account_planning');counts_before=planning.counts(session) if planning is not None else None
+  seed=getattr(session,'_smart_start_snapshot',None);session._smart_start_snapshot=None
+  if end_only and seed is not None:
+   if (not isinstance(seed,tuple) or len(seed)!=4 or not 0<=time.monotonic()-seed[2]<30
+       or seed[1]!=getattr(session,'_initial',None)):
+    session._smart_snapshot=None
+    raise RuntimeError('The account-loading snapshot changed before Smart Complete; no action was sent')
+   local.observe(seed[0]);counts_before=seed[3]
   planning_depth=getattr(session,'_account_planning_depth',0)
   if end_only and planning is not None:session._account_planning_depth=planning_depth+1
   session._account_read_cache=None;session._account_enriched_cache=None
@@ -501,7 +521,9 @@ def tracked(fn=None,*,end_only=False):
     if not end_only or local.profile is None or isinstance(failure,JobCancelled):raise
     profile,result=copy.deepcopy(local.profile),dict(error=f'Smart Complete stopped: {type(failure).__name__}: {failure}',running=False)
    if end_only and planning is not None:session._account_planning_depth=planning_depth
-   if end_only and local.stop_reason:result['error']=result.get('error') or local.stop_reason
+   if end_only and local.stop_reason:
+    result['error']=result.get('error') or local.stop_reason
+    result['snapshotIssue']=local.stop_reason
    if local.dirty or local.write_attempted or end_only and local.profile is not None:
     expected=next((c['quantity'] for c in local.profile.get('currencies',[]) if c['type']==2),0)
     result['crystalsSpent']=max(result.get('crystalsSpent',0),local.crystals_spent)
@@ -522,7 +544,13 @@ def tracked(fn=None,*,end_only=False):
    return profile,result
   finally:
    if end_only and planning is not None:session._account_planning_depth=planning_depth
-   session._smart_snapshot=None;session._account_read_cache=None;session._account_enriched_cache=None
+   session._smart_snapshot=None
+   # The multi-account owner still requests the selected account after all
+   # workers finish. Its shared operation scope may reuse this exact final
+   # server read; a later manual refresh/new job has a different scope.
+   session._smart_final_scope=account_updates.operation_scope() if end_only else None
+   if local.dirty or not local.valid or local.stats['remoteSnapshots']<2:
+    session._account_read_cache=None;session._account_enriched_cache=None
    if local.dirty and hasattr(local,'initial'):
     # Never retain speculative raw records after cancellation or failed final
     # verification. The next action must start from a complete account read.

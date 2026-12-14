@@ -140,4 +140,85 @@ class TwoSnapshotTests(unittest.TestCase):
   local.dynamic_updates(initial,[field(2,17)+field(3,field(1,'episode')+field(2,26))])
   self.assertEqual(first(decode(initial[83][0]),2),26)
 
+ def test_multi_account_pipeline_includes_loading_and_reuses_selected_final(self):
+  import multi_account as multi
+  sessions=[]
+  class Alt(MixedFixture):
+   def __init__(self,record):
+    super().__init__();self.code=record['allyCode'];sessions.append(self)
+   def player(self):
+    row=decode(super().player());row[19]=[int(self.code)];return local.encode(row)
+   def active(self):return True
+  accounts=[dict(allyCode=str(111000000+i),name=f'Fixture {i}') for i in range(1,9)]
+  with patch.object(multi,'Session',Alt),patch.object(multi.session_store,'load',side_effect=lambda code:dict(allyCode=code)):
+   result=multi.run('/api/action/smart.run',dict(steps=[],crystalLimit=0,autoResources=False,autoUpgrades=False,autoFarming=False,autoEnergyRefills=False),accounts,lambda *_:None)
+  self.assertIsNone(result['error'],result)
+  self.assertEqual(sum(s.calls.count('GetInitialData') for s in sessions),16)
+  for entry in result['accounts']:
+   self.assertEqual(entry['result']['snapshotStats']['remoteSnapshots'],2)
+   self.assertEqual(entry['result']['accountCalls']['fullAccountReads'],2)
+  selected=sessions[0]
+  # The parent repaints the selected account in the same operation scope.
+  cache=selected._account_read_cache;selected._account_read_cache=(cache[0],cache[1]-600,cache[2])
+  selected.account()
+  self.assertEqual(sum(s.calls.count('GetInitialData') for s in sessions),16)
+  with patch.object(account_updates,'operation_scope',return_value='new-manual-refresh'):
+   account_snapshot(selected)
+  self.assertEqual(selected.calls.count('GetInitialData'),3)
+
+ def test_local_table_update_preserves_unrelated_duplicate_and_blank_records(self):
+  blank=field(2,7);history_a=field(1,'history')+field(2,2);history_b=field(1,'history')+field(2,3)
+  old=field(1,'offer')+field(2,0);new=field(1,'offer')+field(2,1)
+  rows=[blank,history_a,old,history_b,old]
+  self.assertEqual(local.upsert(rows,[new]),[blank,history_a,new,history_b])
+  self.assertEqual(local.upsert(rows,[],removed=['offer']),[blank,history_a,history_b])
+  with self.assertRaises(ValueError):local.upsert(rows,[new,new])
+  with self.assertRaises(ValueError):local.upsert(rows,[blank])
+
+ def test_two_explicit_smart_calls_in_one_operation_each_own_their_two_reads(self):
+  session=MixedFixture()
+  @local.tracked(end_only=True)
+  def run(session):return account_snapshot(session),dict(error=None)
+  for _ in range(2):
+   _,result=run(session);self.assertIsNone(result['error'])
+  self.assertEqual(session.calls.count('GetInitialData'),4)
+
+ def test_failed_final_download_cannot_trigger_a_parent_retry(self):
+  class FinalFailure(MixedFixture):
+   def rpc(self,service,method,payload=b''):
+    if method=='GetInitialData' and 'GetInitialData' in self.calls:
+     self.calls.append(method);raise TimeoutError('Final snapshot fixture timeout')
+    return super().rpc(service,method,payload)
+  session=FinalFailure()
+  @local.tracked(end_only=True)
+  def run(session):return account_snapshot(session),dict(error=None)
+  _,result=run(session)
+  self.assertIsNotNone(result['error'])
+  with self.assertRaisesRegex(RuntimeError,'no additional account request'):
+   session.account()
+  self.assertEqual(session.calls.count('GetInitialData'),2)
+
+ def test_free_store_claim_handles_native_purchase_history_with_blank_and_duplicate_ids(self):
+  class FreeStore(MixedFixture):
+   bought=False
+   def initial(self):
+    initial=super().initial()
+    item=field(1,'fixture-free')+field(2,field(1,13)+field(2,0))+field(7,1)+field(15,'Fixture free offer')
+    initial[18]=[field(1,item)]
+    history=[b'',field(1,'historical')+field(2,1),field(1,'historical')+field(2,2)]
+    if self.bought:history.append(field(1,'fixture-free')+field(2,1))
+    initial[19]=[b''.join(field(1,row) for row in history)]
+    return initial
+   def rpc(self,service,method,payload=b''):
+    if method!='BuyItem':return super().rpc(service,method,payload)
+    self.calls.append(method);self._last_rpc_updates=[];self.bought=True;self.credits+=1
+    return {1:[field(1,field(1,field(1,1)+field(2,1)))]}
+  session=FreeStore()
+  _,result=smart.run(session,dict(steps=['free'],crystalLimit=0,autoResources=False,autoUpgrades=False,autoFarming=False,autoEnergyRefills=False),lambda _:None)
+  self.assertIsNone(result['error'],result)
+  self.assertEqual(session.calls.count('BuyItem'),1)
+  self.assertEqual(session.calls.count('GetInitialData'),2)
+  self.assertEqual(result['snapshotStats']['fallbacks'],0)
+  self.assertGreaterEqual(result['details']['Free rewards and inbox']['claimed'],1)
+
 if __name__=='__main__':unittest.main()

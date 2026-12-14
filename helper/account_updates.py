@@ -10,7 +10,7 @@ import account_planning
 
 _state=None
 _lock=None
-_INSTALL_VERSION=8
+_INSTALL_VERSION=9
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -127,6 +127,23 @@ def operation_scope():
  run=getattr(operation_progress._local,'run',None)
  return run['id'] if run else None
 
+def ensure_running_binding():
+ # Feature reloads retain the server state but recreate this module's globals.
+ # Rebind before an account worker publishes its initial/final snapshots.
+ if _state is not None:return
+ server=sys.modules.get('__main__')
+ if getattr(server,'PORT',None)==__import__('runtime_config').port() and hasattr(server,'state') and hasattr(server,'lock'):
+  bind(server.state,server.lock)
+
+def pin_smart_batch_display():
+ # If the selected worker fails before publishing a final snapshot, the
+ # parent's repaint must not fall back to downloading that account again.
+ scope=operation_scope()
+ if not scope or _state is None or _lock is None:return
+ with _lock:
+  session=_state.get('session')
+  if session is not None:session._smart_final_scope=scope
+
 def enriched_snapshot(session,profile,scope):
  # Building every Legend/quest/resource preview is CPU work, not another
  # server read. Reuse it too when the same job asks for the identical snapshot.
@@ -185,6 +202,7 @@ def install(session_class=None):
   if local is not None:local.before_rpc(*pair)
   if pair not in READ_ONLY_RPC:
    self._account_read_cache=None;self._account_enriched_cache=None
+   if pair!=('PlayerRpc','GetInitialData'):self._smart_final_scope=None
    if local is not None and pair!=('PlayerRpc','GetInitialData'):local.write_attempted=True
   measured=pair==('PlayerRpc','GetInitialData')
   if measured:account_planning.record(self,'fullAccountReads')
@@ -211,12 +229,15 @@ def install(session_class=None):
    projected=local.read(compact or account_planning.deferred(self))
    if projected is not None:return projected
   scope=operation_scope();cached=getattr(self,'_account_read_cache',None) if local is None or local.valid else None
+  final_in_scope=local is None and scope and getattr(self,'_smart_final_scope',None)==scope
+  if final_in_scope and (not cached or cached[0]!=scope or cached[2].get('pendingReconciliation')):
+   raise RuntimeError('The final Smart snapshot is unavailable; no additional account request was sent')
   # An unchanged snapshot does not become invalid just because local planning
   # took five seconds. Every write still invalidates it, including uncertain
   # writes. Bound idle reuse to five minutes for time-based server changes;
   # never carry it across jobs or manual Refresh actions.
   complete=bool(cached) and (not cached[2].get('snapshotRevision') or cached[2].get('snapshotRevision')==cached[2].get('balanceRevision'))
-  if scope and cached and complete and cached[0]==scope and 0<=time.monotonic()-cached[1]<300:
+  if scope and cached and complete and cached[0]==scope and (final_in_scope or 0<=time.monotonic()-cached[1]<300):
    account_planning.record(self,'accountCacheHits')
    profile=copy.deepcopy(cached[2])
    return profile if compact or account_planning.deferred(self) else enriched_snapshot(self,profile,scope)

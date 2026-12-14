@@ -3,7 +3,7 @@ import gzip,json
 from pathlib import Path
 from protocol import decode,first,text,account_snapshot
 import smart_snapshot
-SNAPSHOT_POLICY="start-end-v1"
+SNAPSHOT_POLICY="start-end-v2"
 import activities,events,free_rewards,conquest,farming,shop,guild
 import legends
 import upgrades,campaigns,arena,objectives,questcombat

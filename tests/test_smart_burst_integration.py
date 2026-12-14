@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import farming,smart
-if getattr(smart,'SNAPSHOT_POLICY',None)=='start-end-v1':
+if str(getattr(smart,'SNAPSHOT_POLICY','')).startswith('start-end-'):
     raise unittest.SkipTest('Smart uses sequential SIMs under its two-snapshot policy; standalone burst ledger tests remain active')
 import smart_burst_intents,live_controls,telemetry_history,galactic_war_unlock,multi_account
 from protocol import decode,first
