@@ -225,6 +225,19 @@ def merge_era_status(initial,returned):
   if tag in returned:returned[tag]=upsert(status.get(tag,[]),returned[tag])
  status.update(returned);initial[84]=[encode(status)]
 
+def campaign_status_message_shape(raw):
+ """Distinguish a status's nested identifier from an identifier's plain ID.
+
+ A default-HIDDEN status may contain only field1, just like a message-set
+ wrapper. Its child is a CampaignElementIdentifier; a wrapper's child is a
+ CampaignStatusUpdateMessage with one more protobuf nesting level.
+ """
+ try:
+  status=decode(raw);identifier=decode(first(status,1,b''))
+  if not text(identifier,1) or has_unknown(identifier,{1,2,3,4,5}):return False
+  return all(len(values)==1 and all(isinstance(value,bytes) if tag!=4 else type(value) is int for value in values) for tag,values in identifier.items())
+ except (ValueError,TypeError,IndexError,UnicodeError):return False
+
 def dynamic_updates(initial,messages):
  """Apply native push records in order, after the RPC's inventory receipt."""
  kinds=set()
@@ -253,7 +266,7 @@ def dynamic_updates(initial,messages):
    target=33 if kind==9 else 31
    initial[target]=upsert(initial.get(target,[]),update.get(1,[]))
   elif kind==2:
-   campaign_set=campaign_set or not update.get(2) and set(update)<={1}
+   campaign_set=campaign_set or set(update)<={1} and (not update or all(campaign_status_message_shape(raw) for raw in update.get(1,[])))
    updates=update.get(1,[]) if campaign_set else [data]
    if campaign_set and has_unknown(update,{1}):raise ValueError('Unsupported campaign update set fields')
    initial[62]=upsert(initial.get(62,[]),updates,key=lambda r:first(r,1,b''))

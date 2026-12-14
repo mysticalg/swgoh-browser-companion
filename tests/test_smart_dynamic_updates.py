@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 from snapshot_native_fixture import NativeFixture,NOW,IDENTIFIER
 import account_updates,smart_snapshot as local
-from protocol import field,account_snapshot
+from protocol import field,account_snapshot,decode,first
 
 def message(kind,data):return field(2,kind)+field(3,data)
 
@@ -41,6 +41,34 @@ class DynamicUpdateTests(unittest.TestCase):
   initial={62:[field(1,IDENTIFIER)+field(2,5)]}
   kinds=local.dynamic_updates(initial,[message('CAMPAIGNSTATUSUPDATEMESSAGESET',field(1,a)+field(1,b))])
   self.assertEqual(kinds,{2});self.assertEqual(initial[62],[a,b])
+
+ def test_direct_campaign_status_with_omitted_default_progress_keeps_its_identifier_nesting(self):
+  status=field(1,IDENTIFIER) # Native default progress is HIDDEN=1.
+  for kind in (2,'2','CAMPAIGNSTATUSUPDATE'):
+   with self.subTest(kind=kind):
+    initial={62:[field(1,IDENTIFIER)+field(2,7)]}
+    self.assertEqual(local.dynamic_updates(initial,[message(kind,status)]),{2})
+    self.assertEqual(initial[62],[status])
+    self.assertEqual(first(decode(initial[62][0]),1),IDENTIFIER)
+    self.assertNotIn(IDENTIFIER,initial[62])
+
+ def test_numeric_and_symbolic_campaign_wrappers_keep_default_hidden_statuses(self):
+  other_identifier=field(1,'C01D')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'mission')
+  statuses=[field(1,IDENTIFIER),field(1,other_identifier)]
+  wrapped=b''.join(field(1,status) for status in statuses)
+  for kind in (2,'2','CAMPAIGNSTATUSUPDATE','CAMPAIGNSTATUSUPDATEMESSAGESET'):
+   with self.subTest(kind=kind):
+    initial={}
+    self.assertEqual(local.dynamic_updates(initial,[message(kind,wrapped)]),{2})
+    self.assertEqual(initial[62],statuses)
+    self.assertEqual([first(decode(raw),1) for raw in initial[62]],[IDENTIFIER,other_identifier])
+    self.assertNotIn(IDENTIFIER,initial[62]);self.assertNotIn(other_identifier,initial[62])
+
+ def test_explicit_campaign_set_name_remains_authoritative_for_opaque_legacy_identifiers(self):
+  status=field(1,b'legacy-identifier')
+  initial={}
+  local.dynamic_updates(initial,[message('CAMPAIGNSTATUSUPDATEMESSAGESET',field(1,status))])
+  self.assertEqual(initial[62],[status])
 
  def test_player_membership_metadata_preserves_resources_and_rejects_guild_change(self):
   initial={40:[field(1,field(1,'guild')+field(2,'My Guild'))],5:[b'inventory']}
