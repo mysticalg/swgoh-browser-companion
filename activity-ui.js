@@ -8,6 +8,7 @@ import {renderConquest} from './conquest-ui.js';
 import {renderSmart} from './smart-ui.js';
 import {renderQuests} from './quests-ui.js';
 import {renderTerritories} from './territory-ui.js';
+import {renderGrandArena} from './grand-arena-ui.js';
 
 function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
 
@@ -40,6 +41,7 @@ export function renderActivities(data,request){
  renderFleet(data,request);
  renderQuests(data,request);
  renderTerritories(data,request);
+ renderGrandArena(data,request);
  renderConquest(data,request);
 
  const p=data.profile,box=document.querySelector('#activitylist');box.replaceChildren();

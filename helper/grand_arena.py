@@ -34,8 +34,8 @@ def overview(response,player_id,now):
    for participant,destination in ((own,defenses),(opponent,targets)):
     for zone_raw in participant.get(3,[]):
      duel=decode(zone_raw);zone=decode(first(duel,1,b''));squads=[decode(r) for r in duel.get(3,[])]
-     remaining=[dict(id=text(s,5),playerId=text(s,1),playerName=text(s,2),power=first(s,3),squad=first(s,4,b''),status=first(s,6,1),lockName=text(s,7)) for s in squads if first(s,6,1)==1]
-     destination.append(dict(id=text(zone,1),state=first(zone,2,1),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5),attemptCompleted=bool(first(duel,6)),returnedSquadStatuses={str(status):sum(first(s,6,1)==status for s in squads) for status in (1,2,3)}))
+     remaining=[dict(id=text(s,5),playerId=text(s,1),playerName=text(s,2),power=first(s,3),squad=first(s,4,b''),status=first(s,6,1),lockName=text(s,7),successfulDefends=first(s,8)) for s in squads if first(s,6,1)==1]
+     destination.append(dict(id=text(zone,1),state=first(zone,2,1),score=first(zone,3),capacity=first(duel,2),count=first(duel,4),missing=max(0,first(duel,2)-first(duel,4)),remainingSquads=[row['id'] for row in remaining],remainingSquadRows=remaining,defeated=first(duel,5),attemptCompleted=bool(first(duel,6)),returnedSquadStatuses={str(status):sum(first(s,6,1)==status for s in squads) for status in (1,2,3)}))
    active=bool(first(event,5)) and bool(own) and state in (1,2) and seconds(first(match,15))<=now and ends>now and (not first(event,4) or seconds(first(event,4))>now)
    player_status=decode(first(event,8,b''));used={text(decode(raw),1) for raw in player_status.get(2,[]) if text(decode(raw),2)}
    frozen=[]
@@ -119,6 +119,10 @@ def auto_setup(session,payload,progress):
  import gac_auto_setup
  profile,result=gac_auto_setup.run(session,progress)
  return finish_snapshot(session,profile),dict(result,running=False)
+
+def attack_status(session,payload,progress):
+ import gac_attack_status
+ return gac_attack_status.run(session,payload,progress)
 
 def run(session,payload,progress):
  if 'autoSetup' in payload:
