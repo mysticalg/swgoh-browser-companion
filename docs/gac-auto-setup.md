@@ -37,7 +37,11 @@ types rather than constructing a guessed endpoint:
 5. Existing `InitialData` field 76 layouts are decoded for the native saved
    squad configuration IDs (`3v3` and `5v5`), zone numbers, capacities, squads,
    unit base IDs, datacrons, and action values. Unknown configuration or zone
-   capacity is never synthesized.
+   capacity is never synthesized. The recovered client keeps these as separate
+   saved-squad configuration presets (`TerritoryTournamentMapDefensesDO` is
+   keyed by config ID and the UI exposes config tabs), so a unit may appear in
+   both the 3v3 and 5v5 alternatives; uniqueness is enforced inside each
+   preset and against the event's deployed/used identities.
 6. For a configuration with empty confirmed slots, the full native
    `SaveTerritoryDefenseRequest` is encoded: field 1 contains `TerritoryDefense`,
    which carries the saved-squad config ID and `ZoneDefenses`. Each new
@@ -45,19 +49,24 @@ types rather than constructing a guessed endpoint:
    squad-unit types, cell indexes, and `DefenseAction.NEW`. Existing squads are
    preserved byte-for-byte where possible.
 7. `PlayerRpc.GetInitialData` is refreshed after every save. The operation is
-   marked verified only when the planned native base IDs are present in the
-   persisted layout. An RPC rejection, transport ambiguity, or failed refresh
-   is journaled and no save is replayed automatically.
+   marked verified only when every planned zone is present with the expected
+   capacity, every existing and newly planned squad is present in order, and
+   every unit's native base ID, cell index, leader/default type, and datacron
+   identity match. A missing zone or changed existing squad is unverified. An
+   RPC rejection, transport ambiguity, or failed refresh is journaled and no
+   save is replayed automatically.
 
 ## Planning policy
 
 The planner uses only the locked roster and the checked-in unit catalogue. It
 scores quality from native level/tier/relic/star fields, prefers a viable leader,
 and rewards shared native `affiliation_`, `profession_`, and `teamup_` category
-tags plus role diversity. It reserves the strongest small slice (at least three
-units when possible) for offense and excludes units already deployed or used in
-the event. This is a transparent heuristic, not a claim to reproduce the
-game's hidden kit simulation or to rank teams by raw GP.
+tags plus role diversity. It first reserves one complete same-size,
+tag-cohesive offense squad when roster slack allows; when the roster cannot
+support a complete reserve, every remaining unit is reported as reserve rather
+than being described as a usable squad. It excludes units already deployed or
+used in the event. This is a transparent heuristic, not a claim to reproduce
+the game's hidden kit simulation or to rank teams by raw GP.
 
 An existing complete layout is left untouched. Any duplicate/out-of-roster
 unit, over-capacity zone, insufficient unused locked roster, unknown capacity,
