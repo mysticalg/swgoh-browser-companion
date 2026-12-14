@@ -4,6 +4,7 @@ from urllib.parse import urlsplit,parse_qs
 from web_origin import trusted
 
 PUBLIC_FIELDS=('name','level','xp','allyCode','guild','highestGalacticPower','currencies','energy','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','syncedAt','roster','rosterCount','inbox','freeClaims','dailies','connection','liveBattles','portraitId','snapshotRevision','balanceRevision','balanceSyncedAt','sessionWarning','sessionSaved','requiresExe','smartOrderVersion','smartNativeBurstVersion')
+PUBLIC_FIELDS+=('snapshotSource','pendingReconciliation')
 DERIVED_FIELDS=('bronzium','unlocks','freeUnavailable','eraArena','fleet','shipBlueprintOffers','wars','guildActivities','farming','shopOffers','conquest','relicFarming','legendGoals','legendUpgrades','objectives','questCombat','questUpgradePreview','inventoryItems')
 _state=globals().get('_state');_lock=globals().get('_lock')
 

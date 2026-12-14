@@ -22,6 +22,17 @@ test('individual inspection uses that account snapshot and its live balance upda
  const view=scopedAccountData(data,{code:'987654321',cached});
  assert.equal(view.allAccounts,false);assert.equal(view.profile.name,'Second');assert.equal(view.profile.currencies[0].quantity,42);assert.equal(view.profile.roster[0].definition,'SECOND');assert.deepEqual(view.profile.objectives,[{id:'second'}]);assert.deepEqual(view.actionResults,{});assert.equal(view.profile.inspectionCached,true);
 });
+
+test('running Smart daily and roster projections replace an older inspected snapshot and keep pending markers',()=>{
+ const data=fixture();data.multiRun={running:true,accounts:[{allyCode:'987654321',balanceSyncedAt:100,roster:[{definition:'SECOND',gear:8}],dailies:[{id:'energy',current:600,target:600}],snapshotRevision:'smart-local:1',snapshotSource:'action-updates',pendingReconciliation:true}]};
+ const cached={allyCode:'987654321',roster:[{definition:'SECOND',gear:1}],dailies:[{id:'energy',current:0,target:600}]};
+ const projected=scopedAccountData(data,{code:'987654321',cached});
+ assert.equal(projected.profile.dailies[0].current,600);assert.equal(projected.profile.roster[0].gear,8);
+ assert.equal(projected.profile.pendingReconciliation,true);assert.equal(projected.profile.snapshotSource,'action-updates');
+ data.multiRun.accounts[0]={...data.multiRun.accounts[0],pendingReconciliation:false,snapshotSource:'account-snapshot',snapshotRevision:'final:2'};
+ const confirmed=scopedAccountData(data,{code:'987654321',cached});
+ assert.equal(confirmed.profile.pendingReconciliation,false);assert.equal(confirmed.profile.snapshotRevision,'final:2');
+});
 test('inspection without a full cache shows only the matching alt summary, not the active profile',()=>{
  const view=scopedAccountData(fixture(),{code:'987654321'});
  assert.equal(view.profile.name,'Second');assert.equal(view.profile.inspectionPartial,true);assert.deepEqual(view.profile.objectives,[]);assert.equal(view.profile.currencies[0].quantity,42);

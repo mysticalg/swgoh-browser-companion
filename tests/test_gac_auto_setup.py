@@ -55,7 +55,7 @@ class Session:
 
     def account(self):
         self._initial = self.initial
-        return dict(serverTime=1000, allyCode='1', name='Wonky', roster=[])
+        return dict(serverTime=1000, level=85, allyCode='1', name='Wonky', roster=[])
 
     def rpc(self, service, method, request=b''):
         self.calls.append((service, method, request))

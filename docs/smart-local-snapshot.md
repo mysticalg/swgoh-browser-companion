@@ -15,6 +15,11 @@ scope, even if another account takes longer than the ordinary cache timeout.
 A new manual refresh/job still gets a fresh account read. Thus eight accounts
 use sixteen account downloads for the complete batch, not twenty-five.
 
+When selected, daily objectives are the first mutating phase for every account.
+Daily cards, training/owned gear actions, shipments, bounded energy SIMs/refills
+and supported daily battles run before optional achievement upgrades, campaigns
+or material farming. Daily counters are published locally as actions complete.
+
 The helper consumes inventory credits/debits and returned Player/roster records,
 plus native envelope updates for challenges, campaign progress, daily action
 caps, cooldowns, store offers/shipments and inbox additions/removals. Wire tags
@@ -24,7 +29,9 @@ including new unlocks, replace their matching instances. Player level-ups and
 XP updates apply directly. Returned energy records take precedence over energy
 bonuses and calculated mission costs, preventing double counting. SIM receipts,
 calendar/inbox claims, mod changes and supported Galactic War status updates
-are applied by the same local adapter.
+are applied by the same local adapter. Daily/resource/roster projections are
+published during the run with `pendingReconciliation`, without creating
+confirmed reward/history entries. The final server snapshot clears that marker.
 
 Native symbolic push names (including `DAILYACTIONCAPSTATUSUPDATE`,
 `CAMPAIGNSTATUSUPDATEMESSAGESET` and `STOREDYNAMICUPDATE`) use the same local
@@ -55,7 +62,9 @@ missing or duplicate IDs in incoming updates still stop the run. An unsupported
 reply records its precise local-merge reason in `snapshotIssue` and the log.
 
 Smart uses its ordinary single-route SIM requests (still up to twenty SIMs per
-request) and individual upgrade actions. Its optional multi-route native bursts
+request). All available owned gear slots for one character/tier are sent together
+in one repeated-field SlotEquipment request, followed by a tier-up when full.
+Its optional multi-route native bursts
 and grouped gear path require authoritative intermediate snapshots, so Smart
 does not enter those paths under this policy. Standalone grouped runners keep
 their existing snapshot/ledger guarantees. Existing resource projections are

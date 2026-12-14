@@ -22,6 +22,15 @@ rather than the child instance ID. See [the native wire audit](gac-enrollment-wi
 
 ## Admission rules
 
+Grand Arena first requires **player level 85**. The recovered native requirement
+`feature-unlock-territorytournament-table` contains
+`PLAYERLEVELMINREQUIREMENT` (type 20) with value 85. Its separate `-show`
+requirement uses `GRANDARENAEVENTACTIVE` (type 69), so an active event can be
+visible below the account's enrollment unlock. The helper checks the held
+profile/native Player level before event queries, enrollment or defense saves;
+an unknown level is held for review. This does not replay an earlier rejected
+enrollment or change its journal.
+
 An active, explicitly unlocked instance with `joined=false`, an open save deadline, and
 fresh criteria satisfied is eligible for one owner-queue join even when the
 status response contains no row. Missing status is expected before enrollment;

@@ -160,6 +160,9 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
  profile=account_snapshot(session);results=[];spent=0;error=None;focus=None;rejection=None
+ # One native SlotEquipment request accepts all owned pieces for this tier.
+ # Smart can project that one receipt without a group-level account refresh.
+ batch_slots=batch_slots or bool(getattr(getattr(session,'_smart_snapshot',None),'end_only',False))
  gear_runner=upgrade_receipt_runner.DeferredGearRunner(session) if batch_actions and not getattr(getattr(session,'_smart_snapshot',None),'end_only',False) else None
  gear_run_id=uuid.uuid4().hex
  if gear_runner:
@@ -236,7 +239,9 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
    method='PromoteRelic';request+=field(2,row['protoTier'])
    emit(f"{row['name']} relic {'unlock' if row.get('relicUnlock') else 'promotion'} · protocol tier {row.get('beforeProtoTier','unknown')} → {row['protoTier']} · {row['credits']} credits")
   elif row['kind']=='gear-tier':method='TierUpUnit';request+=field(2,row['target'])
-  elif row['kind']=='gear-slots':method='SlotEquipment';request+=b''.join(field(2,field(1,s['id'])+field(2,s['slot'])) for s in row['slots'])
+  elif row['kind']=='gear-slots':
+   method='SlotEquipment';request+=b''.join(field(2,field(1,s['id'])+field(2,s['slot'])) for s in row['slots'])
+   emit(f"{row['name']} gear · equip {len(row['slots'])} slots in one request")
   else:method='SlotEquipment';request+=field(2,field(1,row['item'])+field(2,row['slot']))
   try:
    response=session.rpc(service,method,request);profile=account_snapshot(session);debit=before-balance(profile,1);spent+=max(0,debit)

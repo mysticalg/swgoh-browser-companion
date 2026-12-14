@@ -4,8 +4,9 @@ The existing Session class is patched in place so a linked session survives an
 idle feature reload. No authenticated request, payload or credential is stored
 in the public progress state.
 """
-import copy,functools,sys,time,uuid
+import copy,functools,sys,time,uuid,importlib
 import account_inspection
+importlib.reload(account_inspection)
 import account_planning
 
 _state=None
@@ -32,6 +33,37 @@ _CURRENCY_NAMES={1:'Credits',2:'Crystals',4:'Ally points',8:'Galactic Conquest k
 _ENERGY_NAMES={1:'Regular energy',3:'Fleet energy',4:'Ship challenge energy',5:'Cantina energy',6:'Mod energy',7:'Conquest energy'}
 _CURRENCY_ICONS={1:'goldcreditbar',2:'crystals',10:'icon_pvp_credit',11:'icon_force_pts',12:'icon_pvp_credit_ship',14:'icon_galactic_currency',15:'grind_ticket',16:'icon_fragments',17:'icon_guild_raid_points',19:'icon_ship_currency_lg',32:'icon_territory_credit',33:'icon_seasons_currency',34:'icon_territory_geonosis_credit',35:'icon_galactic_bundle_currency',36:'icon_light_currency',37:'icon_dark_currency',38:'icon_currency_galacticchallenge',39:'icon_currency_pathofconquest',40:'icon_currency_datacron',41:'icon_currency_modreroll',42:'icon_territory_iii_credit',47:'icon_currency_galacticlegends',48:'icon_currency_episode',49:'icon_currency_eralevels',50:'icon_currency_eralevels',51:'icon_currency_arena'}
 _ENERGY_ICONS={1:'icon_energy_pve',3:'icon_energy_ship_pve',4:'icon_energy_ship_pve',5:'icon_energy_cantina',6:'icon_energy_mod',7:'icon_energy_pathofconquest'}
+PROJECTION_FIELDS=RESOURCE_FIELDS+('allyCode','dailies','inbox','freeClaims','snapshotRevision','snapshotSource','pendingReconciliation')
+
+def publish_projection(session,profile):
+ """Publish Smart's held state for display without confirming or fetching it.
+
+ Do not advance confirmed reward/history baselines, emit gains, enrich plans,
+ or turn this provisional profile into a reusable full account-read cache.
+ """
+ if _state is None or _lock is None:return False
+ code=str(profile.get('allyCode') or '').replace('-','')
+ if not code:return False
+ values={key:copy.deepcopy(profile[key]) for key in PROJECTION_FIELDS if key in profile}
+ values.update(snapshotSource='action-updates',pendingReconciliation=True,
+               balanceRevision=profile.get('snapshotRevision'),balanceSyncedAt=time.time())
+ from farming import refill_quote
+ values['energyRefillQuotes']={kind:refill_quote(getattr(session,'_initial',{}),kind,profile.get('serverTime',time.time()),apply_policy=False) for kind in (1,3,5,6,7)}
+ with _lock:
+  account_inspection.store(_state,session,{**profile,**values})
+  current=_state.get('profile')
+  if current and str(current.get('allyCode') or '').replace('-','')==code:
+   _state['profile']={**current,**values};_state['session']=session
+  batch=_state.get('multiRun')
+  if isinstance(batch,dict):
+   row=next((item for item in batch.get('accounts',[]) if str(item.get('allyCode') or '').replace('-','')==code),None)
+   if row is not None:row.update(copy.deepcopy(values))
+  balances=_state.setdefault('accountBalances',{'running':False,'accounts':[]})
+  rows=balances.setdefault('accounts',[])
+  row=next((item for item in rows if str(item.get('allyCode') or '').replace('-','')==code),None)
+  if row is None:row=dict(allyCode=code);rows.append(row)
+  row.update(copy.deepcopy(values))
+ return True
 
 def bind(state,lock):
  global _state,_lock
@@ -75,6 +107,8 @@ def publish(session,profile,*,confirmation='snapshot'):
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return
  profile_values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
+ for key in ('dailies','inbox','freeClaims'):
+  if key in profile:profile_values[key]=copy.deepcopy(profile[key])
  if 'cantinaUnlockHistory' in profile:profile_values['cantinaUnlockHistory']=copy.deepcopy(profile['cantinaUnlockHistory'])
  if 'questToasts' in profile:profile_values['questToasts']=copy.deepcopy(profile['questToasts'])
  from farming import refill_quote
@@ -86,6 +120,10 @@ def publish(session,profile,*,confirmation='snapshot'):
  profile_values['balanceSyncedAt']=profile.get('balanceSyncedAt') or profile_values['syncedAt']
  gained=[];spent=[]
  with _lock:
+  def clear_projection(target):
+   if confirmation!='response' and isinstance(target,dict) and target.get('pendingReconciliation'):
+    target.update(pendingReconciliation=False,snapshotSource='account-snapshot')
+    if profile.get('snapshotRevision'):target['snapshotRevision']=profile['snapshotRevision']
   account_inspection.store(_state,session,profile)
   currencies={str(item.get('type')):int(item.get('quantity') or 0)+int(item.get('bonus') or 0) for item in profile.get('currencies',[]) if isinstance(item,dict)}
   energy={str(item.get('type')):int(item.get('current') or 0) for item in profile.get('energy',[]) if isinstance(item,dict)}
@@ -106,6 +144,7 @@ def publish(session,profile,*,confirmation='snapshot'):
    _last_resource_balances[code]=current_balances
   current=_state.get('profile')
   if current and str(current.get('allyCode') or '').replace('-','')==code:
+   clear_projection(current)
    _state['profile']={**current,**profile_values}
    # A saved-alt worker uses a separate Session and receives the current RPC
    # request token. Keep that verified session for the selected account too;
@@ -114,12 +153,13 @@ def publish(session,profile,*,confirmation='snapshot'):
   batch=_state.get('multiRun')
   if isinstance(batch,dict):
    row=next((item for item in batch.get('accounts',[]) if str(item.get('allyCode') or '').replace('-','')==code),None)
-   if row is not None:row.update(profile_values)
+   if row is not None:clear_projection(row);row.update(profile_values)
   balances=_state.setdefault('accountBalances',{'running':False,'accounts':[]})
   rows=balances.setdefault('accounts',[])
   row=next((item for item in rows if str(item.get('allyCode') or '').replace('-','')==code),None)
   if row is None:
    row=dict(allyCode=code);rows.append(row)
+  clear_projection(row)
   row.update(profile_values)
   balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(profile_values['syncedAt']))
  import telemetry_history

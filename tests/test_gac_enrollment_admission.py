@@ -13,7 +13,7 @@ def unit(base, uid, level=85, tier=13, stars=7):
 
 
 def initial_with_roster(*units):
-    return {5: [field(1, b"".join(units))]}
+    return {2: [field(3,85)], 5: [field(1, b"".join(units))]}
 
 
 def event(event_id="event-a", instance_id="instance-1", start=100, end=5000, joined=False, criteria=b"", status=2):

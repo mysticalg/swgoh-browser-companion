@@ -175,13 +175,109 @@ def run(session,payload,progress):
   emit(label)
  def daily_calls():
   nonlocal profile
-  rows=[]
-  for callback in (activities.run_challenge_dailies,activities.run_arena_daily,activities.run_coliseum_daily,activities.run_galactic_war_daily):
-   profile,extra=callback(session);rows+=extra
-   if any(r.get('status')=='unverified' for r in extra):break
-  return profile,dict(results=rows)
- if 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
- if not error and 'free' in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
+  rows=[];daily_spent=0;daily_credits=0;daily_error=None;daily_totals=RewardTotals();daily_sims=0
+  def remaining_allowance():return min(max(0,budget-spent-daily_spent),farming.balance(profile,2))
+  def remaining_credits():return max(0,min(farming.balance(profile,1),upgrade_limit-daily_credits-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict))))
+  def run_daily(label,callback,simulation=False,upgrade=False):
+   nonlocal profile,daily_spent,daily_credits,daily_error,daily_sims
+   job_control.checkpoint();observe(dict(current='Dailies first · '+label,crystalsSpent=daily_spent,sims=daily_sims,running=True))
+   before=farming.balance(profile,2);before_credits=farming.balance(profile,1);value=callback();profile,result=value[:2]
+   if isinstance(result,list):result=dict(results=result)
+   rows.extend(result.get('results',[]))
+   reported=result.get('crystalsSpent',result.get('spent',0) if simulation else 0)
+   daily_spent+=max(0,before-farming.balance(profile,2),reported if type(reported) is int else 0)
+   if upgrade:daily_credits+=max(0,before_credits-farming.balance(profile,1),result.get('creditsSpent',0))
+   daily_sims+=max(0,result.get('sims',sum(r.get('sims',0) for r in result.get('results',[]) if type(r.get('sims',0)) is int)))
+   receipts=daily_totals.receipts;daily_totals.restore(result);daily_totals.receipts+=receipts
+   tracker=getattr(session,'_smart_snapshot',None)
+   if tracker is not None and tracker.end_only and not tracker.valid:raise tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
+   if result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[])):
+    daily_error=result.get('error') or 'A daily activity could not be confirmed; stopped without retrying'
+   if daily_spent>budget-spent:daily_error='Daily crystal spending exceeded the remaining run allowance'
+   return result
+  # Free cards, bonus energy and already-earned daily rewards belong to this
+  # first phase; optional upgrades and achievement spending wait until later.
+  run_daily('ready rewards and bonus energy',lambda:free_rewards.claim_all_free(session))
+  if not daily_error and activities.remaining(profile,'open_pack'):
+   quote=activities.bronzium_quote(session._initial,profile)
+   count=min(100,activities.remaining(profile,'open_pack'),quote.get('cards',0)) if quote.get('available') else 0
+   if count:
+    run_daily('daily Data Card',lambda:activities.spend_ally_points(session,observe,previous=dict(budget=count*250)))
+   else:rows.append(dict(activity='Daily Data Card',status='blocked',reason='No free card or verified ally-point Bronzium card is available'))
+  # Low-level roster dailies are actions, not open-ended achievement goals.
+  # Admit a single owned training step or already-owned gear slot at a time.
+  for fragment,kind,label in (('train_character','level','Train a single character'),('slot_equipment','gear','Daily Character Gear slot')):
+   for _ in range(min(10,activities.remaining(profile,fragment))):
+    if daily_error:break
+    daily=activities.task(profile,fragment)
+    if not daily or not activities.remaining(profile,fragment):break
+    if not auto:
+     rows.append(dict(activity=label,status='blocked',reason='Apply upgrades is disabled for this run'));break
+    from events import UNITS
+    choices=[]
+    for unit in profile.get('roster',[]):
+     if UNITS.get(unit['definition'],{}).get('type')!=1:continue
+     target=unit.get('level',1)+1 if kind=='level' else unit.get('gear',1)+1
+     if kind=='level' and target>profile.get('level',0):continue
+     req=dict(base=unit['definition'],name=unit['definition'],kind=kind,target=target)
+     if kind=='gear':req.update(slotCounter=True,questCounter=dict(id=daily['id'],current=daily['current'],target=daily['target']))
+     quoted=upgrades.quotes(session._initial,profile,'QUESTS',requirements=[req])
+     allowed='training' if kind=='level' else 'gear-slot'
+     for quote in quoted:
+      if quote['kind']==allowed and quote['credits']<=remaining_credits():choices.append((quote['credits'],unit['definition'],req))
+    if not choices:
+     rows.append(dict(activity=label,status='blocked',reason='No eligible owned training droids or gear slot fits the remaining upgrade credit limit'));break
+    req=min(choices,key=lambda row:row[:2])[2];before_daily=activities.remaining(profile,fragment)
+    run_daily(label,lambda:upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=remaining_credits()),observe,requirements=[req],max_actions=1,enrich_result=False,batch_actions=False),upgrade=True)
+    if activities.remaining(profile,fragment)>=before_daily:
+     rows.append(dict(activity=label,status='blocked',reason='Daily counter did not advance; no further roster action attempted'));break
+  # The ordinary resource helper uses held energy only. Fill an outstanding
+  # native daily target with bounded verified SIMs/refills, never an optional
+  # material/gear objective or an arbitrary all-energy farming loop.
+  for _ in range(150):
+   if daily_error:break
+   targets=[dict(t,mode='energy') for t in activities.daily_energy_targets(profile)]
+   scopes=(('complete_hard_mission',{'C01L','C01D'},5),('complete_light_mission',{'C01L'},None),('complete_character_mission',{'C01L','C01D','C01H'},None))
+   for fragment,campaigns_scope,difficulty in scopes:
+    daily=activities.task(profile,fragment)
+    if daily and activities.remaining(profile,fragment):targets.insert(0,dict(id=daily['id'],remaining=activities.remaining(profile,fragment),types={1,5},mode='battles',campaigns=campaigns_scope,difficulty=difficulty))
+   if not targets:break
+   if farming.balance(profile,15)<=0:
+    rows.append(dict(activity='Energy daily',status='blocked',reason='No SIM tickets remain'));break
+   choices=[]
+   for node in farming.nodes(session._initial,profile):
+    if node.get('blocked'):continue
+    mission=farming.MISSIONS.get(node['id'],{})
+    target=next((t for t in sorted(targets,key=lambda t:(t['mode']=='energy',t['remaining'])) if node['energyType'] in t['types'] and (t['mode']=='energy' or mission.get('campaign') in t['campaigns'] and (t['difficulty'] is None or mission.get('difficulty')==t['difficulty']))),None)
+    if not target:continue
+    available=farming.energy(profile,node['energyType']);quote=node.get('refill')
+    if available<node['cost'] and (not quote or quote['price']>remaining_allowance()):continue
+    choices.append((available<node['cost'],quote['price'] if available<node['cost'] else 0,node['cost'],node['id'],node,target))
+   if not choices:
+    rows.append(dict(activity='Energy daily',status='blocked',reason='No cleared daily-energy route has enough energy or an allowed refill within the remaining crystal limit'));break
+   *_,node,target=min(choices,key=lambda row:row[:4])
+   maximum=min(20,(target['remaining']+node['cost']-1)//node['cost'] if target['mode']=='energy' else target['remaining'])
+   outcome=run_daily('daily energy target',lambda:farming.run(session,dict(nodeId=node['id'],crystalLimit=remaining_allowance(),maxSims=maximum),observe,enrich_result=False),simulation=True)
+   if not outcome.get('sims'):break
+   after=next((d for d in profile.get('dailies',[]) if d['id']==target['id']),None)
+   if not after or not after.get('claimed') and after['target']-after['current']>=target['remaining']:
+    daily_error='Daily mission counter did not advance; stopped without retrying'
+    rows.append(dict(activity='Daily mission target',status='unverified',reason=daily_error));break
+  if not daily_error:run_daily('shipments and remaining energy',lambda:activities.run_resource_dailies(session))
+  if not daily_error:run_daily('challenge battles',lambda:activities.run_challenge_dailies(session))
+  # Era Arena also satisfies the either-Era-or-Fleet daily. Use only the
+  # outstanding daily attempts here; the selected optional Arena stage may
+  # use other free attempts after all dailies have had their first turn.
+  era_needed=max([0]+[d['target']-d['current'] for d in profile.get('dailies',[]) if not d.get('claimed') and d['target']>d['current'] and 'era arena' in d.get('description','').lower()])
+  if not daily_error and era_needed:run_daily('Era Arena daily',lambda:era_arena.run(session,dict(maxBattles=min(5,era_needed)),observe))
+  for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',activities.run_coliseum_daily),('Galactic War daily',activities.run_galactic_war_daily)):
+   if daily_error:break
+   run_daily(label,lambda callback=callback:callback(session))
+  if not daily_error:run_daily('claim completed dailies',lambda:free_rewards.claim_all_free(session))
+  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error=daily_error,**daily_totals.snapshot())
+ if 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
+ if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
+ if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
  if not error and auto and 'quests' in steps:stage('Owned-material Era level quests',lambda:questera.run(session,{},observe))
  if not error and auto and 'quests' in steps:stage('Owned-material training lessons',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),observe))
@@ -246,7 +342,6 @@ def run(session,payload,progress):
   previous=details.get('Campaign three-star clears',{});battles_left=max(0,1000-previous.get('battlesStarted',0));sims_left=max(0,1000-previous.get('sims',0))
   if battles_left and sims_left:
    stage('Campaign clears after quest and roster progress',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=battles_left,maxSims=sims_left),observe),key='campaign-clears')
- if not error and 'dailies' in steps:stage('Daily battles and Galactic War',daily_calls)
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),energy_refills.shopping_allowance(allowance()))
   stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_allowance(),shopLimits=fleet_limits),observe))
@@ -283,7 +378,7 @@ def run(session,payload,progress):
   stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),observe))
  elif not error and 'farming' in steps and prioritize_quests and 'quests' in steps and energy_refills.current() is None:results.append(dict(activity='Selected farming target',status='skipped',reason='Quest priority is enabled; farming is disabled for this run'))
  elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='skipped' if not auto_farming else 'not configured',reason='Energy farming is disabled for this run' if not auto_farming else 'Choose a cleared node under Farming'))
- if not error and 'dailies' in steps:stage('Remaining daily objectives',lambda:(lambda v:(v[0],dict(results=v[1])))(activities.run_resource_dailies(session)))
+ if not error and 'dailies' in steps:stage('Final daily reward pickup',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and 'shop' in steps and not (prioritize_quests and 'quests' in steps):
   fleet_spend=details.get('Ship blueprints and upgrades',{}).get('spent',{})
   shop_limits={k:max(0,v-fleet_spend.get(int(k),fleet_spend.get(str(k),0))) for k,v in limits.items()};shop_limits['2']=min(shop_limits.get('2',0),energy_refills.shopping_allowance(allowance()))

@@ -20,6 +20,8 @@ from protocol import decode, field, first, text
 
 
 GAC_EVENT_TYPE = 10
+GAC_UNLOCK_LEVEL = 85
+GAC_UNLOCK_REQUIREMENT = 'feature-unlock-territorytournament-table'
 MATCH_SETUP = 1
 MATCH_CREATED = 4
 
@@ -221,6 +223,24 @@ def _criteria_decision(rules, initial, profile):
     return True, "authoritative entry criteria satisfied", dict(ruleCount=len(rules))
 
 
+def feature_admission(initial=None, profile=None):
+    """Apply the native table unlock separately from global event visibility.
+
+    Recovered requirement `feature-unlock-territorytournament-table` contains
+    PLAYERLEVELMINREQUIREMENT (20) = 85. Its separate `-show` requirement is
+    GRANDARENAEVENTACTIVE (69), so a visible/unlocked event is not admission.
+    """
+    level = (profile or {}).get('level')
+    if level is None:
+        level = first(decode(first(initial or {}, 2, b'')), 3, None)
+    valid = type(level) is int and level >= GAC_UNLOCK_LEVEL
+    reason = None if valid else (
+        f'Grand Arena unlocks at player level {GAC_UNLOCK_LEVEL}; current player level is {level}'
+        if type(level) is int and level > 0 else 'Grand Arena player-level prerequisite could not be verified')
+    return dict(eligible=valid, playerLevel=level, requiredLevel=GAC_UNLOCK_LEVEL,
+                requirementId=GAC_UNLOCK_REQUIREMENT, reason=reason)
+
+
 def assess(candidate, status_response=None, initial=None, profile=None, now=None):
     """Return a conservative, redacted admission decision.
 
@@ -283,6 +303,11 @@ def assess(candidate, status_response=None, initial=None, profile=None, now=None
         if match_end and now >= match_end:
             result["reason"] = "Current Grand Arena match setup window has ended"
             return result
+    feature = feature_admission(initial, profile)
+    result['featureUnlock'] = feature
+    if not feature['eligible']:
+        result['reason'] = feature['reason']
+        return result
     ok, reason, summary = _criteria_decision(candidate.get("criteria", []), initial, profile)
     result["criteria"] = summary
     if not ok:

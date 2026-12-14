@@ -128,7 +128,9 @@ def run(path,payload,accounts,progress):
      # Forward cumulative, receipt-derived totals so the browser can show newly
      # gained items while the current alt is still running.
      safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status','rewards','rewardReceipts','stageFailures','warnings','completedWithErrors','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if isinstance(value,dict) and k in value}
-     progress(account_id,dict(name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),current=current,progress=safe))
+     local=getattr(session,'_smart_snapshot',None)
+     displayed=local.profile if local is not None and local.profile is not None else profile
+     progress(account_id,dict(name=name,portraitId=displayed.get('portraitId',''),roster=copy.deepcopy(displayed.get('roster',[])),current=current,progress=safe))
     phase='running selected activity'
     profile,result=_run_activity(path,local_payload,session,report)
     if path=='/api/action/smart.run' and isinstance(result,dict):

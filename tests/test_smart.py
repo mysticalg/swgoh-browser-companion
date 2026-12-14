@@ -177,12 +177,12 @@ class SmartTests(unittest.TestCase):
    self.assertIsNone(result['error'],result)
    mods.assert_called_once();self.assertEqual(mods.call_args.args[1]['creditLimit'],100000)
  def test_daily_exception_retains_safe_cause_and_never_retries_or_runs_later_actions(self):
-  s=Session();cause='Helper does not allow this method: BattleRpc.ResetWar'
-  with patch.object(smart.activities,'run_challenge_dailies',side_effect=ValueError(cause)) as daily,patch.object(smart.events,'run_events') as later:
+  s=Session();s.profile.update(serverTime=1,energy=[]);cause='Helper does not allow this method: BattleRpc.ResetWar'
+  with patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[],error=None))),patch.object(smart.activities,'run_resource_dailies',return_value=(s.profile,[])),patch.object(smart.activities,'run_challenge_dailies',side_effect=ValueError(cause)) as daily,patch.object(smart.events,'run_events') as later:
    _,result=smart.run(s,dict(steps=['dailies','events'],crystalLimit=0),lambda _:None)
   daily.assert_called_once();later.assert_not_called()
   self.assertIn(cause,result['error'])
-  self.assertEqual(result['details']['Daily battles and Galactic War']['errorType'],'ValueError')
+  self.assertEqual(result['details']['Daily objectives first']['errorType'],'ValueError')
   self.assertEqual(result['crystalsSpent'],0)
 
  def test_unverified_stage_stops_later_actions(self):

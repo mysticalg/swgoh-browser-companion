@@ -20,12 +20,16 @@ import os
 import threading
 import time
 import uuid
+import importlib
 
 from events import UNITS
 from free_rewards import seconds
 from operation_log import emit
 from protocol import ALLOWED_METHODS, RpcError, decode, field, first, text
 import gac_enrollment_admission as enrollment
+# The idle feature loader refreshes this owner via grand_arena. Refresh the
+# existing dependency too before any job can assess the feature-level gate.
+importlib.reload(enrollment)
 
 
 ALLOWED_METHODS.update({
@@ -540,6 +544,11 @@ def _public_plan(plan):
 def run(session, progress=lambda _value: None):
     """Enroll once if eligible, then fill confirmed 3v3/5v5 persistent layouts."""
     profile = session.account()
+    feature = enrollment.feature_admission(getattr(session, '_initial', {}), profile)
+    if not feature['eligible']:
+        return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason=feature['reason'])],
+                             admission=dict(eligible=False, action='blocked', featureUnlock=feature, reason=feature['reason']),
+                             plans=[], running=False, error=None)
     now = max(profile.get('serverTime', 0), getattr(session, 'server_time', 0))
     events = session.rpc('BattleRpc', 'GetEvents')
     instances = _event_instances(events, now)

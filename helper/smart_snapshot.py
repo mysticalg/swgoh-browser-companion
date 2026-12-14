@@ -649,6 +649,9 @@ class LocalSnapshot:
   self.serial+=1;self.stats['localUpdates']+=1;self.dirty=True
   profile.update(snapshotRevision=f'smart-local:{self.revision}:{self.serial}',snapshotSource='action-updates',pendingReconciliation=True)
   self.profile=profile;self.initial=initial;self.session._initial=initial
+  if self.end_only:
+   import account_updates
+   account_updates.publish_projection(self.session,profile)
  def reconcile(self,final=False):
   if self.end_only and not final:raise self.unavailable('This activity requires a full snapshot confirmation')
   if self.end_only and final:
