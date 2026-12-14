@@ -20,3 +20,16 @@ test('cancel while loading never produces delayed voice after privacy/scope chan
  let resolve;const f=fixture({fetcher:()=>new Promise(r=>resolve=r)});const pending=f.player.playCharacter(actor);f.player.update({privacy:true});resolve(new Response(bytes));assert.equal(await pending,null);assert.equal(f.sources.length,0);f.player.dispose();
  const g=fixture({fetcher:async()=>new Response(new Uint8Array([7,8,9]))});assert.equal(await g.player.playCharacter(actor),null);assert.equal(g.sources.length,0);g.player.dispose();
 });
+
+test('click diagnostics distinguish absent recordings, mute and recording failures without exposing errors',async()=>{
+ const f=fixture();assert.equal(await f.player.playCharacter({...actor,definition:'GENERALKENOBI'}),null);assert.deepEqual(f.player.inspect().lastClick,{definition:'GENERALKENOBI',status:'suppressed',reason:'no-matching-clip'});
+ f.player.setMuted(true);assert.equal(await f.player.playCharacter(actor),null);assert.equal(f.player.inspect().lastClick.reason,'muted');f.player.setMuted(false);
+ assert(await f.player.playCharacter(actor));assert.equal(f.player.inspect().lastClick.status,'playing');f.player.dispose();
+ const missing=fixture({fetcher:async()=>new Response('Unavailable',{status:404})});assert.equal(await missing.player.playCharacter(actor),null);assert.equal(missing.player.inspect().lastClick.reason,'fetch');missing.player.dispose();
+ const changed=fixture({fetcher:async()=>new Response(new Uint8Array([9]))});assert.equal(await changed.player.playCharacter(actor),null);assert.equal(changed.player.inspect().lastClick.reason,'fingerprint');changed.player.dispose();
+ const decode=fixture();decode.context.decodeAudioData=async()=>{throw Error('Private decoder details');};assert.equal(await decode.player.playCharacter(actor),null);assert.deepEqual(decode.player.inspect().lastClick,{definition:'VADER',status:'failed',reason:'decode'});decode.player.dispose();
+});
+
+test('an old cancelled load cannot overwrite the newer click diagnostic',async()=>{
+ let resolve,requests=0;const f=fixture({fetcher:()=>++requests===1?new Promise(r=>resolve=r):Promise.resolve(new Response(bytes))});const old=f.player.playCharacter(actor);f.advance();assert(await f.player.playCharacter(actor));resolve(new Response(bytes));assert.equal(await old,null);assert.equal(f.player.inspect().lastClick.status,'playing');assert.equal(f.sources.length,1);f.player.dispose();
+});

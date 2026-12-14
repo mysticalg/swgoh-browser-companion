@@ -14,6 +14,17 @@ Trusted model clicks in Cantina use the actual shared canvas raycast. Roster Roo
 
 ## Parent APIs and lifecycle
 
+Sound controls and playback share the effective stored preference. Scene setup
+resynchronizes them after asynchronous private preference restoration, including
+the Effects volume; an imported mute or zero volume remains muted. Explicit
+session changes survive failed storage writes. A matching browser storage event
+releases only that preference's temporary override.
+
+Character voice availability remains limited to the reviewed identity mappings.
+The voicebox's `inspect().lastClick` reports bounded outcomes for a missing clip,
+cooldown, mute, cancellation, or fetch/fingerprint/decode/playback failure. It
+never substitutes another character's voice and does not expose raw error text.
+
 `sceneViews.getInteractionRuntime()`, `getInteractionHandles()`, `getCohort()` and `getCantinaActors(variant)` expose existing state for local QA. `clickRosterCharacter(detail)` is the stable injected Roster Room callback. `getState().interactions`, `.classicPopulation`, and `.modern.pending` distinguish runtime, actor and asset availability.
 
 The parent retains the sole renderer and clock. Cached Classic and Modern populations survive view changes; real cohort changes cancel generation, dispose old cloned skeleton/player leases and rebuild once. Actor-label records are reconciled incrementally, preserving the representative's existing notice DOM and queue through ordinary updates. Scene disposal removes overlay/listeners/observer, aborts late loads and releases only owned leases. The original source provider, shared context and immutable assets retain their established ownership.
