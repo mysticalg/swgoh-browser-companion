@@ -530,6 +530,62 @@ def _refresh_status(session):
     return session.rpc('TerritoryRpc', 'GetTerritoryMapStatuses', field(1, GAC_EVENT_TYPE))
 
 
+def _server_clock(session, profile):
+    """Advance the last observed server time without using the host wall clock."""
+    observed = max(profile.get('serverTime', 0), getattr(session, 'server_time', 0))
+    sampled = time.monotonic()
+    return lambda: max(profile.get('serverTime', 0), getattr(session, 'server_time', 0),
+                       observed + max(0, time.monotonic() - sampled))
+
+
+def _admission_at_clock(session, event, statuses, profile, clock):
+    decision = enrollment.assess(event, statuses, getattr(session, '_initial', {}), profile, clock())
+    cutoff = decision.get('enrollmentWindow', {}).get('optInEndAt')
+    now = clock()
+    # Criteria evaluation itself may have crossed the enrollment boundary.
+    if decision['eligible'] and not decision['joined'] and cutoff is not None and now >= cutoff:
+        decision = enrollment.assess(event, statuses, getattr(session, '_initial', {}), profile, now)
+    return decision
+
+
+def _status_diagnostic(status):
+    """Expose enrollment facts without opponent/player identities or rosters."""
+    matches = []
+    for raw in status.get(2, []):
+        match = decode(raw)
+        matches.append(dict(
+            mapDefinitionId=text(match, 1), matchId=first(match, 8),
+            matchState=first(match, 11, MATCH_SETUP), currentRound=first(match, 5),
+            currentRoundEndAt=seconds(first(match, 6)),
+            matchStartAt=seconds(first(match, 15)), hasOpponent=bool(first(match, 16)),
+        ))
+    return dict(statusId=text(status, 1), joined=bool(first(status, 5)),
+                currentMatchId=first(status, 3), matches=matches)
+
+
+def preview(session):
+    """Inspect enrollment using held account data and two read-only queries.
+
+    This path does not call account(), touch an attempt journal, build defense
+    plans, or enter the mutation path. It is also useful after a rejected join.
+    """
+    from protocol import profile_from_initial
+    initial = getattr(session, '_initial', {})
+    if not first(initial, 2):
+        raise SetupBlocked('A held account snapshot is required for Grand Arena inspection')
+    profile = profile_from_initial(session, initial)
+    events = session.rpc('BattleRpc', 'GetEvents')
+    statuses = _refresh_status(session)
+    clock = _server_clock(session, profile)
+    candidates = _event_instances(events)
+    rows = [dict(event=candidate, admission=_admission_at_clock(
+        session, candidate, statuses, profile, clock)) for candidate in candidates]
+    return profile, dict(readOnly=True, results=[], plans=[], candidates=rows,
+                         statuses=[_status_diagnostic(decode(raw)) for raw in statuses.get(4, [])],
+                         featureUnlock=enrollment.feature_admission(initial, profile),
+                         serverTime=clock(), running=False, error=None)
+
+
 def _public_plan(plan):
     return dict(
         config=plan['config'],
@@ -549,13 +605,13 @@ def run(session, progress=lambda _value: None):
         return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason=feature['reason'])],
                              admission=dict(eligible=False, action='blocked', featureUnlock=feature, reason=feature['reason']),
                              plans=[], running=False, error=None)
-    now = max(profile.get('serverTime', 0), getattr(session, 'server_time', 0))
     events = session.rpc('BattleRpc', 'GetEvents')
-    instances = _event_instances(events, now)
+    instances = _event_instances(events, _server_clock(session, profile)())
     if not instances:
         return profile, dict(results=[dict(activity='Grand Arena enrollment', status='skipped', reason='No current active type-10 tournament event instance')], plans=[], running=False, error=None)
     statuses = _refresh_status(session)
-    decisions = [(row, enrollment.assess(row, statuses, getattr(session, '_initial', {}), profile, now)) for row in instances]
+    clock = _server_clock(session, profile)
+    decisions = [(row, _admission_at_clock(session, row, statuses, profile, clock)) for row in instances]
     eligible = [(row, decision) for row, decision in decisions if decision['eligible']]
     event, admission = eligible[0] if eligible else decisions[0]
     if not admission['eligible']:
@@ -584,8 +640,17 @@ def run(session, progress=lambda _value: None):
         prior = journal.state(key)
         if prior.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
             return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Earlier enrollment mutation needs reconciliation; no join replayed')], plans=[], running=False, error=None)
-        journal.mark(key, 'starting', eventId=event['statusId'])
         request = enrollment.join_request(event)
+        admission = _admission_at_clock(session, event, statuses, profile, clock)
+        if not admission['eligible']:
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason=admission['reason'])], admission=admission, plans=[], running=False, error=None)
+        journal.mark(key, 'starting', eventId=event['statusId'])
+        # Durable storage may take time too. Recheck after it and directly
+        # before dispatch; a known unsent request is not left uncertain.
+        admission = _admission_at_clock(session, event, statuses, profile, clock)
+        if not admission['eligible']:
+            journal.mark(key, 'not-sent', nativeRequestSent=False, reason=admission['reason'])
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason=admission['reason'])], admission=admission, plans=[], running=False, error=None)
         try:
             session.rpc('TerritoryRpc', 'JoinTerritoryEvent', request)
         except RpcError as failure:
@@ -602,6 +667,7 @@ def run(session, progress=lambda _value: None):
         journal.mark(key, 'accepted')
         results.append(dict(activity='Grand Arena enrollment', status='completed', reason='Joined type-10 event and confirmed joined=true from fresh tournament status'))
 
+    now = clock()
     current_match = _match_for(status)
     if not current_match or first(current_match, 11, MATCH_SETUP) not in (MATCH_SETUP, MATCH_CREATED) or event.get('saveDeadline') and now >= event['saveDeadline']:
         results.append(dict(activity='Grand Arena defenses',status='blocked',reason='Enrollment/setup phase is closed or its save deadline passed; existing defenses preserved'))

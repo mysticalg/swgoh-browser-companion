@@ -16,7 +16,15 @@ def build(source):
    if number in target and target[number]!=rule:conflicts.add(key)
    else:target[number]=rule
  for config,number in conflicts:rules[config].pop(number,None)
- return dict(version=data['version'],source='https://raw.githubusercontent.com/swgoh-utils/gamedata/main/territoryTournamentDefinition.json',sha256=hashlib.sha256(raw).hexdigest(),configRules=rules,maps={row['id']:dict(configId=row.get('savedSquadConfigId',''),restrictAttackSetup=row.get('restrictSetupDuringAttackPhase',True),zones={z['zoneDefinition']['zoneId']:z['saveSquadZoneNumber'] for z in row.get('duelZoneDefinition',[])}) for row in data['data']})
+ maps={}
+ for row in data['data']:
+  entry=dict(configId=row.get('savedSquadConfigId',''),restrictAttackSetup=row.get('restrictSetupDuringAttackPhase',True),zones={z['zoneDefinition']['zoneId']:z['saveSquadZoneNumber'] for z in row.get('duelZoneDefinition',[])})
+  # Absence is unknown: never invent a zero-duration enrollment cutoff.
+  for key in ('noJoinDuration','matchmakingDuration'):
+   value=row.get(key)
+   if type(value) is int and value>=0:entry[key]=value
+  maps[row['id']]=entry
+ return dict(version=data['version'],source='https://raw.githubusercontent.com/swgoh-utils/gamedata/main/territoryTournamentDefinition.json',sha256=hashlib.sha256(raw).hexdigest(),configRules=rules,maps=maps)
 
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);args=parser.parse_args()

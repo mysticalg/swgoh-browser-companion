@@ -33,8 +33,8 @@ def status(joined=True, state=1, bases=BASES):
 
 
 def events(joined=True):
-    instance = field(1, 'instance') + field(2, 1) + field(3, 5_000) + field(14, int(joined))
-    return {1: [field(1, 'gac-event') + field(7, 10) + field(12, 2) + field(10, instance)]}
+    instance = field(1, 'instance') + field(2, 1500) + field(3, 5_000) + field(4, 1) + field(14, int(joined))
+    return {1: [field(1, 'gac-event') + field(7, 10) + field(12, 2) + field(27, '4zone_3v3_ga2_c3s1') + field(10, instance)]}
 
 
 def layout(config, allowed=1, squad=None):
@@ -82,7 +82,7 @@ class Session:
 
 
 class GacAutoSetupTests(unittest.TestCase):
-    def test_unjoined_event_without_status_joins_once_and_confirms_compound_status(self):
+    def test_unjoined_event_without_status_does_not_guess_enrollment_or_write(self):
         class BeforeEnrollment(Session):
             def rpc(self, service, method, request=b''):
                 if method == 'GetTerritoryMapStatuses' and not self.joined:
@@ -92,9 +92,9 @@ class GacAutoSetupTests(unittest.TestCase):
         session = BeforeEnrollment(joined=False)
         _, result = setup.run(session)
         methods = [method for _, method, _ in session.calls]
-        self.assertEqual(methods.count('JoinTerritoryEvent'), 1)
-        self.assertEqual(session.saved, ['3v3', '5v5'])
-        self.assertTrue(all(row['status'] == 'completed' for row in result['results']))
+        self.assertEqual(methods.count('JoinTerritoryEvent'), 0)
+        self.assertEqual(session.saved, [])
+        self.assertIn('canonical native tournament status is absent', result['results'][0]['reason'])
         self.assertNotIn('BattleStart', methods)
         self.assertNotIn('BattleFinish', methods)
 

@@ -3,7 +3,7 @@ import unittest
 from contextlib import ExitStack
 from unittest.mock import patch
 from snapshot_native_fixture import NativeFixture
-from test_gac_enrollment_admission import event
+from test_gac_enrollment_admission import event,native_status
 from test_gac_auto_setup import Session as GacSession
 from protocol import field
 import account_updates,gac_enrollment_admission as admission,gac_auto_setup as setup,smart_snapshot as local
@@ -16,7 +16,7 @@ class GacFeatureUnlockTests(unittest.TestCase):
     result=admission.assess(candidate,{4:[]},profile=dict(serverTime=1000,level=level))
     self.assertFalse(result['eligible']);self.assertIn('player level 85',result['reason'])
     self.assertEqual(result['featureUnlock']['requirementId'],'feature-unlock-territorytournament-table')
-  self.assertTrue(admission.assess(candidate,{4:[]},profile=dict(serverTime=1000,level=85))['eligible'])
+  self.assertTrue(admission.assess(candidate,native_status(),profile=dict(serverTime=1000,level=85))['eligible'])
 
  def test_level_can_come_from_the_held_native_player_record_but_cannot_be_guessed(self):
   self.assertTrue(admission.feature_admission({2:[field(3,85)]},{})['eligible'])

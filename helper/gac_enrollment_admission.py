@@ -12,7 +12,10 @@ queue may use the decision to perform one idempotent join, then refresh native
 status before defense setup.
 """
 
+import gzip
+import json
 import time
+from pathlib import Path
 
 from events import UNITS, eligible_unit
 from free_rewards import seconds
@@ -24,6 +27,13 @@ GAC_UNLOCK_LEVEL = 85
 GAC_UNLOCK_REQUIREMENT = 'feature-unlock-territorytournament-table'
 MATCH_SETUP = 1
 MATCH_CREATED = 4
+
+with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'), 'rt', encoding='utf-8') as _source:
+    _catalogue = json.load(_source)
+_NO_JOIN_DURATIONS = {
+    key: row.get('noJoinDuration')
+    for key, row in _catalogue.get('maps', {}).items()
+}
 
 
 def _string(value):
@@ -106,7 +116,10 @@ def event_instances(events, now=None):
                 continue
             start = seconds(first(instance, 2))
             end = seconds(first(instance, 3))
-            if now is not None and ((start and now < start) or (end and now >= end)):
+            display_start = seconds(first(instance, 4))
+            display_end = seconds(first(instance, 5))
+            visible_start = display_start or start
+            if now is not None and ((visible_start and now < visible_start) or (end and now >= end)):
                 continue
             status_id = canonical_status_id(event_id, instance_id)
             rows.append(dict(
@@ -118,6 +131,8 @@ def event_instances(events, now=None):
                 eventStatus=first(event, 12, 1),
                 startAt=start,
                 endAt=end,
+                displayStartAt=display_start,
+                displayEndAt=display_end,
                 joined=bool(first(instance, 14)),
                 saveDeadline=seconds(first(instance, 17)),
                 territoryMapId=text(event, 27),
@@ -244,10 +259,9 @@ def feature_admission(initial=None, profile=None):
 def assess(candidate, status_response=None, initial=None, profile=None, now=None):
     """Return a conservative, redacted admission decision.
 
-    A missing status is admissible before join when the active event is not
-    joined, its deadline is open, and fresh entry criteria pass. A present
-    status is authoritative for joined/round state; an unrecognised identity
-    never falls back to the raw child ID.
+    Joining requires a canonical native status and a verified visible opt-in
+    window. Event activity/setup state alone does not establish enrollment.
+    A present joined status stays authoritative for existing enrollment.
     """
     if now is None:
         now = (profile or {}).get("serverTime", time.time())
@@ -264,10 +278,13 @@ def assess(candidate, status_response=None, initial=None, profile=None, now=None
         joined=False,
         startAt=candidate.get("startAt", 0),
         endAt=candidate.get("endAt", 0),
+        displayStartAt=candidate.get("displayStartAt", 0),
+        displayEndAt=candidate.get("displayEndAt", 0),
         saveDeadline=candidate.get("saveDeadline", 0),
     )
     start, end, deadline = result["startAt"], result["endAt"], result["saveDeadline"]
-    if start and now < start:
+    visible_start = result['displayStartAt'] or start
+    if visible_start and now < visible_start:
         result["reason"] = "Grand Arena event has not started"
         return result
     if end and now >= end:
@@ -299,6 +316,9 @@ def assess(candidate, status_response=None, initial=None, profile=None, now=None
         if state not in (MATCH_SETUP, MATCH_CREATED):
             result["reason"] = "Grand Arena is no longer in the native enrollment/setup state"
             return result
+        if text(decode(first(match, 16, b'')), 1):
+            result["reason"] = "Grand Arena matchmaking has already assigned an opponent; opt-in is closed"
+            return result
         match_end = seconds(first(match, 6))
         if match_end and now >= match_end:
             result["reason"] = "Current Grand Arena match setup window has ended"
@@ -313,8 +333,30 @@ def assess(candidate, status_response=None, initial=None, profile=None, now=None
     if not ok:
         result["reason"] = reason
         return result
+    # Native Factory.Get: OptInPhaseEndTime = EventInstanceDO.StartTime -
+    # TerritoryTournamentDefinitionDO.NoJoinDuration (RVA 0x1EA915B-916B,
+    # copied into offset 0xA8 at 0x1EA9A31-9A39). The Join button is exposed
+    # only by SetupOptInPhase, never by the later setup/attack phases.
+    duration = _NO_JOIN_DURATIONS.get(candidate.get('territoryMapId'))
+    known = type(duration) is int and duration >= 0 and start > 0
+    opt_in_end = start - duration if known else None
+    result['enrollmentWindow'] = dict(verified=False, optInEndAt=opt_in_end,
+                                     noJoinDuration=duration, displayStartAt=result['displayStartAt'])
+    if known and now >= opt_in_end:
+        result['reason'] = 'Grand Arena enrollment opt-in window has closed'
+        return result
+    if status is None:
+        result['reason'] = 'Grand Arena enrollment window could not be verified: canonical native tournament status is absent'
+        return result
+    if not known:
+        result['reason'] = 'Grand Arena enrollment window could not be verified: native no-join duration is unavailable'
+        return result
+    if not result['displayStartAt']:
+        result['reason'] = 'Grand Arena enrollment window could not be verified: native display start is unavailable'
+        return result
+    result['enrollmentWindow']['verified'] = True
     result["eligible"] = True
-    result["action"] = "join" if status is None else "join-after-status-refresh"
+    result["action"] = "join-after-status-refresh"
     result["reason"] = "Active event is eligible for one native enrollment request"
     return result
 

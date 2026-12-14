@@ -112,6 +112,9 @@ def _find_match(response,session,profile):
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
 def auto_setup(session,payload,progress):
+ if payload.get('inspectOnly') is True and set(payload)=={'inspectOnly'}:
+  import gac_auto_setup
+  return gac_auto_setup.preview(session)
  if payload:raise ValueError('Grand Arena setup does not accept battle or spending options')
  import gac_auto_setup
  profile,result=gac_auto_setup.run(session,progress)

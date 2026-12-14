@@ -16,11 +16,11 @@ def initial_with_roster(*units):
     return {2: [field(3,85)], 5: [field(1, b"".join(units))]}
 
 
-def event(event_id="event-a", instance_id="instance-1", start=100, end=5000, joined=False, criteria=b"", status=2):
-    instance = field(1, instance_id) + field(2, start) + field(3, end) + field(14, int(joined))
+def event(event_id="event-a", instance_id="instance-1", start=1500, end=5000, joined=False, criteria=b"", status=2, display_start=100):
+    instance = field(1, instance_id) + field(2, start) + field(3, end) + field(4, display_start) + field(14, int(joined))
     if criteria:
         instance += field(10, criteria)
-    return {1: [field(1, event_id) + field(7, 10) + field(12, status) + field(10, instance)]}
+    return {1: [field(1, event_id) + field(7, 10) + field(12, status) + field(27, '4zone_3v3_ga2_c3s1') + field(10, instance)]}
 
 
 def native_status(identity="event-a:instance-1", joined=False, state=1, current=1):
@@ -49,11 +49,11 @@ class GacEnrollmentAdmissionTests(unittest.TestCase):
         for value in ("instance-1", dict(candidate,joinId="instance-1"),dict(candidate,statusId="other:instance-1")):
             with self.subTest(value=value),self.assertRaises(ValueError):admission.join_request(value)
 
-    def test_absent_status_is_valid_pre_join_state_when_active_and_default_criteria_pass(self):
+    def test_absent_status_cannot_prove_an_open_native_enrollment_window(self):
         candidate = admission.event_instances(event(), now=1000)[0]
         result = admission.assess(candidate, status_response={4: []}, initial=initial_with_roster(unit("PADMEAMIDALA", "u1")), profile={"serverTime": 1000})
-        self.assertTrue(result["eligible"])
-        self.assertEqual(result["action"], "join")
+        self.assertFalse(result["eligible"])
+        self.assertIn('canonical native tournament status is absent', result['reason'])
         self.assertFalse(result["statusPresent"])
 
     def test_status_joined_is_authoritative_and_does_not_join_again(self):
@@ -63,7 +63,7 @@ class GacEnrollmentAdmissionTests(unittest.TestCase):
         self.assertEqual(result["action"], "already-joined")
 
     def test_stale_timing_and_phase_are_blocked(self):
-        for payload, reason in ((event(start=2000), "not started"), (event(end=900), "ended")):
+        for payload, reason in ((event(start=2000,display_start=2000), "not started"), (event(end=900), "ended")):
             candidate = admission.event_instances(payload)[0]
             result = admission.assess(candidate, now=1000)
             self.assertFalse(result["eligible"])
@@ -101,7 +101,7 @@ class GacEnrollmentAdmissionTests(unittest.TestCase):
             self.assertFalse(result["eligible"])
             self.assertIn("Galactic Power", result["reason"])
         with self.subTest("criteria met"):
-            result = admission.assess(candidate, initial=initial_with_roster(unit("PADMEAMIDALA", "u1")), profile={"serverTime": 1000, "highestGalacticPower": 2000})
+            result = admission.assess(candidate, native_status(), initial=initial_with_roster(unit("PADMEAMIDALA", "u1")), profile={"serverTime": 1000, "highestGalacticPower": 2000})
             self.assertTrue(result["eligible"])
 
     def test_unsupported_criteria_are_blocked_without_guessing(self):
