@@ -25,6 +25,7 @@ from events import UNITS
 from free_rewards import seconds
 from operation_log import emit
 from protocol import ALLOWED_METHODS, RpcError, decode, field, first, text
+import gac_enrollment_admission as enrollment
 
 
 ALLOWED_METHODS.update({
@@ -160,6 +161,10 @@ def _status_for(response, instance_id):
         if text(status, 1) == instance_id:
             return status
     return None
+
+
+# Native status keys are compound; enrollment still sends the raw child ID.
+_event_instances = enrollment.event_instances
 
 
 def _match_for(status):
@@ -527,12 +532,14 @@ def run(session, progress=lambda _value: None):
     if not instances:
         return profile, dict(results=[dict(activity='Grand Arena enrollment', status='skipped', reason='No current active type-10 tournament event instance')], plans=[], running=False, error=None)
     statuses = _refresh_status(session)
-    event = next((row for row in instances if _status_for(statuses, row['instanceId']) is not None), None)
-    if event is None:
-        return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Active tournament event has no matching native status; no join sent')], plans=[], running=False, error=None)
-    status = _status_for(statuses, event['instanceId'])
-    already_joined = bool(first(status, 5))
-    gate = None if already_joined else _phase_gate(event, status, now)
+    decisions = [(row, enrollment.assess(row, statuses, getattr(session, '_initial', {}), profile, now)) for row in instances]
+    eligible = [(row, decision) for row, decision in decisions if decision['eligible']]
+    event, admission = eligible[0] if eligible else decisions[0]
+    if not admission['eligible']:
+        return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason=admission['reason'])], admission=admission, plans=[], running=False, error=None)
+    status = enrollment.status_for(statuses, event)
+    already_joined = admission['joined']
+    gate = None
     try:
         journal = _journal_for(session)
     except SetupBlocked as failure:
@@ -549,7 +556,7 @@ def run(session, progress=lambda _value: None):
         if prior.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
             return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Earlier enrollment mutation needs reconciliation; no join replayed')], plans=[], running=False, error=None)
         journal.mark(key, 'starting', eventId=event['instanceId'])
-        request = field(1, event['instanceId']) + field(5, PLAYER_TERRITORY_TOURNAMENT_EVENT)
+        request = enrollment.join_request(event)
         try:
             session.rpc('TerritoryRpc', 'JoinTerritoryEvent', request)
         except RpcError as failure:
@@ -559,7 +566,7 @@ def run(session, progress=lambda _value: None):
             journal.mark(key, 'uncertain', exceptionType=type(failure).__name__)
             return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Enrollment result was ambiguous; reconcile before retry')], plans=[], running=False, error=None)
         statuses = _refresh_status(session)
-        status = _status_for(statuses, event['instanceId'])
+        status = enrollment.status_for(statuses, event)
         if not status or not bool(first(status, 5)):
             journal.mark(key, 'uncertain', reason='Join response was not confirmed by fresh tournament status')
             return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Join response was not confirmed by fresh tournament status; no defense mutation sent')], plans=[], running=False, error=None)

@@ -10,6 +10,11 @@ from battles import retreat_payload
 from free_rewards import seconds
 from operation_log import emit
 import gzip,json
+import importlib,sys
+# Feature reload must refresh this already-imported dependency as well as the
+# action facade. Normal actions never reload a module while a job is running.
+if 'gac_auto_setup' in sys.modules:
+ importlib.reload(sys.modules['gac_auto_setup'])
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('TerritoryRpc','GetTerritoryMapStatuses'))

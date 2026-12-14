@@ -29,7 +29,7 @@ def match(map_id='4zone_3v3_ga2_c3s1', state=1):
 
 
 def status(joined=True, state=1, bases=BASES):
-    return {4: [field(1, 'instance') + field(2, match(state=state)) + field(3, 1) + field(5, int(joined)) + field(8, player_status(bases))]}
+    return {4: [field(1, 'gac-event:instance') + field(2, match(state=state)) + field(3, 1) + field(5, int(joined)) + field(8, player_status(bases))]}
 
 
 def events(joined=True):
@@ -82,6 +82,31 @@ class Session:
 
 
 class GacAutoSetupTests(unittest.TestCase):
+    def test_unjoined_event_without_status_joins_once_and_confirms_compound_status(self):
+        class BeforeEnrollment(Session):
+            def rpc(self, service, method, request=b''):
+                if method == 'GetTerritoryMapStatuses' and not self.joined:
+                    self.calls.append((service, method, request))
+                    return {4: []}
+                return super().rpc(service, method, request)
+        session = BeforeEnrollment(joined=False)
+        _, result = setup.run(session)
+        methods = [method for _, method, _ in session.calls]
+        self.assertEqual(methods.count('JoinTerritoryEvent'), 1)
+        self.assertEqual(session.saved, ['3v3', '5v5'])
+        self.assertTrue(all(row['status'] == 'completed' for row in result['results']))
+        self.assertNotIn('BattleStart', methods)
+        self.assertNotIn('BattleFinish', methods)
+
+    def test_joined_event_without_compound_status_never_rejoins_or_saves(self):
+        session = Session(joined=True)
+        original = session.rpc
+        session.rpc = lambda service, method, request=b'': {4: []} if method == 'GetTerritoryMapStatuses' else original(service, method, request)
+        _, result = setup.run(session)
+        self.assertIn('canonical tournament status is absent', result['results'][0]['reason'])
+        self.assertFalse(session.saved)
+        self.assertNotIn('JoinTerritoryEvent', [method for _, method, _ in session.calls])
+
     def test_event_gate_requires_setup_state_and_native_status(self):
         event = setup._event_instances(events(joined=False), 1000)[0]
         self.assertIsNone(setup._phase_gate(event, decode(status()[4][0]), 1000))
