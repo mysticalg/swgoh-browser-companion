@@ -34,7 +34,7 @@ def status(joined=True, state=1, bases=BASES):
 
 def events(joined=True):
     instance = field(1, 'instance') + field(2, 1) + field(3, 5_000) + field(14, int(joined))
-    return {1: [field(1, 'gac-event') + field(7, 10) + field(10, instance)]}
+    return {1: [field(1, 'gac-event') + field(7, 10) + field(12, 2) + field(10, instance)]}
 
 
 def layout(config, allowed=1, squad=None):
@@ -168,8 +168,8 @@ class GacAutoSetupTests(unittest.TestCase):
             allocated = setup._existing_bases(saved[config])
             self.assertEqual(len(allocated), len(set(allocated)))
         join_request = decode(next(request for _, method, request in session.calls if method == 'JoinTerritoryEvent'))
-        self.assertEqual(text(join_request, 1), 'instance')
-        self.assertEqual(first(join_request, 5), 9)
+        self.assertEqual(text(join_request, 1), 'gac-event:instance')
+        self.assertEqual(first(join_request, 5), 10)
 
     def test_existing_full_layout_is_idempotent_and_does_not_write(self):
         squad3 = b''.join(field(1, field(1, base) + field(2, 2 if i == 0 else 1) + field(3, i)) for i, base in enumerate(BASES[:3])) + field(3, 2)
@@ -192,6 +192,26 @@ class GacAutoSetupTests(unittest.TestCase):
         self.assertEqual(second_result['results'][0]['status'], 'blocked')
         self.assertIn('reconcil', second_result['results'][0]['reason'].lower())
         self.assertNotIn('JoinTerritoryEvent', [method for _, method, _ in session.calls])
+
+    def test_legacy_unresolved_journal_survives_wire_identity_correction(self):
+        import hashlib
+        for operation in ('join', '3v3'):
+            session = Session(joined=operation != 'join')
+            session._gac_auto_setup_journal = setup.SetupJournal()
+            old_key = hashlib.sha256(('instance:' + operation).encode()).hexdigest()
+            session._gac_auto_setup_journal.mark(old_key, 'uncertain')
+            _, result = setup.run(session)
+            self.assertNotIn('JoinTerritoryEvent', [method for _, method, _ in session.calls])
+            self.assertFalse(session.saved)
+            self.assertTrue(any('reconciliation' in row.get('reason','') for row in result['results']))
+
+    def test_new_journal_key_includes_parent_and_child_identity(self):
+        import hashlib
+        session = Session(joined=False)
+        journal = session._gac_auto_setup_journal = setup.SetupJournal()
+        setup.run(session)
+        self.assertEqual(journal.state(hashlib.sha256(b'gac-event:instance:join').hexdigest())['state'], 'accepted')
+        self.assertEqual(journal.state(hashlib.sha256(b'other-event:instance:join').hexdigest()), {})
 
     def test_persisted_verification_requires_every_zone_squad_cell_and_leader(self):
         def squad(bases, leader='PADMEAMIDALA'):

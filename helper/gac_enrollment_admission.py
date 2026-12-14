@@ -1,11 +1,10 @@
 """Source-backed Grand Arena enrollment admission and identity helpers.
 
-The native client uses two different identifiers for this flow. The join RPC
-receives the child ``GameEventInstance.id``; the cached
-``TerritoryTournamentEventStatus`` is keyed by the status instance generated
-from the parent event and child instance (``eventId:instanceId``). Keeping
-those values separate prevents an apparently active event from being treated
-as stale when its status is returned under the canonical key.
+The child ``GameEventInstance.id`` is not the enrollment request identity.
+The join button passes ``TerritoryTournamentEventStatusDO.EventInstanceID``
+unchanged into the service, which uses the canonical ``eventId:instanceId``
+status key. The service translates player-event enum 9 to game-event enum 10
+before storing the request's field 5. See the pinned native audit.
 
 This module is intentionally pure. It builds a verified join request and an
 admission decision, but never sends an RPC or mutates account state. The owner
@@ -21,7 +20,6 @@ from protocol import decode, field, first, text
 
 
 GAC_EVENT_TYPE = 10
-PLAYER_TERRITORY_TOURNAMENT_EVENT = 9
 MATCH_SETUP = 1
 MATCH_CREATED = 4
 
@@ -112,10 +110,10 @@ def event_instances(events, now=None):
             rows.append(dict(
                 eventId=event_id,
                 instanceId=instance_id,
-                joinId=instance_id,
+                joinId=status_id,
                 statusId=status_id,
                 statusExpected=status_id,
-                eventStatus=first(event, 12),
+                eventStatus=first(event, 12, 1),
                 startAt=start,
                 endAt=end,
                 joined=bool(first(instance, 14)),
@@ -238,7 +236,7 @@ def assess(candidate, status_response=None, initial=None, profile=None, now=None
         action="blocked",
         reason=None,
         eventId=candidate.get("eventId"),
-        joinId=candidate.get("joinId") or candidate.get("instanceId"),
+        joinId=candidate.get("statusId"),
         instanceId=candidate.get("instanceId"),
         statusId=candidate.get("statusId"),
         statusExpected=candidate.get("statusExpected") or candidate.get("statusId"),
@@ -258,7 +256,7 @@ def assess(candidate, status_response=None, initial=None, profile=None, now=None
     if deadline and now >= deadline:
         result["reason"] = "Grand Arena enrollment/defense-save deadline has passed"
         return result
-    if candidate.get("eventStatus") not in (0, 2):
+    if candidate.get("eventStatus") != 2:
         result["reason"] = "Grand Arena event is not unlocked by the native event response"
         return result
     status = status_for(status_response, candidate)
@@ -302,11 +300,10 @@ admission = assess
 
 def join_request(candidate):
     """Build the exact native request; the caller owns the RPC boundary."""
-    if isinstance(candidate, dict):
-        join_id = candidate.get("joinId") or candidate.get("instanceId")
-    else:
-        join_id = candidate
-    if not isinstance(join_id, str) or not join_id:
-        raise ValueError("Grand Arena join requires the raw event-instance ID")
-    return field(1, join_id) + field(5, PLAYER_TERRITORY_TOURNAMENT_EVENT)
+    if not isinstance(candidate, dict):
+        raise ValueError("Grand Arena join requires the parent and child event identities")
+    join_id = canonical_status_id(candidate.get('eventId'), candidate.get('instanceId'))
+    if candidate.get('statusId') != join_id or candidate.get('joinId') != join_id:
+        raise ValueError("Grand Arena join identity differs from the canonical tournament status")
+    return field(1, join_id) + field(5, GAC_EVENT_TYPE)
 

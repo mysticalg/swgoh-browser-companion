@@ -29,20 +29,25 @@ def native_status(identity="event-a:instance-1", joined=False, state=1, current=
 
 
 class GacEnrollmentAdmissionTests(unittest.TestCase):
-    def test_canonical_identity_keeps_parent_event_and_raw_join_id_separate(self):
+    def test_canonical_identity_keeps_parent_event_and_child_instance_separate(self):
         candidates = admission.event_instances(event("event-a", "instance-1"), now=1000)
         other = admission.event_instances(event("event-b", "instance-2"), now=1000)
-        self.assertEqual(candidates[0]["joinId"], "instance-1")
+        self.assertEqual(candidates[0]["joinId"], "event-a:instance-1")
         self.assertEqual(candidates[0]["statusId"], "event-a:instance-1")
         self.assertIsNotNone(admission.status_for(native_status(), candidates[0]))
         self.assertIsNone(admission.status_for(native_status(), other[0]))
         self.assertIsNone(admission.status_for({4: [field(1, "instance-1")]}, candidates[0]))
 
-    def test_join_request_uses_raw_child_id_and_player_event_type(self):
+    def test_join_request_uses_canonical_status_id_and_translated_game_event_type(self):
         candidate = admission.event_instances(event("event-a", "child-7"), now=1000)[0]
         request = decode(admission.join_request(candidate))
-        self.assertEqual(text(request, 1), "child-7")
-        self.assertEqual(first(request, 5), 9)
+        self.assertEqual(text(request, 1), "event-a:child-7")
+        self.assertEqual(first(request, 5), 10)
+
+    def test_raw_or_mismatched_join_identity_is_rejected_before_rpc(self):
+        candidate = admission.event_instances(event(), now=1000)[0]
+        for value in ("instance-1", dict(candidate,joinId="instance-1"),dict(candidate,statusId="other:instance-1")):
+            with self.subTest(value=value),self.assertRaises(ValueError):admission.join_request(value)
 
     def test_absent_status_is_valid_pre_join_state_when_active_and_default_criteria_pass(self):
         candidate = admission.event_instances(event(), now=1000)[0]
@@ -78,6 +83,15 @@ class GacEnrollmentAdmissionTests(unittest.TestCase):
         result = admission.assess(candidate, {4: [field(1, "event-a:instance-1") + field(5, 0)]}, now=1000)
         self.assertFalse(result["eligible"])
         self.assertIn("current match", result["reason"])
+
+    def test_omitted_native_event_status_defaults_to_locked(self):
+        response = event()
+        native = decode(response[1][0])
+        del native[12]
+        candidate = admission.event_instances({1:[b''.join(field(k,v) for k,values in native.items() for v in values)]},now=1000)[0]
+        result = admission.assess(candidate,now=1000)
+        self.assertFalse(result['eligible'])
+        self.assertIn('not unlocked',result['reason'])
 
     def test_entry_category_and_gp_are_checked_from_authoritative_data(self):
         category = field(1, "affiliation_republic") + field(4, 1) + field(6, 1) + field(12, 1000)

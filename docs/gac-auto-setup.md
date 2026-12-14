@@ -23,12 +23,13 @@ types rather than constructing a guessed endpoint:
    timing, save deadline, defensive squad size, and map identity come from the
    returned `EventInstance`/`GameEvent` fields.
 2. `TerritoryRpc.GetTerritoryMapStatuses` is refreshed and matched by the
-   event-instance ID. Enrollment is allowed only when a native tournament
-   status exists and its current match is still in setup/created state. A stale,
-   missing, attack, or completed status is a truthful prerequisite failure.
+   canonical `eventId:instanceId` status identity. An active unlocked unjoined
+   event may have no status yet; admission checks its authoritative criteria
+   and deadline. A present status supplies joined/current-match state.
 3. If the fresh status is not already joined, the exact native request is
-   `JoinTerritoryEventRequest`: field 1 is the event-instance/map ID and field 5
-   is `PlayerEventType.TERRITORY_TOURNAMENT_EVENT` (wire value `9`). A successful
+   `JoinTerritoryEventRequest`: field 1 is the canonical status/map ID and field 5
+   is `GameEventType.TERRITORYTOURNAMENTEVENT` (wire value `10`). The native service
+   converts its player-event parameter `9` before serializing. A successful
    RPC is not accepted as proof by itself; a second status refresh must return
    `joined=true`.
 4. The locked tournament roster is read from the fresh tournament player status
@@ -76,13 +77,16 @@ defense.
 
 ## Journal and owner-queue contract
 
-Per-account journal entries are keyed by a hash of the event-instance ID and
+Per-account journal entries are keyed by a hash of the canonical parent/child event ID and
 operation (`join`, `3v3`, or `5v5`); no account identifier or credential is
 written. `starting`, `accepted`, and `uncertain` entries require reconciliation
 before another mutation. The action does not restart helpers, switch sessions,
 spend currency, or run battles. Live execution and persisted verification must
 therefore be performed by the normal selected-account owner queue while it is
 idle, with the redacted result retained by that owner.
+
+Unresolved entries from the earlier child-only journal key are also checked.
+Correcting the request format cannot authorize a replay of an uncertain write.
 
 The source and offline harness do not constitute live proof for Wonky or any
 other account. A live result must include the native event/status timestamps,

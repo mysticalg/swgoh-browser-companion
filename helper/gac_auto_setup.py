@@ -2,7 +2,7 @@
 
 The native client exposes two mutation methods for this flow:
 
-* ``TerritoryRpc.JoinTerritoryEvent`` (event-instance id, player event type 9)
+* ``TerritoryRpc.JoinTerritoryEvent`` (canonical status id, game event type 10)
 * ``TerritoryRpc.SaveTerritoryDefense`` (a complete ``TerritoryDefense``)
 
 This module deliberately keeps the mutations behind an explicit ``autoSetup``
@@ -36,7 +36,6 @@ ALLOWED_METHODS.update({
 })
 
 GAC_EVENT_TYPE = 10
-PLAYER_TERRITORY_TOURNAMENT_EVENT = 9
 MATCH_SETUP = 1
 MATCH_ATTACK = 2
 MATCH_CREATED = 4
@@ -551,11 +550,17 @@ def run(session, progress=lambda _value: None):
         results.append(dict(activity='Grand Arena enrollment', status='blocked', reason=gate))
         return profile, dict(results=results, plans=[], running=False, error=None)
     else:
-        key = hashlib.sha256((event['instanceId'] + ':join').encode()).hexdigest()
+        key = hashlib.sha256((event['statusId'] + ':join').encode()).hexdigest()
+        legacy_key = hashlib.sha256((event['instanceId'] + ':join').encode()).hexdigest()
+        # Old releases keyed only by the child ID. Preserve any unresolved
+        # write there: a schema correction never authorizes a replay.
+        legacy = journal.state(legacy_key)
+        if legacy.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Earlier enrollment mutation needs reconciliation; no join replayed')], plans=[], running=False, error=None)
         prior = journal.state(key)
         if prior.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
             return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Earlier enrollment mutation needs reconciliation; no join replayed')], plans=[], running=False, error=None)
-        journal.mark(key, 'starting', eventId=event['instanceId'])
+        journal.mark(key, 'starting', eventId=event['statusId'])
         request = enrollment.join_request(event)
         try:
             session.rpc('TerritoryRpc', 'JoinTerritoryEvent', request)
@@ -604,12 +609,17 @@ def run(session, progress=lambda _value: None):
         if not plan.get('additions'):
             results.append(dict(activity=f'Grand Arena {plan["config"]} character defenses', status='complete', reason='Persistent native character layout already fills every supported slot', plan=_public_plan(plan)))
             continue
-        key = hashlib.sha256((event['instanceId'] + ':' + plan['config']).encode()).hexdigest()
+        key = hashlib.sha256((event['statusId'] + ':' + plan['config']).encode()).hexdigest()
+        legacy_key = hashlib.sha256((event['instanceId'] + ':' + plan['config']).encode()).hexdigest()
+        legacy = journal.state(legacy_key)
+        if legacy.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
+            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='blocked', reason='Earlier defense mutation needs reconciliation; no save replayed', plan=_public_plan(plan)))
+            break
         prior = journal.state(key)
         if prior.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
             results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='blocked', reason='Earlier defense mutation needs reconciliation; no save replayed', plan=_public_plan(plan)))
             break
-        journal.mark(key, 'starting', eventId=event['instanceId'], config=plan['config'], plan=_public_plan(plan))
+        journal.mark(key, 'starting', eventId=event['statusId'], config=plan['config'], plan=_public_plan(plan))
         try:
             session.rpc('TerritoryRpc', 'SaveTerritoryDefense', _encode_config(plan))
         except RpcError as failure:
