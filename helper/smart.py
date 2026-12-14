@@ -143,12 +143,15 @@ def run(session,payload,progress):
    if problem and failure_run.writes!=frame['writes'] and not result.get('reconciledAfterUnknownClaim'):error=error or 'A task with account mutations failed; reconcile before further mutations'
    if result.get('accountUnavailable') or result.get('reconciliationNeeded'):error=problem or 'Account state requires reconciliation before further mutations'
    if spent>budget:error='Observed crystal spending exceeded the allowance; stopped for review'
+   if result.get('completedWithErrors'):op.mark_stage_failed()
    if problem or uncertain:
+    op.mark_stage_failed()
     if not nested:
      failures.append(dict(activity=label,status='failed',reason=problem or 'An action could not be verified',recoverable=False,failurePolicy='reconciliation-required' if error else 'reported-error',reconciliationNeeded=bool(error),spendingUncertain=bool(uncertain or error and failure_run.writes!=frame['writes'])))
     failure_run.failed[frame['key']]=nested[0] if nested else failures[-1]
     operation_log.emit(label+': '+(error or problem or 'An action could not be verified'),'warning')
   except Exception as failure:
+   op.mark_stage_failed()
    diagnostic=failure_run.describe(label,failure,frame);failures.append(diagnostic);failure_run.failed[frame['key']]=diagnostic
    # A task can publish confirmed partial receipts before a later read fails.
    partial=frame['progress'];reported=partial.get('crystalsSpent',partial.get('spent',0))

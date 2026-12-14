@@ -40,6 +40,9 @@ def safe_cause(failure):
  # Preserve the existing local allow-list diagnostic, never arbitrary URLs,
  # server bodies, payloads, exception reasons or authentication text.
  message=str(failure)
+ if isinstance(failure,NameError):
+  name=getattr(failure,'name',None)
+  if isinstance(name,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,79}',name):return 'NameError: undefined '+name
  if re.fullmatch(r'Helper does not allow this method: [A-Za-z0-9_]+\.[A-Za-z0-9_]+',message):return message[:240]
  return type(failure).__name__
 

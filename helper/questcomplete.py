@@ -63,6 +63,7 @@ def run(session,payload,progress):
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)),failure_run.task(key,failure_owner) as frame:
    try:_record(label,callback)
    except Exception as failure:
+    op.mark_stage_failed()
     diagnostic=failure_run.describe(label,failure,frame);failures.append(diagnostic);failure_run.failed[key]=diagnostic
     partial=frame['progress'];reported=partial.get('spent',{})
     reported_crystals=reported.get(2,reported.get('2',0)) if isinstance(reported,dict) else 0
@@ -104,7 +105,9 @@ def run(session,payload,progress):
   if uncertain and not (observed and observed['recoverable']):error=error or 'An action could not be verified; stopped without retrying'
   if result.get('error') and failure_run.writes!=frame['writes']:error=error or 'A task with account mutations failed; reconcile without retrying'
   if result.get('accountUnavailable') or result.get('reconciliationNeeded'):error=result.get('error') or 'Account state requires reconciliation; stopped without retrying'
+  if result.get('completedWithErrors'):op.mark_stage_failed()
   if result.get('error') or uncertain:
+   op.mark_stage_failed()
    if not nested:failures.append(dict(activity=label,status='failed',reason=result.get('error') or error,recoverable=False,failurePolicy='reconciliation-required' if error else 'reported-error',reconciliationNeeded=bool(error),spendingUncertain=bool(uncertain or error and failure_run.writes!=frame['writes'])))
    failure_run.failed[frame['key']]=nested[0] if nested else failures[-1]
    emit(label+': '+(error or result.get('error') or 'An action could not be verified'),'warning')
