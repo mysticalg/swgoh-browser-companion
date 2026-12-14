@@ -19,7 +19,7 @@ import job_control
 from web_origin import trusted
 CONFIG=validate_runtime()
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=CONFIG['port'];ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
-state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None,'linkStatus':None,'accountBalances':{'running':False,'accounts':[]}};lock=threading.Lock();ally_cancel=threading.Event()
+state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'multiRun':None,'linkStatus':None,'guildSettings':None,'accountBalances':{'running':False,'accounts':[]}};lock=threading.Lock();ally_cancel=threading.Event()
 import account_updates
 account_updates.install();account_updates.bind(state,lock)
 job_control.install()
@@ -55,7 +55,7 @@ def connect(force_native=False,ally_code=None):
   session,profile=connect_account(force_native=force_native,saved_only=('--saved-only' in sys.argv and not force_native) or ally_code is not None,account_id=ally_code)
   with lock:
    if state['profile'] and state['profile'].get('allyCode')!=profile.get('allyCode'):state.update(claimResult=None,freeResult=None,dailyResult=None,allyResult=None,unlockResult=None,eventPreview=None,eventResult=None,actionResults={})
-   state.update(connected=True,busy=False,profile=profile,session=session,error=None,multiRun=None)
+   state.update(connected=True,busy=False,profile=profile,session=session,error=None,multiRun=None,guildSettings=None)
  except Exception as e:
   # Only fixed local messages / numeric server error codes; never serialize exceptions containing requests.
   message=str(e) if isinstance(e,RuntimeError) else 'Account connection failed. Confirm the official game is signed in and retry.'
@@ -186,7 +186,7 @@ class Handler(SimpleHTTPRequestHandler):
   if urlparse(self.path).path=='/__companion_entry' and CONFIG['server']:
    self.send_response(308);self.send_header('Location','/starwars/');self.send_header('Content-Length','0');self.end_headers();return
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],linkStatus=state.get('linkStatus'),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),operationHistory=__import__('private_run_log').public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],savedAccounts=saved_accounts(),accountBalances=state['accountBalances'],linkStatus=state.get('linkStatus'),guildSettings=state.get('guildSettings'),nonce=NONCE,jobControl=job_control.public(),operationLog=operation_log.snapshot(),operationProgress=op.snapshot(),shipmentWatcher=shipment_watcher.public(),operationHistory=__import__('private_run_log').public(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],multiRun=state['multiRun']))
   elif self.path=='/api/browser-settings' and CONFIG['server']:
    try:
     from runtime_config import data_directory
@@ -217,6 +217,24 @@ class Handler(SimpleHTTPRequestHandler):
    except (ValueError,TypeError):return self.reply({'error':'Invalid quest history filter'},400)
    import quest_history
    self.reply(quest_history.history(limit,ally_code or None))
+  elif urlparse(self.path).path=='/api/guild/settings':
+   with lock:
+    session=state.get('session');connected=state.get('connected');busy=state.get('busy')
+    if not connected or not session:return self.reply({'error':'Connect the guild leader account first'},409)
+    if busy:return self.reply({'error':'Wait for the current account activity to finish'},409)
+    state['busy']=True
+   try:
+    import guild
+    value=guild.settings(session)
+    with lock:
+     state['guildSettings']=value
+     if state.get('profile') is not None:state['profile']['guildSettings']=value
+     state['busy']=False
+    self.reply(value)
+   except Exception as failure:
+    with lock:state['busy']=False
+    if getattr(failure,'code',None) is not None:return self.reply({'error':f'Guild settings read was rejected by the server (code {failure.code}).'},502)
+    self.reply({'error':str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Guild settings could not be loaded. Refresh the account and try again.'},502)
   elif self.path.startswith('/api/'):self.reply({'error':'Unknown endpoint'},404)
   else:super().do_GET()
  def do_POST(self):
@@ -255,6 +273,31 @@ class Handler(SimpleHTTPRequestHandler):
     state['accountBalances'].update(running=True,error=None,completed=0,total=len(accounts),current='Starting')
     launch_worker(account_balances_worker,(payload.get('force',False),))
    self.reply({'running':True,'accounts':len(accounts)},202)
+  elif self.path=='/api/guild/settings':
+   try:
+    payload=json.loads(self.rfile.read(size) or b'{}')
+    if not isinstance(payload,dict):raise ValueError()
+   except (ValueError,TypeError):return self.reply({'error':'Guild settings must be a JSON object'},400)
+   with lock:
+    session=state.get('session');connected=state.get('connected');busy=state.get('busy')
+    if not connected or not session:return self.reply({'error':'Connect the guild leader account first'},409)
+    if busy:return self.reply({'error':'Wait for the current account activity to finish'},409)
+    state['busy']=True
+   try:
+    import guild
+    value=guild.update_settings(session,payload)
+    with lock:
+     state['guildSettings']=value
+     if state.get('profile') is not None:
+      state['profile']['guild']=value.get('name','')
+      state['profile']['guildSettings']=value
+     state['busy']=False;state['error']=None
+    operation_log.emit('Guild settings updated and confirmed','success');self.reply(value)
+   except Exception as failure:
+    with lock:state['busy']=False;state['error']=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Guild settings could not be confirmed.'
+    if getattr(failure,'code',None) is not None:return self.reply({'error':f'Guild settings rejected by the server (code {failure.code}).'},502)
+    if isinstance(failure,RuntimeError) and 'not the guild leader' in str(failure):return self.reply({'error':str(failure)},403)
+    self.reply({'error':str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'Guild settings could not be confirmed.'},400)
   elif self.path=='/api/cancel':
    try:
     payload=json.loads(self.rfile.read(size) or b'{}')

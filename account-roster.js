@@ -61,6 +61,7 @@ const CURRENCY_ICONS={1:'goldcreditbar',2:'crystals',4:'icon_dailybox',8:'events
 const ENERGY_ICONS={1:'icon_energy_pve',3:'icon_energy_ship_pve',4:'icon_energy_ship_pve',5:'icon_energy_cantina',6:'icon_energy_mod',7:'icon_energy_pathofconquest'};
 
 let lastStatus=null,viewCode='',inspectionSerial=0;const inspectedProfiles=new Map(),inspectionRevisions=new Map();
+const guildSettingsCache=new Map(),guildSettingsPending=new Set();
 
 const rosterSnapshots=new Map(),balanceSnapshots=new Map(),altBalanceSnapshots=new Map();let changedRosterDefinitions=new Set(),rosterChangeDeltas=new Map(),rosterGlowTimer=null,balanceGlowTimer=null,dailyResetTimer=null;
 
@@ -95,6 +96,40 @@ function rosterChangeSet(code,next){const previous=rosterSnapshots.get(code),cha
 function rosterValue(u){return JSON.stringify([u.level,u.stars,u.gear,u.relic,u.mods,u.skills,u.galacticPower]);}
 
 function balanceValue(p){return {currencies:new Map((p.currencies||[]).map(c=>[Number(c.type),Number(c.quantity)])),energy:new Map((p.energy||[]).map(e=>[Number(e.type),Number(e.current)]))};}
+
+async function loadGuildSettings(code){
+ code=accountCode(code);if(!code||guildSettingsPending.has(code)||guildSettingsCache.has(code))return;
+ const active=accountCode(lastStatus?.profile?.allyCode);if(!lastStatus?.connected||active!==code)return;
+ guildSettingsPending.add(code);renderGuildSettings(lastStatus.profile);
+ try{const response=await apiFetch('/api/guild/settings',{cache:'no-store'}),value=await response.json();if(!response.ok)throw Error(value.error||'Guild settings could not be loaded.');guildSettingsCache.set(code,value);}catch(error){guildSettingsCache.set(code,{error:error.message||'Guild settings could not be loaded.'});}
+ finally{guildSettingsPending.delete(code);if(lastStatus?.profile&&accountCode(lastStatus.profile.allyCode)===code){renderGuildSettings(lastStatus.profile);}}
+}
+
+async function saveGuildSettings(code,form){
+ code=accountCode(code);if(!code||guildSettingsPending.has(code))return;
+ const payload={name:form.elements.name.value,description:form.elements.description.value,levelRequirement:Number(form.elements.levelRequirement.value)};
+ guildSettingsPending.add(code);form.querySelector('button[type="submit"]').disabled=true;setConnectionStatus('Saving guild settings and waiting for confirmation…');
+ try{const current=await apiFetch('/api/status',{cache:'no-store'});if(!current.ok)throw Error('The local companion is unavailable.');const status=await current.json();if(!status.connected||accountCode(status.profile?.allyCode)!==code)throw Error('Connect this account before changing its guild settings.');if(status.busy)throw Error('Wait for the current account activity to finish.');nonce=status.nonce;const response=await apiFetch('/api/guild/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Companion-Nonce':nonce},body:JSON.stringify(payload)}),value=await response.json();if(!response.ok)throw Error(value.error||'Guild settings could not be confirmed.');guildSettingsCache.set(code,value);setConnectionStatus('Guild settings updated and confirmed.');}
+ catch(error){guildSettingsCache.set(code,{error:error.message||'Guild settings could not be confirmed.'});setConnectionStatus(error.message||'Guild settings could not be confirmed.',{persistent:true});}
+ finally{guildSettingsPending.delete(code);if(lastStatus?.profile&&accountCode(lastStatus.profile.allyCode)===code){renderGuildSettings(lastStatus.profile);}schedulePoll(0);}
+}
+
+function renderGuildSettings(p){
+ const details=$('#accountdetails');if(!details||!p?.guild)return;details.querySelector('.guildsettings')?.remove();
+ const code=accountCode(p.allyCode),panel=el('section',undefined,'guildsettings'),heading=el('div',undefined,'guildsettingsheading');heading.append(el('h4','Guild settings'),el('small','Native game settings'));panel.append(heading);
+ const active=accountCode(lastStatus?.profile?.allyCode)===code&&Boolean(lastStatus?.connected),value=guildSettingsCache.get(code);
+ if(!active){panel.append(el('p','Connect this account to load and edit its guild settings.','accountnote'));details.append(panel);return;}
+ if(guildSettingsPending.has(code)){panel.append(el('p','Loading guild settings…','accountnote'));details.append(panel);return;}
+ if(!value){const button=el('button','Load guild settings','guildsettingsload');button.type='button';button.onclick=()=>loadGuildSettings(code);panel.append(button);details.append(panel);return;}
+ if(value.error){panel.append(el('p',value.error,'accountwarning'));const button=el('button','Try again','guildsettingsload');button.type='button';button.onclick=()=>{guildSettingsCache.delete(code);loadGuildSettings(code);};panel.append(button);details.append(panel);return;}
+ const role=el('p',`Role: ${value.memberRole||'Unknown'}${value.memberCount!==null&&value.memberCount!==undefined?` · ${value.memberCount}/${value.memberMax||'?' } members`:''}`,'accountnote');panel.append(role);
+ if(!value.canEdit){panel.append(el('p','Only the guild leader can change these settings.','accountnote'));details.append(panel);return;}
+ const form=el('form',undefined,'guildsettingsform');form.addEventListener('submit',event=>{event.preventDefault();saveGuildSettings(code,form);});
+ const titleLabel=el('label','Guild title');titleLabel.htmlFor='guild-setting-name';const name=document.createElement('input');name.id='guild-setting-name';name.name='name';name.maxLength=40;name.required=true;name.value=value.name||'';titleLabel.append(name);
+ const descriptionLabel=el('label','Description');descriptionLabel.htmlFor='guild-setting-description';const description=document.createElement('textarea');description.id='guild-setting-description';description.name='description';description.maxLength=500;description.rows=3;description.value=value.description||'';descriptionLabel.append(description);
+ const levelLabel=el('label','Entry level');levelLabel.htmlFor='guild-setting-level';const level=document.createElement('input');level.id='guild-setting-level';level.name='levelRequirement';level.type='number';level.min='1';level.max='95';level.required=true;level.value=String(value.levelRequirement??1);levelLabel.append(level);
+ const save=el('button','Save guild settings','guildsettingssave');save.type='submit';form.append(titleLabel,descriptionLabel,levelLabel,save);panel.append(form);details.append(panel);
+}
 
 let inventoryCategory='All',inventorySearch='',inventorySort='name',inventoryLimit=60,inventoryKey='';
 
@@ -308,7 +343,7 @@ function stats(p){
 
   const more=$('#otherbalances');more.replaceChildren();for(const c of p.currencies||[]){const id=Number(c.type);if(id===3||[1,2,19].includes(id))continue;const row=el('div',undefined,'balancerow'),from=previous?.currencies.get(id);row.dataset.balanceKey=`currency:${id}`;row.append(el('span',CURRENCIES[id]||(id>=20&&id<=31?`Guild raid currency ${id-19}`:`Currency ${id}`)),el('strong',nf.format(c.quantity)));if(previous&&from!==c.quantity){markChanged(row);animateNumber(row.querySelector('strong'),from,c.quantity);showBalanceDelta(row,from,c.quantity);}more.append(row);}
 
- const details=$('#accountdetails');details.replaceChildren();if(p.guild)tile(details,'Guild',p.guild);if(p.allyCode&&p.allyCode!=='0')tile(details,'Ally code',p.allyCode.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'));if(p.highestGalacticPower)tile(details,'Highest galactic power',nf.format(p.highestGalacticPower));if(p.xp!==undefined)tile(details,'Player XP',nf.format(p.xp));tile(details,'Relic units',String(summary.relic));
+ const details=$('#accountdetails');details.replaceChildren();if(p.guild)tile(details,'Guild',p.guild);if(p.allyCode&&p.allyCode!=='0')tile(details,'Ally code',p.allyCode.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'));if(p.highestGalacticPower)tile(details,'Highest galactic power',nf.format(p.highestGalacticPower));if(p.xp!==undefined)tile(details,'Player XP',nf.format(p.xp));tile(details,'Relic units',String(summary.relic));renderGuildSettings(p);const activeCode=accountCode(lastStatus?.profile?.allyCode);if(p.allyCode&&!p.inspectionCached&&activeCode===accountCode(p.allyCode)&&lastStatus?.connected&&!guildSettingsCache.has(activeCode))loadGuildSettings(activeCode);
 
  if(previous&&[...current.currencies].some(([id,value])=>value!==previous.currencies.get(id))||previous&&[...current.energy].some(([id,value])=>value!==previous.energy.get(id)))scheduleBalanceGlow();
 

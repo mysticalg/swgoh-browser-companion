@@ -61,6 +61,7 @@ body.menu:after{display:none}
 .unitmodelpreview{position:relative}
 .modelviewtools{position:absolute;bottom:6px;right:6px;display:flex;gap:4px;z-index:1}
 .modelviewtools button{min-width:28px;padding:3px 7px;font-size:15px;background:#071724ce;border-color:#5795ad80}
+.guildsettings{grid-column:1/-1;margin-top:12px;padding:12px;border:1px solid #2b566d;border-radius:6px;background:#081725}.guildsettingsheading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.guildsettingsheading h4{margin:0;color:#e8f7ff}.guildsettingsheading small{color:#89b8cc}.guildsettingsform{display:grid;gap:8px;margin-top:8px}.guildsettingsform label{display:grid;gap:4px;color:#b7d2df;font-size:12px}.guildsettingsform input,.guildsettingsform textarea{box-sizing:border-box;width:100%;border:1px solid #38657b;border-radius:4px;background:#07131f;color:#eef7fc;padding:7px;font:inherit}.guildsettingsform textarea{resize:vertical}.guildsettingssave,.guildsettingsload{justify-self:start}.guildsettings .accountwarning{margin:8px 0;color:#ffc37d}
 
 /* Discrete dialog transitions retain the top layer until the close completes. */
 @supports (transition-behavior:allow-discrete){

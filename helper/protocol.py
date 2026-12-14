@@ -11,6 +11,7 @@ ALLOWED_METHODS.update({('StoreRpc','BuyShipmentItem'),('BattleRpc','RedeemGrind
 ALLOWED_METHODS.update({('BattleRpc','BattleStart'),('BattleRpc','BattleFinish')})
 ALLOWED_METHODS.add(('MatchMakingRpc','FindPlayer'))
 ALLOWED_METHODS.add(('GuildRpc','ClaimImmediateReward'))
+ALLOWED_METHODS.update({('GuildRpc','GetGuild'),('GuildRpc','GetConsolidatedGuild'),('GuildRpc','UpdateGuild')})
 ALLOWED_METHODS.add(('CraftingRpc','Craft'))
 # Existing activity modules retain imported exception classes during an idle
 # feature reload. Keep this identity stable so native rejections stay catchable.
