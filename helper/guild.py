@@ -46,6 +46,6 @@ def claim_rewards(session,payload,progress):
    results.append(dict(activity=action['title'],status='claimed' if verified else 'unverified'))
    if not verified:error=error or 'The reward claim could not be confirmed. Stopped without retrying.'
   progress(dict(results=list(results),running=True,**totals.snapshot()))
- return profile,dict(results=results,running=False,error=error,**totals.snapshot())
   if error:break
  if not error and len(seen)==100 and raid_actions(session._initial):error='More earned raid rewards remain after the claim safety limit.'
+ return profile,dict(results=results,running=False,error=error,**totals.snapshot())
