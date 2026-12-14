@@ -3,7 +3,9 @@ import {initNativeSounds,updateSoundEnabled,nativeEffectsContext,nativeEffectsEn
 import {mountQuestToastAudio} from './quest-toast-audio.js';
 import {initCantinaAudio} from './cantina-audio.js';
 import './ui-audio.css';
-import {prepareCantinaRender,menuInterval,menuPixelRatio,nextPixelRatio,cantinaModelKey,prepareNativeAvatarRender,advanceMenuClock} from './cantina-render.js';
+import {prepareCantinaRender,menuInterval,menuPixelRatio,nextPixelRatio,cantinaModelKey,prepareNativeAvatarRender,advanceMenuClock,applyCantinaTextureFiltering} from './cantina-render.js';
+import {mountCantinaDisplay} from './cantina-display.js';
+import './cantina-display.css';
 import {CANTINA_SPOTS,chooseCantinaSpot,furnitureCollider,avatarFootprint} from './cantina-layout.js';
 import {createCantinaIdle} from './cantina-idle.js';
 import {createNativeIdle,createNativeMotion,nativeAnimationClip} from './native-animation.js';
@@ -16,6 +18,7 @@ import {createCantinaHoverLabels,placeCantinaHeadLabel} from './cantina-custom-i
 import {mountCantinaManualBattles} from './cantina-manual-entry.js';
 import {createHoloboardGathering,deriveCantinaHoloboard,holoboardLookTarget} from './cantina-holoboard-gathering.js';
 import {cantinaRunView} from './cantina-run-status.js';
+import {mountCantinaSocial,updateCantinaIdentity} from './cantina-social.js';
 import {createCompanionSceneViews} from './companion-scene-views.js';
 import {createRosterNativeInspector} from './roster-native-inspector.js';
 import {rosterRoomInput} from './roster-room-feed.js';
@@ -78,7 +81,10 @@ import './accounts-dashboard.css';
 import './native-ui-fonts.css';
 mountAccountsDashboard({dialog:document.querySelector('#accountdialog')});
 const canvas=$('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-let maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio);renderer.setPixelRatio(maxPixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+mountCantinaSocial();
+const displayControls=mountCantinaDisplay({host:document.querySelector('.topactions'),onChange:()=>{maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio,displayControls.mode);renderer.setPixelRatio(maxPixelRatio);textureFilteringDirty=true;graphicsFrameMean=0;graphicsSamples=0;}});
+let textureFilteringDirty=true,textureFilteringScene=null;
+let maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio,displayControls.mode);renderer.setPixelRatio(maxPixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.matrixAutoUpdate=false;scene.background=new THREE.Color('#171a1d');scene.fog=new THREE.Fog('#171a1d',35,75);
 const cantinaRoot=new THREE.Group(),avatarRoot=new THREE.Group();scene.add(cantinaRoot,avatarRoot);let cantinaFocus=new THREE.Vector3(0,1,0),cantinaSpan=24,cantinaDepth=18;
 const camera=new THREE.PerspectiveCamera(innerWidth<750?75:36,innerWidth/innerHeight,.1,120);camera.position.set(10,7,13);camera.lookAt(0,.7,0);
@@ -101,7 +107,7 @@ const cantinaHoverLabels=createCantinaHoverLabels({records:()=>[...cantinaLabels
 const cantinaHoverRay=new THREE.Raycaster();
 function clearCantinaHover(){cantinaHoverLabels.clear();}
 canvas.addEventListener('pointermove',event=>{
- if(!sceneViews||sceneViews.getState().view!=='cantina'||privacyEnabled()||$('#accountdialog').open||manualBattleActive||event.buttons){clearCantinaHover();return;}
+ if(!sceneViews||sceneViews.getSelection().view!=='cantina'||privacyEnabled()||$('#accountdialog').open||manualBattleActive||event.buttons){clearCantinaHover();return;}
  const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
  cantinaHoverRay.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),sceneViews.getCamera()||camera);
  const roots=new Map(sceneViews.getInteractionHandles().map(h=>[h.root,h]));
@@ -121,7 +127,7 @@ function cantinaLabelRecord(element,anchor,mounted=true){
  return {element,anchor,head:cantinaHead(anchor),line};
 }
 function layoutCantinaCaptions(now){
- if(privacyEnabled()||$('#accountdialog').open||manualBattleActive||sceneViews?.getState().view!=='cantina')clearCantinaHover();
+ if(privacyEnabled()||$('#accountdialog').open||manualBattleActive||sceneViews?.getSelection().view!=='cantina')clearCantinaHover();
  if(now-cantinaReservedAt>250){cantinaReservedAt=now;cantinaReserved=[...document.querySelectorAll('body>header,#menu,.cantina-resource-hud,#cantinarunstatus,#cantinaquesttoasts,.cantina-audio-panel')].filter(node=>!node.hidden&&node.getClientRects().length).map(node=>node.getBoundingClientRect()).filter(rect=>rect.width>0&&rect.height>0);const signature=JSON.stringify(cantinaReserved.map(r=>[r.left|0,r.top|0,r.width|0,r.height|0]));if(signature!==cantinaReservedSignature){cantinaReservedSignature=signature;cantinaLabelLayout={};}}
  const modern=sceneViews&&!sceneViews.isClassic(),presentationCamera=sceneViews?.getCamera()||camera,items=[...cantinaLabels,...cantinaExtraLabels],requests=items.map(item=>{
   const context=modern?sceneViews.getAnchor(item.anchor.userData.allyCode,item.anchor.userData.actorId):item,account=item.element.dataset.cantinaAccount,k=context?.anchor.userData.nativeScale?.outerScale||1,p=context?(context.head||context.anchor).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,(context.head ? .3 : 1.95)*k,0)).project(presentationCamera):new THREE.Vector3(0,0,2),size=cantinaLabelSizes.get(item.element)||{width:account?180:120,height:account?64:18};
@@ -140,10 +146,11 @@ function layoutCantinaCaptions(now){
 }
 function savedCantinaRoster(){try{const rows=JSON.parse(localStorage.getItem(CANTINA_ROSTER)||'[]');return Array.isArray(rows)?rows:[];}catch{return [];}}
 function makeCantinaLabel(account,anchor,records=cantinaLabels,mounted=true){
- const button=document.createElement('button');button.type='button';button.className='cantinalabel';button.setAttribute('aria-label',`Inspect ${account.name}`);button.title=`Inspect ${account.name}`;
+ const button=document.createElement('div');button.className='cantinalabel';button.setAttribute('role','group');const inspect=document.createElement('button');inspect.type='button';inspect.className='cantinainspect';inspect.setAttribute('aria-label',`Inspect ${account.name}`);inspect.title=`Inspect ${account.name}`;
  const portrait=account.portraitId?gameIcon(`playerportrait:${account.portraitId}`):account.fallbackPortrait?gameIcon(`portrait:${account.fallbackPortrait}`):null;
- if(portrait){portrait.className='cantinaportrait';portrait.alt='';button.append(portrait);}const identity=document.createElement('span');identity.className='cantinaidentity';const name=document.createElement('strong');name.textContent=account.name;const detail=document.createElement('small');detail.textContent=`Level ${account.level||'—'} · GP ${Number(account.highestGalacticPower||0).toLocaleString('en-GB')}`;identity.append(name,detail);button.append(identity);
- button.dataset.cantinaAccount=String(account.allyCode||'').replace(/\D/g,'');button.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('swgoh:inspect-account',{detail:{allyCode:account.allyCode}})));if(mounted)$('#labels').append(button);records.push(cantinaLabelRecord(button,anchor,mounted));
+ if(portrait){portrait.className='cantinaportrait';portrait.alt='';inspect.append(portrait);}const identity=document.createElement('span');identity.className='cantinaidentity';identity.append(document.createElement('strong'),document.createElement('small'));inspect.append(identity);button.append(inspect);updateCantinaIdentity(button,account);
+ button.dataset.cantinaAccount=String(account.allyCode||'').replace(/\D/g,'');inspect.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('swgoh:inspect-account',{detail:{allyCode:account.allyCode}})));
+ const tools=document.createElement('span');tools.className='cantinasocialtools';for(const [kind,title] of [['ally','Ally'],['guild','Guild']]){const action=document.createElement('button');action.type='button';action.textContent=title;action.setAttribute('aria-label',`${title} actions for ${account.name}`);action.onclick=event=>{event.stopPropagation();window.dispatchEvent(new CustomEvent('swgoh:cantina-social',{detail:{allyCode:account.allyCode,kind}}));};tools.append(action);}button.append(tools);if(mounted)$('#labels').append(button);records.push(cantinaLabelRecord(button,anchor,mounted));
 }
 const dynamicAvatarFiles=new Map(),dynamicAnimationFiles=new Map();let avatarManifestPromise=null,lastAvatarManifestRead=-Infinity;
 async function refreshAvatarManifest(){
@@ -376,6 +383,7 @@ function discardCantinaLabels(kind){
  if(cantinaLabelKind===kind){cantinaLabels=kind==='classic'?classicLabels:modernLabels;cantinaExtraLabels=kind==='classic'?classicExtraLabels:modernExtraLabels;cantinaLabelLayout={};cantinaReservedAt=-Infinity;}
 }
 function renderConfirmedCantinaLabels(kind,rows){
+ textureFilteringDirty=true;
  const targetLabels=kind==='classic'?classicLabels:modernLabels,targetExtras=kind==='classic'?classicExtraLabels:modernExtraLabels,wanted=new Map(rows.map(row=>[row.handle.id+':'+row.anchor.uuid,row]));
  for(const list of [targetLabels,targetExtras])for(let i=list.length-1;i>=0;i--)if(!wanted.has(list[i].confirmedActorKey)||(wanted.get(list[i].confirmedActorKey).entry.role==='account')!==(list===targetLabels)){detachCantinaLabels([list[i]]);list.splice(i,1);}
  const mounted=cantinaLabelKind===kind;
@@ -383,8 +391,8 @@ function renderConfirmedCantinaLabels(kind,rows){
   if(row.entry.role==='account'){makeCantinaLabel(account,anchor,targetLabels,mounted);targetLabels.at(-1).element.dataset.character=row.handle.definition;}
   else{const label=document.createElement('span');label.className='cantinaownedlabel';label.textContent=rosterCatalogue.units[row.handle.definition]?.name||row.handle.definition;if(mounted)$('#labels').append(label);targetExtras.push(cantinaLabelRecord(label,anchor,mounted));}list.at(-1).confirmedActorKey=identity;
  }
- if(sceneViews?.isClassic()===Boolean(kind==='classic')&&sceneViews?.getState().view==='cantina')activateCantinaLabels(kind);
- for(const account of cantinaRoster){const label=targetLabels.find(row=>row.element.dataset.cantinaAccount===String(account.allyCode))?.element;if(label){label.querySelector('strong').textContent=account.name;label.querySelector('small').textContent=`Level ${account.level||'—'} · GP ${Number(account.highestGalacticPower||0).toLocaleString('en-GB')}`;}}
+ if(sceneViews?.isClassic()===Boolean(kind==='classic')&&sceneViews?.getSelection().view==='cantina')activateCantinaLabels(kind);
+ for(const account of cantinaRoster){const label=targetLabels.find(row=>row.element.dataset.cantinaAccount===String(account.allyCode))?.element;if(label)updateCantinaIdentity(label,account);}
  $('#cantina-roster-status').textContent=cantinaRoster.length?`${cantinaRoster.length} saved accounts · four confirmed-owned characters per account; select a player to inspect`:'Waiting for complete confirmed saved-account rosters.';
 }
 function renderModernCantinaLabels(){renderConfirmedCantinaLabels('modern',sceneViews?.getCantinaActors('modern')||[]);}
@@ -413,6 +421,7 @@ async function buildClassicCantinaRoster(accounts){
    const account=accounts[i],record=classicLabels.find(item=>item.element.dataset.cantinaAccount===String(account.allyCode));if(!record)continue;const button=record.element,name=button.querySelector('strong'),detail=button.querySelector('small');record.anchor.userData.identitySource=accountActorIdentity(account,rosterModelCatalogue).selectionReason;
    const text=`Level ${account.level||'—'} · GP ${Number(account.highestGalacticPower||0).toLocaleString('en-GB')}`;
    if(name.textContent!==account.name)name.textContent=account.name;if(detail.textContent!==text)detail.textContent=text;
+   updateCantinaIdentity(button,account);
    button.title=`Inspect ${account.name} · ${rosterCatalogue.units[record.anchor.userData.definition]?.name||record.anchor.userData.modelKey||'Portrait only'} · ${record.anchor.userData.identitySource}`;button.setAttribute('aria-label',button.title);
   }
   return;
@@ -520,14 +529,15 @@ function finish(){mode='result';busy=false;action=null;const win=battle.result==
 function togglePause(){if(mode==='result')return;if(mode==='menu')return;paused=!paused;mode=paused?'pause':'battle';$('#overlay').hidden=!paused;if(paused){$('#resulttag').textContent='HOLOTABLE PAUSED';$('#resulttitle').textContent='Take a breath.';$('#stars').textContent='';$('#resulttext').textContent='The battle will wait for you.';$('#continue').textContent='Resume';$('#retry').hidden=false;$('#continue').className='primary';}updateHud();}
 function advance(){if(mode==='menu')$('#account').click();else if(mode==='pause')togglePause();else if(mode==='result'){const i=battle.mission;if(battle.result==='victory'&&i<2)startMission(i+1);else showMenu();}else perform(false);}
 $('#basic').onclick=()=>{resumeAudio();perform(false);};$('#special').onclick=()=>{resumeAudio();perform(true);};$('#home').onclick=e=>{e.preventDefault();$('#account').click();};$('#cantina-account').onclick=()=>$('#account').click();$('#cantina-camera-reset').onclick=resetCamera;$('#back').onclick=showMenu;$('#continue').onclick=advance;$('#retry').onclick=()=>startMission(battle.mission);$('#pause').onclick=togglePause;$('#auto').onclick=()=>{auto=!auto;if(auto)timeline=.4;updateHud();};$('#speed').onclick=()=>{speed=speed===1?2:1;updateHud();};$('#sound').onclick=async event=>{sound=!sound;try{localStorage.setItem('swgoh-sound-enabled',String(sound));}catch{}$('#sound').textContent=sound?'Sound on':'Sound off';updateSoundEnabled();if(sound){await unlockNativeEffects(event);ac=nativeEffectsContext()||ac;}};$('#fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.();};
-addEventListener('keydown',e=>{if($('#accountdialog').open||manualBattleActive||mode==='menu'&&sceneViews?.getState().view!=='cantina')return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','Enter','Escape','1','2','q','Q'].includes(e.key))e.preventDefault();if(e.repeat)return;resumeAudio();if(e.key==='ArrowLeft'||e.key==='ArrowUp')choose(-1);else if(e.key==='ArrowRight'||e.key==='ArrowDown')choose(1);else if(['Enter',' ','1'].includes(e.key))advance();else if(e.key==='2')perform(true);else if(e.key==='Escape')togglePause();else if(e.key.toLowerCase()==='q'){auto=!auto;timeline=.4;updateHud();}});
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||manualBattleActive||mode==='menu'&&sceneViews?.getSelection().view!=='cantina')return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','Enter','Escape','1','2','q','Q'].includes(e.key))e.preventDefault();if(e.repeat)return;resumeAudio();if(e.key==='ArrowLeft'||e.key==='ArrowUp')choose(-1);else if(e.key==='ArrowRight'||e.key==='ArrowDown')choose(1);else if(['Enter',' ','1'].includes(e.key))advance();else if(e.key==='2')perform(true);else if(e.key==='Escape')togglePause();else if(e.key.toLowerCase()==='q'){auto=!auto;timeline=.4;updateHud();}});
 const previousButtons=new Map();let axisHeld=false;
-function gamepad(){if($('#accountdialog').open||manualBattleActive)return;const p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(!p){if($('#pad').textContent!=='Keyboard / mouse')$('#pad').textContent='Keyboard / mouse';previousButtons.clear();return;}$('#pad').textContent=p.id.replace(/\(.*$/,'').slice(0,32);const down=i=>p.buttons[i]?.pressed;const edge=i=>down(i)&&!previousButtons.get(i);
+function gamepad(){if(document.querySelector('dialog[open]')||manualBattleActive)return;const p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(!p){if($('#pad').textContent!=='Keyboard / mouse')$('#pad').textContent='Keyboard / mouse';previousButtons.clear();return;}$('#pad').textContent=p.id.replace(/\(.*$/,'').slice(0,32);const down=i=>p.buttons[i]?.pressed;const edge=i=>down(i)&&!previousButtons.get(i);
  if(edge(0)){resumeAudio();advance();}if(edge(2)){resumeAudio();perform(true);}if(edge(3)&&battle&&mode==='battle'){auto=!auto;timeline=.4;updateHud();}if(edge(9)||edge(1)&&mode==='pause')togglePause();if(edge(4)||edge(14)||edge(12))choose(-1);if(edge(5)||edge(15)||edge(13))choose(1);const ax=Math.abs(p.axes[0]||0)>.55?p.axes[0]:p.axes[1]||0;if(Math.abs(ax)>.55&&!axisHeld)choose(ax>0?1:-1);axisHeld=Math.abs(ax)>.55;p.buttons.forEach((b,i)=>previousButtons.set(i,b.pressed));}
-function render(now){requestAnimationFrame(render);sceneViews?.interactionFrame(now);const modal=$('#accountdialog').open||manualBattleActive;if(document.hidden||modal){sceneViews?.pause();last=now;lastMenuFrame=0;lastMenuRendered=0;wanderFrame=0;graphicsFrameMean=0;graphicsSamples=0;return;}if(mode==='menu'&&sceneViews?.isRoster()){sceneViews.pause();last=now;wanderFrame=0;return;}if(mode==='menu'){
- const target=menuInterval(cameraDragging||now<cameraActiveUntil),clock=advanceMenuClock(now,lastMenuFrame,target);if(clock===null)return;
+function render(now){requestAnimationFrame(render);sceneViews?.interactionFrame(now);const modal=Boolean(document.querySelector('dialog[open]'))||manualBattleActive;if(document.hidden||modal){sceneViews?.pause();last=now;lastMenuFrame=0;lastMenuRendered=0;wanderFrame=0;graphicsFrameMean=0;graphicsSamples=0;return;}if(mode==='menu'&&sceneViews?.isRoster()){sceneViews.pause();last=now;wanderFrame=0;return;}if(mode==='menu'){
+ const target=menuInterval(cameraDragging||now<cameraActiveUntil,displayControls.mode),clock=advanceMenuClock(now,lastMenuFrame,target);if(clock===null)return;
  const gap=lastMenuRendered?now-lastMenuRendered:target;lastMenuFrame=clock;lastMenuRendered=now;graphicsFrameMean=graphicsFrameMean?graphicsFrameMean*.9+gap*.1:gap;graphicsSamples++;
- if(graphicsSamples>30&&now-graphicsLastScale>2000){const ratio=nextPixelRatio(renderer.getPixelRatio(),maxPixelRatio,graphicsFrameMean,target);if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);graphicsLastScale=now;}
+ if(graphicsSamples>30&&now-graphicsLastScale>2000){const ratio=nextPixelRatio(renderer.getPixelRatio(),maxPixelRatio,graphicsFrameMean,target,displayControls.mode);if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);graphicsLastScale=now;displayControls.update(graphicsFrameMean);}
+ const visibleScene=sceneViews?.getScene()||scene;if(textureFilteringDirty||textureFilteringScene!==visibleScene.uuid){applyCantinaTextureFiltering(visibleScene,renderer,displayControls.mode);textureFilteringDirty=false;textureFilteringScene=visibleScene.uuid;}
  if(sceneViews&&!sceneViews.isClassic()){sceneViews.frame(now);layoutCantinaCaptions(now);last=now;wanderFrame=0;return;}
  sceneViews?.frameClassic(now);if(cantinaWander){const step=wanderFrame?Math.min(.1,(now-wanderFrame)/1000):0;sampleCantinaGathering(step);cantinaWander.update(step);for(const state of cantinaWander.getStates()){const stand=wanderingActors.get(state.key)?.stand;if(stand){stand.position.x=state.x;stand.position.z=state.z;stand.rotation.y=state.yaw;stand.userData.phase=state.phase;stand.updateMatrix();stand.updateMatrixWorld(true);}}}wanderFrame=now;
  restoreCantinaGaze();nativePatronFrustum.setFromProjectionMatrix(nativePatronProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const idle of nativePatronIdles)if(nativePatronFrustum.intersectsSphere(idle.bounds))idle.sample(now/1000);for(const idle of cantinaIdles)idle.sample(now/1000);applyCantinaGaze();cantinaEffects?.sample(now/1000);
@@ -538,7 +548,7 @@ function render(now){requestAnimationFrame(render);sceneViews?.interactionFrame(
  if(mode==='menu')layoutCantinaCaptions(now);
  const base=cameraBase(),target=base.target.add(new THREE.Vector3(cameraView.panX,0,cameraView.panZ));base.spherical.theta+=cameraView.theta;base.spherical.phi=THREE.MathUtils.clamp(base.spherical.phi+cameraView.phi,.2,Math.PI-.2);base.spherical.radius=THREE.MathUtils.clamp(base.spherical.radius*cameraView.zoom,5,42);const desired=target.clone().add(new THREE.Vector3().setFromSpherical(base.spherical));camera.position.lerp(desired,Math.min(1,dt*(cameraDragging?18:3)));camera.lookAt(target);if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;}renderer.render(scene,camera);
 }
-addEventListener('resize',()=>{maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio);renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),maxPixelRatio));graphicsFrameMean=0;graphicsSamples=0;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<750?70:43;camera.updateProjectionMatrix();});
+addEventListener('resize',()=>{maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio,displayControls.mode);renderer.setPixelRatio(maxPixelRatio);graphicsFrameMean=0;graphicsSamples=0;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<750?70:43;camera.updateProjectionMatrix();});
 async function prepareClassicCantina(){
  if(classicPreparation)return classicPreparation;
  classicPreparation=(async()=>{
@@ -552,7 +562,7 @@ async function prepareClassicCantina(){
  })();return classicPreparation;
 }
 function presentStartup(){
- if(startupPresented)return;startupPresented=true;showMenu();const view=sceneViews.getState().view;resourceHud.setVisible(view==='cantina');$('#menu').inert=view!=='cantina';$('#loading').hidden=true;last=performance.now();requestAnimationFrame(render);
+ if(startupPresented)return;startupPresented=true;displayControls.compact();showMenu();const view=sceneViews.getSelection().view;resourceHud.setVisible(view==='cantina');$('#menu').inert=view!=='cantina';$('#loading').hidden=true;last=performance.now();requestAnimationFrame(render);
 }
 async function init(){try{
  avatarModelKeys=new Set(avatarManifest.models||[]);$('#loadstatus').textContent='Loading your selected view…';

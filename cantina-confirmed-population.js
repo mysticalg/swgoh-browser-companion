@@ -46,7 +46,16 @@ export function createCantinaConfirmedPopulation({THREE,provider,root,choose,roo
  }
  return {rows,handles,reconcile(cohort){if(dead)return Promise.resolve();if(!Array.isArray(cohort)||cohort.length>128||new Set(cohort.map(h=>h?.id)).size!==cohort.length||cohort.some(h=>!h||!/^\d{9}$/.test(h.accountKey)||typeof h.instanceId!=='string'||!h.instanceId||h.instanceId==='0'||h.id!==h.accountKey+':'+h.instanceId||typeof h.definition!=='string'))throw TypeError('Unique exact confirmed cohort instances required');const next=identity(cohort);if(key===next)return work;key=next;handleOrder=cohort.map(h=>h.id);abort?.abort();const controller=new AbortController();abort=controller;const version=++generation;const previous=work;work=(async()=>{try{await previous;}catch{}if(!dead&&!controller.signal.aborted)await build(cohort,version,controller.signal);})();return work;},
   isCurrent(h){const current=rows.get(h?.accountKey+':'+h?.instanceId)?.handle;return !dead&&current?.root===h.root&&current?.generation===h.generation&&current?.definition===h.definition;},
-  frame(dt,{visible=true,paused=false,reducedMotion=false}={}){for(const r of rows.values()){r.lease.animation?.setVisible(visible);r.lease.animation?.setPaused(paused||!visible);r.lease.animation?.setReducedMotion(reducedMotion);if(visible&&!paused&&!reducedMotion)r.lease.animation?.update(Math.max(0,Math.min(.1,dt)));}},
+  frame(dt,{visible=true,paused=false,reducedMotion=false}={}){for(const r of rows.values()){
+   const next={visible,paused:paused||!visible,reducedMotion},prior=r.animationPolicy;
+   // setReducedMotion invalidates the native player's sampled frame and applies
+   // a pose immediately. Repeating it every render defeats source-frame reuse
+   // and applies every original skeleton twice, even when the flag is unchanged.
+   if(!prior||prior.visible!==next.visible)r.lease.animation?.setVisible(next.visible);
+   if(!prior||prior.paused!==next.paused)r.lease.animation?.setPaused(next.paused);
+   if(!prior||prior.reducedMotion!==next.reducedMotion)r.lease.animation?.setReducedMotion(next.reducedMotion);
+   r.animationPolicy=next;if(visible&&!paused&&!reducedMotion)r.lease.animation?.update(Math.max(0,Math.min(.1,dt)));
+  }},
   whenSettled:()=>work,diagnostics:()=>({generation,expected:key?JSON.parse(key).length:0,rendered:rows.size,pending:pending.map(p=>({definition:p.definition,reason:p.reason})),roomScale,source:'exact-original-weighted-skin/native-idle',dead}),
   dispose(){if(dead)return;dead=true;++generation;abort?.abort();clear();handleOrder=[];onChanged();}};
 }

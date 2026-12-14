@@ -8,13 +8,13 @@ MEMBER_LEVELS={0:'None',1:'Pending',2:'Member',3:'Officer',4:'Leader',5:'Undefin
 def _profile_values(profile,member=b''):
  """Project only the native guild settings needed by the local editor."""
  member=decode(member) if isinstance(member,(bytes,bytearray)) else member
- level=first(member,4,None)
+ level=first(member,4,2) if member else None
  return dict(
   id=text(profile,1),
   name=text(profile,2),
   description=text(profile,3),
   levelRequirement=first(profile,13,None),
-  enrollmentStatus=first(profile,7,None),
+  enrollmentStatus=first(profile,7,2),
   memberCount=first(profile,9,None),
   memberMax=first(profile,10,None),
   guildLevel=first(profile,11,None),

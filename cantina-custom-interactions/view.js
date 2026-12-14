@@ -13,21 +13,21 @@ export function mountConversationView({host,projectHead,reservedRects=()=>[],onE
  const name=doc.createElement('strong'),text=doc.createElement('span'),kind=doc.createElement('small');bubble.append(name,text,kind);
  const line=doc.createElementNS('http://www.w3.org/2000/svg','svg');line.classList.add('cci-leader');line.setAttribute('aria-hidden','true');
  const path=doc.createElementNS(line.namespaceURI,'path');line.append(path);line.hidden=true;root.append(line,bubble,controls);host.append(root);
- let current=null,previous={},dead=false;
+ let current=null,previous={},dead=false,size=null;
  const change=()=>{onEnabled(toggle.checked);if(!toggle.checked)hide();};const pacing=()=>onPacing(Number(pace.value));toggle.addEventListener('change',change);pace.addEventListener('change',pacing);
- function hide(){current=null;bubble.hidden=true;line.hidden=true;previous={};text.textContent='';name.textContent='';kind.textContent='';}
+ function hide(){current=null;bubble.hidden=true;line.hidden=true;previous={};size=null;text.textContent='';name.textContent='';kind.textContent='';}
  function update({privacy=false,visible=true}={}){
   if(dead||!current||privacy||!visible){bubble.hidden=true;line.hidden=true;if(privacy)hide();return;}
   const head=projectHead(current.speaker),width=host.clientWidth,height=host.clientHeight;
   if(!head||head.visible!==true||![head.x,head.y].every(Number.isFinite)){bubble.hidden=true;line.hidden=true;return;}
-  bubble.hidden=false;bubble.style.visibility='hidden';
+  bubble.hidden=false;
+  if(!size||size.hostWidth!==width||size.hostHeight!==height)size={width:bubble.offsetWidth,height:bubble.offsetHeight,hostWidth:width,hostHeight:height};
   const reserved=[...reservedRects(),{left:controls.offsetLeft,top:controls.offsetTop,width:controls.offsetWidth,height:controls.offsetHeight}];
-  const id=current.speaker.id,placements=layoutCantinaLabels([{id,accountId:id,x:head.x,y:head.y,width:bubble.offsetWidth,height:bubble.offsetHeight}],{width,height,reserved,previous});
+  const id=current.speaker.id,placements=layoutCantinaLabels([{id,accountId:id,x:head.x,y:head.y,width:size.width,height:size.height}],{width,height,reserved,previous});
   const p=placements[id];if(!p||p.hidden){bubble.hidden=true;line.hidden=true;return;}
-  const x=Math.max(bubble.offsetWidth/2+8,Math.min(width-bubble.offsetWidth/2-8,head.x)),y=Math.max(bubble.offsetHeight+8,Math.min(height-8,head.y-8));
-  previous=placements;bubble.style.left=x+'px';bubble.style.top=y+'px';bubble.style.visibility='visible';line.hidden=true;
+  previous=placements;const left=Math.round(p.x)+'px',top=Math.round(p.y)+'px';if(bubble.style.left!==left)bubble.style.left=left;if(bubble.style.top!==top)bubble.style.top=top;line.hidden=true;
  }
- return {show(intent){if(dead)return;current=intent;name.textContent=intent.speaker.displayName||intent.speaker.definition;text.textContent=intent.turn.text;
+ return {show(intent){if(dead)return;current=intent;size=null;previous={};name.textContent=intent.speaker.displayName||intent.speaker.definition;text.textContent=intent.turn.text;
    kind.textContent=intent.turn.kind==='quote'?'Film quotation':intent.turn.kind==='user-authored'?'Custom characterization':'';
    bubble.title=intent.source?.title||'Original Cantina dialogue';update();},hide,update,
   dispose(){if(dead)return;dead=true;hide();toggle.removeEventListener('change',change);pace.removeEventListener('change',pacing);root.remove();}};

@@ -2,6 +2,7 @@
 import importlib
 import war
 import guild
+import guild_management,social
 import energy_refills,receipt_state,farming,shop
 import free_rewards
 import conquest,conquest_feats
@@ -64,6 +65,7 @@ importlib.reload(account_balances)
 # their RPC function resolves this module global, so logging upgrades in place.
 protocol.log_operation=operation_log.emit
 importlib.reload(guild)
+importlib.reload(guild_management);importlib.reload(social)
 importlib.reload(energy_refills)
 importlib.reload(receipt_state)
 importlib.reload(farming)
@@ -154,12 +156,16 @@ ACTIONS={
  'farming.run':dict(label='Farm a cleared node within a crystal limit',handler=farming.run),
  'shop.buy':dict(label='Buy current shop offers within currency limits',handler=shop.buy),
  'guild.claim-raid-rewards':dict(label='Claim earned raid personal rewards',handler=guild.claim_rewards),
+ 'guild.view':dict(label='Inspect guild management',handler=guild_management.view,manual=True,singleAccountOnly=True),
+ 'guild.manage':dict(label='Apply requested guild management change',handler=guild_management.change,manual=True,singleAccountOnly=True),
+ 'social.ally':dict(label='Connect Cantina accounts as allies',handler=social.ally,manual=True,singleAccountOnly=True),
+ 'social.joinGuild':dict(label='Join a Cantina account guild',handler=social.join_guild,manual=True,singleAccountOnly=True),
  'war.claim':dict(label='Claim Galactic War chests',handler=war_handler('claim')),
  'war.sim':dict(label='Sim remaining Galactic War battles',handler=war_handler('sim')),
  'war.restart':dict(label='Restart completed Galactic War',handler=war_handler('restart')),
 }
 
-def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal')]
+def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal') and not a.get('manual')]
 def enrich(initial,profile):
  profile["smartSnapshotPolicy"]=getattr(smart,"SNAPSHOT_POLICY","unknown")
  galactic_power.attach(initial,profile)

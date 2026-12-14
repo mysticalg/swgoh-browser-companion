@@ -12,11 +12,12 @@ import account_planning
 _state=None
 _lock=None
 _INSTALL_VERSION=11
-RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','highestGalacticPower','roster','rosterCount')
+RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','guild','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 # Native Conquest previews have no inventory receipt or purchase.
 # Dynamic envelope messages still pass through LocalSnapshot.apply_push below.
 READ_ONLY_RPC.add(('ConquestRpc','GetConquestDynamicPreview'))
+READ_ONLY_RPC.update({('GuildRpc','GetGuild'),('GuildRpc','GetGuildInvites'),('AllyListRpc','GetAllyList')})
 
 def read_only_rpc(pair,payload=b''):
  if pair in READ_ONLY_RPC:return True
@@ -84,7 +85,9 @@ def bind(state,lock):
    quotes={kind:refill_quote(initial,kind,profile.get('serverTime',time.time()),apply_policy=False) for kind in (1,3,5,6,7)}
    candidates=[profile,record.get('rendered'),state.get('profile'),*state.get('accountBalances',{}).get('accounts',[])]
    for candidate in candidates:
-    if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):candidate['energyRefillQuotes']=copy.deepcopy(quotes)
+    if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):
+     candidate['energyRefillQuotes']=copy.deepcopy(quotes)
+     if 'guild' in profile:candidate['guild']=profile['guild']
 
 def publish(session,profile,*,confirmation='snapshot'):
  initial=getattr(session,'_initial',{})

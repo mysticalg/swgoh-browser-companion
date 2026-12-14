@@ -2,7 +2,9 @@ import sys,unittest,ctypes as C,json
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-import session_store as store
+# Patch the module that owns the functions' globals. The platform facade's
+# re-exported API name is not used by save/load and must never be mocked here.
+import session_store_windows as store
 class VaultTest(unittest.TestCase):
  def test_unapproved_endpoint_is_not_stored(self):
   with self.assertRaises(store.StoreError):store.validate(dict(endpoint='https://untrusted.invalid/rpc',authid='id',token='secret'))

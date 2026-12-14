@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {nativeMaterialKind,menuInterval,menuPixelRatio,nextPixelRatio,prepareCantinaRender,cantinaModelKey,advanceMenuClock} from '../cantina-render.js';
+import {nativeMaterialKind,menuInterval,menuPixelRatio,nextPixelRatio,prepareCantinaRender,cantinaModelKey,advanceMenuClock,applyCantinaTextureFiltering} from '../cantina-render.js';
+
+test('texture filtering respects hardware limits, mode changes and shared maps',()=>{
+ const texture=new THREE.Texture(),material=new THREE.MeshBasicMaterial({map:texture}),root=new THREE.Group();root.add(new THREE.Mesh(new THREE.PlaneGeometry(),material),new THREE.Mesh(new THREE.PlaneGeometry(),material));const renderer={capabilities:{getMaxAnisotropy:()=>4}};
+ assert.equal(applyCantinaTextureFiltering(root,renderer,'high'),1);assert.equal(texture.anisotropy,4);const version=texture.version;applyCantinaTextureFiltering(root,renderer,'high');assert.equal(texture.version,version);applyCantinaTextureFiltering(root,renderer,'economy');assert.equal(texture.anisotropy,1);
+ const imageTexture=new THREE.Texture({width:256,height:128});imageTexture.minFilter=THREE.LinearFilter;const shader=new THREE.ShaderMaterial({uniforms:{nativeImage:{value:imageTexture}}});root.add(new THREE.Mesh(new THREE.PlaneGeometry(),shader));applyCantinaTextureFiltering(root,renderer,'high');assert.equal(imageTexture.minFilter,THREE.LinearMipmapLinearFilter);assert.equal(imageTexture.generateMipmaps,true);assert.equal(imageTexture.anisotropy,4);
+});
 test('native shader families and adaptive cadence retain inexpensive unlit rendering',()=>{
  assert.equal(nativeMaterialKind({shader:'Custom/Holo/Holo Unlit(No Lightmap)'}),'hologram');
  assert.equal(nativeMaterialKind({shader:'Custom/Unlit/Texture (Lightmap)'}),'unlit');
  assert.equal(nativeMaterialKind({shader:'Custom/MatCap/Master Lit'}),'lit');
- assert.ok(menuInterval(true)<menuInterval(false));assert.equal(Math.round(1000/menuInterval(true)),60);
+ assert.equal(menuInterval(true),menuInterval(false));assert.equal(Math.round(1000/menuInterval(false)),60);assert.equal(Math.round(1000/menuInterval(false,'economy')),30);
  assert.equal(nextPixelRatio(1.25,1.25,80,33),1.15);assert.equal(nextPixelRatio(.5,1.25,80,33),.5);
 });
 
@@ -60,13 +66,15 @@ test('native hologram pass uses back-face culling and writes depth',async()=>{
 
 test('3D pixel budget bounds high-DPI and large displays without upscaling small screens',()=>{
  for(const [width,height,dpr] of [[1920,1080,2],[3840,2160,2],[7680,4320,1],[2560,1440,1.5],[900,600,1]]){
-  const ratio=menuPixelRatio(width,height,dpr);
+  const ratio=menuPixelRatio(width,height,dpr,'balanced');
   assert.ok(width*height*ratio*ratio<=1920*1080+1);
   assert.ok(ratio<=dpr&&ratio<=1.25);
  }
  assert.equal(menuPixelRatio(900,600,1),1);
- assert.equal(menuPixelRatio(3840,2160,2),.5);
- assert.equal(menuPixelRatio(7680,4320,1),.25);
+ assert.equal(menuPixelRatio(3840,2160,2,'balanced'),.5);
+ assert.equal(menuPixelRatio(7680,4320,1,'balanced'),.25);
+ assert.equal(menuPixelRatio(3840,2160,1,'high'),1);
+ assert.equal(nextPixelRatio(1,1,45,1000/60,'high'),1);
 });
 test('adaptive resolution reacts to missed idle frames without exceeding a small pixel ceiling',()=>{
  assert.equal(nextPixelRatio(1,1,42,1000/30),.9);

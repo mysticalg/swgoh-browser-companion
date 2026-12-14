@@ -1,0 +1,56 @@
+import {createAccountSocialClient} from './account-social-client.js';
+import './guild-management.css';
+
+export function createGuildManagement({doc=document,win=window,client=createAccountSocialClient(),confirm=message=>win.confirm(message)}={}){
+ const cache=new Map(),pending=new Set(),messages=new Map();let current=null,host=null;
+ const node=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+ const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
+ async function run(code,action,payload){
+  if(pending.size)return;pending.add(code);messages.set(code,'Checking the current account and guild…');render(current,host);
+  try{const result=await client.run(code,action,payload);if(!result.management)throw Error('Guild management was not returned. Refresh before making another change.');cache.set(code,result.management);messages.set(code,action==='guild.view'?'Guild management loaded.':'Guild change confirmed.');if(action==='guild.manage')win.dispatchEvent(new CustomEvent('swgoh:social-updated'));}
+  catch(error){cache.delete(code);messages.set(code,error.message||'Guild management could not be confirmed.');}
+  finally{pending.delete(code);render(current,host);}
+ }
+ function render(profile,container){
+  current=profile;host=container;if(!host)return;host.querySelector('.guildmanagement')?.remove();
+  const code=String(profile?.allyCode||'');if(!code||code==='0')return;
+  const panel=node('section',undefined,'guildmanagement'),heading=node('h3','Guild management');panel.append(heading);host.append(panel);
+  const busy=pending.size>0,refresh=button(cache.has(code)?'Refresh guild management':'Load guild management',()=>run(code,'guild.view',{}));refresh.disabled=busy;panel.append(refresh);
+  const message=node('p',messages.get(code)||'Manage this account’s guild, members, invitations and raids.');message.setAttribute('role','status');panel.append(message);
+  const value=cache.get(code);if(!value)return;if(!value.inGuild){panel.append(node('p','This account is not in a guild. Use a Cantina character’s Guild shortcut to join.'));return;}
+  panel.append(node('p',`${value.name} · ${value.memberRole} · ${value.memberCount??'—'} / ${value.memberMax??'—'} members`));
+  const change=(action,options={},warning='')=>{if(busy)return;if(warning&&!confirm(warning))return;return run(code,'guild.manage',{action,guildId:value.id,actorCode:code,...options});};
+  if(!value.canEdit)panel.append(node('p','Guild leader controls are available to the current leader account.'));
+  if(value.canEdit){
+   const form=node('form'),label=node('label','Recruitment '),select=node('select');select.setAttribute('aria-label','Guild recruitment');
+   for(const [key,title] of [[1,'Open'],[2,'By request / invitation'],[3,'Closed']]){const option=node('option',title);option.value=key;select.append(option);}select.value=value.enrollmentStatus;label.append(select);form.append(label);
+   const save=node('button','Save recruitment');save.type='submit';form.append(save);form.onsubmit=e=>{e.preventDefault();change('enrollment',{enrollmentStatus:Number(select.value)});};panel.append(form);
+  }
+  const roster=node('details');roster.open=true;roster.append(node('summary',`Members (${value.members.length})`));const list=node('div',undefined,'guildmemberlist');roster.append(list);panel.append(roster);
+  for(const member of value.members){const row=node('div',undefined,'guildmember'),identity=node('span',`${member.name}${member.isSelf?' (this account)':''} · ${member.role} · Level ${member.level??'—'}`);row.append(identity);
+   if(value.canEdit&&!member.isSelf&&[2,3].includes(member.memberLevel)){
+    if(member.memberLevel===2)row.append(button('Promote to officer',()=>change('promote',{playerId:member.playerId})));
+    if(member.memberLevel===3){row.append(button('Demote',()=>change('demote',{playerId:member.playerId})));row.append(button('Transfer leadership',()=>change('transfer',{playerId:member.playerId},`Transfer leadership of ${value.name} to ${member.name}? You will lose leader controls.`)));}
+    row.append(button('Remove',()=>change('remove',{playerId:member.playerId},`Remove ${member.name} from ${value.name}?`)));
+   }list.append(row);
+  }
+  if(value.canEdit){
+   const requests=node('details');requests.append(node('summary',`Join requests (${value.applications.length}) · invitations (${value.invitations.length})`));
+   for(const [rows,actions] of [[value.applications,[['accept','Accept'],['reject','Reject']]],[value.invitations,[['revoke','Revoke invitation']]]])for(const entry of rows){const row=node('div',undefined,'guildmember');row.append(node('span',`${entry.name} · Level ${entry.level??'—'}`));for(const [action,title] of actions)row.append(button(title,()=>change(action,{playerId:entry.playerId})));requests.append(row);}
+   const invite=node('form'),input=node('input');input.placeholder='123-456-789';input.setAttribute('aria-label','Invite ally code');input.required=true;input.pattern='[0-9]{3}-?[0-9]{3}-?[0-9]{3}';const submit=node('button','Invite player');submit.type='submit';invite.append(input,submit);invite.onsubmit=e=>{e.preventDefault();change('invite',{allyCode:input.value});};requests.append(invite);panel.append(requests);
+   const raids=node('details');raids.append(node('summary','Raid launch and schedule'));
+   if(!value.raidConfigs.length)raids.append(node('p','No launch configuration was returned for this guild. Configure a raid tier in the game, then refresh.'));
+   else{
+    const select=node('select');select.setAttribute('aria-label','Configured raid tier');for(const config of value.raidConfigs){const option=node('option',`${config.raidId}${config.tier?' · '+config.tier:''}`);option.value=config.key;select.append(option);}raids.append(select);
+    const form=node('form'),auto=node('input'),immediate=node('input'),time=node('select');auto.type=immediate.type='checkbox';time.setAttribute('aria-label','Raid launch time UTC');
+    for(let hour=0;hour<24;hour++){const option=node('option',`${String(hour).padStart(2,'0')}:00 UTC`);option.value=hour*3600;time.append(option);}
+    for(const [input,text] of [[auto,'Automatically launch when ready'],[immediate,'Launch immediately when ready']]){const label=node('label',text);label.prepend(input);form.append(label);}form.append(time);
+    const populate=()=>{const config=value.raidConfigs.find(row=>row.key===select.value);auto.checked=config.autoLaunch;immediate.checked=config.immediate;time.value=String(config.scheduledUtcOffsetSeconds||0);time.disabled=immediate.checked;};select.onchange=populate;immediate.onchange=()=>time.disabled=immediate.checked;populate();
+    const save=node('button','Save raid schedule');save.type='submit';form.append(save);form.onsubmit=e=>{e.preventDefault();change('raid.schedule',{configKey:select.value,enabled:auto.checked,immediate:immediate.checked,scheduledUtcOffsetSeconds:Number(time.value)});};raids.append(form,button('Launch raid now',()=>change('raid.launch',{configKey:select.value},'Launch this configured raid now? This uses the guild’s raid tickets.')));
+   }
+   for(const raid of value.raids){const row=node('div',undefined,'guildmember');row.append(node('span',`${raid.raidId} · ${({1:'In progress',2:'Tallying',3:'Complete',4:'Expired',5:'Completing'})[raid.state]||'Unknown'}`));if(raid.state===1)row.append(button('Cancel raid',()=>change('raid.cancel',{raidId:raid.raidId,instanceId:raid.instanceId},'Cancel this active raid? Spent tickets may not be returned.')));raids.append(row);}panel.append(raids);
+  }
+  if(busy)for(const control of panel.querySelectorAll('button,input,select'))control.disabled=true;
+ }
+ return {render};
+}

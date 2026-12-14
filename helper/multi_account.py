@@ -86,6 +86,10 @@ def run(path,payload,accounts,progress):
   raise ValueError('Choose a supported account activity to run across saved accounts')
  if not isinstance(payload,dict):raise ValueError('Activity options must be an object')
  if not accounts:raise ValueError('Link and save at least one account before running across alts')
+ if len(accounts)>1 and path.startswith('/api/action/'):
+  from actions import ACTIONS
+  if ACTIONS.get(path.removeprefix('/api/action/'),{}).get('singleAccountOnly'):
+   raise ValueError('Select one account explicitly for guild or ally changes.')
  if path=='/api/action/smart.run':
   import account_updates
   if any(cls.__module__=='protocol' and cls.__name__=='Session' for cls in Session.__mro__):account_updates.install(Session)

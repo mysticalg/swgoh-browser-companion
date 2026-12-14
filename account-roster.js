@@ -1,4 +1,5 @@
 import {dailyResetView} from './daily-reset-view.js';
+import {createGuildManagement} from './guild-management-ui.js';
 import {companionEndpoint} from './companion-endpoint.js';
 import {createConnectionNotice} from './connection-notice.js';
 const connectionNotice=createConnectionNotice({ttlMs:5000});
@@ -62,6 +63,7 @@ const ENERGY_ICONS={1:'icon_energy_pve',3:'icon_energy_ship_pve',4:'icon_energy_
 
 let lastStatus=null,viewCode='',inspectionSerial=0;const inspectedProfiles=new Map(),inspectionRevisions=new Map();
 const guildSettingsCache=new Map(),guildSettingsPending=new Set();
+const guildManagement=createGuildManagement();
 
 const rosterSnapshots=new Map(),balanceSnapshots=new Map(),altBalanceSnapshots=new Map();let changedRosterDefinitions=new Set(),rosterChangeDeltas=new Map(),rosterGlowTimer=null,balanceGlowTimer=null,dailyResetTimer=null;
 
@@ -187,7 +189,7 @@ function publishCantinaRoster(raw){
 
   const reportedPortraitId=[row.portraitId,profile.portraitId].find(id=>id!==undefined&&id!==null&&id!=='')??'',{portraitId,portraitSource}=selectedCantinaPortrait({reported:reportedPortraitId,cached:accountPortraits[code],definitions:playerPortraitCatalogue.definitions}),portraitTexture=playerPortraitCatalogue.definitions[portraitId]?.texture||'';
 
-  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitSource,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
+  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',guild:row.guild??profile.guild??saved.guild??'',guildKnown:Object.hasOwn(row,'guild')||Object.hasOwn(profile,'guild')||Object.hasOwn(saved,'guild'),level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitSource,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
 
  });
 
@@ -343,7 +345,7 @@ function stats(p){
 
   const more=$('#otherbalances');more.replaceChildren();for(const c of p.currencies||[]){const id=Number(c.type);if(id===3||[1,2,19].includes(id))continue;const row=el('div',undefined,'balancerow'),from=previous?.currencies.get(id);row.dataset.balanceKey=`currency:${id}`;row.append(el('span',CURRENCIES[id]||(id>=20&&id<=31?`Guild raid currency ${id-19}`:`Currency ${id}`)),el('strong',nf.format(c.quantity)));if(previous&&from!==c.quantity){markChanged(row);animateNumber(row.querySelector('strong'),from,c.quantity);showBalanceDelta(row,from,c.quantity);}more.append(row);}
 
- const details=$('#accountdetails');details.replaceChildren();if(p.guild)tile(details,'Guild',p.guild);if(p.allyCode&&p.allyCode!=='0')tile(details,'Ally code',p.allyCode.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'));if(p.highestGalacticPower)tile(details,'Highest galactic power',nf.format(p.highestGalacticPower));if(p.xp!==undefined)tile(details,'Player XP',nf.format(p.xp));tile(details,'Relic units',String(summary.relic));renderGuildSettings(p);const activeCode=accountCode(lastStatus?.profile?.allyCode);if(p.allyCode&&!p.inspectionCached&&activeCode===accountCode(p.allyCode)&&lastStatus?.connected&&!guildSettingsCache.has(activeCode))loadGuildSettings(activeCode);
+ const details=$('#accountdetails');details.replaceChildren();if(p.guild)tile(details,'Guild',p.guild);if(p.allyCode&&p.allyCode!=='0')tile(details,'Ally code',p.allyCode.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'));if(p.highestGalacticPower)tile(details,'Highest galactic power',nf.format(p.highestGalacticPower));if(p.xp!==undefined)tile(details,'Player XP',nf.format(p.xp));tile(details,'Relic units',String(summary.relic));renderGuildSettings(p);guildManagement.render(p,details);const activeCode=accountCode(lastStatus?.profile?.allyCode);if(p.allyCode&&!p.inspectionCached&&activeCode===accountCode(p.allyCode)&&lastStatus?.connected&&!guildSettingsCache.has(activeCode))loadGuildSettings(activeCode);
 
  if(previous&&[...current.currencies].some(([id,value])=>value!==previous.currencies.get(id))||previous&&[...current.energy].some(([id,value])=>value!==previous.energy.get(id)))scheduleBalanceGlow();
 
@@ -456,6 +458,7 @@ $('#accountclose').onclick=()=>dialog.close();dialog.addEventListener('close',()
 $('#accountswitch').onchange=()=>inspectAccount($('#accountswitch').value);
 
 window.addEventListener('swgoh:inspect-account',event=>{const code=event.detail?.allyCode;if(code)inspectAccount(code);});
+window.addEventListener('swgoh:social-updated',()=>{inspectedProfiles.clear();inspectionRevisions.clear();guildSettingsCache.clear();lastKeys={};schedulePoll(0);});
 
 $('#runallaccounts').onchange=()=>{inspectionSerial++;viewCode='';lastKeys={};if(lastStatus)show(lastStatus);};
 

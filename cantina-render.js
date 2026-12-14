@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {installNativeHologram} from './cantina-hologram.js';
+import {DISPLAY_MODES,displayMode} from './cantina-display.js';
 import {enableNativeGammaOutput,installNativeEmissiveMask,applyNativeRoomLightmaps,applyNativePassState} from './native-room-materials.js';
 
 export function nativeMaterialKind(data={}){
@@ -8,7 +9,7 @@ export function nativeMaterialKind(data={}){
  if(data.shader?.includes('/Unlit/')||data.shader?.includes('Lightmap, Emission and Fog'))return 'unlit';
  return 'lit';
 }
-export function menuInterval(interacting){return 1000/(interacting?60:30);}
+export function menuInterval(interacting,quality='high'){return 1000/DISPLAY_MODES[displayMode(quality)].fps;}
 export function advanceMenuClock(now,previous,interval){
  if(!previous)return now;
  const elapsed=now-previous;
@@ -157,14 +158,26 @@ diffuseColor.rgb=mix(diffuseColor.rgb,layer3*cantinaLayer3Tint,layerMask.g);`);
 
 // Bound fragment work independently of the window's CSS size. The HTML UI
 // remains at native resolution; only the 3D drawing buffer is scaled.
-export function menuPixelRatio(width,height,deviceRatio=1){
+export function menuPixelRatio(width,height,deviceRatio=1,quality='high'){
  const pixels=Math.max(1,width)*Math.max(1,height);
- return Math.min(Math.max(.1,deviceRatio||1),1.25,Math.sqrt(1920*1080/pixels));
+ const mode=DISPLAY_MODES[displayMode(quality)];return Math.min(Math.max(.1,deviceRatio||1),mode.ratio,Math.sqrt(mode.pixels/pixels));
 }
 
-export function nextPixelRatio(current,maximum,frameMean,target){
+export function nextPixelRatio(current,maximum,frameMean,target,quality='balanced'){
  if(!Number.isFinite(frameMean)||frameMean<=0)return current;
+ if(quality==='high')return maximum;
  if(frameMean>target*1.2)return Math.min(maximum,Math.max(Math.min(.5,maximum),Math.round((current-.1)*100)/100));
  if(frameMean<target*1.04)return Math.min(maximum,Math.round((current+.05)*100)/100);
  return current;
+}
+
+export function applyCantinaTextureFiltering(root,renderer,quality='high'){
+ const amount=Math.min(renderer.capabilities.getMaxAnisotropy(),DISPLAY_MODES[displayMode(quality)].anisotropy),seen=new Set();
+ root?.traverse(node=>{if(!node.isMesh)return;for(const material of [node.material].flat())for(const value of [...Object.values(material),...Object.values(material.uniforms||{}).map(u=>u.value)])if(value?.isTexture&&!seen.has(value)){
+  seen.add(value);let changed=false;if(value.anisotropy!==amount){value.anisotropy=amount;changed=true;}
+  // The recovered Modern images contain only a base level. Generate display
+  // mipmaps for linear image textures; preserve point samplers and data buffers.
+  if(!value.isDataTexture&&!value.isRenderTargetTexture&&value.image?.width>=128&&value.image?.height>=128&&value.minFilter===THREE.LinearFilter){value.generateMipmaps=true;value.minFilter=THREE.LinearMipmapLinearFilter;changed=true;}
+  if(changed)value.needsUpdate=true;
+ }});return seen.size;
 }
