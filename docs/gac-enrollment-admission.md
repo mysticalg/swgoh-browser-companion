@@ -7,23 +7,28 @@ fresh authoritative roster/profile, and builds (but does not send) the native
 
 ## Native identity
 
-The join request uses the raw child `GameEventInstance.id` in field 1 and
-`PlayerEventType.TERRITORYTOURNAMENTEVENT` (9) in field 5. The saved
-`TerritoryTournamentEventStatus.tournament_event_id` is different: the client
-has `EventsDomainController.GenerateTerritoryMapStatusInstanceID(EventInstanceDO)`
+The join request uses canonical `TerritoryTournamentEventStatusDO.EventInstanceID`
+in field 1 and **GameEventType.TERRITORYTOURNAMENTEVENT (10)** in field 5.
+The child `GameEventInstance.id` alone is not a valid request identity.
+The client has `EventsDomainController.GenerateTerritoryMapStatusInstanceID(EventInstanceDO)`
 and the existing territory scanner indexes instances as
 `GameEvent.id + ":" + GameEventInstance.id`. The adapter therefore matches
 status only by `eventId:instanceId`; it never falls back to the raw child ID.
 
+The earlier implementation confused the service's player-event parameter (9)
+with the serialized game-event field (10). The original method body explicitly
+calls a converter. The join button also passes the status object's identity,
+rather than the child instance ID. See [the native wire audit](gac-enrollment-wire-audit.md).
+
 ## Admission rules
 
-An active, unlocked instance with `joined=false`, an open save deadline, and
+An active, explicitly unlocked instance with `joined=false`, an open save deadline, and
 fresh criteria satisfied is eligible for one owner-queue join even when the
 status response contains no row. Missing status is expected before enrollment;
 it is not proof of a closed event. A status row, when present, is authoritative
 for joined state, current match, setup phase, and match deadline. An instance
 that says it is joined while its canonical status is absent is held for
-reconciliation.
+reconciliation. An omitted event status uses the protobuf's locked default (1).
 
 Category, rarity, level, tier, relic, mandatory-roster, quantity, and (when
 fresh profile data contains it) Galactic Power requirements are checked. Mod,
