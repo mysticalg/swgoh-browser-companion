@@ -186,6 +186,20 @@ def filter_unavailable(initial,profile):
  if profile.get('freeUnavailable'):
   eligible={a['key'] for a in plan(initial,profile['serverTime'])}
   profile['freeUnavailable']=[a for a in profile['freeUnavailable'] if a['key'] in eligible]
+
+def reward_inventory_reply(service,method,response):
+ """Project each native claim's InventoryDelta fields for RewardTotals.
+
+ ClaimEnergyRewardResponse field 1 is Player (including the scalar onboarding
+ bool), not InventoryDelta. Daily calendars also have a separate level-up
+ delta, and War chests put their deltas in field 2. The local snapshot owner
+ has already applied the Player/update fields; never reinterpret them as loot.
+ """
+ fields={('PlayerRpc','ClaimEnergyReward'):(),
+         ('PlayerRpc','ClaimDailyReward'):(1,3),
+         ('BattleRpc','ClaimWarChest'):(2,)}.get((service,method),(1,))
+ return {1:[raw for tag in fields for raw in response.get(tag,[])]}
+
 def claim_all_free(session,categories=None,enrich_result=True):
  if not hasattr(session,'_free_declined'):session._free_declined={}
  from rewards import RewardTotals
@@ -206,17 +220,23 @@ def claim_all_free(session,categories=None,enrich_result=True):
   emit(f'Claim batch: {len(batch)} ready rewards · account check after the batch')
   for group in groups:
    a=group[0];seen.update(x['key'] for x in group);emit('Claim: '+a['title'])
+   received=False
    try:
     requests+=1;response=session.rpc(a['service'],a['method'],b''.join(x['payload'] for x in group))
-    single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(response);combined.receive(response);totals.receive(response)
+    received=True;receipt=reward_inventory_reply(a['service'],a['method'],response)
+    single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(receipt);combined.receive(receipt);totals.receive(receipt)
     completed.append((group,response,single))
    except RpcError as e:
     declined.extend((claim,e.code) for claim in group)
     emit(a['title']+f': server declined (code {e.code})','warning')
     if e.code in (4,5,6,11,12,50,51):
      failure='The game session needs attention. Refresh or reconnect before continuing.';break
-   except Exception:
-    failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.';break
+   except Exception as error:
+    failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.'
+    request=a['service']+'.'+a['method'];phase='reply-processing' if received else 'mutation-submission'
+    emit(request+': '+phase+' failed ('+type(error).__name__+'); stopped without retrying','warning')
+    results.extend(dict(title=claim['title'],category=claim['category'],status='unverified',reason=failure,request=request,requestPhase=phase,errorType=type(error).__name__) for claim in group)
+    break
   try:profile=account_snapshot(session);refreshes+=1
   except Exception:
    failure=failure or 'The claim batch could not be checked. Processing stopped without retrying.'
