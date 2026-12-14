@@ -12,6 +12,6 @@ export function renderGrandArena(data,request){
  }
  for(const q of result.questPlans||[])box.append(el('p',`${q.description}: ${q.current}/${q.target} · ${q.eligibleSquad?'Locked quest squad available':q.reason}`));
  if(result.baselineAvailable){const verify=el('button','Verify played attack and quests');verify.disabled=data.busy;verify.onclick=()=>request('/api/action/grandArena.attack-status',{verify:true});box.append(verify);}
- box.append(el('p',result.verification?`${result.verification.status}: ${result.verification.reason}`:result.reason||result.error||''));
+ box.append(el('p',result.verification?`${result.verification.status}${result.verification.outcome?` · ${result.verification.outcome}`:''}: ${result.verification.reason}`:result.reason||result.error||''));
  for(const q of result.verification?.questDeltas||[])box.append(el('p',`${q.questId}: ${q.before.current} → ${q.current.current}${q.newlyClaimed?' · reward claimed':''}`));
 }

@@ -5,7 +5,7 @@ Join response2 / GetTerritoryMapStatuses response3 contain TerritoryWarStatus.
 Native feature lock65/non-starter Guild precedes server event availability;
 own participant11/legacy10 is join evidence, not the generic instance joined14.
 """
-import copy
+import copy,time
 from protocol import decode,first,text,field,account_snapshot,profile_from_initial,ALLOWED_METHODS,RpcError
 from free_rewards import seconds
 from operation_log import emit
@@ -74,12 +74,48 @@ def _store_statuses(session,rows):
  return None
 
 
+def snapshot_noop(session,profile,player_id):
+ """Only positive, fresh, exact-event evidence can avoid native lookups."""
+ age=time.time()-profile.get('syncedAt',0)
+ if not 0<=age<=300:return None
+ now=max(profile['serverTime'],getattr(session,'server_time',0))
+ events=[]
+ for raw in session._initial.get(13,[]):
+  event=decode(raw)
+  if first(event,7,1)!=EVENT_TYPE:continue
+  # Missing/expired instance data cannot establish this account's current TW.
+  if not event.get(10) or any(seconds(first(decode(r),3))<=now for r in event[10]):return None
+  events.append(raw)
+ if not events:return None
+ guild=decode(first(session._initial,40,b''));by_id={}
+ for raw in [*session._initial.get(52,[]),*guild.get(11,[])]:
+  key=text(decode(raw),1)
+  if not key or key in by_id and by_id[key]!=raw:return None
+  by_id[key]=raw
+ try:rows=candidates({1:events},{3:list(by_id.values())},player_id,now)
+ except (ValueError,TypeError):return None
+ terminal={'Already joined; no opt-in request sent','Territory War is excluded or completed','Territory War opt-in phase is closed','Territory War opt-in deadline has passed or is unavailable'}
+ # The last reason also covers unknown timing, so require a mapped native
+ # definition and positive attack start before admitting a deadline skip.
+ if not rows or any(r['available'] or r['reason'] not in terminal for r in rows):return None
+ for row in rows:
+  status=decode(by_id.get(row['mapId'],b''))
+  if not status or text(status,2) not in TW_DURATIONS:return None
+  if row['reason']=='Territory War opt-in deadline has passed or is unavailable':
+   event=next(decode(e) for e in events if text(decode(e),1)==row['eventId'])
+   instance=next(decode(i) for i in event[10] if text(decode(i),1)==row['instanceId'])
+   if seconds(first(instance,2))<=sum(TW_DURATIONS[text(status,2)]):return None
+ return rows
+
 def run(session,payload,progress=lambda _:None):
  if payload:raise ValueError('Territory War signup does not accept target or roster overrides')
  profile=account_snapshot(session);player_id=text(session._initial,1);guild=decode(first(session._initial,40,b''));guild_profile=decode(first(guild,1,b''));results=[];error=None
  if profile.get('level',0)<MIN_PLAYER_LEVEL:return profile,dict(results=[dict(activity='Territory War signup',status='blocked',reason='Territory Wars unlocks at player level 65')],running=False,error=None)
  if not player_id or not text(guild_profile,1):return profile,dict(results=[dict(activity='Territory War signup',status='blocked',reason='The account is not in a confirmed Guild')],running=False,error=None)
  if text(guild_profile,21):return profile,dict(results=[dict(activity='Territory War signup',status='blocked',reason='Territory Wars are unavailable in a starter Guild')],running=False,error=None)
+ known=snapshot_noop(session,profile,player_id)
+ if known is not None:
+  return profile,dict(results=[dict(activity='Territory War signup',status='already joined' if row['joined'] else 'blocked',source='fresh account snapshot',**row) for row in known],running=False,error=None)
  events=session.rpc('BattleRpc','GetEvents')
  if not any(first(decode(raw),7,1)==EVENT_TYPE for raw in events.get(1,[])):return profile,dict(results=[dict(activity='Territory War signup',status='skipped',reason='No current Territory War event is available')],running=False,error=None)
  try:statuses=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,EVENT_TYPE))

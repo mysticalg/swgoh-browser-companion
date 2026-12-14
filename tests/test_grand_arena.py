@@ -66,7 +66,8 @@ class GrandArenaTests(unittest.TestCase):
   self.assertEqual(methods,['GetTerritoryMapStatuses','GetPlayerArenaProfile','BattleStart','BattleFinish','GetTerritoryMapStatuses'])
   start=decode(s.calls[2][2]);self.assertEqual(first(start,7),9);self.assertEqual(text(start,8),'enemy-squad');self.assertEqual(text(start,9),'away');self.assertEqual(text(start,11),'7');self.assertEqual(text(start,6),'event')
   finish=decode(s.calls[3][2]);self.assertEqual(first(finish,3),3);self.assertEqual(first(finish,7),9)
-  self.assertEqual(next(row for row in result['results'] if row['activity']=='Grand Arena attacks')['status'],'attempted');json.dumps(result)
+  # A disappearing target without a changed native result is not proof.
+  self.assertEqual(next(row for row in result['results'] if row['activity']=='Grand Arena attacks')['status'],'unverified');json.dumps(result)
   self.assertNotIn('squad',result['matches'][0]['targets'][0]['remainingSquadRows'][0])
 
  def test_no_defense_zone_data_does_not_claim_defenses_complete(self):
@@ -74,6 +75,20 @@ class GrandArenaTests(unittest.TestCase):
   rebuilt=b''.join(field(k,v) for k,values in match.items() for v in values)
   event[2]=[rebuilt];response={4:[b''.join(field(k,v) for k,values in event.items() for v in values)]}
   row=grand_arena.overview(response,'me',1000)[0];self.assertEqual(row['defenses'],[])
+
+ def test_rejected_participation_is_not_counted_as_a_sent_or_confirmed_battle(self):
+  from protocol import RpcError
+  class Session:
+   _initial={1:[b'me']}
+   def account(self):return dict(serverTime=1000)
+   def rpc(self,service,method,request):
+    self.assert_method=method
+    if method!='GetTerritoryMapStatuses':raise AssertionError(method)
+    return status()
+  with patch.object(grand_arena,'_arena_squad',return_value=b'squad'),patch.object(grand_arena,'_record_loss',side_effect=RpcError(9)):
+   _,result=grand_arena.run(Session(),dict(maxLosses=1),lambda _:None)
+  attacks=[r for r in result['results'] if r['activity']=='Grand Arena attacks']
+  self.assertEqual(len(attacks),1);self.assertEqual(attacks[0]['status'],'blocked');self.assertEqual(attacks[0]['attempts'],0)
 
  def test_explicit_quest_queue_adapter_passes_exact_id_and_one_battle(self):
   import grand_arena_quests

@@ -11,6 +11,7 @@ import territory_war_enrollment
 import grand_arena
 import smart
 importlib.reload(conquest)
+importlib.reload(territory_war_enrollment)
 importlib.reload(smart)
 import legends
 import upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner

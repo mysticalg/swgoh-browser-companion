@@ -33,7 +33,9 @@ def compare(before,after):
   if prior and current:
    delta=current['current']-prior['current'];claimed=current['claimed'] and not prior['claimed']
    if delta>0 or claimed:deltas.append(dict(questId=key,before=prior,current=current,delta=max(0,delta),newlyClaimed=claimed))
- return dict(status='attack verified' if evidence else 'unverified',reason='Native tournament results changed after official-client combat' if evidence else 'No changed native battle result; unchanged or missing targets do not confirm an attack',evidence=evidence,questDeltas=deltas)
+ outcomes={e['kind'] for e in evidence}
+ outcome='win' if outcomes=={'defeated-squads'} else 'defeat' if outcomes=={'opponent-successful-defends'} else 'mixed' if outcomes else None
+ return dict(status='attack verified' if evidence else 'unverified',outcome=outcome,reason='Native tournament results changed after official-client combat' if evidence else 'No changed native battle result; unchanged or missing targets do not confirm an attack',evidence=evidence,questDeltas=deltas)
 
 def run(session,payload,progress):
  if payload and (set(payload)!={'verify'} or payload['verify'] is not True):raise ValueError('Grand Arena attack status accepts only verify=true or no options')

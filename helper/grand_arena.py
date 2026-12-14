@@ -15,6 +15,8 @@ import importlib,sys
 # action facade. Normal actions never reload a module while a job is running.
 if 'gac_auto_setup' in sys.modules:
  importlib.reload(sys.modules['gac_auto_setup'])
+if 'gac_attack_status' in sys.modules:
+ importlib.reload(sys.modules['gac_attack_status'])
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('TerritoryRpc','GetTerritoryMapStatuses'))
@@ -182,22 +184,26 @@ def run(session,payload,progress):
     if not squad:
      results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'{remaining} available enemy squads; no saved or owned character squad could be serialized'))
     else:
-     attempted=0;before_count=remaining
+     attempted=0;before_count=remaining;stopped=False
      for zone in match['targets']:
-      if attempted>=maximum or zone['state'] not in (2,3):continue
+      if stopped or attempted>=maximum or zone['state'] not in (2,3):continue
       for target in zone.get('remainingSquadRows',[]):
-       if attempted>=maximum:break
+       if stopped or attempted>=maximum:break
        try:
         emit(f"Grand Arena attack attempt: {zone['id']} · {target.get('playerName') or target.get('id')}")
         _record_loss(session,match,zone,target,squad);attempted+=1
        except RpcError as failure:
-        results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'Native loss attempt was rejected by the server (code {failure.code}); stopped without retrying',attempts=attempted));attempted=maximum;break
+        results.append(dict(activity='Grand Arena attacks',status='blocked',reason=f'Native loss attempt was rejected by the server (code {failure.code}); stopped without retrying',attempts=attempted));stopped=True;break
        except Exception as failure:
-        results.append(dict(activity='Grand Arena attacks',status='blocked',reason=str(failure),attempts=attempted));attempted=maximum;break
+        results.append(dict(activity='Grand Arena attacks',status='blocked',reason=str(failure),attempts=attempted));stopped=True;break
      if attempted:
-      check=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10));_,checked=_find_match(check,session,profile);after_count=_target_count(checked)
-      confirmed=after_count<=before_count
-      results.append(dict(activity='Grand Arena attacks',status='attempted' if confirmed else 'unverified',attempts=attempted,remainingBefore=before_count,remainingAfter=after_count,reason='Native loss/retreat receipts submitted; refreshed tournament status' if confirmed else 'Battle receipts returned but refreshed tournament status could not confirm participation; stopped without retrying'))
+      check=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10));updated,checked=_find_match(check,session,profile);after_count=_target_count(checked)
+      from gac_attack_status import compare,identity
+      player=text(session._initial,1)
+      before=dict(identity=identity(player,match),match=match,quests={})
+      after=dict(identity=identity(player,updated),match=updated,quests={}) if updated else None
+      confirmed=bool(compare(before,after)['evidence'])
+      results.append(dict(activity='Grand Arena attacks',status='attempted' if confirmed else 'unverified',attempts=attempted,remainingBefore=before_count,remainingAfter=after_count,reason='Native loss/retreat receipt and changed tournament battle record confirmed participation' if confirmed else 'Battle receipts returned but refreshed tournament status could not confirm participation; stopped without retrying'))
   else:results.append(dict(activity='Grand Arena attacks',status='skipped',reason='Attack phase is not open'))
  if not results:results.append(dict(activity='Grand Arena',status='skipped',reason='No current match returned'))
  for row in results:emit(f"{row['activity']}: {row['status']} · {row['reason']}",'warning' if row['status']=='blocked' else 'success' if row['status']=='complete' else 'info')
