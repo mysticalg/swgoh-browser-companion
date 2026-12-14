@@ -29,7 +29,7 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
   // Browser plugin not available; use the repository's existing Playwright/Edge path.
   // Flow: Smart settings -> choose a future burst limit -> compatible payload,
   // saved choice on reload, and no submission while a job is active.
-  const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','settings-persistence.js'].map(async name=>[
+  const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','settings-persistence.js','account-scope.js'].map(async name=>[
     '/'+name,await readFile(new URL('../'+name,import.meta.url))
   ])));
   files.set('/game-icons.js',`export function iconForText(name){const icon=document.createElement('span');icon.className='scoped-reward-icon';icon.title=name;return icon;}`);
@@ -83,7 +83,7 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
     assert.equal(await control.inputValue(),'1');assert.equal(await control.isDisabled(),true);
     assert.match(await page.locator('#smartnativeburststatus').innerText(),/updated companion/);
     await page.locator('#smartrun').click();
-    assert.equal(await page.evaluate(()=>Object.hasOwn(window.submitted.at(-1).payload,'nativeSimBurstLimit')),false);
+    assert.equal(await page.evaluate(()=>Object.hasOwn(window.submitted.at(-1).payload.payload,'nativeSimBurstLimit')),false);
 
     await page.evaluate(()=>window.renderFixture({profile:{smartNativeBurstVersion:1}}));
     assert.equal(await control.isDisabled(),false);
@@ -91,7 +91,7 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
     await page.locator('#smartbudget').fill('750');
     await page.evaluate(()=>window.renderFixture({allAccounts:true}));
     await page.locator('#smartrun').click();
-    const payload=await page.evaluate(()=>window.submitted.at(-1).payload);
+    const payload=await page.evaluate(()=>window.submitted.at(-1).payload.payload);
     assert.equal(payload.nativeSimBurstLimit,3);assert.equal(payload.crystalLimit,750);
     assert.deepEqual(payload.shopLimits,{'2':300});
     assert.equal(await page.evaluate(()=>localStorage.getItem('swgoh-ui-setting-v1:smartnativeburstlimit')),'3');
@@ -105,7 +105,7 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
     await page.getByText('Activities and spending settings',{exact:true}).click();
     assert.equal(await control.inputValue(),'3');assert.equal(await control.isDisabled(),true);
     await page.locator('#smartrun').click();
-    assert.equal(await page.evaluate(()=>Object.hasOwn(window.submitted.at(-1).payload,'nativeSimBurstLimit')),false);
+    assert.equal(await page.evaluate(()=>Object.hasOwn(window.submitted.at(-1).payload.payload,'nativeSimBurstLimit')),false);
     await page.evaluate(()=>window.renderFixture({profile:{smartNativeBurstVersion:1}}));
     await control.scrollIntoViewIfNeeded();
     assert.equal(await page.locator('vite-error-overlay').count(),0);

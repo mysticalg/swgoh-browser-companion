@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accountCode,scopedAccountData,activityRequest,liveControlRequest} from '../account-scope.js';
+import {accountCode,scopedAccountData,activityRequest,liveControlRequest,viewActivityRequest,activityViewScope} from '../account-scope.js';
 const fixture=()=>({connected:true,busy:true,accountScopedActions:true,profile:{name:'First',allyCode:'123456789',roster:[{definition:'FIRST'}],currencies:[{type:2,quantity:999}],objectives:[{id:'first'}],legendGoals:[{id:'goal',name:'Goal',met:8,requirements:[{name:'First only'}]}]},savedAccounts:[{name:'First',allyCode:'123456789'},{name:'Second',allyCode:'987654321'}],actionResults:{'quests.complete':{account:'First'}},accountBalances:{accounts:[{name:'Second',allyCode:'987654321',currencies:[{type:2,quantity:42}],energy:[{type:1,current:80}],roster:[{definition:'SECOND'}]}]}});
 test('all-alts summary contains no selected-player balances, roster, quest list or results',()=>{
  const data=fixture(),view=scopedAccountData(data,{all:true});
@@ -11,6 +11,27 @@ test('all-account job payload has shared settings and no selected-account depend
  const payload={crystalLimit:300,autoUpgrades:true,autoFarming:false};
  assert.deepEqual(activityRequest('/api/action/smart.run',payload,true),{path:'/api/accounts/run',payload:{path:'/api/action/smart.run',payload}});
  assert.deepEqual(activityRequest('/api/action/quests.complete',payload,true).payload.payload,payload);
+});
+test('selected Smart and quest actions remain bound when the shared dispatcher sees a stale all-alts toggle',()=>{
+ const raw=fixture();raw.busy=false;raw.profile.allyCode='227215368';raw.profile.name='Shahnit Sleemo';raw.savedAccounts=[{allyCode:'227215368',name:'Shahnit Sleemo'},{allyCode:'129887768',name:'Brill Adrien'}];
+ const view=scopedAccountData(raw,{code:'129887768',cached:{allyCode:'129887768',name:'Brill Adrien'}}),payload={crystalLimit:123,autoFarming:true};
+ for(const path of ['/api/action/smart.run','/api/action/quests.complete']){
+  const bound=viewActivityRequest(path,payload,view);assert.deepEqual(bound,{path:'/api/accounts/action',payload:{allyCode:'129887768',path,payload}});
+  // The generic request dispatcher may still read a checked global All alts
+  // control. An already scoped request must never be widened or switched.
+  assert.deepEqual(activityRequest(bound.path,bound.payload,true,true,raw.profile.allyCode),bound);
+ }
+});
+test('explicit all-alts Smart summary still starts a group even if an unrelated checkbox is cleared',()=>{
+ const payload={crystalLimit:75},view=scopedAccountData(fixture(),{all:true});
+ const bound=viewActivityRequest('/api/action/smart.run',payload,view);assert.deepEqual(bound,{path:'/api/accounts/run',payload:{path:'/api/action/smart.run',payload}});
+ assert.deepEqual(activityRequest(bound.path,bound.payload,false,true,'987654321'),bound);
+});
+test('view identity wins over a stale profile and absent identity fails closed instead of using the foreground session',()=>{
+ const path='/api/action/smart.run';assert.equal(viewActivityRequest(path,{}, {allAccounts:false,viewAccountCode:'129887768',profile:{allyCode:'227215368'}}).payload.allyCode,'129887768');
+ assert.equal(activityViewScope({viewAccountCode:'129887768',profile:{name:'Shahnit Sleemo',allyCode:'227215368'},savedAccounts:[{name:'Brill Adrien',allyCode:'129887768'}]}).name,'Brill Adrien');
+ for(const view of [{},{allAccounts:false,profile:{}},{allAccounts:false,viewAccountCode:'invalid',profile:{allyCode:'invalid'}},{viewAccountCode:'',profile:{allyCode:'227215368'}},{viewAccountCode:'invalid',profile:{allyCode:'227215368'}}])assert.equal(viewActivityRequest(path,{},view),null);
+ assert.equal(viewActivityRequest(path,{}, {profile:{allyCode:'legacy'}}).payload.allyCode,'legacy');
 });
 test('single-account jobs and global cancellation are not dispatched across alts',()=>{
  assert.equal(activityRequest('/api/action/smart.run',{},false).path,'/api/action/smart.run');
