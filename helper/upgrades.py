@@ -73,7 +73,7 @@ def aggregate_cost(rows):
 
 def owned_slot_batch(initial,row):
  """Reserve eligible owned pieces for one unit's repeated Equipment field."""
- if row['kind']!='gear-slot' or row.get('questCounter'):return row
+ if row['kind']!='gear-slot' or row.get('questCounter') or row.get('gearBatchAllowed') is False:return row
  inventory=decode(first(initial,5,b''));unit=next((decode(r) for r in inventory.get(1,[]) if text(decode(r),1)==row['unitId']),None)
  if unit is None:return row
  owned=traincraft.counts(inventory,10);occupied={first(decode(r),2) for r in unit.get(18,[]) if text(decode(r),1)}
@@ -85,6 +85,33 @@ def owned_slot_batch(initial,row):
   slots.append(dict(id=item,slot=slot));owned[item]-=1
  if len(slots)<2:return row
  return dict(row,kind='gear-slots',slots=slots,equipment=[dict(id=s['id'],quantity=1) for s in slots])
+
+def craft_before_slot_batch(initial,profile,row,credit_limit):
+ """Prepare one eligible missing piece before equipping this unit's held set.
+
+ Reserve pieces already needed by its current tier, so another recipe cannot
+ consume a piece that the ordinary equip-first path would have protected.
+ Each returned craft still uses one known recipe and its normal verification.
+ """
+ if row['kind']!='gear-slot' or not row.get('gearBatchAllowed') or row.get('questCounter'):return row
+ inventory=decode(first(initial,5,b''));unit=next((decode(raw) for raw in inventory.get(1,[]) if text(decode(raw),1)==row['unitId']),None)
+ if unit is None:return row
+ pieces=DATA['units'].get(row['base'],{}).get(str(first(unit,19,1)),[])
+ occupied={first(decode(raw),2):text(decode(raw),1) for raw in unit.get(18,[]) if text(decode(raw),1)}
+ if len(pieces)!=6 or any(slot not in range(6) or pieces[slot]!=item for slot,item in occupied.items()):return row
+ free_gear=traincraft.counts(inventory,10);materials=traincraft.counts(inventory,5);missing=[]
+ for slot,item in enumerate(pieces):
+  if slot in occupied:continue
+  if free_gear.get(item,0)>0:free_gear[item]-=1;continue
+  meta=DATA['equipment'].get(item,{})
+  if first(unit,9)<meta.get('level',999) or meta.get('rarity',8) not in (0,8) and first(unit,8)<meta['rarity']:continue
+  missing.append(item)
+ for item in missing:
+  crafted=traincraft.craft_step(item,free_gear,materials,profile.get('level',0))
+  if crafted and crafted['credits']<=credit_limit:
+   return dict(**crafted,base=row['base'],name=row['name'],unitId=row['unitId'],
+               gearBatchAllowed=True,authorizedGearTarget=row.get('authorizedGearTarget'))
+ return row
 
 def quotes(initial,profile,goal,requirements=None):
  if requirements is not None:selected=dict(requirements=requirements)
@@ -228,7 +255,10 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
      emit('Gear burst confirmed · one account snapshot before the next dependent upgrade')
      continue
     except Exception:error='Gear burst confirmation failed; stopped without retrying';break
-  if batch_slots:row=owned_slot_batch(session._initial,row)
+  if batch_slots:
+   # Leave a bounded run's last action available for its owned equip request.
+   if max_actions>1 and _<max_actions-1:row=craft_before_slot_batch(session._initial,profile,row,budget-spent)
+   row=owned_slot_batch(session._initial,row)
   before=balance(profile,1);before_crystals=balance(profile,2);before_currencies={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   request=field(1,row['unitId'])
   service='UnitRpc';before_inventory=decode(first(session._initial,5,b''));before_materials=traincraft.counts(before_inventory,5);before_gear=traincraft.counts(before_inventory,10)
