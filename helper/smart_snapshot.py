@@ -26,6 +26,7 @@ REPLIES={
  ('BattleRpc','BattleStart'):((2,),5,{1,2,5}),
  ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17,24,25,26,27}),
  ('CraftingRpc','Craft'):((1,),None,{1}),
+ ('CraftingRpc','CraftConversionItem'):((1,),None,{1}),
 }
 for _method in ('SlotEquipment','TierUpUnit','PromoteRelic','PromoteUnit'):
  REPLIES['UnitRpc',_method]=((1,),None,{1})
@@ -121,7 +122,20 @@ def merge_war_status(initial,updates):
   update=decode(raw);identity=text(update,1)
   war=next((decode(r) for r in rows if text(decode(r),1)==identity),None)
   if war is None:raise ValueError('Unknown Galactic War state')
-  if update.get(3):war[2]=upsert(war.get(2,[]),update[3])
+  if update.get(3):
+   nodes=[]
+   for value in update[3]:
+    status=decode(value);node_id=text(status,1)
+    if not node_id or has_unknown(status,{1,2,3}):raise ValueError('Unsupported Galactic War node update')
+    node=next((decode(r) for r in war.get(2,[]) if text(decode(r),1)==node_id),{1:[node_id.encode()]})
+    # WarStatus contains WarNodeStatusUpdate, not full WarNode records:
+    # status is update2 -> node3; new_opponent is update3 -> node6.
+    state=first(status,2,1)
+    if type(state) is not int or not 1<=state<=5:raise ValueError('Invalid Galactic War node status')
+    node[3]=[state]
+    if 3 in status:node[6]=status[3]
+    nodes.append(encode(node))
+   war[2]=upsert(war.get(2,[]),nodes)
   if update.get(2):war[3]=upsert(war.get(3,[]),update[2])
   if 4 in update:war[7]=update[4]
   rows=upsert(rows,[encode(war)])
@@ -191,13 +205,17 @@ def inventory_delta(initial,raw,allow_unlocks=False):
     for value in part.get(source,[]):
      item=decode(value);identity=key(item)
      if identity in ('',b'') or has_unknown(item,{1,2,3}):raise ValueError('Unsupported inventory item')
+     amounts={tag:first(item,tag) for tag in (2,3)}
+     if any(type(amount)!=int or not 0<=amount<2**53 for amount in amounts.values()):raise ValueError('Invalid resource amount')
+     # A free purchase can explicitly debit FREE currency with quantity 0.
+     # Such a no-op must not invent a wallet/material/gear row that the final
+     # native account omits. Preserve any existing zero-balance records.
+     if identity not in rows and not any(amounts.values()):continue
      row=rows.setdefault(identity,{1:[identity if currency else identity.encode()]})
-     for amount_tag in (2,3):
-      amount=first(item,amount_tag)
-      if type(amount)!=int or not 0<=amount<2**53:raise ValueError('Invalid resource amount')
+     for amount_tag,amount in amounts.items():
       total=first(row,amount_tag)+sign*amount
       if total<0:raise ValueError('Negative local resource balance')
-      row[amount_tag]=[total]
+      if amount or amount_tag in row:row[amount_tag]=[total]
     inventory[target]=[encode(row) for row in rows.values()]
    for source,target in ((2,1),(16,13),(36,14)):
     rows={text(decode(r),1):r for r in inventory.get(target,[])}
@@ -340,30 +358,81 @@ class LocalSnapshot:
   if failure:raise failure
  def check(self,fresh):
   from shop import inventory_counts
+  self.reconciliation_issues=[]
+  def issue(domain,field,expected,actual,**details):
+   if len(self.reconciliation_issues)<30:self.reconciliation_issues.append(dict(domain=domain,field=field,expected=expected,actual=actual,**details))
   wallet=lambda profile:{c['type']:(c['quantity'],c.get('bonus',0)) for c in profile.get('currencies',[])}
   kinds={e['type'] for e in self.profile.get('energy',[])}
-  valid=self.profile.get('allyCode')==fresh.get('allyCode') and wallet(self.profile)==wallet(fresh)
-  valid=valid and all(verify_resources(self.profile,fresh,inventory_counts(self.initial),self.session._initial,k) for k in kinds)
+  same_identity=self.profile.get('allyCode')==fresh.get('allyCode')
+  if not same_identity:issue('identity','account','unchanged','different')
+  expected_wallet=wallet(self.profile);actual_wallet=wallet(fresh)
+  for kind in sorted(set(expected_wallet)|set(actual_wallet)):
+   before=expected_wallet.get(kind);after=actual_wallet.get(kind)
+   if before is None or after is None:
+    issue('currency','presence',before is not None,after is not None,currencyType=kind)
+   else:
+    for index,label in ((0,'quantity'),(1,'bonus')):
+     if before[index]!=after[index]:issue('currency',label,before[index],after[index],currencyType=kind)
+  valid=same_identity and expected_wallet==actual_wallet
+  expected_items=inventory_counts(self.initial);actual_items=inventory_counts(self.session._initial)
+  valid=valid and all(verify_resources(self.profile,fresh,expected_items,self.session._initial,k) for k in kinds)
+  elapsed=max(0,fresh.get('serverTime',0)-self.profile.get('serverTime',0))
+  for kind in sorted(kinds):
+   before=next((row for row in self.profile.get('energy',[]) if row['type']==kind),{})
+   after=next((row for row in fresh.get('energy',[]) if row['type']==kind),{})
+   expected=before.get('current',0);actual=after.get('current',0);rate=before.get('regenSeconds',0)
+   allowed=int(elapsed/rate)+1 if rate and rate>0 else 1
+   if not 0<=actual-expected<=allowed:
+    issue('energy','current',expected,actual,energyType=kind,allowedRegeneration=allowed,elapsedSeconds=elapsed,regenSeconds=rate)
+  # Keep the original resource verifier's strength: inventory is checked as
+  # part of the energy-kind verification, not when the profile has no kinds.
+  if kinds:
+   for (tag,identity),quantity in sorted(expected_items.items()):
+    actual=actual_items.get((tag,identity),0)
+    if actual<quantity:issue('inventory','quantity',quantity,actual,inventoryField=tag,itemId=identity)
   actual={text(decode(r),1):decode(r) for r in self.session._initial.get(21,[])}
   for raw in self.initial.get(21,[]):
    expected=decode(raw);row=actual.get(text(expected,1),{})
-   if row and (first(row,2)<first(expected,2) or first(expected,4) and not first(row,4)):valid=False
+   if row:
+    if first(row,2)<first(expected,2):
+     valid=False;issue('challenge','progress',first(expected,2),first(row,2),challengeId=text(expected,1))
+    if first(expected,4) and not first(row,4):
+     valid=False;issue('challenge','claimed',True,False,challengeId=text(expected,1))
   expected_units={text(decode(r),1):r for r in decode(first(self.initial,5,b'')).get(1,[])}
   actual_units={text(decode(r),1):r for r in decode(first(self.session._initial,5,b'')).get(1,[])}
-  for identity,raw in expected_units.items():
+  for index,(identity,raw) in enumerate(expected_units.items(),1):
    expected=decode(raw);actual_unit=decode(actual_units.get(identity,b''))
-   if not actual_unit or any(first(actual_unit,tag)<first(expected,tag) for tag in (8,9,19)):valid=False
-   if first(decode(first(actual_unit,22,b'')),1)<first(decode(first(expected,22,b'')),1):valid=False
+   name=text(expected,2).split(':')[0] or 'unit '+str(index)
+   if not actual_unit:valid=False;issue('unit','presence',True,False,unit=name)
+   for tag,label in ((8,'stars'),(9,'level'),(19,'gearTier')):
+    if first(actual_unit,tag)<first(expected,tag):
+     valid=False;issue('unit',label,first(expected,tag),first(actual_unit,tag),unit=name)
+   expected_relic=first(decode(first(expected,22,b'')),1);actual_relic=first(decode(first(actual_unit,22,b'')),1)
+   if actual_relic<expected_relic:
+    valid=False;issue('unit','relicProtocolTier',expected_relic,actual_relic,unit=name)
    actual_slots={first(decode(r),2):text(decode(r),1) for r in actual_unit.get(18,[])}
-   if any(actual_slots.get(first(decode(r),2))!=text(decode(r),1) for r in expected.get(18,[])):valid=False
+   for raw_slot in expected.get(18,[]):
+    slot=decode(raw_slot);number=first(slot,2);gear=text(slot,1)
+    if actual_slots.get(number)!=gear:
+     valid=False;issue('unit','gearSlot',gear,actual_slots.get(number),unit=name,slot=number)
    actual_skills={text(decode(r),1):first(decode(r),2) for r in actual_unit.get(16,[])}
-   if any(actual_skills.get(text(decode(r),1),-1)<first(decode(r),2) for r in expected.get(16,[])):valid=False
+   for raw_skill in expected.get(16,[]):
+    skill=decode(raw_skill);identity=text(skill,1);level=first(skill,2)
+    if actual_skills.get(identity,-1)<level:
+     valid=False;issue('unit','skillLevel',level,actual_skills.get(identity,-1),unit=name,skillId=identity)
   import farming
   for kind in farming.REFILL_CAPS:
-   if refill_count(self.initial,kind,self.profile['serverTime'])!=refill_count(self.session._initial,kind,fresh['serverTime']):valid=False
-  if not territory_updates.verify(self.initial,self.session._initial):valid=False
-  if not conquest_updates.matches(self.initial,self.session._initial):valid=False
-  if not valid:raise RuntimeError('Local account state did not match the reconciliation snapshot; stopped without retrying')
+   expected=refill_count(self.initial,kind,self.profile['serverTime']);actual=refill_count(self.session._initial,kind,fresh['serverTime'])
+   if expected!=actual:
+    valid=False;issue('refill','purchaseCount',expected,actual,energyType=kind)
+  if not territory_updates.verify(self.initial,self.session._initial):
+   valid=False;issue('territory','defenseLayoutMatches',True,False)
+  if not conquest_updates.matches(self.initial,self.session._initial):
+   valid=False;issue('conquest','stateMatches',True,False)
+  if not valid:
+   if not self.reconciliation_issues:issue('resources','matches',True,False)
+   summary='; '.join(f"{row['domain']}.{row['field']}: expected {row['expected']}, actual {row['actual']}" for row in self.reconciliation_issues[:3])
+   raise RuntimeError('Local account state did not match the reconciliation snapshot: '+summary+'; stopped without retrying')
  def read(self,compact):
   if self.end_only and self.profile is not None:
    if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be interpreted locally')
@@ -709,6 +778,7 @@ def tracked(fn=None,*,end_only=False):
      actual=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
      result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
      result['error']=result.get('error') or str(failure) or 'Final account reconciliation failed; refresh before continuing'
+   if getattr(local,'reconciliation_issues',None):result['reconciliationIssues']=copy.deepcopy(local.reconciliation_issues)
    result['snapshotStats']=dict(local.stats)
    from operation_log import emit
    emit(f"Smart account state · {local.stats['remoteSnapshots']} full snapshots · {local.stats['localUpdates']} local updates · {local.stats['localReads']} local reads")

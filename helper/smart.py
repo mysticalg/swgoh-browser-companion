@@ -192,7 +192,8 @@ def run(session,payload,progress):
    tracker=getattr(session,'_smart_snapshot',None)
    if tracker is not None and tracker.end_only and not tracker.valid:raise tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
    if result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[])):
-    daily_error=result.get('error') or 'A daily activity could not be confirmed; stopped without retrying'
+    uncertain=next((r.get('activity') or r.get('title') for r in result.get('results',[]) if r.get('status')=='unverified'),label)
+    daily_error=result.get('error') or str(uncertain)+' could not be confirmed; stopped without retrying'
    if daily_spent>budget-spent:daily_error='Daily crystal spending exceeded the remaining run allowance'
    return result
   # Free cards, bonus energy and already-earned daily rewards belong to this
