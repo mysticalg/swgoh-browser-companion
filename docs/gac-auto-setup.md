@@ -6,9 +6,10 @@ The `grandArena.run` action accepts one explicit mutation shape:
 {"autoSetup": true}
 ```
 
-The selected-account owner queue is responsible for dispatching that action. It
-must not be combined with `maxLosses`, quest options, Smart, refills, claims, or
-another account action. The implementation is intentionally bounded to one
+The selected-account owner queue can dispatch that action. The selected Smart
+`gac` step invokes the same setup-only action; it no longer submits default
+participation losses. The explicit setup payload cannot include `maxLosses`,
+quest options, refills or claims. The implementation is bounded to one
 fresh enrollment check and at most one native defense save per missing
 configuration.
 
@@ -87,3 +88,30 @@ The source and offline harness do not constitute live proof for Wonky or any
 other account. A live result must include the native event/status timestamps,
 the redacted enrollment response, and a fresh persisted `InitialData` layout
 check for each configuration that was changed.
+
+## Parent admission and current limits
+
+The source-pinned catalogue also preserves conflict-zone combat types and
+original defense-entry constraints. The linked conflict determines whether a
+saved zone is for characters or fleets; a preset name alone cannot do so.
+Only original rules which agree across maps using the same native saved config
+are admitted. Unknown rules block a save. Character selection excludes ships,
+checks native minimum level/tier/rarity/relic limits and legend/big-unit limits,
+and blocks additional unsupported category/era/ability restrictions.
+
+Fleet squads are preserved byte-for-byte. Missing fleet slots remain explicitly
+unsupported; this implementation does not fabricate a fleet composition or
+report those slots complete. Native player identity and durable journal storage
+are required before a real-account write. Closed setup phases/deadlines preserve
+all defenses. The exact entire persisted configuration is verified after saves.
+
+The parent integration is locally loaded. Its first bounded Wonky queue check
+stopped at inactive-session validation, before any enrollment/defense/battle
+request. The already-running native game then supplied the exact matching active
+Wonky session; only that saved credential was renewed, the other seven unchanged.
+The next selected-account check confirmed authentication and the fresh profile,
+then received an active tournament event with no matching status under the
+current identifier comparison. It sent zero join/save/battle/refill requests.
+Enrollment remains unverified. The separate native admission follow-up is
+checking the canonical parent-event/child-instance identity and pre-join status
+sequencing before another mutation can be admitted.

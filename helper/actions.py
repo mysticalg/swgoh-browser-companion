@@ -71,6 +71,8 @@ importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
 importlib.reload(grand_arena)
+import gac_auto_setup
+importlib.reload(gac_auto_setup)
 importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
@@ -141,6 +143,7 @@ ACTIONS={
  'upgrades.run':dict(label='Upgrade selected Legend prerequisites',handler=upgrades.run),
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
  'grandArena.run':dict(label='Complete eligible Grand Arena quest attacks',handler=grand_arena.run),
+ 'grandArena.setup':dict(label='Enroll and prepare Grand Arena 3v3/5v5 defenses',handler=grand_arena.auto_setup),
  'guild.auto-deploy-tb':dict(label='Automatically deploy eligible TB units following guild orders',handler=territory.auto_deploy_tb),
  **{f'guild.{id}':dict(label=label,handler=lambda session,payload,progress,mode=mode:territory.execute(session,payload,progress,mode)) for id,mode,label in (('scan-territories','scan','Scan guild deployments'),('preview-deployment','preview','Preview guild deployment'),('deploy','deploy','Deploy reviewed guild roster'))},
  **{f'conquest.{mode}':dict(label=label,handler=lambda session,payload,progress,mode=mode:conquest.execute(session,payload,progress,mode)) for mode,label in (('scan','Scan Conquest'),('claim','Claim earned Conquest rewards'),('join','Join selected Conquest difficulty'),('step','Complete selected Conquest node'),('run','Run forward through Conquest'))},

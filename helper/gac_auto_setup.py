@@ -97,18 +97,26 @@ class SetupJournal:
 
 
 def _journal_for(session):
+    from protocol import native_session
+    native = native_session(session)
     cached = getattr(session, '_gac_auto_setup_journal', None)
     if cached is not None:
+        if native and cached.path is None:
+            raise SetupBlocked('Native Grand Arena setup requires a durable attempt ledger')
         return cached
     # Native sessions expose the player id in InitialData field 1.  Hash it so
     # the durable ledger never becomes an account-identifier log.
     player_id = text(getattr(session, '_initial', {}), 1)
     if not player_id:
+        if native:
+            raise SetupBlocked('Native player identity is missing; no enrollment or defense save sent')
         return SetupJournal()
     try:
         from runtime_config import data_directory
         path = data_directory() / 'gac-auto-setup' / (hashlib.sha256(player_id.encode()).hexdigest() + '.json')
     except Exception:
+        if native:
+            raise SetupBlocked('Private Grand Arena attempt storage is unavailable; no mutation sent') from None
         path = None
     cached = SetupJournal(path)
     session._gac_auto_setup_journal = cached
@@ -298,6 +306,14 @@ def _offense_value(unit):
     score += 8 * sum(tag.startswith('gac_') for tag in tags)
     return score
 
+def _fits(selected,candidate,entry=None):
+    entry=entry or {}
+    tags=_tags(candidate['base'])
+    for tag,key in (('galactic_legend','legendLimit'),('big_character','bigUnitLimit')):
+        limit=entry.get(key,1)
+        if tag in tags and sum(tag in _tags(row['base']) for row in selected)>=limit:return False
+    return True
+
 
 def _cohesive_selection(candidates, size):
     """Select a complete native-tag-aware squad for the offense reserve."""
@@ -309,7 +325,9 @@ def _cohesive_selection(candidates, size):
     selected = [leader]
     available = [row for row in candidates if row['instanceId'] != leader['instanceId']]
     while len(selected) < min(size, len(candidates)):
-        candidate = max(available, key=lambda row: _synergy_score(leader, row, selected))
+        eligible=[row for row in available if _fits(selected,row)]
+        if not eligible:return selected
+        candidate = max(eligible, key=lambda row: _synergy_score(leader, row, selected))
         selected.append(candidate)
         available.remove(candidate)
     return selected
@@ -338,6 +356,8 @@ def _new_squad(units):
 
 def _plan_config(layout, locked, used, config):
     size = CONFIG_SIZE[config]
+    from grand_arena import DATA as native_maps
+    zone_rules = native_maps.get('configRules',{}).get(config,{})
     if not layout or not layout.get('zones'):
         return None, 'Native saved defense configuration was not returned; zone capacity is unknown'
     existing = _existing_bases(layout)
@@ -348,9 +368,22 @@ def _plan_config(layout, locked, used, config):
     if missing_locked:
         return None, f'Existing {config} defense contains units outside the locked roster; refusing to rewrite it'
     missing_squads = []
+    unsupported_zones = []
     for zone in layout['zones']:
+        rule=zone_rules.get(str(zone['number']))
+        if not rule or rule.get('combatType') not in (1,2):
+            return None, f'Original combat type for {config} zone {zone["number"]} is unavailable; no save sent'
         allowed = int(zone.get('allowed') or 0)
         active = [s for s in zone.get('squads', []) if s.get('action', 1) != 4 and s.get('units')]
+        if rule['combatType']==2:
+            if allowed<0 or len(active)>allowed:return None,'Native fleet defense capacity is inconsistent; existing layout preserved'
+            if len(active)<allowed:unsupported_zones.append(dict(zoneNumber=zone['number'],missing=allowed-len(active),reason='Fleet defense composition is not yet supported; existing ship squads are preserved'))
+            continue
+        entry=rule.get('entry') or {}
+        if any(entry.get(k) for k in ('categoryId','commanderCategoryId','mandatoryRosterUnit','excludeCategoryId','mandatoryDatacron','eraExclusive','minimumEraLevel','minimumAbilityLevelAvg','minimumAbilityLevelAll')):
+            return None,'Original defense entry has additional unsupported restrictions; existing layout preserved'
+        if entry.get('minimumRequiredUnitQuantity')!=size or entry.get('maximumAllowedUnitQuantity')!=size:
+            return None, f'Original {config} character squad size differs from the supported preset; no save sent'
         malformed = [len(s.get('units', [])) for s in active if len(s.get('units', [])) != size]
         if malformed:
             return None, f'Existing {config} defense has a squad with {malformed[0]} units; expected {size}, refusing to rewrite it'
@@ -360,14 +393,14 @@ def _plan_config(layout, locked, used, config):
             return None, f'Native {config} zone {zone.get("number")} exceeds its confirmed squad capacity'
         missing_squads.extend([zone] * (allowed - len(active)))
     used_for_config = set(used) | set(existing)
-    candidates = [row for row in locked if row['instanceId'] not in used_for_config and row['base'] not in used_for_config]
+    candidates = [row for row in locked if _meta(row['base']).get('type')==1 and row['instanceId'] not in used_for_config and row['base'] not in used_for_config]
     if any(row['base'] in used_for_config for row in locked if row['instanceId'] in used):
         # The explicit check keeps the report honest if a server returns a
         # deployed id whose base is not present in the roster payload.
         candidates = [row for row in candidates if row['instanceId'] not in used]
     required_units = len(missing_squads) * size
     if required_units == 0:
-        return dict(config=config, size=size, zones=layout['zones'], additions=[], reserve=[]), None
+        return dict(config=config, size=size, zones=layout['zones'], additions=[], reserve=[],unsupportedZones=unsupported_zones), None
     if len(candidates) < required_units:
         return None, f'Locked roster has {len(candidates)} unused units but {required_units} are required for {config} defenses'
     # Prefer one complete offense squad when the roster has enough slack. If
@@ -375,22 +408,28 @@ def _plan_config(layout, locked, used, config):
     # partial handful is a usable squad.
     reserve_count = min(size, max(0, len(candidates) - required_units))
     reserve = _cohesive_selection(candidates, reserve_count)
+    if len(reserve)!=reserve_count:return None,'Cannot reserve a legal complete offense squad; no defense save sent'
     reserve_ids = {row['instanceId'] for row in reserve}
     available = [row for row in candidates if row['instanceId'] not in reserve_ids]
     additions = []
     for zone in missing_squads:
         if len(available) < size:
             return None, f'Faction/role-aware {config} defense planner could not fill a complete {size}-unit squad'
-        leaders = [row for row in available if 'role_leader' in _tags(row['base']) and 'non_viable_leader' not in _tags(row['base'])]
-        leader = max(leaders or available, key=_leader_score)
+        entry=zone_rules[str(zone['number'])]['entry']
+        eligible=[row for row in available if row.get('level',0)>=entry.get('minimumUnitLevel',1) and row.get('tier',0)>=entry.get('minimumUnitTier',1) and (entry.get('minimumUnitRarity',8)==8 or row.get('stars',0)>=entry['minimumUnitRarity']) and (entry.get('minimumRelicTier',1)<=1 or row.get('relic',0)>=entry['minimumRelicTier'])]
+        if len(eligible)<size:return None,'Locked characters do not meet original zone entry restrictions; no save sent'
+        leaders = [row for row in eligible if 'role_leader' in _tags(row['base']) and 'non_viable_leader' not in _tags(row['base'])]
+        leader = max(leaders or eligible, key=_leader_score)
         selected = [leader]
         available.remove(leader)
         while len(selected) < size:
-            candidate = max(available, key=lambda row: _synergy_score(leader, row, selected))
+            choices=[row for row in eligible if row in available and _fits(selected,row,entry)]
+            if not choices:return None,'No legal complete character defense meets the native legend/big-unit limits'
+            candidate = max(choices, key=lambda row: _synergy_score(leader, row, selected))
             selected.append(candidate)
             available.remove(candidate)
         additions.append(dict(zoneNumber=zone['number'], squad=_new_squad(selected)))
-    return dict(config=config, size=size, zones=layout['zones'], additions=additions, reserve=reserve), None
+    return dict(config=config, size=size, zones=layout['zones'], additions=additions, reserve=reserve,unsupportedZones=unsupported_zones), None
 
 
 def _encode_squad(squad):
@@ -474,6 +513,7 @@ def _public_plan(plan):
         squadSize=plan['size'],
         additions=[dict(zoneNumber=a['zoneNumber'], units=[dict(base=u['base'], instanceId=u['instanceId'], cellIndex=u['cellIndex']) for u in a['squad']['units']]) for a in plan.get('additions', [])],
         offenseReserve=[dict(base=u['base'], instanceId=u['instanceId']) for u in plan.get('reserve', [])],
+        unsupportedZones=plan.get('unsupportedZones',[]),
         heuristic='Native faction/role/leader category overlap plus quality reserve; not a raw-GP ranking or a guaranteed kit-optimal defense',
     )
 
@@ -493,7 +533,10 @@ def run(session, progress=lambda _value: None):
     status = _status_for(statuses, event['instanceId'])
     already_joined = bool(first(status, 5))
     gate = None if already_joined else _phase_gate(event, status, now)
-    journal = _journal_for(session)
+    try:
+        journal = _journal_for(session)
+    except SetupBlocked as failure:
+        return profile, dict(results=[dict(activity='Grand Arena setup', status='blocked', reason=str(failure))], plans=[], running=False, error=None)
     results = []
     if already_joined:
         results.append(dict(activity='Grand Arena enrollment', status='complete', reason='Account is already enrolled; no join sent'))
@@ -523,6 +566,10 @@ def run(session, progress=lambda _value: None):
         journal.mark(key, 'accepted')
         results.append(dict(activity='Grand Arena enrollment', status='completed', reason='Joined type-10 event and confirmed joined=true from fresh tournament status'))
 
+    current_match = _match_for(status)
+    if not current_match or first(current_match, 11, MATCH_SETUP) not in (MATCH_SETUP, MATCH_CREATED) or event.get('saveDeadline') and now >= event['saveDeadline']:
+        results.append(dict(activity='Grand Arena defenses',status='blocked',reason='Enrollment/setup phase is closed or its save deadline passed; existing defenses preserved'))
+        return profile,dict(results=results,plans=[],running=False,error=None)
     locked, used, roster_error = _locked_roster(status)
     if roster_error:
         results.append(dict(activity='Grand Arena defenses', status='blocked', reason=roster_error))
@@ -545,8 +592,10 @@ def run(session, progress=lambda _value: None):
         plans.append(plan)
     public_plans = [_public_plan(plan) for plan in plans]
     for plan in plans:
+        for zone in plan.get('unsupportedZones',[]):
+            results.append(dict(activity=f'Grand Arena {plan["config"]} fleet defenses',status='blocked',reason=zone['reason'],missing=zone['missing']))
         if not plan.get('additions'):
-            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='complete', reason='Persistent native layout already fills every confirmed slot', plan=_public_plan(plan)))
+            results.append(dict(activity=f'Grand Arena {plan["config"]} character defenses', status='complete', reason='Persistent native character layout already fills every supported slot', plan=_public_plan(plan)))
             continue
         key = hashlib.sha256((event['instanceId'] + ':' + plan['config']).encode()).hexdigest()
         prior = journal.state(key)

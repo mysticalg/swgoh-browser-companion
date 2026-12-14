@@ -294,6 +294,6 @@ def run(session,payload,progress):
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]
  if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
- if not error and 'gac' in steps:stage('Grand Arena',lambda:grand_arena.run(session,{},observe))
+ if not error and 'gac' in steps:stage('Grand Arena enrollment and defense setup',lambda:grand_arena.run(session,dict(autoSetup=True),observe))
  if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},observe))
  return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**task_failures.reporting(failures,error),**totals.snapshot())
