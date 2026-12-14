@@ -11,6 +11,7 @@ import smart
 importlib.reload(conquest)
 importlib.reload(smart)
 import legends
+import upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions
 import fleet,coliseum,era_arena
@@ -75,6 +76,7 @@ import gac_auto_setup
 importlib.reload(gac_auto_setup)
 importlib.reload(smart)
 importlib.reload(legends)
+for module in (upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner):importlib.reload(module)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum,era_arena,multi_account,

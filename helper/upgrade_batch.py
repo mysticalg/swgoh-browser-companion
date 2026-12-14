@@ -128,7 +128,7 @@ class GearBatch:
 
 
 def prepare(initial, profile, row, *, equipment_data, crafting_data, craft_step,
-            credit_limit, max_entries=MAX_ENTRIES, request_token=None):
+            credit_limit, max_entries=MAX_ENTRIES, request_token=None, min_entries=2):
     """Expand only an owner's authorized immediate gear tier, never other units.
 
     A quote must carry gearBatchAllowed and authorizedGearTarget. Slot-action
@@ -138,6 +138,7 @@ def prepare(initial, profile, row, *, equipment_data, crafting_data, craft_step,
     """
     _integer(credit_limit)
     _integer(max_entries, 2, MAX_ENTRIES)
+    _integer(min_entries,1,max_entries)
     if (row.get('gearBatchAllowed') is not True or row.get('questCounter')
             or row.get('kind') not in ('craft', 'gear-slot')):
         return None
@@ -211,13 +212,13 @@ def prepare(initial, profile, row, *, equipment_data, crafting_data, craft_step,
         if len(recipes) >= max_entries:
             break
     if row['kind'] == 'gear-slot':
-        if len(equip) < 2 or (row['slot'], row['item']) not in equip:
+        if len(equip) < min_entries or (row['slot'], row['item']) not in equip:
             return None
         equipment_cost = _cost([{'id': identity, 'quantity': 1} for _, identity in equip])
         payload = field(1, row['unitId']) + b''.join(field(2, field(1, item) + field(2, slot)) for slot, item in equip)
         service, method, kind, count = 'UnitRpc', 'SlotEquipment', 'gear-slots', len(equip)
     else:
-        if len(recipes) < 2 or row['recipe'] not in recipes:
+        if len(recipes) < min_entries or row['recipe'] not in recipes:
             return None
         payload = b''.join(field(1, recipe) for recipe in recipes)
         service, method, kind, count = 'CraftingRpc', 'Craft', 'gear-crafts', len(recipes)
@@ -320,15 +321,16 @@ class NativeGearBatchRunner:
             while len(self.state.history) > HISTORY_LIMIT:
                 self.state.history.popitem(last=False)
             sent = True
+            initial_before=copy.deepcopy(self.session._initial)
             response = self.session.rpc(plan.service, plan.method, plan.payload)
-            # InventoryDelta is kept diagnostic only. Its incomplete Unit echo
-            # never replaces an authoritative unit or silently advances quests.
-            profile = self.snapshot()
-            mismatches = verify(plan, self.session._initial, profile)
+            # The default confirms by a full read. The bounded receipt runner
+            # may instead prove exact inventory effects, then reconcile once.
+            profile,mismatches,confirmation = self._confirmation(plan,response,initial_before)
             result = {'status': 'upgraded' if not mismatches else 'unverified', 'kind': plan.kind,
                       'actionsGrouped': plan.count, 'creditsSpent': max(0, plan.before_wallet.get(1, 0) - _wallet(profile).get(1, 0)),
                       'expectedCredits': plan.credits, 'mismatches': mismatches,
-                      'snapshotConfirmed': not mismatches, 'nativeInventoryDeltaPresent': bool(response.get(1)),
+                      'snapshotConfirmed': not mismatches and confirmation!='response', 'confirmationSource':confirmation,
+                      'responseConfirmed':not mismatches and confirmation=='response','nativeInventoryDeltaPresent': bool(response.get(1)),
                       'duplicate': False, 'error': None if not mismatches else 'Grouped gear result did not match the confirmed snapshot; stopped without retrying'}
             if mismatches:
                 self.state.blocked = True
@@ -346,3 +348,7 @@ class NativeGearBatchRunner:
             raise
         finally:
             self.state.lock.release()
+
+    def _confirmation(self,plan,response,initial_before):
+        profile=self.snapshot()
+        return profile,verify(plan,self.session._initial,profile),'snapshot'
