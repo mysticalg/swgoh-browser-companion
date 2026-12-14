@@ -26,6 +26,15 @@ bonuses and calculated mission costs, preventing double counting. SIM receipts,
 calendar/inbox claims, mod changes and supported Galactic War status updates
 are applied by the same local adapter.
 
+Native symbolic push names (including `DAILYACTIONCAPSTATUSUPDATE`,
+`CAMPAIGNSTATUSUPDATEMESSAGESET` and `STOREDYNAMICUPDATE`) use the same local
+handlers as their numeric kinds. State-only Conquest and territory replies,
+Era/Coliseum battle results, raid rewards and nested Guild donation receipts
+also update the held state. Pure lookup failures preserve account values;
+authentication policy and unsupported successful push messages still stop
+further account mutations. Energy refills reuse the projection already applied
+by the RPC wrapper, preserving quest/cap pushes and applying spending once.
+
 After an accepted action it can also predict refill purchase counts, objective
 claimed flags, energy-claim timestamps, store purchase counts and shipment
 purchased flags. Native updates override these predictions. Quest progress can
@@ -55,7 +64,9 @@ bypassed inside Smart so SIM rewards are applied only once.
 Reconciliation checks identity, currencies, energy (with ordinary regeneration
 allowed), inventory quantities, unit progression, quest progress/claimed flags
 and refill counts. A mismatch reports an error and returns the fresh server
-state. A lost response is never resent. Cancellation clears the private
+state. Conquest progress and persistent Grand Arena defenses are also checked.
+Accepted defense saves stay provisional until this final server read updates
+their results and journal. A lost response is never resent. Cancellation clears the private
 projection and forces the next account access to read the server; cancellation
 before the final update can therefore use fewer than two reads. A failed final
 download is reported and never retried automatically.

@@ -507,6 +507,21 @@ def _fresh_initial(session):
     return initial
 
 
+def reconcile_smart_saves(session, initial):
+    """Finalize provisional Smart saves only against the final server read."""
+    pending = getattr(session, '_gac_pending_final_saves', [])
+    session._gac_pending_final_saves = []
+    verified = True
+    for journal, key, plan, row in pending:
+        matches = _layout_matches(initial, plan)
+        journal.mark(key, 'verified' if matches else 'uncertain', pendingFinalSnapshot=False,
+                     reason='Final account update confirmed saved defense' if matches else 'Final account update did not confirm saved defense')
+        row.update(status='completed' if matches else 'unverified',
+                   reason='Persistent native layout confirmed by final account update' if matches else 'Final account update did not confirm the planned defense units; no retry sent')
+        verified = verified and matches
+    return verified
+
+
 def _refresh_status(session):
     return session.rpc('TerritoryRpc', 'GetTerritoryMapStatuses', field(1, GAC_EVENT_TYPE))
 
@@ -630,6 +645,17 @@ def run(session, progress=lambda _value: None):
             journal.mark(key, 'uncertain', exceptionType=type(failure).__name__)
             results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='blocked', reason='Defense save result was ambiguous; reconcile before retry', plan=_public_plan(plan)))
             break
+        local = getattr(session, '_smart_snapshot', None)
+        if local is not None and getattr(local, 'end_only', False):
+            journal.mark(key, 'accepted', pendingFinalSnapshot=True)
+            row = dict(activity=f'Grand Arena {plan["config"]} defenses', status='pending-final-update',
+                       reason='Native save accepted; projected layout awaits the final account update', plan=_public_plan(plan))
+            results.append(row)
+            pending = getattr(session, '_gac_pending_final_saves', [])
+            pending.append((journal, key, plan, row))
+            session._gac_pending_final_saves = pending
+            progress(dict(current=f'Grand Arena {plan["config"]} defense setup', results=list(results), running=True))
+            continue
         refreshed = _fresh_initial(session)
         if not _layout_matches(refreshed, plan):
             journal.mark(key, 'uncertain', reason='Fresh InitialData did not confirm the saved defense units')

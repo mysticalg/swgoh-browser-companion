@@ -74,8 +74,18 @@ def confirmed_purchase(session,profile,kind,quote):
   raise ValueError('Automatic refill quote changed; reprice within the remaining budget before buying')
  if balance(profile,2)<quote['price']:
   raise ValueError('Insufficient confirmed crystals for the automatic refill')
+ local_snapshot=getattr(session,'_smart_snapshot',None)
+ local_serial=getattr(local_snapshot,'serial',0)
  initial=session._initial
  response=session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
+ if local_snapshot is not None and local_snapshot.end_only:
+  # The RPC wrapper already applied this receipt and its dynamic messages.
+  # A second projection from the pre-request initial would discard those
+  # messages, leaving the raw account behind Smart's projected profile.
+  if (getattr(session,'_smart_snapshot',None) is not local_snapshot or not local_snapshot.valid
+      or local_snapshot.serial!=local_serial+1 or local_snapshot.profile is None):
+   raise local_snapshot.unavailable(local_snapshot.stop_reason or 'The automatic refill was not applied to local account state')
+  return local_snapshot.read(True),'response'
  diagnostic=receipt.shape(response)
  projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0),diagnostic)
  if projected:return receipt.publish(session,*projected),'response'

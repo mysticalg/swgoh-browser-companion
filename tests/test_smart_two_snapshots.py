@@ -4,6 +4,10 @@ from unittest.mock import patch
 from snapshot_native_fixture import NativeFixture,NOW,IDENTIFIER
 import protocol,smart,smart_snapshot as local,account_updates,farming,activities,free_rewards
 from protocol import field,decode,first,account_snapshot,confirmed_account_snapshot,text
+# The production registry eagerly loads/reloads helper features before jobs.
+# Load it before setUp patches; a first lazy import inside an alt worker would
+# otherwise replace the mocked operation scope during this isolated test file.
+import actions
 
 KEY=activities.mission_key(decode(IDENTIFIER))
 UNIT=field(1,'new-unit')+field(2,'VADER:ONE_STAR')+field(8,1)+field(9,1)+field(19,1)

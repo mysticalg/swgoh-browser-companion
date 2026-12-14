@@ -5,9 +5,15 @@ published as a full snapshot until reconciliation. Smart uses one initial read
 and one final read. Uninterpretable writes end that run before more mutations.
 The older bounded-refresh scope remains available to standalone callers.
 """
-import copy,functools,time,uuid,sys
+import copy,functools,time,uuid,sys,importlib
 from protocol import decode,first,text,field,profile_from_initial,account_snapshot,native_session,finish_snapshot
 from receipt_state import has_unknown,verify_resources
+import smart_conquest_updates as conquest_updates
+import smart_territory_updates as territory_updates
+import smart_dynamic_updates as misc_updates
+# The idle feature loader refreshes this owner module; refresh its adapters
+# too so an existing linked Session gets the same implementation as new ones.
+importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
@@ -18,13 +24,16 @@ REPLIES={
  ('SagaRpc','ClaimQuestsAndHeadlines'):((1,),2,{1,2}),
  ('PlayerRpc','ClaimEnergyReward'):((),1,{1}),
  ('BattleRpc','BattleStart'):((2,),5,{1,2,5}),
- ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17}),
+ ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17,24,25,26,27}),
  ('CraftingRpc','Craft'):((1,),None,{1}),
 }
 for _method in ('SlotEquipment','TierUpUnit','PromoteRelic','PromoteUnit'):
  REPLIES['UnitRpc',_method]=((1,),None,{1})
 REPLIES['UnitRpc','TrainUnit']=((24,),None,{24})
 REPLIES['CraftingRpc','CraftSkill']=((1,),None,{1})
+REPLIES.update(territory_updates.REPLIES)
+for _pair,_allowed in conquest_updates.ALLOWED_FIELDS.items():
+ REPLIES[_pair]=((1,) if _pair[1]=='ClaimImmediateReward' else (),None,_allowed)
 REPLIES.update({
  ('BattleRpc','RedeemGrindTicketsMulti'):((2,),3,{2,3,4}),
  ('PlayerRpc','UpdateInbox'):((1,),5,{1,5}),
@@ -32,6 +41,13 @@ REPLIES.update({
  ('SagaRpc','ClaimEpisodeTrackReward'):((1,),None,{1}),
  ('BattleRpc','ClaimWarChest'):((2,),3,{2,3,4}),
  ('BattleRpc','ResetWar'):((1,),None,{1,2}),
+ ('GuildRpc','ClaimImmediateReward'):((1,),None,{1}),
+ ('DatacronRpc','UpgradeDatacron'):((1,),None,{1}),
+ ('LightspeedTokenRpc','ApplyLightspeedToken'):((1,),None,{1}),
+ ('SagaRpc','LevelUpEraUnit'):((1,),None,{1,2}),
+ ('SagaRpc','EraArenaDailyReward'):((1,),None,{1,2,3}),
+ ('GuildRpc','GetExchangeDonationRequests'):((1,),None,{1}),
+ ('GuildRpc','DonateToExchangeDonationRequest'):((1,),None,{1}),
 })
 for _method in ('CraftSkill','PurchaseAbilityUnlock'):
  REPLIES['UnitRpc',_method]=((1,),None,{1})
@@ -84,10 +100,13 @@ def mission_cost(identifier,count):
  return kind,amount*count
 
 def reserve_mission_energy(initial,identifier,count,now):
- from protocol import energy_snapshot
  cost=mission_cost(identifier,count)
  if cost is None:raise ValueError('Mission energy cost is unavailable locally')
- kind,amount=cost;player=decode(first(initial,2,b''));rows=player.get(4,[])
+ reserve_energy(initial,*cost,now)
+
+def reserve_energy(initial,kind,amount,now):
+ from protocol import energy_snapshot
+ player=decode(first(initial,2,b''));rows=player.get(4,[])
  energy=next((decode(r) for r in rows if first(decode(r),1,1)==kind),None)
  if energy is None:raise ValueError('Mission energy record is missing')
  remaining=energy_snapshot(encode(energy),now)['current']-amount
@@ -198,14 +217,33 @@ def inventory_delta(initial,raw,allow_unlocks=False):
  initial[5]=[encode(inventory)]
  return bonuses
 
+def merge_era_status(initial,returned):
+ status=decode(first(initial,84,b''))
+ if text(status,1) and text(returned,1) and text(status,1)!=text(returned,1):raise ValueError('Active Era changed')
+ returned=copy.deepcopy(returned)
+ for tag in (3,8):
+  if tag in returned:returned[tag]=upsert(status.get(tag,[]),returned[tag])
+ status.update(returned);initial[84]=[encode(status)]
+
 def dynamic_updates(initial,messages):
  """Apply native push records in order, after the RPC's inventory receipt."""
  kinds=set()
  for raw in messages:
   message=decode(raw);kind=first(message,2,1);data=first(message,3,b'')
+  campaign_set=False
   if isinstance(kind,bytes):
    kind=kind.decode().replace('_','').upper()
-   kind={'CHALLENGEUPDATE':7,'CAMPAIGNSTATUSUPDATE':2,'DAILYACTIONCAPSTATUS':9,'COOLDOWNSTATUS':10,'INBOXUPDATE':4,'STOREUPDATE':3}.get(kind,int(kind) if kind.isdigit() else kind)
+   campaign_set=kind=='CAMPAIGNSTATUSUPDATEMESSAGESET'
+   # Native enum names and the live service's corresponding update-message
+   # aliases identify the same wire handlers. Keep this list explicit so a
+   # newly introduced state update cannot silently fall into another handler.
+   kind={'CONTEXTUALMESSAGE':1,'CAMPAIGNSTATUSUPDATE':2,'CAMPAIGNSTATUSUPDATEMESSAGESET':2,'STOREUPDATE':3,'STOREDYNAMICUPDATE':3,'INBOXUPDATE':4,
+         'CHALLENGEUPDATE':7,'DAILYACTIONCAPSTATUS':9,'DAILYACTIONCAPSTATUSUPDATE':9,
+         'COOLDOWNSTATUS':10,'COOLDOWNSTATUSUPDATE':10,'CONQUESTPREVIEWINFO':13,
+         'GAMEEVENTUPDATE':5,'GAMEEVENTUPDATEMESSAGESET':5,'SEASONSTATUSUPDATE':12,
+         'PLAYERRATING':14,'TERRITORYDEFENSESUPDATE':15,'DEFENSESZONECAPACITYUPDATE':15,
+         'DATACRONSETEXPIRED':16,'DATACRONSETEXPIRATIONUPDATE':16,
+         'PLAYERUPDATE':11,'EPISODESTATUSUPDATE':17,'ERASTATUSUPDATE':19,'OVERVIEWDATA':20}.get(kind,int(kind) if kind.isdigit() else kind)
   kinds.add(kind);update=decode(data)
   if kind in (1,13):continue # Presentation-only contextual message / encounter preview.
   if kind==7:
@@ -215,19 +253,37 @@ def dynamic_updates(initial,messages):
    target=33 if kind==9 else 31
    initial[target]=upsert(initial.get(target,[]),update.get(1,[]))
   elif kind==2:
-   initial[62]=upsert(initial.get(62,[]),[data],key=lambda r:first(r,1,b''))
+   campaign_set=campaign_set or not update.get(2) and set(update)<={1}
+   updates=update.get(1,[]) if campaign_set else [data]
+   if campaign_set and has_unknown(update,{1}):raise ValueError('Unsupported campaign update set fields')
+   initial[62]=upsert(initial.get(62,[]),updates,key=lambda r:first(r,1,b''))
+  elif kind==11:
+   # PlayerUpdate is Guild membership metadata, distinct from native Player.
+   # An unchanged membership has no resource/quest effect. A changed Guild
+   # requires a fresh full Guild roster and therefore ends this run.
+   if has_unknown(update,{1,2,3}):raise ValueError('Unsupported player membership update fields '+str([k for k,v in update.items() if has_unknown({k:v},{1,2,3})]))
+   guild=decode(first(initial,40,b''));profile=decode(first(guild,1,b''))
+   if 1 in update and text(update,1)!=text(profile,1):raise ValueError('Guild membership changed')
+   if 3 in update:profile[21]=update[3];guild[1]=[encode(profile)];initial[40]=[encode(guild)]
+  elif kind==20:
+   if has_unknown(update,{1,2,3,4,5,6}):raise ValueError('Unsupported overview update fields')
+   overview=decode(first(initial,87,b''));overview.update(update);initial[87]=[encode(overview)]
   elif kind==4:
    inbox=decode(first(initial,16,b''));inbox[1]=upsert(inbox.get(1,[]),update.get(1,[]),removed=[r.decode() for r in update.get(2,[])])
    initial[16]=[encode(inbox)]
   elif kind==3:
-   if has_unknown(update,{1,2,13}):raise ValueError('Unsupported store update')
+   if has_unknown(update,{1,2,10,11,13}):raise ValueError('Unsupported store update')
    store=decode(first(initial,18,b''));store[1]=upsert(store.get(1,[]),update.get(1,[]),removed=[r.decode() for r in update.get(2,[])])
    store[10]=upsert(store.get(10,[]),update.get(13,[]),key=lambda r:first(r,1,2))
    initial[18]=[encode(store)]
+   if update.get(10) or update.get(11):initial[36]=upsert(initial.get(36,[]),update.get(10,[]),removed=[r.decode() for r in update.get(11,[])])
   elif kind in (17,19):
+   if kind==19:
+    merge_era_status(initial,update);continue
    target=83 if kind==17 else 84;status=decode(first(initial,target,b''))
    if text(update,1) and text(status,1) and text(update,1)!=text(status,1):raise ValueError('Active episode or Era changed')
    status.update(update);initial[target]=[encode(status)]
+  elif misc_updates.apply(initial,kind,update):pass
   else:raise ValueError('Unsupported dynamic state update '+str(kind))
  return kinds
 
@@ -292,6 +348,8 @@ class LocalSnapshot:
   import farming
   for kind in farming.REFILL_CAPS:
    if refill_count(self.initial,kind,self.profile['serverTime'])!=refill_count(self.session._initial,kind,fresh['serverTime']):valid=False
+  if not territory_updates.verify(self.initial,self.session._initial):valid=False
+  if not conquest_updates.matches(self.initial,self.session._initial):valid=False
   if not valid:raise RuntimeError('Local account state did not match the reconciliation snapshot; stopped without retrying')
  def read(self,compact):
   if self.end_only and self.profile is not None:
@@ -316,8 +374,8 @@ class LocalSnapshot:
   initial=copy.deepcopy(self.session._initial)
   try:
    dynamic_updates(initial,messages);profile=profile_from_initial(self.session,initial)
-  except (ValueError,TypeError,KeyError,IndexError,UnicodeError):
-   self.valid=False;self.stats['fallbacks']+=1;return
+  except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
+   self.unavailable('Native lookup update: '+str(failure));self.stats['fallbacks']+=1;return
   self.commit(initial,profile)
  def apply(self,service,method,payload,response):
   if not self.valid:return
@@ -332,7 +390,50 @@ class LocalSnapshot:
    delta_tags,player_tag,allowed=spec
    if not isinstance(response,dict):raise ValueError('Unsupported action response')
    if has_unknown(response,allowed):raise ValueError('Unsupported action response fields '+str([k for k,v in response.items() if has_unknown({k:v},allowed)]))
-   if not any(response.get(tag) for tag in (*delta_tags,player_tag) if tag is not None):raise ValueError('Missing action receipt')
+   state_receipt=False
+   if pair in conquest_updates.PAIRS:state_receipt=conquest_updates.apply(initial,pair,payload,response)
+   if pair in territory_updates.REPLIES:
+    territory_updates.apply(initial,pair,payload,response);state_receipt=True
+   if pair==('BattleRpc','BattleFinish'):
+    request=decode(payload)
+    if response.get(24) or response.get(25):
+     if not conquest_updates.apply_battle_finish(initial,request,response,self.battle_identifier):raise ValueError('Conquest state returned for another battle type')
+     state_receipt=True
+    if response.get(26):
+     if first(request,7,1)!=11:raise ValueError('Coliseum status returned for another battle type')
+     for raw in response[26]:
+      boss=decode(raw)
+      if not text(boss,1) or has_unknown(boss,{1,2,6}):raise ValueError('Unsupported Coliseum boss status')
+     era=decode(first(initial,84,b''));coliseum=decode(first(era,2,b''))
+     coliseum[1]=upsert(coliseum.get(1,[]),response[26]);era[2]=[encode(coliseum)];initial[84]=[encode(era)]
+     state_receipt=True
+   if pair in (('GuildRpc','GetExchangeDonationRequests'),('GuildRpc','DonateToExchangeDonationRequest')):
+    status=decode(first(response,1,b''))
+    if has_unknown(status,{1,2,3,4,5}):raise ValueError('Unsupported donation status fields')
+    delta=first(status,5,b'')
+    if method=='DonateToExchangeDonationRequest' and not delta:raise ValueError('Missing donation inventory receipt')
+    # The listing can collect delivered gear. Its optional nested delta must
+    # be applied once even though the method is otherwise a status query.
+    response={1:[delta]}
+   receipt=any(response.get(tag) for tag in (*delta_tags,player_tag) if tag is not None)
+   if service=='BattleRpc' and method in ('BattleStart','BattleFinish'):
+    request=decode(payload);battle_type=first(request,7,1)
+    if method=='BattleStart':
+     if not first(response,1,b''):raise ValueError('Missing battle entry data')
+     # Free battle entry need not change inventory. PVE still requires a
+     # known mission debit or returned energy; a battle seed alone is not
+     # proof of an unknown energy cost.
+     known_cost=mission_cost(first(request,1,b''),1) if first(request,1,b'') else None
+     if not known_cost and battle_type==10:known_cost=conquest_updates.cost(initial,request)
+     receipt=receipt or self.end_only and (battle_type in (2,3,9,11,12) or battle_type in (1,10) and known_cost is not None)
+    elif self.end_only:
+     receipt=receipt or bool(response.get(2)) or battle_type in (2,3,9,11,12) and bool(response.get(16) or response.get(17))
+     if response.get(27):
+      if battle_type!=12:raise ValueError('Era Arena banners returned for another battle type')
+      banners=decode(first(response,27,b''))
+      if has_unknown(banners,set(range(1,10))) or any(type(v) is not int or v<0 for values in banners.values() for v in values):raise ValueError('Unsupported Era Arena banners')
+      receipt=receipt or bool(banners)
+   if not receipt and not state_receipt:raise ValueError('Missing action receipt')
    bonuses={};crystal_debits=0;energy_costs={}
    for tag in delta_tags:
     for raw in response.get(tag,[]):
@@ -357,15 +458,59 @@ class LocalSnapshot:
     if not self.end_only and any(text(decode(r),1) not in owned for r in roster.get(1,[])):raise ValueError('New unit unlock needs a full snapshot')
     inventory[1]=upsert(inventory.get(1,[]),roster.get(1,[]));initial[5]=[encode(inventory)]
    request=decode(payload)
+   if pair in (('SagaRpc','LevelUpEraUnit'),('SagaRpc','EraArenaDailyReward')) and response.get(2):
+    merge_era_status(initial,decode(first(response,2,b'')))
+   if pair==('SagaRpc','EraArenaDailyReward'):
+    pvp=decode(first(initial,87,b''));arena=decode(first(pvp,4,b''));arena[12]=[0]
+    if response.get(3):arena[7]=response[3]
+    pvp[4]=[encode(arena)];initial[87]=[encode(pvp)]
+   if pair==('GuildRpc','ClaimImmediateReward'):
+    guild=decode(first(initial,40,b''));raids=[]
+    for raw in guild.get(4,[]):
+     raid=decode(raw)
+     if text(raid,1)==text(request,1):
+      ranks=repeated_int32(raid.get(30,[]));rank=first(request,2)
+      if rank not in ranks:ranks.append(rank)
+      raid[30]=ranks
+     raids.append(encode(raid))
+    guild[4]=raids;initial[40]=[encode(guild)]
    if method=='BattleStart':
     identifier=first(request,1,b'')
-    self.battle_identifier=identifier or None
+    self.battle_identifier=identifier or None;self.battle_type=first(request,7,1);self.battle_combat=None
     state=next((decode(r) for r in initial.get(62,[]) if first(decode(r),1,b'')==identifier),{})
     if not self.end_only and (first(state,2)!=7 or not returned_player.get(4)):raise ValueError('New mission or missing battle energy needs reconciliation')
     cost=mission_cost(identifier,1) if identifier else None
-    if cost:energy_costs[cost[0]]=cost[1]
-    if self.end_only and cost and cost[0] not in returned_kinds:
-     reserve_mission_energy(initial,identifier,1,getattr(self.session,'server_time',self.profile['serverTime']))
+    if not cost and self.battle_type==10:cost=conquest_updates.cost(initial,request)
+    free_type=self.battle_type in (2,3,9,11,12)
+    if self.end_only and not free_type and not cost and not returned_kinds:raise ValueError('Battle energy costs and returned energy are unavailable')
+    if cost and not free_type:energy_costs[cost[0]]=cost[1]
+    if self.end_only and cost and not free_type and cost[0] not in returned_kinds:
+     reserve_energy(initial,*cost,getattr(self.session,'server_time',self.profile['serverTime']))
+    if self.end_only and self.battle_type==2:
+     from events import UNITS
+     squad=decode(first(request,4,b''));types={UNITS.get(text(decode(r),2).split(':')[0],{}).get('type') for r in squad.get(1,[])}
+     if len(types)==1 and types.issubset({1,2}):
+      self.battle_combat=next(iter(types));kind=2 if self.battle_combat==1 else 4
+      if kind not in returned_kinds:
+       from protocol import energy_snapshot
+       player=decode(first(initial,2,b''));rows=player.get(4,[])
+       attempt=next((decode(r) for r in rows if first(decode(r),1,1)==kind),None)
+       if attempt is not None:
+        now=getattr(self.session,'server_time',self.profile['serverTime']);remaining=energy_snapshot(encode(attempt),now)['current']-1
+        if remaining<0:raise ValueError('Arena attempts would become negative')
+        maximum=first(attempt,3)
+        if remaining<maximum and first(attempt,4)<=0:raise ValueError('Arena attempt energy needs a returned native record')
+        attempt[6]=[max(0,remaining-maximum)];attempt[2]=[int(now)+max(0,maximum-remaining)*first(attempt,4)]
+        player[4]=upsert(rows,[encode(attempt)],key=lambda r:first(r,1,1));initial[2]=[encode(player)]
+    if self.end_only and self.battle_type==12:
+     from free_rewards import seconds
+     caps=initial.get(33,[]);matches=[decode(r) for r in caps if 'ERAARENA' in text(decode(r),1).replace('_','').upper()]
+     if len(matches)>1:raise ValueError('Era Arena attempt count is ambiguous')
+     cap=matches[0] if matches else {1:[b'ERA_ARENA_BATTLE_CAP'],5:[0]}
+     now=getattr(self.session,'server_time',self.profile['serverTime']);used=first(cap,2) if not first(cap,5,1) or seconds(first(cap,4))>now else 0
+     cap[2]=[used+1]
+     if first(cap,5,1) and seconds(first(cap,4))<=now:cap[5]=[0]
+     initial[33]=upsert(caps,[encode(cap)])
    if method=='RedeemGrindTicketsMulti':
     for raw in request.get(1,[]):
      entry=decode(raw);identifier=first(entry,1,b'');count=first(entry,2,1)
@@ -376,6 +521,15 @@ class LocalSnapshot:
     if response.get(4):merge_war_status(initial,response[4])
    if method=='ClaimWarChest' and response.get(4):merge_war_status(initial,response[4])
    if method=='BattleFinish' and response.get(17):merge_war_status(initial,response[17])
+   if method=='BattleFinish' and self.end_only:
+    battle_type=first(request,7,1);rank=first(decode(first(response,16,b'')),1)
+    if battle_type==12:
+     pvp=decode(first(initial,87,b''));arena=decode(first(pvp,4,b''));arena[10]=[1]
+     if rank>0:arena[7]=[rank]
+     pvp[4]=[encode(arena)];initial[87]=[encode(pvp)]
+    elif battle_type==2 and rank>0 and getattr(self,'battle_combat',None) in (1,2):
+     pvp=decode(first(initial,87,b''));arena=decode(first(pvp,4,b''));arena[self.battle_combat]=[rank]
+     pvp[4]=[encode(arena)];initial[87]=[encode(pvp)]
    if method=='ResetWar' and response.get(2):initial[35]=upsert(initial.get(35,[]),response[2])
    if method=='UpdateInbox':
     inbox=decode(first(initial,16,b''));inbox[1]=upsert(inbox.get(1,[]),[],removed=[text(request,1)]);initial[16]=[encode(inbox)]
@@ -491,7 +645,10 @@ class LocalSnapshot:
   session._smart_snapshot=None
   try:profile=account_snapshot(session)
   finally:session._smart_snapshot=self
+  gac_setup=sys.modules.get('gac_auto_setup')
+  defense_ok=gac_setup.reconcile_smart_saves(session,session._initial) if gac_setup is not None else True
   self.observe(profile)
+  if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
   return profile
 
 def tracked(fn=None,*,end_only=False):

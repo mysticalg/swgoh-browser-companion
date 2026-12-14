@@ -136,7 +136,11 @@ def farm_targets(initial,profile,goal,include_quests=False,required=None,priorit
 def farm(session,goal,crystals,progress,include_quests=False):
  from protocol import account_snapshot,finish_snapshot
  from rewards import RewardTotals
- totals=RewardTotals();profile=account_snapshot(session);spent=0;results=[];excluded=set();error=None
+ totals=RewardTotals();profile=account_snapshot(session);spent=0;sims=0;results=[];excluded=set();error=None;reason=None
+ def report_farming(value):
+  if not isinstance(value,dict):progress(value);return
+  used=value.get('spent',0);count=value.get('sims',0)
+  progress(dict(value,spent=spent+(max(0,used) if type(used) is int else 0),crystalsSpent=spent+(max(0,used) if type(used) is int else 0),sims=sims+(max(0,count) if type(count) is int else 0)))
  # Quest/mod dependency planning is invariant while this stage farms: no
  # roster or quest state changes occur inside it. Recomputing the complete
  # graph for every node batch was CPU-heavy and could starve the live output.
@@ -144,23 +148,42 @@ def farm(session,goal,crystals,progress,include_quests=False):
  priority_cached=not goal and include_quests
  priority_rows=gear_farm_priority(session._initial,profile) if priority_cached else None
  emit('Material route plan ready · '+str(len(required))+' required item types')
- progress(dict(current='Required materials farming · route plan ready',running=True,results=list(results),crystalsSpent=spent))
+ progress(dict(current='Required materials farming · route plan ready',running=True,results=list(results),sims=sims,crystalsSpent=spent))
  for iteration in range(200):
   job_control.checkpoint()
   if iteration and iteration%5==0:
-   emit(f'Material route planning heartbeat · batch {iteration}', 'info')
-   progress(dict(current=f'Required materials farming · batch {iteration}',running=True,results=list(results),crystalsSpent=spent))
+   emit(f'Material farming · {sims} SIMs completed · {spent} crystals spent · route check {iteration}', 'info')
+   progress(dict(current=f'Required materials farming · {sims} SIMs · {spent} crystals spent · route check {iteration}',running=True,results=list(results),sims=sims,crystalsSpent=spent))
   nodes=farm_targets(session._initial,profile,goal,include_quests=include_quests,required=required,priority_rows=priority_rows,priority_cached=priority_cached)
-  choices=[n for n in nodes if n['id'] not in excluded and (farming.energy(profile,n['energyType'])>=n['cost'] or spent<crystals)]
-  if not choices:break
+  candidates=[n for n in nodes if n['id'] not in excluded and not n.get('blocked')]
+  allowance=min(max(0,crystals-spent),farming.balance(profile,2));quotes={}
+  def eligible(row):
+   if farming.energy(profile,row['energyType'])>=row['cost']:return True
+   if allowance<=0:return False
+   kind=row['energyType']
+   # Cached gear-priority rows can outlive a cheap refill tier. Reprice from
+   # held native caps once per energy kind; this never requests the account.
+   if kind not in quotes:quotes[kind]=farming.refill_quote(session._initial,kind,profile['serverTime'])
+   quote=quotes[kind]
+   return bool(quote and type(quote.get('price')) is int and 0<quote['price']<=allowance)
+  choices=[n for n in candidates if eligible(n)]
+  if not choices:
+   if candidates:reason='No useful route has enough current energy or an affordable allowed refill'
+   elif nodes:reason='All useful routes are blocked or were already checked without progress'
+   else:reason='No outstanding material farming route remains'
+   status='blocked' if nodes else 'complete'
+   results.append(dict(activity='Required materials farming',status=status,reason=reason))
+   emit(f'Material farming {status} · {sims} SIMs completed · {spent} crystals spent · '+reason)
+   progress(dict(current='Required materials farming · '+reason,running=True,results=list(results),sims=sims,crystalsSpent=spent))
+   break
   # Actual drops are checked after each small batch; the dependency plan stays
   # fixed for this stage because no roster or quest state changes here.
   row=min(choices,key=lambda n:(farming.energy(profile,n['energyType'])<n['cost'],n['economicPriority'],-n.get('creditPerSim',0)/n['cost'],-n['dependencyDropCoverage'],n['cost'],n['id']))
   before=farming.balance(profile,2)
   before_credits=farming.balance(profile,1)
   maximum=min(10,math.ceil(row['creditShortfall']/row['creditPerSim'])) if row.get('creditPerSim') else 10
-  profile,result=farming.run(session,dict(nodeId=row['id'],crystalLimit=max(0,crystals-spent),maxSims=maximum),progress,enrich_result=False)
-  spent+=max(max(0,before-farming.balance(profile,2)),result.get('spent',0));results.extend(result.get('results',[]))
+  profile,result=farming.run(session,dict(nodeId=row['id'],crystalLimit=max(0,crystals-spent),maxSims=maximum),report_farming,enrich_result=False)
+  spent+=max(max(0,before-farming.balance(profile,2)),result.get('spent',0));sims+=max(0,result.get('sims',0));results.extend(result.get('results',[]))
   previous=totals.receipts;totals.restore(result);totals.receipts+=previous
   if row.get('creditPerSim') and farming.balance(profile,1)-before_credits<result.get('sims',0)*row['creditPerSim']:error='Mod-node credit reward did not match the game preview; stopped without retrying';break
   if result.get('error'):
@@ -169,9 +192,10 @@ def farm(session,goal,crystals,progress,include_quests=False):
    error=result['error'];break
   if not result.get('sims'):excluded.add(row['id'])
   if spent>crystals:error='Crystal spending exceeded the objective allowance; stopped';break
+  progress(dict(current=f'Required materials farming · {sims} SIMs completed · {spent} crystals spent',running=True,results=list(results),sims=sims,crystalsSpent=spent))
  plan=energy_plan(session._initial,profile,goal,include_quests=True) if include_quests else energy_plan(session._initial,profile,goal)
  results.extend(dict(activity=r['name']+' energy',status='available' if r['usefulNodes'] else 'no useful route',reason=f"{r['energy']} energy · {r['reason']}") for r in plan)
- return profile,dict(results=results,crystalsSpent=spent,error=error,running=False,energyPlan=plan,**totals.snapshot())
+ return profile,dict(results=results,sims=sims,crystalsSpent=spent,error=error,reason=reason,running=False,energyPlan=plan,**totals.snapshot())
 
 def energy_plan(initial,profile,goal,include_quests=False):
  all_nodes=farming.nodes(initial,profile);useful=farm_targets(initial,profile,goal,include_quests=True) if include_quests else farm_targets(initial,profile,goal);rows=[]

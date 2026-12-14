@@ -10,9 +10,23 @@ import account_planning
 
 _state=None
 _lock=None
-_INSTALL_VERSION=9
+_INSTALL_VERSION=11
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
+# Native Conquest previews have no inventory receipt or purchase.
+# Dynamic envelope messages still pass through LocalSnapshot.apply_push below.
+READ_ONLY_RPC.add(('ConquestRpc','GetConquestDynamicPreview'))
+
+def read_only_rpc(pair,payload=b''):
+ if pair in READ_ONLY_RPC:return True
+ if pair!=('SagaRpc','EraArenaMatchmaking') or not isinstance(payload,(bytes,bytearray)):return False
+ # A normal opponent lookup has reroll=false (including an omitted default).
+ # Rerolls change the account's allowance and must keep mutation handling.
+ from protocol import decode
+ try:request=decode(payload)
+ except (ValueError,TypeError,IndexError):return False
+ values=request.get(1,[])
+ return set(request)<={1} and (not values or len(values)==1 and type(values[0]) is int and values[0]==0)
 _last_resource_balances=globals().get('_last_resource_balances',{})
 _CURRENCY_NAMES={1:'Credits',2:'Crystals',4:'Ally points',8:'Galactic Conquest keycards',9:'Episode keycards',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',18:'Guild bank currency',19:'Ship building materials',20:'Raid currency Mk I',21:'Raid currency Mk II',22:'Raid currency Mk III',23:'Raid currency Mk IV',24:'Raid currency Mk V',25:'Raid currency Mk VI',26:'Raid currency Mk VII',27:'Raid currency Mk VIII',28:'Raid currency Mk IX',29:'Raid currency Mk X',30:'Raid currency Mk XI',31:'Raid currency Mk XII',32:'Territory Battle currency',33:'Season currency',34:'Territory Battle currency II',35:'Galactic Bundle currency',36:'Light Side currency',37:'Dark Side currency',38:'Galactic Challenge currency',39:'Conquest credits',40:'Datacron currency',41:'Mod reroll currency',42:'Territory Battle currency III',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III',46:'Raid currency Mk IV',47:'Galactic Legend event currency',48:'Episode currency',49:'Era currency',50:'Era upgrade currency',51:'Arena currency'}
 _ENERGY_NAMES={1:'Regular energy',3:'Fleet energy',4:'Ship challenge energy',5:'Cantina energy',6:'Mod energy',7:'Conquest energy'}
@@ -198,9 +212,9 @@ def install(session_class=None):
   if getattr(self,'_account_updates_rpc_depth',0):return original_rpc(self,*args,**kwargs)
   # Read-only lookups do not invalidate an adjacent snapshot. Any mutation,
   # including a failed/uncertain write, forces a fresh server verification.
-  pair=tuple(args[:2]);local=getattr(self,'_smart_snapshot',None)
+  pair=tuple(args[:2]);payload=args[2] if len(args)>2 else kwargs.get('payload',b'');read_only=read_only_rpc(pair,payload);local=getattr(self,'_smart_snapshot',None)
   if local is not None:local.before_rpc(*pair)
-  if pair not in READ_ONLY_RPC:
+  if not read_only:
    self._account_read_cache=None;self._account_enriched_cache=None
    if pair!=('PlayerRpc','GetInitialData'):self._smart_final_scope=None
    if local is not None and pair!=('PlayerRpc','GetInitialData'):local.write_attempted=True
@@ -209,16 +223,21 @@ def install(session_class=None):
   started=time.perf_counter()
   self._account_updates_rpc_depth=1
   try:response=original_rpc(self,*args,**kwargs)
-  except BaseException:
-   if local is not None:
-    local.valid=False;self._account_read_cache=None;self._account_enriched_cache=None
+  except BaseException as failure:
+   # A failed pure lookup cannot have spent or changed account values. Its
+   # exception still reaches task/session failure policy; only an attempted
+   # mutation makes the held projection uncertain.
+   if local is not None and not read_only:
+    code=getattr(failure,'code',None)
+    reason=f'{pair[0]}.{pair[1]}: server response code {code}' if type(code) is int else f'{pair[0]}.{pair[1]}: request could not be confirmed ({type(failure).__name__})'
+    local.unavailable(reason);self._account_read_cache=None;self._account_enriched_cache=None
    raise
   finally:
    self._account_updates_rpc_depth=0
    if measured:account_planning.record(self,'accountReadSeconds',time.perf_counter()-started)
-  if local is not None and pair not in READ_ONLY_RPC and pair!=('PlayerRpc','GetInitialData'):
-   local.apply(*pair,args[2] if len(args)>2 else kwargs.get('payload',b''),response)
-  elif local is not None and pair in READ_ONLY_RPC:
+  if local is not None and not read_only and pair!=('PlayerRpc','GetInitialData'):
+   local.apply(*pair,payload,response)
+  elif local is not None and read_only:
    local.apply_push()
   return response
 
