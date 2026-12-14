@@ -6,7 +6,7 @@ export function liveControlRequest(path,payload,{supported=false,busy=false,all=
  const allyCodes=refill||!all?[accountCode(target)]:codes.map(accountCode);
  return {path:'/api/live-controls',payload:{allyCodes:[...new Set(allyCodes.filter(Boolean))],kind:refill?'energy.refill':'refresh',payload:refill?payload:{},requestId}};
 }
-const resourceFields=['name','guild','level','xp','roster','rosterCount','currencies','energy','energyRefillQuotes','dailyResetAt','portraitId','balanceRevision','balanceSyncedAt','dailies','inbox','freeClaims','snapshotRevision','snapshotSource','pendingReconciliation'];
+const resourceFields=['name','guild','guildId','guildMemberLevel','level','xp','roster','rosterCount','currencies','energy','energyRefillQuotes','dailyResetAt','portraitId','balanceRevision','balanceSyncedAt','dailies','inbox','freeClaims','snapshotRevision','snapshotSource','pendingReconciliation'];
 
 export function scopedAccountData(data,{all=false,code='',cached}={}){
  if(all){

@@ -12,7 +12,7 @@ import account_planning
 _state=None
 _lock=None
 _INSTALL_VERSION=11
-RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','guild','highestGalacticPower','roster','rosterCount')
+RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','guild','guildId','guildMemberLevel','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 # Native Conquest previews have no inventory receipt or purchase.
 # Dynamic envelope messages still pass through LocalSnapshot.apply_push below.
@@ -78,16 +78,19 @@ def bind(state,lock):
  # Recompute manual offers from held native caps after a feature reload.
  # This updates old disabled tiles without refreshing any game account.
  from farming import refill_quote
+ from guild_identity import membership as guild_membership
  with lock:
   for code,record in state.get('_accountInspection',{}).items():
    initial=record.get('initial',{});profile=record.get('profile',{})
    if not initial or str(profile.get('allyCode') or '')!=str(code):continue
    quotes={kind:refill_quote(initial,kind,profile.get('serverTime',time.time()),apply_policy=False) for kind in (1,3,5,6,7)}
+   membership=guild_membership(initial)
    candidates=[profile,record.get('rendered'),state.get('profile'),*state.get('accountBalances',{}).get('accounts',[])]
    for candidate in candidates:
     if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):
      candidate['energyRefillQuotes']=copy.deepcopy(quotes)
      if 'guild' in profile:candidate['guild']=profile['guild']
+     candidate.update(membership)
 
 def publish(session,profile,*,confirmation='snapshot'):
  initial=getattr(session,'_initial',{})

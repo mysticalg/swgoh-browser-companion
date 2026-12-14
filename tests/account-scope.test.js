@@ -43,6 +43,13 @@ test('individual inspection uses that account snapshot and its live balance upda
  const view=scopedAccountData(data,{code:'987654321',cached});
  assert.equal(view.allAccounts,false);assert.equal(view.profile.name,'Second');assert.equal(view.profile.currencies[0].quantity,42);assert.equal(view.profile.roster[0].definition,'SECOND');assert.deepEqual(view.profile.objectives,[{id:'second'}]);assert.deepEqual(view.actionResults,{});assert.equal(view.profile.inspectionCached,true);
 });
+test('new native guild membership overrides a stale inspected leader role, including an explicit guild leave',()=>{
+ const data=fixture(),cached={allyCode:'987654321',guild:'Old guild',guildId:'old',guildMemberLevel:4};
+ data.accountBalances.accounts[0]={...data.accountBalances.accounts[0],guild:'New guild',guildId:'new',guildMemberLevel:2};
+ const member=scopedAccountData(data,{code:'987654321',cached});assert.equal(member.profile.guildId,'new');assert.equal(member.profile.guildMemberLevel,2);
+ data.accountBalances.accounts[0]={...data.accountBalances.accounts[0],guild:'',guildId:'',guildMemberLevel:null};
+ const left=scopedAccountData(data,{code:'987654321',cached});assert.equal(left.profile.guildId,'');assert.equal(left.profile.guildMemberLevel,null);
+});
 
 test('running Smart daily and roster projections replace an older inspected snapshot and keep pending markers',()=>{
  const data=fixture();data.multiRun={running:true,accounts:[{allyCode:'987654321',balanceSyncedAt:100,roster:[{definition:'SECOND',gear:8}],dailies:[{id:'energy',current:600,target:600}],snapshotRevision:'smart-local:1',snapshotSource:'action-updates',pendingReconciliation:true}]};

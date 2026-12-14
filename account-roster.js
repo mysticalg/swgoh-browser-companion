@@ -1,4 +1,5 @@
 import {dailyResetView} from './daily-reset-view.js';
+import {cantinaGuildFields} from './cantina-guild-identity.js';
 import {createGuildManagement} from './guild-management-ui.js';
 import {companionEndpoint} from './companion-endpoint.js';
 import {createConnectionNotice} from './connection-notice.js';
@@ -189,7 +190,7 @@ function publishCantinaRoster(raw){
 
   const reportedPortraitId=[row.portraitId,profile.portraitId].find(id=>id!==undefined&&id!==null&&id!=='')??'',{portraitId,portraitSource}=selectedCantinaPortrait({reported:reportedPortraitId,cached:accountPortraits[code],definitions:playerPortraitCatalogue.definitions}),portraitTexture=playerPortraitCatalogue.definitions[portraitId]?.texture||'';
 
-  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',guild:row.guild??profile.guild??saved.guild??'',guildKnown:Object.hasOwn(row,'guild')||Object.hasOwn(profile,'guild')||Object.hasOwn(saved,'guild'),level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitSource,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
+  return {allyCode:code,name:row.name||profile.name||saved.name||'SWGoH account',...cantinaGuildFields(row,profile,saved),level:Number(row.level??profile.level)||0,highestGalacticPower:Number(row.highestGalacticPower??profile.highestGalacticPower)||0,portraitId,portraitSource,portraitTexture,fallbackPortrait:meta?.portrait||'',fallbackCharacter:meta?.name||'',fallbackDefinition:best?.definition||'',rosterConfirmed:Boolean((row.snapshotRevision||row.syncedAt||profile.snapshotRevision||profile.syncedAt)&&roster.length),ownedDefinitions:roster.filter(unit=>catalogue.units[unit.definition]?.type===1).map(unit=>unit.definition).filter(Boolean).sort(),cantinaUnlockHistory:profile.cantinaUnlockHistory||row.cantinaUnlockHistory||null};
 
  });
 

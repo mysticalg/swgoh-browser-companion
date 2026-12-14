@@ -1,13 +1,18 @@
 import {createAccountSocialClient} from './account-social-client.js';
 import './cantina-social.css';
+import {isCantinaGuildLeader} from './cantina-guild-identity.js';
 
 export function guildCaption(account){return account.guild||((account.guildKnown===true)?'No guild':'Guild not loaded');}
 export function updateCantinaIdentity(label,account){
  const identity=label.querySelector('.cantinaidentity');if(!identity)return;
  const name=identity.querySelector('strong'),detail=identity.querySelector('small');
- if(name)name.textContent=account.name;
- let guild=identity.querySelector('.cantinaguild');if(!guild){guild=label.ownerDocument.createElement('span');guild.className='cantinaguild';name?.after(guild);}
- guild.textContent=guildCaption(account);guild.title=guild.textContent;
+ if(name&&name.textContent!==account.name)name.textContent=account.name;
+ let nameRow=identity.querySelector('.cantinanamerow');if(!nameRow&&name){nameRow=label.ownerDocument.createElement('span');nameRow.className='cantinanamerow';name.before(nameRow);nameRow.append(name);}
+ const leader=isCantinaGuildLeader(account);let badge=identity.querySelector('.cantinaguildleader');
+ if(leader&&!badge){badge=label.ownerDocument.createElement('span');badge.className='cantinaguildleader';badge.title='Guild leader';badge.setAttribute('role','img');badge.setAttribute('aria-label','Guild leader');const icon=label.ownerDocument.createElement('img');icon.src=new URL('./assets/icons/icon_guild_raid_points.webp',import.meta.url).href;icon.alt='';icon.width=14;icon.height=14;badge.append(icon);nameRow?.append(badge);}else if(!leader&&badge)badge.remove();
+ const inspect=label.querySelector('.cantinainspect');if(inspect){const caption=`Inspect ${account.name}${leader?' · Guild leader':''}`;inspect.setAttribute('aria-label',caption);inspect.title=caption;}
+ let guild=identity.querySelector('.cantinaguild');if(!guild){guild=label.ownerDocument.createElement('span');guild.className='cantinaguild';}if(nameRow&&nameRow.nextSibling!==guild)nameRow.after(guild);
+ const guildName=guildCaption(account);if(guild.textContent!==guildName)guild.textContent=guildName;guild.title=guildName;
  if(detail)detail.textContent=`Level ${account.level||'—'} · GP ${Number(account.highestGalacticPower||0).toLocaleString('en-GB')}`;
 }
 
@@ -21,7 +26,7 @@ export function mountCantinaSocial({doc=document,win=window,client=createAccount
   const peerText=node('p',`${peer.name} · ${guildCaption(peer)}`),label=node('label','From account'),select=node('select');select.setAttribute('aria-label','Acting account');
   for(const account of accounts.filter(row=>String(row.allyCode)!==target)){const option=node('option',`${account.name} · ${guildCaption(account)}`);option.value=String(account.allyCode);select.append(option);}
   const active=String(latest.profile?.allyCode||'');if([...select.options].some(row=>row.value===active))select.value=active;label.append(select);
-  const note=node('p',kind==='ally'?'Send an ally request and accept it on the other saved account.':'Open guilds join immediately. Approval-based guilds receive a join request. Existing guild membership is preserved.'),notice=node('p',''),button=node('button',kind==='ally'?'Make allies':'Join / request membership');notice.role='status';notice.setAttribute('aria-live','polite');
+  const note=node('p',kind==='ally'?'Send an ally request and accept it on the other saved account.':'After checking entry requirements and space, this account leaves its current guild and joins the chosen guild. Approval-based guilds receive a join request. Guild leaders must transfer leadership first.'),notice=node('p',''),button=node('button',kind==='ally'?'Make allies':'Join / request membership');notice.role='status';notice.setAttribute('aria-live','polite');
   button.type='button';button.disabled=pending||!select.value||Boolean(latest.busy)||(kind==='guild'&&!peer.guild);select.disabled=pending;
   button.onclick=async()=>{
    if(pending)return;const source=select.value;pending=true;button.disabled=true;select.disabled=true;notice.textContent=kind==='ally'?'Connecting the two accounts…':'Checking guild requirements…';

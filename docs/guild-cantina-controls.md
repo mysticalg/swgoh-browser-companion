@@ -1,12 +1,17 @@
 # Guild and Cantina controls
 
-Each saved account nameplate shows its cached guild under the player name.
+Each saved account nameplate shows its cached guild under the player name. A
+guild icon marks the leader when the account snapshot confirms that role.
 Hover or focus the plate to reveal **Ally** and **Guild** (always visible on touch
 screens). Choose the acting saved account in the dialog. **Make allies** sends a
 request, then accepts the matching ally inbox message on the other account.
 Existing allies and pending requests are detected before sending. Guild joining
 uses the destination account’s current guild; open guilds join, approval guilds
-receive a request. Accounts in another guild must leave it in the game first.
+receive a request. Entry level, recruitment and available space are checked
+before a member or officer automatically leaves their old guild. Departure is
+confirmed before joining. Guild leaders must transfer leadership first; joining
+does not choose a successor or disband their old guild. An approval request can
+leave the account without a guild until the destination approves it.
 
 Open an account and choose **Load guild management** in its details. Members can
 inspect the roster. The current leader can change recruitment, promote/demote,

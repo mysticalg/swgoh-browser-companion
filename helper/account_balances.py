@@ -12,6 +12,8 @@ def summary(profile):
         'allyCode': str(profile.get('allyCode') or ''),
         'name': str(profile.get('name') or 'SWGoH account'),
         'guild': str(profile.get('guild') or ''),
+        'guildId': str(profile.get('guildId') or ''),
+        'guildMemberLevel': profile.get('guildMemberLevel') if type(profile.get('guildMemberLevel')) is int else None,
         'portraitId': str(profile.get('portraitId') or ''),
         'level': int(profile.get('level') or 0),
         'highestGalacticPower': int(profile.get('highestGalacticPower') or profile.get('galacticPower') or 0),
