@@ -27,6 +27,8 @@ class ReconciliationDiagnosticTests(unittest.TestCase):
   self.assertIn(dict(domain='currency',field='bonus',expected=0,actual=1,currencyType=2),issues)
   energy=next(row for row in issues if row['domain']=='energy')
   self.assertEqual((energy['expected'],energy['actual'],energy['allowedRegeneration']),(100,80,3))
+  self.assertEqual((energy['expectedMaximum'],energy['actualMaximum'],energy['expectedOverflow'],energy['actualOverflow']),(100,100,0,0))
+  self.assertEqual((energy['expectedFullAt'],energy['actualFullAt']),(NOW,NOW))
   self.assertIn(dict(domain='inventory',field='quantity',expected=10,actual=6,inventoryField=5,itemId='material'),issues)
 
  def test_reports_unit_progress_slots_skills_and_challenge_flags(self):

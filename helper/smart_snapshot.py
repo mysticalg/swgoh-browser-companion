@@ -12,9 +12,10 @@ from receipt_state import has_unknown,verify_resources
 import smart_conquest_updates as conquest_updates
 import smart_territory_updates as territory_updates
 import smart_dynamic_updates as misc_updates
+import energy_bonus_projection as energy_bonus
 # The idle feature loader refreshes this owner module; refresh its adapters
 # too so an existing linked Session gets the same implementation as new ones.
-importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates)
+importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates);importlib.reload(energy_bonus)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
@@ -119,6 +120,22 @@ def reserve_energy(initial,kind,amount,now):
  maximum=first(energy,3);energy[6]=[max(0,remaining-maximum)]
  energy[2]=[int(now)+max(0,maximum-remaining)*first(energy,4)]
  player[4]=upsert(rows,[encode(energy)],key=lambda r:first(r,1,1));initial[2]=[encode(player)]
+
+
+def levelup_energy_debits(pair,request,initial):
+ """Fixed energy costs for reconciling explicit level-up bonus receipts."""
+ costs={}
+ if pair==('BattleRpc','RedeemGrindTicketsMulti'):
+  for raw in request.get(1,[]):
+   entry=decode(raw);identifier=first(entry,1,b'');cost=mission_cost(identifier,first(entry,2,1)) if identifier else None
+   if cost is None:raise ValueError('Level-up mission energy debit is unavailable')
+   costs[cost[0]]=costs.get(cost[0],0)+cost[1]
+ elif pair==('BattleRpc','BattleStart') and first(request,7,1) not in (2,3,9,11,12):
+  identifier=first(request,1,b'');cost=mission_cost(identifier,1) if identifier else None
+  if cost is None and first(request,7,1)==10:cost=conquest_updates.cost(initial,request)
+  if cost is None:raise ValueError('Level-up battle energy debit is unavailable')
+  costs[cost[0]]=cost[1]
+ return costs
 
 def merge_war_status(initial,updates):
  rows=initial.get(35,[])
@@ -370,6 +387,38 @@ def campaign_status_message_shape(raw):
   return all(len(values)==1 and all(isinstance(value,bytes) if tag!=4 else type(value) is int for value in values) for tag,values in identifier.items())
  except (ValueError,TypeError,IndexError,UnicodeError):return False
 
+def contextual_message_groups(initial,update):
+ """ContextualMessageInterceptor1584770: append groups, then remove IDs.
+
+ InitialDataResponse17 is the same active-message table populated by
+ PlayerService19863D0. These records schedule dialogs/tutorial presentation;
+ nested message bytes are retained without executing their UI actions.
+ """
+ if has_unknown(update,{1,2}):raise ValueError('Unsupported contextual-message group-set fields')
+ def identity(raw):
+  if not isinstance(raw,bytes) or not raw:raise ValueError('Missing contextual-message group identity')
+  try:return raw.decode('utf8')
+  except UnicodeError:raise ValueError('Invalid contextual-message group identity') from None
+ added=[]
+ for raw in update.get(1,[]):
+  if not isinstance(raw,bytes):raise ValueError('Invalid contextual-message group record')
+  group=decode(raw)
+  if has_unknown(group,{1,2,3,4,5,6,7,8}):raise ValueError('Unsupported contextual-message group fields')
+  for tag,values in group.items():
+   if tag not in {1,2,3,4,5,6,7,8}:continue
+   if tag!=3 and len(values)!=1:raise ValueError('Ambiguous contextual-message group field')
+   if tag in {1,2,3}:
+    if any(not isinstance(value,bytes) for value in values):raise ValueError('Invalid contextual-message group text or message')
+   elif any(type(value) is not int or not 0<=value<2**64 for value in values):raise ValueError('Invalid contextual-message group scalar')
+   if tag in {5,8} and values[0] not in (0,1):raise ValueError('Invalid contextual-message group flag')
+  identity(first(group,1,b''));added.append(raw)
+ removed={identity(raw) for raw in update.get(2,[])}
+ # The native domain uses AddRange, not replacement by group ID. Removing
+ # a group afterwards removes every matching entry, including a new one.
+ if added or removed:
+  rows=list(initial.get(17,[]))+added
+  initial[17]=[raw for raw in rows if text(decode(raw),1) not in removed]
+
 def dynamic_updates(initial,messages):
  """Apply native push records in order, after the RPC's inventory receipt."""
  kinds=set()
@@ -382,7 +431,7 @@ def dynamic_updates(initial,messages):
    # Native enum names and the live service's corresponding update-message
    # aliases identify the same wire handlers. Keep this list explicit so a
    # newly introduced state update cannot silently fall into another handler.
-   kind={'CONTEXTUALMESSAGE':1,'CAMPAIGNSTATUSUPDATE':2,'CAMPAIGNSTATUSUPDATEMESSAGESET':2,'STOREUPDATE':3,'STOREDYNAMICUPDATE':3,'INBOXUPDATE':4,
+   kind={'CONTEXTUALMESSAGE':1,'CONTEXTUALMESSAGEGROUPSET':1,'CAMPAIGNSTATUSUPDATE':2,'CAMPAIGNSTATUSUPDATEMESSAGESET':2,'STOREUPDATE':3,'STOREDYNAMICUPDATE':3,'INBOXUPDATE':4,
          'CHALLENGEUPDATE':7,'DAILYACTIONCAPSTATUS':9,'DAILYACTIONCAPSTATUSUPDATE':9,
          'COOLDOWNSTATUS':10,'COOLDOWNSTATUSUPDATE':10,'CONQUESTPREVIEWINFO':13,
          'GAMEEVENTUPDATE':5,'GAMEEVENTUPDATEMESSAGESET':5,'SEASONSTATUSUPDATE':12,
@@ -390,8 +439,9 @@ def dynamic_updates(initial,messages):
          'DATACRONSETEXPIRED':16,'DATACRONSETEXPIRATIONUPDATE':16,
          'PLAYERUPDATE':11,'EPISODESTATUSUPDATE':17,'ERASTATUSUPDATE':19,'OVERVIEWDATA':20}.get(kind,int(kind) if kind.isdigit() else kind)
   kinds.add(kind);update=decode(data)
-  if kind in (1,13):continue # Presentation-only contextual message / encounter preview.
-  if kind==7:
+  if kind==13:continue # Presentation-only encounter preview.
+  if kind==1:contextual_message_groups(initial,update)
+  elif kind==7:
    initial[21]=upsert(initial.get(21,[]),update.get(1,[]),removed=[r.decode() for r in update.get(3,[])])
    if 2 in update:initial[22]=update[2]
   elif kind in (9,10):
@@ -501,7 +551,8 @@ class LocalSnapshot:
    expected=before.get('current',0);actual=after.get('current',0);rate=before.get('regenSeconds',0)
    allowed=int(elapsed/rate)+1 if rate and rate>0 else 1
    if not 0<=actual-expected<=allowed:
-    issue('energy','current',expected,actual,energyType=kind,allowedRegeneration=allowed,elapsedSeconds=elapsed,regenSeconds=rate)
+    issue('energy','current',expected,actual,energyType=kind,allowedRegeneration=allowed,elapsedSeconds=elapsed,regenSeconds=rate,
+          expectedMaximum=before.get('maximum'),actualMaximum=after.get('maximum'),expectedOverflow=before.get('overflow'),actualOverflow=after.get('overflow'),expectedFullAt=before.get('fullAt'),actualFullAt=after.get('fullAt'))
   # Keep the original resource verifier's strength: inventory is checked as
   # part of the energy-kind verification, not when the profile has no kinds.
   if kinds:
@@ -654,7 +705,7 @@ class LocalSnapshot:
       if has_unknown(banners,set(range(1,10))) or any(type(v) is not int or v<0 for values in banners.values() for v in values):raise ValueError('Unsupported Era Arena banners')
       receipt=receipt or bool(banners)
    if not receipt and not state_receipt:raise ValueError('Missing action receipt')
-   bonuses={};crystal_debits=0;energy_costs={}
+   bonuses={};crystal_debits=0;energy_costs={};before_player=decode(first(initial,2,b''))
    for tag in delta_tags:
     for raw in response.get(tag,[]):
      for kind,amount in inventory_delta(initial,raw,allow_unlocks=self.end_only,mod_overflow=overflow_mods,now=getattr(self.session,'server_time',self.profile['serverTime'])).items():bonuses[kind]=bonuses.get(kind,0)+amount
@@ -664,13 +715,25 @@ class LocalSnapshot:
    returned_player=decode(first(response,player_tag,b'')) if player_tag is not None else {}
    if returned_player:player_update(initial,encode(returned_player),allow_level_change=self.end_only)
    player=decode(first(initial,2,b''));returned_kinds={first(decode(r),1,1) for r in returned_player.get(4,[])}
+   level_up=self.end_only and type(first(returned_player,3)) is int and first(returned_player,3)>first(before_player,3)
+   if level_up:
+    from operation_log import emit
+    credits=', '.join(f'{kind}: +{amount}' for kind,amount in bonuses.items() if type(kind) is int and amount>0) or 'none'
+    emit(f'Player level {first(before_player,3)} → {first(returned_player,3)} · explicit energy bonus receipts: {credits}')
+   bonus_debits=levelup_energy_debits(pair,decode(payload),initial) if level_up and any(kind in returned_kinds and amount>0 for kind,amount in bonuses.items()) else {}
    for kind,amount in bonuses.items():
-    if kind in returned_kinds:continue
-    rows=player.get(4,[]);energy=next((decode(r) for r in rows if first(decode(r),1,1)==kind),None)
-    if energy is None:raise ValueError('Missing energy record')
-    overflow=first(energy,6)+amount
-    if overflow<0:raise ValueError('Unsupported energy debit')
-    energy[6]=[overflow];player[4]=upsert(rows,[encode(energy)],key=lambda r:first(r,1,1))
+    if kind in returned_kinds:
+     if not level_up or amount<=0:continue
+     state=energy_bonus.disposition(before_player,returned_player,kind,amount,bonus_debits.get(kind,0),self.profile['serverTime'],getattr(self.session,'server_time',self.profile['serverTime']))
+     emit(f'Level-up energy receipt · type {kind} · +{amount} '+('already included in returned values' if state=='included' else 'applied once to returned pre-bonus values'))
+     if state=='included':continue
+    if amount<0:
+     rows=player.get(4,[]);energy=next((decode(r) for r in rows if first(decode(r),1,1)==kind),None)
+     if energy is None:raise ValueError('Missing energy record')
+     overflow=first(energy,6)+amount
+     if overflow<0:raise ValueError('Unsupported energy debit')
+     energy[6]=[overflow];player[4]=upsert(rows,[encode(energy)],key=lambda r:first(r,1,1))
+    else:energy_bonus.credit(player,kind,amount,getattr(self.session,'server_time',self.profile['serverTime']))
    initial[2]=[encode(player)]
    if pair==('BattleRpc','BattleFinish') and response.get(2):
     roster=decode(first(response,2,b''));inventory=decode(first(initial,5,b''))

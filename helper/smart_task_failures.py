@@ -46,7 +46,9 @@ def local_snapshot_failure(session):
  fields=re.fullmatch(r'(Unsupported [A-Za-z][A-Za-z -]{0,95} fields) (\[(?:\d{1,9}(?:, \d{1,9})*)?\])',detail)
  constants={'Missing action receipt','Unknown inventory delta','Account identity changed','Player level changed',
             'Account identity or level changed','Guild membership changed','Intermediate account downloads are disabled',
-            'The server daily reset was reached','This activity requires a full snapshot confirmation'}
+            'The server daily reset was reached','This activity requires a full snapshot confirmation',
+            'Level-up energy receipt is ambiguous','Level-up energy receipt does not match returned player energy',
+            'Level-up mission energy debit is unavailable','Level-up battle energy debit is unavailable'}
  safe=detail if fields or detail in constants else 'Local account update could not be applied'
  return dict(reason=(request+': ' if request else '')+safe,requestPhase='reply-processing',
              **({'request':request} if request else {}))

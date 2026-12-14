@@ -12,7 +12,7 @@ class DynamicUpdateTests(unittest.TestCase):
   # Names/numbers are from the recovered 0.41.1 DynamicMessageType enum.
   # The live StoreRpc reply additionally uses DAILYACTIONCAPSTATUSUPDATE.
   cases=[
-   (1,['CONTEXTUALMESSAGE'],b''),
+   (1,['CONTEXTUALMESSAGE','CONTEXTUALMESSAGEGROUPSET','contextual_message_group_set'],b''),
    (2,['CAMPAIGNSTATUSUPDATE'],field(1,IDENTIFIER)+field(2,7)),
    (3,['STOREUPDATE','STOREDYNAMICUPDATE'],field(1,field(1,'offer')+field(7,1))),
    (4,['INBOXUPDATE'],field(1,field(1,'mail'))),
@@ -34,6 +34,49 @@ class DynamicUpdateTests(unittest.TestCase):
   for name in ['DAILYACTIONCAPSTATUSUPDATEUNKNOWN','SUSPENSIONDETAILS','INVENTORYUPDATE','999']:
    with self.subTest(name=name),self.assertRaisesRegex(ValueError,'Unsupported dynamic state update'):
     local.dynamic_updates({},[message(name,b'')])
+
+ def test_contextual_group_set_preserves_exact_dialog_bytes_and_native_add_then_remove_order(self):
+  keep=field(1,'keep')+field(2,'intro')+field(3,field(1,'intro')+field(4,'DIALOG_TEXT'))
+  another=field(1,'keep')+field(2,'next')+field(3,field(1,'next')+field(19,field(1,'opaque-ui-action')))+field(4,5)+field(5,1)+field(6,NOW)+field(7,NOW+100)+field(8,1)
+  remove=field(1,'remove')+field(3,field(1,'old'))
+  new=field(1,'new')+field(3,field(1,'new-dialog'))
+  payload=field(1,another)+field(1,remove)+field(1,new)+field(2,'remove')
+  for kind in [1,'1','CONTEXTUALMESSAGE','CONTEXTUALMESSAGEGROUPSET']:
+   with self.subTest(kind=kind):
+    inventory=[b'unchanged-inventory'];quests=[b'unchanged-quests'];initial={17:[keep,remove,remove],5:inventory,21:quests}
+    self.assertEqual(local.dynamic_updates(initial,[message(kind,payload)]),{1})
+    self.assertEqual(initial[17],[keep,another,new]);self.assertIs(initial[5],inventory);self.assertIs(initial[21],quests)
+    local.dynamic_updates(initial,[message(kind,field(2,'new'))]);self.assertEqual(initial[17],[keep,another])
+
+ def test_contextual_group_validation_is_atomic_and_unknown_pushes_still_stop(self):
+  import copy
+  good=field(1,'good')+field(3,field(1,'dialog'))
+  for payload in [field(1,good)+field(99,1),field(1,good)+field(1,field(2,'no-id')),field(1,good)+field(2,b'\xff'),field(1,good)+field(1,field(1,'bad')+field(9,1)),field(1,good)+field(1,field(1,'bad')+field(1,'duplicate')),field(1,good)+field(1,field(1,'bad')+field(5,2)),field(1,7)]:
+   initial={17:[field(1,'original')],5:[b'unchanged-inventory']};before=copy.deepcopy(initial)
+   with self.subTest(payload=payload),self.assertRaises(ValueError):local.dynamic_updates(initial,[message('CONTEXTUALMESSAGEGROUPSET',payload)])
+   self.assertEqual(initial,before)
+  with self.assertRaisesRegex(ValueError,'Unsupported dynamic state update'):local.dynamic_updates({},[message('CONTEXTUALMESSAGEGROUPSETUNKNOWN',b'')])
+
+ def test_claim_challenge_with_contextual_group_push_continues_with_exactly_two_snapshots(self):
+  old=field(1,'previous-tutorial')+field(2,'old-dialog')
+  new=field(1,'challenge-tutorial')+field(2,'next-dialog')+field(3,field(1,'next-dialog')+field(4,'CHALLENGE_COMPLETE'))
+  class ContextualReceipt(NativeFixture):
+   def __init__(self):super().__init__();self.groups=[old]
+   def initial(self):return super().initial()|{17:list(self.groups)}
+   def rpc(self,service,method,payload=b''):
+    returned=super().rpc(service,method,payload)
+    if method=='ClaimChallenge':
+     self.groups=[new];self._last_rpc_updates=[message('CONTEXTUALMESSAGEGROUPSET',field(1,new)+field(2,'previous-tutorial'))]
+    return returned
+  session=ContextualReceipt()
+  @local.tracked(end_only=True)
+  def run(session):
+   account_snapshot(session);session.rpc('ChallengeRpc','ClaimChallenge',field(1,'fixture-quest'));profile=account_snapshot(session)
+   self.assertEqual(session._initial[17],[new]);self.assertEqual(first(decode(session._initial[21][0]),4),1)
+   return profile,dict(error=None)
+  with patch.object(account_updates,'publish'),patch.object(account_updates,'operation_scope',return_value='contextual-group-fixture'):
+   _,result=run(session)
+  self.assertIsNone(result['error'],result);self.assertEqual(session.calls,['GetInitialData','ClaimChallenge','GetInitialData']);self.assertEqual(result['snapshotStats']['remoteSnapshots'],2);self.assertEqual(result['snapshotStats']['localUpdates'],1);self.assertEqual(result['snapshotStats']['fallbacks'],0)
 
  def test_live_campaign_message_set_applies_each_native_status(self):
   a=field(1,IDENTIFIER)+field(2,7)+field(5,10)
