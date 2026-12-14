@@ -11,6 +11,7 @@ ALLOWED_METHODS.update({('StoreRpc','BuyShipmentItem'),('BattleRpc','RedeemGrind
 ALLOWED_METHODS.update({('BattleRpc','BattleStart'),('BattleRpc','BattleFinish')})
 ALLOWED_METHODS.add(('MatchMakingRpc','FindPlayer'))
 ALLOWED_METHODS.add(('GuildRpc','ClaimImmediateReward'))
+ALLOWED_METHODS.update({('GuildRpc','GetGuild'),('GuildRpc','GetConsolidatedGuild'),('GuildRpc','UpdateGuild')})
 ALLOWED_METHODS.add(('CraftingRpc','Craft'))
 # Existing activity modules retain imported exception classes during an idle
 # feature reload. Keep this identity stable so native rejections stay catchable.
@@ -65,6 +66,7 @@ class Session:
   self.endpoint=endpoint.geturl();self._authid=session['authid'];self._token=session['token'];self._request_token=''
   self.connection_source='linked-client-session';self.saved_session=False
  def rpc(self,service,method,payload=b''):
+  self._last_rpc_updates=[]
   import job_control
   job_control.checkpoint()
   if (service,method) not in ALLOWED_METHODS:raise ValueError(f'Helper does not allow this method: {service}.{method}')
@@ -116,6 +118,7 @@ class Session:
   payload=first(envelope,4,b'')
   if first(envelope,7)==1:payload=gzip.decompress(payload)
   result=decode(payload)
+  self._last_rpc_updates=list(envelope.get(9,[]))
   # Keep the server's native encounter entry packet available to planners.
   # Campaign clearing already consumes it to learn which enemy categories
   # each unlocked node actually contains; character quests need the same
@@ -126,7 +129,15 @@ class Session:
   return result
  def active(self):return bool(first(self.rpc('AuthRpc','IsSessionActive'),1))
  def account(self,compact=False):
-  initial=self.rpc('PlayerRpc','GetInitialData');self._initial=initial;player=decode(first(initial,2,b''));inventory=decode(first(initial,5,b''));roster=[]
+  initial=self.rpc('PlayerRpc','GetInitialData');self._initial=initial
+  profile=profile_from_initial(self,initial)
+  return profile if compact else self.enrich_profile(profile)
+ def enrich_profile(self,profile):
+  return enrich_profile(self,profile)
+
+def profile_from_initial(self,initial):
+  """Render held native records, including locally applied action updates."""
+  player=decode(first(initial,2,b''));inventory=decode(first(initial,5,b''));roster=[]
   for raw in inventory.get(1,[]):
    u=decode(raw);relic=decode(first(u,22,b''));roster.append(dict(instanceId=text(u,1),definitionId=text(u,2),definition=text(u,2).split(':')[0],level=first(u,9),stars=min(7,first(u,8)),gear=first(u,19,1),relic=max(0,first(relic,1,1)-2),mods=len(u.get(21,[])),skills=len(u.get(16,[]))))
   currencies=[]
@@ -141,9 +152,9 @@ class Session:
   from daily_reset import attach as attach_daily_reset
   attach_daily_reset(initial,profile)
   profile['portraitId']=text(decode(first(initial,58,b'')),1)
-  if compact:return profile
-  return self.enrich_profile(profile)
- def enrich_profile(self,profile):
+  return profile
+
+def enrich_profile(self,profile):
   initial=self._initial;now=profile['serverTime']
   from activities import bronzium_quote
   profile['bronzium']=bronzium_quote(initial,profile)
@@ -168,5 +179,11 @@ def native_session(session):
 
 def account_snapshot(session):
  return session.account(compact=True) if native_session(session) else session.account()
+
+def confirmed_account_snapshot(session):
+ local=getattr(session,'_smart_snapshot',None)
+ return local.reconcile() if local is not None else account_snapshot(session)
+
 def finish_snapshot(session,profile):
- return session.enrich_profile(profile) if native_session(session) else profile
+ from account_planning import finish
+ return finish(session,profile)

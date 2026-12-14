@@ -4,7 +4,19 @@ from pathlib import Path
 
 def build(source):
  raw=source.read_bytes();data=json.loads(raw)
- return dict(version=data['version'],source='https://raw.githubusercontent.com/swgoh-utils/gamedata/main/territoryTournamentDefinition.json',sha256=hashlib.sha256(raw).hexdigest(),maps={row['id']:dict(configId=row.get('savedSquadConfigId',''),restrictAttackSetup=row.get('restrictSetupDuringAttackPhase',True),zones={z['zoneDefinition']['zoneId']:z['saveSquadZoneNumber'] for z in row.get('duelZoneDefinition',[])}) for row in data['data']})
+ rules={};conflicts=set()
+ for row in data['data']:
+  config=row.get('savedSquadConfigId')
+  if not config:continue
+  combat={z['zoneDefinition']['zoneId']:z.get('combatType') for z in row.get('conflictZoneDefinition',[])}
+  for zone in row.get('duelZoneDefinition',[]):
+   number=str(zone['saveSquadZoneNumber']);key=(config,number)
+   rule=dict(combatType=combat.get(zone['zoneDefinition'].get('linkedConflictId')),entry=zone.get('defenseEntryCategoryAllowed'))
+   target=rules.setdefault(config,{})
+   if number in target and target[number]!=rule:conflicts.add(key)
+   else:target[number]=rule
+ for config,number in conflicts:rules[config].pop(number,None)
+ return dict(version=data['version'],source='https://raw.githubusercontent.com/swgoh-utils/gamedata/main/territoryTournamentDefinition.json',sha256=hashlib.sha256(raw).hexdigest(),configRules=rules,maps={row['id']:dict(configId=row.get('savedSquadConfigId',''),restrictAttackSetup=row.get('restrictSetupDuringAttackPhase',True),zones={z['zoneDefinition']['zoneId']:z['saveSquadZoneNumber'] for z in row.get('duelZoneDefinition',[])}) for row in data['data']})
 
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);args=parser.parse_args()

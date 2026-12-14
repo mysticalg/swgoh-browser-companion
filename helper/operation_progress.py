@@ -46,10 +46,18 @@ def stage(label,done,total):
  frames=_local.frames;frame=dict(label=label,done=done,total=total);frames.append(frame)
  _local.run['current']=label;_update();_emit('Starting: '+label);started=time.monotonic()
  try:yield
- except Exception:raise
+ except Exception:
+  _emit(f'Failed: {label} ({time.monotonic()-started:.1f}s)','warning');raise
  else:
-  frame['done']+=1;_update();_emit(f'Finished: {label} ({time.monotonic()-started:.1f}s)','success')
+  frame['done']+=1;_update()
+  failed=frame.get('failed',False)
+  _emit(f"{'Failed' if failed else 'Finished'}: {label} ({time.monotonic()-started:.1f}s)",'warning' if failed else 'success')
  finally:frames.pop();_update()
+
+def mark_stage_failed():
+ """A task caught its failure to let independent work continue."""
+ frames=getattr(_local,'frames',None)
+ if frames:frames[-1]['failed']=True
 
 @contextmanager
 def scope(label):

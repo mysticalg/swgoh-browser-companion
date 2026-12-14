@@ -1,6 +1,6 @@
 """Advance native Featured Shipment purchase quests with cheap credit offers."""
 import re
-import activities,objectives,shop,job_control
+import activities,objectives,shop,job_control,queststores
 from protocol import account_snapshot
 from farming import balance
 from operation_log import emit
@@ -25,6 +25,7 @@ def run(session,payload,progress):
  profile=account_snapshot(session);spent=purchases=crystals=0;results=[];error=None;reason=None;seen=set();totals=RewardTotals()
  paused=getattr(session,'_quest_shipment_paused',set());session._quest_shipment_paused=paused
  for _ in range(maximum):
+  if purchases>=maximum:break
   job_control.checkpoint();pending=plans(session._initial,profile)
   row=next((r for r in pending if (r['id'],r['current']) not in paused),None)
   if not row:
@@ -36,27 +37,33 @@ def run(session,payload,progress):
   # never substituted when cheap current offers have run out.
   safe={item['id'] for item in activities.credit_shipments(session._initial,profile['serverTime'])}
   available=[offer for offer in shop.offers(session._initial,profile) if offer['kind']=='shipment' and offer.get('shipmentType')==2 and offer['currency']==1 and offer['id'] in safe and offer['key'] not in seen and offer['price']<=min(limit-spent,balance(profile,1))]
-  offer=min(available,key=lambda item:(item['price'],item['key']),default=None)
-  if not offer:
+  chosen=[];allowance=min(limit-spent,balance(profile,1))
+  for offer in sorted(available,key=lambda item:(item['price'],item['key'])):
+   if len(chosen)>=min(10,maximum-purchases,row['target']-row['current']):break
+   if offer['key'] in {o['key'] for o in chosen} or offer['price']>allowance:continue
+   chosen.append(offer);allowance-=offer['price']
+  if not chosen:
    reason='No current cheap credit shipment fits the remaining credit limit; waiting for new offers'
    break
-  seen.add(offer['key']);before_crystals=balance(profile,2)
-  emit('Shipment quest: '+row['activity']+' · '+offer['name'])
-  profile,receipt=shop.buy(session,dict(limits={'1':limit-spent},offerKeys=[offer['key']]),lambda value:None,initial_profile=profile,enrich_result=False)
+  try:guard=queststores.QuestPurchaseGuard(session,profile,row,chosen,1,count=True)
+  except ValueError as failure:error=str(failure);break
+  seen.update(o['key'] for o in chosen);before_crystals=balance(profile,2)
+  emit('Shipment quest: '+row['activity']+' · '+', '.join(o['name'] for o in chosen))
+  profile,receipt=guard.buy(profile)
   costs=receipt.get('spent',{});spent+=max(0,costs.get(1,costs.get('1',0)));purchases+=sum(r.get('status')=='purchased' for r in receipt.get('results',[]))
   previous=totals.receipts;totals.restore(receipt);totals.receipts+=previous
   crystals+=max(0,before_crystals-balance(profile,2))
   if receipt.get('error') or spent>limit or balance(profile,2)!=before_crystals:
-   error=receipt.get('error') or 'Shipment quest cost did not match its credit-only allowance; stopped without retrying'
+   error=guard.error or receipt.get('error') or 'Shipment quest cost did not match its credit-only allowance; stopped without retrying'
+   paused.add((row['id'],row['current']))
    results.append(dict(activity=row['activity'],questId=row['id'],status='unverified',reason=error));break
-  # Read the native counter even if completion removed the pending plan row.
-  parent=next((q for q in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if q['id']==row['parentId']),{})
-  after=next((task for task in parent.get('tasks',[]) if task['id']==row['id']),{}) if parent.get('tasks') else parent
-  advanced=after.get('current',0)>row['current'] or parent.get('claimed',False)
-  if not advanced:
-   paused.add((row['id'],row['current']));reason='Shipment purchase did not advance the saved quest counter; stopped without retrying'
+  try:
+   after=guard(receipt,profile)
+   if after is None:guard.fail('No shipment purchase was confirmed')
+  except ValueError as failure:
+   paused.add((row['id'],row['current']));reason=str(failure)
    results.append(dict(activity=row['activity'],questId=row['id'],status='blocked',reason=reason));emit(reason,'warning');break
-  results.append(dict(activity=row['activity'],questId=row['id'],status='progress verified',before=row['current'],current=after.get('current'),target=row['target'],offerKey=offer['key']))
+  results.append(dict(activity=row['activity'],questId=row['id'],status='progress verified',before=row['current'],current=after['current'],target=row['target'],offerKey=chosen[0]['key'],offerKeys=[o['key'] for o in chosen]))
   emit(f"{row['activity']}: {row['current']} → {after.get('current',0)}/{row['target']} · shipment quest progress verified",'success')
   progress(dict(results=list(results),purchases=purchases,creditsSpent=spent,crystalsSpent=crystals,running=True,**totals.snapshot()))
  return profile,dict(results=results,purchases=purchases,creditsSpent=spent,crystalsSpent=crystals,creditLimit=limit,error=error,reason=reason,running=False,**totals.snapshot())

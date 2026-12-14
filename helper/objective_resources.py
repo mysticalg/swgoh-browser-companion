@@ -4,6 +4,7 @@ import legends,objectives,upgrades,traincraft,unlocks,farming
 from rewards import item_name,CATALOGUE as REWARD_CATALOGUE
 import gzip,json,math
 import job_control
+from operation_log import emit
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('mod-credit-rewards.json.gz'),'rt',encoding='utf8') as f:MOD_CREDITS=json.load(f)
 PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02','SCV_005':'C01D:M09:N01:4:Mi03','SCV_006':'C01SP:M03:SHP01:4:Mi01','SCV_007':'C01L:M09:N01:4:Mi06','SCV_009':'C01SP:M03:SHP01:4:Mi05'}

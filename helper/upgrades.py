@@ -1,6 +1,7 @@
 """Opt-in owned-gear and relic upgrades for the selected Legend's prerequisite units."""
 import gzip,json,hashlib,uuid
 import upgrade_batch
+import upgrade_receipt_runner
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot,native_session
 import legends
@@ -145,12 +146,13 @@ def quotes(initial,profile,goal,requirements=None):
   if req:row['questCounter']=req['questCounter']
  return rows
 
+@upgrade_receipt_runner.managed
 def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True,batch_slots=False,batch_actions=True):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
  profile=account_snapshot(session);results=[];spent=0;error=None;focus=None;rejection=None
- gear_runner=upgrade_batch.NativeGearBatchRunner(session) if batch_actions else None
+ gear_runner=upgrade_receipt_runner.DeferredGearRunner(session) if batch_actions and not getattr(getattr(session,'_smart_snapshot',None),'end_only',False) else None
  gear_run_id=uuid.uuid4().hex
  if gear_runner:
   try:gear_runner.accept_fresh_baseline(profile)
@@ -191,7 +193,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
   row=next((r for r in candidates if r['credits']<=budget-spent),None)
   if not row:break
   if gear_runner:
-   batch=upgrade_batch.prepare(session._initial,profile,row,equipment_data=DATA,crafting_data=traincraft.DATA,craft_step=traincraft.craft_step,credit_limit=budget-spent,max_entries=6,request_token=getattr(session,'_request_token',None))
+   batch=upgrade_batch.prepare(session._initial,profile,row,equipment_data=DATA,crafting_data=traincraft.DATA,craft_step=traincraft.craft_step,credit_limit=budget-spent,max_entries=6,request_token=getattr(session,'_request_token',None),min_entries=1)
    if batch:
     try:
      fresh,group=gear_runner.execute(batch,gear_run_id+':'+str(_))
@@ -199,7 +201,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
      profile=fresh;spent+=group['creditsSpent']
      receipt=dict(group,activity=row['name']+' '+batch.kind,target=row['target'],credits=group['creditsSpent'])
      results.append(receipt);error=group.get('error')
-     emit(f"{row['name']} {batch.kind}: {batch.count} actions in one native request · {'verified' if not error else 'unverified'}",'warning' if error else 'success')
+     emit(f"{row['name']} {batch.kind}: {batch.count} actions in one native request · {'response confirmed' if group.get('responseConfirmed') else 'verified' if not error else 'unverified'} · spent {group['creditsSpent']} credits",'warning' if error else 'success')
      progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True,error=error))
      if error:break
      continue
@@ -208,6 +210,13 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
      results.append(dict(activity=row['name']+' '+batch.kind,status='rejected',serverCode=failure.code,expectedCredits=batch.credits,actionsGrouped=batch.count));break
     except Exception:
      error='Native gear group could not be confirmed; stopped without retrying';break
+   if gear_runner.pending:
+    try:
+     profile,issues=gear_runner.settle()
+     if issues:error='Gear burst did not match the final account snapshot; stopped without retrying';break
+     emit('Gear burst confirmed · one account snapshot before the next dependent upgrade')
+     continue
+    except Exception:error='Gear burst confirmation failed; stopped without retrying';break
   if batch_slots:row=owned_slot_batch(session._initial,row)
   before=balance(profile,1);before_crystals=balance(profile,2);before_currencies={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   request=field(1,row['unitId'])
@@ -253,6 +262,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
     error=f"Upgrade result or cost did not match the preview for {row['name']} ({row['kind']}): "+'; '.join(reasons)+'; stopped without retrying'
     progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True,error=error))
     break
+   if gear_runner:gear_runner.accept_fresh_baseline(profile)
   except RpcError as failure:
    target=f"level {row['target']}" if row['kind']=='training' else str(row['target'])
    meaning='RECORDNOTFOUND' if failure.code==32 else 'request rejected'
@@ -265,4 +275,11 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
    emit(error,'warning');break
   except Exception:error='Upgrade could not be confirmed; stopped without retrying';break
   progress(dict(results=list(results),creditsSpent=spent,creditLimit=budget,running=True))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,focus=focus,rejection=rejection)
+ if gear_runner and gear_runner.pending and not error:
+  try:
+   profile,issues=gear_runner.settle()
+   if issues:error='Gear burst did not match the final account snapshot; stopped without retrying'
+  except Exception:error='Gear burst confirmation failed; stopped without retrying'
+ uncertain=bool(error and gear_runner and (gear_runner.pending or gear_runner.state.blocked))
+ if gear_runner and gear_runner.pending and error:profile=gear_runner.abort()
+ return (finish_snapshot(session,profile) if enrich_result and not error else profile),dict(results=results,creditsSpent=spent,creditLimit=budget,running=False,error=error,spendingUncertain=uncertain,focus=focus,rejection=rejection)

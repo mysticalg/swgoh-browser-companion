@@ -6,6 +6,7 @@ import {emitCantinaDialogueAssets} from './build-cantina-dialogue-assets.js';
 // These original runtime packages resolve hash-pinned relative paths at runtime.
 // Emit exact bytes; Vite's normal hashed URL handling cannot rewrite their JSON.
 export const NATIVE_SCENE_PACKAGES = Object.freeze([
+  'assets/smart-run-native-rewards', 'assets/ship-hangar-space',
   'assets/roster-room-body-packing', 'assets/roster-room-native-weapons-families',
   'assets/ship-hangar', 'assets/ship-hangar-hmp-shader', 'assets/ship-hangar-tie-silencer', 'assets/ship-hangar-primary-definitions.json',
   'assets/cantina-modern', 'assets/cantina-modern-runtime', 'assets/cantina-modern-engine-globals',

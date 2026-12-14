@@ -1,0 +1,190 @@
+{
+  "cinemaCurves": [],
+  "tweens": [
+    {
+      "pathId": "-9218256343143321196",
+      "class": "TweenAlpha",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": "3636639584616965291"
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": "-7070341348379555550"
+        },
+        "m_Name": "",
+        "method": 0,
+        "style": 0,
+        "animationCurve": {
+          "m_Curve": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "inSlope": 3.2857139110565186,
+              "outSlope": 3.2857139110565186,
+              "weightedMode": 0,
+              "inWeight": 0.3333333432674408,
+              "outWeight": 0.3333333432674408
+            },
+            {
+              "time": 1.0,
+              "value": 1.0,
+              "inSlope": -0.021738797426223755,
+              "outSlope": -0.021738797426223755,
+              "weightedMode": 0,
+              "inWeight": 0.3333333432674408,
+              "outWeight": 0.3333333432674408
+            }
+          ],
+          "m_PreInfinity": 2,
+          "m_PostInfinity": 2,
+          "m_RotationOrder": 4
+        },
+        "ignoreTimeScale": 1,
+        "delay": 0.0,
+        "duration": 1.2000000476837158,
+        "steeperCurves": 0,
+        "tweenGroup": 0,
+        "useFixedUpdate": 0,
+        "onFinished": [],
+        "eventReceiver": {
+          "m_FileID": 0,
+          "m_PathID": "0"
+        },
+        "callWhenFinished": "",
+        "from": 0.0,
+        "to": 1.0
+      }
+    },
+    {
+      "pathId": "-7886236107907650450",
+      "class": "TweenAlpha",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": "3636639584616965291"
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": "-7070341348379555550"
+        },
+        "m_Name": "",
+        "method": 0,
+        "style": 0,
+        "animationCurve": {
+          "m_Curve": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "inSlope": 0.48113203048706055,
+              "outSlope": 0.48113203048706055,
+              "weightedMode": 0,
+              "inWeight": 0.3333333432674408,
+              "outWeight": 0.3333333432674408
+            },
+            {
+              "time": 1.0,
+              "value": 1.0,
+              "inSlope": 2.0,
+              "outSlope": 2.0,
+              "weightedMode": 0,
+              "inWeight": 0.3333333432674408,
+              "outWeight": 0.3333333432674408
+            }
+          ],
+          "m_PreInfinity": 2,
+          "m_PostInfinity": 2,
+          "m_RotationOrder": 4
+        },
+        "ignoreTimeScale": 1,
+        "delay": 0.0,
+        "duration": 0.20000000298023224,
+        "steeperCurves": 0,
+        "tweenGroup": 0,
+        "useFixedUpdate": 0,
+        "onFinished": [],
+        "eventReceiver": {
+          "m_FileID": 0,
+          "m_PathID": "0"
+        },
+        "callWhenFinished": "",
+        "from": 1.0,
+        "to": 0.0
+      }
+    }
+  ],
+  "cutscenes": [],
+  "events": [],
+  "viewControllers": [
+    {
+      "pathId": "-3775643084354228475",
+      "class": "BattleNoStarVictoryView",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": "8313192083476480340"
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": "6077810611304713469"
+        },
+        "m_Name": "",
+        "_zSeparation": 0.0,
+        "_showAnims": {
+          "_tweeners": [],
+          "_cinemaDirectorCutscenes": []
+        },
+        "_hideAnims": {
+          "_tweeners": [],
+          "_cinemaDirectorCutscenes": []
+        },
+        "InInitialLoadState": 0,
+        "_victoryCelebration": {
+          "m_FileID": 0,
+          "m_PathID": "8941794978060560391"
+        },
+        "VICTORY_SHOWN_DELAY": 3.0
+      }
+    },
+    {
+      "pathId": "8941794978060560391",
+      "class": "BattleCelebrationComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": "3636639584616965291"
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": "1632919810287142204"
+        },
+        "m_Name": "",
+        "_celebrationShowTween": {
+          "_tweeners": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "-9218256343143321196"
+            }
+          ]
+        },
+        "_celebrationHideTween": {
+          "_tweeners": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "-7886236107907650450"
+            }
+          ]
+        },
+        "_celebrationVFX": {
+          "m_FileID": 0,
+          "m_PathID": "4654350758466234214"
+        }
+      }
+    }
+  ]
+}

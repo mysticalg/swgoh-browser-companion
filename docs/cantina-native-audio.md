@@ -22,6 +22,21 @@ The decoded files and manifest stay exclusively under ignored `dist/local-native
 
 The existing companion serves http://127.0.0.1:5185/ from dist. Start using `Start Local Companion.cmd`; stop with Ctrl+C in its terminal. Refresh after a local static build update. No public deployment or account-job restart is needed.
 
+The launcher now checks this checkout's six ignored runtime audio files before
+starting. If they are missing, `tools/restore_local_native_audio.py` can recover
+the exact WAV/OGG files and manifest from another registered worktree of this
+repository, validating event IDs and every media hash before installation. It
+does not copy accounts or add recordings to the source/public build. A missing
+source prints a warning and still lets the companion start. For an explicitly
+chosen local source, run `python tools/restore_local_native_audio.py --source PATH`.
+
+The 2026-12-13 local SFX repair restored the missing cache in the active fleet
+worktree. `node tools/check_local_native_audio.mjs` verified the actually served
+files, real WAV decoding, menu open/close, refill and three-layer quest scheduling
+through one real AudioContext, plus both OGG channels. Its zero-gain/muted output
+checks playback without testing physical speaker audibility or spending energy.
+The report is saved to `work/local-native-audio-check/report.json`.
+
 Test automatic Cantina playback after one click, volume, loop toggles, individual pause, Sound off/on, switching tabs and reload persistence. Open/close Accounts for menu SFX. A newly verified refill produces the native cue; no purchase is required for the automated audio tests.
 
 ## Pending integration

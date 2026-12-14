@@ -1,0 +1,181 @@
+"""Run-local failure evidence; observes existing calls without sending or retrying any.
+
+Only an observed GetInitialData failure before ANY write in that task may be
+skipped. Endpoint names or callback/error strings alone cannot grant that policy.
+The observer is per Session, shared by nested Smart/quest passes, and removed on
+exit. It neither changes the Session class nor captures request/response bodies.
+"""
+from contextlib import contextmanager
+import functools
+import re
+import copy
+from rpc_diagnostics import failure_context
+import protocol
+
+# Exact read identities already used by account_updates' cache invalidation
+# policy. An unknown callback/method (including an arbitrary "Get...") is not
+# assumed read-only. Recovery below is deliberately narrower: GetInitialData.
+_READS={('PlayerRpc','GetInitialData'),('AuthRpc','IsSessionActive'),
+        ('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),
+        ('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),
+        ('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),
+        ('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
+_MISSING=object()
+_SUMMARY=('crystalsSpent','creditsSpent','shipCreditsSpent','shipMaterialsSpent',
+          'spent','rewards','conversions','rewardReceipts','unparsedRewardFields')
+
+
+def amount(value):return max(0,value) if type(value) is int else 0
+
+
+def safe_cause(failure):
+ context=failure_context(failure)
+ if context:
+  parts=[context.get('request','Game request')]
+  if 'responseCode' in context:parts.append('server response code '+str(context['responseCode']))
+  if 'httpStatus' in context:parts.append('HTTP '+str(context['httpStatus']))
+  if 'transportKind' in context:parts.append(context['transportKind'])
+  if 'transportPhase' in context:parts.append(context['transportPhase'])
+  return ' · '.join(parts)
+ # Preserve the existing local allow-list diagnostic, never arbitrary URLs,
+ # server bodies, payloads, exception reasons or authentication text.
+ message=str(failure)
+ if isinstance(failure,NameError):
+  name=getattr(failure,'name',None)
+  if isinstance(name,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,79}',name):return 'NameError: undefined '+name
+ if re.fullmatch(r'Helper does not allow this method: [A-Za-z0-9_]+\.[A-Za-z0-9_]+',message):return message[:240]
+ return type(failure).__name__
+
+
+class Run:
+ def __init__(self,session):
+  self.session=session;self.frames=[];self.failed={};self.writes=0
+
+ @contextmanager
+ def task(self,key,owner=None):
+  frame=dict(key=key,owner=owner,writes=self.writes,failure=None,failure_request=None,progress={})
+  self.frames.append(frame)
+  try:yield frame
+  finally:self.frames.pop()
+
+ def observe(self,value,owner=None):
+  frame=next((f for f in reversed(self.frames) if owner is None or f['owner'] is owner),None)
+  if frame is not None and isinstance(value,dict):
+   # These are cumulative CONFIRMED receipt totals from existing task progress,
+   # not inferred rewards or an estimate of an unresolved purchase's cost.
+   frame['progress'].update(copy.deepcopy({k:value[k] for k in _SUMMARY if k in value}))
+
+ def rpc(self,original,service,method,*args,**kwargs):
+  if (service,method) not in _READS:self.writes+=1
+  try:return original(service,method,*args,**kwargs)
+  except Exception as failure:
+   for frame in self.frames:frame.update(failure=failure,failure_request=(service,method))
+   raise
+
+ def describe(self,label,failure,frame):
+  context=failure_context(failure)
+  unavailable=context.get('responseCode') in (4,5) or context.get('httpStatus') in (401,403)
+  observed=frame['failure'] is failure
+  writes=self.writes!=frame['writes']
+  pending=bool(getattr(self.session,'_resource_receipt_batch',None) or getattr(getattr(self.session,'_smart_sim_burst_state',None),'needs_reconciliation',False))
+  read=observed and frame.get('failure_request')==('PlayerRpc','GetInitialData') and context.get('request')=='PlayerRpc.GetInitialData'
+  known_read=observed and frame.get('failure_request') in _READS and context.get('request')=='.'.join(frame['failure_request'])
+  transient=isinstance(failure,protocol.RpcError) and context.get('responseCode')==3 or context.get('httpStatus') in (500,502,503,504) or ('transportKind' in context and 'httpStatus' not in context)
+  recoverable=bool(read and transient and not unavailable and not writes and not pending)
+  reconciliation=bool(writes or pending or not read and not unavailable)
+  policy='account-unavailable' if unavailable else 'continue-independent' if recoverable else 'reconciliation-required' if reconciliation else 'stop'
+  return dict(activity=label,status='failed',reason=safe_cause(failure),errorType=type(failure).__name__,
+              requestPhase='post-mutation-read' if known_read and (writes or pending) else 'read-only' if known_read else 'mutation-submission' if observed else 'unclassified',
+              recoverable=recoverable,failurePolicy=policy,accountUnavailable=unavailable,
+              reconciliationNeeded=reconciliation,spendingUncertain=bool(writes or pending or not observed and not unavailable),**context)
+
+
+def scoped(function):
+ @functools.wraps(function)
+ def wrapped(session,*args,**kwargs):
+  if session is None:return function(session,*args,**kwargs)
+  if getattr(session,'_smart_task_failure_run',None) is not None:return function(session,*args,**kwargs)
+  state=Run(session);session._smart_task_failure_run=state
+  previous=vars(session).get('rpc',_MISSING);original=getattr(session,'rpc',None)
+  if callable(original):
+   def rpc(service,method,*a,**kw):return state.rpc(original,service,method,*a,**kw)
+   session.rpc=rpc
+  try:return function(session,*args,**kwargs)
+  finally:
+   if callable(original):
+    if previous is _MISSING:del session.rpc
+    else:session.rpc=previous
+   del session._smart_task_failure_run
+ return wrapped
+
+
+def reporting(failures,error=None):
+ unavailable=any(f.get('accountUnavailable') for f in failures)
+ reconcile=any(f.get('reconciliationNeeded') for f in failures)
+ uncertain=any(f.get('spendingUncertain') for f in failures)
+ return dict(stageFailures=list(failures),warnings=[f['activity']+': '+f['reason'] for f in failures],
+             completedWithErrors=bool(failures or error),accountUnavailable=unavailable,
+             reconciliationNeeded=reconcile,spendingUncertain=uncertain,
+             blockedTasks=([dict(activity='Remaining account mutations',status='blocked',reason=error)] if error else []))
+
+
+def finalize(session,profile,result,callback):
+ """Keep already-confirmed work even if the existing final read fails."""
+ if result.get('error') or result.get('accountUnavailable') or result.get('reconciliationNeeded'):return profile,result
+ state=session._smart_task_failure_run;label='Final account snapshot'
+ with state.task('final-account-snapshot') as frame:
+  # A finalizer may reconcile receipt-only state from ANY earlier task. A
+  # failed read here must not discard their receipts or imply zero spending.
+  frame['writes']=0
+  try:return callback(),result
+  except Exception as failure:
+   diagnostic=state.describe(label,failure,frame)
+   failures=[*result.get('stageFailures',[]),diagnostic]
+   error=result.get('error') if diagnostic['recoverable'] else label+': '+diagnostic['reason']+'; stopped without retrying'
+   result=dict(result,error=error,**reporting(failures,error))
+   result['details']={**result.get('details',{}),label:dict(diagnostic)}
+   result['results']=[*result.get('results',[]),dict(activity=label,status='failed',reason=diagnostic['reason'])]
+   from operation_log import emit
+   emit(label+': '+diagnostic['reason'],'warning')
+   return profile,result
+
+
+def planning(function):
+ """Use normal planning, but never finalize an unavailable/unreconciled task
+ with another game read. Return its last confirmed snapshot and diagnostics.
+ """
+ import account_planning as account_plan
+ @functools.wraps(function)
+ def wrapped(session,*args,**kwargs):
+  if session is None:return function(session,*args,**kwargs)
+  depth=getattr(session,'_account_planning_depth',0);before=account_plan.counts(session)
+  session._account_planning_depth=depth+1
+  try:value=function(session,*args,**kwargs)
+  finally:session._account_planning_depth=depth
+  if depth:return value
+  profile,result=value[:2]
+  profile,result=finalize(session,profile,result,lambda:account_plan.finish(session,profile))
+  from protocol import native_session
+  if native_session(session):result={**result,'accountCalls':account_plan.delta(before,account_plan.counts(session))}
+  return (profile,result,*value[2:])
+ return wrapped
+
+
+def registry_planning(function):
+ """Keep the failure observer alive through the API's OUTER display boundary.
+
+ Smart's nested planner defers to this boundary. The ordinary registry planner
+ would otherwise perform a fresh read after the inner failure guard returned.
+ Other actions retain their existing planning behavior.
+ """
+ import account_planning as account_plan
+ ordinary=account_plan.planning(function,session_arg=1)
+ @functools.wraps(function)
+ def wrapped(action_id,session,*args,**kwargs):
+  if action_id not in ('smart.run','quests.complete'):
+   return ordinary(action_id,session,*args,**kwargs)
+  @scoped
+  @planning
+  def invoke(owned_session):return function(action_id,owned_session,*args,**kwargs)
+  return invoke(session)
+ return wrapped

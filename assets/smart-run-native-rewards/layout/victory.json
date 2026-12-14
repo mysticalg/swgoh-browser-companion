@@ -1,0 +1,1713 @@
+{
+  "source": "victory",
+  "widgets": [
+    {
+      "pathId": "-8751001610835050737",
+      "class": "UIWidget",
+      "name": "UI Container",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        590.0,
+        310.0,
+        100.0,
+        100.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7819185815611843450",
+      "class": "UIWidget",
+      "name": "Victory Container",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Victory Container"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        151.25,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        590.0,
+        158.75,
+        100.0,
+        100.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3654050397205736151",
+      "class": "UISprite",
+      "name": "BackgroundTopSprite",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Victory Container",
+        "BackgroundTopSprite"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        182.25,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        145.75,
+        512.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3541563729900152819",
+      "class": "UIWidget",
+      "name": "Unlocked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Unlocked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        590.0,
+        309.0,
+        100.0,
+        100.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3483379049215997719",
+      "class": "UISprite",
+      "name": "BackgroundBottomSprite",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Victory Container",
+        "BackgroundBottomSprite"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        120.25,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        207.75,
+        512.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 2,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3087696889414433309",
+      "class": "UISprite",
+      "name": "Star 1 Unlocked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Unlocked",
+        "Star 1 Unlocked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -148.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        212,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        386.0,
+        259.0,
+        212.0,
+        200.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 5,
+      "sprite": "StarUnlocked",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "7076013821214639022"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "7076013821214639022"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "7076013821214639022"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "7076013821214639022"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2887542037624328165",
+      "class": "UIWidget",
+      "name": "Locked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        590.0,
+        309.0,
+        100.0,
+        100.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-1412644292169026961",
+      "class": "UISprite",
+      "name": "Star 1 Locked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "Star 1 Locked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -148.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        212,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        386.0,
+        259.0,
+        212.0,
+        200.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 4,
+      "sprite": "StarLocked",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4922606579122745882"
+          },
+          "relative": 0.0,
+          "absolute": 64
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-432712049728609021",
+      "class": "UISprite",
+      "name": "scanlines bottom",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "scanlines bottom"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        -40.79999923706055,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        642,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        319.0,
+        368.79999923706055,
+        642.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 3,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 2,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -9
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 9
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -10
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -10
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-66771543734977641",
+      "class": "UISprite",
+      "name": "Star 2 Unlocked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Unlocked",
+        "Star 2 Unlocked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        212,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        534.0,
+        259.0,
+        212.0,
+        200.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 5,
+      "sprite": "StarUnlocked",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4922606579122745882"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4922606579122745882"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4922606579122745882"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4922606579122745882"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "430490721669327558",
+      "class": "UISprite",
+      "name": "Star 3 Locked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "Star 3 Locked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        148.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        212,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        682.0,
+        259.0,
+        212.0,
+        200.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 4,
+      "sprite": "StarLocked",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4922606579122745882"
+          },
+          "relative": 1.0,
+          "absolute": -64
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.9900000095367432,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "551833320570898066",
+      "class": "UISprite",
+      "name": "glow 2",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "glow 2"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        -3.3600001335144043,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        200,
+        150
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        540.0,
+        288.3600001335144,
+        200.0,
+        150.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.0,
+        "g": 0.41461360454559326,
+        "b": 0.650943398475647,
+        "a": 0.7490196228027344
+      },
+      "depth": 2,
+      "sprite": "scrim_blur",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -9
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 9
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -10
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -10
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "1725868829278697562",
+      "class": "UISprite",
+      "name": "Star 3 Unlocked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Unlocked",
+        "Star 3 Unlocked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        148.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.7993687391281128,
+        1.7993687391281128,
+        1.7993687391281128
+      ],
+      "size": [
+        212,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        597.26691365242,
+        179.06312608718872,
+        381.4661726951599,
+        359.87374782562256
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 5,
+      "sprite": "StarUnlocked",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-8532092615777584795"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-8532092615777584795"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-8532092615777584795"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-8532092615777584795"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "3119915554021977961",
+      "class": "UISprite",
+      "name": "glow 1",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "glow 1"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -148.0,
+        -3.3600001335144043,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        200,
+        150
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        392.0,
+        288.3600001335144,
+        200.0,
+        150.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.0,
+        "g": 0.41461360454559326,
+        "b": 0.650943398475647,
+        "a": 0.7490196228027344
+      },
+      "depth": 2,
+      "sprite": "scrim_blur",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -9
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 9
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -10
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -10
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "4785442533724330908",
+      "class": "UISprite",
+      "name": "Star 2 Locked",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "Star 2 Locked"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        212,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        534.0,
+        259.0,
+        212.0,
+        200.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 4,
+      "sprite": "StarLocked",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 0.5,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 0.5,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1211852173691002270"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "5011326949405347873",
+      "class": "UILocalizedLabel",
+      "name": "VictoryLabel",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Victory Container",
+        "VictoryLabel"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        151.25,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        128
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        144.75,
+        512.0,
+        128.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 1,
+      "sprite": null,
+      "text": "Victory!",
+      "fontSize": 80,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-4637502315117887558"
+      },
+      "localizationKey": "BattleHudView_Victory",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "5559731907637016171",
+      "class": "UISprite",
+      "name": "scanlines top",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "scanlines top"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        21.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        642,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        319.0,
+        307.0,
+        642.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 3,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -9
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 9
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -10
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -10
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "6298073467894229842",
+      "class": "UI2DSprite",
+      "name": "2D Sprite",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "2D Sprite"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        590.0,
+        310.0,
+        100.0,
+        100.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 2,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "7665666526839159889",
+      "class": "UISprite",
+      "name": "glow 3",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container",
+        "Locked",
+        "glow 3"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        148.0,
+        -3.3600001335144043,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        200,
+        150
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        688.0,
+        288.3600001335144,
+        200.0,
+        150.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.0,
+        "g": 0.41461360454559326,
+        "b": 0.650943398475647,
+        "a": 0.7490196228027344
+      },
+      "depth": 2,
+      "sprite": "scrim_blur",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -9
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 9
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -10
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -10
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "8149768595584003709",
+      "class": "UIWidget",
+      "name": "Star Container",
+      "hierarchy": [
+        "ui.battlepvevictoryui_view",
+        "UI Root",
+        "UI Container",
+        "Star Container"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        200
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        259.0,
+        512.0,
+        200.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4982184458924677234"
+          },
+          "relative": 0.0,
+          "absolute": -206
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4982184458924677234"
+          },
+          "relative": 1.0,
+          "absolute": 206
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4982184458924677234"
+          },
+          "relative": 0.0,
+          "absolute": -200
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4982184458924677234"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    }
+  ]
+}

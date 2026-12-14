@@ -12,6 +12,7 @@ from battles import win_payload
 from rewards import RewardTotals
 from operation_log import emit
 from quest_requirements import collected
+import quest_blocker_cache
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
 NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
@@ -540,11 +541,6 @@ def conditions(initial,profile):
   else:continue
   route=OFFICIAL_BATTLE_ROUTES.get(q.get('parentId',q['id']))
   if route and kind not in ('effect-attempt',):kind='manual-effect';reason='Play '+route+' Refresh your account after the battle.'
-  missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
-  if missing:
-   if kind=='manual-effect':kind='unsupported-effect'
-   reason='; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
-  if q.get('claimBlocked') and not reason:reason=q['claimBlocked']
   if required_bases:
    missing=[unit for unit in required_bases if unit not in owned]
    if missing:reason=reason or 'Required character(s) not unlocked: '+', '.join(DATA['units'].get(unit,{}).get('name',unit) for unit in missing)
@@ -557,7 +553,15 @@ def conditions(initial,profile):
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason))
+  combat_reason=reason
+  missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
+  claim_reason=None
+  if missing:
+   if kind=='manual-effect':kind='unsupported-effect'
+   claim_reason='Reward claim: '+'; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
+  elif q.get('claimBlocked'):claim_reason='Reward claim: '+q['claimBlocked']
+  reason='; '.join(r for r in (combat_reason,claim_reason) if r) or None
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason,combatReason=combat_reason,claimReason=claim_reason,shardRequirements=q['shardRequirements']))
  return rows
 
 def shared_targets(condition,rows):
@@ -658,6 +662,28 @@ def failure_stamp(profile,row):
  stamp=tuple((base,tuple(units.get(base,{}).get(k,0) for k in ('level','stars','gear','relic','skills','mods'))) for base in bases)
  return (row['current'],row['target'],row.get('tag'),row.get('category'),stamp)
 
+
+def blocker_signature(initial,profile,row,status):
+ """Only report dependencies: no wallet, energy, timestamps or RPC payloads."""
+ bases=set(filter(None,row.get('requiredBases') or [row.get('base')]))
+ categories=row.get('category') or ()
+ if isinstance(categories,str):categories=(categories,)
+ for category,minimum in row.get('categoryRequirements',[]):
+  categories=(*categories,*((category,) if isinstance(category,str) else category))
+ if row.get('playerCategory'):categories=(*categories,row['playerCategory'])
+ if categories:
+  bases.update(base for base,meta in DATA['units'].items() if set(categories)&set(meta.get('categories',[])))
+ if row.get('tag'):
+  bases.update(ability['unit'] for ability in EFFECT_ABILITIES.get(row['tag'],[]))
+ units=sorted((u['definition'],*[u.get(k,0) for k in ('level','stars','gear','relic','skills','mods')]) for u in profile.get('roster',[]) if u['definition'] in bases)
+ shards=sorted((r['base'],r['quantity'],collected(initial,r['base'])) for r in row.get('shardRequirements',[]))
+ evidence=[]
+ if row.get('enemyCategory'):
+  for mission,entry in sorted((profile.get('_campaignEnemyCatalogue') or {}).items()):
+   if enemy_category_matches(entry.get('categories'),row['enemyCategory']):
+    evidence.append((mission,entry.get('campaign'),sorted(entry.get('categories') or []),entry.get('units',[])))
+ return quest_blocker_cache.digest(dict(row=row,status=status,units=units,shards=shards,evidence=evidence))
+
 def run(session,payload,progress,enrich_result=True):
  import energy_refills
  if set(payload)-{'maxBattles','questId','crystalLimit'}:raise ValueError('Unknown quest battle option')
@@ -668,53 +694,98 @@ def run(session,payload,progress,enrich_result=True):
  if type(budget)!=int or not 0<=budget<=100000:raise ValueError('Choose a valid quest battle crystal limit')
  if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
  profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{});paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0;gac_battles=0
+ reports=quest_blocker_cache.reports_for(session,profile);attempts=quest_blocker_cache.attempts_for(session,reports.context)
  import grand_arena_quests
  if grand_arena_quests.pending(session,profile,quest_id):
   profile,gac_result=grand_arena_quests.run(session,profile,maximum,quest_id,progress);results.extend(gac_result['results']);gac_battles=gac_result['battles'];error=gac_result.get('error');totals.restore(gac_result)
  for _ in range(0 if error else max(0,maximum-gac_battles)):
   rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id) and (quest_id is not None or paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)))),None)
   if not row:break
-  seen.add(row['id']);targets=shared_targets(row,rows) if quest_id is None else [row]
+  seen.add(row['id'])
+  dependency=blocker_signature(session._initial,profile,row,'attempt')
+  held=attempts.held(reports.context,row,dependency)
+  # An uncertain entry/finish may never be retried merely by selecting it
+  # explicitly, changing a squad, waiting 15 minutes or starting another run.
+  if held and held['status']!='paused after no progress':continue
+  companions=[q for q in rows if q['available'] and paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)) and not attempts.held(reports.context,q,blocker_signature(session._initial,profile,q,'attempt'))]
+  targets=shared_targets(row,companions) if quest_id is None else [row]
   plan=battle_plan(session,profile,row,targets[1:])
   if not plan and len(targets)>1:targets=[row];plan=battle_plan(session,profile,row)
   if not plan and energy_refills.enabled():
    candidate=battle_plan(session,profile,row,targets[1:],require_energy=False,refill_budget=max(0,budget-spent))
    if candidate:
+    if attempts.held(reports.context,row,dependency,quest_blocker_cache.route_signature(candidate)):continue
     profile,funding=energy_refills.refill(session,profile,candidate['energyType'],candidate['cost'],max(0,budget-spent));spent+=funding['spent']
     if funding['error']:error=funding['error'];break
     if funding['reason']:results.append(dict(activity=row['description'],status='blocked',reason=funding['reason']));continue
     plan=battle_plan(session,profile,row,targets[1:])
   if not plan:results.append(dict(activity=row['description'],status='blocked',reason='No affordable cleared campaign and eligible squad'));continue
+  route=quest_blocker_cache.route_signature(plan)
+  if attempts.held(reports.context,row,dependency,route):continue
+  admitted={target['id']:blocker_signature(session._initial,profile,target,'attempt') for target in targets}
+  def quarantine(status,reason,uncertain=False):
+   for target in targets:attempts.remember(reports.context,target,admitted[target['id']],route,status,reason,uncertain)
   phase='battle entry'
+  local_snapshot=getattr(session,'_smart_snapshot',None)
+  if local_snapshot is not None:local_snapshot.expect_quest_progress(targets,plan,{})
   emit('Quest battle: '+row['description']+(f' · sharing squad with {len(targets)-1} other objectives' if len(targets)>1 else ''))
   progress(dict(current=row['description'],results=list(results),running=True,**totals.snapshot()))
   try:
+   # Install before the write so cancellation/BaseException after dispatch
+   # cannot escape without leaving the same session safely quarantined.
+   quarantine('battle reconciliation required','Battle entry/finish outcome is not confirmed; reconcile before retrying',True)
    response=session.rpc('BattleRpc','BattleStart',field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1));data=first(response,1,b'')
-   if not data:error='Objective battle entry could not be confirmed';break
+   if not data:
+    error='Objective battle entry could not be confirmed'
+    quarantine('battle reconciliation required',error+'; no retry will be sent',True)
+    results.append(dict(activity=row['description'],questId=row['id'],status='battle-unconfirmed',reason=error+'; no retry was sent',mission=plan['id'],battleAttempted=True))
+    break
    phase='battle criteria submission'
    response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{})
    states={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}
    for target in targets:
     state=states.get(target['id'],{});after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)));advanced=bool(state) and (after['current']>target['current'] or after['claimed'])
-    results.append(dict(activity=target['description'],status='progress verified' if advanced else 'no quest progress',current=after['current'],before=target['current'],method='client-reported battle criteria',sharedBattle=len(targets)>1))
-    emit(target['description']+f": {target['current']} → {after['current']}"+(' verified' if advanced else ' (no progress)'),'success' if advanced else 'warning')
+    if not state or after['target']!=target['target']:
+     reason='Saved quest counter is missing or its target changed after battle; reconcile before retrying'
+     attempts.remember(reports.context,target,admitted[target['id']],route,'battle reconciliation required',reason,True)
+     results.append(dict(activity=target['description'],questId=target['id'],mission=plan['id'],battleAttempted=True,status='quest progress unconfirmed',reason=reason,before=target['current']))
+     emit(target['description']+': '+reason,'warning')
+     error='Objective battle saved counter could not be reconciled; stopped without retrying'
+     continue
+    results.append(dict(activity=target['description'],questId=target['id'],mission=plan['id'],battleAttempted=True,logSource='questcombat.counter',status=('progress projected' if profile.get('pendingReconciliation') else 'progress verified') if advanced else 'no quest progress',current=after['current'],before=target['current'],method='client-reported battle criteria',sharedBattle=len(targets)>1))
+    emit(target['description']+f": {target['current']} → {after['current']}"+((' locally updated; final account check pending' if profile.get('pendingReconciliation') else ' verified') if advanced else ' (no progress; route quarantined for this run)'),'success' if advanced else 'warning')
+    if advanced:attempts.verified(reports.context,target)
     if advanced and after['current']<after['target']:seen.discard(target['id'])
-    elif not advanced:seen.add(target['id']);paused[target['id']]=(failure_stamp(profile,target),int(profile['serverTime']//900))
+    elif not advanced:
+     seen.add(target['id']);paused[target['id']]=(failure_stamp(profile,target),int(profile['serverTime']//900))
+     attempts.remember(reports.context,target,admitted[target['id']],route,'paused after no progress','Saved quest counter did not advance; identical mission/squad/evidence will not be retried in this run')
+   if error:break
   except RpcError as failure:
    paused[row['id']]=(failure_stamp(profile,row),int(profile['serverTime']//900))
-   results.append(dict(activity=row['description'],status='server-declined',reason=f'{phase}: server code {failure.code}',mission=plan['id']))
+   results.append(dict(activity=row['description'],questId=row['id'],battleAttempted=True,status='server-declined',reason=f'{phase}: server code {failure.code}',mission=plan['id']))
+   quarantine('battle reconciliation required' if phase!='battle entry' else 'paused after server rejection',f'{phase}: server code {failure.code}; no retry in this run',phase!='battle entry')
    if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
   except Exception as failure:
    error=f'Quest battle could not be confirmed; stopped without retrying ({type(failure).__name__})'
+   quarantine('battle reconciliation required',f'Unconfirmed {phase}; reconcile before retrying',True)
    from rpc_diagnostics import failure_context
-   results.append(dict(activity=row['description'],questId=row['id'],status='battle-unconfirmed',reason=f'{phase}: {type(failure).__name__}; no retry was sent',mission=plan['id'],failurePhase=phase,exceptionType=type(failure).__name__,before=row['current'],**failure_context(failure)))
+   results.append(dict(activity=row['description'],questId=row['id'],battleAttempted=True,status='battle-unconfirmed',reason=f'{phase}: {type(failure).__name__}; no retry was sent',mission=plan['id'],failurePhase=phase,exceptionType=type(failure).__name__,before=row['current'],**failure_context(failure)))
    emit(f"{row['description']}: stopped after an unconfirmed {phase} ({type(failure).__name__}); no retry sent",'warning')
    break
+  finally:
+   if local_snapshot is not None:local_snapshot.quest_expectation={}
   progress(dict(results=list(results),running=True,**totals.snapshot()))
  remaining=conditions(session._initial,profile)
+ blocked_ids=set()
  for row in remaining:
-  if not row['available'] and (quest_id is None or quest_id==row['id']):
-   status='handled by Grand Arena' if row['kind']=='manual-gac' and (row.get('gacRequirement') or {}).get('supported') else 'official battle required' if row['kind'] in ('manual-effect','manual-gac') else 'blocked'
-   results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=row['reason'],before=row['current'],current=row['current']))
-   emit(row['description']+': '+status+' — '+row['reason'],'info' if status in ('official battle required','handled by Grand Arena') else 'warning')
+  held=attempts.held(reports.context,row,blocker_signature(session._initial,profile,row,'attempt')) if row['available'] else None
+  if not row['available'] or held:
+   blocked_ids.add(row['id'])
+   if quest_id is not None and quest_id!=row['id']:continue
+   status=held['status'] if held else 'handled by Grand Arena' if row['kind']=='manual-gac' and (row.get('gacRequirement') or {}).get('supported') else 'official battle required' if row['kind'] in ('manual-effect','manual-gac') else 'blocked'
+   reason=held['reason'] if held else row['reason']
+   changed=reports.changed(row['id'],blocker_signature(session._initial,profile,row,status)+quest_blocker_cache.digest(reason))
+   results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=reason,combatReason=row.get('combatReason'),claimReason=row.get('claimReason'),before=row['current'],current=row['current'],battleAttempted=False,logSource='questcombat.blocker',reportChanged=changed))
+   if changed and not any(r.get('questId')==row['id'] and r.get('battleAttempted') for r in results):emit(row['description']+': '+status+' — '+reason+' (eligibility check; no battle attempted)','info' if status in ('official battle required','handled by Grand Arena') else 'warning')
+ reports.retain(blocked_ids)
  return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())

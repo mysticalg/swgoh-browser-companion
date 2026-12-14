@@ -115,7 +115,7 @@ def run(path,payload,accounts,progress):
      current=value.get('current') if isinstance(value,dict) else None
      # Forward cumulative, receipt-derived totals so the browser can show newly
      # gained items while the current alt is still running.
-     safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status','rewards','rewardReceipts') if isinstance(value,dict) and k in value}
+     safe={k:value[k] for k in ('phase','completed','total','crystalsSpent','crystalLimit','spent','sims','battles','status','rewards','rewardReceipts','stageFailures','warnings','completedWithErrors','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if isinstance(value,dict) and k in value}
      progress(account_id,dict(name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),current=current,progress=safe))
     phase='running selected activity'
     profile,result=_run_activity(path,local_payload,session,report)
@@ -123,8 +123,11 @@ def run(path,payload,accounts,progress):
     spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)
     if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
     problem=result.get('error') if isinstance(result,dict) else None
+    warnings=bool(isinstance(result,dict) and (result.get('completedWithErrors') or result.get('stageFailures') or result.get('warnings')))
     if spent>total:problem='This account exceeded its own crystal limit; stop and refresh before further actions'
-    entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem),current=(f"Needs attention · {problem}" if problem else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,crystalLimit=total,result=result)
+    entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem or warnings),completedWithErrors=bool(problem or warnings),current=(f"Needs attention · {problem}" if problem else 'Completed with errors · see task warnings' if warnings else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,crystalLimit=total,result=result)
+    if isinstance(result,dict):
+     entry.update({k:result[k] for k in ('stageFailures','warnings','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if k in result})
     if problem:entry['error']=str(problem)[:240]
     return entry
    except job_control.JobCancelled:
@@ -164,4 +167,4 @@ def run(path,payload,accounts,progress):
    if not entry.get('ok'):failures.append(entry['name'])
  rows=[results[row['allyCode']] for row in accounts if row['allyCode'] in results]
  spent=sum(row.get('crystalsSpent',0) for row in rows)
- return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)
+ return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),completedWithErrors=bool(failures or spent>total*len(accounts)),error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)

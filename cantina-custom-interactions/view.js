@@ -24,8 +24,8 @@ export function mountConversationView({host,projectHead,reservedRects=()=>[],onE
   const reserved=[...reservedRects(),{left:controls.offsetLeft,top:controls.offsetTop,width:controls.offsetWidth,height:controls.offsetHeight}];
   const id=current.speaker.id,placements=layoutCantinaLabels([{id,accountId:id,x:head.x,y:head.y,width:bubble.offsetWidth,height:bubble.offsetHeight}],{width,height,reserved,previous});
   const p=placements[id];if(!p||p.hidden){bubble.hidden=true;line.hidden=true;return;}
-  previous=placements;bubble.style.left=p.x+'px';bubble.style.top=p.y+'px';bubble.style.visibility='visible';line.hidden=false;
-  line.setAttribute('viewBox',`0 0 ${width} ${height}`);path.setAttribute('d',`M${head.x},${head.y} L${p.lineStart.x},${p.lineStart.y}`);
+  const x=Math.max(bubble.offsetWidth/2+8,Math.min(width-bubble.offsetWidth/2-8,head.x)),y=Math.max(bubble.offsetHeight+8,Math.min(height-8,head.y-8));
+  previous=placements;bubble.style.left=x+'px';bubble.style.top=y+'px';bubble.style.visibility='visible';line.hidden=true;
  }
  return {show(intent){if(dead)return;current=intent;name.textContent=intent.speaker.displayName||intent.speaker.definition;text.textContent=intent.turn.text;
    kind.textContent=intent.turn.kind==='quote'?'Film quotation':intent.turn.kind==='user-authored'?'Custom characterization':'';

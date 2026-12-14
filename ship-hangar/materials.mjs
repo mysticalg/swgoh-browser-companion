@@ -2,9 +2,9 @@
 // Raw/Gamma source arithmetic. SH/key/point inputs are explicitly APP display lights.
 export const APP_DISPLAY_LIGHTING={ambientLinear:[.24,.24,.24],keyColor:[.65,.65,.68],keyDirection:[.4,.8,.3]};
 export async function createNativeMaterial({THREE:T,native,glb,texture,lightmap,lighting=APP_DISPLAY_LIGHTING,hasVertexColor=false}){
- const ship=native.shader==='Custom/MatCap/Master Lit Ship',floor=native.shader==='Legacy Shaders/Particles/Additive',additive=native.shader==='Custom/Unlit/Texture (Additive)'||floor,lm=native.shader.includes('(Lightmap'),haze=native.shader==='Custom/Unlit/Haze Skybox',tint=native.shader==='Unlit/Transparent Tint',plain=native.shader==='Custom/Unlit/Texture (No Fog)';
+ const ship=native.shader==='Custom/MatCap/Master Lit Ship',floor=native.shader==='Legacy Shaders/Particles/Additive',spaceAdditive=native.shader==='Custom/Env/Additive Cull'||native.shader==='Custom/Env/Planet Shader Unlit 2022 (Additive)',additive=native.shader==='Custom/Unlit/Texture (Additive)'||floor||spaceAdditive,lm=native.shader.includes('(Lightmap'),haze=native.shader==='Custom/Unlit/Haze Skybox',tint=native.shader==='Unlit/Transparent Tint',plain=native.shader==='Custom/Unlit/Texture (No Fog)';
  if(![ship,additive,lm,haze,tint,plain].some(Boolean))return null;
- if(additive&&!floor&&!hasVertexColor)return null; // ship effects require proven source input
+ if(additive&&!floor&&!spaceAdditive&&!hasVertexColor)return null; // ship effects require proven source input
  if(lm&&!lightmap)return null;
  const k=native.keywords,f=native.floats,c=native.colors;
  if(ship&&(!k.includes('_HOLOGRAM_OFF')||!k.includes('_STEALTH_OFF')))return null;
@@ -56,7 +56,7 @@ export async function createNativeMaterial({THREE:T,native,glb,texture,lightmap,
  #endif
  gl_FragColor=result;}`});
  if(floor)material.defines.FLOOR_ALPHA_SAT=1;
- material.defaultAttributeValues.uv1=[0,0];material.defaultAttributeValues.sourceColor=floor?[1,1,1,1]:[0,0,0,0];const state=native.state,resolve=v=>v.name&&v.name!=='<noninit>'?(f[v.name]??v.val):v.val;
+ material.defaultAttributeValues.uv1=[0,0];material.defaultAttributeValues.sourceColor=(floor||spaceAdditive)?[1,1,1,1]:[0,0,0,0];const state=native.state,resolve=v=>v.name&&v.name!=='<noninit>'?(f[v.name]??v.val):v.val;
  material.side=({0:T.DoubleSide,1:T.BackSide,2:T.FrontSide})[resolve(state.culling)];material.depthWrite=!!resolve(state.zWrite);material.depthTest=resolve(state.zTest)!==0;material.depthFunc=T.LessEqualDepth;material.toneMapped=false;material.forceSinglePass=true;
  const factors={0:T.ZeroFactor,1:T.OneFactor,2:T.DstColorFactor,3:T.SrcColorFactor,4:T.OneMinusDstColorFactor,5:T.SrcAlphaFactor,6:T.OneMinusSrcColorFactor,7:T.DstAlphaFactor,8:T.OneMinusDstAlphaFactor,9:T.SrcAlphaSaturateFactor,10:T.OneMinusSrcAlphaFactor},blend=state.rtBlend0;
  if(resolve(blend.srcBlend)!==1||resolve(blend.destBlend)!==0){material.transparent=true;material.blending=T.CustomBlending;material.blendSrc=factors[resolve(blend.srcBlend)];material.blendDst=factors[resolve(blend.destBlend)];material.blendSrcAlpha=factors[resolve(blend.srcBlendAlpha)];material.blendDstAlpha=factors[resolve(blend.destBlendAlpha)];material.blendEquation=material.blendEquationAlpha=T.AddEquation;}

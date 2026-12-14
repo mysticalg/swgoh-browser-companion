@@ -123,6 +123,7 @@ def defer_resource_verification(fn):
  """Only resource planning runs inside this scope, never combat/quest claims."""
  @functools.wraps(fn)
  def wrapped(session,*args,**kwargs):
+  if getattr(getattr(session,'_smart_snapshot',None),'end_only',False):return fn(session,*args,**kwargs)
   previous=getattr(session,'_resource_receipt_batch',None)
   if previous is not None:return fn(session,*args,**kwargs)
   batch=ResourceBatch(session,account_snapshot(session));session._resource_receipt_batch=batch

@@ -254,7 +254,7 @@ class UpgradeAllIntegrationTests(unittest.TestCase):
                                       requirements=requirements, enrich_result=False)
             self.assertIsNone(result['error']);self.assertEqual(result['creditsSpent'], 20)
             self.assertEqual(len(s.slots), 2);self.assertEqual(s.tier, 1);self.assertEqual(s.wallet[2], 150)
-            self.assertEqual(s.calls, ['GetInitialData', 'Craft', 'GetInitialData', 'SlotEquipment', 'GetInitialData'])
+            self.assertEqual(s.calls, ['GetInitialData', 'Craft', 'SlotEquipment', 'GetInitialData'])
             s = Session()
             _, result = candidate.run(s, {'legendGoal': 'chosen-targets', 'creditLimit': 100}, lambda value: None,
                                       requirements=requirements, enrich_result=False, max_actions=1)
@@ -296,10 +296,10 @@ class UpgradeAllIntegrationTests(unittest.TestCase):
         self.assertEqual(baseline.gear, grouped.gear);self.assertEqual(baseline.materials, grouped.materials)
         self.assertEqual((old['creditsSpent'], new['creditsSpent']), (60, 60))
         self.assertEqual(baseline.calls.count('GetInitialData'), 14)
-        self.assertEqual(grouped.calls.count('GetInitialData'), 4)
-        self.assertEqual(grouped.calls, ['GetInitialData', 'Craft', 'GetInitialData', 'SlotEquipment', 'GetInitialData', 'TierUpUnit', 'GetInitialData'])
-        self.assertEqual(len(baseline.calls), 27);self.assertEqual(len(grouped.calls), 7)
-        self.assertAlmostEqual(baseline.elapsed, 47.8);self.assertAlmostEqual(grouped.elapsed, 12.8)
+        self.assertEqual(grouped.calls.count('GetInitialData'), 3)
+        self.assertEqual(grouped.calls, ['GetInitialData', 'Craft', 'SlotEquipment', 'GetInitialData', 'TierUpUnit', 'GetInitialData'])
+        self.assertEqual(len(baseline.calls), 27);self.assertEqual(len(grouped.calls), 6)
+        self.assertAlmostEqual(baseline.elapsed, 47.8);self.assertAlmostEqual(grouped.elapsed, 10.5)
         report = {'schema': 1, 'scenario': 'same-selected-unit-one-complete-tier-six-distinct-ready-recipes',
                   'nativeMutationDelaySeconds': 1.2, 'snapshotDelaySeconds': 2.3,
                   'baseline': {'requests': len(baseline.calls), 'fullSnapshots': baseline.calls.count('GetInitialData'), 'elapsedSeconds': round(baseline.elapsed, 3)},

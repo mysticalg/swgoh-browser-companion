@@ -21,7 +21,9 @@ def refill_quote(initial,kind,now,apply_policy=True):
  cost=costs[count];price=cost.get('minQuantity',0)
  if cost.get('id')!='PREMIUM' or cost.get('type')!=3 or price<=0 or price!=cost.get('maxQuantity'):return None
  quote=dict(price=price,purchases=count)
- return energy_refills.filter_quote(quote,kind) if apply_policy else (quote if count<energy_refills.DAILY_LIMIT else None)
+ # Manual purchases use the full native price table. Local price/daily limits
+ # belong only to automatic spending; the user confirms every manual price.
+ return energy_refills.filter_quote(quote,kind) if apply_policy else quote
 
 def nodes(initial,profile):
  from events import entry_limit
@@ -56,6 +58,7 @@ def run(session,payload,progress,enrich_result=True):
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
  if type(batch_size)!=int or not 1<=batch_size<=20:raise ValueError('Choose 1–20 simulations per request')
  batch=getattr(session,'_resource_receipt_batch',None)
+ local_only=getattr(getattr(session,'_smart_snapshot',None),'end_only',False)
  profile=copy.deepcopy(batch.profile if batch else account_snapshot(session));spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached';pending=batch.pending if batch else 0;refreshes=0;expected_items=dict(batch.items) if batch else {}
  def reconcile():
   nonlocal profile,pending,refreshes,error,spent,expected_items
@@ -80,19 +83,20 @@ def run(session,payload,progress,enrich_result=True):
     continue
    quote=row['refill']
    if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else energy_refills.reason(kind,'No verified refill price is available');break
-   before=balance(profile,2)
+   before=balance(profile,2);account=profile.get('allyCode')
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=account_snapshot(session);debit=before-balance(profile,2)
+    profile,source=energy_refills.confirmed_purchase(session,profile,kind,quote);refreshes+=int(source!='response');debit=before-balance(profile,2)
     spent+=max(0,debit);refills+=1
+    if account and str(profile.get('allyCode'))!=str(account):error='Account identity changed after the farming refill. Stopped without retrying.';break
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Refill cost or energy did not match the quote. Stopped without retrying.';break
-    results.append(dict(activity='Energy refill',status='purchased',crystals=debit))
+    results.append(dict(activity='Energy refill',status='purchased',crystals=debit,confirmationSource=source))
    except Exception:error='The refill could not be confirmed. Stopped without retrying.';break
   else:
    m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else batch_size,tickets);before_crystals=balance(profile,2)
    identifier=next(first(decode(r),1) for r in session._initial[62] if mission_key(decode(first(decode(r),1)))==node_id)
    try:
     response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])})
-    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not m['cap'] and not m['cooldown'] else None
+    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not local_only and not m['cap'] and not m['cooldown'] else None
     if projected:
      if not pending:
       from shop import inventory_counts
@@ -101,11 +105,11 @@ def run(session,payload,progress,enrich_result=True):
      for key,quantity in drops.items():expected_items[key]=expected_items.get(key,0)+quantity
      pending+=1
     else:
-     if not m['cap'] and not m['cooldown']:
+     if not local_only and not m['cap'] and not m['cooldown']:
       description=receipt_state.shape(response);seen_shapes=getattr(session,'_farming_receipt_fallbacks',set())
       if description not in seen_shapes and len(seen_shapes)<20:
        emit('Farming receipt requires a snapshot · '+description);seen_shapes.add(description);session._farming_receipt_fallbacks=seen_shapes
-     was_pending=pending;profile=account_snapshot(session);refreshes+=1;pending=0;expected_items={}
+     was_pending=pending;profile=account_snapshot(session);refreshes+=int(not local_only);pending=0;expected_items={}
      if was_pending:
       spent+=max(0,before_crystals-balance(profile,2))
       error='Farming receipt format changed during the batch; resources refreshed, stopped without retrying.';break

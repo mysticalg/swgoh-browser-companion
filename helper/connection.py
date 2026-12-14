@@ -17,7 +17,7 @@ def _forget(store,account_id=None):
  try:store.forget(account_id)
  except TypeError:store.forget()
 
-def connect_account(force_native=False,saved_only=False,account_id=None,store=session_store,session_factory=Session,reader_factory=Reader):
+def connect_account(force_native=False,saved_only=False,account_id=None,store=session_store,session_factory=Session,reader_factory=Reader,compact=False):
  expired=False
  if not force_native:
   selected_id=account_id
@@ -33,7 +33,7 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
     active=False
    except Exception:raise RuntimeError('The saved session could not be checked. Check the connection and retry.') from None
    if active:
-    try:profile=session.account()
+    try:profile=session.account(compact=True) if compact else session.account()
     except RpcError as failure:
      if failure.code not in (4,5):raise
      active=False
@@ -56,7 +56,7 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
   if urlparse(candidate.get('endpoint','')).hostname not in ALLOWED_HOSTS:continue
   session=session_factory(candidate)
   if not session.active():continue
-  profile=session.account()
+  profile=session.account(compact=True) if compact else session.account()
   if not profile.get('name'):continue
   session.connection_source='linked-client-session';session.saved_session=False
   try:_save_for_profile(store,candidate,profile);session.saved_session=True

@@ -12,6 +12,13 @@ def item_name(kind,id):
  definition=CATALOGUE.get(kind,{}).get(id,{})
  return localize(definition.get('nameKey','')) or id
 
+def merge_logged_claims(row,proofs):
+ by_id={p['id']:dict(p) for p in row.get('loggedClaims',[])}
+ for proof in proofs or []:
+  previous=by_id.setdefault(proof['id'],dict(id=proof['id'],quantity=0,bonus=0))
+  previous['quantity']=max(previous['quantity'],proof.get('quantity',0));previous['bonus']=max(previous['bonus'],proof.get('bonus',0))
+ if by_id:row['loggedClaims']=list(by_id.values())
+
 class RewardTotals:
  def __init__(self,owned=()):
   self.rows={};self.conversions={};self.owned=set(owned);self.unknown=set();self.receipts=0
@@ -26,6 +33,14 @@ class RewardTotals:
  def add(self,category,id,name,quantity,bonus=0):
   if quantity<=0 and bonus<=0:return
   key=(category,str(id));r=self.rows.setdefault(key,dict(category=category,id=str(id),name=name,quantity=0,bonus=0));r['quantity']+=quantity;r['bonus']+=bonus
+ def mark_logged(self,items,log_id):
+  marked=[]
+  for item in items:
+   proof=dict(id=log_id,quantity=item['quantity'],bonus=item.get('bonus',0));row=dict(item)
+   merge_logged_claims(row,[proof]);marked.append(row)
+   total=self.rows.get((item['category'],str(item['id'])))
+   if total is not None:merge_logged_claims(total,[proof])
+  return marked
  def receive(self,response):
   self.receipts+=1
   for raw_delta in response.get(1,[]):

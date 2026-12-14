@@ -6,10 +6,11 @@ in the public progress state.
 """
 import copy,functools,sys,time,uuid
 import account_inspection
+import account_planning
 
 _state=None
 _lock=None
-_INSTALL_VERSION=5
+_INSTALL_VERSION=8
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -26,19 +27,36 @@ def bind(state,lock):
  # Upgrade its methods too, instead of only patching newly created alt sessions.
  session=(state or {}).get('session')
  if session is not None and hasattr(session,'account') and hasattr(session,'rpc'):install(type(session))
+ if state is None or lock is None:return
+ # Recompute manual offers from held native caps after a feature reload.
+ # This updates old disabled tiles without refreshing any game account.
+ from farming import refill_quote
+ with lock:
+  for code,record in state.get('_accountInspection',{}).items():
+   initial=record.get('initial',{});profile=record.get('profile',{})
+   if not initial or str(profile.get('allyCode') or '')!=str(code):continue
+   quotes={kind:refill_quote(initial,kind,profile.get('serverTime',time.time()),apply_policy=False) for kind in (1,3,5,6,7)}
+   candidates=[profile,record.get('rendered'),state.get('profile'),*state.get('accountBalances',{}).get('accounts',[])]
+   for candidate in candidates:
+    if isinstance(candidate,dict) and str(candidate.get('allyCode') or '')==str(code):candidate['energyRefillQuotes']=copy.deepcopy(quotes)
 
-def publish(session,profile):
- import quest_toast_feed
- quest_toast_feed.attach(session,profile)
- import cantina_unlock_history
- history=cantina_unlock_history.record_snapshot(profile)
- if history is not None:profile['cantinaUnlockHistory']=history
+def publish(session,profile,*,confirmation='snapshot'):
  initial=getattr(session,'_initial',{})
- if initial.get(5) and profile.get('roster'):
-  from galactic_power import attach
-  attach(initial,profile)
-  cached=getattr(session,'_account_read_cache',None)
-  if cached:session._account_read_cache=(cached[0],cached[1],copy.deepcopy(profile))
+ # A validated refill response updates only energy, currencies and refill caps.
+ # Its profile already carries the unchanged roster/GP/quest/unlock evidence.
+ # Recalculating every character's power and all objectives here delayed the
+ # balance publication even after the game had confirmed the purchase.
+ if confirmation!='response':
+  import quest_toast_feed
+  quest_toast_feed.attach(session,profile)
+  import cantina_unlock_history
+  history=cantina_unlock_history.record_snapshot(profile)
+  if history is not None:profile['cantinaUnlockHistory']=history
+  if initial.get(5) and profile.get('roster'):
+   from galactic_power import attach
+   attach(initial,profile)
+   cached=getattr(session,'_account_read_cache',None)
+   if cached:session._account_read_cache=(cached[0],cached[1],copy.deepcopy(profile))
  if _state is None or _lock is None:return
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return
@@ -92,10 +110,17 @@ def publish(session,profile):
   balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(profile_values['syncedAt']))
  import telemetry_history
  telemetry_history.record_snapshot(profile)
+ # Keep the actual latest Session privately, including non-foreground alts.
+ # The owner queue validates its cache before reuse; public snapshots contain
+ # no credentials and must never be used to reconstruct a Session.
+ controls=sys.modules.get('live_controls')
+ if controls is not None and callable(getattr(controls,'remember_session',None)):
+  controls.remember_session(session,profile)
  if gained or spent:
   import operation_log
-  if gained:operation_log.emit('Account balance increased · confirmed after refresh','success',gained,'Rewards')
-  if spent:operation_log.emit('Account balance decreased · confirmed after refresh','info',spent,'Resources')
+  evidence='confirmed by refill response' if confirmation=='response' else 'confirmed after refresh'
+  if gained:operation_log.emit('Account balance increased · '+evidence,'success',gained,'Rewards')
+  if spent:operation_log.emit('Account balance decreased · '+evidence,'info',spent,'Resources')
 
 def operation_scope():
  import operation_progress
@@ -105,13 +130,17 @@ def operation_scope():
 def enriched_snapshot(session,profile,scope):
  # Building every Legend/quest/resource preview is CPU work, not another
  # server read. Reuse it too when the same job asks for the identical snapshot.
- key=(scope,profile.get('snapshotRevision'),repr(getattr(session,'_quest_paused',{})),repr(getattr(session,'_free_declined',{})))
+ key=(scope,profile.get('snapshotRevision'),profile.get('balanceRevision'),repr(getattr(session,'_quest_paused',{})),repr(getattr(session,'_free_declined',{})))
+ reusable=bool(scope and profile.get('snapshotRevision') and profile.get('balanceRevision'))
  cached=getattr(session,'_account_enriched_cache',None)
- if scope and cached and cached[0]==key:return copy.deepcopy(cached[1])
+ if reusable and cached and cached[0]==key:
+  account_planning.record(session,'previewCacheHits');return copy.deepcopy(cached[1])
+ started=time.perf_counter()
  result=session.enrich_profile(profile)
+ account_planning.record(session,'previewBuilds');account_planning.record(session,'previewBuildSeconds',time.perf_counter()-started)
  import telemetry_history
  telemetry_history.record_snapshot(result)
- session._account_enriched_cache=(key,copy.deepcopy(result)) if scope else None
+ session._account_enriched_cache=(key,copy.deepcopy(result)) if reusable else None
  return result
 
 def install(session_class=None):
@@ -141,28 +170,56 @@ def install(session_class=None):
  was_wrapper=getattr(current_account,'__globals__',{}).get('__name__')==__name__ or hasattr(current_account,'_account_updates_wrapper_version')
  original_account=session_class.__dict__.get('_account_updates_base_account') if was_wrapper else getattr(current_account,'__wrapped__',current_account)
  if original_account is None:
-  original_account=getattr(session_class.account,'__wrapped__',session_class.account) if installed else session_class.account
+  original_account=getattr(current_account,'__wrapped__',current_account)
  # Retain outer cancellation/transport guards on an older linked class.
  original_rpc=session_class.rpc
+ while getattr(original_rpc,'__globals__',{}).get('__name__')==__name__ and hasattr(original_rpc,'_account_updates_wrapper_version'):
+  original_rpc=original_rpc.__wrapped__
 
  @functools.wraps(original_rpc)
  def rpc(self,*args,**kwargs):
+  if getattr(self,'_account_updates_rpc_depth',0):return original_rpc(self,*args,**kwargs)
   # Read-only lookups do not invalidate an adjacent snapshot. Any mutation,
   # including a failed/uncertain write, forces a fresh server verification.
-  if tuple(args[:2]) not in READ_ONLY_RPC:
+  pair=tuple(args[:2]);local=getattr(self,'_smart_snapshot',None)
+  if local is not None:local.before_rpc(*pair)
+  if pair not in READ_ONLY_RPC:
    self._account_read_cache=None;self._account_enriched_cache=None
-  return original_rpc(self,*args,**kwargs)
+   if local is not None and pair!=('PlayerRpc','GetInitialData'):local.write_attempted=True
+  measured=pair==('PlayerRpc','GetInitialData')
+  if measured:account_planning.record(self,'fullAccountReads')
+  started=time.perf_counter()
+  self._account_updates_rpc_depth=1
+  try:response=original_rpc(self,*args,**kwargs)
+  except BaseException:
+   if local is not None:
+    local.valid=False;self._account_read_cache=None;self._account_enriched_cache=None
+   raise
+  finally:
+   self._account_updates_rpc_depth=0
+   if measured:account_planning.record(self,'accountReadSeconds',time.perf_counter()-started)
+  if local is not None and pair not in READ_ONLY_RPC and pair!=('PlayerRpc','GetInitialData'):
+   local.apply(*pair,args[2] if len(args)>2 else kwargs.get('payload',b''),response)
+  elif local is not None and pair in READ_ONLY_RPC:
+   local.apply_push()
+  return response
 
  @functools.wraps(original_account)
  def account(self,compact=False):
-  scope=operation_scope();cached=getattr(self,'_account_read_cache',None)
+  local=getattr(self,'_smart_snapshot',None)
+  if local is not None:
+   projected=local.read(compact or account_planning.deferred(self))
+   if projected is not None:return projected
+  scope=operation_scope();cached=getattr(self,'_account_read_cache',None) if local is None or local.valid else None
   # An unchanged snapshot does not become invalid just because local planning
   # took five seconds. Every write still invalidates it, including uncertain
   # writes. Bound idle reuse to five minutes for time-based server changes;
   # never carry it across jobs or manual Refresh actions.
-  if scope and cached and cached[0]==scope and 0<=time.monotonic()-cached[1]<300:
+  complete=bool(cached) and (not cached[2].get('snapshotRevision') or cached[2].get('snapshotRevision')==cached[2].get('balanceRevision'))
+  if scope and cached and complete and cached[0]==scope and 0<=time.monotonic()-cached[1]<300:
+   account_planning.record(self,'accountCacheHits')
    profile=copy.deepcopy(cached[2])
-   return profile if compact else enriched_snapshot(self,profile,scope)
+   return profile if compact or account_planning.deferred(self) else enriched_snapshot(self,profile,scope)
   profile=original_account(self,compact=True)
   if not hasattr(self,'_account_revision_epoch'):
    self._account_revision_epoch=uuid.uuid4().hex;self._account_revision=0
@@ -171,8 +228,9 @@ def install(session_class=None):
   profile.update(snapshotRevision=revision,balanceRevision=revision,balanceSyncedAt=profile.get('syncedAt',time.time()))
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   publish(self,profile)
+  if local is not None:local.observe(profile)
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
-  return profile if compact else enriched_snapshot(self,profile,scope)
+  return profile if compact or account_planning.deferred(self) else enriched_snapshot(self,profile,scope)
 
  rpc._account_updates_wrapper_version=_INSTALL_VERSION;account._account_updates_wrapper_version=_INSTALL_VERSION
  session_class.rpc=rpc;session_class.account=account

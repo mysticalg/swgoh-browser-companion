@@ -1,0 +1,530 @@
+"""Run-local account state from native replies and deterministic accepted actions.
+
+Wire tags come from the recovered 0.41.1 ProtoOutput declarations. No state is
+published as a full snapshot until reconciliation. Smart uses one initial read
+and one final read. Uninterpretable writes end that run before more mutations.
+The older bounded-refresh scope remains available to standalone callers.
+"""
+import copy,functools,time,uuid,sys
+from protocol import decode,first,text,field,profile_from_initial,account_snapshot,native_session,finish_snapshot
+from receipt_state import has_unknown,verify_resources
+
+# service, method -> inventory delta fields, Player field, allowed reply fields
+REPLIES={
+ ('StoreRpc','RefreshEnergy'):((3,),2,{2,3}),
+ ('StoreRpc','BuyItem'):((1,),8,{1,2,5,6,7,8,9,10,11,12,14}),
+ ('StoreRpc','BuyShipmentItem'):((1,),None,{1}),
+ ('ChallengeRpc','ClaimChallenge'):((1,),2,{1,2}),
+ ('SagaRpc','ClaimQuestsAndHeadlines'):((1,),2,{1,2}),
+ ('PlayerRpc','ClaimEnergyReward'):((),1,{1}),
+ ('BattleRpc','BattleStart'):((2,),5,{1,2,5}),
+ ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17}),
+ ('CraftingRpc','Craft'):((1,),None,{1}),
+}
+for _method in ('SlotEquipment','TierUpUnit','PromoteRelic','PromoteUnit'):
+ REPLIES['UnitRpc',_method]=((1,),None,{1})
+REPLIES['UnitRpc','TrainUnit']=((24,),None,{24})
+REPLIES['CraftingRpc','CraftSkill']=((1,),None,{1})
+REPLIES.update({
+ ('BattleRpc','RedeemGrindTicketsMulti'):((2,),3,{2,3,4}),
+ ('PlayerRpc','UpdateInbox'):((1,),5,{1,5}),
+ ('PlayerRpc','ClaimDailyReward'):((1,3),2,{1,2,3}),
+ ('SagaRpc','ClaimEpisodeTrackReward'):((1,),None,{1}),
+ ('BattleRpc','ClaimWarChest'):((2,),3,{2,3,4}),
+ ('BattleRpc','ResetWar'):((1,),None,{1,2}),
+})
+for _method in ('CraftSkill','PurchaseAbilityUnlock'):
+ REPLIES['UnitRpc',_method]=((1,),None,{1})
+for _method in ('UpdateMods','SellMod','LevelMod','BatchLevelMod','PromoteMod','TierMod','OverclockMod','RevealAllSecondaries'):
+ REPLIES['StatModRpc',_method]=((1,),None,{1})
+
+class LocalStateUnavailable(RuntimeError):pass
+
+def repeated_int32(values):
+ """Strict native repeated int32 decoding, including packed signed varints."""
+ numbers=[]
+ for value in values:
+  if type(value)==int:raw=[value]
+  elif isinstance(value,bytes):
+   raw=[];number=shift=0
+   for byte in value:
+    if shift>=70 or shift==63 and byte>1:raise ValueError('Invalid int32 varint')
+    number|=(byte&127)<<shift
+    if byte<128:raw.append(number);number=shift=0
+    else:shift+=7
+   if shift:raise ValueError('Truncated packed int32')
+  else:raise ValueError('Invalid int32 field')
+  for number in raw:
+   if not 0<=number<2**64:raise ValueError('Invalid int32 range')
+   if number>2**32-1 and number<2**64-2**31:raise ValueError('Invalid int32 sign extension')
+   signed=number&0xffffffff
+   numbers.append(signed if signed<2**31 else signed-2**32)
+ return numbers
+
+def encode(record):return b''.join(field(k,v) for k,values in record.items() for v in values)
+
+def refill_count(initial,kind,now):
+ from farming import REFILL_CAPS
+ from free_rewards import seconds
+ rows=[decode(r) for r in initial.get(33,[]) if text(decode(r),1)==REFILL_CAPS[kind]]
+ if len(rows)>1:raise ValueError('Daily refill count is ambiguous')
+ row=rows[0] if rows else {}
+ count=first(row,3);expiry=first(row,4);flag=first(row,5,1)
+ if any(type(v) is not int or v<0 for v in (count,expiry,flag)) or flag not in (0,1):raise ValueError('Daily refill count is malformed')
+ return count if not flag or seconds(expiry)>now else 0
+
+
+def mission_cost(identifier,count):
+ from activities import MISSIONS,ENERGY_IDS,mission_key
+ mission=MISSIONS.get(mission_key(decode(identifier)),{})
+ costs=mission.get('cost',[])
+ if mission.get('conditionalCost') or len(costs)!=1:return None
+ row=costs[0];kind=ENERGY_IDS.get(row.get('id'));amount=row.get('minQuantity',0)
+ if not kind or row.get('type')!=8 or amount<=0 or amount!=row.get('maxQuantity') or type(count)!=int or count<1:return None
+ return kind,amount*count
+
+def reserve_mission_energy(initial,identifier,count,now):
+ from protocol import energy_snapshot
+ cost=mission_cost(identifier,count)
+ if cost is None:raise ValueError('Mission energy cost is unavailable locally')
+ kind,amount=cost;player=decode(first(initial,2,b''));rows=player.get(4,[])
+ energy=next((decode(r) for r in rows if first(decode(r),1,1)==kind),None)
+ if energy is None:raise ValueError('Mission energy record is missing')
+ remaining=energy_snapshot(encode(energy),now)['current']-amount
+ if remaining<0:raise ValueError('Mission energy would become negative')
+ maximum=first(energy,3);energy[6]=[max(0,remaining-maximum)]
+ energy[2]=[int(now)+max(0,maximum-remaining)*first(energy,4)]
+ player[4]=upsert(rows,[encode(energy)],key=lambda r:first(r,1,1));initial[2]=[encode(player)]
+
+def merge_war_status(initial,updates):
+ rows=initial.get(35,[])
+ for raw in updates:
+  update=decode(raw);identity=text(update,1)
+  war=next((decode(r) for r in rows if text(decode(r),1)==identity),None)
+  if war is None:raise ValueError('Unknown Galactic War state')
+  if update.get(3):war[2]=upsert(war.get(2,[]),update[3])
+  if update.get(2):war[3]=upsert(war.get(3,[]),update[2])
+  if 4 in update:war[7]=update[4]
+  rows=upsert(rows,[encode(war)])
+ initial[35]=rows
+
+def upsert(rows,updates,key=lambda row:text(row,1),removed=()):
+ result={key(decode(raw)):raw for raw in rows}
+ if '' in result or len(result)!=len(rows):raise ValueError('Ambiguous native record identity')
+ for raw in updates:
+  identity=key(decode(raw))
+  if identity in ('',b''):raise ValueError('Missing native update identity')
+  result[identity]=raw
+ for identity in removed:result.pop(identity,None)
+ return list(result.values())
+
+def player_update(initial,raw,allow_level_change=False):
+ old=decode(first(initial,2,b''));new=decode(raw)
+ if 19 in new and first(new,19)!=first(old,19):raise ValueError('Account identity changed')
+ if not allow_level_change and first(new,3) and first(new,3)!=first(old,3):raise ValueError('Player level changed')
+ for tag,values in new.items():
+  if tag in (4,34):old[tag]=upsert(old.get(tag,[]),values,key=lambda row:first(row,1,1))
+  else:old[tag]=values
+ initial[2]=[encode(old)]
+
+def inventory_delta(initial,raw,allow_unlocks=False):
+ delta=decode(raw)
+ if has_unknown(delta,{1,2,4,6}):raise ValueError('Unknown inventory delta')
+ inventory=decode(first(initial,5,b''));bonuses={};owned={text(decode(r),1) for r in inventory.get(1,[])}
+ # Debit old instances before replacing them with updated unit records.
+ for tag,sign in ((2,-1),(1,1)):
+  for raw_part in delta.get(tag,[]):
+   part=decode(raw_part)
+   if has_unknown(part,{1,2,4,11,13,15,16,18,19,20,26,30,33,36,39}):raise ValueError('Unsupported inventory segment')
+   for source,target in ((19,54),(20,59),(30,77)):
+    if sign<0 and part.get(source):raise ValueError('Unsupported account item removal')
+    if part.get(source):initial[target]=upsert(initial.get(target,[]),part[source])
+   for source,target,amount_tag in ((33,83,2),(39,84,7)):
+    if part.get(source):
+     amounts=repeated_int32(part[source])
+     if any(amount<0 for amount in amounts):raise ValueError('Negative progress credit')
+     status=decode(first(initial,target,b''))
+     if not text(status,1):raise ValueError('Progress credit has no matching active status')
+     amount=first(status,amount_tag)+sign*sum(amounts)
+     if amount<0:raise ValueError('Negative local progress balance')
+     status[amount_tag]=[amount];initial[target]=[encode(status)]
+   for value in part.get(26,[]):
+    if sign<0:raise ValueError('Unsupported calendar removal')
+    update=decode(value);rows=initial.get(20,[]);identity=text(update,1)
+    calendar=next((decode(r) for r in rows if text(decode(r),9)==identity),None)
+    if calendar is None:raise ValueError('Unknown calendar update')
+    for source,target in ((2,3),(3,4),(4,5),(5,6),(6,8),(7,19)):
+     if source in update:calendar[target]=update[source]
+    initial[20]=upsert(rows,[encode(calendar)],key=lambda r:text(r,9))
+   for source,target,currency in ((1,9,True),(4,5,False),(13,10,False)):
+    key=(lambda row:first(row,1,1)) if currency else (lambda row:text(row,1))
+    rows={key(decode(r)):decode(r) for r in inventory.get(target,[])}
+    for value in part.get(source,[]):
+     item=decode(value);identity=key(item)
+     if identity in ('',b'') or has_unknown(item,{1,2,3}):raise ValueError('Unsupported inventory item')
+     row=rows.setdefault(identity,{1:[identity if currency else identity.encode()]})
+     for amount_tag in (2,3):
+      amount=first(item,amount_tag)
+      if type(amount)!=int or not 0<=amount<2**53:raise ValueError('Invalid resource amount')
+      total=first(row,amount_tag)+sign*amount
+      if total<0:raise ValueError('Negative local resource balance')
+      row[amount_tag]=[total]
+    inventory[target]=[encode(row) for row in rows.values()]
+   for source,target in ((2,1),(16,13),(36,14)):
+    rows={text(decode(r),1):r for r in inventory.get(target,[])}
+    for value in part.get(source,[]):
+     item=decode(value);identity=text(item,1)
+     if not identity:raise ValueError('Missing instance identity')
+     if target==1 and sign>0:
+      if not allow_unlocks and identity not in owned:raise ValueError('New unit unlock needs a full snapshot')
+      if not text(item,2) or not first(item,9):raise ValueError('Incomplete unit update')
+     if sign<0:rows.pop(identity,None)
+     else:rows[identity]=value
+    inventory[target]=list(rows.values())
+   for value in part.get(15,[]):
+    bonus=decode(value);kind=first(bonus,1,1);amount=first(bonus,2)
+    if type(amount)!=int or not 0<=amount<=100000:raise ValueError('Unsupported energy bonus')
+    bonuses[kind]=bonuses.get(kind,0)+sign*amount
+ initial[5]=[encode(inventory)]
+ return bonuses
+
+def dynamic_updates(initial,messages):
+ """Apply native push records in order, after the RPC's inventory receipt."""
+ kinds=set()
+ for raw in messages:
+  message=decode(raw);kind=first(message,2,1);data=first(message,3,b'')
+  if isinstance(kind,bytes):
+   kind=kind.decode().replace('_','').upper()
+   kind={'CHALLENGEUPDATE':7,'CAMPAIGNSTATUSUPDATE':2,'DAILYACTIONCAPSTATUS':9,'COOLDOWNSTATUS':10,'INBOXUPDATE':4,'STOREUPDATE':3}.get(kind,int(kind) if kind.isdigit() else kind)
+  kinds.add(kind);update=decode(data)
+  if kind in (1,13):continue # Presentation-only contextual message / encounter preview.
+  if kind==7:
+   initial[21]=upsert(initial.get(21,[]),update.get(1,[]),removed=[r.decode() for r in update.get(3,[])])
+   if 2 in update:initial[22]=update[2]
+  elif kind in (9,10):
+   target=33 if kind==9 else 31
+   initial[target]=upsert(initial.get(target,[]),update.get(1,[]))
+  elif kind==2:
+   initial[62]=upsert(initial.get(62,[]),[data],key=lambda r:first(r,1,b''))
+  elif kind==4:
+   inbox=decode(first(initial,16,b''));inbox[1]=upsert(inbox.get(1,[]),update.get(1,[]),removed=[r.decode() for r in update.get(2,[])])
+   initial[16]=[encode(inbox)]
+  elif kind==3:
+   if has_unknown(update,{1,2,13}):raise ValueError('Unsupported store update')
+   store=decode(first(initial,18,b''));store[1]=upsert(store.get(1,[]),update.get(1,[]),removed=[r.decode() for r in update.get(2,[])])
+   store[10]=upsert(store.get(10,[]),update.get(13,[]),key=lambda r:first(r,1,2))
+   initial[18]=[encode(store)]
+  elif kind in (17,19):
+   target=83 if kind==17 else 84;status=decode(first(initial,target,b''))
+   if text(update,1) and text(status,1) and text(update,1)!=text(status,1):raise ValueError('Active episode or Era changed')
+   status.update(update);initial[target]=[encode(status)]
+  else:raise ValueError('Unsupported dynamic state update')
+ return kinds
+
+class LocalSnapshot:
+ def __init__(self,session,end_only=False):
+  self.session=session;self.profile=None;self.valid=False;self.dirty=False;self.serial=0;self.started=0;self.revision=uuid.uuid4().hex
+  self.stats=dict(remoteSnapshots=0,localUpdates=0,localReads=0,fallbacks=0)
+  self.quest_expectation={};self.write_attempted=False
+  self.end_only=end_only;self.stop_reason=None;self.battle_identifier=None
+  self.crystals_spent=0
+ def unavailable(self,reason):
+  self.valid=False;self.stop_reason=reason
+  return LocalStateUnavailable(reason+'; ending Smart Complete for its final account update')
+ def before_rpc(self,service,method):
+  if self.end_only and self.profile is None and (service,method)==('PlayerRpc','GetInitialData'):
+   from operation_log import emit
+   emit('Smart Complete initial account snapshot (1/2)')
+  if self.end_only and self.profile is not None:
+   if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be confirmed locally')
+   if (service,method)==('PlayerRpc','GetInitialData'):raise self.unavailable('Intermediate account downloads are disabled')
+ def expect_quest_progress(self,targets,plan,yields):
+  amounts={t['id']:yields.get((t['id'],plan['id'],plan['squad']),0) for t in targets}
+  if self.end_only:
+   for target in targets:
+    if amounts[target['id']]<=0 and target.get('kind') in ('battle-win','squad-win','squad-minimum','squad-shape','full-squad'):amounts[target['id']]=1
+    elif amounts[target['id']]<=0:
+     kind=target.get('kind')
+     if kind in ('enemy-defeat','enemy-and-squad') and not target.get('enemyCompositionUnverified'):amounts[target['id']]=min(target['remaining'],max(0,int(target.get('nativeEnemyCount',10))))
+     elif kind in ('ability-use','effect-attempt','buff-gain','kills','damage','critical-hits','critical-streak','out-of-turn','evasion','turn-meter-removal','multi-kill-turn'):amounts[target['id']]=min(target['remaining'],100000 if kind=='damage' else 10)
+  self.quest_expectation=amounts if amounts and all(n>0 for n in amounts.values()) else {}
+ def observe(self,profile):
+  failure=None
+  if self.dirty and self.valid:
+   try:self.check(profile)
+   except RuntimeError as error:failure=error
+  self.profile=copy.deepcopy(profile);self.valid=True;self.dirty=False;self.started=time.monotonic();self.stats['remoteSnapshots']+=1
+  self.confirmed_initial=copy.deepcopy(self.session._initial)
+  self.write_attempted=False
+  if failure:raise failure
+ def check(self,fresh):
+  from shop import inventory_counts
+  wallet=lambda profile:{c['type']:(c['quantity'],c.get('bonus',0)) for c in profile.get('currencies',[])}
+  kinds={e['type'] for e in self.profile.get('energy',[])}
+  valid=self.profile.get('allyCode')==fresh.get('allyCode') and wallet(self.profile)==wallet(fresh)
+  valid=valid and all(verify_resources(self.profile,fresh,inventory_counts(self.initial),self.session._initial,k) for k in kinds)
+  actual={text(decode(r),1):decode(r) for r in self.session._initial.get(21,[])}
+  for raw in self.initial.get(21,[]):
+   expected=decode(raw);row=actual.get(text(expected,1),{})
+   if row and (first(row,2)<first(expected,2) or first(expected,4) and not first(row,4)):valid=False
+  expected_units={text(decode(r),1):r for r in decode(first(self.initial,5,b'')).get(1,[])}
+  actual_units={text(decode(r),1):r for r in decode(first(self.session._initial,5,b'')).get(1,[])}
+  for identity,raw in expected_units.items():
+   expected=decode(raw);actual_unit=decode(actual_units.get(identity,b''))
+   if not actual_unit or any(first(actual_unit,tag)<first(expected,tag) for tag in (8,9,19)):valid=False
+   if first(decode(first(actual_unit,22,b'')),1)<first(decode(first(expected,22,b'')),1):valid=False
+   actual_slots={first(decode(r),2):text(decode(r),1) for r in actual_unit.get(18,[])}
+   if any(actual_slots.get(first(decode(r),2))!=text(decode(r),1) for r in expected.get(18,[])):valid=False
+   actual_skills={text(decode(r),1):first(decode(r),2) for r in actual_unit.get(16,[])}
+   if any(actual_skills.get(text(decode(r),1),-1)<first(decode(r),2) for r in expected.get(16,[])):valid=False
+  import farming
+  for kind in farming.REFILL_CAPS:
+   if refill_count(self.initial,kind,self.profile['serverTime'])!=refill_count(self.session._initial,kind,fresh['serverTime']):valid=False
+  if not valid:raise RuntimeError('Local account state did not match the reconciliation snapshot; stopped without retrying')
+ def read(self,compact):
+  if self.end_only and self.profile is not None:
+   if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be interpreted locally')
+   if self.profile.get('dailyResetAt',0) and getattr(self.session,'server_time',0)>=self.profile['dailyResetAt']:raise self.unavailable('The server daily reset was reached')
+   self.stats['localReads']+=1
+   profile=copy.deepcopy(self.profile)
+   if compact:return profile
+   import account_updates
+   return account_updates.enriched_snapshot(self.session,profile,account_updates.operation_scope())
+  if not self.valid or not self.dirty:return None
+  if time.monotonic()-self.started>=300 or self.profile.get('dailyResetAt',0) and getattr(self.session,'server_time',0)>=self.profile['dailyResetAt']:
+   self.valid=False;return None
+  self.stats['localReads']+=1
+  profile=copy.deepcopy(self.profile)
+  if compact:return profile
+  import account_updates
+  return account_updates.enriched_snapshot(self.session,profile,account_updates.operation_scope())
+ def apply_push(self):
+  messages=getattr(self.session,'_last_rpc_updates',[])
+  if not self.valid or not messages:return
+  initial=copy.deepcopy(self.session._initial)
+  try:
+   dynamic_updates(initial,messages);profile=profile_from_initial(self.session,initial)
+  except (ValueError,TypeError,KeyError,IndexError,UnicodeError):
+   self.valid=False;self.stats['fallbacks']+=1;return
+  self.commit(initial,profile)
+ def apply(self,service,method,payload,response):
+  if not self.valid:return
+  pair=(service,method);spec=REPLIES.get(pair)
+  if pair==('BattleRpc','RedeemGrindTicketsMulti') and not self.end_only:spec=None
+  # Existing SIM resource batches maintain their own projection and mandatory
+  # batch reconciliation. Never apply their deltas twice.
+  if spec is None:
+   self.unavailable(f'{service}.{method} has no local state adapter');self.stats['fallbacks']+=1;return
+  initial=copy.deepcopy(self.session._initial)
+  try:
+   delta_tags,player_tag,allowed=spec
+   if not isinstance(response,dict) or has_unknown(response,allowed):raise ValueError('Unsupported action response')
+   if not any(response.get(tag) for tag in (*delta_tags,player_tag) if tag is not None):raise ValueError('Missing action receipt')
+   bonuses={};crystal_debits=0;energy_costs={}
+   for tag in delta_tags:
+    for raw in response.get(tag,[]):
+     for kind,amount in inventory_delta(initial,raw,allow_unlocks=self.end_only).items():bonuses[kind]=bonuses.get(kind,0)+amount
+     for raw_debit in decode(raw).get(2,[]):
+      for coin in decode(raw_debit).get(1,[]):
+       if first(decode(coin),1,1)==2:crystal_debits+=first(decode(coin),2)
+   returned_player=decode(first(response,player_tag,b'')) if player_tag is not None else {}
+   if returned_player:player_update(initial,encode(returned_player),allow_level_change=self.end_only)
+   player=decode(first(initial,2,b''));returned_kinds={first(decode(r),1,1) for r in returned_player.get(4,[])}
+   for kind,amount in bonuses.items():
+    if kind in returned_kinds:continue
+    rows=player.get(4,[]);energy=next((decode(r) for r in rows if first(decode(r),1,1)==kind),None)
+    if energy is None:raise ValueError('Missing energy record')
+    overflow=first(energy,6)+amount
+    if overflow<0:raise ValueError('Unsupported energy debit')
+    energy[6]=[overflow];player[4]=upsert(rows,[encode(energy)],key=lambda r:first(r,1,1))
+   initial[2]=[encode(player)]
+   if pair==('BattleRpc','BattleFinish') and response.get(2):
+    roster=decode(first(response,2,b''));inventory=decode(first(initial,5,b''))
+    owned={text(decode(r),1) for r in inventory.get(1,[])}
+    if not self.end_only and any(text(decode(r),1) not in owned for r in roster.get(1,[])):raise ValueError('New unit unlock needs a full snapshot')
+    inventory[1]=upsert(inventory.get(1,[]),roster.get(1,[]));initial[5]=[encode(inventory)]
+   request=decode(payload)
+   if method=='BattleStart':
+    identifier=first(request,1,b'')
+    self.battle_identifier=identifier or None
+    state=next((decode(r) for r in initial.get(62,[]) if first(decode(r),1,b'')==identifier),{})
+    if not self.end_only and (first(state,2)!=7 or not returned_player.get(4)):raise ValueError('New mission or missing battle energy needs reconciliation')
+    cost=mission_cost(identifier,1) if identifier else None
+    if cost:energy_costs[cost[0]]=cost[1]
+    if self.end_only and cost and cost[0] not in returned_kinds:
+     reserve_mission_energy(initial,identifier,1,getattr(self.session,'server_time',self.profile['serverTime']))
+   if method=='RedeemGrindTicketsMulti':
+    for raw in request.get(1,[]):
+     entry=decode(raw);identifier=first(entry,1,b'');count=first(entry,2,1)
+     cost=mission_cost(identifier,count) if identifier else None
+     if cost:energy_costs[cost[0]]=energy_costs.get(cost[0],0)+cost[1]
+     if cost and cost[0] not in returned_kinds:reserve_mission_energy(initial,identifier,count,getattr(self.session,'server_time',self.profile['serverTime']))
+     elif not cost and identifier and not returned_kinds:raise ValueError('SIM energy costs and returned energy are unavailable')
+    if response.get(4):merge_war_status(initial,response[4])
+   if method=='ClaimWarChest' and response.get(4):merge_war_status(initial,response[4])
+   if method=='BattleFinish' and response.get(17):merge_war_status(initial,response[17])
+   if method=='ResetWar' and response.get(2):initial[35]=upsert(initial.get(35,[]),response[2])
+   if method=='UpdateInbox':
+    inbox=decode(first(initial,16,b''));inbox[1]=upsert(inbox.get(1,[]),[],removed=[text(request,1)]);initial[16]=[encode(inbox)]
+   if method=='ClaimDailyReward':
+    rows=[]
+    for raw in initial.get(20,[]):
+     row=decode(raw)
+     if text(row,9)==text(request,2):row[8]=[1];row[6]=[int(getattr(self.session,'server_time',self.profile['serverTime']))]
+     rows.append(encode(row))
+    initial[20]=rows
+   if method=='ClaimEpisodeTrackReward':
+    episode=decode(first(initial,83,b''));episode.setdefault(3,[]).extend(request.get(1,[]));initial[83]=[encode(episode)]
+   # Predict deterministic flags/counters only after the server accepted the
+   # action. Native push updates below take precedence over these predictions.
+   if method=='RefreshEnergy':
+    import farming
+    kind=first(request,1,1);cap_id=farming.REFILL_CAPS[kind]
+    count=refill_count(initial,kind,self.profile['serverTime'])
+    caps=initial.get(33,[]);cap=next((decode(r) for r in caps if text(decode(r),1)==cap_id),{1:[cap_id.encode()]})
+    cap[3]=[count+1];cap[5]=[0];initial[33]=upsert(caps,[encode(cap)])
+    if kind not in returned_kinds:raise ValueError('Refill energy is absent from reply')
+   if method in ('ClaimChallenge','ClaimQuestsAndHeadlines'):
+    claimed={v.decode() for v in request.get(1,[])}
+    rows=[]
+    for raw in initial.get(21,[]):
+     row=decode(raw)
+     if text(row,1) in claimed:row[4]=[1]
+     rows.append(encode(row))
+    initial[21]=rows
+    if request.get(2):
+     if not self.end_only:raise ValueError('Headline claim needs episode reconciliation')
+     episode=decode(first(initial,83,b''));episode.setdefault(8,[]).extend(request[2]);initial[83]=[encode(episode)]
+   if method=='ClaimEnergyReward':
+    kind=first(request,1,1)
+    if kind not in returned_kinds:raise ValueError('Claimed energy is absent from reply')
+    if not any(first(decode(r),1,1)==kind for r in returned_player.get(34,[])):
+     player=decode(first(initial,2,b''))
+     player[34]=upsert(player.get(34,[]),[field(1,kind)+field(2,int(getattr(self.session,'server_time',self.profile['serverTime'])))],key=lambda r:first(r,1,1))
+     initial[2]=[encode(player)]
+   if method=='BuyItem':
+    # Native purchase stats use item IDs; associated limit IDs share the count.
+    item_id=text(request,1);quantity=first(request,9,1)
+    if type(quantity)!=int or not 1<=quantity<=100:raise ValueError('Unsupported purchase quantity')
+    item=next((decode(r) for r in decode(first(initial,18,b'')).get(1,[]) if text(decode(r),1)==item_id),{})
+    stats=decode(first(initial,19,b''));rows=stats.get(1,[])
+    for identity in {item_id,text(item,63)}-{''}:
+     row=next((decode(r) for r in rows if text(decode(r),1)==identity),{1:[identity.encode()]})
+     row[2]=[first(row,2)+quantity];rows=upsert(rows,[encode(row)])
+    stats[1]=rows;initial[19]=[encode(stats)]
+   if method=='BuyShipmentItem':
+    store=decode(first(initial,18,b''));shipments=[]
+    for raw in store.get(10,[]):
+     shipment=decode(raw)
+     if first(shipment,1,2)==first(request,1,2):
+      items=[]
+      for value in shipment.get(2,[]):
+       row=decode(value)
+       if text(row,12)==text(request,2):row[17]=[1]
+       items.append(encode(row))
+      shipment[2]=items
+     shipments.append(encode(shipment))
+    store[10]=shipments;initial[18]=[encode(store)]
+   kinds=dynamic_updates(initial,getattr(self.session,'_last_rpc_updates',[]))
+   if self.end_only and 7 not in kinds:
+    import activities
+    rows=[]
+    for raw in initial.get(21,[]):
+     row=decode(raw);identity=text(row,1);amount=0
+     if identity in activities.DAILY_ENERGY_TYPES:amount=sum(energy_costs.get(k,0) for k in activities.DAILY_ENERGY_TYPES[identity])
+     if method=='BuyShipmentItem' and 'purchase_shipments' in identity:amount=1
+     if method=='RedeemGrindTicketsMulti':amount+=self.quest_expectation.get(identity,0)
+     if amount and not first(row,4):row[2]=[min(first(row,3),first(row,2)+amount)]
+     rows.append(encode(row))
+    initial[21]=rows
+   if method=='BuyItem' and first(request,2)==13 and not kinds.intersection({3,9,10}):
+    if not self.end_only:raise ValueError('Free offer cooldown requires reconciliation')
+    # A successful free claim is consumed for this run even if its native
+    # cooldown record was omitted. The final read restores the actual timer.
+    cooldown='STORE:'+text(request,1)+':FREE'
+    initial[31]=upsert(initial.get(31,[]),[field(1,cooldown)+field(2,int(self.profile['serverTime'])+86400)])
+   # Battle progress is server-owned. If no quest update accompanies a battle,
+   # retain its bounded verification path rather than inventing a success.
+   if method=='BattleFinish' and 7 not in kinds:
+    if not self.quest_expectation and not self.end_only:raise ValueError('First battle on this route requires reconciliation')
+    rows=[]
+    for raw in initial.get(21,[]):
+     row=decode(raw);amount=self.quest_expectation.get(text(row,1),0)
+     if amount and not first(row,4):row[2]=[min(first(row,3),first(row,2)+amount)]
+     rows.append(encode(row))
+    initial[21]=rows
+   if method=='BattleFinish' and self.end_only and self.battle_identifier and first(request,3)==1 and 2 not in kinds:
+    identifier=self.battle_identifier;rows=initial.get(62,[])
+    state=next((decode(r) for r in rows if first(decode(r),1,b'')==identifier),{1:[identifier]})
+    state[2]=[max(first(state,2),first(request,11,5))]
+    initial[62]=upsert(rows,[encode(state)],key=lambda r:first(r,1,b''))
+   profile=profile_from_initial(self.session,initial)
+   if profile.get('allyCode')!=self.profile.get('allyCode') or not self.end_only and profile.get('level')!=self.profile.get('level'):raise ValueError('Account identity or level changed')
+  except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
+   self.unavailable(f'{service}.{method}: {failure}');self.stats['fallbacks']+=1;return
+  self.crystals_spent+=crystal_debits
+  self.commit(initial,profile)
+  if method=='RedeemGrindTicketsMulti':self.quest_expectation={}
+ def commit(self,initial,profile):
+  self.serial+=1;self.stats['localUpdates']+=1;self.dirty=True
+  profile.update(snapshotRevision=f'smart-local:{self.revision}:{self.serial}',snapshotSource='action-updates',pendingReconciliation=True)
+  self.profile=profile;self.initial=initial;self.session._initial=initial
+ def reconcile(self,final=False):
+  if self.end_only and not final:raise self.unavailable('This activity requires a full snapshot confirmation')
+  if self.end_only and final:
+   from operation_log import emit
+   emit('Smart Complete final account update (2/2)')
+  session=self.session;session._account_read_cache=None;session._account_enriched_cache=None
+  session._smart_snapshot=None
+  try:profile=account_snapshot(session)
+  finally:session._smart_snapshot=self
+  self.observe(profile)
+  return profile
+
+def tracked(fn=None,*,end_only=False):
+ if fn is None:return lambda callback:tracked(callback,end_only=end_only)
+ @functools.wraps(fn)
+ def wrapped(session,*args,**kwargs):
+  if not native_session(session) or getattr(session,'_smart_snapshot',None) is not None:return fn(session,*args,**kwargs)
+  import account_updates
+  account_updates.install(type(session))
+  local=LocalSnapshot(session,end_only=end_only);session._smart_snapshot=local
+  planning=sys.modules.get('account_planning');counts_before=planning.counts(session) if planning is not None else None
+  planning_depth=getattr(session,'_account_planning_depth',0)
+  if end_only and planning is not None:session._account_planning_depth=planning_depth+1
+  session._account_read_cache=None;session._account_enriched_cache=None
+  try:
+   try:profile,result=fn(session,*args,**kwargs)
+   except LocalStateUnavailable as failure:profile,result=copy.deepcopy(local.profile),dict(error=str(failure),running=False)
+   except Exception as failure:
+    from job_control import JobCancelled
+    if not end_only or local.profile is None or isinstance(failure,JobCancelled):raise
+    profile,result=copy.deepcopy(local.profile),dict(error=f'Smart Complete stopped: {type(failure).__name__}: {failure}',running=False)
+   if end_only and planning is not None:session._account_planning_depth=planning_depth
+   if end_only and local.stop_reason:result['error']=result.get('error') or local.stop_reason
+   if local.dirty or local.write_attempted or end_only and local.profile is not None:
+    expected=next((c['quantity'] for c in local.profile.get('currencies',[]) if c['type']==2),0)
+    result['crystalsSpent']=max(result.get('crystalsSpent',0),local.crystals_spent)
+    try:
+     profile=local.reconcile(final=True)
+     actual=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
+     result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
+    except Exception as failure:
+     profile=copy.deepcopy(local.profile)
+     actual=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
+     result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
+     result['error']=result.get('error') or str(failure) or 'Final account reconciliation failed; refresh before continuing'
+   result['snapshotStats']=dict(local.stats)
+   from operation_log import emit
+   emit(f"Smart account state · {local.stats['remoteSnapshots']} full snapshots · {local.stats['localUpdates']} local updates · {local.stats['localReads']} local reads")
+   profile=finish_snapshot(session,profile)
+   if planning is not None:result['accountCalls']=planning.delta(counts_before,planning.counts(session))
+   return profile,result
+  finally:
+   if end_only and planning is not None:session._account_planning_depth=planning_depth
+   session._smart_snapshot=None;session._account_read_cache=None;session._account_enriched_cache=None
+   if local.dirty and hasattr(local,'initial'):
+    # Never retain speculative raw records after cancellation or failed final
+    # verification. The next action must start from a complete account read.
+    session._initial=local.confirmed_initial
+ return wrapped

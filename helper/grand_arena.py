@@ -10,6 +10,11 @@ from battles import retreat_payload
 from free_rewards import seconds
 from operation_log import emit
 import gzip,json
+import importlib,sys
+# Feature reload must refresh this already-imported dependency as well as the
+# action facade. Normal actions never reload a module while a job is running.
+if 'gac_auto_setup' in sys.modules:
+ importlib.reload(sys.modules['gac_auto_setup'])
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('TerritoryRpc','GetTerritoryMapStatuses'))
@@ -106,7 +111,17 @@ def _find_match(response,session,profile):
  rows=overview(response,text(session._initial,1),max(profile['serverTime'],getattr(session,'server_time',0)))
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
+def auto_setup(session,payload,progress):
+ if payload:raise ValueError('Grand Arena setup does not accept battle or spending options')
+ import gac_auto_setup
+ profile,result=gac_auto_setup.run(session,progress)
+ return finish_snapshot(session,profile),dict(result,running=False)
+
 def run(session,payload,progress):
+ if 'autoSetup' in payload:
+  if set(payload)!={'autoSetup'} or payload['autoSetup'] is not True:
+   raise ValueError('Grand Arena automatic setup requires autoSetup=true and no other options')
+  return auto_setup(session,{},progress)
  if 'inspectOnly' in payload:
   if set(payload)-{'inspectOnly','questId'} or payload['inspectOnly'] is not True:raise ValueError('Grand Arena inspection requires inspectOnly=true and an optional questId')
   quest_id=payload.get('questId')

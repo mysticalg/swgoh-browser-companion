@@ -1,6 +1,10 @@
 """Per-refill price ceilings inherited by nested account work; no extra RPCs."""
 from contextlib import contextmanager
-import functools,threading
+import functools,threading,importlib
+import manual_energy_receipt as _manual_receipt
+# Idle feature reloads keep imported modules alive. Upgrade this dependency
+# with its caller so a successful purchase cannot hit an older helper API.
+importlib.reload(_manual_receipt)
 
 KEYS={'autoEnergyRefills','energyRefillMax','cantinaRefillMax'}
 _local=globals().get('_local') or threading.local()
@@ -44,10 +48,43 @@ def reason(kind,fallback):
  value=current()
  return value['blocked'].get(kind,fallback) if value else fallback
 
+def confirmed_purchase(session,profile,kind,quote):
+ """Submit once, then return (compact profile, 'response'/'account snapshot').
+
+ The caller checks its remaining run budget against this exact quote and
+ verifies the returned debit/gain/account. A response profile proves only
+ resources, not quest flags; normal finalization/quest reads remain required.
+ Never silently reprice or retry. Reconcile pending SIMs BEFORE calling it.
+ """
+ from farming import refill_quote,balance
+ from protocol import field,account_snapshot,native_session
+ receipt=_manual_receipt
+ if not all(callable(getattr(receipt,name,None)) for name in ('matches_initial','shape','project','publish')):
+  raise RuntimeError('Automatic refill support is not fully loaded; update helper features before buying')
+ if type(kind) is not int or kind not in NAMES or not isinstance(quote,dict) or type(quote.get('price')) is not int or quote['price']<=0 or type(quote.get('purchases',0)) is not int or not 0<=quote.get('purchases',0)<DAILY_LIMIT:
+  raise ValueError('A verified automatic refill quote is required')
+ if getattr(getattr(session,'_resource_receipt_batch',None),'pending',0):
+  raise ValueError('Reconcile the pending resource batch and reprice before buying energy')
+ # Native Session instances survive feature reloads. Legacy offline adapters
+ # lack raw Player/Inventory records; production native sessions must match.
+ if native_session(session) and not receipt.matches_initial(session,profile,kind):
+  raise ValueError('Reconcile native resources and reprice before buying energy')
+ fresh_quote=refill_quote(session._initial,kind,profile['serverTime'])
+ if not fresh_quote or (fresh_quote['price'],fresh_quote.get('purchases',0))!=(quote['price'],quote.get('purchases',0)):
+  raise ValueError('Automatic refill quote changed; reprice within the remaining budget before buying')
+ if balance(profile,2)<quote['price']:
+  raise ValueError('Insufficient confirmed crystals for the automatic refill')
+ initial=session._initial
+ response=session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
+ diagnostic=receipt.shape(response)
+ projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0),diagnostic)
+ if projected:return receipt.publish(session,*projected),'response'
+ session._account_read_cache=None;session._account_enriched_cache=None
+ return account_snapshot(session),'account snapshot'
+
 def refill(session,profile,kind,cost,budget):
  """Refill only for an eligible pending action, within its remaining run budget."""
  from farming import balance,energy,refill_quote
- from protocol import field,account_snapshot
  from operation_log import emit
  if energy(profile,kind)>=cost:return profile,dict(spent=0,refills=0,error=None,reason=None)
  quote=refill_quote(session._initial,kind,profile['serverTime'])
@@ -56,12 +93,12 @@ def refill(session,profile,kind,cost,budget):
  before=balance(profile,2);available=energy(profile,kind);account=profile.get('allyCode')
  emit(f"{NAMES.get(kind,'Energy')} energy needed for quest · refill {quote['price']} crystals · {budget} left in total budget")
  try:
-  session.rpc('StoreRpc','RefreshEnergy',field(1,kind));fresh=account_snapshot(session)
+  fresh,source=confirmed_purchase(session,profile,kind,quote)
  except Exception:return profile,dict(spent=0,refills=0,error='Quest energy refill could not be confirmed; stopped without retrying',reason=None)
  debit=max(0,before-balance(fresh,2));valid=before-balance(fresh,2)==quote['price'] and energy(fresh,kind)>available and energy(fresh,kind)>=cost
  valid=valid and (not account or str(fresh.get('allyCode'))==str(account))
  if valid:emit(f"{NAMES.get(kind,'Energy')} energy refill verified · +{energy(fresh,kind)-available} energy · {debit} crystals",'success')
- return fresh,dict(spent=debit,refills=1,error=None if valid else 'Quest refill cost or energy did not match the preview; stopped without retrying',reason=None)
+ return fresh,dict(spent=debit,refills=1,error=None if valid else 'Quest refill cost or energy did not match the preview; stopped without retrying',reason=None,confirmationSource=source)
 
 def quest_energy(session,profile,quest_id,budget):
  """Known admitted quest routes; derive costs from native mission definitions."""
@@ -75,17 +112,21 @@ def quest_energy(session,profile,quest_id,budget):
  if not kind or price.get('type')!=8 or cost<=0 or cost!=price.get('maxQuantity'):return profile,dict(spent=0,refills=0,error=None,reason='Quest energy cost is not supported')
  return refill(session,profile,kind,cost,budget)
 
-def manual_refill(session,payload,progress):
+def manual_refill(session,payload,progress,*,confirmed_profile=None):
  """Buy one explicitly requested energy refill at the server's current price."""
  from farming import balance,energy,refill_quote
- from protocol import account_snapshot,finish_snapshot,field
+ from protocol import account_snapshot,field
  from operation_log import emit
+ import manual_energy_receipt as receipt
+ # Check the dependency before any spending, including on older live helpers.
+ if not all(callable(getattr(receipt,name,None)) for name in ('baseline','shape','project','publish')):
+  raise RuntimeError('Manual refill support is not fully loaded; update helper features before buying')
  kind=payload.get('energyType')
  if type(kind) is not int or kind not in NAMES:raise ValueError('Choose a supported energy type')
  expected=payload.get('expectedPrice')
  if type(expected) is not int or expected<=0:raise ValueError('Refresh the account to see the current refill price')
  label=NAMES[kind]
- profile=session.account()
+ profile=receipt.baseline(session,kind,confirmed_profile)
  quote=refill_quote(session._initial,kind,profile['serverTime'],apply_policy=False)
  if not quote:
   message=f'No {label} refill is available; its daily refill allowance may be used up'
@@ -104,9 +145,17 @@ def manual_refill(session,payload,progress):
  emit(f'Manual {label} refill requested · current price {price} crystals')
  phase='energy-refill-submission'
  try:
-  session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
+  initial=session._initial
+  response=session.rpc('StoreRpc','RefreshEnergy',field(1,kind))
   phase='energy-refill-confirmation'
-  fresh=account_snapshot(session)
+  receipt_diagnostic=receipt.shape(response)
+  projected=receipt.project(initial,profile,response,kind,getattr(session,'server_time',None),quote.get('purchases',0),receipt_diagnostic)
+  session._manual_refill_diagnostic=receipt_diagnostic
+  if projected:
+   fresh=receipt.publish(session,*projected)
+  else:
+   session._account_read_cache=None;session._account_enriched_cache=None
+   fresh=account_snapshot(session)
  except Exception as failure:
   from quest_donation_diagnostics import failure_details
   diagnostic=failure_details(failure,phase,mutation_possible=True)
@@ -116,7 +165,9 @@ def manual_refill(session,payload,progress):
  after_energy=energy(fresh,kind);after_crystals=balance(fresh,2)
  debit=max(0,before_crystals-after_crystals);gain=max(0,after_energy-before_energy)
  verified=debit==price and gain>0 and str(fresh.get('allyCode'))==str(profile.get('allyCode'))
- updated=finish_snapshot(session,fresh)
+ # The manual result only needs confirmed balances. Rebuilding every quest,
+ # roster and farming preview here used several more seconds after the reply.
+ updated=fresh
  if not verified:
   message=f'{label} refill result did not match the quoted price; stopped without retrying'
   emit(f'{message} · energy +{gain} · {debit} crystals spent','warning')
@@ -126,5 +177,6 @@ def manual_refill(session,payload,progress):
   dict(category='Energy',id=str(kind),name=f'{label} energy',quantity=gain,balance=after_energy,direction='gained',detail=f'Current balance: {after_energy:,}',icon=icons[kind]),
   dict(category='Currencies',id='2',name='Crystals',quantity=debit,balance=after_crystals,direction='spent',detail=f'Current balance: {after_crystals:,}',icon='crystals'),
  ]
- emit(f'Manual {label} refill verified · +{gain} energy · {debit} crystals spent','success',items,'Resources')
- return updated,dict(status='refilled',energyType=kind,energyBefore=before_energy,energyAfter=after_energy,energyGained=gain,refillCost=price,crystalsSpent=debit,purchases=quote.get('purchases',0)+1)
+ source='response' if projected else 'account snapshot'
+ emit(f'Manual {label} refill verified · +{gain} energy · {debit} crystals spent · {source}','success',items,'Resources')
+ return updated,dict(status='refilled',energyType=kind,energyBefore=before_energy,energyAfter=after_energy,energyGained=gain,refillCost=price,crystalsSpent=debit,purchases=quote.get('purchases',0)+1,verificationSource=source,confirmationReads=0 if projected else 1,receiptDiagnostic=receipt_diagnostic)

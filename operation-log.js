@@ -5,7 +5,24 @@ import {createRewardChip,groupRewardRows} from './reward-chip.js';
 import rosterCatalogue from './assets/roster/catalogue.json';
 import {logAccountName,logAccountOptions,matchesLogAccount,readLogAccounts,toggleLogAccount} from './operation-log-accounts.js';
 import {createRewardLedger} from './operation-log-rewards.js';
+import {createOperationLogStream} from './operation-log-stream-client.js';
+import {companionEndpoint} from './companion-endpoint.js';
+import {presentOperationLogRow} from './operation-log-presentation.js';
+import './operation-log-presentation.css';
 const entries=[],seen=new Set(),rewardDelta=createRewardLedger();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
+let liveStream=null;
+function ingestLogRows(rows,data=lastData){
+ for(const row of rows||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,accountName:row.accountName||(data?.multiRun?.accounts?.length>1?'All alts':data?.profile?.name||''),category:row.category||categoryOf(row.message),id:key});}
+ if(entries.length>400)entries.splice(0,entries.length-400);
+ if(seen.size>4000){seen.clear();for(const row of entries)seen.add(row.id);}
+}
+function observeStream(data){
+ if(!liveStream){liveStream=createOperationLogStream({apiBase:companionEndpoint().apiBase,
+  onRows:rows=>{observeRefillSounds(rows);ingestLogRows(rows);syncCategoryFilter(document.querySelector('#operationfilter'));paint();},
+  onProgress:frame=>{if(lastData){lastData={...lastData,operationProgress:frame};paintProgress();}},
+  onState:({state})=>{const box=document.querySelector('#operationdock');if(box)box.dataset.logTransport=state;}});liveStream.start();}
+ liveStream.observe(data);
+}
 const LOG_CATEGORIES=['Account','Quests','Battles','Events','Conquest','Shop','Resources','Rewards','Guild','Other'],LOG_FILTER_KEY='swgohOperationLogCategories',CATEGORY_ICONS={Account:'icon_dailybox',Quests:'icon_questreward_title',Battles:'events_icon_tournament_generic',Events:'events_icon_tournament_generic',Conquest:'icon_energy_pathofconquest',Shop:'icon_currency_arena',Resources:'icon_energy_pve',Rewards:'icon_dailybox',Guild:'icon_guild_raid_points',Other:'icon_dailybox'};
 function loadLogCategories(){try{const value=JSON.parse(localStorage.getItem(LOG_FILTER_KEY));if(Array.isArray(value))return new Set(LOG_CATEGORIES.filter(category=>value.includes(category)));}catch{}return new Set(LOG_CATEGORIES);}
 const visibleCategories=loadLogCategories();
@@ -120,7 +137,7 @@ export function renderOperationLog(data,request){
  sendCancel=request;
  let box=document.querySelector('#operationdock');
  if(!box){box=document.createElement('aside');box.id='operationdock';box.setAttribute('aria-label','Live operation log');box.innerHTML='<div id="operationresize" role="separator" aria-orientation="horizontal" aria-label="Resize live output log" aria-valuemin="100" tabindex="0"></div><div class="operationbar"><strong>Live output</strong><span id="operationcurrent"></span><button id="operationtoggle" aria-expanded="true">Collapse</button><button id="operationclear">Clear</button></div><div id="operationmetrics" class="operationmetrics"><div class="operationwork"><span id="operationpercent">Run progress</span><progress id="operationprogress" max="100" aria-label="Current run progress"></progress></div><span id="operationelapsed"></span><span id="operationeta"></span><span id="operationrequests"></span></div><div id="operationpath"></div><div id="operationcolumns" aria-hidden="true"><span>Time</span><span>Account</span><span>Type</span><span>Output</span></div><div id="operationentries" role="log" aria-label="Timestamped process output" aria-live="polite" aria-relevant="additions"></div>';box.operationMetrics=box.querySelector('.operationmetrics');const bar=box.querySelector('.operationbar');bar.insertBefore(buildCategoryFilter(box),box.querySelector('#operationtoggle'));document.querySelector('#accountdialog').append(box);setupResize(box);box.querySelector('#operationtoggle').onclick=e=>{box.classList.toggle('collapsed');e.target.textContent=box.classList.contains('collapsed')?'Expand':'Collapse';e.target.setAttribute('aria-expanded',String(!box.classList.contains('collapsed')));};box.querySelector('#operationclear').onclick=()=>{entries.length=0;paint();};}
- for(const row of data.operationLog||[]){const key=`server-${row.id}-${row.time}`;if(seen.has(key))continue;seen.add(key);entries.push({...row,accountName:row.accountName||(data.multiRun?.accounts?.length>1?'All alts':data.profile?.name||''),category:row.category||categoryOf(row.message),id:key});}
+ ingestLogRows(data.operationLog,data);
  // Summarise results from every helper route, including older workers.
   function collect(value,path,depth=0,accountName='',aggregateOnly=false,scope=[path]){
   if(!value||depth>5)return;
@@ -132,7 +149,10 @@ export function renderOperationLog(data,request){
     const progress=row.serverProgressBefore!==undefined?` · server progress ${row.serverProgressBefore} → ${row.serverProgressAfter??'?'}`:'';
     const message=`${path}: ${label} · ${row.status||''}${progress}${row.reason?' · '+row.reason:''}${row.code?' · server code '+row.code:''}`;
    const key=JSON.stringify([scope,accountName,row]);
-   if(!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,accountName,category:rewardItems.length?'Rewards':categoryOf(message),rewardItems,level:/unverified|not-claimed|declined|blocked/.test(row.status)?'warning':'info'});}
+   // New helpers already publish these exact reports once. Pass ancestry must
+   // not reconstruct an unchanged blocker or counter as a new battle attempt.
+   const loggedQuest=typeof row.questId==='string'&&(row.logSource==='questcombat.blocker'&&row.battleAttempted===false||row.logSource==='questcombat.counter'&&row.battleAttempted===true);
+   if(!loggedQuest&&!seen.has(key)){seen.add(key);entries.push({id:`result-${++sequence}`,time:Date.now()/1000,message,accountName,category:rewardItems.length?'Rewards':categoryOf(message),rewardItems,level:/unverified|not-claimed|declined|blocked|no quest progress|unconfirmed/.test(row.status)?'warning':'info'});}
    else if(rewardItems.length)entries.push({id:`reward-${++sequence}`,time:Date.now()/1000,message:`${path}: ${label} · additional rewards`,accountName,category:'Rewards',rewardItems,level:'success'});
   }
     // Older helper receipts expose claims as a keyed object (for example
@@ -185,6 +205,25 @@ export function renderOperationLog(data,request){
  box.querySelector('#operationcurrent').textContent=data.busy?(data.jobControl?.cancelRequested?`Cancelling · waiting for active requests to finish`:`Running · ${current||active?.[0]||'account activity'}`):data.error?data.error:data.connected?'Connected · idle':'Disconnected';
  // Keep the single dock as the output destination; source controls stay in place.
  for(const id of ['smartlog','questslog','dailyresult','eventgains','allygains','unlockresult','conquestresults','farmresult','shopresult','freeclaimresult','inboxresult']){const node=document.getElementById(id);if(node){const parent=node.closest('details');if(parent)parent.hidden=true;else node.hidden=true;}}
- syncCategoryFilter(box.querySelector('#operationfilter'));paintProgress();paint();
+ syncCategoryFilter(box.querySelector('#operationfilter'));paintProgress();paint();observeStream(data);
 }
-function paint(){const target=document.querySelector('#operationentries');if(!target)return;const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35,visible=entries.filter(row=>visibleCategories.has(row.category||categoryOf(row.message))&&matchesLogAccount(row,visibleAccounts,lastData)),ids=new Set(visible.map(e=>String(e.id)));for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();const rendered=new Map([...target.children].map(n=>[n.dataset.entry,n]));let visibleIndex=0;for(const row of visible){const insertionPoint=target.children[visibleIndex++]||null,name=logAccountName(row,lastData);if(rendered.has(String(row.id))){const existing=rendered.get(String(row.id));if(insertionPoint!==existing)target.insertBefore(existing,insertionPoint);const account=existing.querySelector('.operationaccount');if(account)paintAccount(account,name);continue;}const line=document.createElement('div');line.dataset.entry=String(row.id);line.className='operationline '+row.level;const time=document.createElement('time');time.dateTime=new Date(row.time*1000).toISOString();time.textContent=new Date(row.time*1000).toLocaleTimeString('en-GB',{hour12:false});const account=document.createElement('span');account.className='operationaccount';paintAccount(account,name);const category=document.createElement('span'),categoryName=row.category||categoryOf(row.message);category.className='operationcategory';category.dataset.category=categoryName;const categoryIcon=gameIcon(CATEGORY_ICONS[categoryName]);if(categoryIcon){categoryIcon.classList.add('operationcategoryicon');categoryIcon.alt='';category.append(categoryIcon);}category.append(document.createTextNode(categoryName));const message=document.createElement('span');message.className='operationmessage';message.textContent=readableMessage(row.message);for(const reward of groupRewardRows(row.rewardItems||[]))message.append(createRewardChip(reward,rewardIcon));line.append(time,account,category,message);target.insertBefore(line,insertionPoint);rendered.set(String(row.id),line);}if(follow)target.scrollTop=target.scrollHeight;}
+function paint(){
+ const target=document.querySelector('#operationentries');if(!target)return;
+ const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35;
+ const visible=entries.filter(row=>visibleCategories.has(row.category||categoryOf(row.message))&&matchesLogAccount(row,visibleAccounts,lastData)),ids=new Set(visible.map(e=>String(e.id)));
+ for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();
+ const rendered=new Map([...target.children].map(n=>[n.dataset.entry,n]));let visibleIndex=0;
+ for(const row of visible){
+  const insertionPoint=target.children[visibleIndex++]||null,name=logAccountName(row,lastData);
+  if(rendered.has(String(row.id))){const existing=rendered.get(String(row.id));if(insertionPoint!==existing)target.insertBefore(existing,insertionPoint);const account=existing.querySelector('.operationaccount');if(account)paintAccount(account,name);continue;}
+  const display=presentOperationLogRow(row,name),line=document.createElement('div');line.dataset.entry=String(row.id);line.className='operationline '+display.tone;
+  const time=document.createElement('time');time.dateTime=new Date(row.time*1000).toISOString();time.textContent=new Date(row.time*1000).toLocaleTimeString('en-GB',{hour12:false});
+  const account=document.createElement('span');account.className='operationaccount';paintAccount(account,name);
+  const category=document.createElement('span'),categoryName=row.category||categoryOf(row.message);category.className='operationcategory';category.dataset.category=categoryName;
+  const categoryIcon=gameIcon(CATEGORY_ICONS[categoryName]);if(categoryIcon){categoryIcon.classList.add('operationcategoryicon');categoryIcon.alt='';category.append(categoryIcon);}category.append(document.createTextNode(categoryName));
+  const message=document.createElement('span');message.className='operationmessage';message.textContent=readableMessage(display.message);
+  for(const reward of groupRewardRows(row.rewardItems||[]))message.append(createRewardChip(reward,rewardIcon));
+  line.append(time,account,category,message);target.insertBefore(line,insertionPoint);rendered.set(String(row.id),line);
+ }
+ if(follow)target.scrollTop=target.scrollHeight;
+}

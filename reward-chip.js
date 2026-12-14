@@ -13,7 +13,7 @@ export function createRewardChip(reward,icon){
  const chip=document.createElement('span');chip.className=`operationreward${reward.direction==='spent'?' spent':''}`;
  const name=reward.name||reward.id||'Unknown reward',quantity=(Number.isSafeInteger(reward.quantity)&&reward.quantity>=0?reward.quantity:0)+(Number.isSafeInteger(reward.bonus)&&reward.bonus>=0?reward.bonus:0),image=icon(reward);
  if(image){image.classList.add('operationrewardicon');image.alt='';chip.append(image);}else{const fallback=document.createElement('span');fallback.className='rewardiconfallback';fallback.textContent='?';chip.append(fallback);}
- chip.append(document.createTextNode(`× ${quantity.toLocaleString('en-GB')}`));
+ chip.append(document.createTextNode(`${reward.direction==='spent'?'−':'× '}${quantity.toLocaleString('en-GB')}`));
  const description=`${name}: ${reward.direction==='spent'?'spent ':''}${quantity.toLocaleString('en-GB')}${reward.balance!==undefined?`; balance ${Number(reward.balance).toLocaleString('en-GB')}`:''}${image?'':'; icon unavailable'}`;
  chip.title=description;chip.setAttribute('aria-label',description);return chip;
 }

@@ -11,6 +11,7 @@ import smart
 importlib.reload(conquest)
 importlib.reload(smart)
 import legends
+import upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions
 import fleet,coliseum,era_arena
@@ -35,6 +36,8 @@ import journey_conditions,journey_persistent,journey_combat,journey_clock,journe
 import shipment_watcher
 import operation_progress,operation_log,protocol,multi_account
 import account_inspection,account_updates
+import account_planning
+import smart_task_failures
 importlib.reload(account_inspection)
 importlib.reload(account_updates)
 account_updates.refresh()
@@ -45,6 +48,9 @@ importlib.reload(shipment_watcher)
 shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
+import operation_log_stream
+importlib.reload(operation_log_stream)
+operation_log_stream.install()
 importlib.reload(protocol)
 import job_control
 # Reloading protocol creates a new Session class. Install observers and job
@@ -66,8 +72,13 @@ importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
 importlib.reload(grand_arena)
+import gac_enrollment_admission
+importlib.reload(gac_enrollment_admission)
+import gac_auto_setup
+importlib.reload(gac_auto_setup)
 importlib.reload(smart)
 importlib.reload(legends)
+for module in (upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner):importlib.reload(module)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum,era_arena,multi_account,
@@ -136,6 +147,7 @@ ACTIONS={
  'upgrades.run':dict(label='Upgrade selected Legend prerequisites',handler=upgrades.run),
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
  'grandArena.run':dict(label='Complete eligible Grand Arena quest attacks',handler=grand_arena.run),
+ 'grandArena.setup':dict(label='Enroll and prepare Grand Arena 3v3/5v5 defenses',handler=grand_arena.auto_setup),
  'guild.auto-deploy-tb':dict(label='Automatically deploy eligible TB units following guild orders',handler=territory.auto_deploy_tb),
  **{f'guild.{id}':dict(label=label,handler=lambda session,payload,progress,mode=mode:territory.execute(session,payload,progress,mode)) for id,mode,label in (('scan-territories','scan','Scan guild deployments'),('preview-deployment','preview','Preview guild deployment'),('deploy','deploy','Deploy reviewed guild roster'))},
  **{f'conquest.{mode}':dict(label=label,handler=lambda session,payload,progress,mode=mode:conquest.execute(session,payload,progress,mode)) for mode,label in (('scan','Scan Conquest'),('claim','Claim earned Conquest rewards'),('join','Join selected Conquest difficulty'),('step','Complete selected Conquest node'),('run','Run forward through Conquest'))},
@@ -149,6 +161,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal')]
 def enrich(initial,profile):
+ profile["smartSnapshotPolicy"]=getattr(smart,"SNAPSHOT_POLICY","unknown")
  galactic_power.attach(initial,profile)
  profile['portraitId']=protocol.text(protocol.decode(protocol.first(initial,58,b'')),1)
  free_rewards.filter_unavailable(initial,profile)
@@ -168,6 +181,7 @@ def enrich(initial,profile):
  profile['questCombat']=questcombat.conditions(initial,profile)
  profile['questUpgradePreview']=upgrades.quotes(initial,profile,'QUESTS')
 @operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
+@smart_task_failures.registry_planning
 def execute(id,session,payload,progress):
  if id not in ACTIONS:raise ValueError('Unknown activity')
  def report(value):operation_progress.observe(value);progress(value)

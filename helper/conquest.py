@@ -192,23 +192,47 @@ def feat_replays(session,profile,quote,plans):
  return sorted(out.values(),key=lambda n:(0 if n['featKind'] in ('boss','node') else 1,n['energy'],number(n['sector']),number(n['node']),n['node']))
 
 def claim_rewards(session,profile,results,totals,progress):
- # A large earned-feat batch can exceed the previous fixed30-claim ceiling.
- for _ in range(512):
-  claims=feat_actions(session._initial)+free_actions(session._initial)
+ # Only claims independently ready in this snapshot enter a bounded batch.
+ # Replan after verification so newly earned milestones wait for fresh state.
+ seen=set()
+ while len(seen)<512:
+  claims=list({a['key']:a for a in feat_actions(session._initial)+free_actions(session._initial) if a['key'] not in seen}.values())[:min(20,512-len(seen))]
   if not claims:return profile,None
-  claim=claims[0]
+  before=status(session._initial);context=(text(before,6),text(before,8),first(before,7))
+  before_feats={r['id']:r for r in feat_rows(session._initial)};attempted=[];error=None
+  for claim in claims:
+   seen.add(claim['key']);attempted.append(claim)
+   try:
+    emit('Conquest: claiming '+claim['title'])
+    response=session.rpc(claim['service'],claim['method'],claim['payload'])
+    if not isinstance(response,dict):raise ValueError('Missing claim response')
+    totals.receive(response)
+   except RpcError as failure:
+    error=f'Conquest reward rejected by the server (code {failure.code})';break
+   except Exception:
+    error='Conquest reward could not be confirmed; stopped without retrying';break
+  # Even an interrupted/missing response can have applied. Read once, never
+  # resend, and require each saved flag in the same event/difficulty.
+  saved_feats={};saved_ranks=set();same_context=False
   try:
-   points_before=overview(session._initial)['totalKeycards'];emit('Conquest: claiming '+claim['title'])
-   response=session.rpc(claim['service'],claim['method'],claim['payload']);totals.receive(response);profile=session.account()
-   verified=any(r['id']==text(decode(claim['payload']),1) and r['claimed'] for r in feat_rows(session._initial)) if claim['service']=='ChallengeRpc' else first(decode(claim['payload']),2) in set(numbers(status(session._initial).get(18,[])))
-   gain=max(0,overview(session._initial)['totalKeycards']-points_before)
+   profile=session.account();fresh=status(session._initial)
+   same_context=context==(text(fresh,6),text(fresh,8),first(fresh,7))
+   saved_feats={(r['id'],r['scope']):r for r in feat_rows(session._initial)}
+   saved_ranks=set(numbers(fresh.get(18,[])))
+  except Exception:
+   error=error or 'Conquest reward batch could not be confirmed; stopped without retrying'
+  for claim in attempted:
+   request=decode(claim['payload']);feat=before_feats.get(text(request,1)) if claim['service']=='ChallengeRpc' else None
+   saved=saved_feats.get((feat['id'],feat['scope']),{}) if feat else {}
+   verified=same_context and (bool(saved.get('claimed')) if claim['service']=='ChallengeRpc' else first(request,2) in saved_ranks)
+   # A shared account delta must not be assigned to every claim in the batch.
+   gain=feat['keycards'] if verified and feat and not feat['claimed'] else 0
    results.append(dict(activity=claim['title'],status='claimed' if verified else 'unverified',bonusKeycardsGained=gain))
    emit(claim['title']+(': claimed'+(f' · +{gain} bonus keycards' if gain else '') if verified else ': claim not confirmed'),'success' if verified else 'warning')
-   if not verified:return profile,'Conquest reward could not be confirmed'
-   progress(dict(current='Claiming earned Conquest keycards and milestones',results=list(results),running=True,**totals.snapshot()))
-  except RpcError as failure:return profile,f'Conquest reward rejected by the server (code {failure.code})'
-  except Exception:return profile,'Conquest reward could not be confirmed; stopped without retrying'
- return profile,'More earned Conquest rewards remain after the claim safety limit'
+   if not verified:error=error or 'Conquest reward could not be confirmed'
+  progress(dict(current='Claiming earned Conquest keycards and milestones',results=list(results),running=True,**totals.snapshot()))
+  if error:return profile,error
+ return profile,'More earned Conquest rewards remain after the claim safety limit' if feat_actions(session._initial)+free_actions(session._initial) else None
 
 def execute(session,payload,progress,mode):
  profile=session.account();results=[];totals=RewardTotals();error=None;spent=0;refills=0;budget=0;stop_reason=None
@@ -262,11 +286,12 @@ def execute(session,payload,progress,mode):
       quote=refill_quote(session._initial,7,profile['serverTime'])
       if not quote or quote['price']>min(budget-spent,balance(profile,2)):
        error='Not enough available Conquest energy';stop_reason=f"Next refill costs {quote['price']} crystals; {budget-spent} remain in this run's limit." if quote else energy_refills.reason(7,'No verified Conquest refill is available.');break
-      before_crystals=balance(profile,2)
-      session.rpc('StoreRpc','RefreshEnergy',field(1,7));profile=session.account();debit=before_crystals-balance(profile,2);spent+=max(0,debit);refills+=1
+      before_crystals=balance(profile,2);account=profile.get('allyCode')
+      profile,source=energy_refills.confirmed_purchase(session,profile,7,quote);debit=before_crystals-balance(profile,2);spent+=max(0,debit);refills+=1
+      if account and str(profile.get('allyCode'))!=str(account):error='Account identity changed after the Conquest refill; stopped without retrying';break
       after_energy=next((e['current'] for e in profile.get('energy',[]) if e['type']==7),0)
       if debit!=quote['price'] or after_energy<=energy:error='Conquest refill cost or energy did not match the quote; stopped without retrying';break
-      results.append(dict(activity='Conquest energy refill',status='purchased',crystals=debit))
+      results.append(dict(activity='Conquest energy refill',status='purchased',crystals=debit,confirmationSource=source))
      from battles import enter_and_report_win
      if selected_feats:
       emit(activity+' · targeting bonus feats: '+'; '.join(f['description'] for f in selected_feats))
