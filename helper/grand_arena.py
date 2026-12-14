@@ -107,6 +107,12 @@ def _find_match(response,session,profile):
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
 def run(session,payload,progress):
+ if 'autoSetup' in payload:
+  if set(payload)!={'autoSetup'} or payload['autoSetup'] is not True:
+   raise ValueError('Grand Arena automatic setup requires autoSetup=true and no other options')
+  import gac_auto_setup
+  profile,result=gac_auto_setup.run(session,progress)
+  return finish_snapshot(session,profile),dict(result,running=False)
  if 'inspectOnly' in payload:
   if set(payload)-{'inspectOnly','questId'} or payload['inspectOnly'] is not True:raise ValueError('Grand Arena inspection requires inspectOnly=true and an optional questId')
   quest_id=payload.get('questId')

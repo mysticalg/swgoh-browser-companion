@@ -1,0 +1,540 @@
+"""Source-backed Grand Arena enrollment and persistent defense setup.
+
+The native client exposes two mutation methods for this flow:
+
+* ``TerritoryRpc.JoinTerritoryEvent`` (event-instance id, player event type 9)
+* ``TerritoryRpc.SaveTerritoryDefense`` (a complete ``TerritoryDefense``)
+
+This module deliberately keeps the mutations behind an explicit ``autoSetup``
+action.  It reads the active type-10 event, fresh tournament status, the locked
+``UnitBattleStat`` roster and the saved 3v3/5v5 layouts before writing.  A
+rejected or ambiguous mutation is journaled and never retried automatically.
+The planner is a transparent heuristic: faction/role/leader tags improve
+cohesion while a quality reserve is held back for offense.  It does not claim
+to solve the game's hidden kit model or equate raw GP with effectiveness.
+"""
+
+import hashlib
+import json
+import math
+import os
+import threading
+import time
+import uuid
+
+from events import UNITS
+from free_rewards import seconds
+from operation_log import emit
+from protocol import ALLOWED_METHODS, RpcError, decode, field, first, text
+
+
+ALLOWED_METHODS.update({
+    ('BattleRpc', 'GetEvents'),
+    ('TerritoryRpc', 'GetTerritoryMapStatuses'),
+    ('TerritoryRpc', 'JoinTerritoryEvent'),
+    ('TerritoryRpc', 'SaveTerritoryDefense'),
+})
+
+GAC_EVENT_TYPE = 10
+PLAYER_TERRITORY_TOURNAMENT_EVENT = 9
+MATCH_SETUP = 1
+MATCH_ATTACK = 2
+MATCH_CREATED = 4
+CONFIG_SIZE = {'3v3': 3, '5v5': 5}
+CONFIG_ORDER = ('3v3', '5v5')
+_journal_lock = threading.RLock()
+
+
+class SetupBlocked(RuntimeError):
+    """A truthful prerequisite prevented a mutation."""
+
+
+class SetupJournal:
+    """Small atomic per-account ledger for enrollment/defense mutations."""
+
+    def __init__(self, path=None):
+        self.path = path
+        self.memory = {}
+
+    def read(self):
+        if self.path is None:
+            return self.memory
+        try:
+            value = json.loads(self.path.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError, TypeError):
+            raise SetupBlocked('Grand Arena setup ledger needs reconciliation; no mutation was retried') from None
+        if value.get('schema') != 1 or not isinstance(value.get('entries'), dict):
+            raise SetupBlocked('Grand Arena setup ledger has an unsupported schema; no mutation was retried')
+        return value['entries']
+
+    def write(self, entries):
+        if self.path is None:
+            self.memory = entries
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temp = self.path.with_name(self.path.name + '.' + uuid.uuid4().hex + '.tmp')
+        try:
+            with temp.open('x', encoding='utf-8') as stream:
+                json.dump({'schema': 1, 'entries': entries}, stream, separators=(',', ':'))
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp, self.path)
+        finally:
+            if temp.exists():
+                temp.unlink()
+
+    def state(self, key):
+        with _journal_lock:
+            return dict(self.read().get(key, {}))
+
+    def mark(self, key, state, **facts):
+        with _journal_lock:
+            entries = self.read()
+            row = entries.setdefault(key, {})
+            row.update(state=state, updatedAt=time.time(), **facts)
+            self.write(entries)
+
+
+def _journal_for(session):
+    cached = getattr(session, '_gac_auto_setup_journal', None)
+    if cached is not None:
+        return cached
+    # Native sessions expose the player id in InitialData field 1.  Hash it so
+    # the durable ledger never becomes an account-identifier log.
+    player_id = text(getattr(session, '_initial', {}), 1)
+    if not player_id:
+        return SetupJournal()
+    try:
+        from runtime_config import data_directory
+        path = data_directory() / 'gac-auto-setup' / (hashlib.sha256(player_id.encode()).hexdigest() + '.json')
+    except Exception:
+        path = None
+    cached = SetupJournal(path)
+    session._gac_auto_setup_journal = cached
+    return cached
+
+
+def _event_instances(events, now):
+    """Return active type-10 event instances with native identity/timing."""
+    rows = []
+    for raw_event in events.get(1, []):
+        event = decode(raw_event)
+        if first(event, 7) != GAC_EVENT_TYPE:
+            continue
+        event_id = text(event, 1)
+        for raw_instance in event.get(10, []):
+            instance = decode(raw_instance)
+            instance_id = text(instance, 1)
+            start = seconds(first(instance, 2))
+            end = seconds(first(instance, 3))
+            if not instance_id or (start and now < start) or (end and now >= end):
+                continue
+            save_deadline = seconds(first(instance, 17))
+            rows.append(dict(
+                eventId=event_id,
+               instanceId=instance_id,
+               startAt=start,
+               endAt=end,
+               joined=bool(first(instance, 14)),
+               saveDeadline=save_deadline,
+               territoryMapId=text(event, 27),
+               defensiveSquadSize=first(instance, 11),
+               combatType=first(event, 24),
+               defensiveSquadType=first(event, 23),
+            ))
+    return rows
+
+
+def _status_for(response, instance_id):
+    for raw in response.get(4, []):
+        status = decode(raw)
+        if text(status, 1) == instance_id:
+            return status
+    return None
+
+
+def _match_for(status):
+    if not status:
+        return None
+    current = first(status, 3)
+    for raw in status.get(2, []):
+        match = decode(raw)
+        if current and first(match, 8) == current:
+            return match
+    return None
+
+
+def _phase_gate(event, status, now):
+    if not status:
+        return 'No current native tournament status returned; enrollment not attempted'
+    # TerritoryTournamentEventStatus.joined is the fresh authoritative gate.
+    # EventInstance.joined can be cached/global metadata and must not suppress
+    # a needed join when the status response still says false.
+    if bool(first(status, 5)):
+        return None
+    if event.get('saveDeadline') and now >= event['saveDeadline']:
+        return 'Grand Arena enrollment/defense-save deadline has passed'
+    match = _match_for(status)
+    if not match:
+        return 'No current native tournament match returned; enrollment not attempted'
+    if first(match, 11, MATCH_SETUP) not in (MATCH_SETUP, MATCH_CREATED):
+        return 'Grand Arena is no longer in the enrollment/setup state'
+    return None
+
+
+def _locked_roster(status):
+    """Return unique locked UnitBattleStat rows and deployment exclusions."""
+    player_status = decode(first(status, 8, b'')) if status else {}
+    rows = []
+    by_base = {}
+    by_instance = {}
+    for raw in player_status.get(3, []):
+        unit = decode(raw)
+        definition = text(unit, 13)
+        instance_id = text(unit, 14)
+        base = definition.split(':', 1)[0]
+        if not base or not instance_id:
+            continue
+        if base in by_base or instance_id in by_instance:
+            return None, None, 'Native locked roster contains duplicate unit identities'
+        stars_name = definition.rsplit(':', 1)[-1]
+        stars = {'ONE_STAR': 1, 'TWO_STAR': 2, 'THREE_STAR': 3, 'FOUR_STAR': 4,
+                 'FIVE_STAR': 5, 'SIX_STAR': 6, 'SEVEN_STAR': 7}.get(stars_name, 0)
+        row = dict(
+            base=base,
+           definition=definition,
+           instanceId=instance_id,
+           level=first(unit, 8),
+           tier=first(unit, 9),
+           relic=first(unit, 15),
+           stars=stars,
+        )
+        rows.append(row)
+        by_base[base] = row
+        by_instance[instance_id] = row
+    used = {
+        text(decode(raw), 1)
+        for raw in player_status.get(2, [])
+        if text(decode(raw), 1) and text(decode(raw), 2)
+    }
+    return rows, used, None
+
+
+def _saved_layouts(initial):
+    """Decode InitialData field 76 without dropping raw existing squads."""
+    layouts = {}
+    for raw in initial.get(76, []):
+        layout = decode(raw)
+        config = text(layout, 1)
+        if not config:
+            continue
+        zones = []
+        for raw_zone in layout.get(2, []):
+            zone = decode(raw_zone)
+            squads = []
+            for raw_squad in zone.get(2, []):
+                squad = decode(raw_squad)
+                units = []
+                for raw_unit in squad.get(1, []):
+                    unit = decode(raw_unit)
+                    base = text(unit, 1)
+                    if base:
+                        units.append(dict(base=base, unitType=first(unit, 2, 1), cellIndex=first(unit, 3)))
+                squads.append(dict(raw=raw_squad, units=units, action=first(squad, 3, 1), datacron=text(squad, 2)))
+            zones.append(dict(raw=raw_zone, number=first(zone, 1), allowed=first(zone, 3), squads=squads))
+        layouts[config] = dict(raw=raw, config=config, zones=zones)
+    return layouts
+
+
+def _quality(unit):
+    return int(unit.get('level', 0)) * 3 + int(unit.get('tier', 0)) * 20 + int(unit.get('relic', 0)) * 60 + int(unit.get('stars', 0)) * 15
+
+
+def _meta(base):
+    value = UNITS.get(base, {})
+    return value if isinstance(value, dict) else {}
+
+
+def _tags(base):
+    return set(_meta(base).get('categories', []))
+
+
+def _leader_score(unit):
+    tags = _tags(unit['base'])
+    score = _quality(unit)
+    if 'role_leader' in tags:
+        score += 80
+    if 'non_viable_leader' in tags:
+        score -= 120
+    return score
+
+
+def _synergy_score(leader, candidate, selected):
+    leader_tags = _tags(leader['base'])
+    candidate_tags = _tags(candidate['base'])
+    # These are native unit categories, not a guessed hard-coded team list.
+    shared = {tag for tag in leader_tags & candidate_tags
+              if tag.startswith(('affiliation_', 'profession_', 'teamup_'))}
+    score = len(shared) * 70
+    roles = [set(_meta(row['base']).get('categories', [])) for row in selected]
+    candidate_roles = candidate_tags
+    if 'role_tank' in candidate_roles and not any('role_tank' in r for r in roles):
+        score += 25
+    if 'role_support' in candidate_roles and not any('role_support' in r for r in roles):
+        score += 20
+    if 'role_attacker' in candidate_roles and not any('role_attacker' in r for r in roles):
+        score += 10
+    return score + _quality(candidate) // 10
+
+
+def _offense_value(unit):
+    tags = _tags(unit['base'])
+    score = _quality(unit)
+    if 'role_leader' in tags and 'non_viable_leader' not in tags:
+        score += 100
+    # GAC kit tags identify characters whose special rules are likely to be
+    # strategically valuable; they are reserved rather than blindly spent.
+    score += 8 * sum(tag.startswith('gac_') for tag in tags)
+    return score
+
+
+def _existing_bases(layout):
+    bases = []
+    for zone in layout.get('zones', []):
+        for squad in zone.get('squads', []):
+            if squad.get('action', 1) == 4:
+                continue
+            for unit in squad.get('units', []):
+                if unit.get('base'):
+                    bases.append(unit['base'])
+    return bases
+
+
+def _new_squad(units):
+    return dict(
+        units=[dict(base=u['base'], instanceId=u['instanceId'], cellIndex=i, unitType=2 if i == 0 else 1) for i, u in enumerate(units)],
+        raw=None,
+        action=2,
+        datacron='',
+    )
+
+
+def _plan_config(layout, locked, used, config):
+    size = CONFIG_SIZE[config]
+    if not layout or not layout.get('zones'):
+        return None, 'Native saved defense configuration was not returned; zone capacity is unknown'
+    existing = _existing_bases(layout)
+    if len(existing) != len(set(existing)):
+        return None, f'Existing {config} defense repeats a unit base; refusing to rewrite it'
+    locked_by_base = {row['base']: row for row in locked}
+    missing_locked = [base for base in existing if base not in locked_by_base]
+    if missing_locked:
+        return None, f'Existing {config} defense contains units outside the locked roster; refusing to rewrite it'
+    missing_squads = []
+    for zone in layout['zones']:
+        allowed = int(zone.get('allowed') or 0)
+        active = [s for s in zone.get('squads', []) if s.get('action', 1) != 4 and s.get('units')]
+        malformed = [len(s.get('units', [])) for s in active if len(s.get('units', [])) != size]
+        if malformed:
+            return None, f'Existing {config} defense has a squad with {malformed[0]} units; expected {size}, refusing to rewrite it'
+        if allowed <= 0:
+            return None, f'Native {config} zone {zone.get("number")} has no confirmed squad capacity'
+        if len(active) > allowed:
+            return None, f'Native {config} zone {zone.get("number")} exceeds its confirmed squad capacity'
+        missing_squads.extend([zone] * (allowed - len(active)))
+    used_for_config = set(used) | set(existing)
+    candidates = [row for row in locked if row['instanceId'] not in used_for_config and row['base'] not in used_for_config]
+    if any(row['base'] in used_for_config for row in locked if row['instanceId'] in used):
+        # The explicit check keeps the report honest if a server returns a
+        # deployed id whose base is not present in the roster payload.
+        candidates = [row for row in candidates if row['instanceId'] not in used]
+    required_units = len(missing_squads) * size
+    if required_units == 0:
+        return dict(config=config, size=size, zones=layout['zones'], additions=[], reserve=[]), None
+    if len(candidates) < required_units:
+        return None, f'Locked roster has {len(candidates)} unused units but {required_units} are required for {config} defenses'
+    reserve_count = min(max(3, int(math.ceil(len(candidates) * 0.10))), max(0, len(candidates) - required_units))
+    reserve = sorted(candidates, key=_offense_value, reverse=True)[:reserve_count]
+    reserve_ids = {row['instanceId'] for row in reserve}
+    available = [row for row in candidates if row['instanceId'] not in reserve_ids]
+    additions = []
+    for zone in missing_squads:
+        if len(available) < size:
+            return None, f'Faction/role-aware {config} defense planner could not fill a complete {size}-unit squad'
+        leaders = [row for row in available if 'role_leader' in _tags(row['base']) and 'non_viable_leader' not in _tags(row['base'])]
+        leader = max(leaders or available, key=_leader_score)
+        selected = [leader]
+        available.remove(leader)
+        while len(selected) < size:
+            candidate = max(available, key=lambda row: _synergy_score(leader, row, selected))
+            selected.append(candidate)
+            available.remove(candidate)
+        additions.append(dict(zoneNumber=zone['number'], squad=_new_squad(selected)))
+    return dict(config=config, size=size, zones=layout['zones'], additions=additions, reserve=reserve), None
+
+
+def _encode_squad(squad):
+    if squad.get('raw') is not None:
+        return squad['raw']
+    units = b''.join(field(1, field(1, unit['base']) + field(2, unit.get('unitType', 1)) + field(3, unit['cellIndex'])) for unit in squad['units'])
+    return units + field(3, 2)
+
+
+def _encode_config(plan):
+    body = field(1, plan['config'])
+    additions_by_zone = {}
+    for addition in plan.get('additions', []):
+        additions_by_zone.setdefault(addition['zoneNumber'], []).append(addition['squad'])
+    for zone in plan['zones']:
+        zone_body = field(1, zone['number'])
+        for squad in zone.get('squads', []):
+            if squad.get('action', 1) != 4 and squad.get('units'):
+                zone_body += field(2, _encode_squad(squad))
+        for squad in additions_by_zone.get(zone['number'], []):
+            zone_body += field(2, _encode_squad(squad))
+        zone_body += field(3, int(zone.get('allowed') or 0))
+        body += field(2, zone_body)
+    return field(1, body)
+
+
+def _layout_matches(initial, plan):
+    layouts = _saved_layouts(initial)
+    layout = layouts.get(plan['config'])
+    if not layout:
+        return False
+    expected = {a['zoneNumber']: {u['base'] for u in a['squad']['units']} for a in plan.get('additions', [])}
+    for zone in layout.get('zones', []):
+        wanted = expected.get(zone['number'])
+        if wanted is None:
+            continue
+        found = [{u['base'] for u in squad.get('units', [])} for squad in zone.get('squads', []) if squad.get('action', 1) != 4]
+        if not any(wanted <= row for row in found):
+            return False
+    return True
+
+
+def _fresh_initial(session):
+    initial = session.rpc('PlayerRpc', 'GetInitialData')
+    session._initial = initial
+    return initial
+
+
+def _refresh_status(session):
+    return session.rpc('TerritoryRpc', 'GetTerritoryMapStatuses', field(1, GAC_EVENT_TYPE))
+
+
+def _public_plan(plan):
+    return dict(
+        config=plan['config'],
+        squadSize=plan['size'],
+        additions=[dict(zoneNumber=a['zoneNumber'], units=[dict(base=u['base'], instanceId=u['instanceId'], cellIndex=u['cellIndex']) for u in a['squad']['units']]) for a in plan.get('additions', [])],
+        offenseReserve=[dict(base=u['base'], instanceId=u['instanceId']) for u in plan.get('reserve', [])],
+        heuristic='Native faction/role/leader category overlap plus quality reserve; not a raw-GP ranking or a guaranteed kit-optimal defense',
+    )
+
+
+def run(session, progress=lambda _value: None):
+    """Enroll once if eligible, then fill confirmed 3v3/5v5 persistent layouts."""
+    profile = session.account()
+    now = max(profile.get('serverTime', 0), getattr(session, 'server_time', 0))
+    events = session.rpc('BattleRpc', 'GetEvents')
+    instances = _event_instances(events, now)
+    if not instances:
+        return profile, dict(results=[dict(activity='Grand Arena enrollment', status='skipped', reason='No current active type-10 tournament event instance')], plans=[], running=False, error=None)
+    statuses = _refresh_status(session)
+    event = next((row for row in instances if _status_for(statuses, row['instanceId']) is not None), None)
+    if event is None:
+        return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Active tournament event has no matching native status; no join sent')], plans=[], running=False, error=None)
+    status = _status_for(statuses, event['instanceId'])
+    already_joined = bool(first(status, 5))
+    gate = None if already_joined else _phase_gate(event, status, now)
+    journal = _journal_for(session)
+    results = []
+    if already_joined:
+        results.append(dict(activity='Grand Arena enrollment', status='complete', reason='Account is already enrolled; no join sent'))
+    elif gate:
+        results.append(dict(activity='Grand Arena enrollment', status='blocked', reason=gate))
+        return profile, dict(results=results, plans=[], running=False, error=None)
+    else:
+        key = hashlib.sha256((event['instanceId'] + ':join').encode()).hexdigest()
+        prior = journal.state(key)
+        if prior.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Earlier enrollment mutation needs reconciliation; no join replayed')], plans=[], running=False, error=None)
+        journal.mark(key, 'starting', eventId=event['instanceId'])
+        request = field(1, event['instanceId']) + field(5, PLAYER_TERRITORY_TOURNAMENT_EVENT)
+        try:
+            session.rpc('TerritoryRpc', 'JoinTerritoryEvent', request)
+        except RpcError as failure:
+            journal.mark(key, 'rejected', nativeCode=failure.code)
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason=f'Enrollment rejected by native server (code {failure.code}); no retry sent')], plans=[], running=False, error=None)
+        except Exception as failure:
+            journal.mark(key, 'uncertain', exceptionType=type(failure).__name__)
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Enrollment result was ambiguous; reconcile before retry')], plans=[], running=False, error=None)
+        statuses = _refresh_status(session)
+        status = _status_for(statuses, event['instanceId'])
+        if not status or not bool(first(status, 5)):
+            journal.mark(key, 'uncertain', reason='Join response was not confirmed by fresh tournament status')
+            return profile, dict(results=[dict(activity='Grand Arena enrollment', status='blocked', reason='Join response was not confirmed by fresh tournament status; no defense mutation sent')], plans=[], running=False, error=None)
+        journal.mark(key, 'accepted')
+        results.append(dict(activity='Grand Arena enrollment', status='completed', reason='Joined type-10 event and confirmed joined=true from fresh tournament status'))
+
+    locked, used, roster_error = _locked_roster(status)
+    if roster_error:
+        results.append(dict(activity='Grand Arena defenses', status='blocked', reason=roster_error))
+        return profile, dict(results=results, plans=[], running=False, error=None)
+    if not locked:
+        results.append(dict(activity='Grand Arena defenses', status='blocked', reason='Joined event did not return a locked tournament roster; no defense mutation sent'))
+        return profile, dict(results=results, plans=[], running=False, error=None)
+    initial = getattr(session, '_initial', {})
+    layouts = _saved_layouts(initial)
+    plans = []
+    # Treat units already present in either persistent configuration, plus
+    # units selected for an earlier configuration in this run, as consumed.
+    # This prevents a freshly generated 3v3 and 5v5 defense from silently
+    # reusing the same locked unit identity.
+    planning_used = set(used)
+    for existing_layout in layouts.values():
+        planning_used.update(_existing_bases(existing_layout))
+    for config in CONFIG_ORDER:
+        plan, reason = _plan_config(layouts.get(config), locked, planning_used, config)
+        if reason:
+            results.append(dict(activity=f'Grand Arena {config} defenses', status='blocked', reason=reason))
+            continue
+        plans.append(plan)
+        for addition in plan.get('additions', []):
+            for unit in addition['squad']['units']:
+                planning_used.update((unit['base'], unit['instanceId']))
+    public_plans = [_public_plan(plan) for plan in plans]
+    for plan in plans:
+        if not plan.get('additions'):
+            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='complete', reason='Persistent native layout already fills every confirmed slot', plan=_public_plan(plan)))
+            continue
+        key = hashlib.sha256((event['instanceId'] + ':' + plan['config']).encode()).hexdigest()
+        prior = journal.state(key)
+        if prior.get('state') in ('starting', 'accepted', 'uncertain', 'rejected'):
+            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='blocked', reason='Earlier defense mutation needs reconciliation; no save replayed', plan=_public_plan(plan)))
+            break
+        journal.mark(key, 'starting', eventId=event['instanceId'], config=plan['config'], plan=_public_plan(plan))
+        try:
+            session.rpc('TerritoryRpc', 'SaveTerritoryDefense', _encode_config(plan))
+        except RpcError as failure:
+            journal.mark(key, 'rejected', nativeCode=failure.code)
+            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='blocked', reason=f'Defense save rejected by native server (code {failure.code}); no retry sent', plan=_public_plan(plan)))
+            break
+        except Exception as failure:
+            journal.mark(key, 'uncertain', exceptionType=type(failure).__name__)
+            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='blocked', reason='Defense save result was ambiguous; reconcile before retry', plan=_public_plan(plan)))
+            break
+        refreshed = _fresh_initial(session)
+        if not _layout_matches(refreshed, plan):
+            journal.mark(key, 'uncertain', reason='Fresh InitialData did not confirm the saved defense units')
+            results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='unverified', reason='Native save returned but refreshed persistent layout did not confirm the planned units; stopped without retry', plan=_public_plan(plan)))
+            break
+        journal.mark(key, 'verified')
+        results.append(dict(activity=f'Grand Arena {plan["config"]} defenses', status='completed', reason='Persistent native layout confirmed from fresh InitialData', plan=_public_plan(plan)))
+        progress(dict(current=f'Grand Arena {plan["config"]} defense setup', results=list(results), running=True))
+    for row in results:
+        emit(f"{row['activity']}: {row['status']} · {row['reason']}", 'warning' if row['status'] in ('blocked', 'unverified') else 'success' if row['status'] in ('complete', 'completed') else 'info')
+    return profile, dict(results=results, plans=public_plans, running=False, error=None)
