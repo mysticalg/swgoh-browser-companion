@@ -114,4 +114,21 @@ class GrandArenaTests(unittest.TestCase):
   for payload in (dict(inspectOnly=False),dict(inspectOnly=1),dict(inspectOnly=True,maxQuestBattles=1),dict(inspectOnly=True,maxLosses=1),dict(inspectOnly=True,questId='')):
    with self.subTest(payload=payload),self.assertRaises(ValueError):grand_arena.run(Session(),payload,lambda _:None)
 
+ def test_auto_setup_dispatches_only_explicit_flag(self):
+  import gac_auto_setup
+  class Session:
+   def account(self):return {'serverTime':1000,'name':'Wonky'}
+  receipt=dict(results=[],plans=[],running=False,error=None)
+  with patch.object(gac_auto_setup,'run',return_value=(Session().account(),receipt)) as run, \
+       patch.object(grand_arena,'finish_snapshot',side_effect=lambda session,profile: profile):
+   profile,result=grand_arena.run(Session(),{'autoSetup':True},lambda _:None)
+  run.assert_called_once()
+  self.assertEqual(profile['name'],'Wonky');self.assertFalse(result['running'])
+
+ def test_auto_setup_rejects_mixed_options_before_account_read(self):
+  class Session:
+   def account(self):raise AssertionError('Invalid auto-setup options must fail before account reads')
+  for payload in ({'autoSetup':False},{'autoSetup':1},{'autoSetup':True,'maxLosses':1},{'autoSetup':True,'questId':'q'}):
+   with self.subTest(payload=payload),self.assertRaises(ValueError):grand_arena.run(Session(),payload,lambda _:None)
+
 if __name__=='__main__':unittest.main()
