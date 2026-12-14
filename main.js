@@ -15,6 +15,7 @@ import {createCantinaWander,sweptActorClear,fixedActorsClear} from './cantina-wa
 import {selectWanderingPatrons,WALK_ROSTER_MODELS} from './cantina-roster-patrons.js';
 import {accountActorIdentity} from './cantina-identity.js';
 import {createCantinaHoverLabels,placeCantinaHeadLabel} from './cantina-custom-interactions/hover-labels.js';
+import {skipInactiveCantinaCaption,projectCantinaCaption,applyCantinaCaptionPlacement} from './cantina-caption-projection.js';
 import {mountCantinaManualBattles} from './cantina-manual-entry.js';
 import {createHoloboardGathering,deriveCantinaHoloboard,holoboardLookTarget} from './cantina-holoboard-gathering.js';
 import {cantinaRunView} from './cantina-run-status.js';
@@ -103,7 +104,7 @@ let battle=null,mode='menu',selectedMission=0,targetIndex=0,auto=false,paused=fa
 let cantinaEffects=null,cameraActiveUntil=performance.now()+3000,graphicsFrameMean=0,graphicsSamples=0,graphicsLastScale=0;
 let cantinaRoster=[],cantinaLabels=[],cantinaExtraLabels=[],avatarModelKeys=new Set(),cantinaRosterVersion=0,cantinaReady=false,cantinaObstacles=[],cantinaPlacements=[],cantinaIdles=[],lastMenuFrame=0,lastMenuRendered=0,cantinaBuiltKey='',cantinaBuildingKey='',manualBattleActive=false,sceneViews=null,latestSceneStatus=null,classicPreparation=null,startupPresented=false,cantinaLabelKind=null,modernLabelKey='',classicLabels=[],classicExtraLabels=[],modernLabels=[],modernExtraLabels=[],classicActorWork=null,classicActorLoading=false,classicActorRequestKey='',classicActorGeneration=0,classicActorsDisposed=false;
 const CANTINA_ROSTER='swgoh-cantina-alt-roster-v1';
-const cantinaHoverLabels=createCantinaHoverLabels({records:()=>[...cantinaLabels,...cantinaExtraLabels]});
+const cantinaHoverLabels=createCantinaHoverLabels({records:()=>[...cantinaLabels,...cantinaExtraLabels],deferExtraReveal:true});
 const cantinaHoverRay=new THREE.Raycaster();
 function clearCantinaHover(){cantinaHoverLabels.clear();}
 canvas.addEventListener('pointermove',event=>{
@@ -126,22 +127,19 @@ function cantinaLabelRecord(element,anchor,mounted=true){
  const line=document.createElement('span');line.className='cantinaanchorline';line.hidden=true;if(mounted){$('#labels').append(line);cantinaLabelObserver.observe(element);}
  return {element,anchor,head:cantinaHead(anchor),line};
 }
-function layoutCantinaCaptions(now){
+function layoutCantinaCaptions(now,modernWorldCurrent=false){
  if(privacyEnabled()||$('#accountdialog').open||manualBattleActive||sceneViews?.getSelection().view!=='cantina')clearCantinaHover();
  if(now-cantinaReservedAt>250){cantinaReservedAt=now;cantinaReserved=[...document.querySelectorAll('body>header,#menu,.cantina-resource-hud,#cantinarunstatus,#cantinaquesttoasts,.cantina-audio-panel')].filter(node=>!node.hidden&&node.getClientRects().length).map(node=>node.getBoundingClientRect()).filter(rect=>rect.width>0&&rect.height>0);const signature=JSON.stringify(cantinaReserved.map(r=>[r.left|0,r.top|0,r.width|0,r.height|0]));if(signature!==cantinaReservedSignature){cantinaReservedSignature=signature;cantinaLabelLayout={};}}
- const modern=sceneViews&&!sceneViews.isClassic(),presentationCamera=sceneViews?.getCamera()||camera,items=[...cantinaLabels,...cantinaExtraLabels],requests=items.map(item=>{
-  const context=modern?sceneViews.getAnchor(item.anchor.userData.allyCode,item.anchor.userData.actorId):item,account=item.element.dataset.cantinaAccount,k=context?.anchor.userData.nativeScale?.outerScale||1,p=context?(context.head||context.anchor).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,(context.head ? .3 : 1.95)*k,0)).project(presentationCamera):new THREE.Vector3(0,0,2),size=cantinaLabelSizes.get(item.element)||{width:account?180:120,height:account?64:18};
-  return {id:account?'account:'+account:'extra:'+item.anchor.userData.allyCode+':'+item.anchor.userData.actorId,accountId:account||undefined,role:account?'account':'owned-extra',x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight,width:size.width,height:size.height+(account?28:0),actualHeight:size.height,offscreen:p.z< -1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1};
- });
- for(let i=0;i<items.length;i++){
-  const item=items[i],request=requests[i],placed=placeCantinaHeadLabel(request,{width:innerWidth,height:innerHeight}),hidden=placed.hidden||!cantinaHoverLabels.shouldShow(item);
+ const modern=sceneViews&&!sceneViews.isClassic(),presentationCamera=sceneViews?.getCamera()||camera;
+ for(const item of [...cantinaLabels,...cantinaExtraLabels]){
+  if(skipInactiveCantinaCaption(item,cantinaHoverLabels))continue;
+  const context=modern?sceneViews.getAnchor(item.anchor.userData.allyCode,item.anchor.userData.actorId):item,account=item.element.dataset.cantinaAccount,p=projectCantinaCaption(context,presentationCamera,Boolean(modern&&modernWorldCurrent)),size=cantinaLabelSizes.get(item.element)||{width:account?180:120,height:account?64:18};
+  const request={id:account?'account:'+account:'extra:'+item.anchor.userData.allyCode+':'+item.anchor.userData.actorId,accountId:account||undefined,role:account?'account':'owned-extra',x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight,width:size.width,height:size.height+(account?28:0),actualHeight:size.height,offscreen:p.z< -1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1};
+  const placed=placeCantinaHeadLabel(request,{width:innerWidth,height:innerHeight});
   for(const note of item.element.querySelectorAll('.cantinamotionnote,.cantinamodelnote'))note.hidden=Boolean(modern)||note.classList.contains('cantinamotionnote')||!item.anchor.userData.modelMissing;
-  let modernNote=item.element.querySelector('.cantinamodernnote');if(modern){const record=sceneViews.getAnchor(item.anchor.userData.allyCode,item.anchor.userData.actorId);if(!modernNote){modernNote=document.createElement('span');modernNote.className='cantinamodernnote';Object.assign(modernNote.style,{display:'block',fontSize:'10px',opacity:'.8'});(item.element.querySelector('.cantinaidentity')||item.element).append(modernNote);}modernNote.hidden=!record?.anchor.userData.modelMissing;const state=record?.motion?.motionState,active=state?.active,diagnostic=record?.anchor.userData.modelMissing?'Exact selected portrait model unavailable':state?(active?.startsWith('enter_')||active==='exit'?'Local run transition':active==='native_run'?'Native run':'Native idle')+' · slow walk unavailable':'Native source pose · roaming unavailable';modernNote.textContent='Portrait only';item.element.dataset.motionDetail=diagnostic;if(state)item.element.dataset.nativeMotion=active||'idle';}else if(modernNote)modernNote.hidden=true;
+  let modernNote=item.element.querySelector('.cantinamodernnote');if(modern){const record=context;if(!modernNote){modernNote=document.createElement('span');modernNote.className='cantinamodernnote';Object.assign(modernNote.style,{display:'block',fontSize:'10px',opacity:'.8'});(item.element.querySelector('.cantinaidentity')||item.element).append(modernNote);}modernNote.hidden=!record?.anchor.userData.modelMissing;const state=record?.motion?.motionState,active=state?.active,diagnostic=record?.anchor.userData.modelMissing?'Exact selected portrait model unavailable':state?(active?.startsWith('enter_')||active==='exit'?'Local run transition':active==='native_run'?'Native run':'Native idle')+' · slow walk unavailable':'Native source pose · roaming unavailable';modernNote.textContent='Portrait only';item.element.dataset.motionDetail=diagnostic;if(state)item.element.dataset.nativeMotion=active||'idle';}else if(modernNote)modernNote.hidden=true;
   const actor=!modern&&wanderingActors.get(`${item.anchor.userData.allyCode}:${item.anchor.userData.actorId}`);if(actor){const active=actor.motion.currentClip||cantinaWander?.getStates().find(s=>s.key===actor.descriptor.accountId+':'+actor.descriptor.id)?.clip||actor.motion.name;item.anchor.userData.motionActive=active;item.element.dataset.nativeMotion=active;const note=item.element.querySelector('.cantinamotionnote'),state=active===actor.motion.name?'Native idle':actor.motion.nativeRun?(active.startsWith('enter_')||active==='exit'?'Local run transition':'Native run'):'Native fidget',text=item.anchor.userData.yawLocked?state+' | fixed safe position':state+' · slow walk unavailable';item.element.dataset.motionDetail=text;if(note&&note.textContent!==text)note.textContent=text;}
-  if(item.element.hidden!==hidden)item.element.hidden=hidden;
-  if(hidden){item.line.hidden=true;continue;}
-  const x=Math.round(placed.x)+'px',y=Math.round(placed.y)+'px';if(item.element.style.left!==x)item.element.style.left=x;if(item.element.style.top!==y)item.element.style.top=y;
-  item.line.hidden=true;
+  applyCantinaCaptionPlacement(item,placed);
  }
 }
 function savedCantinaRoster(){try{const rows=JSON.parse(localStorage.getItem(CANTINA_ROSTER)||'[]');return Array.isArray(rows)?rows:[];}catch{return [];}}
@@ -538,7 +536,7 @@ function render(now){requestAnimationFrame(render);sceneViews?.interactionFrame(
  const gap=lastMenuRendered?now-lastMenuRendered:target;lastMenuFrame=clock;lastMenuRendered=now;graphicsFrameMean=graphicsFrameMean?graphicsFrameMean*.9+gap*.1:gap;graphicsSamples++;
  if(graphicsSamples>30&&now-graphicsLastScale>2000){const ratio=nextPixelRatio(renderer.getPixelRatio(),maxPixelRatio,graphicsFrameMean,target,displayControls.mode);if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);graphicsLastScale=now;displayControls.update(graphicsFrameMean);}
  const visibleScene=sceneViews?.getScene()||scene;if(textureFilteringDirty||textureFilteringScene!==visibleScene.uuid){applyCantinaTextureFiltering(visibleScene,renderer,displayControls.mode);textureFilteringDirty=false;textureFilteringScene=visibleScene.uuid;}
- if(sceneViews&&!sceneViews.isClassic()){sceneViews.frame(now);layoutCantinaCaptions(now);last=now;wanderFrame=0;return;}
+ if(sceneViews&&!sceneViews.isClassic()){const rendered=sceneViews.frame(now);layoutCantinaCaptions(now,rendered===true&&sceneViews.getSelection().view==='cantina');last=now;wanderFrame=0;return;}
  sceneViews?.frameClassic(now);if(cantinaWander){const step=wanderFrame?Math.min(.1,(now-wanderFrame)/1000):0;sampleCantinaGathering(step);cantinaWander.update(step);for(const state of cantinaWander.getStates()){const stand=wanderingActors.get(state.key)?.stand;if(stand){stand.position.x=state.x;stand.position.z=state.z;stand.rotation.y=state.yaw;stand.userData.phase=state.phase;stand.updateMatrix();stand.updateMatrixWorld(true);}}}wanderFrame=now;
  restoreCantinaGaze();nativePatronFrustum.setFromProjectionMatrix(nativePatronProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const idle of nativePatronIdles)if(nativePatronFrustum.intersectsSphere(idle.bounds))idle.sample(now/1000);for(const idle of cantinaIdles)idle.sample(now/1000);applyCantinaGaze();cantinaEffects?.sample(now/1000);
  }const dt=Math.min(.05,(now-last)/1000);last=now;

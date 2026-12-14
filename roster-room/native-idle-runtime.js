@@ -6,6 +6,7 @@ import {createBindingStore,createOwnedIdleCycleStore,createOwnedIdlePlayer} from
 import {classifySourceLoop,createSourceLoopClock} from '../assets/roster-room-loop-playback/policy.mjs';
 import {prepareOwnedBindingInputs} from './native-owned-idle-bindings.js';
 import {restoreWeightedSourceSkin} from './original-skin.js';
+import {createLiveSkeletonUpdateGuard} from './live-skeleton-updates.js';
 
 export const NATIVE_IDLE_CATALOGUE_SHA256 = '6488ee6e1c84dd23e3b3ee4975e1b7da1ef9bd835f33bb73ea64006eeb0adfae';
 export const NATIVE_SKIN_RECOVERY_CATALOGUE_SHA256='dc71c9e5451af73757e37413325103fe461ebfa8b93ccde460ae33ecbc66097a';
@@ -42,7 +43,8 @@ function nodeIndex(object){for(;object;object=object.parent)if(object.userData.n
 
 /** Exact source IDs, not name retargeting. The normalization prefix is composed
  * once at the original source root; the supplied native columns stay intact. */
-export function createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer=()=>false}) {
+export function createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer=()=>false,updateSkeletons=true}) {
+  if(typeof updateSkeletons!=='boolean')throw TypeError('Explicit native skeleton update policy required');
   const roots=new Set(metadata.verifiedForestRootIds||[metadata.basis.rootTransformId]);
   const nodes=cloneNodes(object),targets=new Map(),prefix=mat(metadata.basis.exportNormalizationMatrix).multiply(mat(metadata.basis.nativeRootWorldMatrix).invert());
   for(const b of metadata.exportNodeBindings){
@@ -57,7 +59,7 @@ export function createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer
     renderTargets.set(c.sourceRendererId,found[0]);all.add(found[0]);
   }
   return {ownershipKey:object,hasCompetingMixer,
-    applyRestPose(){for(const [id,list]of targets){const columns=metadata.restLocalMatrices[id];if(!columns)fail('native-idle-source-rest-local-unavailable');for(const node of list){node.matrix.copy(mat(columns));if(roots.has(id))node.matrix.premultiply(prefix);node.matrixAutoUpdate=false;node.matrixWorldNeedsUpdate=true;}}object.updateMatrixWorld(true);object.traverse(n=>n.skeleton?.update());},
+    applyRestPose(){for(const [id,list]of targets){const columns=metadata.restLocalMatrices[id];if(!columns)fail('native-idle-source-rest-local-unavailable');for(const node of list){node.matrix.copy(mat(columns));if(roots.has(id))node.matrix.premultiply(prefix);node.matrixAutoUpdate=false;node.matrixWorldNeedsUpdate=true;}}object.updateMatrixWorld(true);if(updateSkeletons)object.traverse(n=>n.skeleton?.update());},
     captureSourcePose:()=>[...all].map(node=>({node,matrix:node.matrix.clone(),auto:node.matrixAutoUpdate,visible:node.visible})),
     restoreSourcePose(token){for(const r of token){r.node.matrix.copy(r.matrix);r.node.matrixAutoUpdate=r.auto;r.node.visible=r.visible;r.node.matrixWorldNeedsUpdate=true;}object.updateMatrixWorld(true);},
     applySourceLocalMatrices({sourceTransformIds,matrices,rootTransformId,space,prefixOwner}){
@@ -66,7 +68,7 @@ export function createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer
         node.matrix.fromArray(matrices,i*16);if(roots.has(sourceTransformIds[i]))node.matrix.premultiply(prefix);
         node.matrixAutoUpdate=false;node.matrixWorldNeedsUpdate=true;
       }
-      object.updateMatrixWorld(true);object.traverse(n=>n.skeleton?.update());
+      object.updateMatrixWorld(true);if(updateSkeletons)object.traverse(n=>n.skeleton?.update());
     },
     applySourceRendererStates({channels,enabled}){for(let i=0;i<channels.length;i++){const target=renderTargets.get(channels[i].sourceRendererId);if(!target)fail('native-idle-renderer-state-unbound');target.visible=enabled[i];}},
   };
@@ -150,7 +152,8 @@ function snapshotModel(root,associations){
 }
 function measureSourceLoopSeam(root,metadata,data,adapter){const apply=frameApplier(metadata,data,adapter),conversion=mat(metadata.basis.nativeRootWorldMatrix).multiply(mat(metadata.basis.exportNormalizationMatrix).invert()),points=[];const meshes=[];root.traverse(m=>{if(m.isMesh)meshes.push(m);});let maximum=0;apply(0);for(const mesh of meshes)for(let i=0;i<mesh.geometry.attributes.position.count;i++)points.push(mesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).applyMatrix4(conversion));apply(metadata.sourceTime.frames-1);let n=0;for(const mesh of meshes)for(let i=0;i<mesh.geometry.attributes.position.count;i++){const p=mesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).applyMatrix4(conversion);maximum=Math.max(maximum,p.distanceTo(points[n++]));}apply(0);return maximum;}
 
-export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset,fetcher=fetch,crypto=globalThis.crypto,maxBytes=128*1024**2,allowLoopSeams=false,recoveryCatalogueBytes,resolveRecoveryAsset,ownedCatalogueBytes,resolveOwnedAsset,allowNativeSourceRepeat=false,loopCatalogue}={}){
+export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset,fetcher=fetch,crypto=globalThis.crypto,maxBytes=128*1024**2,allowLoopSeams=false,recoveryCatalogueBytes,resolveRecoveryAsset,ownedCatalogueBytes,resolveOwnedAsset,allowNativeSourceRepeat=false,loopCatalogue,deferLiveSkeletonUpdates=false}={}){
+  if(typeof deferLiveSkeletonUpdates!=='boolean')throw TypeError('Explicit live native skeleton update policy required');
   const bytes=catalogueBytes instanceof ArrayBuffer?catalogueBytes:catalogueBytes?.buffer?.slice(catalogueBytes.byteOffset,catalogueBytes.byteOffset+catalogueBytes.byteLength);
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');
   if(hash!==NATIVE_IDLE_CATALOGUE_SHA256)fail('native-idle-catalogue-fingerprint-mismatch');
@@ -183,11 +186,11 @@ export async function createRosterNativeIdleRuntime({catalogueBytes,resolveAsset
           source:/homescr|detail/i.test(metadata.clipName)?'native-home':'native-standing',name:metadata.clipName,binding:'original-source-native-idle-cycle',baked:false,limitations:metadata.limitations},
         async createAnimation({object,phaseSeed,signal,hasCompetingMixer}){
           if(released||dead)fail('native-idle-template-released');
-          const adapter=createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer});
-          const player=await (owned?createOwnedIdlePlayer:recovered?createRecoveredIdlePlayer:createNativeIdlePlayer)({catalogue:owned?ownedCatalogue:recoveryCatalogue,proofLease:templateProof,sourceIdentity:ownedInputs?.sourceIdentity,createNativeIdlePlayer,store:selectedStore,modelKey:record.modelKey,modelSha256:record.modelSha256,skinReceipt,adapter,signal,phaseSeed});
+          const skeletonGuard=deferLiveSkeletonUpdates?createLiveSkeletonUpdateGuard(object):null;
+          let player;try{const adapter=createNativeIdleMatrixAdapter({object,metadata,hasCompetingMixer,updateSkeletons:!deferLiveSkeletonUpdates});player=await (owned?createOwnedIdlePlayer:recovered?createRecoveredIdlePlayer:createNativeIdlePlayer)({catalogue:owned?ownedCatalogue:recoveryCatalogue,proofLease:templateProof,sourceIdentity:ownedInputs?.sourceIdentity,createNativeIdlePlayer,store:selectedStore,modelKey:record.modelKey,modelSha256:record.modelSha256,skinReceipt,adapter,signal,phaseSeed});skeletonGuard?.synchronize();}catch(error){try{skeletonGuard?.synchronize();}finally{skeletonGuard?.dispose();}throw error;}
           const sourceReceipt=Object.freeze({schema:'roster-native-idle-lease/1',verified:true,modelSha256:record.modelSha256,sourceCycleSha256:row.sha256,catalogueSha256:NATIVE_IDLE_CATALOGUE_SHA256,basisReceiptSha256:variant.receiptSha256,priorSourcePoseSha256:variant.priorSourcePoseSha256,sourceBundleSha256:metadata.sourceBundleSha256,originalWeightedSkinRestored:true,matrixSpace:'original-unity-prefab-local',binding:'exact-source-transform-ids',...(owned?{ownedBindingCatalogueSha256:OWNED_IDLE_BINDINGS_CATALOGUE_SHA256,bindingProofSha256:row.proofSha256,bindingInputsInstalled:true}:{}),...(repeatReceipt?{sourceRepeatPolicy:repeatReceipt,sourceRepeatPolicyCatalogueSha256:SOURCE_LOOP_POLICY_CATALOGUE_SHA256}:{}),...(recovered?{recoveryCatalogueSha256:NATIVE_SKIN_RECOVERY_CATALOGUE_SHA256,recoveryOverlaySha256:row.skinReceiptSha256,recoveredSkinsInstalled:true}:{})});
           let reduced=false;return {verified:true,sourceReceipt,update:dt=>player.update(dt),seek:t=>player.seek(t),setPaused:v=>player.setPaused(v),setVisible:v=>player.setVisible(v),setReducedMotion:v=>{if(Boolean(v)!==reduced){reduced=Boolean(v);player.setReducedMotion(reduced);}},
-            getDiagnostics:()=>({...player.getDiagnostics(),originalWeightedSkinRestored:true,envelope,wrapSeamMaxVertexDisplacement:loopSeam,sourceRepeatPolicy:repeatReceipt||null,ownedBindingQualification:ownedInputs?{absentBindings:ownedInputs.absentBindings,detachedSourceTransforms:ownedInputs.detachedSourceTransforms}:null,normals:'regenerated-from-restored-source-positions'}),dispose:()=>player.dispose()};
+            getDiagnostics:()=>({...player.getDiagnostics(),originalWeightedSkinRestored:true,envelope,wrapSeamMaxVertexDisplacement:loopSeam,sourceRepeatPolicy:repeatReceipt||null,ownedBindingQualification:ownedInputs?{absentBindings:ownedInputs.absentBindings,detachedSourceTransforms:ownedInputs.detachedSourceTransforms}:null,normals:'regenerated-from-restored-source-positions',...(skeletonGuard?{liveSkeletonUpdates:skeletonGuard.diagnostics()}:{})}),dispose(){try{player.dispose();skeletonGuard?.synchronize();}finally{skeletonGuard?.dispose();}}};
         },
         release(){if(released)return;released=true;templateLease.release();templateProof?.release();}};
     }catch(error){timing.failure=String(error.code||error.message||error.name).slice(0,200);rollback?.();if(signal?.aborted)throw error;return unsupported(error.code||'native-idle-source-restoration-failed');}

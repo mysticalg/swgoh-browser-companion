@@ -20,14 +20,14 @@ function textureFreeGlb(bytes) {
   header.setUint32(0, 0x46546c67, true);header.setUint32(4, 2, true);header.setUint32(8, output.length, true);header.setUint32(12, text.length, true);header.setUint32(16, 0x4e4f534a, true);
   output.set(text, 20);output.set(tail, 20 + text.length);return output.buffer;
 }
-export async function createSourceNodeFixture({maxBytes, tamperPose = false, tamperOverlayPose = false, tamperRemainingPose = false, poseOverlay = true, remainingPoseOverlay = poseOverlay, onParsed} = {}) {
+export async function createSourceNodeFixture({maxBytes, tamperPose = false, tamperOverlayPose = false, tamperRemainingPose = false, poseOverlay = true, remainingPoseOverlay = poseOverlay, onParsed,prepareGltf,animateNativeIdles=false,deferLiveSkeletonUpdates=false,allowNativeSourceRepeat=false} = {}) {
   const requested = [], gltf = new GLTFLoader();
   const provider = await createRosterRoomSourceProvider({catalogue, bindings, manifest, baseURL: 'http://fixture.invalid/character-models/manifest.json',
-    catalogueBytes: sourceBytes, crypto: webcrypto, maxTemplates: 0, maxBytes, poseOverlay, remainingPoseOverlay,
+    catalogueBytes: sourceBytes, crypto: webcrypto, maxTemplates: 0, maxBytes, poseOverlay, remainingPoseOverlay,prepareGltf,animateNativeIdles,deferLiveSkeletonUpdates,allowNativeSourceRepeat,
     loader: {async parseAsync(bytes, base) {const parsed = await gltf.parseAsync(textureFreeGlb(bytes), base);onParsed?.(parsed);return parsed;}},
     async fetcher(url) {
       const target = new URL(url), file = target.pathname.startsWith('/character-models/') ? 'dist' + target.pathname : target.pathname.slice(1);
-      if (!file.startsWith('dist/character-models/') && !file.startsWith('assets/roster-room-source-evidence/poses/') && !file.startsWith('assets/roster-room-pose-gaps/') && !file.startsWith('assets/roster-room-pose-remaining15/')) throw Error('Nonfixture source path refused');
+      if (!file.startsWith('dist/character-models/') && !file.startsWith('assets/roster-room-source-evidence/poses/') && !file.startsWith('assets/roster-room-pose-gaps/') && !file.startsWith('assets/roster-room-pose-remaining15/') && !(animateNativeIdles&&file.startsWith('assets/roster-room-'))) throw Error('Nonfixture source path refused');
       requested.push(file);
       const altered = tamperPose && file.includes('/poses/') || tamperOverlayPose && file.startsWith('assets/roster-room-pose-gaps/poses/') || tamperRemainingPose && file.startsWith('assets/roster-room-pose-remaining15/poses/');
       return new Response(altered ? Buffer.from('{}') : await read(file), {status: 200});
