@@ -47,3 +47,13 @@ test('late cancelled voice load cannot release the newer click audio claim',asyn
  const adapter=createParentAdapter({database:{},characters:{},seed:'race',isOwned:()=>true,isCurrent:()=>true,safePairs:()=>[],requestConversation:()=>null,voicebox,arbiter:{claim(channel){if(owner&&owner!==channel)return false;owner=channel;return true;},release(channel){if(owner===channel)owner=null;}},viewFactory:()=>({show(){},hide(){},update(){},dispose(){}})});
  const handle={definition:'VADER',id:'account:instance'};const old=adapter.clickCharacter(handle,'cantina');now=1;assert(await adapter.clickCharacter(handle,'cantina'));assert.equal(started,1);assert.equal(owner,'character-click');resolveOld(new Response(bytes));assert.equal(await old,null);assert.equal(owner,'character-click');adapter.dispose();voicebox.dispose();assert.equal(owner,null);
 });
+
+test('private Cantina clicks require explicit opt-in while identity UI and all other click gates stay private',async()=>{
+ let plays=0,shown=0;const host={hidden:false};let owned=true,current=true;
+ const options={database:{},characters:{},seed:'private-click',host,isOwned:()=>owned,isCurrent:()=>current,safePairs:()=>[],requestConversation:()=>null,voicebox:{stop(){},playCharacter(){plays++;return {ended:()=>false};}},viewFactory:()=>({show(){shown++;},hide(){},update(){},dispose(){}})};
+ const standard=createParentAdapter(options);standard.setPolicy({privacy:true});assert.equal(await standard.clickCharacter({},'cantina'),null);standard.dispose();
+ const adapter=createParentAdapter({...options,characterClicksWhilePrivate:true});adapter.setPolicy({privacy:true});assert(await adapter.clickCharacter({},'cantina'));assert.equal(plays,1);assert(host.hidden);adapter.frame(1);assert.equal(shown,0);
+ adapter.setPolicy({sceneScope:'roster'});assert.equal(await adapter.clickCharacter({},'roster'),null);adapter.setPolicy({sceneScope:'cantina'});
+ for(const policy of [{modal:true},{visible:false},{muted:true}]){adapter.setPolicy(policy);assert.equal(await adapter.clickCharacter({},'cantina'),null);adapter.setPolicy({modal:false,visible:true,muted:false});}
+ owned=false;assert.equal(await adapter.clickCharacter({},'cantina'),null);owned=true;current=false;assert.equal(await adapter.clickCharacter({},'cantina'),null);assert.equal(plays,1);adapter.dispose();
+});

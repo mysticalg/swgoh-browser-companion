@@ -19,3 +19,37 @@ test('versioned metadata paths require exact publication admission IDs and bound
  const runtime=await createPrimaryRuntime({...options,approvedDialogueIds:expanded.entries.map(r=>r.id),preloadDialogueLimit:5});assert.equal(runtime.inspect().readyDialogue,5);assert(fetched.includes('/cci/metadata/release-002/dialogue.json'));runtime.dispose();
  await assert.rejects(createPrimaryRuntime({...options,metadataPaths:{'database.json':'https://elsewhere.invalid/db.json'}}),/same-origin/);
 });
+
+async function privateClickFixture(){
+ const bytes=new Uint8Array([4,2,1]),sha=[...new Uint8Array(await webcrypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join(''),id='d'.repeat(64);
+ let starts=0,shown=0,conversations=0,resolveClip,current=true,enabled=true;const host={hidden:false};
+ const context={state:'running',destination:{},createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),createBufferSource:()=>({connect(){},disconnect(){},start(){starts++;},stop(){}}),decodeAudioData:async()=>({duration:1})};
+ const fetcher=async url=>{
+  if(url.pathname.endsWith('/audio/dialogue-audio-manifest.json'))return Response.json({entries:[]});
+  if(url.pathname.endsWith('/audio/classic-manifest.json'))return Response.json({clips:[{id,file:id+'.mp3',sha256:sha,status:'cached',mappingReviewed:true,definitions:['VADER']}]});
+  if(url.pathname.endsWith('.json'))return new Response(fs.readFileSync(new URL(url.pathname.replace('/cci/',''),base)));
+  return new Promise(resolve=>{resolveClip=()=>resolve(new Response(bytes));});
+ };
+ const runtime=await createPrimaryRuntime({assetBase:'https://private.invalid/cci/',fetcher,nativeEffectsContext:()=>context,nativeEffectsEnabled:()=>enabled,isCurrent:()=>current,characterClicksWhilePrivate:true,seed:'private-click',host,projectHead:()=>null,safePairs:actors=>[{a:actors[0],b:actors[1],slot:'safe'}],requestConversation:()=>{conversations++;return {valid:()=>true,ready:()=>true,restore(){},release(){}};},viewFactory:()=>({show(){shown++;},hide(){},update(){},dispose(){}}),crypto:webcrypto});
+ const handles=['VADER','OLDBENKENOBI'].map((definition,i)=>({id:'111111111:'+(i+1),accountKey:'111111111',instanceId:String(i+1),definition}));
+ runtime.confirmedProjection({ready:true,scope:{accounts:['111111111']},frames:[{source:'confirmed-snapshot',confirmed:true,profile:{allyCode:'111111111',snapshotRevision:'private',syncedAt:1,rosterCount:2,roster:handles}}]});
+ runtime.setActors(handles,'private');runtime.setScenePolicy('cantina',true,true);runtime.frame(0);
+ return {runtime,handle:handles[0],host,resolve:()=>resolveClip(),starts:()=>starts,shown:()=>shown,conversations:()=>conversations,setCurrent:value=>{current=value;},setEnabled:value=>{enabled=value;}};
+}
+
+test('explicit private Cantina click survives pending and playing frames without enabling conversations or captions',async()=>{
+ const fixture=await privateClickFixture(),{runtime}=fixture;
+ try{
+  const pending=runtime.clickCharacter(fixture.handle,{scope:'cantina'});assert.equal(runtime.inspect().voicebox.pending,1);
+  for(const now of [.1,.2,.3])runtime.frame(now);assert.equal(runtime.inspect().voicebox.pending,1);fixture.resolve();assert(await pending);assert.equal(fixture.starts(),1);
+  runtime.frame(.4);runtime.frame(.5);assert(runtime.inspect().voicebox.active);assert(fixture.host.hidden);assert.equal(fixture.shown(),0);assert.equal(fixture.conversations(),0);
+  runtime.setScenePolicy('roster',true,true);assert.equal(runtime.inspect().voicebox.active,null);assert.equal(await runtime.clickCharacter(fixture.handle,{scope:'roster'}),null);
+ }finally{runtime.dispose();}
+});
+
+test('private pending Cantina clips still cancel on scope, modal, mute, ownership and current-actor changes',async()=>{
+ for(const transition of [f=>f.runtime.setScenePolicy('roster',true,true),f=>f.runtime.setScenePolicy('cantina',true,true,true),f=>f.setEnabled(false),f=>f.runtime.confirmedProjection({ready:false}),f=>f.setCurrent(false)]){
+  const fixture=await privateClickFixture(),{runtime}=fixture;
+  try{const pending=runtime.clickCharacter(fixture.handle,{scope:'cantina'});runtime.frame(.1);transition(fixture);runtime.frame(.2);fixture.resolve();assert.equal(await pending,null);assert.equal(fixture.starts(),0);assert.equal(runtime.inspect().voicebox.active,null);assert.equal(fixture.shown(),0);assert.equal(fixture.conversations(),0);}finally{runtime.dispose();}
+ }
+});

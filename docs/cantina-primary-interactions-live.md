@@ -10,7 +10,19 @@ Exact THEMANDALORIAN may use the already-verified original Run package and exist
 
 Automatic conversations select nearby visible nonmoving actors. Their fixed source-idle floor reservations remain intact; the caption lease does not invent approach motion, rotate an actor outside its validated envelope or overwrite bone poses. Its diagnostics identify fixed-source-idle/caption mode. Mobile actors are excluded from these leases so dialogue cannot fight navigation. Text for other pairs remains authored captions; only the three reviewed natural generated lines and one reviewed classic encounter have automatic spoken delivery.
 
-Trusted model clicks in Cantina use the actual shared canvas raycast. Roster Room uses its trusted character callback and chooses one current exact owner from the confirmed projection. Both preserve existing controls. The runtime performs its existing hash verification, bounded decoding and current-ownership/generation checks. A locked context returns silently without replay. The trusted Sound-on event unlocks the same UI Effects context; the legacy menu shortcut no longer creates an unused second oscillator context. Sound off, Effects zero, hidden document, privacy, modal and view changes cancel/suppress audio; restoring controls cannot replay the suppressed click. Muting does not hide captions. Visibility/settings callbacks synchronize policy without advancing time: only the main RAF advances dialogue seconds.
+Trusted model clicks in Cantina use the actual shared canvas raycast. Roster Room uses its trusted character callback and chooses one current exact owner from the confirmed projection. Both preserve existing controls. The runtime performs its existing hash verification, bounded decoding and current-ownership/generation checks. A locked context returns silently without replay. The trusted Sound-on event unlocks the same UI Effects context; the legacy menu shortcut no longer creates an unused second oscillator context. Sound off, Effects zero, hidden document, modal and view changes cancel/suppress audio; restoring controls cannot replay the suppressed click. Muting does not hide captions. Visibility/settings callbacks synchronize policy without advancing time: only the main RAF advances dialogue seconds.
+
+Identity privacy continues to hide account/guild labels and suppress automatic
+conversations, their captions, and private Roster Room clicks. The companion
+explicitly opts into `characterClicksWhilePrivate: true` so a trusted Cantina
+model click can play that public character's reviewed clip while identities stay
+hidden. This option defaults to false in both runtime and parent adapter. The
+programmatic `clickCharacter` API is a parent-authorized explicit action; the
+companion admits it only from the existing trusted model-click route. The
+privacy exception applies only to the explicit Cantina voicebox channel,
+including pending loads, and retains ownership, current actor, scene, visibility,
+modal and sound gates. Automatic dialogue and view policy receive the real
+privacy setting unchanged.
 
 ## Parent APIs and lifecycle
 
