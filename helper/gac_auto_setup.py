@@ -16,7 +16,6 @@ to solve the game's hidden kit model or equate raw GP with effectiveness.
 
 import hashlib
 import json
-import math
 import os
 import threading
 import time
@@ -300,6 +299,22 @@ def _offense_value(unit):
     return score
 
 
+def _cohesive_selection(candidates, size):
+    """Select a complete native-tag-aware squad for the offense reserve."""
+    if size <= 0 or not candidates:
+        return []
+    leaders = [row for row in candidates
+               if 'role_leader' in _tags(row['base']) and 'non_viable_leader' not in _tags(row['base'])]
+    leader = max(leaders or candidates, key=_leader_score)
+    selected = [leader]
+    available = [row for row in candidates if row['instanceId'] != leader['instanceId']]
+    while len(selected) < min(size, len(candidates)):
+        candidate = max(available, key=lambda row: _synergy_score(leader, row, selected))
+        selected.append(candidate)
+        available.remove(candidate)
+    return selected
+
+
 def _existing_bases(layout):
     bases = []
     for zone in layout.get('zones', []):
@@ -355,8 +370,11 @@ def _plan_config(layout, locked, used, config):
         return dict(config=config, size=size, zones=layout['zones'], additions=[], reserve=[]), None
     if len(candidates) < required_units:
         return None, f'Locked roster has {len(candidates)} unused units but {required_units} are required for {config} defenses'
-    reserve_count = min(max(3, int(math.ceil(len(candidates) * 0.10))), max(0, len(candidates) - required_units))
-    reserve = sorted(candidates, key=_offense_value, reverse=True)[:reserve_count]
+    # Prefer one complete offense squad when the roster has enough slack. If
+    # it does not, reserve every remaining unit rather than pretending a
+    # partial handful is a usable squad.
+    reserve_count = min(size, max(0, len(candidates) - required_units))
+    reserve = _cohesive_selection(candidates, reserve_count)
     reserve_ids = {row['instanceId'] for row in reserve}
     available = [row for row in candidates if row['instanceId'] not in reserve_ids]
     additions = []
@@ -400,19 +418,44 @@ def _encode_config(plan):
 
 
 def _layout_matches(initial, plan):
+    """Require the complete planned config, including every zone and squad.
+
+    The native server may normalize a squad action after saving, so the
+    comparison intentionally ignores action values. It does compare zone
+    numbers/capacities, squad order, datacron IDs, native base IDs, cell
+    indexes, and leader/default unit types. A missing zone or a changed
+    existing squad is therefore unverified rather than treated as success.
+    """
     layouts = _saved_layouts(initial)
-    layout = layouts.get(plan['config'])
-    if not layout:
+    actual = layouts.get(plan['config'])
+    if not actual:
         return False
-    expected = {a['zoneNumber']: {u['base'] for u in a['squad']['units']} for a in plan.get('additions', [])}
-    for zone in layout.get('zones', []):
-        wanted = expected.get(zone['number'])
-        if wanted is None:
-            continue
-        found = [{u['base'] for u in squad.get('units', [])} for squad in zone.get('squads', []) if squad.get('action', 1) != 4]
-        if not any(wanted <= row for row in found):
-            return False
-    return True
+
+    def squad_signature(squad):
+        units = tuple(
+            (unit.get('base', ''), int(unit.get('unitType', 1)), int(unit.get('cellIndex', 0)))
+            for unit in sorted(squad.get('units', []), key=lambda row: int(row.get('cellIndex', 0)))
+        )
+        return (squad.get('datacron', ''), units)
+
+    def layout_signature(layout, additions=()):
+        by_zone = {}
+        for zone in layout.get('zones', []):
+            number = int(zone.get('number', 0))
+            if number in by_zone:
+                return None
+            squads = [squad for squad in zone.get('squads', []) if squad.get('action', 1) != 4]
+            by_zone[number] = (int(zone.get('allowed') or 0), [squad_signature(squad) for squad in squads])
+        for addition in additions:
+            number = int(addition['zoneNumber'])
+            if number not in by_zone:
+                return None
+            by_zone[number][1].append(squad_signature(addition['squad']))
+        return {number: (allowed, tuple(squads)) for number, (allowed, squads) in by_zone.items()}
+
+    expected = layout_signature(plan, plan.get('additions', ()))
+    observed = layout_signature(actual)
+    return expected is not None and expected == observed
 
 
 def _fresh_initial(session):
@@ -490,22 +533,16 @@ def run(session, progress=lambda _value: None):
     initial = getattr(session, '_initial', {})
     layouts = _saved_layouts(initial)
     plans = []
-    # Treat units already present in either persistent configuration, plus
-    # units selected for an earlier configuration in this run, as consumed.
-    # This prevents a freshly generated 3v3 and 5v5 defense from silently
-    # reusing the same locked unit identity.
-    planning_used = set(used)
-    for existing_layout in layouts.values():
-        planning_used.update(_existing_bases(existing_layout))
     for config in CONFIG_ORDER:
-        plan, reason = _plan_config(layouts.get(config), locked, planning_used, config)
+        # 3v3 and 5v5 are separate native saved-squad configuration presets;
+        # unit uniqueness is enforced within each config and against current
+        # deployed/used identities, but a unit may legitimately appear in both
+        # alternative presets.
+        plan, reason = _plan_config(layouts.get(config), locked, used, config)
         if reason:
             results.append(dict(activity=f'Grand Arena {config} defenses', status='blocked', reason=reason))
             continue
         plans.append(plan)
-        for addition in plan.get('additions', []):
-            for unit in addition['squad']['units']:
-                planning_used.update((unit['base'], unit['instanceId']))
     public_plans = [_public_plan(plan) for plan in plans]
     for plan in plans:
         if not plan.get('additions'):

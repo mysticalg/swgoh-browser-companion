@@ -139,8 +139,9 @@ class GacAutoSetupTests(unittest.TestCase):
         self.assertEqual([row['status'] for row in result['results'][:3]], ['completed', 'completed', 'completed'])
         self.assertEqual(result['results'][-1]['status'], 'completed')
         saved = setup._saved_layouts(session.initial)
-        allocated = [base for config in ('3v3', '5v5') for base in setup._existing_bases(saved[config])]
-        self.assertEqual(len(allocated), len(set(allocated)))
+        for config in ('3v3', '5v5'):
+            allocated = setup._existing_bases(saved[config])
+            self.assertEqual(len(allocated), len(set(allocated)))
         join_request = decode(next(request for _, method, request in session.calls if method == 'JoinTerritoryEvent'))
         self.assertEqual(text(join_request, 1), 'instance')
         self.assertEqual(first(join_request, 5), 9)
@@ -166,6 +167,41 @@ class GacAutoSetupTests(unittest.TestCase):
         self.assertEqual(second_result['results'][0]['status'], 'blocked')
         self.assertIn('reconcil', second_result['results'][0]['reason'].lower())
         self.assertNotIn('JoinTerritoryEvent', [method for _, method, _ in session.calls])
+
+    def test_persisted_verification_requires_every_zone_squad_cell_and_leader(self):
+        def squad(bases, leader='PADMEAMIDALA'):
+            return b''.join(
+                field(1, field(1, base) + field(2, 2 if base == leader else 1) + field(3, index))
+                for index, base in enumerate(bases)
+            ) + field(3, 2)
+
+        first_squad = squad(BASES[:3])
+        second_squad = squad(BASES[3:6], leader=BASES[3])
+        complete_zone = field(1, 0) + field(2, first_squad) + field(2, second_squad) + field(3, 2)
+        complete = field(1, '3v3') + field(2, complete_zone)
+        layouts = setup._saved_layouts({76: [complete]})
+        locked, used, reason = setup._locked_roster({8: [player_status()]})
+        self.assertIsNone(reason)
+        plan, error = setup._plan_config(layouts['3v3'], locked, used, '3v3')
+        self.assertIsNone(error)
+        self.assertFalse(plan['additions'])
+        self.assertTrue(setup._layout_matches({76: [complete]}, plan))
+
+        missing_squad = field(1, '3v3') + field(2, field(1, 0) + field(2, first_squad) + field(3, 2))
+        self.assertFalse(setup._layout_matches({76: [missing_squad]}, plan))
+
+        changed_leader = squad(BASES[3:6], leader=BASES[4])
+        changed = field(1, '3v3') + field(2, field(1, 0) + field(2, first_squad) + field(2, changed_leader) + field(3, 2))
+        self.assertFalse(setup._layout_matches({76: [changed]}, plan))
+
+    def test_persisted_verification_handles_multiple_new_squads_in_one_zone(self):
+        layouts = setup._saved_layouts({76: [layout('3v3', allowed=2)]})
+        locked, used, reason = setup._locked_roster({8: [player_status()]})
+        self.assertIsNone(reason)
+        plan, error = setup._plan_config(layouts['3v3'], locked, used, '3v3')
+        self.assertIsNone(error)
+        self.assertEqual(len(plan['additions']), 2)
+        self.assertTrue(setup._layout_matches({76: [first(decode(setup._encode_config(plan)), 1)]}, plan))
 
 
 if __name__ == '__main__':
