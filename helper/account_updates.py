@@ -11,7 +11,7 @@ import account_planning
 
 _state=None
 _lock=None
-_INSTALL_VERSION=11
+_INSTALL_VERSION=12
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','guild','guildId','guildMemberLevel','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 # Native Conquest previews have no inventory receipt or purchase.
@@ -29,6 +29,21 @@ def read_only_rpc(pair,payload=b''):
  except (ValueError,TypeError,IndexError):return False
  values=request.get(1,[])
  return set(request)<={1} and (not values or len(values)==1 and type(values[0]) is int and values[0]==0)
+
+def rejected_free_tw_join(pair,payload,failure):
+ """A native code9 rejection precedes all reply/push application in Session.rpc.
+
+ Only this explicit free TW opt-in may preserve Smart's unchanged projection;
+ other rejected mutations and uncertain/transport failures retain stop policy.
+ """
+ from protocol import decode,text,first,RpcError
+ if pair!=('TerritoryRpc','JoinTerritoryEvent') or not isinstance(failure,RpcError) or failure.code!=9:return False
+ if (getattr(failure,'rpc_service',None),getattr(failure,'rpc_method',None))!=pair:return False
+ if not isinstance(payload,(bytes,bytearray)):return False
+ try:request=decode(payload)
+ except (ValueError,TypeError,IndexError):return False
+ try:return set(request)=={1,5} and len(request[1])==len(request[5])==1 and bool(text(request,1)) and type(first(request,5)) is int and first(request,5)==8
+ except (ValueError,TypeError,IndexError,UnicodeError):return False
 _last_resource_balances=globals().get('_last_resource_balances',{})
 _CURRENCY_NAMES={1:'Credits',2:'Crystals',4:'Ally points',8:'Galactic Conquest keycards',9:'Episode keycards',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',18:'Guild bank currency',19:'Ship building materials',20:'Raid currency Mk I',21:'Raid currency Mk II',22:'Raid currency Mk III',23:'Raid currency Mk IV',24:'Raid currency Mk V',25:'Raid currency Mk VI',26:'Raid currency Mk VII',27:'Raid currency Mk VIII',28:'Raid currency Mk IX',29:'Raid currency Mk X',30:'Raid currency Mk XI',31:'Raid currency Mk XII',32:'Territory Battle currency',33:'Season currency',34:'Territory Battle currency II',35:'Galactic Bundle currency',36:'Light Side currency',37:'Dark Side currency',38:'Galactic Challenge currency',39:'Conquest credits',40:'Datacron currency',41:'Mod reroll currency',42:'Territory Battle currency III',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III',46:'Raid currency Mk IV',47:'Galactic Legend event currency',48:'Episode currency',49:'Era currency',50:'Era upgrade currency',51:'Arena currency'}
 _ENERGY_NAMES={1:'Regular energy',3:'Fleet energy',4:'Ship challenge energy',5:'Cantina energy',6:'Mod energy',7:'Conquest energy'}
@@ -283,7 +298,7 @@ def install(session_class=None):
    # A failed pure lookup cannot have spent or changed account values. Its
    # exception still reaches task/session failure policy; only an attempted
    # mutation makes the held projection uncertain.
-   if local is not None and not read_only:
+   if local is not None and not read_only and not rejected_free_tw_join(pair,payload,failure):
     code=getattr(failure,'code',None)
     reason=f'{pair[0]}.{pair[1]}: server response code {code}' if type(code) is int else f'{pair[0]}.{pair[1]}: request could not be confirmed ({type(failure).__name__})'
     local.unavailable(reason);self._account_read_cache=None;self._account_enriched_cache=None

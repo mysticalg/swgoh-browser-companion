@@ -11,6 +11,7 @@ import fleet,coliseum,era_arena
 import objective_resources,scavenger
 import modquests,questmodlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
 import territory,grand_arena
+import territory_war_enrollment
 import operation_progress as op
 import operation_log,energy_refills
 import job_control,smart_task_failures as task_failures
@@ -95,7 +96,9 @@ def run(session,payload,progress):
   return max(0,min(farming.balance(profile,19),ship_limit-used))
  def campaign_state():
   return (profile.get('level'),tuple(sorted((u.get('definition',''),u.get('level',0),u.get('stars',0),u.get('gear',0),u.get('relic',0)) for u in profile.get('roster',[]))))
- stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))
+ held_guild=decode(first(getattr(session,'_initial',{}),40,b''))
+ guild_signup='tb' in steps and bool(text(decode(first(held_guild,1,b'')),1))
+ stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))+int(guild_signup)
  def stage(label,callback,key=None):
   nonlocal stage_index,error
   job_control.checkpoint()
@@ -276,7 +279,11 @@ def run(session,payload,progress):
    run_daily(label,lambda callback=callback:callback(session))
   if not daily_error:run_daily('claim completed dailies',lambda:free_rewards.claim_all_free(session))
   return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error=daily_error,**daily_totals.snapshot())
- if 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
+ # Opt-in can close while long daily/quest work is running. This free signup
+ # uses native event/map status and its exact phase deadline, then dailies keep
+ # their priority over all other optional account mutations.
+ if guild_signup:stage('Territory War signup',lambda:territory_war_enrollment.run(session,{},observe),key='territory-war-signup')
+ if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
  if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
  if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))

@@ -2,9 +2,38 @@ import {createAccountSocialClient} from './account-social-client.js';
 import './guild-management.css';
 
 export function createGuildManagement({doc=document,win=window,client=createAccountSocialClient(),confirm=message=>win.confirm(message)}={}){
- const cache=new Map(),pending=new Set(),messages=new Map(),drafts=new Map(),blocked=new Set();let current=null,host=null;
+ const cache=new Map(),pending=new Set(),messages=new Map(),drafts=new Map(),blocked=new Set(),twMessages=new Map();let current=null,host=null,latestStatus=null,latestScope=null;
  const node=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
+ function twAvailability(profile){
+  const code=String(profile?.allyCode||'');
+  if(!/^\d{9}$/.test(code)||!latestScope||latestScope.all||latestScope.code!==code)return 'Select one saved account and load its current account details.';
+  if(!latestStatus||typeof latestStatus.busy!=='boolean')return 'Wait for the companion account status.';
+  if(pending.size||latestStatus.busy||latestStatus.maintenance?.requested)return 'Wait for the current account activity to finish.';
+  if(!Number.isInteger(profile?.level))return 'Refresh this account to confirm its player level.';
+  if(profile.level<65)return 'Territory Wars unlocks at player level 65.';
+  const inGuild=Object.hasOwn(profile,'guildId')?Boolean(profile.guildId):Boolean(cache.get(code)?.inGuild);
+  if(!inGuild)return 'Refresh this account to confirm its guild membership.';
+  return '';
+ }
+ function syncTwControls(){
+  const join=host?.querySelector('.guildtwjoin'),availability=host?.querySelector('.guildtwavailability');
+  if(join)join.disabled=Boolean(twAvailability(current));
+  if(availability)availability.textContent=twAvailability(current)||'Checks the current signup window, then joins if it is open.';
+ }
+ win.addEventListener('swgoh:resource-status',event=>{
+  const detail=event.detail||{};latestStatus=detail.status||null;
+  latestScope={all:Boolean(detail.all),code:String(Object.hasOwn(detail,'accountCode')?detail.accountCode:detail.selectedProfile?.allyCode||'')};syncTwControls();
+ });
+ async function joinTerritoryWar(code){
+  if(String(current?.allyCode)!==code||twAvailability(current))return;
+  pending.add(code);twMessages.set(code,'Checking this account’s current Territory War signup…');render(current,host);
+  try{
+   const result=await client.run(code,'territory.tw-enroll',{}),rows=result.results||[];
+   twMessages.set(code,rows.map(row=>row.status==='joined'?'Joined the Territory War.':row.status==='already joined'?'Already joined the Territory War.':row.reason||'Territory War signup was not confirmed.').join(' ')||'No open Territory War signup was returned for this account.');
+  }catch(error){twMessages.set(code,error.message||'Territory War signup could not be confirmed. Check the account before trying again.');}
+  finally{pending.delete(code);render(current,host);}
+ }
  async function run(code,action,payload){
   if(pending.size)return;pending.add(code);messages.set(code,'Checking the current account and guild…');render(current,host);
   try{const result=await client.run(code,action,payload);if(!result.management)throw Error('Guild management was not returned. Refresh before making another change.');cache.set(code,result.management);blocked.delete(code);if(action==='guild.manage'&&payload.action==='settings')drafts.delete(code);messages.set(code,action==='guild.view'?'Guild management loaded.':'Guild change confirmed.');if(action==='guild.manage')win.dispatchEvent(new CustomEvent('swgoh:social-updated'));}
@@ -17,6 +46,9 @@ export function createGuildManagement({doc=document,win=window,client=createAcco
   const panel=node('section',undefined,'guildmanagement'),heading=node('h3','Guild management');panel.append(heading);host.append(panel);
   const busy=pending.size>0,refresh=button(cache.has(code)?'Refresh guild management':'Load guild management',()=>run(code,'guild.view',{}));refresh.disabled=busy;panel.append(refresh);
   const message=node('p',messages.get(code)||'Manage this account’s guild, members, invitations and raids.');message.setAttribute('role','status');panel.append(message);
+  const tw=node('section',undefined,'guildterritorywar');tw.append(node('h4','Territory War'),node('p',`For ${profile.name||code} only.`, 'guildtwscope'));
+  const join=button('Join open Territory War',()=>joinTerritoryWar(code));join.className='guildtwjoin';join.title=`Join the open Territory War as ${profile.name||code}`;join.disabled=Boolean(twAvailability(profile));
+  const availability=node('small',twAvailability(profile)||'Checks the current signup window, then joins if it is open.','guildtwavailability'),twMessage=node('p',twMessages.get(code)||'Signup uses this account only.');twMessage.className='guildtwresult';twMessage.setAttribute('role','status');tw.append(join,availability,twMessage);panel.append(tw);
   const value=cache.get(code);if(!value)return;if(!value.inGuild){panel.append(node('p','This account is not in a guild. Use a Cantina character’s Guild shortcut to join.'));return;}
   panel.append(node('p',`${value.name} · ${value.memberRole} · ${value.memberCount??'—'} / ${value.memberMax??'—'} members`));
   const change=(action,options={},warning='')=>{if(busy||blocked.has(code))return;if(warning&&!confirm(warning))return;return run(code,'guild.manage',{action,guildId:value.id,actorCode:code,...options});};
@@ -56,7 +88,7 @@ export function createGuildManagement({doc=document,win=window,client=createAcco
    }
    for(const raid of value.raids){const row=node('div',undefined,'guildmember');row.append(node('span',`${raid.raidId} · ${({1:'In progress',2:'Tallying',3:'Complete',4:'Expired',5:'Completing'})[raid.state]||'Unknown'}`));if(raid.state===1)row.append(button('Cancel raid',()=>change('raid.cancel',{raidId:raid.raidId,instanceId:raid.instanceId},'Cancel this active raid? Spent tickets may not be returned.')));raids.append(row);}panel.append(raids);
   }
-  if(busy||blocked.has(code))for(const control of panel.querySelectorAll('button,input,select,textarea'))if(control!==refresh||busy)control.disabled=true;
+  if(busy||blocked.has(code))for(const control of panel.querySelectorAll('button,input,select,textarea'))if(control!==refresh&&control!==join||busy)control.disabled=true;
  }
  return {render};
 }

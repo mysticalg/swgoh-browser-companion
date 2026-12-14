@@ -7,6 +7,7 @@ import energy_refills,receipt_state,farming,shop
 import free_rewards
 import conquest,conquest_feats
 import territory
+import territory_war_enrollment
 import grand_arena
 import smart
 importlib.reload(conquest)
@@ -73,6 +74,7 @@ importlib.reload(shop)
 importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
+importlib.reload(territory_war_enrollment)
 importlib.reload(grand_arena)
 import gac_enrollment_admission
 importlib.reload(gac_enrollment_admission)
@@ -160,6 +162,7 @@ ACTIONS={
  'guild.manage':dict(label='Apply requested guild management change',handler=guild_management.change,manual=True,singleAccountOnly=True),
  'social.ally':dict(label='Connect Cantina accounts as allies',handler=social.ally,manual=True,singleAccountOnly=True),
  'social.joinGuild':dict(label='Join a Cantina account guild',handler=social.join_guild,manual=True,singleAccountOnly=True),
+ 'territory.tw-enroll':dict(label='Join the open Territory War',handler=territory_war_enrollment.run,manual=True),
  'war.claim':dict(label='Claim Galactic War chests',handler=war_handler('claim')),
  'war.sim':dict(label='Sim remaining Galactic War battles',handler=war_handler('sim')),
  'war.restart':dict(label='Restart completed Galactic War',handler=war_handler('restart')),
