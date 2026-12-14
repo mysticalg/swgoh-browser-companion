@@ -1,0 +1,423 @@
+{
+  "source": "currencyCell",
+  "widgets": [
+    {
+      "pathId": "-6087384671307875109",
+      "class": "UISprite",
+      "name": "Thumbnail Sprite",
+      "hierarchy": [
+        "ui.ui_currency_tile",
+        "standard_sprite_tile",
+        "Thumbnail Sprite"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        8.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        64,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        608.0,
+        320.0,
+        64.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 9,
+      "sprite": "icon_igc",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-442158056740027512"
+          },
+          "relative": 0.5,
+          "absolute": -32
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-442158056740027512"
+          },
+          "relative": 0.5,
+          "absolute": 32
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-442158056740027512"
+          },
+          "relative": 0.5,
+          "absolute": -24
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-442158056740027512"
+          },
+          "relative": 0.5,
+          "absolute": 40
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5694837665613099908",
+      "class": "UISprite",
+      "name": "Tile Background",
+      "hierarchy": [
+        "ui.ui_currency_tile",
+        "standard_sprite_tile",
+        "Tile Background"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        120,
+        128
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        580.0,
+        296.0,
+        120.0,
+        128.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 2,
+      "sprite": "slot_full",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -59
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 59
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -63
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 63
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-475556231421238328",
+      "class": "UILocalizedLabel",
+      "name": "Information Label",
+      "hierarchy": [
+        "ui.ui_currency_tile",
+        "standard_sprite_tile",
+        "Information Label"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -48.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        120,
+        24
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        580.0,
+        396.0,
+        120.0,
+        24.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 8,
+      "sprite": null,
+      "text": "000000",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "614125727088127407",
+      "class": "UISprite",
+      "name": "Challenges Highlight",
+      "hierarchy": [
+        "ui.ui_currency_tile",
+        "standard_sprite_tile",
+        "Challenges Highlight"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        120,
+        128
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        580.0,
+        296.0,
+        120.0,
+        128.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 3,
+      "sprite": "button_default_rewards_challenges",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -60
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 60
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -64
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 64
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "6821746486148126236",
+      "class": "UISprite",
+      "name": "Tile Highlight Background",
+      "hierarchy": [
+        "ui.ui_currency_tile",
+        "standard_sprite_tile",
+        "Tile Highlight Background"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        120,
+        128
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        580.0,
+        296.0,
+        120.0,
+        128.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 2,
+      "sprite": "area_highlight",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -60
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 60
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -64
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 64
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    }
+  ]
+}

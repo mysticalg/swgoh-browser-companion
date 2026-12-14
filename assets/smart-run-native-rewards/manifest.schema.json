@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "smart-run-native-rewards/1",
+  "type": "object",
+  "required": ["schema", "sources", "referenceViewport", "screens", "sprites", "fonts", "rewardCell", "audio", "outputs", "gaps"],
+  "properties": {
+    "schema": {"const": "smart-run-native-rewards/1"},
+    "referenceViewport": {
+      "type": "object", "required": ["width", "height", "source"],
+      "properties": {"width": {"const": 1280}, "height": {"const": 720}}
+    },
+    "sources": {"type": "array", "minItems": 6, "items": {
+      "type": "object", "required": ["id", "relativePath", "sha256", "bytes", "cabs", "externals"],
+      "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+    }},
+    "screens": {"type": "object", "required": ["victory", "victoryNoStars", "rewards", "currencyCell"],
+      "additionalProperties": {"type": "object", "required": ["source", "prefab", "layout", "animation", "spriteBindings"]}},
+    "sprites": {"type": "array", "items": {
+      "type": "object", "required": ["id", "key", "path", "size", "bordersLTRB", "paddingLTRB", "mirror", "rgbaSha256", "uses"],
+      "properties": {
+        "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}},
+        "bordersLTRB": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}}
+      }
+    }},
+    "fonts": {"type": "array", "minItems": 2, "maxItems": 2},
+    "audio": {"type": "object", "required": ["graph", "eventCount", "decodedMediaCount", "continueDefaultEvent", "successStateEvent"]},
+    "outputs": {"type": "array", "items": {"type": "object", "required": ["path", "bytes", "sha256"]}},
+    "gaps": {"type": "array", "items": {"type": "string"}}
+  }
+}

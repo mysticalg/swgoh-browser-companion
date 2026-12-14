@@ -1,0 +1,5483 @@
+{
+  "source": "rewards",
+  "widgets": [
+    {
+      "pathId": "-9124264306803934237",
+      "class": "UILocalizedLabel",
+      "name": "IVP Text",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "Background",
+        "IVP Text"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -182.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        2,
+        58
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        457.0,
+        597.0,
+        2.0,
+        58.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 0.0896226167678833,
+        "b": 0.0896226167678833,
+        "a": 1.0
+      },
+      "depth": 13,
+      "sprite": null,
+      "text": "",
+      "fontSize": 32,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -26
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 3
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -3
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-8854662231296750358",
+      "class": "UISprite",
+      "name": "CornerHighlight",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "standard_badge_label",
+        "CornerHighlight"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        245.0,
+        -254.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        158,
+        158
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        806.0,
+        535.0,
+        158.0,
+        158.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 2,
+      "sprite": "badge_highlight",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-8507410155794559474",
+      "class": "UITexture",
+      "name": "Idle Animation",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "Background",
+        "Idle Animation"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        117.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        528,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        493.0,
+        594.0,
+        528.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.6000000238418579,
+        "g": 1.0,
+        "b": 0.20000000298023224,
+        "a": 1.0
+      },
+      "depth": 12,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-8088431796450688139",
+      "class": "UISprite",
+      "name": "Background",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "Background"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -268.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        226,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        259.0,
+        594.0,
+        226.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 10,
+      "sprite": "button_64",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7837705445238900560",
+      "class": "UISprite",
+      "name": "Deco Left",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header",
+        "Ranking Widget",
+        "Ranking Text",
+        "Deco Left"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -256.0,
+        214.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        265,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        251.5,
+        128.0,
+        265.0,
+        36.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 5,
+      "sprite": "HeaderDeco",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7594877584397479072"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5029549290463393223"
+          },
+          "relative": 0.0,
+          "absolute": -1
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -6
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 6
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7819650955583365477",
+      "class": "UISprite",
+      "name": "Keyboard Binding Background",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Keyboard Binding Background"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -12.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        40,
+        40
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        620.0,
+        352.0,
+        40.0,
+        40.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 25,
+      "sprite": "btn_circle_idle",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7638842540546822553",
+      "class": "UISprite",
+      "name": "default bounds",
+      "hierarchy": [
+        "standard_flexibletile",
+        "default bounds"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        150,
+        150
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        565.0,
+        275.0,
+        150.0,
+        150.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.13725490868091583,
+        "g": 0.7843137383460999,
+        "b": 0.9607843160629272,
+        "a": 0.0
+      },
+      "depth": 100,
+      "sprite": "PressHighlight",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7609713999288536500",
+      "class": "UILocalizedLabel",
+      "name": "Original Price Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "discount_group",
+        "Original Price",
+        "Original Price Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -360.3999938964844,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        62,
+        24
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        248.60000610351562,
+        614.0,
+        62.0,
+        24.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 15,
+      "sprite": null,
+      "text": "$29.99",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 3
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -3
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7484555232359097352",
+      "class": "UISprite",
+      "name": "Icon",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "Background",
+        "Icon"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -200.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0008001327514648,
+        1.0008001327514648,
+        1.0008001327514648
+      ],
+      "size": [
+        40,
+        40
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        419.9839973449707,
+        605.9839973449707,
+        40.032005310058594,
+        40.032005310058594
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 15,
+      "sprite": "icon_grind_ticket",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "486290073585605980"
+          },
+          "relative": 0.0,
+          "absolute": -37
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "486290073585605980"
+          },
+          "relative": 0.0,
+          "absolute": 3
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "486290073585605980"
+          },
+          "relative": 0.5,
+          "absolute": -20
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "486290073585605980"
+          },
+          "relative": 0.5,
+          "absolute": 20
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-6830006400509248821",
+      "class": "UIWidget",
+      "name": "Use Multi Tickets Button",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -268.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        226,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        259.0,
+        594.0,
+        226.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 10,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "6710812889728301604"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "6710812889728301604"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "6710812889728301604"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "6710812889728301604"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-6794366518238913104",
+      "class": "UIWidget",
+      "name": "Tag Root",
+      "hierarchy": [
+        "standard_flexibletile",
+        "standard_flexibletile_tag",
+        "Tag Root"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        120,
+        128
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        580.0,
+        296.0,
+        120.0,
+        128.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5986248516404815382",
+      "class": "UILocalizedLabel",
+      "name": "Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header",
+        "Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        250.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        777,
+        64
+      ],
+      "pivot": 7,
+      "authoredRectTopLeft": [
+        251.5,
+        46.0,
+        777.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 1,
+      "sprite": null,
+      "text": "REWARDS",
+      "fontSize": 48,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-4637502315117887558"
+      },
+      "localizationKey": "BattleVictory_Title",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5833587619558929947",
+      "class": "UIWidget",
+      "name": "standard_badge_label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "standard_badge_label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        260.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        36,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        882.0,
+        582.0,
+        36.0,
+        36.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 20,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -25
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 11
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -24
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 12
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5459459351641805362",
+      "class": "UILocalizedLabel",
+      "name": "Percent Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "discount_group",
+        "Sale Tab",
+        "Percent Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -149.89999389648438,
+        -248.89999999850988,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        24
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        474.1000061035156,
+        596.8999999985099,
+        32.0,
+        24.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 15,
+      "sprite": null,
+      "text": "5%",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -30
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 30
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -54
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5434122938877107283",
+      "class": "UILocalizedLabel",
+      "name": "Percent Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "discount_group",
+        "Sale Tab",
+        "Percent Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        235.10000610351562,
+        -248.89999999850988,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        24
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        859.1000061035156,
+        596.8999999985099,
+        32.0,
+        24.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 15,
+      "sprite": null,
+      "text": "5%",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -30
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 30
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -54
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5297404812406499314",
+      "class": "UISprite",
+      "name": "Background",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Background"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        825,
+        660
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        227.5,
+        30.0,
+        825.0,
+        660.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": -2,
+      "sprite": "panel_default",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 0.5,
+          "absolute": -50
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 0.5,
+          "absolute": 50
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 0.5,
+          "absolute": -330
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 0.5,
+          "absolute": 330
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5278580435239730879",
+      "class": "UISprite",
+      "name": "Background",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "Background"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        117.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        528,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        493.0,
+        594.0,
+        528.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 10,
+      "sprite": "button_64",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-5098039980737055346",
+      "class": "UISprite",
+      "name": "highlight",
+      "hierarchy": [
+        "standard_flexibletile",
+        "standard_flexibletile_tag",
+        "Tag Root",
+        "highlight"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": null,
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        74,
+        120
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": null,
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.07903168350458145,
+        "g": 0.4528301954269409,
+        "b": 0.12175150960683823,
+        "a": 0.6313725709915161
+      },
+      "depth": 7,
+      "sprite": "CenterGradientScrim",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -60
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 60
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -64
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 64
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-4766881632225617233",
+      "class": "UISprite",
+      "name": "Background",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "standard_badge_label",
+        "Background"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        260.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        36,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        882.0,
+        582.0,
+        36.0,
+        36.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 21,
+      "sprite": "icon_badge",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-4489530247423600441",
+      "class": "UISprite",
+      "name": "Blueprint Favorite Icon",
+      "hierarchy": [
+        "standard_flexibletile",
+        "Blueprint Favorite Icon"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        -45.0,
+        36.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        579.0,
+        308.0,
+        32.0,
+        32.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 22,
+      "sprite": "icon_favorite_small",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-4188934844911009898",
+      "class": "UIWidget",
+      "name": "Original Price",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "discount_group",
+        "Original Price"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -360.3999938964844,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        84,
+        30
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        237.60000610351562,
+        611.0,
+        84.0,
+        30.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 12,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 16
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 100
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.5,
+          "absolute": -15
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.5,
+          "absolute": 15
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-4142275171198647864",
+      "class": "UIWidget",
+      "name": "Original Price",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "discount_group",
+        "Original Price"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        24.600006103515625,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        84,
+        30
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        622.6000061035156,
+        611.0,
+        84.0,
+        30.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 12,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 16
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 100
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.5,
+          "absolute": -15
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.5,
+          "absolute": 15
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-4079367042658497135",
+      "class": "UILocalizedLabel",
+      "name": "Button Text",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "Background",
+        "Button Text"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -289.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        149,
+        58
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        276.5,
+        597.0,
+        149.0,
+        58.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 13,
+      "sprite": null,
+      "text": "*MULTI SIM*",
+      "fontSize": 32,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "CampaignMap_UseTickets_Multi",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 18
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-5709987526612440080"
+          },
+          "relative": 0.0,
+          "absolute": 6
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 3
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -3
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-4016084373048854473",
+      "class": "UISprite",
+      "name": "Deco Right",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header",
+        "Ranking Widget",
+        "Ranking Text",
+        "Deco Right"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        255.0,
+        214.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        265,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        762.5,
+        128.0,
+        265.0,
+        36.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 5,
+      "sprite": "HeaderDeco",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 1,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5029549290463393223"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7594877584397479072"
+          },
+          "relative": 1.0,
+          "absolute": -1
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3854256027632081454",
+      "class": "UISprite",
+      "name": "Background",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "standard_badge_label",
+        "Background"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -125.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        36,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        497.0,
+        582.0,
+        36.0,
+        36.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 21,
+      "sprite": "icon_badge",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3538406986752534865",
+      "class": "UISprite",
+      "name": "Sale Tab",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "discount_group",
+        "Sale Tab"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        232.60000610351562,
+        -249.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        68,
+        29
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        838.6000061035156,
+        594.5,
+        68.0,
+        29.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 13,
+      "sprite": "tab_corner",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -68
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -29
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-3153411825738846713",
+      "class": "UISprite",
+      "name": "Scrim",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Scrim"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        1680,
+        1120
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        -200.0,
+        -200.0,
+        1680.0,
+        1120.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.05882352963089943,
+        "g": 0.09803921729326248,
+        "b": 0.1764705926179886,
+        "a": 0.9803921580314636
+      },
+      "depth": -3,
+      "sprite": "pixel",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 0.0,
+          "absolute": -200
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 1.0,
+          "absolute": 200
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 0.0,
+          "absolute": -200
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "5981698268280519847"
+          },
+          "relative": 1.0,
+          "absolute": 200
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2751802501563704997",
+      "class": "UISprite",
+      "name": "Background",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "standard_scrollbar",
+        "Background"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        377.0,
+        -18.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        8,
+        399
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        1013.0,
+        178.5,
+        8.0,
+        399.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 1,
+      "sprite": "scroll_bar_track",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2705993192084581447",
+      "class": "UILocalizedLabel",
+      "name": "Discount Price Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "discount_group",
+        "Discount Price Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        132.60000610351562,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.000139832496643,
+        1.000139832496643,
+        1.000139832496643
+      ],
+      "size": [
+        132,
+        56
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        706.5907771587372,
+        597.996084690094,
+        132.01845788955688,
+        56.00783061981201
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 11,
+      "sprite": null,
+      "text": "Standard Button",
+      "fontSize": 32,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4540139508107382185"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "9162930795592508511"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 4
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -4
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2631398310621482726",
+      "class": "UISprite",
+      "name": "StrikeThru",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "discount_group",
+        "Original Price",
+        "StrikeThru"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -359.3999938964844,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        64,
+        2
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        248.60000610351562,
+        625.0,
+        64.0,
+        2.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.7075471878051758,
+        "g": 0.0,
+        "b": 0.0,
+        "a": 1.0
+      },
+      "depth": 18,
+      "sprite": "pixel",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-6106932545774195541"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-6106932545774195541"
+          },
+          "relative": 1.0,
+          "absolute": 2
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-6106932545774195541"
+          },
+          "relative": 0.5,
+          "absolute": -1
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-6106932545774195541"
+          },
+          "relative": 0.5,
+          "absolute": 1
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2526938268933051285",
+      "class": "UILocalizedLabel",
+      "name": "Keyboard Binding Label",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Keyboard Binding Label"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -13.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        40,
+        40
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        620.0,
+        353.0,
+        40.0,
+        40.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 26,
+      "sprite": null,
+      "text": "W",
+      "fontSize": 20,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2455818301414358952",
+      "class": "UISprite",
+      "name": "Up Arrow",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Up Arrow"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": null,
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": null,
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 27,
+      "sprite": "nav_arrow",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2430821229888541138",
+      "class": "UISprite",
+      "name": "Keyboard Binding Background Glow",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Keyboard Binding Background Glow"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -12.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        52,
+        52
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        614.0,
+        346.0,
+        52.0,
+        52.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.1411764770746231,
+        "g": 0.5137255191802979,
+        "b": 0.6313725709915161,
+        "a": 0.4313725531101227
+      },
+      "depth": 24,
+      "sprite": "glow",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2214942193791162486",
+      "class": "UISprite",
+      "name": "Favorite Icon",
+      "hierarchy": [
+        "standard_flexibletile",
+        "Favorite Icon"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        -54.0,
+        42.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 3,
+      "authoredRectTopLeft": [
+        586.0,
+        302.0,
+        32.0,
+        32.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 22,
+      "sprite": "icon_favorite_small",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-2028790293289923530",
+      "class": "UISprite",
+      "name": "CornerHighlight",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "standard_badge_label",
+        "CornerHighlight"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -140.0,
+        -254.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        158,
+        158
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        421.0,
+        535.0,
+        158.0,
+        158.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 2,
+      "sprite": "badge_highlight",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-1232429653870450681",
+      "class": "UISprite",
+      "name": "StrikeThru",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "discount_group",
+        "Original Price",
+        "StrikeThru"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        25.600006103515625,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        64,
+        2
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        633.6000061035156,
+        625.0,
+        64.0,
+        2.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.7075471878051758,
+        "g": 0.0,
+        "b": 0.0,
+        "a": 1.0
+      },
+      "depth": 18,
+      "sprite": "pixel",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-617706269438015501"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-617706269438015501"
+          },
+          "relative": 1.0,
+          "absolute": 2
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-617706269438015501"
+          },
+          "relative": 0.5,
+          "absolute": -1
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-617706269438015501"
+          },
+          "relative": 0.5,
+          "absolute": 1
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-1036761336670591544",
+      "class": "UIGrid",
+      "name": "UI Grid",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Scroll Panel",
+        "UI Grid"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -275.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "authoredRectTopLeft": [
+        365.0,
+        360.0,
+        0.0,
+        0.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": null,
+      "depth": null,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {},
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-659521670713571949",
+      "class": "UILocalizedLabel",
+      "name": "Discount Price Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "discount_group",
+        "Discount Price Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -252.39999389648438,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.000139832496643,
+        1.000139832496643,
+        1.000139832496643
+      ],
+      "size": [
+        132,
+        58
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        321.5907771587372,
+        596.9959448575974,
+        132.01845788955688,
+        58.0081102848053
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 11,
+      "sprite": null,
+      "text": "Standard Text IVP",
+      "fontSize": 32,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-2551843161897120305"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7459296225069172635"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 3
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -3
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-516258397524899280",
+      "class": "UILocalizedLabel",
+      "name": "Badge Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "standard_badge_label",
+        "Badge Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        260.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        36,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        882.0,
+        582.0,
+        36.0,
+        36.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 22,
+      "sprite": null,
+      "text": "3",
+      "fontSize": 18,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "4888414905762688396"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-30448443259886201",
+      "class": "UIWidget",
+      "name": "Drag Area",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Drag Area"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -4.0,
+        -19.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        753,
+        399
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        259.5,
+        179.5,
+        753.0,
+        399.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "87833725276632889",
+      "class": "UILocalizedLabel",
+      "name": "Ranking Text",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header",
+        "Ranking Widget",
+        "Ranking Text"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        214.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        246,
+        24
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        517.0,
+        134.0,
+        246.0,
+        24.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 5,
+      "sprite": null,
+      "text": "[Yesterdays Rankings: #00] ",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 110
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -110
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": -85
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -8
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "228041477695611450",
+      "class": "UILocalizedLabel",
+      "name": "Text",
+      "hierarchy": [
+        "standard_flexibletile",
+        "standard_flexibletile_tag",
+        "Tag Root",
+        "Text"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -20.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        120,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        580.0,
+        364.0,
+        120.0,
+        32.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 22,
+      "sprite": null,
+      "text": "1st time",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "750686258336565126",
+      "class": "UISprite",
+      "name": "Header",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        282.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        777,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        251.5,
+        46.0,
+        777.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.0,
+          "absolute": 24
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 1.0,
+          "absolute": -24
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 1.0,
+          "absolute": -80
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 1.0,
+          "absolute": -16
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "804109417540800175",
+      "class": "UISprite",
+      "name": "Shard Favorite Icon",
+      "hierarchy": [
+        "standard_flexibletile",
+        "Shard Favorite Icon"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        -28.0,
+        30.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        596.0,
+        314.0,
+        32.0,
+        32.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 22,
+      "sprite": "icon_favorite_small",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "881890333456257634",
+      "class": "UIWidget",
+      "name": "TIckets Buttons Container",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -268.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        226,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        259.0,
+        594.0,
+        226.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 3,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.0,
+          "absolute": 32
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.5,
+          "absolute": -155
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.0,
+          "absolute": 32
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.0,
+          "absolute": 96
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "984722261616776265",
+      "class": "UIWidget",
+      "name": "keyboard_binding_badge",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -12.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        616.0,
+        348.0,
+        48.0,
+        48.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 24,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 58
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -58
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 40
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -40
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "1799875256956813981",
+      "class": "UISprite",
+      "name": "Press Highlight",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "Press Highlight"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": null,
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        324,
+        104
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": null,
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 0.6000000238418579,
+        "g": 1.0,
+        "b": 0.20000000298023224,
+        "a": 0.0
+      },
+      "depth": 11,
+      "sprite": "scanlines_default_button",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": -12
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 12
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": -20
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 20
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "2349383540250870433",
+      "class": "UILocalizedLabel",
+      "name": "Button Name",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "Background",
+        "Button Name"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        114.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        498,
+        56
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        505.0,
+        598.0,
+        498.0,
+        56.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 13,
+      "sprite": null,
+      "text": "CONTINUE",
+      "fontSize": 32,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "BattleVictory_Continue",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 12
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -18
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": 4
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": -4
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "2512563317999521048",
+      "class": "UITexture",
+      "name": "vfx effect",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "standard_badge_label",
+        "vfx effect"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        260.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        78,
+        78
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        861.0,
+        561.0,
+        78.0,
+        78.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 0.1985294222831726,
+        "b": 0.1985294222831726,
+        "a": 1.0
+      },
+      "depth": 20,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "3248586735249157622",
+      "class": "UISprite",
+      "name": "Down Arrow",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Down Arrow"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": null,
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": null,
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 27,
+      "sprite": "nav_arrow",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "3430451582727005752",
+      "class": "UITexture",
+      "name": "Idle Animation",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "Background",
+        "Idle Animation"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -268.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        226,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        259.0,
+        594.0,
+        226.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.6000000238418579,
+        "g": 1.0,
+        "b": 0.20000000298023224,
+        "a": 1.0
+      },
+      "depth": 12,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "3690883194109668233",
+      "class": "UIWidget",
+      "name": "standard_scrollbar",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "standard_scrollbar"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        377.0,
+        -218.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        8,
+        399
+      ],
+      "pivot": 7,
+      "authoredRectTopLeft": [
+        1013.0,
+        179.0,
+        8.0,
+        399.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 1.0,
+          "absolute": 8
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-7697350060757193873"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "3986332218250977425",
+      "class": "UIWidget",
+      "name": "Ranking Widget",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header",
+        "Ranking Widget"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        214.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        777,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        251.5,
+        128.0,
+        777.0,
+        36.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": -54
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": -18
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "4317033670168514268",
+      "class": "UISprite",
+      "name": "Left Arrow",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Left Arrow"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        0.0,
+        -12.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        624.0,
+        356.0,
+        32.0,
+        32.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 27,
+      "sprite": "nav_arrow",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "4569903521444976137",
+      "class": "UILocalizedLabel",
+      "name": "Badge Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "standard_badge_label",
+        "Badge Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -125.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        36,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        497.0,
+        582.0,
+        36.0,
+        36.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 22,
+      "sprite": null,
+      "text": "3",
+      "fontSize": 18,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-4051633809610114245"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "4997505475136528764",
+      "class": "UILocalizedLabel",
+      "name": "Reward Description",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Header",
+        "Reward Description"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        242.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        557,
+        77
+      ],
+      "pivot": 1,
+      "authoredRectTopLeft": [
+        361.5,
+        118.0,
+        557.0,
+        77.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 0.6078431606292725,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": "Collect and obtain Units, Ships, Consumables, Credits, and Gems by completing missions.",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "BattleVictory_HelpText",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": 110
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 1.0,
+          "absolute": -110
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": -85
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "8066665139253707213"
+          },
+          "relative": 0.0,
+          "absolute": -8
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "5603658677545661964",
+      "class": "UISprite",
+      "name": "Right Arrow",
+      "hierarchy": [
+        "standard_flexibletile",
+        "keyboard_binding_badge",
+        "Right Arrow"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": null,
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": null,
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 27,
+      "sprite": "nav_arrow",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "6440200395349342080",
+      "class": "UIWidget",
+      "name": "Continue Button",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        117.0,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        528,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        493.0,
+        594.0,
+        528.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 10,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "6710812889728301604"
+          },
+          "relative": 1.0,
+          "absolute": 8
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 1.0,
+          "absolute": -32
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.0,
+          "absolute": 32
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-9106128423159688973"
+          },
+          "relative": 0.0,
+          "absolute": 96
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "6873767769121098627",
+      "class": "UISprite",
+      "name": "Foreground",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "standard_scrollbar",
+        "Foreground"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        377.0,
+        -18.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        8,
+        399
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        1013.0,
+        178.5,
+        8.0,
+        399.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 0.0
+      },
+      "depth": 3,
+      "sprite": "scroll_bar_handle",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-262828610932901313"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "7238763637535364150",
+      "class": "UIWidget",
+      "name": "standard_badge_label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "standard_badge_label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -125.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        36,
+        36
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        497.0,
+        582.0,
+        36.0,
+        36.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 20,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -25
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 11
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -24
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 12
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "7491280672451332107",
+      "class": "UITexture",
+      "name": "vfx effect",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "standard_badge_label",
+        "vfx effect"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -125.0,
+        -240.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        78,
+        78
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        476.0,
+        561.0,
+        78.0,
+        78.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 0.1985294222831726,
+        "b": 0.1985294222831726,
+        "a": 1.0
+      },
+      "depth": 20,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "7880284207259987613",
+      "class": "UISprite",
+      "name": "Sale Tab",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "TIckets Buttons Container",
+        "Use Multi Tickets Button",
+        "discount_group",
+        "Sale Tab"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        -152.39999389648438,
+        -249.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        68,
+        29
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        453.6000061035156,
+        594.5,
+        68.0,
+        29.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 13,
+      "sprite": "tab_corner",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 1,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -68
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": -29
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "-3790326439093697957"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "8181563688098684027",
+      "class": "UILocalizedLabel",
+      "name": "Original Price Label",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "discount_group",
+        "Original Price",
+        "Original Price Label"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        24.600006103515625,
+        -266.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        62,
+        24
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        633.6000061035156,
+        614.0,
+        62.0,
+        24.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 15,
+      "sprite": null,
+      "text": "$29.99",
+      "fontSize": 24,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-3054836480932875914"
+      },
+      "localizationKey": "",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 3
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": -3
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "8871079594855111109",
+      "class": "UISprite",
+      "name": "Press Highlight",
+      "hierarchy": [
+        "ui.battlepverewardui_view",
+        "UI Root",
+        "Buttons Container",
+        "Continue Button",
+        "Press Highlight"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": null,
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        324,
+        104
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": null,
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 0.6000000238418579,
+        "g": 1.0,
+        "b": 0.20000000298023224,
+        "a": 0.0
+      },
+      "depth": 11,
+      "sprite": "scanlines_default_button",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": -12
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 12
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 0.0,
+          "absolute": -20
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "1487230027811922785"
+          },
+          "relative": 1.0,
+          "absolute": 20
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "8903299011083194549",
+      "class": "UISprite",
+      "name": "badge",
+      "hierarchy": [
+        "standard_flexibletile",
+        "badge"
+      ],
+      "insideUIRoot": false,
+      "authoredPositionUI": [
+        -40.0,
+        46.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        28,
+        28
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        586.0,
+        300.0,
+        28.0,
+        28.0
+      ],
+      "activeSelf": false,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 21,
+      "sprite": "green_dot",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    }
+  ]
+}

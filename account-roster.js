@@ -10,6 +10,7 @@ import {accountRenderKeys} from './account-render-state.js';
 import {accountCode,scopedAccountData,activityRequest,liveControlRequest} from './account-scope.js';
 
 import {renderOperationLog,logLocal} from './operation-log.js';
+import {mountCompanionSmartRunRewards} from './smart-run-rewards-entry.js';
 
 import {simplifyCompanion,retryEvents} from './companion-layout.js';
 
@@ -30,6 +31,7 @@ import {mountPortraitRewardGains} from './portrait-reward-gains.js';
 import './portrait-reward-gains.css';
 const portraitRewardGains=mountPortraitRewardGains({icon:rewardIcon,storage:(()=>{try{return localStorage;}catch{return undefined;}})()});
 import {mountCantinaRunStatus,cantinaRunView} from './cantina-run-status.js';
+mountCompanionSmartRunRewards({icon:rewardIcon,reportError:message=>logLocal(message,'warning')});
 import './cantina-run-status.css';
 mountCantinaRunStatus();
 
