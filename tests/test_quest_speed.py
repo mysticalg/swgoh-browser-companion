@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from protocol import field
-import questcombat,questcomplete,objectives
+import questcombat,questcomplete,objectives,grand_arena_quests
 
 class QuestSpeedTests(unittest.TestCase):
  def test_passive_energy_regeneration_is_not_quest_progress(self):
@@ -23,7 +23,9 @@ class QuestSpeedTests(unittest.TestCase):
     # Only the first goal advances. The second must stay incomplete.
     self._initial={21:[field(1,'0')+field(2,1)+field(3,1),field(1,'1')+field(2,0)+field(3,1)]};return {}
   session=Session();plan=dict(identifier=b'',squad=b'',id='mission')
-  with patch.object(questcombat,'conditions',side_effect=[rows,[]]),patch.object(questcombat,'battle_plan',return_value=plan):
+  # This fixture tests campaign sharing. GAC admission has its own native
+  # status tests; it must not consume this campaign-only conditions sequence.
+  with patch.object(grand_arena_quests,'pending',return_value=[]),patch.object(questcombat,'conditions',side_effect=[rows,[]]),patch.object(questcombat,'battle_plan',return_value=plan):
    _,r=questcombat.run(session,dict(maxBattles=1),lambda _:None)
   self.assertEqual(session.calls,['BattleStart','BattleFinish'])
   self.assertEqual([v['status'] for v in r['results']],['progress verified','no quest progress'])
