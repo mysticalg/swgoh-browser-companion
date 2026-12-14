@@ -46,3 +46,32 @@ Focused tests use an independent raw-protobuf server fixture. They verify
 deadline boundaries, level65/starter Guild admission, own participation and
 eligibility, no replay, narrow rejection handling, local projection consistency,
 signup order, disabled options, and exactly two Smart account snapshots.
+
+## Future-event shortcut
+
+A fresh starting snapshot may contain both the current joined war and a future
+event whose personal map has not been created. The latter no longer forces
+`GetEvents` and `GetTerritoryMapStatuses` when its native display window is
+positively in the future. Missing or ambiguous timing still uses fresh reads.
+
+Native0.41.1 `GameEventInstance.display_start_time` is wire field4. Original
+`EventInstanceDO.CanBeDisplayed` (RVA`0x16767B0`, length170) subtracts60 seconds
+from `DisplayStartTime` before its `TimeIsPast` check. The getter at
+RVA`0x1676960` is `48 8b 41 50 48 83 e8 3c c3`. The inspected DLL SHA256 is
+`be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6`;
+the display method body SHA256 is
+`068a258353af7e3d49d00a6d8f20f7da53208722ee4bf02699f12e2f83c276a2`.
+Source schemas are in the workspace's recovered
+`bonus-decomp/DiffableCs/ProtoOutput/Protos` and
+`bonus-decomp/DiffableCs/Assembly-CSharp/EventInstanceDO.cs`.
+
+The shortcut uses the larger of the last confirmed server time and snapshot
+server time plus snapshot age. At `display_start_time−60`, it falls through to
+fresh checks. Attack start being in the future is never sufficient evidence.
+An exact own participant record proves already joined even for a map definition
+not yet in the helper's duration table. Ambiguous identity or disagreeing held
+Guild/personal records still require a fresh lookup.
+
+This avoids the two TW lookups inside Smart without adding an account snapshot.
+The standalone action's final full display-preview build remains separate;
+this shortcut does not claim to eliminate that CPU cost.

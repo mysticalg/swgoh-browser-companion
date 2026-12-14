@@ -17,6 +17,15 @@ MIN_PLAYER_LEVEL=65 # Native GameConstants0xE94; init RVA0x125CD6A writes0x41.
 # Native0.41.1 territoryWarDefinition table: setupDuration, matchmakingDuration.
 # TerritoryWarStatusDO.Factory.Get0xFEBE40 derives opt-in end from attack start.
 TW_DURATIONS={'tw01A':(82800,60),'tw01B':(82800,60),'tw01C':(82800,60),'tw01D':(82800,60),'ts01A':(43200,60),'ts01A_TEST':(600,60)}
+# Native EventInstanceDO.CanBeDisplayed (RVA0x16767B0) opens at
+# GameEventInstance.display_start_time minus its 60-second tolerance.
+DISPLAY_TOLERANCE=60
+NOT_VISIBLE='Territory War has not reached its native display window'
+
+
+def not_yet_visible(instance,now):
+ values=instance.get(4,[])
+ return len(values)==1 and type(values[0]) is int and values[0]>0 and now<seconds(values[0])-DISPLAY_TOLERANCE
 
 
 def participation(status,player_id):
@@ -48,6 +57,7 @@ def candidates(events,statuses,player_id,now):
    attack_start=seconds(first(instance,2));deadline=attack_start-sum(durations) if durations and attack_start>0 else None
    row=dict(mapId=identity,eventId=event_id,instanceId=instance_id,**joined,available=False,reason=None)
    if row['joined']:row['reason']='Already joined; no opt-in request sent'
+   elif not_yet_visible(instance,now):row['reason']=NOT_VISIBLE
    elif first(event,12,1)!=2:row['reason']='The server has not unlocked this Territory War for the account'
    elif status is None:row['reason']='No matching fresh Territory War map status'
    elif durations is None:row['reason']='Native Territory War signup timing is unavailable for this map definition'
@@ -78,7 +88,10 @@ def snapshot_noop(session,profile,player_id):
  """Only positive, fresh, exact-event evidence can avoid native lookups."""
  age=time.time()-profile.get('syncedAt',0)
  if not 0<=age<=300:return None
- now=max(profile['serverTime'],getattr(session,'server_time',0))
+ # Native server_time is the last confirmed clock, not a ticking clock.
+ # Include time elapsed since this snapshot so a cached future event cannot
+ # keep skipping after its display window opens.
+ now=max(profile['serverTime']+age,getattr(session,'server_time',0))
  events=[]
  for raw in session._initial.get(13,[]):
   event=decode(raw)
@@ -94,13 +107,19 @@ def snapshot_noop(session,profile,player_id):
   by_id[key]=raw
  try:rows=candidates({1:events},{3:list(by_id.values())},player_id,now)
  except (ValueError,TypeError):return None
- terminal={'Already joined; no opt-in request sent','Territory War is excluded or completed','Territory War opt-in phase is closed','Territory War opt-in deadline has passed or is unavailable'}
+ terminal={'Already joined; no opt-in request sent',NOT_VISIBLE,'Territory War is excluded or completed','Territory War opt-in phase is closed','Territory War opt-in deadline has passed or is unavailable'}
  # The last reason also covers unknown timing, so require a mapped native
  # definition and positive attack start before admitting a deadline skip.
  if not rows or any(r['available'] or r['reason'] not in terminal for r in rows):return None
  for row in rows:
+  # A future event can be present before the server creates its map. Its
+  # positive display-start proof must not force lookups for an existing war
+  # which already contains this account's own participant record.
+  if row['reason']==NOT_VISIBLE:continue
   status=decode(by_id.get(row['mapId'],b''))
-  if not status or text(status,2) not in TW_DURATIONS:return None
+  if not status:return None
+  if row['joined']:continue
+  if text(status,2) not in TW_DURATIONS:return None
   if row['reason']=='Territory War opt-in deadline has passed or is unavailable':
    event=next(decode(e) for e in events if text(decode(e),1)==row['eventId'])
    instance=next(decode(i) for i in event[10] if text(decode(i),1)==row['instanceId'])
