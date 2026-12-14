@@ -23,7 +23,9 @@ class QuestSpeedTests(unittest.TestCase):
     # Only the first goal advances. The second must stay incomplete.
     self._initial={21:[field(1,'0')+field(2,1)+field(3,1),field(1,'1')+field(2,0)+field(3,1)]};return {}
   session=Session();plan=dict(identifier=b'',squad=b'',id='mission')
-  with patch.object(questcombat,'conditions',side_effect=[rows,[]]),patch.object(questcombat,'battle_plan',return_value=plan):
+  # The GAC eligibility preflight and campaign selector inspect the same
+  # pre-battle rows; the final inspection sees no further available route.
+  with patch.object(questcombat,'conditions',side_effect=[rows,rows,[]]),patch.object(questcombat,'battle_plan',return_value=plan):
    _,r=questcombat.run(session,dict(maxBattles=1),lambda _:None)
   self.assertEqual(session.calls,['BattleStart','BattleFinish'])
   self.assertEqual([v['status'] for v in r['results']],['progress verified','no quest progress'])

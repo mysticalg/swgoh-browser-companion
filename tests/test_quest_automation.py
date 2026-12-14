@@ -141,7 +141,7 @@ class QuestAutomationTests(unittest.TestCase):
     def combat(session,payload,progress,**kwargs):calls.append(payload);return empty
     with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',side_effect=combat),patch.object(questcomplete.smart,'run',return_value=empty):
      _,result=questcomplete.run(s,dict(prioritizeQuests=True,repeatCombat=repeat,maxPasses=1),lambda _:None)
-    self.assertEqual([c['maxBattles'] for c in calls],[expected,expected]);self.assertIsNone(result['error'])
+    self.assertEqual([c['maxBattles'] for c in calls],[expected]);self.assertTrue(result['details']['Pass 1: special combat conditions']['skipped']);self.assertIsNone(result['error'])
  def test_unconfirmed_battle_transport_failure_is_reported_without_retry(self):
   class Session:
    _initial={}

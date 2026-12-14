@@ -189,17 +189,31 @@ def upgrade_targets(initial,profile,quest_ids=None,include_journeys=True,exclude
 
 def upgrade_groups(initial,profile):
  """Keep short progression lessons separate from later guide investments."""
+ yield from _upgrade_groups(initial,profile)
+
+def upgrade_group(initial,profile,label):
+ """Recompute one focus from current state without constructing prior groups."""
+ return next((targets for _,targets in _upgrade_groups(initial,profile,focus=label)),[])
+
+def _upgrade_groups(initial,profile,focus=None):
+ if focus=='Current Journey tier prerequisites':
+  from journeys import prerequisite_targets
+  yield focus,prerequisite_targets(initial,profile)
+  return
  pending=[q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q['ready'] and not q.get('passGated') and not q.get('claimBlocked')]
  groups=[('Daily quests',{'daily'}),('Journey quests',{'journey'}),('Character and Episode quests',{'character','episode'}),('Other quests',{'quests','returning','feats'}),('Achievements',{'achievements'}),('Journey Guide prerequisites',{'journey-guide','galactic-legends'})]
  assigned=set()
  for label,categories in groups:
   ids={q['id'] for q in pending if q['category'] in categories};assigned.update(ids)
+  if focus is not None and focus!=label and not focus.startswith(label+' · '):continue
   # Keep a one-character training lesson's own target. Merging it with later
   # quests in this category can turn "train to 7" into "train to 50" before
   # the early reward is claimed. Native unit links still resolve the target.
   lessons=[];owned={u['definition']:u for u in profile.get('roster',[])}
   for q in pending:
    if q['id'] not in ids or len(q.get('tasks',[]))>1 or not re.fullmatch(r'Train .+? to Level \d+\.?',q['description'],re.I):continue
+   lesson_label=label+' · '+q['description']+' ['+q['id']+']'
+   if focus is not None and focus not in (label,lesson_label):continue
    targets=upgrade_targets(initial,profile,quest_ids={q['id']},include_journeys=False)
    if len(targets)!=1 or targets[0]['kind']!='level':continue
    row=targets[0];unit=owned.get(row['base'])
@@ -207,12 +221,14 @@ def upgrade_groups(initial,profile):
    lessons.append((row['target']-unit.get('level',1),row['target'],q['id'],q,targets))
   for _,_,id,q,targets in sorted(lessons):
    ids.remove(id)
-   yield label+' · '+q['description']+' ['+id+']',targets
-  if ids:yield label,upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
+   lesson_label=label+' · '+q['description']+' ['+id+']'
+   if focus is None or focus==lesson_label:yield lesson_label,targets
+  if ids and focus in (None,label):yield label,upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
  ids={q['id'] for q in pending}-assigned
- if ids:yield 'Other quest prerequisites',upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
- from journeys import prerequisite_targets
- yield 'Current Journey tier prerequisites',prerequisite_targets(initial,profile)
+ if ids and focus in (None,'Other quest prerequisites'):yield 'Other quest prerequisites',upgrade_targets(initial,profile,quest_ids=ids,include_journeys=False)
+ if focus is None:
+  from journeys import prerequisite_targets
+  yield 'Current Journey tier prerequisites',prerequisite_targets(initial,profile)
 
 def unlock_targets(initial,profile):
  targets={r['base'] for r in upgrade_targets(initial,profile)}

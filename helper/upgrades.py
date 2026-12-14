@@ -182,8 +182,8 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
     break
  for _ in range(max_actions):
   if focus:
-   from objectives import upgrade_groups
-   requirements=next((targets for label,targets in upgrade_groups(session._initial,profile) if label==focus),[])
+   from objectives import upgrade_group
+   requirements=upgrade_group(session._initial,profile,focus)
   candidates=quotes(session._initial,profile,payload['legendGoal'],requirements=requirements) if requirements is not None else quotes(session._initial,profile,payload['legendGoal'])
   for candidate in candidates:
    if candidate['kind']=='training' and candidate['credits']>budget-spent:

@@ -1,5 +1,5 @@
 """Bounded repeated quest passes, fresh progress checks and shared spending limits."""
-import hashlib,energy_refills
+import hashlib,copy,energy_refills
 from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
@@ -16,6 +16,14 @@ def signature(initial,profile):
  quests=tuple((q['id'],q['current'],q['claimed'],tuple((t.get('id'),t.get('current'),t.get('claimed')) for t in q.get('tasks',[]))) for q in objectives.overview(initial,profile['serverTime'],include_daily=True) if not q.get('passGated'))
  inventory=hashlib.sha256(b''.join(initial.get(5,[]))).digest()
  return quests,inventory
+
+def combat_signature(session,profile):
+ # Native raw values are immutable bytes/integers; copy their containers so
+ # an in-place list replacement cannot make an earlier signature change too.
+ # Include the planner's public roster/clock and learned encounter evidence.
+ return (tuple((tag,tuple(values)) for tag,values in sorted(session._initial.items())),
+         profile.get('allyCode'),profile.get('level'),profile.get('serverTime'),getattr(session,'server_time',None),
+         copy.deepcopy(profile.get('roster',[])),copy.deepcopy(getattr(session,'_campaign_enemy_catalogue',{})))
 @energy_refills.configured
 @task_failures.scoped
 def run(session,payload,progress):
@@ -130,8 +138,15 @@ def run(session,payload,progress):
    if executor is not None:
     record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,observe))
     if error:break
-   record(f'Pass {iteration+1}: ready combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
+   ready_label=f'Pass {iteration+1}: ready combat conditions';ready_writes=failure_run.writes
+   record(ready_label,lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
    if error:break
+   ready_result=details.get(ready_label,{})
+   uncertain=any(ready_result.get(key) for key in ('error','completedWithErrors','costUnconfirmed','spendingUncertain','stageFailures','reconciliationNeeded','accountUnavailable'))
+   attempted=ready_result.get('battleAttempted') or ready_result.get('battles') or any(r.get('battleAttempted') or r.get('attemptId') for r in ready_result.get('results',[]))
+   reuse_combat=ready_label in details and not uncertain and not attempted and failure_run.writes==ready_writes
+   ready_combat_state=combat_signature(session,profile) if reuse_combat else None
+   ready_combat_writes=failure_run.writes
    if auto:record(f'Pass {iteration+1}: owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
    if auto and not error:record(f'Pass {iteration+1}: owned-material Era level quests',lambda:questera.run(session,{},observe))
    if auto and not error:record(f'Pass {iteration+1}: training lessons',lambda:questtraining.run(session,dict(creditLimit=max(0,credits-credit_spent)),observe))
@@ -173,7 +188,10 @@ def run(session,payload,progress):
     if auto and not error:record(f'Pass {iteration+1}: ship quest upgrades',lambda:fleet.quest_upgrades(session,{},observe))
     if auto and not error:record(f'Pass {iteration+1}: owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,credits-credit_spent),shipCreditLimit=balance(profile,19)),observe))
    if error:break
-   record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
+   if reuse_combat and failure_run.writes==ready_combat_writes and combat_signature(session,profile)==ready_combat_state:
+    record(f'Pass {iteration+1}: special combat conditions',lambda:(profile,dict(results=[dict(activity='Combat condition scan',status='skipped',reason='The earlier scan attempted no battle and its account inputs are unchanged')],skipped=True,crystalsSpent=0)))
+   else:
+    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
    record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
