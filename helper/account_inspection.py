@@ -8,6 +8,17 @@ PUBLIC_FIELDS+=('snapshotSource','pendingReconciliation')
 DERIVED_FIELDS=('bronzium','unlocks','freeUnavailable','eraArena','fleet','shipBlueprintOffers','wars','guildActivities','farming','shopOffers','conquest','relicFarming','legendGoals','legendUpgrades','objectives','questCombat','questUpgradePreview','inventoryItems')
 _state=globals().get('_state');_lock=globals().get('_lock')
 
+def _snapshot_metadata(profile):
+ # Older stored full reads omitted both markers, while their reused rendered
+ # plan still carried Smart's provisional flags. Equal native revisions prove
+ # this public record is a full snapshot; refill-only/projection revisions do
+ # not grant that inference. This repairs held display data without an RPC.
+ revision=profile.get('snapshotRevision')
+ if ('pendingReconciliation' not in profile and 'snapshotSource' not in profile
+     and isinstance(revision,str) and revision and not revision.startswith('smart-local:')
+     and revision==profile.get('balanceRevision')):
+  profile.update(pendingReconciliation=False,snapshotSource='account-snapshot')
+
 def bind(state,lock):
  global _state,_lock
  _state,_lock=state,lock
@@ -25,6 +36,7 @@ def store(state,session,profile):
  code=str(profile.get('allyCode') or '').replace('-','')
  if not re.fullmatch(r'\d{9}',code):return
  public={key:copy.deepcopy(profile[key]) for key in PUBLIC_FIELDS if key in profile}
+ _snapshot_metadata(public)
  snapshots=state.setdefault('_accountInspection',{});rendered=snapshots.get(code,{}).get('rendered')
  snapshots[code]=dict(profile=public,initial=copy.deepcopy(getattr(session,'_initial',{})),rendered=rendered)
 
@@ -55,7 +67,7 @@ def read(state,lock,code,enrich=None):
    with lock:cached=next((row for row in state.get('accountBalances',{}).get('accounts',[]) if str(row.get('allyCode'))==code and row.get('syncedAt')),None)
    if cached:return dict({key:copy.deepcopy(cached[key]) for key in PUBLIC_FIELDS if key in cached},inspectionCached=True,inspectionPartial=True)
   return None
- default=enrich is None;profile=record['profile']
+ default=enrich is None;profile=record['profile'];_snapshot_metadata(profile)
  from galactic_power import attach
  attach(record.get('initial',{}),profile)
  # Old live profiles predate instance-ID projection. Resolve identities only

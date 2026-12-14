@@ -169,7 +169,65 @@ def player_update(initial,raw,allow_level_change=False):
   else:old[tag]=values
  initial[2]=[encode(old)]
 
-def inventory_delta(initial,raw,allow_unlocks=False):
+def _mod_signature(raw):
+ """Validate and compare every native StatMod field, independent of tag order."""
+ schemas={
+  'mod':({1,2,4,5,9,10,11,12,13,14,15,16,17,18},{9:'currency',10:'currency',12:'modstat',13:'modstat',15:'currency',17:'bucket'}),
+  'currency':({1,2,3},{}),
+  'modstat':({2,3,4,5,6,7},{2:'stat'}),
+  'stat':({3,5,6,7,8},{}),
+  'bucket':({1,2,4,5,6,7,8,9,10,11},{7:'mod'}),
+ }
+ # Recovered DefaultValue attributes. Signed int64 -1 is decoded from its
+ # ten-byte protobuf varint as uint64 max; explicit 0 remains meaningful.
+ defaults={'mod':{5:1},'currency':{1:1},'modstat':{},'stat':{3:1,7:2**64-1},'bucket':{2:1,6:1}}
+ repeated={'mod':{13},'modstat':{3,7}}
+ strings={'mod':{1,2},'modstat':{3},'bucket':{1}}
+ def signature(data,kind,depth=0):
+  if depth>8:raise ValueError('Nested overflow mod exceeds native shape')
+  row=decode(data);allowed,nested=schemas[kind]
+  if has_unknown(row,allowed):raise ValueError('Unsupported overflow mod '+kind+' fields')
+  if kind=='mod':
+   if not text(row,1) or not text(row,2):raise ValueError('Missing overflow mod identity or definition')
+   if not 1<=first(row,4)<=15 or first(row,5,1) not in (1,2,3,4,5):raise ValueError('Invalid overflow mod level or tier')
+  values=[]
+  for tag,entries in sorted(row.items()):
+   if tag not in allowed:continue # Explicit native unknown defaults have no value.
+   many=tag in repeated.get(kind,set())
+   if not many and len(entries)!=1:raise ValueError('Duplicate overflow mod scalar field')
+   normalized=[]
+   for value in entries:
+    if tag in nested:
+     normalized.append(signature(value,nested[tag],depth+1));continue
+    if tag in strings.get(kind,set()):
+     if not isinstance(value,bytes):raise ValueError('Invalid overflow mod string field')
+     if not many and value==b'':continue
+    else:
+     # Repeated int64 rolls may use packed native varints; preserve their
+     # exact wire values here, including repeated zero entries.
+     if type(value) is not int and not (many and isinstance(value,bytes)):raise ValueError('Invalid overflow mod numeric field')
+     if not many and value==defaults.get(kind,{}).get(tag,0):continue
+    normalized.append(value)
+   if normalized:values.append((tag,tuple(normalized)))
+  return tuple(values)
+ return signature(raw,'mod')
+
+def _owned_mod_records(initial):
+ inventory=decode(first(initial,5,b''));rows=list(inventory.get(13,[]))
+ for raw in inventory.get(1,[]):rows.extend(decode(raw).get(21,[]))
+ return rows
+
+def _held_and_mail_mods(initial):
+ """Read native owned and inbox containers; overflow itself is not inventory."""
+ rows=_owned_mod_records(initial)
+ for raw in decode(first(initial,16,b'')).get(1,[]):
+  message=decode(raw);rows.extend(message.get(20,[]))
+  for attachment in message.get(7,[]):
+   bucket=decode(attachment)
+   if first(bucket,2)==15 and first(bucket,7,b''):rows.append(first(bucket,7))
+ return rows
+
+def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None):
  delta=decode(raw)
  if has_unknown(delta,{1,2,4,6}):raise ValueError('Unknown inventory delta')
  inventory=decode(first(initial,5,b''));bonuses={};owned={text(decode(r),1) for r in inventory.get(1,[])}
@@ -177,7 +235,7 @@ def inventory_delta(initial,raw,allow_unlocks=False):
  for tag,sign in ((2,-1),(1,1)):
   for raw_part in delta.get(tag,[]):
    part=decode(raw_part)
-   allowed={1,2,4,11,13,15,16,18,19,20,26,30,33,36,39}
+   allowed={1,2,4,11,13,15,16,17,18,19,20,26,30,33,36,39}
    if has_unknown(part,allowed):raise ValueError('Unsupported inventory segment fields '+str([k for k,v in part.items() if has_unknown({k:v},allowed)]))
    for source,target in ((19,54),(20,59),(30,77)):
     if sign<0 and part.get(source):raise ValueError('Unsupported account item removal')
@@ -225,9 +283,27 @@ def inventory_delta(initial,raw,allow_unlocks=False):
      if target==1 and sign>0:
       if not allow_unlocks and identity not in owned:raise ValueError('New unit unlock needs a full snapshot')
       if not text(item,2) or not first(item,9):raise ValueError('Incomplete unit update')
+      if mod_overflow is not None:
+       for returned_mod in item.get(21,[]):
+        mod_id=text(decode(returned_mod),1)
+        if mod_id in mod_overflow:
+         _mod_signature(returned_mod);mod_overflow[mod_id]=returned_mod
      if sign<0:rows.pop(identity,None)
      else:rows[identity]=value
+     if target==13 and sign>0 and mod_overflow is not None and identity in mod_overflow:
+      _mod_signature(value);mod_overflow[identity]=value
     inventory[target]=list(rows.values())
+   if part.get(17):
+    if sign<0:raise ValueError('Unsupported overflow mod debit')
+    if mod_overflow is None:raise ValueError('Overflow mods require a tracked delivery ledger')
+    owned_mods={text(decode(value),1) for value in inventory.get(13,[])}
+    for unit in inventory.get(1,[]):owned_mods.update(text(decode(value),1) for value in decode(unit).get(21,[]))
+    for value in part[17]:
+     _mod_signature(value);identity=text(decode(value),1)
+     if identity in mod_overflow or identity in owned_mods:raise ValueError('Duplicate overflow mod identity')
+     # Native field17 is mailbox overflow. Do not invent a mail identifier,
+     # make the mod equippable, or consume a regular inventory storage slot.
+     mod_overflow[identity]=value
    for value in part.get(15,[]):
     bonus=decode(value);kind=first(bonus,1,1);amount=first(bonus,2)
     if type(amount)!=int or not 0<=amount<=100000:raise ValueError('Unsupported energy bonus')
@@ -324,7 +400,11 @@ class LocalSnapshot:
   self.stats=dict(remoteSnapshots=0,localUpdates=0,localReads=0,fallbacks=0)
   self.quest_expectation={};self.write_attempted=False
   self.end_only=end_only;self.stop_reason=None;self.battle_identifier=None
-  self.crystals_spent=0
+  self.crystals_spent=0;self._mod_overflow={}
+ def overflow_mods(self):
+  """Receipt-backed pending deliveries, separate from owned/equippable mods."""
+  owned={text(decode(raw),1) for raw in _owned_mod_records(self.session._initial)}
+  return [decode(raw) for identity,raw in self._mod_overflow.items() if identity not in owned]
  def unavailable(self,reason):
   self.valid=False;self.stop_reason=reason
   from operation_log import emit
@@ -420,6 +500,17 @@ class LocalSnapshot:
     skill=decode(raw_skill);identity=text(skill,1);level=first(skill,2)
     if actual_skills.get(identity,-1)<level:
      valid=False;issue('unit','skillLevel',level,actual_skills.get(identity,-1),unit=name,skillId=identity)
+  if self._mod_overflow:
+   delivered={}
+   for raw in _held_and_mail_mods(self.session._initial):delivered.setdefault(text(decode(raw),1),[]).append(raw)
+   for identity,expected in self._mod_overflow.items():
+    candidates=delivered.get(identity,[])
+    if not candidates:
+     valid=False;issue('modOverflow','delivery',True,False,modId=identity)
+    else:
+     try:matches=any(_mod_signature(raw)==_mod_signature(expected) for raw in candidates)
+     except (ValueError,TypeError,KeyError,IndexError):matches=False
+     if not matches:valid=False;issue('modOverflow','recordMatches',True,False,modId=identity)
   import farming
   for kind in farming.REFILL_CAPS:
    expected=refill_count(self.initial,kind,self.profile['serverTime']);actual=refill_count(self.session._initial,kind,fresh['serverTime'])
@@ -468,6 +559,7 @@ class LocalSnapshot:
   if spec is None:
    self.unavailable(f'{service}.{method} has no local state adapter');self.stats['fallbacks']+=1;return
   initial=copy.deepcopy(self.session._initial)
+  overflow_mods=dict(self._mod_overflow)
   try:
    delta_tags,player_tag,allowed=spec
    if not isinstance(response,dict):raise ValueError('Unsupported action response')
@@ -519,7 +611,7 @@ class LocalSnapshot:
    bonuses={};crystal_debits=0;energy_costs={}
    for tag in delta_tags:
     for raw in response.get(tag,[]):
-     for kind,amount in inventory_delta(initial,raw,allow_unlocks=self.end_only).items():bonuses[kind]=bonuses.get(kind,0)+amount
+     for kind,amount in inventory_delta(initial,raw,allow_unlocks=self.end_only,mod_overflow=overflow_mods).items():bonuses[kind]=bonuses.get(kind,0)+amount
      for raw_debit in decode(raw).get(2,[]):
       for coin in decode(raw_debit).get(1,[]):
        if first(decode(coin),1,1)==2:crystal_debits+=first(decode(coin),2)
@@ -540,6 +632,8 @@ class LocalSnapshot:
     if not self.end_only and any(text(decode(r),1) not in owned for r in roster.get(1,[])):raise ValueError('New unit unlock needs a full snapshot')
     inventory[1]=upsert(inventory.get(1,[]),roster.get(1,[]));initial[5]=[encode(inventory)]
    request=decode(payload)
+   if pair==('StatModRpc','SellMod'):
+    for identity in request.get(1,[]):overflow_mods.pop(identity.decode('utf8'),None)
    if pair in (('SagaRpc','LevelUpEraUnit'),('SagaRpc','EraArenaDailyReward')) and response.get(2):
     merge_era_status(initial,decode(first(response,2,b'')))
    if pair==('SagaRpc','EraArenaDailyReward'):
@@ -712,6 +806,7 @@ class LocalSnapshot:
   except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
    self.unavailable(f'{service}.{method}: {failure}');self.stats['fallbacks']+=1;return
   self.crystals_spent+=crystal_debits
+  self._mod_overflow=overflow_mods
   self.commit(initial,profile)
   if method=='RedeemGrindTicketsMulti':self.quest_expectation={}
  def commit(self,initial,profile):

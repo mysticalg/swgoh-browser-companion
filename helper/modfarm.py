@@ -1,7 +1,7 @@
 """Five-dot mod farming using native cleared nodes and verified received mods."""
 import gzip,json
 from pathlib import Path
-import farming,modquests,job_control
+import farming,modquests,job_control,inbox
 from protocol import account_snapshot,text
 from inbox import localize
 from rewards import RewardTotals
@@ -29,18 +29,25 @@ def run(session,payload,progress):
  for _ in range(1000):
   job_control.checkpoint()
   if sims>=maximum:reason='Mod simulation limit reached';break
+  local=getattr(session,'_smart_snapshot',None)
+  pending=local.overflow_mods() if local is not None and callable(getattr(local,'overflow_mods',None)) else []
+  if pending:reason='Mod drops overflowed into the inbox; manage mod storage before further farming or refills';break
+  slots=inbox.mod_slots(session._initial)
+  if slots<=0:reason='Mod storage is full; manage stored mods before further farming or refills';break
   row=choose(session._initial,profile)
   if not row:reason='No verified cleared five-dot mod reward node is available';break
   if farming.balance(profile,15)<=0:reason='No SIM tickets remain; mod energy was not spent and no refill was bought';break
   if farming.energy(profile,6)<row['cost'] and spent>=budget:reason='Mod energy exhausted; remaining crystal allowance is zero';break
-  before={text(m,1) for m in modquests.mods(session._initial)};before_crystals=farming.balance(profile,2)
+  before={text(m,1) for m in modquests.mods(session._initial)}|{text(m,1) for m in pending};before_crystals=farming.balance(profile,2)
   set_name=localize(DATA['sets'].get(row['setId'],{}).get('nameKey','')) or row['setId'];emit('Farm five-dot '+set_name+' mods · '+str(farming.energy(profile,6))+' mod energy available')
-  profile,value=farming.run(session,dict(nodeId=row['id'],maxSims=min(1 if sims==0 else 10,maximum-sims),crystalLimit=max(0,budget-spent)),progress,enrich_result=False)
+  profile,value=farming.run(session,dict(nodeId=row['id'],maxSims=min(1 if sims==0 else 10,maximum-sims,slots),crystalLimit=max(0,budget-spent)),progress,enrich_result=False)
   spent+=max(value.get('spent',0),max(0,before_crystals-farming.balance(profile,2)));sims+=value.get('sims',0);results+=value.get('results',[])
   previous=totals.receipts;totals.restore(value);totals.receipts+=previous
   if value.get('error'):error=value['error'];break
   if not value.get('sims'):reason=value.get('reason');break
-  received=[m for m in modquests.mods(session._initial) if text(m,1) not in before]
+  pending=local.overflow_mods() if local is not None and callable(getattr(local,'overflow_mods',None)) else []
+  received_by_id={text(m,1):m for m in modquests.mods(session._initial)+pending if text(m,1) not in before}
+  received=list(received_by_id.values())
   if len(received)!=value['sims'] or any(DATA['definitions'].get(text(m,2),{}).get('rarity')!=5 or DATA['definitions'].get(text(m,2),{}).get('setId')!=row['setId'] for m in received):
    error='Mod drops did not match the five-dot set preview; stopped without retrying';break
   if not any(r.get('category')=='Mods' for r in value.get('rewards',[])):
@@ -48,4 +55,5 @@ def run(session,payload,progress):
   emit(f"Mod farming verified · {len(received)} five-dot {set_name} mods · {value['sims']*row['cost']} mod energy",'success')
   if spent>budget:error='Mod crystal spending exceeded the remaining run allowance';break
   progress(dict(results=list(results),sims=sims,crystalsSpent=spent,running=True,**totals.snapshot()))
+  if pending:reason='Mod drops overflowed into the inbox; manage mod storage before further farming or refills';break
  return profile,dict(results=results,sims=sims,crystalsSpent=spent,crystalLimit=budget,reason=reason,error=error,running=False,**totals.snapshot())

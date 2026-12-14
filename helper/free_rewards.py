@@ -1,8 +1,11 @@
 from protocol import account_snapshot,finish_snapshot
 """Cost-free reward planning from fresh account state; no paid or generic transactions."""
-import gzip,json,time,uuid
+import gzip,json,time,uuid,importlib
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
+import inbox as inbox_state
+# The running helper's idle loader reloads this owner, but not inbox itself.
+importlib.reload(inbox_state)
 from inbox import localize,messages
 from quest_requirements import claim_block
 from operation_log import emit

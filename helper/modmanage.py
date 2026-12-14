@@ -11,7 +11,7 @@ from journey_state import stat_rows
 from operation_log import emit
 from events import UNITS
 ALLOWED_METHODS.update({('StatModRpc','SellMod'),('StatModRpc','UpdateMods')})
-STORAGE=500 # native GameConstants.StatModMaxStorage, constructor 0x125E849
+STORAGE=inbox.MOD_STORAGE # native GameConstants.StatModMaxStorage, constructor 0x125E849
 
 def stats(mod):
  out={}
@@ -40,7 +40,7 @@ def sell_quote(initial,maximum=100):
  return sorted(rows,key=lambda r:(r['rarity'],r['id']))[:maximum]
 
 def mail_mods(initial,profile):
- eligible={m['id']:m for m in inbox.messages(initial,profile['serverTime']) if m['claimable']};rows=[]
+ eligible={m['id']:m for m in inbox.messages(initial,profile['serverTime']) if m['claimable'] or m.get('storageBlocked')};rows=[]
  for raw in decode(first(initial,16,b'')).get(1,[]):
   message=decode(raw);id=text(message,1)
   if id not in eligible:continue

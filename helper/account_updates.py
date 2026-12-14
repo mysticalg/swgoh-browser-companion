@@ -88,6 +88,15 @@ def bind(state,lock):
 
 def publish(session,profile,*,confirmation='snapshot'):
  initial=getattr(session,'_initial',{})
+ if confirmation!='response':
+  from protocol import decode,first
+  native_code=first(decode(first(initial,2,b'')),19,None)
+  if native_code is not None and str(native_code)!=str(profile.get('allyCode') or '').replace('-',''):
+   raise ValueError('The account snapshot identity does not match its public profile')
+  # This describes the fresh native state, independently of whether Smart's
+  # earlier projected actions matched it or its activity finished successfully.
+  # Store explicit markers so a cached rendered plan cannot restore old flags.
+  profile.update(pendingReconciliation=False,snapshotSource='account-snapshot')
  # A validated refill response updates only energy, currencies and refill caps.
  # Its profile already carries the unchanged roster/GP/quest/unlock evidence.
  # Recalculating every character's power and all objectives here delayed the
@@ -107,6 +116,7 @@ def publish(session,profile,*,confirmation='snapshot'):
  code=str(profile.get('allyCode') or '').replace('-','')
  if not code:return
  profile_values={key:copy.deepcopy(profile[key]) for key in RESOURCE_FIELDS if key in profile}
+ if confirmation!='response':profile_values.update(pendingReconciliation=False,snapshotSource='account-snapshot')
  for key in ('dailies','inbox','freeClaims'):
   if key in profile:profile_values[key]=copy.deepcopy(profile[key])
  if 'cantinaUnlockHistory' in profile:profile_values['cantinaUnlockHistory']=copy.deepcopy(profile['cantinaUnlockHistory'])
