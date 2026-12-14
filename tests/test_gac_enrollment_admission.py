@@ -31,11 +31,12 @@ def native_status(identity="event-a:instance-1", joined=False, state=1, current=
 class GacEnrollmentAdmissionTests(unittest.TestCase):
     def test_canonical_identity_keeps_parent_event_and_raw_join_id_separate(self):
         candidates = admission.event_instances(event("event-a", "instance-1"), now=1000)
-        other = admission.event_instances(event("event-b", "instance-1"), now=1000)
+        other = admission.event_instances(event("event-b", "instance-2"), now=1000)
         self.assertEqual(candidates[0]["joinId"], "instance-1")
         self.assertEqual(candidates[0]["statusId"], "event-a:instance-1")
         self.assertIsNotNone(admission.status_for(native_status(), candidates[0]))
         self.assertIsNone(admission.status_for(native_status(), other[0]))
+        self.assertIsNone(admission.status_for({4: [field(1, "instance-1")]}, candidates[0]))
 
     def test_join_request_uses_raw_child_id_and_player_event_type(self):
         candidate = admission.event_instances(event("event-a", "child-7"), now=1000)[0]
