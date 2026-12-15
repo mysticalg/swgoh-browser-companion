@@ -115,8 +115,9 @@ def _record_loss(session,match,zone,target,squad):
  if not data:raise RuntimeError('Grand Arena BattleStart returned no battle data; no outcome was submitted')
  session.rpc('BattleRpc','BattleFinish',retreat_payload(data,9))
 
-def _find_match(response,session,profile):
- rows=overview(response,text(session._initial,1),max(profile['serverTime'],getattr(session,'server_time',0)))
+def _find_match(response,session,profile,*,_now=None):
+ now=max(profile['serverTime'],getattr(session,'server_time',0),_now if _now is not None else 0)
+ rows=overview(response,text(session._initial,1),now)
  return next((row for row in rows if row['active'] and row['phaseCode']==2),None),rows
 
 def auto_setup(session,payload,progress):
@@ -144,22 +145,26 @@ def automatic(session,payload,progress):
  import gac_enrollment_admission as enrollment
  if not enrollment.feature_admission(session._initial,profile)['eligible']:return auto_setup(session,{},progress)
  response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
- match,matches=_find_match(response,session,profile)
+ import gac_fresh_status as fresh_status
+ clock=fresh_status._server_clock(session,profile)
+ match,matches=_find_match(response,session,profile,_now=clock())
  if not match:return auto_setup(session,{},progress)
+ fresh=fresh_status._capture(session,profile,response,match,clock)
  rows=quests.pending(session,profile)
  if rows:
-  profile,result=quests.run(session,profile,maximum=1,progress=progress)
+  profile,result=quests.run(session,profile,maximum=1,progress=progress,_fresh_status=fresh)
   result['automaticPhase']='Attack';result['battleLimit']=1
  else:result=dict(results=[],automaticPhase='Attack',battleLimit=1,battles=0,error=None)
- if not result.get('battles') and not result.get('error'):
+ if not result.get('battles') and not result.get('error') and not result.get('admissionChanged'):
   if match.get('hasAttacked') is False:
-   profile,participation=quests.run(session,profile,maximum=1,progress=progress,participation=True)
+   profile,participation=quests.run(session,profile,maximum=1,progress=progress,participation=True,_fresh_status=fresh)
    result['results']+=participation['results'];result.update(battles=participation['battles'],error=participation.get('error'))
+   if participation.get('admissionChanged'):result['admissionChanged']=True
    from rewards import RewardTotals
    combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(participation);combined.receipts+=previous_receipts;result.update(combined.snapshot())
   else:result['results'].append(dict(activity='Grand Arena participation',status='already recorded' if match.get('hasAttacked') else 'waiting',reason='Native current-round attack record already exists; no extra participation retreat sent' if match.get('hasAttacked') else 'Native participation state is incomplete; no speculative attack sent'))
  result['phaseEvidence']={k:match[k] for k in ('eventId','mapId','matchId','round','startsAt','endsAt','opponentId','phaseCode','joined','active')}
- if not result.get('error'):
+ if not result.get('error') and not result.get('admissionChanged'):
   import objectives,free_rewards
   keys={'objective:'+r['id'] for r in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if r['ready'] and quests.related_reward(r)}
   if keys:
