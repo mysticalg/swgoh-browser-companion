@@ -39,7 +39,7 @@ class ProperAccount(NativeFixture):
     def initial(self):
         initial = super().initial()
         initial.update(deepcopy(self.held))
-        initial[5] += [field(9, field(1, 2) + field(2, self.wallet))]
+        initial[5] = [b''.join(initial[5]) + field(9, field(1, 2) + field(2, self.wallet))]
         initial.pop(21, None)
         initial[84] = [field(1, self.native_plan['eraId'])
             + field(2, field(1, field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX') + field(2, 0) + field(6, self.best)))
