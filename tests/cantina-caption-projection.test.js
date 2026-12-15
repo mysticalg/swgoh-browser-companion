@@ -95,3 +95,57 @@ test('actual main caption loop skips 24 hidden extras and reactivates hover with
  gate.clear();layout(3);assert.equal(hovered.element.hidden,true);assert.equal(counts.projection,25);assert.equal(counts.query,50);
  counts.walk=0;layout(4,false);assert.equal(counts.walk,8,'an unrendered Modern frame retains safe ancestor-refresh fallback');
 });
+
+test('actual caption loop creates and corrects Modern note text without replacing unchanged text children',()=>{
+ const source=readFileSync(new URL('../main.js',import.meta.url),'utf8'),start=source.indexOf('function layoutCantinaCaptions('),end=source.indexOf('\nfunction savedCantinaRoster',start);
+ assert.ok(start>=0&&end>start);
+ const contexts=new Map(),view=camera(),records=[],projections=[];let creations=0;
+ function makeNote(initial=''){
+  const note={style:{},hidden:true,writes:0,child:{text:initial}};
+  Object.defineProperty(note,'textContent',{get:()=>note.child.text,set:value=>{note.writes++;note.child={text:value};}});
+  return note;
+ }
+ for(let index=0;index<3;index++){
+  const context=actor(index);context.anchor.userData.modelMissing=index===0;
+  let note=index===1?makeNote('Old text'):null;
+  const identity={append(value){note=value;}};
+  const element={hidden:true,dataset:index<2?{cantinaAccount:String(index+1)}:{},style:{left:'-1000px',top:'-1000px'},
+   querySelectorAll(){return [];},querySelector(selector){if(selector==='.cantinamodernnote')return note;assert.equal(selector,'.cantinaidentity');return identity;}};
+  contexts.set(context.anchor.userData.allyCode+':'+context.anchor.userData.actorId,context);
+  records.push({element,anchor:context.anchor,head:context.head,line:{hidden:true},note:()=>note});
+ }
+ const gate=createCantinaHoverLabels({records,deferExtraReveal:true});
+ const state={privacyEnabled:()=>false,$:()=>({open:false}),manualBattleActive:false,clearCantinaHover:()=>gate.clear(),
+  sceneViews:{isClassic:()=>false,getSelection:()=>({view:'cantina'}),getCamera:()=>view,getAnchor:(account,id)=>contexts.get(account+':'+id)},
+  document:{createElement(tag){assert.equal(tag,'span');creations++;return makeNote();}},camera:view,
+  cantinaLabels:records.slice(0,2),cantinaExtraLabels:records.slice(2),cantinaHoverLabels:gate,
+  cantinaReservedAt:0,cantinaLabelSizes:new WeakMap(),innerWidth:1280,innerHeight:800,wanderingActors:new Map(),
+  skipInactiveCantinaCaption,placeCantinaHeadLabel,applyCantinaCaptionPlacement,
+  projectCantinaCaption(context,presentationCamera,current){projections.push([context.anchor.userData.actorId,current]);return projectCantinaCaption(context,presentationCamera,current);}};
+ vm.createContext(state);vm.runInContext(source.slice(start,end),state);
+ const layout=now=>vm.runInContext(`layoutCantinaCaptions(${now},true)`,state);
+ const snapshot=()=>records.map(item=>({hidden:item.element.hidden,style:{...item.element.style},dataset:{...item.element.dataset},lineHidden:item.line.hidden,note:item.note()?{text:item.note().textContent,hidden:item.note().hidden}:null}));
+ layout(1);
+ assert.equal(creations,1,'only the missing active note is created');
+ assert.equal(records[0].note().textContent,'Portrait only');assert.equal(records[0].note().hidden,false);
+ assert.equal(records[1].note().textContent,'Portrait only');assert.equal(records[1].note().hidden,true);
+ assert.equal(records[2].note(),null,'inactive extras still skip all decoration work');
+ for(const item of records.slice(0,2)){
+  const p=originalProjection(contexts.get(item.anchor.userData.allyCode+':'+item.anchor.userData.actorId),view);
+  const placed=placeCantinaHeadLabel({x:(p.x*.5+.5)*1280,y:(-p.y*.5+.5)*800,width:180,height:92,offscreen:p.z< -1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1},{width:1280,height:800});
+  assert.equal(item.element.hidden,false);assert.deepEqual(item.element.style,{left:Math.round(placed.x)+'px',top:Math.round(placed.y)+'px'});
+  assert.equal(item.note().writes,1);
+ }
+ const visible=snapshot(),children=records.slice(0,2).map(item=>item.note().child);
+ layout(2);
+ assert.deepEqual(snapshot(),visible);
+ for(const [index,item] of records.slice(0,2).entries()){assert.equal(item.note().writes,1);assert.equal(item.note().child,children[index],'unchanged text keeps its child identity');}
+ records[0].note().textContent='External replacement';
+ const externalChild=records[0].note().child;
+ layout(3);
+ assert.equal(records[0].note().textContent,'Portrait only');assert.equal(records[0].note().writes,3);
+ assert.notEqual(records[0].note().child,externalChild);assert.equal(records[1].note().writes,1);
+ assert.deepEqual(snapshot(),visible);
+ assert.deepEqual(projections,Array.from({length:3},()=>[['actor-0',true],['actor-1',true]]).flat(),'every active caption is still projected on every frame');
+ assert.equal(creations,1);
+});
