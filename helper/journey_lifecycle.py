@@ -87,6 +87,7 @@ class TurnMachine:
  current_state:int=0
  processing_state:int|None=None # Python callback scope, not an extra native field.
  loop_suspended:bool=False
+ victory_star_override:int=0 # BattleFsmController._encounterVictoryStarOverride+8C.
 
 def pending_state(machine):
  if machine.processing_state is not None:

@@ -252,6 +252,7 @@ def _configure(runtime, settings):
                for identity, unit in runtime.units.items()}
     runtime.configure_native_source_damage(settings.source_damage, settings.controller_deltas,
                                             is_era_battle=settings.is_era_battle)
+    runtime.configure_native_scripted_outcomes(native_build='0.41.1',allowed_overrides=(3,))
     runtime.configure_native_headless_death_callbacks(deaths.CallbackMode(1,
         'BattleUnitControllerPvePlayerModule', 'BattleUnitControllerPveOpponentModule',
         1, 'NoOpBattleView', 'HeadlessUnitComponent', 'GameObjectHeadless'),
@@ -514,6 +515,32 @@ def _gameplay_checkpoint(runtime, *, legal_record_order=False):
                    if key not in ('trace', '_event_budget')})
 
 
+def terminal_boundary_ready(runtime, *, require_recording=False):
+    """Real evaluated terminal42/44, including source-executed defeat override.
+
+    A resolution module only writes the override. In particular its EOT
+    callback may still have sibling effects and turn-tail work to execute.
+    Never stop at that store before a later genuine EvaluateTurn requests42.
+    """
+    _require(isinstance(runtime,combat.CombatRuntime),'Actual native combat runtime is required')
+    machine=runtime.turn_machine
+    _require(machine is not None,'Actual native turn machine is required')
+    if machine.override not in (0,1):
+        _require(machine.override==3,'Native scripted lifecycle admits only the audited defeat override')
+        runtime.validate_native_scripted_outcome(require_recording=require_recording)
+    elif runtime.native_scripted_outcome_events:
+        runtime.validate_native_scripted_outcome(require_recording=require_recording)
+    if machine.status not in (2,3,4) and machine.override!=3:return False
+    if (runtime._active_tape is not None or runtime._event_depth or runtime.outcome
+            or runtime._pending_death_lifecycle() or machine.processing_state is not None):return False
+    if not (machine.immediate_state==42 or machine.immediate_state is None and lifecycle.pending_state(machine)==44):return False
+    _require(any(row.get('action')=='native turn conditions evaluated'
+        and row.get('status')==machine.status and row.get('override')==machine.override
+        and row.get('immediateState')==42 for row in runtime.trace),
+        'Native terminal boundary lacks actual matching status/override evaluation')
+    return True
+
+
 def _quiet_death_frame(runtime, pending, now, delta):
     """Advance proven independent waits without copying unrelated gameplay.
 
@@ -680,7 +707,8 @@ def run(battle_data, squad, initial, now, mission, *, targeting_constants, setti
                      'Offline native turn/action bound reached')
             report['score'] = runtime.native_coliseum_score.points
             report['encounterStatus'] = runtime.turn_machine.status
-            if runtime.turn_machine.status in (2, 3, 4) and not runtime._pending_death_lifecycle():
+            report['encounterOverride'] = runtime.turn_machine.override
+            if terminal_boundary_ready(runtime,require_recording=getattr(runtime,'native_recording',None) is not None):
                 report['completedEncounter'] = True
                 break
             pending = [identity for identity, state in runtime.native_character_schedulers.items() if not state.finished]
@@ -712,5 +740,6 @@ def run(battle_data, squad, initial, now, mission, *, targeting_constants, setti
             raise UnsupportedColiseumRuntime('Offline native frame bound reached')
     except (ValueError, KeyError, TypeError, ArithmeticError, StopIteration, AttributeError) as failure:
         report['blockers'].append(str(failure))
-    report.update(encounterStatus=runtime.turn_machine.status, score=runtime.native_coliseum_score.points)
+    report.update(encounterStatus=runtime.turn_machine.status, encounterOverride=runtime.turn_machine.override,
+                  score=runtime.native_coliseum_score.points)
     return report
