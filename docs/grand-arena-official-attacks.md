@@ -71,6 +71,10 @@ is admitted; `finishing` or later can never resend an outcome. The original
 frozen squad must reconstruct the exact start-request hash. A finish remains
 client-reported and its saved quests/claims use the same final-snapshot proof.
 
+That retained entry later returned unlocked with successful-defends increasing
+from one to two and all five original attackers consumed. It was recorded as
+`native-finalized` loss. Recovery sent no new entry and no late finish.
+
 Live check on 2026-12-14: Shahnit Sleemo, match 3 (displayed Round 3), against
 Dark SebiRouxe. A real official-client attack on the 118,198-power bounty-hunter
 defense ended in defeat and was submitted. The client returned 10 First Attack
@@ -81,6 +85,17 @@ helper status independently confirmed successful_defends +1 on
 Retribution did not advance. No native win, cleared territory or reward claim is
 asserted. Combat was operated through the installed official client's UI;
 the helper sent read requests only for this verification.
+
+Live automatic follow-up on 2026-12-15 completed Gain Retribution, Unique Buffs
+and Protection Up. One ordinary Smart GAC invocation used unused frozen Chirpa,
+Ackbar, Iden, Hera and Chopper, with one accepted BattleStart/Finish pair and
+three accepted native challenge claims. Final saved objective records confirmed
+all three claimed; native grants included three Zetas, three Omegas, nine ship
+Omegas and 100,000 credits. The full observed operation-log range 40982–41024
+had no gaps and exactly two GetInitialData requests, with zero fallbacks.
+Independent read verification confirmed the exact enemy target's successful
+defends rose from three to four. This verifies an attack/defeat and completed
+buff quests, not a native victory or simulated turns.
 
 ## Native frozen ability and participation admission
 
