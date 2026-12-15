@@ -15,7 +15,7 @@ def tournament(phase=2,used=(),defended=(),roster=True):
  response=status(phase=phase);event=decode(response[4][0]);match=decode(event[2][0]);away=decode(match[3][0]);zone=decode(away[3][0]);enemy=decode(zone[3][0]);enemy[4]=[field(1,field(1,'enemy-unit')+field(2,'VADER:SEVEN_STAR'))]
  pack=lambda value:b''.join(field(k,v) for k,values in value.items() for v in values)
  zone[3]=[pack(enemy)];away[3]=[pack(zone)];match[3]=[pack(away)];event[2]=[pack(match)]
- units=b''.join(field(3,field(13,base+':SEVEN_STAR')+field(14,uid)+field(8,85)+field(9,13)+(field(11,field(1,'specialskill_PADMEAMIDALA01')+field(2,7)) if base=='PADMEAMIDALA' else b'')) for uid,base in [('han-id','HANSOLO'),('padme-id','PADMEAMIDALA'),('anakin-id','ANAKINKNIGHT')]) if roster else b''
+ units=b''.join(field(3,field(13,base+':SEVEN_STAR')+field(14,uid)+field(8,85)+field(9,13)+(field(11,field(1,'specialskill_PADMEAMIDALA01')+field(2,6)) if base=='PADMEAMIDALA' else b'')) for uid,base in [('han-id','HANSOLO'),('padme-id','PADMEAMIDALA'),('anakin-id','ANAKINKNIGHT')]) if roster else b''
  event[8]=[units+b''.join(field(2,field(1,uid)+field(2,'deployed')) for uid in used)]
  return {4:[pack(event)]}
 

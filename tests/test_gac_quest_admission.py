@@ -97,7 +97,7 @@ class AdmissionTests(unittest.TestCase):
   match=ga.overview(tournament(),'me',1000)[0]
   shield=dict(rows()[1],gacRequirement=gac.requirement(rows()[1]['description'],set()))
   plan,_=gac.select_squad(match,[shield]);self.assertIsNotNone(plan)
-  for u in match['frozenRoster']:u['skills']={}
+  for u in match['frozenRoster']:u['skills']={'specialskill_PADMEAMIDALA01':True}
   plan,reason=gac.select_squad(match,[shield]);self.assertIsNone(plan)
   han=dict(rows()[0],gacRequirement=gac.requirement(rows()[0]['description'],{'HANSOLO'}))
   plan,reason=gac.select_squad(dict(match,defenses=[]),[han]);self.assertIsNone(plan)

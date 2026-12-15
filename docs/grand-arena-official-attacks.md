@@ -82,6 +82,40 @@ Retribution did not advance. No native win, cleared territory or reward claim is
 asserted. Combat was operated through the installed official client's UI;
 the helper sent read requests only for this verification.
 
+## Native frozen ability and participation admission
+
+Native `UnitDO.GetAbilityLevel` RVA `1074f80..1075035` uses a recorded skill
+rank minus the ability reference's `requiredSkillTier`, plus one. With no
+recorded skill, it instead returns base level one if `IsAbilityUnlocked`
+(`1075730..1075881`) accepts the reference. A missing skill record is therefore
+not an invented upgrade or automatic evidence the base ability is locked.
+The helper binds the exact frozen definition, gear, rarity, ability reference,
+skill ownership and required rank; it rejects paid/unknown unlock references.
+Effective catalogue indices and recorded skill ranks are reported separately.
+Current mutable inventory upgrades are never substituted into the locked roster.
+
+Shield/Retribution criteria use the exact provider/tier common tags. Direct
+friendly grants are preferred over older conditional client-reported plans.
+Unique Buffs has a separate pinned Ackbar/Vader provider path with actual rare
+buff classifications. No synthetic unique-buff tag or blanket buff alias is
+introduced. The client-reported count policy is capped at twenty per objective,
+so the shared ten-count cap cannot strand an eighteen-count remaining goal.
+Only final saved quest deltas and accepted claim grants establish completion.
+
+A saved no-progress result pauses that objective and criteria revision, preserving
+every consumed unit and the durable attempt. A different quest or corrected
+native tag route can be admitted once in a new invocation. Uncertain writes and
+rejected entries retain their conservative round guard; no history is deleted.
+
+Native `IsFirstAttackByPlayer` RVA `1ea7700..1ea79d8` checks the HOME duel
+attempt-completed flag or an AWAY squad in locked/defeated status. Automatic
+Smart uses this current-round evidence to avoid extra participation attacks.
+If no quest attack is admitted and the complete native state positively shows
+no participation, it enters one unused frozen character with squad type55 and
+retreats. This path submits no quest effect counters. Final snapshot two must
+show changed native battle results before its durable attempt is verified;
+unchanged/mismatched final data preserves uncertainty and blocks replay.
+
 The user-started eight-account Smart run was cooperatively cancelled before
 combat. The helper was neither killed nor restarted; eight saved accounts were
 still present after verification. The protected unfinished worktree was unused.

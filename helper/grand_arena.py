@@ -50,7 +50,11 @@ def overview(response,player_id,now):
     for raw_squad in decode(raw_zone).get(3,[]):
      for cell in decode(first(decode(raw_squad),4,b'')).get(1,[]):
       if text(decode(cell),1):used.add(text(decode(cell),1))
-   rows.append(dict(usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
+   # Native IsFirstAttackByPlayer RVA 1ea7700: HOME attempt-completed,
+   # or an AWAY squad LOCKED/DEFEATED, proves participation already exists.
+   participation_known=bool(own and opponent and defenses and targets) and all(len(zones)==len({z['id'] for z in zones}) and all(z['id'] for z in zones) for zones in (defenses,targets)) and all(z['state']==1 or sum(z['returnedSquadStatuses'].values())==z['count'] for z in targets)
+   attacked=any(z['attemptCompleted'] for z in defenses) or any(z['returnedSquadStatuses'].get(str(s),0) for z in targets for s in (2,3))
+   rows.append(dict(participationKnown=participation_known,hasAttacked=attacked if participation_known else None,usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
  return rows
 
 def assess_defenses(initial,match):
@@ -146,7 +150,14 @@ def automatic(session,payload,progress):
  if rows:
   profile,result=quests.run(session,profile,maximum=1,progress=progress)
   result['automaticPhase']='Attack';result['battleLimit']=1
- else:result=dict(results=[dict(activity='Grand Arena attack quests',status='waiting',reason='Attack phase is open, but no supported pending quest is available; no outcome was invented')],automaticPhase='Attack',battleLimit=1,battles=0,matches=public_matches(matches),error=None)
+ else:result=dict(results=[],automaticPhase='Attack',battleLimit=1,battles=0,error=None)
+ if not result.get('battles') and not result.get('error'):
+  if match.get('hasAttacked') is False:
+   profile,participation=quests.run(session,profile,maximum=1,progress=progress,participation=True)
+   result['results']+=participation['results'];result.update(battles=participation['battles'],error=participation.get('error'))
+   from rewards import RewardTotals
+   combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(participation);combined.receipts+=previous_receipts;result.update(combined.snapshot())
+  else:result['results'].append(dict(activity='Grand Arena participation',status='already recorded' if match.get('hasAttacked') else 'waiting',reason='Native current-round attack record already exists; no extra participation retreat sent' if match.get('hasAttacked') else 'Native participation state is incomplete; no speculative attack sent'))
  result['phaseEvidence']={k:match[k] for k in ('eventId','mapId','matchId','round','startsAt','endsAt','opponentId','phaseCode','joined','active')}
  if not result.get('error'):
   import objectives,free_rewards

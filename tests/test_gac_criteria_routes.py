@@ -4,7 +4,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import gac_quest_journal as ledger,grand_arena_quests as gac,grand_arena as ga,gac_unique_buff_providers as rare
 import gac_buff_criteria as direct,gac_buff_counter_tags as tags
-from protocol import decode,text
+from protocol import decode,text,first
 from test_grand_arena_quests import tournament
 
 class CriteriaRoutes(unittest.TestCase):
@@ -47,6 +47,7 @@ class CriteriaRoutes(unittest.TestCase):
   self.assertEqual(target['gacProvider']['unit'],provider['unit'])
   tags={text(decode(raw),1) for raw in decode(gac.criteria(plan['targets'],plan['squad'],3)).get(3,[])}
   self.assertEqual(tags,set(rare.tags_for(provider,2)))
+  self.assertTrue(all(first(decode(raw),2)==18 for raw in decode(gac.criteria(plan['targets'],plan['squad'],3)).get(3,[])))
   self.assertNotIn('featcounter_unique_buffs',tags)
   self.assertIn('native-full-effect-tags-v1:',gac.criteria_route(target))
   match['usedUnitIds'].append(unit['id'])
