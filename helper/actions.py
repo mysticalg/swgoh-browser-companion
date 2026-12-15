@@ -204,10 +204,11 @@ def enrich(initial,profile):
  profile['conquest']['refill']=preview_profile.measure('conquestRefill',farming.refill_quote,initial,7,profile['serverTime'])
  profile['relicFarming']=preview_profile.measure('relicFarming',smart.relic_plan,initial,profile,nodes=profile['farming'],offers=profile['shopOffers'])
  profile['legendGoals']=preview_profile.measure('legendGoals',legends.plans,initial,profile,nodes=profile['farming'])
- profile['legendUpgrades']={g['id']:preview_profile.measure('legendUpgrades',upgrades.quotes,initial,profile,g['id']) for g in legends.GOALS}
+ quote_inputs={}
+ profile['legendUpgrades']={g['id']:preview_profile.measure('legendUpgrades',upgrades.quotes,initial,profile,g['id'],_prepared=quote_inputs) for g in legends.GOALS}
  profile['objectives']=preview_profile.measure('objectives',objectives.overview,initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=preview_profile.measure('questCombat',questcombat.conditions,initial,profile)
- profile['questUpgradePreview']=preview_profile.measure('questUpgradePreview',upgrades.quotes,initial,profile,'QUESTS')
+ profile['questUpgradePreview']=preview_profile.measure('questUpgradePreview',upgrades.quotes,initial,profile,'QUESTS',_prepared=quote_inputs)
 @operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
 @smart_task_failures.registry_planning
 def execute(id,session,payload,progress):

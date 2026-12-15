@@ -113,14 +113,29 @@ def craft_before_slot_batch(initial,profile,row,credit_limit):
                gearBatchAllowed=True,authorizedGearTarget=row.get('authorizedGearTarget'))
  return row
 
-def quotes(initial,profile,goal,requirements=None):
+def _quote_inputs(initial,profile):
+ # These maps are read-only inputs to the quote builders. Keep their existing
+ # last-row-wins semantics; shard claim totals deliberately use a different sum.
+ roster={u['definition']:u for u in profile['roster']};inventory=decode(first(initial,5,b''))
+ raw_units={text(decode(r),2).split(':')[0]:decode(r) for r in inventory.get(1,[])}
+ gear={text(decode(r),1):first(decode(r),2) for r in inventory.get(10,[])}
+ materials={text(decode(r),1):first(decode(r),2) for r in inventory.get(5,[])}
+ return roster,raw_units,gear,materials
+
+def quotes(initial,profile,goal,requirements=None,*,_prepared=None):
  if requirements is not None:selected=dict(requirements=requirements)
  elif goal=='QUESTS':
   from objectives import upgrade_targets
   selected=dict(requirements=upgrade_targets(initial,profile))
  else:selected=next((g for g in legends.GOALS if g['id']==goal),None)
  if not selected:raise ValueError('Choose a Galactic Legend goal before enabling upgrades')
- roster={u['definition']:u for u in profile['roster']};inventory=decode(first(initial,5,b''));raw_units={text(decode(r),2).split(':')[0]:decode(r) for r in inventory.get(1,[])};gear={text(decode(r),1):first(decode(r),2) for r in inventory.get(10,[])};materials={text(decode(r),1):first(decode(r),2) for r in inventory.get(5,[])};rows=[]
+ # Only actions.enrich shares this invocation-local memo. Every quote still
+ # simulates its own full resources; no allocation is reserved across goals.
+ if _prepared is None:inputs=_quote_inputs(initial,profile)
+ else:
+  if 'inputs' not in _prepared:_prepared['inputs']=_quote_inputs(initial,profile)
+  inputs=_prepared['inputs']
+ roster,raw_units,gear,materials=inputs;rows=[]
  for req in selected['requirements']:
   base=req['base'];u=raw_units.get(base);unit=roster.get(base)
   if not u or not unit:continue
