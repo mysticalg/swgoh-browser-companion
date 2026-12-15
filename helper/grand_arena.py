@@ -141,6 +141,7 @@ def automatic(session,payload,progress):
   profile,result=quests.run(session,profile,maximum=1,progress=progress)
   result['automaticPhase']='Attack';result['battleLimit']=1
  else:result=dict(results=[dict(activity='Grand Arena attack quests',status='waiting',reason='Attack phase is open, but no supported pending quest is available; no outcome was invented')],automaticPhase='Attack',battleLimit=1,battles=0,matches=public_matches(matches),error=None)
+ result['phaseEvidence']={k:match[k] for k in ('eventId','mapId','matchId','round','startsAt','endsAt','opponentId','phaseCode','joined','active')}
  if not result.get('error'):
   import objectives,free_rewards
   keys={'objective:'+r['id'] for r in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if r['ready'] and 'grand arena' in (r.get('description','')+' '+r.get('name','')).lower()}
