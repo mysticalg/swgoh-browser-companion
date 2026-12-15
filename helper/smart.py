@@ -23,7 +23,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  """Upper bound: unnecessary shipment/farming steps can be skipped."""
  n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods','datacrons','manageMods'))
  n+=int('ships' in steps and not(resources and goal))
- if auto:n+=1
+ if auto and (goal or 'quests' in steps):n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
  if auto and 'quests' in steps:n+=15
  if goal and not resources:n+=4
@@ -330,7 +330,7 @@ def run(session,payload,progress):
  if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
  if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
  if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
- if not error and auto:stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
+ if not error and auto and (goal or 'quests' in steps):stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
  if not error and auto and 'quests' in steps:stage('Owned-material Era level quests',lambda:questera.run(session,{},observe))
  if not error and auto and 'quests' in steps:stage('Owned-material training lessons',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),observe))
  if not error and auto and 'quests' in steps:stage('Owned-shard promotion lessons',lambda:questpromotions.run(session,{},observe))

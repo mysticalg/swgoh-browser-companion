@@ -275,6 +275,33 @@ class DailyTrainingRecoveryTests(unittest.TestCase):
                 self.assertTrue(any(row['domain'] == domain for row in issues))
                 self.assertNotIn('private-other-id', str(issues))
 
+    def test_daily_only_recovery_never_invokes_unrelated_lightspeed_tokens(self):
+        session = RecoveryFixture()
+        with patch.object(smart.lightspeed, 'run', side_effect=AssertionError('Unrelated high-value token would be consumed')) as tokens:
+            _, result = self.run_smart(session)
+        tokens.assert_not_called()
+        self.assert_two(session, result)
+        self.assertIsNone(result['error'], result)
+        self.assertEqual(session.attempted, list(BASES[:2]))
+        self.assertFalse(any(row['activity'] == 'Owned Lightspeed tokens' for row in result['results']))
+        self.assertEqual(smart.planned_stages(['dailies'], True, False, '', None),
+                         smart.planned_stages(['dailies'], False, False, '', None))
+
+    def test_explicit_quest_and_legend_upgrade_scopes_keep_the_token_stage(self):
+        def reached(session, *args, **kwargs):
+            return account_snapshot(session), dict(results=[], error='Fixture stopped without retrying')
+        goal = smart.legends.GOALS[0]['id']
+        for steps, chosen in ((['quests'], ''), ([], goal)):
+            with self.subTest(steps=steps, goal=chosen):
+                session = RecoveryFixture()
+                with patch.object(smart.lightspeed, 'run', side_effect=reached) as tokens:
+                    _, result = smart.run(session, dict(steps=steps, legendGoal=chosen, autoUpgrades=True,
+                        upgradeCreditLimit=10**8, crystalLimit=0, autoResources=False, autoFarming=False), lambda _: None)
+                tokens.assert_called_once()
+                self.assert_two(session, result)
+                self.assertEqual(session.attempted, [])
+                self.assertTrue(any(row['activity'] == 'Owned Lightspeed tokens' for row in result['results']))
+
 
 if __name__ == '__main__':
     unittest.main()
