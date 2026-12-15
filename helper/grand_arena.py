@@ -17,6 +17,8 @@ if 'gac_auto_setup' in sys.modules:
  importlib.reload(sys.modules['gac_auto_setup'])
 if 'gac_attack_status' in sys.modules:
  importlib.reload(sys.modules['gac_attack_status'])
+if 'gac_entry_resume' in sys.modules:
+ importlib.reload(sys.modules['gac_entry_resume'])
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('TerritoryRpc','GetTerritoryMapStatuses'))
@@ -125,6 +127,10 @@ def auto_setup(session,payload,progress):
 def attack_status(session,payload,progress):
  import gac_attack_status
  return gac_attack_status.run(session,payload,progress)
+
+def resume_entry(session,payload,progress):
+ import gac_entry_resume
+ return gac_entry_resume.run(session,payload,progress)
 
 def automatic(session,payload,progress):
  """Phase-dispatched Smart stage; bound existing quest attacks to one entry."""

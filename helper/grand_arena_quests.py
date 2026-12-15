@@ -177,8 +177,13 @@ def entry_data(response,match=None):
  if type(first(data,1)) is not int or type(first(data,10)) is not int:
   raise RuntimeError('Grand Arena entry returned invalid native battle seed/index; no outcome submitted')
  encounters=[decode(r) for r in data.get(4,[]) if isinstance(r,bytes)]
- if not encounters or not all(decode(first(r,1,b'')).get(1) and text(r,3) for r in encounters):
+ if not encounters or not all(decode(first(r,1,b'')).get(1) for r in encounters):
   raise RuntimeError('Grand Arena entry returned no native encounter squad; no outcome submitted')
+ # BattleEncounter.encounter_id is optional (ProtoMember3, DefaultValue null).
+ # The native PvP response legitimately omits it. Preserve that absence;
+ # win_payload then uses the returned encounter_index, never an invented ID.
+ if any(3 in r and (len(r[3])!=1 or not isinstance(first(r,3),bytes)) for r in encounters):
+  raise RuntimeError('Grand Arena entry returned an invalid optional encounter ID; no outcome submitted')
  if match and response.get(7):
   returned=decode(first(response,7,b''))
   if first(returned,8)!=match['matchId'] or text(returned,1)!=match['mapId']:

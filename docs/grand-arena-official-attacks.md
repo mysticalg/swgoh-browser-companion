@@ -53,6 +53,24 @@ reset or a typed reset boundary reached immediately before dispatch defers ready
 rewards to the next safe pickup, without bypassing the reset guard or escaping
 normal two-snapshot finalization.
 
+## Optional native PvP encounter identity and one retained entry
+
+The first bounded automatic live entry on 2026-12-15 returned 6,499 bytes of
+typed BattleData: integer seed/index, one encounter, five native enemy squad
+cells and five unit states. Its optional BattleEncounter.encounter_id (wire3,
+native DefaultValue null) was omitted. The previous PvE-style nonempty-ID guard
+stopped before any BattleFinish. It was corrected to accept the native omission
+without inventing an encounter ID; the returned encounter_index is retained.
+
+That accepted entry is not replayed. The owner-only `grandArena.resume-entry`
+recovery requires the same Session's retained RuntimeError guard diagnostic,
+exact attempt/request/receipt hashes, unchanged native account/event/match/round,
+every recorded attacker positively consumed, the exact enemy squad locked, and
+identical retained/native enemy unit identities. Only a `starting` ledger record
+is admitted; `finishing` or later can never resend an outcome. The original
+frozen squad must reconstruct the exact start-request hash. A finish remains
+client-reported and its saved quests/claims use the same final-snapshot proof.
+
 Live check on 2026-12-14: Shahnit Sleemo, match 3 (displayed Round 3), against
 Dark SebiRouxe. A real official-client attack on the 118,198-power bounty-hunter
 defense ended in defeat and was submitted. The client returned 10 First Attack
