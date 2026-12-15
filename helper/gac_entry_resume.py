@@ -6,11 +6,23 @@ All attacker identities must be consumed, the exact target natively locked,
 and the retained enemy cells must match that target. Any ambiguity blocks.
 """
 import hashlib,re,sys,time
-from protocol import decode,first,text,field,account_snapshot
+from protocol import decode,first,text,field,account_snapshot,ALLOWED_METHODS
 from free_rewards import seconds
 import smart_snapshot,grand_arena as ga,grand_arena_quests as quests,gac_quest_journal as ledger
 from battles import win_payload
 from rewards import RewardTotals
+import account_updates
+ALLOWED_METHODS.add(('TerritoryRpc','GetTournamentMatchAwayStatus'))
+account_updates.READ_ONLY_RPC.add(('TerritoryRpc','GetTournamentMatchAwayStatus'))
+
+def participant_target(opponent,target_id):
+ for raw_zone in opponent.get(3,[]):
+  duel=decode(raw_zone);status=decode(first(duel,1,b''));zone=dict(id=text(status,1),state=first(status,2,1),attemptCompleted=bool(first(duel,6)))
+  for raw_target in duel.get(3,[]):
+   target=decode(raw_target)
+   if text(target,5)==target_id:
+    return zone,dict(id=text(target,5),playerId=text(target,1) or text(opponent,1),status=first(target,6,1),lockName=text(target,7),squad=first(target,4,b''),successfulDefends=first(target,8))
+ return None,None
 
 def locked_target(response,match,target_id):
  for raw_event in response.get(4,[]):
@@ -21,18 +33,13 @@ def locked_target(response,match,target_id):
    if first(current,8)!=match['matchId']:continue
    participants=[decode(first(current,n,b'')) for n in (2,3)]
    opponent=next((p for p in participants if text(p,1)==match['opponentId']),{})
-   for raw_zone in opponent.get(3,[]):
-    duel=decode(raw_zone);status=decode(first(duel,1,b''));zone=dict(id=text(status,1),state=first(status,2,1),attemptCompleted=bool(first(duel,6)))
-    for raw_target in duel.get(3,[]):
-     target=decode(raw_target)
-     if text(target,5)==target_id:
-      return zone,dict(id=text(target,5),playerId=text(target,1),status=first(target,6,1),lockName=text(target,7),squad=first(target,4,b''))
+   return participant_target(opponent,target_id)
  return None,None
 
 def cells(raw):
  rows=[decode(r) for r in decode(raw).get(1,[])]
- if not rows or any(not text(r,1) or not text(r,2) for r in rows):return None
- return sorted((text(r,1),text(r,2)) for r in rows)
+ values=[(text(r,1),text(r,2) or text(decode(first(r,6,b'')),13)) for r in rows]
+ return sorted(values) if values and all(uid and definition for uid,definition in values) else None
 
 def recorded_failure(session,attempt_id):
  """Bind recovery to this Session's retained, non-transport guard failure."""
@@ -67,7 +74,17 @@ def run(session,payload,progress):
  defended={text(decode(cell),1) for z in match['defenses'] for target in z['remainingSquadRows'] for cell in decode(target.get('squad') or b'').get(1,[])}
  if set(unit_ids)&defended:raise RuntimeError('Retained attackers conflict with friendly defenses; no finish sent')
  zone,target=locked_target(response,match,attempt['targetId'])
- if not target or target['playerId']!=match['opponentId'] or target['status']!=2 or zone['state'] not in (2,3) or not quests.character_target(target):raise RuntimeError('The exact admitted enemy squad is not natively locked; no finish sent')
+ if not target or target['status']==2 and not cells(target.get('squad') or b''):
+  # Native request: territory_map_id field2, integer match_id field3.
+  away=session.rpc('TerritoryRpc','GetTournamentMatchAwayStatus',field(2,match['eventId'])+field(3,match['matchId']))
+  participant=decode(first(away,1,b''))
+  if text(participant,1)!=match['opponentId']:raise RuntimeError('Native away-status participant differs; no finish sent')
+  zone,target=participant_target(participant,attempt['targetId'])
+ if not target:raise RuntimeError('Fresh native status omitted the exact retained target; no finish sent')
+ if target['status']!=2:raise RuntimeError(f"Retained target is native status {target['status']} with {target['successfulDefends']} successful defenses, not locked; no finish sent")
+ if target['playerId']!=match['opponentId'] or zone['state'] not in (2,3):raise RuntimeError('The locked target owner/zone changed; no finish sent')
+ target_cells=cells(target['squad'])
+ if not target_cells or any(quests.ROSTER_UNITS.get(definition.split(':')[0],{}).get('type')!=1 for _,definition in target_cells):raise RuntimeError('The locked target has no complete native character identities; no finish sent')
  if any(failure.get(k)!=match[k] for k in ('eventId','mapId','matchId','round','endsAt','opponentId','phaseCode')) or failure.get('zoneId')!=zone['id'] or failure.get('targetId')!=target['id'] or failure.get('unitIds')!=unit_ids:
   raise RuntimeError('Captured entry admission differs from the current native context; no finish sent')
  data=getattr(session,'_last_battle_start_data',None)

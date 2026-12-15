@@ -10,14 +10,19 @@ import grand_arena as ga,grand_arena_quests as quests,gac_entry_resume as resume
 
 class ResumeFixture(GacFixture):
  used=()
- def status(self):
+ def status(self,complete=False):
   response=current_tournament();event=decode(response[4][0]);match=decode(event[2][0]);away=decode(match[3][0]);zone=decode(away[3][0]);target=decode(zone[3][0]);target[6]=[2]
+  if self.options.get('omitLockedCells') and not complete:target.pop(4,None)
   zone[3]=[pack(target)];away[3]=[pack(zone)];match[3]=[pack(away)];event[2]=[pack(match)]
   player=decode(event[8][0]);player[2]=[field(1,u)+field(2,'battle') for u in self.used];event[8]=[pack(player)]
   return {4:[pack(event)]}
  def initial(self):
   value=super().initial();value[56]=self.status()[4];return value
  def rpc(self,service,method,payload=b''):
+  if method=='GetTournamentMatchAwayStatus':
+   self.calls.append(method);self._last_rpc_updates=[]
+   assert text(decode(payload),2)=='event' and first(decode(payload),3)==7
+   return {1:decode(decode(self.status(complete=True)[4][0])[2][0])[3]}
   if method=='GetTerritoryMapStatuses':self.calls.append(method);self._last_rpc_updates=[];return self.status()
   return super().rpc(service,method,payload)
 
@@ -41,6 +46,7 @@ class ResumeTests(unittest.TestCase):
    if mode=='already-finishing':journal.update(key,attempt_id,'finishing')
    if mode=='wrong-context':failure['accountId']='other'
    if mode=='wrong-opponent':failure['opponentId']='other'
+   if mode=='missing-locked-cells':session.options['omitLockedCells']=True
    if mode=='deadline-passed':stack.enter_context(patch.object(resume,'phase_is_open',return_value=False))
    stack.enter_context(patch.object(ledger,'for_session',return_value=journal))
    stack.enter_context(patch.object(resume,'recorded_failure',return_value=failure))
@@ -63,5 +69,9 @@ class ResumeTests(unittest.TestCase):
   self.assertEqual(quests.entry_data({1:[raw]}),raw)
   bad=field(1,123)+field(10,0)+field(4,field(1,field(1,field(1,'enemy')+field(2,'VADER:SEVEN_STAR')))+field(3,123))
   with self.assertRaises(RuntimeError):quests.entry_data({1:[bad]})
+ def test_partial_locked_status_uses_typed_native_away_read_without_reentering(self):
+  session,result,journal,key=self.run_case('missing-locked-cells')
+  self.assertIsNone(result['error'],result);self.assertEqual(session.calls.count('GetTournamentMatchAwayStatus'),1)
+  self.assertNotIn('BattleStart',session.calls);self.assertEqual(session.calls.count('BattleFinish'),1);self.assertEqual(session.calls.count('GetInitialData'),2)
 
 if __name__=='__main__':unittest.main()
