@@ -3,7 +3,7 @@ const mounted = new WeakMap();
 const TASK_TARGETS = Object.freeze({
   Quests:'questscontrols', Inventory:'inventorypanel', Characters:'collectiondrawer',
   Mods:'inventorypanel', 'Farm mods':'farmcontrols', Ships:'shipcontrols', 'Era Arena':'eraarena',
-  'Smart complete':'smartcontrols', Conquest:'conquestcontrols', Events:'eventrun',
+  'Smart complete':'smartcontrols', 'Grand Arena':'grandarenacontrols', Conquest:'conquestcontrols', Events:'eventrun',
   Dailies:'rundailies', 'Free rewards':'freeclaims', Guild:'territorycontrols',
   Farming:'farmcontrols', Shop:'shopcontrols', Bronzium:'spendally', Inbox:'inboxsection',
   Statistics:'statisticspanel',

@@ -86,6 +86,8 @@ importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
 importlib.reload(territory_war_enrollment)
+import gac_quest_journal
+importlib.reload(gac_quest_journal)
 importlib.reload(grand_arena)
 import gac_enrollment_admission
 importlib.reload(gac_enrollment_admission)
@@ -164,6 +166,8 @@ ACTIONS={
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
  'grandArena.run':dict(label='Complete eligible Grand Arena quest attacks',handler=grand_arena.run),
  'grandArena.attack-status':dict(label='Check and verify official-game Grand Arena attacks',handler=grand_arena.attack_status),
+ 'grandArena.auto':dict(label='Run current Grand Arena phase and bounded attack quests',handler=grand_arena.automatic),
+ 'grandArena.resume-entry':dict(label='Reconcile and finish one exact retained Grand Arena entry',handler=grand_arena.resume_entry,manual=True),
  'grandArena.setup':dict(label='Enroll and prepare Grand Arena 3v3/5v5 defenses',handler=grand_arena.auto_setup),
  'guild.auto-deploy-tb':dict(label='Automatically deploy eligible TB units following guild orders',handler=territory.auto_deploy_tb),
  **{f'guild.{id}':dict(label=label,handler=lambda session,payload,progress,mode=mode:territory.execute(session,payload,progress,mode)) for id,mode,label in (('scan-territories','scan','Scan guild deployments'),('preview-deployment','preview','Preview guild deployment'),('deploy','deploy','Deploy reviewed guild roster'))},
@@ -196,8 +200,8 @@ def enrich(initial,profile):
  profile['shopOffers']=shop.offers(initial,profile)
  profile['conquest']=conquest.overview(initial)
  profile['conquest']['refill']=farming.refill_quote(initial,7,profile['serverTime'])
- profile['relicFarming']=smart.relic_plan(initial,profile)
- profile['legendGoals']=legends.plans(initial,profile)
+ profile['relicFarming']=smart.relic_plan(initial,profile,nodes=profile['farming'],offers=profile['shopOffers'])
+ profile['legendGoals']=legends.plans(initial,profile,nodes=profile['farming'])
  profile['legendUpgrades']={g['id']:upgrades.quotes(initial,profile,g['id']) for g in legends.GOALS}
  profile['objectives']=objectives.overview(initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=questcombat.conditions(initial,profile)

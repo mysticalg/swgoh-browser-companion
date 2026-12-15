@@ -28,8 +28,8 @@ REPLIES={
  ('ChallengeRpc','ClaimChallenge'):((1,),2,{1,2}),
  ('SagaRpc','ClaimQuestsAndHeadlines'):((1,),2,{1,2}),
  ('PlayerRpc','ClaimEnergyReward'):((),1,{1}),
- ('BattleRpc','BattleStart'):((2,),5,{1,2,5}),
- ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17,24,25,26,27}),
+ ('BattleRpc','BattleStart'):((2,),5,{1,2,5,7}),
+ ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17,22,23,24,25,26,27}),
  ('CraftingRpc','Craft'):((1,),None,{1}),
  ('CraftingRpc','CraftConversionItem'):((1,),None,{1}),
 }
@@ -726,6 +726,7 @@ class LocalSnapshot:
      receipt=receipt or self.end_only and (battle_type in (2,3,9,11,12) or battle_type in (1,10) and known_cost is not None)
     elif self.end_only:
      receipt=receipt or bool(response.get(2)) or battle_type in (2,3,9,11,12) and bool(response.get(16) or response.get(17))
+     receipt=receipt or battle_type==9 and bool(response.get(22))
      if response.get(27):
       if battle_type!=12:raise ValueError('Era Arena banners returned for another battle type')
       banners=decode(first(response,27,b''))
@@ -789,6 +790,12 @@ class LocalSnapshot:
    if method=='BattleStart':
     identifier=first(request,1,b'')
     self.battle_identifier=identifier or None;self.battle_type=first(request,7,1);self.battle_combat=None
+    if self.battle_type==9:
+     value=text(request,11)
+     if not value.isdigit() or int(value)<=0 or not text(request,6):raise ValueError('Missing native tournament battle context')
+     self.gac_battle_context=(text(request,6),int(value))
+     if response.get(7):territory_updates.tournament_battle(initial,first(response,7,b''),event_id=self.gac_battle_context[0],match_id=self.gac_battle_context[1])
+    elif response.get(7):raise ValueError('Tournament match returned for another battle type')
     state=next((decode(r) for r in initial.get(62,[]) if first(decode(r),1,b'')==identifier),{})
     if not self.end_only and (first(state,2)!=7 or not returned_player.get(4)):raise ValueError('New mission or missing battle energy needs reconciliation')
     cost=mission_cost(identifier,1) if identifier else None
@@ -835,6 +842,10 @@ class LocalSnapshot:
    if method=='BattleFinish' and response.get(17):merge_war_status(initial,response[17])
    if method=='BattleFinish' and self.end_only:
     battle_type=first(request,7,1);rank=first(decode(first(response,16,b'')),1)
+    if response.get(22) or response.get(23):
+     context=getattr(self,'gac_battle_context',None)
+     if battle_type!=9 or not context or response.get(23) and text(response,23)!=context[0]:raise ValueError('Tournament finish returned for another battle context')
+     if response.get(22):territory_updates.tournament_battle(initial,first(response,22,b''),event_id=context[0],match_id=context[1])
     if battle_type==12:
      pvp=decode(first(initial,87,b''));arena=decode(first(pvp,4,b''));arena[10]=[1]
      if rank>0:arena[7]=[rank]
@@ -964,10 +975,14 @@ class LocalSnapshot:
   session._smart_snapshot=None
   try:profile=account_snapshot(session)
   finally:session._smart_snapshot=self
+  self.observe(profile)
   gac_setup=sys.modules.get('gac_auto_setup')
   defense_ok=gac_setup.reconcile_smart_saves(session,session._initial) if gac_setup is not None else True
-  self.observe(profile)
   if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
+  gac_quests=sys.modules.get('grand_arena_quests')
+  if gac_quests is not None:
+   gac_quests.reconcile_smart_attacks(session,session._initial)
+   if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
   return profile
 
 def tracked(fn=None,*,end_only=False):
@@ -978,6 +993,7 @@ def tracked(fn=None,*,end_only=False):
   import account_updates
   account_updates.install(type(session));account_updates.ensure_running_binding()
   local=LocalSnapshot(session,end_only=end_only);session._smart_snapshot=local;session._smart_final_scope=None
+  session._gac_final_reward_claims=None
   planning=sys.modules.get('account_planning');counts_before=planning.counts(session) if planning is not None else None
   seed=getattr(session,'_smart_start_snapshot',None);session._smart_start_snapshot=None
   if end_only and seed is not None:
@@ -1016,6 +1032,13 @@ def tracked(fn=None,*,end_only=False):
      result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
      result['error']=result.get('error') or str(failure) or 'Final account reconciliation failed; refresh before continuing'
    if getattr(local,'reconciliation_issues',None):result['reconciliationIssues']=copy.deepcopy(local.reconciliation_issues)
+   gac_claims=getattr(session,'_gac_final_reward_claims',None);session._gac_final_reward_claims=None
+   if gac_claims:
+    from rewards import RewardTotals
+    result['grandArenaRewardPickup']=gac_claims
+    merged=RewardTotals();merged.restore(result);before_receipts=merged.receipts;merged.restore(gac_claims);merged.receipts+=before_receipts;result.update(merged.snapshot())
+    if gac_claims.get('error'):
+     result['error']=result.get('error') or gac_claims['error'];result['completedWithErrors']=True;result['reconciliationNeeded']=True
    if local.daily_reset_reached or local.period_rollover:
     confirmed=local.stats['remoteSnapshots']>=2
     period=local.period_rollover or (local.daily_period.diagnostics(session._initial,profile.get('serverTime')) if local.daily_period is not None else {})

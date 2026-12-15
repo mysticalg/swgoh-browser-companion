@@ -61,6 +61,21 @@ def _layout_signature(raw):
   zones[number]=(allowed,tuple(squads))
  return zones
 
+def tournament_battle(initial,raw,*,event_id,match_id):
+ """Apply only the native match returned for the admitted type-9 battle."""
+ from smart_snapshot import upsert,encode
+ match=decode(raw)
+ if not event_id or type(match_id) is not int or first(match,8)!=match_id or not text(match,1):raise ValueError('Tournament battle returned a different match')
+ events=[decode(r) for r in initial.get(56,[]) if text(decode(r),1)==event_id]
+ if len(events)!=1 or first(events[0],3)!=match_id:raise ValueError('Tournament battle event identity is absent or ambiguous')
+ event=events[0]
+ previous=[decode(r) for r in event.get(2,[]) if first(decode(r),8)==match_id]
+ if len(previous)!=1 or text(previous[0],1)!=text(match,1):raise ValueError('Tournament battle map identity changed')
+ for tag in (2,3):
+  if text(decode(first(previous[0],tag,b'')),1)!=text(decode(first(match,tag,b'')),1):raise ValueError('Tournament battle participant identity changed')
+ event[2]=upsert(event.get(2,[]),[raw],key=lambda r:first(r,8))
+ initial[56]=upsert(initial.get(56,[]),[encode(event)])
+
 def verify(expected_initial,actual_initial):
  """Compare expected config IDs/zone squads, ignoring action normalization.
 

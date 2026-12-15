@@ -33,32 +33,52 @@ class Journal:
   return hashlib.sha256(json.dumps([player,match['eventId'],match['matchId'],match.get('round'),match['endsAt']],separators=(',',':')).encode()).hexdigest()
  def state(self,key):
   with _lock:return self.read().get(key,dict(used=[],attempts=[]))
- def begin(self,key,units,target,run_id,maximum):
+ def begin(self,key,units,target,run_id,maximum,criteria_routes=None):
   with _lock:
    rows=self.read();state=rows.setdefault(key,dict(used=[],attempts=[]))
-   reason=blocked(state,maximum,run_id)
+   reason=blocked(state,maximum,run_id,criteria_routes)
    if reason:raise RuntimeError(reason)
    if set(units)&set(state['used']):raise RuntimeError('Grand Arena units were already consumed; no repeat sent')
    row=dict(id=uuid.uuid4().hex,state='starting',units=units,targetId=target,runId=run_id,startedAt=time.time())
+   if criteria_routes is not None:row['criteriaRoutes']=criteria_routes
    state['attempts'].append(row);self.write(rows);return row['id']
  def update(self,key,identifier,state,**facts):
   with _lock:
    rows=self.read();round_row=rows[key];row=next(r for r in round_row['attempts'] if r['id']==identifier)
    row.update(state=state,updatedAt=time.time(),**facts)
-   if state in ('started','finishing','finished','verified','no-progress'):
+   if state in ('started','finishing','finished','verified','no-progress','native-finalized'):
     round_row['used']=sorted(set(round_row['used'])|set(row['units']))
    self.write(rows)
 
-def blocked(state,maximum,run_id):
+def paused_routes(state):
+ result=set()
+ for row in state.get('attempts',[]):
+  if row['state'] not in ('verified','no-progress'):continue
+  proof=row.get('questState',{})
+  for quest,values in proof.items():
+   before=values.get('before');after=values.get('after')
+   advanced=bool(before and after and (after['current']>before['current'] or after.get('claimed') and not before.get('claimed')))
+   if not advanced:result.add((quest,row.get('criteriaRoutes',{}).get(quest,'legacy-single-tag-v1')))
+ return result
+
+def blocked(state,maximum,run_id,criteria_routes=None):
  attempts=state.get('attempts',[])
  if any(r['state'] in ('starting','started','finishing','finished') for r in attempts):return 'An earlier Grand Arena entry or outcome needs authoritative reconciliation; no replay sent'
  if any(r['state']=='rejected' for r in attempts):return 'Grand Arena entry was rejected in this round; reconcile its context before another attempt'
- if any(r['state']=='no-progress' for r in attempts):return 'An earlier Grand Arena outcome advanced no saved quest counter; paused for this round'
+ if any(r['state']=='no-progress' and not r.get('questState') for r in attempts):return 'An earlier Grand Arena outcome has no saved quest proof; authoritative reconciliation is required'
+ if criteria_routes is None and any(r['state']=='no-progress' for r in attempts):return 'An earlier Grand Arena outcome advanced no saved quest counter; inspect its quest criteria before another entry'
+ if criteria_routes and any((quest,route) in paused_routes(state) for quest,route in criteria_routes.items()):return 'This Grand Arena quest criteria plan already advanced no saved counter; no repeat sent'
  if sum(r.get('runId')==run_id for r in attempts)>=maximum:return 'Grand Arena battle allowance for this account/run is exhausted'
  return None
 
 def for_session(session):
- if hasattr(session,'_gac_quest_journal'):return session._gac_quest_journal
+ if hasattr(session,'_gac_quest_journal'):
+  existing=session._gac_quest_journal
+  if not isinstance(existing,Journal):
+   # Idle feature reload preserves Session objects. Rebind the implementation
+   # without deleting or changing a durable attempt or its consumed units.
+   current=Journal(existing.path);current.memory=existing.memory;session._gac_quest_journal=current
+  return session._gac_quest_journal
  from protocol import native_session,text
  if native_session(session):
   from runtime_config import data_directory

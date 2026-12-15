@@ -17,6 +17,8 @@ if 'gac_auto_setup' in sys.modules:
  importlib.reload(sys.modules['gac_auto_setup'])
 if 'gac_attack_status' in sys.modules:
  importlib.reload(sys.modules['gac_attack_status'])
+if 'gac_entry_resume' in sys.modules:
+ importlib.reload(sys.modules['gac_entry_resume'])
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('grand-arena-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.add(('TerritoryRpc','GetTerritoryMapStatuses'))
@@ -48,7 +50,11 @@ def overview(response,player_id,now):
     for raw_squad in decode(raw_zone).get(3,[]):
      for cell in decode(first(decode(raw_squad),4,b'')).get(1,[]):
       if text(decode(cell),1):used.add(text(decode(cell),1))
-   rows.append(dict(usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
+   # Native IsFirstAttackByPlayer RVA 1ea7700: HOME attempt-completed,
+   # or an AWAY squad LOCKED/DEFEATED, proves participation already exists.
+   participation_known=bool(own and opponent and defenses and targets) and all(len(zones)==len({z['id'] for z in zones}) and all(z['id'] for z in zones) for zones in (defenses,targets)) and all(z['state']==1 or sum(z['returnedSquadStatuses'].values())==z['count'] for z in targets)
+   attacked=any(z['attemptCompleted'] for z in defenses) or any(z['returnedSquadStatuses'].get(str(s),0) for z in targets for s in (2,3))
+   rows.append(dict(participationKnown=participation_known,hasAttacked=attacked if participation_known else None,usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
  return rows
 
 def assess_defenses(initial,match):
@@ -125,6 +131,45 @@ def auto_setup(session,payload,progress):
 def attack_status(session,payload,progress):
  import gac_attack_status
  return gac_attack_status.run(session,payload,progress)
+
+def resume_entry(session,payload,progress):
+ import gac_entry_resume
+ return gac_entry_resume.run(session,payload,progress)
+
+def automatic(session,payload,progress):
+ """Phase-dispatched Smart stage; bound existing quest attacks to one entry."""
+ if payload:raise ValueError('Automatic Grand Arena does not accept outcome or spending overrides')
+ import grand_arena_quests as quests
+ profile=account_snapshot(session)
+ import gac_enrollment_admission as enrollment
+ if not enrollment.feature_admission(session._initial,profile)['eligible']:return auto_setup(session,{},progress)
+ response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
+ match,matches=_find_match(response,session,profile)
+ if not match:return auto_setup(session,{},progress)
+ rows=quests.pending(session,profile)
+ if rows:
+  profile,result=quests.run(session,profile,maximum=1,progress=progress)
+  result['automaticPhase']='Attack';result['battleLimit']=1
+ else:result=dict(results=[],automaticPhase='Attack',battleLimit=1,battles=0,error=None)
+ if not result.get('battles') and not result.get('error'):
+  if match.get('hasAttacked') is False:
+   profile,participation=quests.run(session,profile,maximum=1,progress=progress,participation=True)
+   result['results']+=participation['results'];result.update(battles=participation['battles'],error=participation.get('error'))
+   from rewards import RewardTotals
+   combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(participation);combined.receipts+=previous_receipts;result.update(combined.snapshot())
+  else:result['results'].append(dict(activity='Grand Arena participation',status='already recorded' if match.get('hasAttacked') else 'waiting',reason='Native current-round attack record already exists; no extra participation retreat sent' if match.get('hasAttacked') else 'Native participation state is incomplete; no speculative attack sent'))
+ result['phaseEvidence']={k:match[k] for k in ('eventId','mapId','matchId','round','startsAt','endsAt','opponentId','phaseCode','joined','active')}
+ if not result.get('error'):
+  import objectives,free_rewards
+  keys={'objective:'+r['id'] for r in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if r['ready'] and quests.related_reward(r)}
+  if keys:
+   profile,claims=free_rewards.claim_all_free(session,enrich_result=False,keys=keys)
+   result['rewardClaims']=claims
+   from rewards import RewardTotals
+   combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(claims);combined.receipts+=previous_receipts
+   result.update(combined.snapshot())
+   if claims.get('error'):result['error']=claims['error']
+ return finish_snapshot(session,profile),dict(result,running=False)
 
 def run(session,payload,progress):
  if 'autoSetup' in payload:

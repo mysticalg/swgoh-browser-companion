@@ -7,8 +7,9 @@ from unlocks import UNITS
 with gzip.open(Path(__file__).with_name('legend-goals.json.gz'),'rt',encoding='utf8') as f:GOALS=json.load(f)
 with open(Path(__file__).with_name('promotion-shard-costs.json'),encoding='utf8') as f:PROMOTION=json.load(f)
 
-def plans(initial,profile):
- roster={u['definition']:u for u in profile.get('roster',[])};nodes=farming.nodes(initial,profile);materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};rows=[]
+def plans(initial,profile,*,nodes=None):
+ if nodes is None:nodes=farming.nodes(initial,profile)
+ roster={u['definition']:u for u in profile.get('roster',[])};materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};rows=[]
  for goal in GOALS:
   requirements=[]
   for r in goal['requirements']:

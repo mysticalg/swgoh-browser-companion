@@ -7,6 +7,20 @@ join, purchase, battle start/finish or journal reset occurs here.
 from protocol import field,text,decode,first
 import grand_arena as ga,grand_arena_quests as quests,gac_quest_journal as ledger
 
+def retained_entry_shape(session):
+ """Credential-free typed structure only; never expose raw native packets."""
+ import hashlib
+ raw=getattr(session,'_last_battle_start_data',None)
+ if not isinstance(raw,bytes) or not raw:return dict(available=False)
+ def shape(message):return {str(k):dict(count=len(v),types=sorted({'integer' if type(x) is int else 'bytes' if isinstance(x,bytes) else type(x).__name__ for x in v})) for k,v in message.items()}
+ try:
+  data=decode(raw);encounters=[]
+  for value in data.get(4,[]):
+   row=decode(value);squad=decode(first(row,1,b''))
+   encounters.append(dict(fields=shape(row),squadFields=shape(squad),squadCellCount=len(squad.get(1,[])),unitStateCount=len(row.get(2,[])),encounterId=text(row,3)))
+  return dict(available=True,sha256=hashlib.sha256(raw).hexdigest(),byteLength=len(raw),fields=shape(data),encounters=encounters)
+ except (ValueError,TypeError,IndexError):return dict(available=True,parseable=False,byteLength=len(raw))
+
 def target_cells(target):
  """Retain only declared native identity/type fields, never raw battle stats."""
  return [dict(definition=text(cell,2),battleStatDefinition=text(decode(first(cell,6,b'')),13),squadUnitType=first(cell,12),hasUnitId=bool(text(cell,1))) for raw in decode(target.get('squad') or b'').get(1,[]) for cell in [decode(raw)]]
@@ -17,6 +31,7 @@ def inspect(session,profile,quest_ids=()):
  result=dict(readOnly=True,accountId=text(session._initial,1),serverTime=getattr(session,'server_time',profile['serverTime']),
              matches=ga.public_matches(matches),questState={q:quests.saved_progress(session,dict(id=q)) for q in quest_ids},
              replayAllowed=False)
+ result['retainedEntryShape']=retained_entry_shape(session)
  if not match:
   result.update(reason='No current joined unexpired attack phase; no battle sent',attempts=[]);return result
  rows=quests.pending(session,profile)

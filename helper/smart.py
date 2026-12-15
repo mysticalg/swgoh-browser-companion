@@ -34,8 +34,12 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=int('campaigns' in steps and ('quests' in steps or auto))
  return max(1,n)
 
-def relic_plan(initial,profile):
- materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};nodes=farming.nodes(initial,profile);offers=shop.offers(initial,profile);rows=[]
+def relic_plan(initial,profile,*,nodes=None,offers=None):
+ # Full enrichment already built these time-sensitive views for this exact
+ # snapshot. Reuse them only when explicitly supplied by that caller.
+ if nodes is None:nodes=farming.nodes(initial,profile)
+ if offers is None:offers=shop.offers(initial,profile)
+ materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};rows=[]
  for target in RELICS:
   matches=[n for n in nodes if target['name'] in farming.DROPS.get(n['id'],[]) and not n['blocked']]
   rows.append(dict(**target,owned=materials.get(target['id'],0),nodes=[dict(id=n['id'],cost=n['cost'],energyType=n['energyType'],name=n['name']) for n in sorted(matches,key=lambda n:(n['cost'],n['id']))],shopOffers=sum(o.get('iconId')==target['id'] for o in offers),source='Cleared farming node' if matches else 'No direct cleared farming node; check earned event/raid rewards, shop or scavenger conversion'))
@@ -413,6 +417,6 @@ def run(session,payload,progress):
   results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]
  if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
- if not error and 'gac' in steps:stage('Grand Arena enrollment and defense setup',lambda:grand_arena.run(session,dict(autoSetup=True),observe))
+ if not error and 'gac' in steps:stage('Grand Arena setup and attack quests',lambda:grand_arena.automatic(session,{},observe))
  if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},observe))
  return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**task_failures.reporting(failures,error),**totals.snapshot())
