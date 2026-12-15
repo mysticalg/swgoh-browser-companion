@@ -399,7 +399,9 @@ function show(raw){lastStatus=raw;updateStatusDetailsView(raw);registerPrivateAc
 
  }}
 
-function schedulePoll(delay){clearTimeout(timer);if((dialog.open||lastStatus?.busy)&&!requesting)timer=setTimeout(poll,delay);}
+// Dashboard setup can invalidate the first response while the dialog is still
+// closed. Keep retrying until one status is accepted, then use normal idle rules.
+function schedulePoll(delay){clearTimeout(timer);if((!lastStatus||dialog.open||lastStatus?.busy)&&!requesting)timer=setTimeout(poll,delay);}
 
 async function poll(){
 
