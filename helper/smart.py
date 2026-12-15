@@ -191,12 +191,18 @@ def run(session,payload,progress):
   rows=[];daily_spent=0;daily_credits=0;daily_error=None;daily_totals=RewardTotals();daily_sims=0
   def remaining_allowance():return min(max(0,budget-spent-daily_spent),farming.balance(profile,2))
   def remaining_credits():return max(0,min(farming.balance(profile,1),upgrade_limit-daily_credits-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict))))
-  def run_daily(label,callback,simulation=False,upgrade=False):
+  def run_daily(label,callback,simulation=False,upgrade=False,training_attempt=None):
    nonlocal profile,daily_spent,daily_credits,daily_error,daily_sims
    job_control.checkpoint();observe(dict(current='Dailies first · '+label,crystalsSpent=daily_spent,sims=daily_sims,running=True))
    before=farming.balance(profile,2);before_credits=farming.balance(profile,1);value=callback();profile,result=value[:2]
    if isinstance(result,list):result=dict(results=result)
-   rows.extend(result.get('results',[]))
+   rejected=task_failures.training_rejection(result.get('rejection'))
+   blocked=bool(training_attempt is not None and training_attempt.rejected and rejected.get('serverCode')==32
+                and rejected.get('unitFingerprint')==training_attempt.fingerprint and rejected.get('base')==training_attempt.base)
+   if blocked:
+    training_attempt.failure._training_rejection=rejected
+    rows.append(dict(activity=label,status='blocked candidate',reason=rejected['name']+' training: RECORDNOTFOUND; candidate excluded for this run',rejectedAction=rejected,creditsSpent=0))
+   else:rows.extend(result.get('results',[]))
    reported=result.get('crystalsSpent',result.get('spent',0) if simulation else 0)
    daily_spent+=max(0,before-farming.balance(profile,2),reported if type(reported) is int else 0)
    if upgrade:daily_credits+=max(0,before_credits-farming.balance(profile,1),result.get('creditsSpent',0))
@@ -209,6 +215,9 @@ def run(session,payload,progress):
      rejected=task_failures.training_rejection(result.get('rejection'))
      if rejected:failure._training_rejection=rejected
     raise failure
+   if blocked:
+    operation_log.emit(rejected['name']+': daily training record unavailable; choosing a different owned candidate without another account snapshot','warning')
+    return dict(result,error=None,blockedTrainingCandidate=rejected)
    if result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[])):
     uncertain=next((r.get('activity') or r.get('title') for r in result.get('results',[]) if r.get('status')=='unverified'),label)
     daily_error=result.get('error') or str(uncertain)+' could not be confirmed; stopped without retrying'
@@ -226,7 +235,10 @@ def run(session,payload,progress):
   # Low-level roster dailies are actions, not open-ended achievement goals.
   # Admit a single owned training step or already-owned gear slot at a time.
   for fragment,kind,label in (('train_character','level','Train a single character'),('slot_equipment','gear','Daily Character Gear slot')):
-   for _ in range(min(10,activities.remaining(profile,fragment))):
+   from daily_training_recovery import scoped as training_scope,rejected_bases
+   successes=0;maximum=min(10,activities.remaining(profile,fragment))
+   for _ in range(maximum+(3 if kind=='level' else 0)):
+    if successes>=maximum:break
     if daily_error:break
     daily=activities.task(profile,fragment)
     if not daily or not activities.remaining(profile,fragment):break
@@ -236,6 +248,7 @@ def run(session,payload,progress):
     choices=[]
     for unit in profile.get('roster',[]):
      if UNITS.get(unit['definition'],{}).get('type')!=1:continue
+     if kind=='level' and unit['definition'] in rejected_bases(session):continue
      target=unit.get('level',1)+1 if kind=='level' else unit.get('gear',1)+1
      if kind=='level' and target>profile.get('level',0):continue
      req=dict(base=unit['definition'],name=unit['definition'],kind=kind,target=target)
@@ -243,13 +256,28 @@ def run(session,payload,progress):
      quoted=upgrades.quotes(session._initial,profile,'QUESTS',requirements=[req])
      allowed='training' if kind=='level' else 'gear-slot'
      for quote in quoted:
-      if quote['kind']==allowed and quote['credits']<=remaining_credits():choices.append((quote['credits'],unit['definition'],req))
+      if quote['kind']==allowed and quote['credits']<=remaining_credits():choices.append((quote['credits'],unit['definition'],req,quote))
     if not choices:
-     rows.append(dict(activity=label,status='blocked',reason='No eligible owned training droids or gear slot fits the remaining upgrade credit limit'));break
-    req=min(choices,key=lambda row:row[:2])[2];before_daily=activities.remaining(profile,fragment)
-    run_daily(label,lambda:upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=remaining_credits()),observe,requirements=[req],max_actions=1,enrich_result=False,batch_actions=False),upgrade=True)
+     reason='No eligible owned training droids or gear slot fits the remaining upgrade credit limit'
+     if kind=='level' and rejected_bases(session):
+      blocked=next(row['rejectedAction'] for row in reversed(rows) if row.get('rejectedAction'))
+      daily_error='No eligible alternative daily training candidate remains after '+blocked['name']+' training to level '+str(blocked['target'])+' (RECORDNOTFOUND); stopped without retrying'
+      reason=daily_error
+     rows.append(dict(activity=label,status='blocked',reason=reason));break
+    *_,req,quote=min(choices,key=lambda row:row[:2]);before_daily=activities.remaining(profile,fragment)
+    callback=lambda:upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=remaining_credits()),observe,requirements=[req],max_actions=1,enrich_result=False,batch_actions=False)
+    if kind=='level':
+     with training_scope(session,quote,daily['id']) as attempt:outcome=run_daily(label,callback,upgrade=True,training_attempt=attempt)
+     if outcome.get('blockedTrainingCandidate'):
+      if len(rejected_bases(session))>=3:
+       daily_error='Three distinct daily training candidates returned RECORDNOTFOUND; stopped without retrying';break
+      continue
+    else:outcome=run_daily(label,callback,upgrade=True)
     if activities.remaining(profile,fragment)>=before_daily:
-     rows.append(dict(activity=label,status='blocked',reason='Daily counter did not advance; no further roster action attempted'));break
+     rows.append(dict(activity=label,status='blocked',reason='Daily counter did not advance; no further roster action attempted'))
+     if kind=='level' and rejected_bases(session):daily_error=daily_error or 'Daily training counter did not advance; stopped without retrying'
+     break
+    successes+=1
   # The ordinary resource helper uses held energy only. Fill an outstanding
   # native daily target with bounded verified SIMs/refills, never an optional
   # material/gear objective or an arbitrary all-energy farming loop.
@@ -293,7 +321,8 @@ def run(session,payload,progress):
    if daily_error:break
    run_daily(label,lambda callback=callback:callback(session))
   if not daily_error:run_daily('claim completed dailies',lambda:free_rewards.claim_all_free(session))
-  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error=daily_error,**daily_totals.snapshot())
+  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error=daily_error,
+                      blockedTrainingCandidates=[row['rejectedAction'] for row in rows if row.get('rejectedAction')],**daily_totals.snapshot())
  # Opt-in can close while long daily/quest work is running. This free signup
  # uses native event/map status and its exact phase deadline, then dailies keep
  # their priority over all other optional account mutations.

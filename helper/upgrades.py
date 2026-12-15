@@ -227,6 +227,9 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
    from objectives import upgrade_group
    requirements=upgrade_group(session._initial,profile,focus)
   candidates=quotes(session._initial,profile,payload['legendGoal'],requirements=requirements) if requirements is not None else quotes(session._initial,profile,payload['legendGoal'])
+  from daily_training_recovery import rejected_bases
+  excluded=rejected_bases(session)
+  if excluded:candidates=[row for row in candidates if row['kind']!='training' or row['base'] not in excluded]
   for candidate in candidates:
    if candidate['kind']=='training' and candidate['credits']>budget-spent:
     available=budget-spent;selected=[];xp=0;credits=0

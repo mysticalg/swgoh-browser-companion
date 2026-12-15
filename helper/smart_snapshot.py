@@ -635,6 +635,9 @@ class LocalSnapshot:
    valid=False;issue('territory','defenseLayoutMatches',True,False)
   if not conquest_updates.matches(self.initial,self.session._initial):
    valid=False;issue('conquest','stateMatches',True,False)
+  if getattr(self,'_daily_training_rejected_bases',None):
+   import daily_training_recovery
+   valid=daily_training_recovery.verify(self.initial,self.session._initial,issue,_mod_signature) and valid
   expected_era=decode(first(self.initial,84,b''))
   if 5 in expected_era:
    actual_era=decode(first(self.session._initial,84,b''))
