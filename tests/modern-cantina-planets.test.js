@@ -85,6 +85,42 @@ test('abort during image decode rolls back resources before attaching; later ext
  await assert.rejects(attach(r,{signal:controller.signal,imageDecoder:async raw=>{const im=await image(raw);im.close=()=>closed++;controller.abort();return im;}}),/aborted/);
  assert.equal(closed,1);for(const[o,m,h]of before){assert.equal(o.material,m);assert.equal(o.onBeforeRender,h);}const p=await attach(r),o=r.objects.get('3498'),foreign=new T.MeshBasicMaterial(),hook=()=>{};o.material=foreign;o.onBeforeRender=hook;p.dispose();assert.equal(o.material,foreign);assert.equal(o.onBeforeRender,hook);r.dispose();
 });
+test('disposal preserves changed and added material-array slots from later owners',async()=>{
+ for(const mode of ['changed','added','changed-and-added','empty','metadata','accessor']){
+  const r=fixture(),o=r.objects.get('3498'),original=o.material,originalSlot=original[0],p=await attach(r),replacement=o.material,owned=replacement[0],foreign=new T.MeshBasicMaterial(),extra=new T.MeshBasicMaterial();let released=0;owned.addEventListener('dispose',()=>released++);
+  if(mode==='changed'||mode==='changed-and-added')replacement[0]=foreign;
+  if(mode==='added'||mode==='changed-and-added')replacement.push(extra);
+  if(mode==='empty')replacement.length=0;
+  if(mode==='metadata')replacement.foreignOwner='retained';
+  if(mode==='accessor')Object.defineProperty(replacement,'0',{get:()=>foreign,configurable:true});
+  p.dispose();p.dispose();assert.equal(o.material,replacement);assert.equal(released,1);
+  if(mode==='changed'||mode==='changed-and-added')assert.equal(replacement[0],foreign);
+  if(mode==='added')assert.equal(replacement[0],originalSlot);
+  if(mode==='added'||mode==='changed-and-added')assert.equal(replacement[1],extra);
+  if(mode==='empty')assert.equal(replacement.length,0);
+  if(mode==='metadata'){assert.equal(replacement.foreignOwner,'retained');assert.equal(replacement[0],originalSlot);}
+  if(mode==='accessor'){assert.equal(replacement[0],foreign);assert.equal(typeof Object.getOwnPropertyDescriptor(replacement,'0').get,'function');}
+  r.dispose();foreign.dispose();extra.dispose();
+ }
+});
+test('same-container source slot edits during awaited decode abort attachment without overwriting a later owner',async()=>{
+ for(const mode of ['changed','added']){
+  const r=fixture(),o=r.objects.get('3498'),original=o.material,foreign=new T.MeshBasicMaterial(),before=[...r.objects.values()].map(o=>[o,o.material,o.onBeforeRender]);let resume,entered,first=true,created=0,closed=0;
+  const waiting=new Promise(resolve=>entered=resolve),released=new Promise(resolve=>resume=resolve);
+  const pending=attach(r,{imageDecoder:async raw=>{if(first){first=false;entered();await released;}const im=await image(raw);created++;im.close=()=>closed++;return im;}});
+  await waiting;if(mode==='changed')original[0]=foreign;else original.push(foreign);resume();
+  await assert.rejects(pending,/source material slots changed/);assert.equal(created,closed);assert.equal(o.material,original);assert.equal(mode==='changed'?original[0]:original[1],foreign);
+  for(const[node,material,hook]of before){assert.equal(node.material,material);assert.equal(node.onBeforeRender,hook);}r.dispose();foreign.dispose();
+ }
+});
+test('wrong preexisting images and duplicate nativeTextureId tags are ignored in favor of owned verified PNG decodes',async()=>{
+ const r=fixture(),foreignImages=[{width:2,height:3,close(){throw Error('Foreign image closed');}},{width:99,height:88,close(){throw Error('Foreign image closed');}}],foreignTextures=foreignImages.map(image=>new T.Texture(image));let foreignDisposals=0,created=0,closed=0;
+ for(const t of foreignTextures){t.userData.nativeTextureId='resources.assets:298';t.anisotropy=16;t.addEventListener('dispose',()=>foreignDisposals++);}
+ r.objects.get('3498').material[0].map=foreignTextures[0];r.objects.get('3679').material[0].map=foreignTextures[1];
+ const p=await attach(r,{imageDecoder:async raw=>{const im=await image(raw);created++;im.close=()=>closed++;return im;}}),m=draw(r);
+ assert.equal(created,8);assert.equal(p.diagnostics().ownedImages,8);assert(!foreignTextures.includes(m.uniforms.pAtmo.value));assert.equal(m.uniforms.pAtmo.value.image.width,64);assert.equal(m.uniforms.pAtmo.value.image.height,64);assert.equal(m.uniforms.pAtmo.value.anisotropy,1);
+ p.dispose();assert.equal(closed,8);assert.equal(foreignDisposals,0);r.dispose();for(const t of foreignTextures)t.dispose();
+});
 test('actual immutable room admits the exact three original draws without changing native state or resources',async()=>{
  const prior=globalThis.createImageBitmap;globalThis.createImageBitmap=async blob=>image(await blob.arrayBuffer());let room,p;
  const actualFetcher=async(url,opts={})=>{opts.signal?.throwIfAborted();const u=new URL(url),path=decodeURIComponent(u.pathname.slice(10));assert(path.startsWith('assets/cantina-modern/')||path==='assets/cantina-modern-runtime/support.json');return new Response(await fs.readFile(path));};

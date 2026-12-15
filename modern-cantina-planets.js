@@ -67,7 +67,16 @@ export async function attachModernPlanets({room,THREE:T,resolveAsset,fetcher=glo
  const check=()=>{if(dead||signal?.aborted||room.isDisposed())throw abort();};
  function dispose(){
   if(dead)return;dead=true;controller.abort();signal?.removeEventListener('abort',dispose);
-  for(const r of records){if(r.object.onBeforeRender===r.installed)r.object.onBeforeRender=r.prior;if(r.object.material===r.replacement)r.object.material=r.original;}
+  for(const r of records){
+   if(r.object.onBeforeRender===r.installed)r.object.onBeforeRender=r.prior;
+   if(r.object.material!==r.replacement)continue;
+   if(!Array.isArray(r.replacement)){r.object.material=r.original;continue;}
+   // A later owner can edit this same public array in place. Restore the
+   // original array identity only while its complete contents remain ours.
+   const slot=Object.getOwnPropertyDescriptor(r.replacement,'0'),ownsSlot=slot?.value===r.material&&slot.writable;
+   if(ownsSlot&&r.replacement.length===1&&Reflect.ownKeys(r.replacement).length===2&&slot.enumerable&&slot.configurable)r.object.material=r.original;
+   else if(ownsSlot)r.replacement[0]=Array.isArray(r.original)?r.original[0]:r.original;
+  }
   for(const m of materials)m.dispose();materials.clear();
   for(const t of ownedTextures)t.dispose();ownedTextures.clear();
   for(const image of ownedImages)image.close();ownedImages.clear();textures.clear();textureProofs.clear();
@@ -83,23 +92,21 @@ export async function attachModernPlanets({room,THREE:T,resolveAsset,fetcher=glo
   check();const bytes=await read(PREFIX+'scene-spec.json',PLANET837_SCENE_SHA256),source=JSON.parse(new TextDecoder().decode(bytes)),shader=source.shaders.find(s=>s.id==='resources.assets:837');
   sourceSelection(shader);await read(PREFIX+shader.originalSerializedPath,PLANET837_SHADER_SHA256);
   const meta=source.meshes.find(m=>m.id==='unity default resources:10207');assert(meta?.sha256===meshPin&&meta.vertexCount===515,'Pinned planet sphere differs');
-  const meshBytes=await read(PREFIX+meta.path,meshPin),objects=new Map(),borrowed=new Map();
+  const meshBytes=await read(PREFIX+meta.path,meshPin),objects=new Map();
   root.traverse(o=>{
    if(o.isMesh){const id=o.userData.nativeRendererId;assert(!id||!objects.has(id),'Ambiguous original renderer');if(id)objects.set(id,o);}
-   for(const m of [o.material].flat().filter(Boolean))for(const v of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.userData.nativeTextureId)borrowed.set(v.userData.nativeTextureId,v);
   });
   const acquire=async slot=>{
    const key=slot.texture||'builtin:'+slot.property;if(textures.has(key))return textures.get(key);
    let texture;
    if(slot.texture){
     const tm=source.textures.find(t=>t.id===slot.texture),raw=await read(PREFIX+tm.path,tm.pngSha256),settings=tm.metadata.m_TextureSettings;
-    texture=borrowed.get(slot.texture);
-    if(!texture){
-     const image=await imageDecoder(raw);try{check();assert(image?.width===tm.metadata.m_Width&&image?.height===tm.metadata.m_Height,'Decoded planet image dimensions differ');}catch(error){image?.close?.();throw error;}
-     ownedImages.add(image);texture=new T.Texture(image);ownedTextures.add(texture);
-     texture.flipY=false;texture.premultiplyAlpha=false;texture.colorSpace=T.NoColorSpace;texture.wrapS=wrap(T,settings.m_WrapU);texture.wrapT=wrap(T,settings.m_WrapV);
-     texture.magFilter=texture.minFilter=settings.m_FilterMode===0?T.NearestFilter:T.LinearFilter;texture.generateMipmaps=false;texture.anisotropy=settings.m_Aniso;texture.name=tm.name;texture.userData.nativeTextureId=tm.id;texture.needsUpdate=true;
-    }
+    // A nativeTextureId tag is not decoded-pixel provenance. Own these eight
+    // tiny, hash-verified source images rather than trusting ambient textures.
+    const image=await imageDecoder(raw);try{check();assert(image?.width===tm.metadata.m_Width&&image?.height===tm.metadata.m_Height,'Decoded planet image dimensions differ');}catch(error){image?.close?.();throw error;}
+    ownedImages.add(image);texture=new T.Texture(image);ownedTextures.add(texture);
+    texture.flipY=false;texture.premultiplyAlpha=false;texture.colorSpace=T.NoColorSpace;texture.wrapS=wrap(T,settings.m_WrapU);texture.wrapT=wrap(T,settings.m_WrapV);
+    texture.magFilter=texture.minFilter=settings.m_FilterMode===0?T.NearestFilter:T.LinearFilter;texture.generateMipmaps=false;texture.anisotropy=settings.m_Aniso;texture.name=tm.name;texture.userData.nativeTextureId=tm.id;texture.needsUpdate=true;
     assert(texture.colorSpace===T.NoColorSpace&&texture.flipY===false&&texture.premultiplyAlpha===false&&texture.wrapS===wrap(T,settings.m_WrapU)&&texture.wrapT===wrap(T,settings.m_WrapV)&&texture.magFilter===(settings.m_FilterMode===0?T.NearestFilter:T.LinearFilter)&&texture.minFilter===texture.magFilter&&texture.generateMipmaps===false&&tm.metadata.m_MipCount===1&&settings.m_MipBias===0&&texture.anisotropy===settings.m_Aniso,'Original planet sampler/texture contract differs');
    }else{
     const prop=shader.parsedForm.m_PropInfo.m_Props.find(p=>p.m_Name===slot.property),name=prop?.m_DefTexture.m_DefaultName;
@@ -119,6 +126,9 @@ export async function attachModernPlanets({room,THREE:T,resolveAsset,fetcher=glo
   for(const binding of PLANET837_BINDINGS){
    check();const object=objects.get(binding.renderer),native=source.renderers.find(r=>r.id===binding.renderer),materialSource=source.materials.find(m=>m.id===binding.material),original=object?.material,originals=[original].flat();
    assert(object?.isMesh&&!object.isSkinnedMesh&&!object.isInstancedMesh&&object.userData.nativeNodeId===binding.node&&!object.userData.staticBatched&&native?.mesh===meta.id&&native.materials.join(',')===binding.material&&originals.length===1&&originals[0]?.userData.nativeMaterialId===binding.material,'Original planet renderer/material binding differs');
+   const originalKeys=Array.isArray(original)?Reflect.ownKeys(original):null,originalDescriptors=originalKeys?.map(key=>[key,Object.getOwnPropertyDescriptor(original,key)]);
+   assert(!Array.isArray(original)||original.length===1&&originalDescriptors.every(([,d])=>'value' in d),'Original planet material slots require source data properties');
+   const originalSlotCheck=()=>!originalKeys||Reflect.ownKeys(original).length===originalKeys.length&&originalKeys.every((key,i)=>Reflect.ownKeys(original)[i]===key)&&originalDescriptors.every(([key,before])=>{const current=Object.getOwnPropertyDescriptor(original,key);return current&&'value' in current&&Object.is(current.value,before.value)&&current.writable===before.writable&&current.enumerable===before.enumerable&&current.configurable===before.configurable;});
    const invalid=binding.material==='resources.assets:20'?['_EMISSIVEOCEAN_OFF']:[];
    assert(materialSource.shader===shader.id&&materialSource.native.m_ValidKeywords.join(',')==='_HOLOGRAM_ON'&&JSON.stringify(materialSource.native.m_InvalidKeywords)===JSON.stringify(invalid)&&materialSource.native.m_CustomRenderQueue===-1&&!materialSource.native.disabledShaderPasses.length,'Unsupported planet material state');
    const geometryCheck=geometryLease(object,meta,meshBytes),values=planet837MaterialValues(materialSource,shader),uniforms={cb0:{value:new Float32Array(76)},cb1:{value:new Float32Array(28)},cb2:{value:new Float32Array(184)},cb3:{value:new Float32Array(16)},cb4:{value:new Float32Array(84)}};
@@ -129,26 +139,27 @@ export async function attachModernPlanets({room,THREE:T,resolveAsset,fetcher=glo
    const stateKeys=['vertexShader','fragmentShader','transparent','side','depthTest','depthWrite','depthFunc','blending','blendSrc','blendDst','blendSrcAlpha','blendDstAlpha','blendEquation','blendEquationAlpha','colorWrite','stencilWrite','toneMapped','wireframe'],state=Object.fromEntries(stateKeys.map(key=>[key,material[key]]));
    const uniformCheck=()=>{assert(stateKeys.every(key=>Object.is(material[key],state[key])),'Planet native pass/shader ownership drift');assert(material.uniforms===uniforms&&Object.entries(rows).every(([name,row])=>uniforms[name]===row.uniform&&row.uniform.value===row.array),'Planet uniform ownership drift');for(const[,name]of slots)textureProofs.get(uniforms[name].value)();};
    const replacement=Array.isArray(original)?[material]:material,prior=object.onBeforeRender;
+   const materialOwned=()=>object.material===replacement&&(!Array.isArray(replacement)||Object.getOwnPropertyDescriptor(replacement,'0')?.value===material);
    const installed=function(renderer,scene,camera,geometry,drawMaterial,...rest){
     if(this!==object)return prior?.call(this,renderer,scene,camera,geometry,drawMaterial,...rest);
     prior?.call(this,renderer,scene,camera,geometry,drawMaterial,...rest);
     if(drawMaterial!==material)return;
-    check();assert(object.material===replacement,'Planet material ownership drift');uniformCheck();
+    check();assert(materialOwned(),'Planet material ownership drift');uniformCheck();
     const size=renderer.getDrawingBufferSize(new T.Vector2()),derived=context.matcap(object,camera,time,[size.x,size.y]),frame=getFrame({object,renderer,camera,time,derived});
     check();
     const staged=packPlanet837Uniforms(values,frame);
-    check();assert(object.material===replacement,'Planet material ownership drift');uniformCheck();geometryCheck();
+    check();assert(materialOwned(),'Planet material ownership drift');uniformCheck();geometryCheck();
     assert(staged.cb1[24]===size.x&&staged.cb1[25]===size.y,'Planet frame must use actual physical viewport');
     for(const[name,array]of Object.entries(staged))uniforms[name].value.set(array);
     material.uniformsNeedUpdate=true;lastProvenance=staged.frame;
    };
-   records.push({object,original,replacement,prior,installed,material,geometryCheck});
+   records.push({object,original,replacement,prior,installed,material,geometryCheck,originalSlotCheck});
   }
-  check();for(const r of records){r.geometryCheck();assert(r.object.material===r.original&&r.object.onBeforeRender===r.prior,'Planet source owner changed during attachment');}
+  check();for(const r of records){r.geometryCheck();assert(r.object.material===r.original&&r.object.onBeforeRender===r.prior,'Planet source owner changed during attachment');assert(r.originalSlotCheck(),'Planet source material slots changed during attachment');}
   for(const r of records){r.object.material=r.replacement;r.object.onBeforeRender=r.installed;}
   return {
    update(elapsed){check();assert(Number.isFinite(elapsed)&&elapsed>=0,'Finite nonnegative parent planet clock required');time=elapsed;},
-   diagnostics:()=>({disposed:dead,time,rendererIds:records.map(r=>r.object.userData.nativeRendererId),programs:PLANET837_PROGRAM_PINS,nativeActiveLightingVerified:false,nativeFinalTargetVerified:false,visibilityChanged:false,nativeSamplerPolicy:'source-exact; external display-policy changes reject; no shared mutation',geometryGuard:{scalarComparisonsPerDraw:6424,maximumPerThreeDrawFrame:19272,mode:'in-place bit-equivalent values plus references/groups'},lastFrame:lastProvenance?{...lastProvenance}:null,ownedTextures:ownedTextures.size,ownedImages:ownedImages.size,paths:[...paths]}),
+   diagnostics:()=>({disposed:dead,time,rendererIds:records.map(r=>r.object.userData.nativeRendererId),programs:PLANET837_PROGRAM_PINS,nativeActiveLightingVerified:false,nativeFinalTargetVerified:false,visibilityChanged:false,texturePolicy:'owned decode of eight hash-verified PNGs; ambient nativeTextureId tags ignored',nativeSamplerPolicy:'source-exact; external display-policy changes reject; no shared mutation',geometryGuard:{scalarComparisonsPerDraw:6424,maximumPerThreeDrawFrame:19272,mode:'in-place bit-equivalent values plus references/groups'},lastFrame:lastProvenance?{...lastProvenance}:null,ownedTextures:ownedTextures.size,ownedImages:ownedImages.size,paths:[...paths]}),
    dispose
   };
  }catch(error){dispose();throw error;}

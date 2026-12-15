@@ -8,15 +8,25 @@ attachModernPlanets({room,THREE,resolveAsset,fetcher,signal,getFrame}) requires
 the existing cached-room's fast isDisposed() probe. Call update(seconds)
 from the existing room clock, and dispose() before native room teardown.
 The three source geometry/material bindings and every consumed PNG are
-hash-admitted. Borrowed textures and original materials are never disposed.
+hash-admitted. All eight PNGs are decoded into this adapter's own textures.
+Ambient nativeTextureId tags, even duplicates, are not pixel provenance and
+are ignored. Preexisting textures and original materials are never disposed.
 The adapter restores only its own still-current hook/material substitutions.
+If a later owner edits the replacement material array in place, disposal
+preserves foreign changed/added slots. It restores slot0 only if that slot is
+still its own material, and restores the original whole array identity only
+when the replacement still contains exactly the one owned slot.
+The original material-array slots, length and property descriptors are
+snapshotted before asynchronous acquisition, and rechecked before installation.
+An in-place source-array change while awaiting an image rejects attachment
+atomically and preserves that later owner's array/hook changes.
 
 The source-exact sampler contract is deliberate: original aniso1, raw color
 space, one-level point/bilinear repeat. Later changes to sampler/image/default
 bytes reject before uniform commit. The parent's High texture-filtering pass
 currently raises anisotropy on all uniform textures. Before any integration,
-the parent needs an explicit837 native-sampler opt-out/provider policy; already
-High-mutated borrowed samplers are rejected. This module never repairs or
+the parent needs an explicit837 native-sampler opt-out/provider policy.
+Preexisting High-mutated textures are ignored. This module never repairs or
 mutates a shared texture to accommodate that policy.
 
 The geometry proof deliberately retains in-place writes:4120 Float32 values
