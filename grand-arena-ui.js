@@ -63,25 +63,40 @@ export function renderGrandArena(data,request){
  // foreground account's report for an aggregate or mismatched inspection.
  const matching=!scope.all&&scope.valid&&accountCode(data.profile?.allyCode)===scope.code;
  const results=matching&&record(data.actionResults)?data.actionResults:{};
- const automatic=results['grandArena.auto'],smart=results['smart.run'];
- const stage=record(smart?.details)?smart.details['Grand Arena setup and attack quests']:null;
- if(record(automatic))renderAutomaticReport(box,'Last direct helper report',automatic,null,Date.now());
- if(record(stage)){
-  renderAutomaticReport(box,'Last Smart Complete Grand Arena report',stage,smart.grandArenaRewardPickup,Date.now());
-  if(smart.error)box.append(el('p',`Smart Complete stopped: ${smart.error}`));
- }else if(smart?.running)box.append(el('p','Smart Complete is running; Grand Arena has not reported an outcome in this run.'));
- if(record(automatic)||record(stage))box.append(el('p','Each report belongs to its named action. Check the phase again for a fresh deadline.'));
+ const foreground=matching&&record(data.foregroundActionResults)?data.foregroundActionResults:{};
+ const sources=[{label:foreground===results?'Connected account':'Selected account',results}];
+ if(foreground!==results)sources.push({label:'Connected account',results:foreground});
+ const seen=new Set(),checks=[];let reported=false;
+ for(const source of sources){
+  const automatic=source.results['grandArena.auto'],smart=source.results['smart.run'];
+  const stage=record(smart?.details)?smart.details['Grand Arena setup and attack quests']:null;
+  if(record(automatic)&&!seen.has(automatic)){
+   seen.add(automatic);reported=true;
+   renderAutomaticReport(box,`Last direct helper report · ${source.label}`,automatic,null,Date.now());
+  }
+  if(record(stage)&&!seen.has(stage)){
+   seen.add(stage);reported=true;
+   renderAutomaticReport(box,`Last Smart Complete Grand Arena report · ${source.label}`,stage,smart.grandArenaRewardPickup,Date.now());
+   if(smart.error)box.append(el('p',`Smart Complete stopped: ${smart.error}`));
+  }else if(!record(stage)&&smart?.running&&!seen.has(smart)){
+   seen.add(smart);box.append(el('p',`${source.label}: Smart Complete is running; Grand Arena has not reported an outcome in this run.`));
+  }
+  const checked=source.results['grandArena.attack-status'];
+  if(record(checked)&&!seen.has(checked)){seen.add(checked);checks.push({label:source.label,result:checked});}
+ }
+ if(reported)box.append(el('p','Each report belongs to its named action and account source. Check the phase again for a fresh deadline.'));
 
  const check=el('button','Check phase and official-game attacks');check.disabled=!canRun;check.onclick=()=>submit('/api/action/grandArena.attack-status');box.append(check);
- const result=results['grandArena.attack-status'];
- if(!record(result)){if(matching)box.append(el('p','Check the phase for the current opponent, deadline and locked quest roster. You can also play an attack in the official game and verify it here.'));return;}
- box.append(el('h4','Last phase / official-game check'));
- for(const m of rows(result.matches)){
-  box.append(el('p',phaseLine(m,null,Date.now())));
-  for(const z of rows(m.targets))for(const t of rows(z.remainingSquadRows))box.append(el('p',`${t.playerName||'Opponent squad'} · ${number(t.power)?t.power.toLocaleString():'Unknown'} power · ${count(t.successfulDefends)??0} successful defenses · ${z.state===2||z.state===3?'Reachable':'Locked'}`));
+ if(!checks.length){if(matching)box.append(el('p','Check the phase for the current opponent, deadline and locked quest roster. You can also play an attack in the official game and verify it here.'));return;}
+ for(const {label,result} of checks){
+  box.append(el('h4',`Last phase / official-game check · ${label}`));
+  for(const m of rows(result.matches)){
+   box.append(el('p',phaseLine(m,null,Date.now())));
+   for(const z of rows(m.targets))for(const t of rows(z.remainingSquadRows))box.append(el('p',`${t.playerName||'Opponent squad'} · ${number(t.power)?t.power.toLocaleString():'Unknown'} power · ${count(t.successfulDefends)??0} successful defenses · ${z.state===2||z.state===3?'Reachable':'Locked'}`));
+  }
+  for(const q of rows(result.questPlans))box.append(el('p',`${q.description}: ${q.current}/${q.target} · ${q.eligibleSquad?'Locked quest squad available':q.reason||'Quest squad unavailable'}`));
+  box.append(el('p',result.verification?`${result.verification.status}${result.verification.outcome?` · ${result.verification.outcome}`:''}: ${result.verification.reason||''}`:result.reason||result.error||'No attack verification returned.'));
+  for(const q of rows(result.verification?.questDeltas))box.append(el('p',`${q.questId}: ${q.before?.current??'?'} → ${q.current?.current??'?'}${q.newlyClaimed?' · reward claimed':''}`));
  }
- for(const q of rows(result.questPlans))box.append(el('p',`${q.description}: ${q.current}/${q.target} · ${q.eligibleSquad?'Locked quest squad available':q.reason||'Quest squad unavailable'}`));
- if(result.baselineAvailable){const verify=el('button','Verify played attack and quests');verify.disabled=!canRun;verify.onclick=()=>submit('/api/action/grandArena.attack-status',{verify:true});box.append(verify);}
- box.append(el('p',result.verification?`${result.verification.status}${result.verification.outcome?` · ${result.verification.outcome}`:''}: ${result.verification.reason||''}`:result.reason||result.error||'No attack verification returned.'));
- for(const q of rows(result.verification?.questDeltas))box.append(el('p',`${q.questId}: ${q.before?.current??'?'} → ${q.current?.current??'?'}${q.newlyClaimed?' · reward claimed':''}`));
+ if(checks.some(({result})=>result.baselineAvailable)){const verify=el('button','Verify played attack and quests');verify.disabled=!canRun;verify.onclick=()=>submit('/api/action/grandArena.attack-status',{verify:true});box.append(verify);}
 }

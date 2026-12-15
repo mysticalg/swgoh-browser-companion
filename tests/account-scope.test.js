@@ -89,6 +89,48 @@ test('individual results and balances belong to that account and never replace g
  assert.deepEqual(scopedAccountData(data,{code:'123456789'}).actionResults,{'quests.complete':{account:'First'}});
 });
 
+test('inspecting the foreground account retains its exact Grand Arena and Smart reports',()=>{
+ const data=fixture();data.busy=false;
+ data.actionResults={'smart.run':{details:{'Grand Arena setup and attack quests':{battles:1,results:[{status:'progress verified'}]}}},'grandArena.auto':{battles:1},'grandArena.attack-status':{matches:[{phase:'Attack'}]}};
+ const cached={allyCode:'123456789',name:'First',objectives:[{id:'cached-quest'}]};
+ const inspected=scopedAccountData(data,{code:'123-456-789',cached});
+ assert.deepEqual(inspected.actionResults,{});
+ assert.equal(inspected.foregroundActionResults,data.actionResults);
+ assert.deepEqual(inspected.profile.objectives,cached.objectives);
+ assert.deepEqual(scopedAccountData(data,{all:true,cached}).actionResults,{});
+ assert.deepEqual(scopedAccountData(data,{all:true,cached}).foregroundActionResults,{});
+ assert.deepEqual(scopedAccountData(data,{code:'987654321',cached:{allyCode:'987654321'}}).actionResults,{});
+ assert.deepEqual(scopedAccountData(data,{code:'987654321',cached:{allyCode:'987654321'}}).foregroundActionResults,{});
+ assert.deepEqual(scopedAccountData({...data,profile:{}}).foregroundActionResults,{});
+ assert.deepEqual(scopedAccountData({...data,profile:{allyCode:'123'}}).foregroundActionResults,{});
+});
+
+test('a cached foreground inspection cannot replace explicit action reports with old group history',()=>{
+ const data=fixture();data.actionResults={'smart.run':{source:'foreground',details:{'Grand Arena setup and attack quests':{battles:1}}}};
+ data.multiRun={path:'/api/action/smart.run',accounts:[{allyCode:'123456789',result:{source:'old-group',battles:0}}]};
+ const cached={allyCode:'123456789'};
+ let inspected=scopedAccountData(data,{code:'123456789',cached});
+ assert.equal(inspected.foregroundActionResults,data.actionResults);
+ assert.equal(inspected.actionResults['smart.run'].source,'old-group');
+ data.multiRun.path='/api/action/grandArena.auto';
+ inspected=scopedAccountData(data,{code:'123456789',cached});
+ assert.equal(inspected.foregroundActionResults,data.actionResults);
+ assert.equal(inspected.actionResults['grandArena.auto'].source,'old-group');
+});
+
+test('foreground inspection keeps separate selected-account reports without inventing collision chronology',()=>{
+ const data=fixture();data.actionResults={'smart.run':{source:'foreground'}};
+ data.accountRuns={'123456789':{path:'/api/action/grandArena.auto',updatedAt:999,accounts:[{allyCode:'123456789',result:{source:'selected-account',battles:1}}]}};
+ const inspected=scopedAccountData(data,{code:'123456789',cached:{allyCode:'123456789'}});
+ assert.deepEqual(inspected.actionResults,{'grandArena.auto':{source:'selected-account',battles:1}});
+ assert.equal(inspected.foregroundActionResults,data.actionResults);
+ data.accountRuns['123456789'].path='/api/action/smart.run';
+ const collision=scopedAccountData(data,{code:'123456789',cached:{allyCode:'123456789'}});
+ assert.equal(collision.actionResults['smart.run'].source,'selected-account');
+ assert.equal(collision.foregroundActionResults['smart.run'].source,'foreground');
+ assert.equal(scopedAccountData(data,{code:'123456789'}).foregroundActionResults,data.actionResults);
+});
+
 
 test('live controls queue refreshes and single-account refills without starting a second job',()=>{
  const context={supported:true,busy:true,all:true,codes:['123-456-789','987654321'],target:'123456789',requestId:'one'};
