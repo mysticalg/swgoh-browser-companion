@@ -42,6 +42,7 @@ class BattleSession(Squad):
             data = field(1, 42) + field(10, 1) + field(4, field(3, 'COLISEUM_ENCOUNTER_1'))
             return {1: [data]}
         self.finish_request = decode(payload)
+        if self.failure == 'currency':self.wallet -= 1
         if self.failure == 'lost':
             raise TimeoutError('fixture')
         if self.failure != 'no-entry':
@@ -176,6 +177,17 @@ class ColiseumEntries(unittest.TestCase):
         self.assertIsNone(usage['reason'])
         self.assertEqual(usage['used'],2)
         self.assertEqual(usage['remaining'],13)
+
+    def test_final_resource_failure_preserves_independent_score_proof(self):
+        session=BattleSession()
+        session.failure='currency'
+        _, report=coliseum.run(session,{},lambda _:None)
+        self.assertIsNotNone(report['error'])
+        self.assertTrue(report['scoreEntryVerified'])
+        self.assertEqual(report['results'][-1]['status'],'score entry verified')
+        self.assertEqual(session.calls.count('GetInitialData'),2)
+        self.assertFalse(getattr(session,'_coliseum_pending',None))
+        self.assertTrue(any(row['state']=='verified' for row in self.journal(session).memory.values()))
 
     def test_no_free_attempts_never_enters_or_buys_a_reset(self):
         session = BattleSession()

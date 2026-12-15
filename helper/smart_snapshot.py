@@ -1012,9 +1012,21 @@ class LocalSnapshot:
   session._smart_snapshot=None
   try:profile=account_snapshot(session)
   finally:session._smart_snapshot=self
-  self.observe(profile)
+  observation_error=None
+  try:self.observe(profile)
+  except RuntimeError as failure:observation_error=failure
   gac_setup=sys.modules.get('gac_auto_setup')
   defense_ok=gac_setup.reconcile_smart_saves(session,session._initial) if gac_setup is not None else True
+  if observation_error is not None:
+   # The fresh native snapshot can independently settle an accepted Coliseum
+   # entry and quarantine mismatched GAC saves. Preserve the original failure
+   # and do not dispatch any post-final reward mutations from this branch.
+   coliseum=sys.modules.get('coliseum')
+   if final and coliseum is not None:
+    try:coliseum.reconcile(session,profile)
+    except RuntimeError:
+     pass
+   raise observation_error
   if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
   gac_quests=sys.modules.get('grand_arena_quests')
   if gac_quests is not None:

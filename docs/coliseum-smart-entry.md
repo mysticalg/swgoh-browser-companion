@@ -41,5 +41,7 @@ Shahnit failed the session validity check before any account snapshot, upgrade o
 
 The current feature provides minimal client-reported score entries and roster preparation. It does not optimize boss damage. This scoped check does not establish completion of unrelated Smart activities.
 
-The frontend production build passed. The focused offline suite passed 123 checks. Local main commit 11146d5 owns the implementation.
+The frontend production build passed. The focused offline suite passed 131 checks. The implementation is committed on local main.
+
+Finalization also settles confirmed Coliseum entries and quarantines pending GAC defense saves when the closing snapshot reveals a separate resource or defense mismatch. The original failure remains visible, and this failure branch sends no reward mutations.
 
