@@ -1,4 +1,5 @@
 import {createHologramFactory, sha} from './assets/cantina-modern-hologram-shaders/factory.mjs';
+import {createModernCantinaDrawContext} from './modern-cantina-draw-context.js';
 
 /** Parent coordinate/texture bridge for the pinned original 687/821 programs.
  * The room contains one Unity→Three reflection; remove it only for native
@@ -7,6 +8,9 @@ export async function attachModernHolograms({room, THREE:T, resolveAsset, fetche
   textureFetcher=fetcher, signal, getFrame, sourceFactory=createHologramFactory, sourcePath='assets/cantina-modern-hologram-shaders/source.json'}={}) {
   const unity=room?.root?.children.find(node=>node.name==='unity-native-space');
   if(!unity || typeof getFrame!=='function')throw TypeError('Original Unity mounting frame and explicit physical render frame required');
+  // The pinned factory copies this borrowed scratch synchronously. Injected
+  // factories keep the original fresh-value ownership contract below.
+  const nativeDrawContext=sourceFactory===createHologramFactory?createModernCantinaDrawContext({THREE:T,unity}):null;
   const read=async(path,loader=fetcher,loadSignal=signal)=>{loadSignal?.throwIfAborted();const r=await loader(resolveAsset(path),{signal:loadSignal});if(!r.ok)throw Error('Native hologram asset HTTP '+r.status);const b=await r.arrayBuffer();loadSignal?.throwIfAborted();return b;};
   const sourceBytes=await read(sourcePath);
   const shared=new Map(),owned=new Set();let api;
@@ -17,6 +21,7 @@ export async function attachModernHolograms({room, THREE:T, resolveAsset, fetche
   try {
     api=await sourceFactory({THREE:T,sourceBytes,signal,outputContract:'source-raw-gamma',
       drawContext(object,camera){
+        if(nativeDrawContext)return nativeDrawContext.hologram(object,camera);
         const inverse=unity.matrixWorld.clone().invert(),view=camera.matrixWorldInverse.clone().multiply(unity.matrixWorld);
         const nativeProjection=camera.projectionMatrix.clone(),e=nativeProjection.elements;
         // Original D3D clip Z is [0,w], GL clip Z is [-w,w]. XY/W stay identical.
