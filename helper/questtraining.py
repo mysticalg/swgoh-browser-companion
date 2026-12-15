@@ -35,6 +35,9 @@ def run(session,payload,progress):
  budget=payload.get('creditLimit',0);maximum=payload.get('maxLessons',20)
  if type(budget)!=int or not 0<=budget<=10**12 or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose valid training credit and lesson limits')
  profile=account_snapshot(session);spent=0;crystals=0;results=[];totals=RewardTotals();seen=set();error=None;completed=0;unavailable={};attempted=0
+ from daily_training_recovery import rejected_bases
+ from rewards import item_name
+ unavailable.update({base:dict(base=base,name=item_name('character',base),serverCode=32,reason='Daily training record unavailable in this Smart run') for base in rejected_bases(session)})
  for _ in range(maximum+3):
   if attempted>=maximum:break
   job_control.checkpoint();lesson=None

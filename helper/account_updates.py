@@ -8,10 +8,12 @@ import copy,functools,sys,time,uuid,importlib
 import account_inspection
 importlib.reload(account_inspection)
 import account_planning
+import daily_training_recovery
+importlib.reload(daily_training_recovery)
 
 _state=None
 _lock=None
-_INSTALL_VERSION=12
+_INSTALL_VERSION=13
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','guild','guildId','guildMemberLevel','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 # Native Conquest previews have no inventory receipt or purchase.
@@ -286,6 +288,7 @@ def install(session_class=None):
   # including a failed/uncertain write, forces a fresh server verification.
   pair=tuple(args[:2]);payload=args[2] if len(args)>2 else kwargs.get('payload',b'');read_only=read_only_rpc(pair,payload);local=getattr(self,'_smart_snapshot',None)
   if local is not None:local.before_rpc(*pair)
+  daily_training_recovery.dispatched(self,pair,payload)
   if not read_only:
    self._account_read_cache=None;self._account_enriched_cache=None
    if pair!=('PlayerRpc','GetInitialData'):self._smart_final_scope=None
@@ -299,7 +302,8 @@ def install(session_class=None):
    # A failed pure lookup cannot have spent or changed account values. Its
    # exception still reaches task/session failure policy; only an attempted
    # mutation makes the held projection uncertain.
-   if local is not None and not read_only and not rejected_free_tw_join(pair,payload,failure):
+   if (local is not None and not read_only and not rejected_free_tw_join(pair,payload,failure)
+       and not daily_training_recovery.retain_rejected(self,pair,payload,failure)):
     code=getattr(failure,'code',None)
     reason=f'{pair[0]}.{pair[1]}: server response code {code}' if type(code) is int else f'{pair[0]}.{pair[1]}: request could not be confirmed ({type(failure).__name__})'
     local.unavailable(reason);self._account_read_cache=None;self._account_enriched_cache=None
