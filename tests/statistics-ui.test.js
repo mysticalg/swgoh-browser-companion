@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {progressMetrics,statisticsInRange,recordAccountStatistics,statisticsHistory} from '../statistics-ui.js';
+import {createStatisticsIdb} from './fixtures/statistics-idb.mjs';
 
 test('progress metrics keep confirmed account values and derive tracked totals',()=>{
  const metrics=progressMetrics({level:42,highestGalacticPower:123456,rosterCount:17,currencies:[{type:1,quantity:900},{type:2,quantity:40},{type:19,quantity:800}],energy:[{type:1,current:90},{type:5,current:30}],objectives:[{tasks:[{current:3},{current:5}]}],wars:[{battlesCompleted:4}],conquest:{completedBattles:6}});
@@ -38,4 +39,22 @@ test('single-account view records all cached alts without erasing detailed metri
   recordAccountStatistics({accountBalances:{accounts:[{allyCode:'444555666',name:'Two',level:35}]}});
   assert.equal(writes,2);
  }finally{delete globalThis.localStorage;}
+});
+
+test('UI chart reads use hydrated memory and durable reducers without reparsing or rewriting legacy caches',async()=>{
+ const fixture=createStatisticsIdb(),before={storage:globalThis.localStorage,idb:globalThis.indexedDB};let legacyReads=0,writes=0;
+ globalThis.indexedDB=fixture.indexedDB;
+ globalThis.localStorage={getItem(key){if(key==='swgoh-progress-history-v1'||key==='swgoh-confirmed-telemetry-v1')legacyReads++;return null;},setItem(){writes++;},removeItem(){}};
+ try{
+  recordAccountStatistics({profile:{allyCode:'111222333',name:'One',snapshotRevision:'r1',syncedAt:1800000000,currencies:[{type:1,quantity:100}]}});
+  assert.equal(statisticsHistory('111222333').at(-1).metrics.credits,100);await fixture.controls.flush();
+  recordAccountStatistics({profile:{allyCode:'111222333',name:'One',snapshotRevision:'r2',syncedAt:1800000001,currencies:[{type:1,quantity:150}]}});await fixture.controls.flush();
+  assert.equal(fixture.controls.inspect('progress').value.accounts['111222333'].totals.creditsGained,50);
+  for(let i=0;i<30;i++)assert.equal(statisticsHistory('111222333').at(-1).metrics.credits,150);
+  assert.equal(legacyReads,2);assert.equal(writes,0);
+ }finally{
+  if(before.storage===undefined)delete globalThis.localStorage;else globalThis.localStorage=before.storage;
+  if(before.idb===undefined)delete globalThis.indexedDB;else globalThis.indexedDB=before.idb;
+  statisticsHistory();
+ }
 });
