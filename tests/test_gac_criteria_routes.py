@@ -8,6 +8,11 @@ from protocol import decode,text,first
 from test_grand_arena_quests import tournament
 
 class CriteriaRoutes(unittest.TestCase):
+ def test_native_tag_variant_distinguishes_special_without_percentage_retries(self):
+  def row(tags):return dict(gacRequirement=dict(effect='featcounter_shield_buff',effectTags=tags),gacProvider=dict(criteriaRevision='native-full-effect-tags-v1'))
+  ordinary=row(['featcounter_shield_buff','shield_buff','shield_buff_20pct'])
+  self.assertEqual(gac.criteria_route(ordinary),gac.criteria_route(row(['featcounter_shield_buff','shield_buff','shield_buff_50pct'])))
+  self.assertNotEqual(gac.criteria_route(ordinary),gac.criteria_route(row(['featcounter_shield_buff','special_shield_buff'])))
  def test_idle_reload_rebinds_retained_journal_without_resetting_attempts(self):
   import types,importlib
   old=ledger.Journal();identifier=old.begin('round',['used'],'target','run',1,{})

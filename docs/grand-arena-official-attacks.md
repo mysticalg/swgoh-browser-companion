@@ -115,7 +115,26 @@ Unique Buffs has a separate pinned Ackbar/Vader provider path with actual rare
 buff classifications. No synthetic unique-buff tag or blanket buff alias is
 introduced. The client-reported count policy is capped at twenty per objective,
 so the shared ten-count cap cannot strand an eighteen-count remaining goal.
+The remaining Debuffs objective has a separate client-reported cap of one
+hundred, matching its displayed target. Other effect objectives retain twenty.
 Only final saved quest deltas and accepted claim grants establish completion.
+
+Debuffs, bonus moves/assists, stun, friendly dispels and daze now use exact
+reachable native grants from the chosen ability's frozen catalogue tier.
+The tracker emits all actual descriptive tags, including `countable_debuff`,
+`paralysis_debuff`, `daze_debuff`, `dispel_ally` and `bonus_move` only when those
+tags are present on the selected grant. Friendly targets use native wire side2;
+enemy targets use wire side3. Unknown references, missing ownership/ranks,
+positive status-marker requirements and unsupported target filters fail closed.
+Recorded context conditions remain explicit client-reported permitted casts,
+not observed native turns. Bonus moves also use native criteria field21,
+`player_out_of_turn_moves`. Only actual saved server changes establish which
+achievement aggregates these native counters.
+
+Conditional buff fallback providers now use their exact co-reported native tags
+and an explicit conditional-execution qualification. Replay fingerprints include
+the actual tag set so ordinary/special variants differ, while a percentage
+change alone cannot bypass a no-progress pause.
 
 A saved no-progress result pauses that objective and criteria revision, preserving
 every consumed unit and the durable attempt. A different quest or corrected

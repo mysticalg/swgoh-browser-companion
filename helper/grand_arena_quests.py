@@ -15,6 +15,8 @@ import gac_buff_counter_tags as buff_tags
 importlib.reload(buff_tags)
 import gac_frozen_abilities as frozen_abilities
 importlib.reload(frozen_abilities)
+import gac_effect_criteria as effect_criteria
+importlib.reload(effect_criteria)
 
 def requirement(description,owned):
  import questcombat as qc
@@ -28,6 +30,8 @@ def requirement(description,owned):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_retribution',supported=True)
  if re.fullmatch(r'Gain Unique buffs [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
   return dict(mode='grand-arena',outcome='win',uniqueBuffs=True,supported=True)
+ for expression,tag in ((r'Inflict [\d,]+ debuffs','countable_debuff'),(r'Gain [\d,]+ bonus moves or assists','bonus_move'),(r'Stun enemies [\d,]+ times','paralysis_debuff'),(r'Dispel allies [\d,]+ times','dispel_ally'),(r'Daze enemies [\d,]+ times','daze_debuff')):
+  if re.fullmatch(expression+r' in (?:the )?Grand Arena\.?',description,re.I):return dict(mode='grand-arena',outcome='win',nativeEffect=tag,supported=True)
  return None
 
 def pending(session,profile,quest_id=None):
@@ -56,7 +60,11 @@ def select_squad(match,rows,excluded=()):
  pool=eligible_roster(match,excluded);by_base={row['base']:row for row in pool};selected=[];targets=[]
  for row in rows:
   req=row['gacRequirement'];base=req.get('unitDefinition');selected_provider=None;native_proof=None
-  if req.get('participation'):
+  if req.get('nativeEffect'):
+   chosen,native_proof=effect_criteria.choose(pool,selected,req['nativeEffect'],qc.DATA['abilities'],qc.DATA['units'])
+   if not chosen:continue
+   base=chosen['base']
+  elif req.get('participation'):
    if not pool:continue
    base=min(pool,key=lambda u:(u.get('level',0),u.get('gear',0),u['id']))['base']
   elif req.get('uniqueBuffs'):
@@ -72,6 +80,8 @@ def select_squad(match,rows,excluded=()):
    owner,native_proof=next(((p,proof) for p,proof in proven if proof),(None,None))
    if owner is None:owner=next(iter(candidates),None)
    if not owner:continue
+   if native_proof is None:
+    native_proof=dict(buff_tags.resolve(req['effect'],owner['ability'],frozen_abilities.admitted(owner,by_base[owner['unit']])),criteriaRevision='native-full-effect-tags-v1',qualification='Client-reported conditional buff execution; native tags proven, cast conditions not simulated')
    base=owner['unit']
   unit=by_base.get(base)
   if not unit:continue
@@ -83,8 +93,9 @@ def select_squad(match,rows,excluded=()):
    provider=dict(unit=base,ability=selected_provider['ability'],skill=selected_provider['skill'],nativeTier=admitted['nativeRecordedSkillTier'],abilityCatalogueTier=tier,tierSource=admitted['abilityTierSource'],tags=list(tags),sourceVersion=rare_buffs.PROVENANCE['version'],criteriaRevision='native-full-effect-tags-v1')
    row=dict(row,gacRequirement=dict(req,effectTags=list(tags)),gacProvider=provider)
   elif native_proof:
-   admitted=frozen_abilities.admitted(native_proof,unit);actual=buff_tags.resolve(req['effect'],native_proof['ability'],admitted)
-   native_proof.update(tags=list(actual['tags']),sourceVersion=buff_tags.PROVENANCE['version'],nativeTier=admitted['nativeRecordedSkillTier'],abilityCatalogueTier=admitted['abilityCatalogueTier'],tierSource=admitted['abilityTierSource'])
+   if req.get('effect'):
+    admitted=frozen_abilities.admitted(native_proof,unit);actual=buff_tags.resolve(req['effect'],native_proof['ability'],admitted)
+    native_proof.update(tags=list(actual['tags']),sourceVersion=buff_tags.PROVENANCE['version'],nativeTier=admitted['nativeRecordedSkillTier'],abilityCatalogueTier=admitted['abilityCatalogueTier'],tierSource=admitted['abilityTierSource'])
    row=dict(row,gacRequirement=dict(req,effectTags=native_proof['tags']),gacProvider=native_proof)
   targets.append(row)
  if not targets:return None,'Required quest characters or a native mapped effect ability owner are not available in the locked, unused tournament roster'
@@ -101,8 +112,12 @@ def character_target(target):
 def criteria_route(row):
  req=row['gacRequirement'];provider=row.get('gacProvider',{})
  if not provider:return 'legacy-single-tag-v1'
- family=next((tag for tag in ('special_buff','countable_special_buff') if tag in req.get('effectTags',[])),'unknown') if req.get('uniqueBuffs') else req.get('effect','squad-win')
- return provider['criteriaRevision']+':'+family
+ family=next((tag for tag in ('special_buff','countable_special_buff') if tag in req.get('effectTags',[])),'unknown') if req.get('uniqueBuffs') else req.get('nativeEffect',req.get('effect','squad-win'))
+ # A special variant can have a different actual server predicate. Fingerprint
+ # the native reported tag set, never the unit ID or merely its percentage.
+ tags=[tag for tag in req.get('effectTags',[]) if not re.search(r'\d+pct',tag)]
+ fingerprint=hashlib.sha256('\n'.join(sorted(tags)).encode()).hexdigest()[:12]
+ return provider['criteriaRevision']+':'+family+':'+fingerprint
 
 def criteria(targets,squad,max_size=5):
  import questcombat as qc
@@ -110,9 +125,10 @@ def criteria(targets,squad,max_size=5):
  for row in targets:
   req=row['gacRequirement']
   tags=req.get('effectTags') or [req.get('effect')]
-  for tag in tags:ordinary.append(dict(row,kind='buff-gain' if tag else 'squad-win',tag=tag,category=None))
+  for tag in tags:ordinary.append(dict(row,kind='effect-attempt' if req.get('nativeEffect') else 'buff-gain' if tag else 'squad-win',tag=tag,category=None))
  counters={};scalars={}
  for row in ordinary:
+  if row['gacRequirement'].get('nativeEffect')=='bonus_move':scalars[21]=max(scalars.get(21,0),min(row['remaining'],20))
   for number,values in decode(qc.stats(row,squad)).items():
    for value in values:
     if isinstance(value,int):scalars[number]=max(scalars.get(number,0),value)
@@ -120,7 +136,7 @@ def criteria(targets,squad,max_size=5):
      item=decode(value);key=(number,text(item,1));count=first(item,2)
      # This remains the authorized client-reported policy, not simulated
      # casts. The old shared ten-count cap must not strand an 18/20 goal.
-     if number==3 and row.get('gacProvider'):count=min(row['remaining'],20)
+     if number==3 and row.get('gacProvider'):count=min(row['remaining'],100 if row['gacRequirement'].get('nativeEffect')=='countable_debuff' else 20)
      counters[key]=max(counters.get(key,0),count)
  scalars[10]=max_size
  return b''.join(field(n,field(1,tag)+field(2,count)) for (n,tag),count in sorted(counters.items()))+b''.join(field(n,count) for n,count in sorted(scalars.items()))

@@ -47,7 +47,7 @@ class GacQuestTests(unittest.TestCase):
   starts=[decode(payload) for _,method,payload in self.session.calls if method=='BattleStart'];self.assertEqual(len(starts),1);start=starts[0];self.assertEqual(text(start,11),'7');self.assertEqual(text(start,6),'event');self.assertEqual(first(start,7),9);self.assertEqual(text(start,8),'enemy-squad');self.assertNotIn(5,start)
   squad=decode(first(start,4));self.assertEqual(first(squad,4),55);self.assertIn('HANSOLO:SEVEN_STAR',[text(decode(c),2) for c in squad[1]])
   finish=next(decode(p) for _,m,p in self.session.calls if m=='BattleFinish');self.assertEqual(first(finish,3),1);self.assertNotIn(11,finish)
-  criteria=decode(first(finish,10));self.assertEqual(first(criteria,10),3);self.assertEqual([(text(decode(raw),1),first(decode(raw),2)) for raw in criteria.get(3,[])],[('featcounter_shield_buff',10)])
+  criteria=decode(first(finish,10));self.assertEqual(first(criteria,10),3);effects={text(decode(raw),1):first(decode(raw),2) for raw in criteria.get(3,[])};self.assertEqual(effects['featcounter_shield_buff'],10);self.assertEqual(effects['shield_buff'],10)
   self.assertTrue(any(r['status']=='waiting' and r['questId']=='han' for r in result['results']))
  def test_closed_phase_or_missing_locked_roster_never_starts_a_battle(self):
   for options in [dict(phase=1),dict(missing_roster=True)]:

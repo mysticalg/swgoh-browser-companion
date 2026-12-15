@@ -16,6 +16,7 @@ class RetributionTests(unittest.TestCase):
   with patch.dict(ga.DATA,{'maps':{'map':dict(configId='3v3')}}):
    plan,reason=quests.select_squad(self.match(),[row])
   self.assertIsNone(reason);self.assertEqual(plan['units'][0]['base'],'GENERALKENOBI')
+  self.assertIn('retribution',plan['targets'][0]['gacRequirement']['effectTags']);self.assertIn('conditional',plan['targets'][0]['gacProvider']['qualification'])
   stats=decode(quests.criteria([row],plan['squad'],plan['maxSize']))
   self.assertEqual([(text(decode(r),1),first(decode(r),2)) for r in stats[3]],[('featcounter_retribution',10)])
   self.assertEqual(first(stats,10),3)
