@@ -21,18 +21,19 @@ def attempt_usage(initial,mission,now):
    return first(status,2) if not first(status,5,1) or seconds(first(status,4))>now else 0
  return 0
 
-def entry_limit(initial,mission,now):
+def entry_limit(initial,mission,now,*,_decode_row=None):
+ decode_row=decode if _decode_row is None else _decode_row
  difficulty={4:'NORMAL_DIFF',5:'HARD_DIFF',6:'NIGHTMARE_DIFF',7:'SPECIAL_DIFF'}.get(mission['difficulty'])
  scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
  for raw in initial.get(33,[]):
-  status=decode(raw)
+  status=decode_row(raw)
   if text(status,1) not in (scope,scope+':'+mission.get('mission',''),mission.get('cap')):continue
   expiry=seconds(first(status,4))
   if first(status,5,1) and expiry<=now:continue
   maximum=CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions',0)
   if maximum and first(status,2)>=maximum:return dict(reason='Daily attempts used; waiting for reset',resetAt=expiry,attemptsUsed=first(status,2),attemptsMax=maximum)
  for raw in initial.get(31,[]):
-  status=decode(raw);expiry=seconds(first(status,2))
+  status=decode_row(raw);expiry=seconds(first(status,2))
   if text(status,1) in (scope,mission.get('cooldown')) and expiry>now:return dict(reason='Event is on cooldown',resetAt=expiry)
  return None
 

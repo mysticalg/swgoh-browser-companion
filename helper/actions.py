@@ -80,6 +80,7 @@ import connection,session_recovery
 importlib.reload(connection);importlib.reload(session_recovery)
 importlib.reload(energy_refills)
 importlib.reload(receipt_state)
+import events;importlib.reload(events)
 importlib.reload(farming)
 importlib.reload(shop)
 importlib.reload(conquest_feats)

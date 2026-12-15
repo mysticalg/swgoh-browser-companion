@@ -26,16 +26,25 @@ def refill_quote(initial,kind,now,apply_policy=True):
  return energy_refills.filter_quote(quote,kind) if apply_policy else quote
 
 def nodes(initial,profile):
- from events import entry_limit
- rows=[]
+ from events import entry_limit,decode as decode_limit
+ rows=[];decoded_limits={};refills={}
+ def limit_row(raw):
+  # Keep the original scan order and decode only rows actually visited.
+  # Native bytes are immutable; mutable offline adapters are not cached.
+  if type(raw) is not bytes:return decode_limit(raw)
+  if raw not in decoded_limits:decoded_limits[raw]=decode_limit(raw)
+  return decoded_limits[raw]
+ def node_refill(kind):
+  if kind not in refills:refills[kind]=refill_quote(initial,kind,profile['serverTime'])
+  return copy.deepcopy(refills[kind])
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=first(status,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
   if not m or first(status,2)!=7 or not m['grind'] or m['conditionalCost'] or m['campaign'] in ('EVENTS','SHIP_EVENTS') or len(m['cost'])!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity'):continue
-  limit=entry_limit(initial,m,profile['serverTime'])
+  limit=entry_limit(initial,m,profile['serverTime'],_decode_row=limit_row)
   drops=DROPS.get(key,[])
-  rows.append(dict(id=key,name=f"{m['campaign']} · {m['map']} · {m['node']} · {m['mission']} · {localize(m['nameKey'])}"+(' · '+', '.join(drops) if drops else ''),energyType=kind,cost=cost,blocked=limit['reason'] if limit else None,refill=refill_quote(initial,kind,profile['serverTime'])))
+  rows.append(dict(id=key,name=f"{m['campaign']} · {m['map']} · {m['node']} · {m['mission']} · {localize(m['nameKey'])}"+(' · '+', '.join(drops) if drops else ''),energyType=kind,cost=cost,blocked=limit['reason'] if limit else None,refill=node_refill(kind)))
  return rows
 
 def balance(profile,currency):return next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==currency),0)
