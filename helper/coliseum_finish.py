@@ -188,13 +188,13 @@ def _runtime(runtime, report, combat_settings, finish_settings, event_window):
         and runtime.opening_applied and any(row.get('action') == 'native opening move completed' for row in runtime.trace),
         'Terminal state has no complete native bootstrap/opening-move provenance')
     machine = runtime.turn_machine
-    _require(machine is not None and machine.status in (2, 3, 4) and machine.override in (0, 1)
+    _require(machine is not None and machine.status in (1, 2, 3, 4) and machine.override in (0, 1, 3)
         and machine.core_status == 0 and not machine.has_quit and machine.processing_state is None
         and (machine.immediate_state == 42 or machine.immediate_state is None and lifecycle.pending_state(machine) == 44),
         'Actual pending native terminal42/44 checkpoint is required')
-    _require(any(row.get('action') == 'native turn conditions evaluated'
-        and row.get('status') == machine.status and row.get('immediateState') == 42 for row in runtime.trace),
-        'A terminal integer cannot substitute for actual native turn-condition completion')
+    try:terminal=execution.terminal_boundary_ready(runtime,require_recording=True)
+    except ValueError as error:raise UnsupportedColiseumFinish(str(error)) from error
+    _require(terminal,'A terminal integer cannot substitute for actual native turn-condition completion')
     _require(runtime._active_tape is None and not runtime._event_depth and not runtime._pending_death_lifecycle()
         and not runtime.outcome, 'Native gameplay callbacks or scripted status remain unresolved')
     _require(isinstance(combat_settings, settings.CombatSettings) and type(combat_settings) is not settings.FinishSettings

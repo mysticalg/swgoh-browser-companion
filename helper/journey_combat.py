@@ -50,6 +50,7 @@ import journey_damage_modifiers as damage_modifiers
 import journey_recovery_modifiers as recovery_modifiers
 import journey_battle_type_query as battle_type_query
 import journey_source_damage as source_damage
+import journey_scripted_outcome as scripted_outcome
 import coliseum_configuration
 import coliseum_encounter
 import coliseum_records as native_records
@@ -388,6 +389,9 @@ class CombatRuntime:
   self.round_state=turns.RoundState()
   self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
   self.turn_machine=None
+  self.native_scripted_outcome_build=None
+  self.native_scripted_outcome_allowed=()
+  self.native_scripted_outcome_events=[]
   self.native_critical_constants=None # Explicit captured GameConstants, not UI critical percentages.
   self.native_allow_chance_mechanics=None
   self.native_resistance_config=None
@@ -519,6 +523,44 @@ class CombatRuntime:
 
  def _require_round_finished(self):
   if self.round_state.pending_owner is not None:raise UnsupportedCombat('Finish the pending native round before another combat operation')
+
+ def configure_native_scripted_outcomes(self,*,native_build,allowed_overrides=(3,)):
+  """Admit source-ported status-override writes before any gameplay.
+
+  Current connected Coliseum admission is DEFEAT only. The isolated leaf
+  component also describes other native flags; their complete victory/star
+  routing is not silently admitted by this configuration.
+  """
+  if self.trace or self.deaths or self.native_scripted_outcome_events:raise UnsupportedCombat('Configure native scripted outcomes before gameplay')
+  if native_build!=scripted_outcome.BUILD or type(allowed_overrides) is not tuple or allowed_overrides!=(3,):raise UnsupportedCombat('Only source-qualified native scripted defeat is admitted')
+  self.native_scripted_outcome_build=native_build;self.native_scripted_outcome_allowed=allowed_overrides
+
+ def validate_native_scripted_outcome(self,*,require_recording=False):
+  """Validate sealed gameplay provenance, never a diagnostic terminal integer."""
+  events=self.native_scripted_outcome_events
+  if self.native_scripted_outcome_build!=scripted_outcome.BUILD or self.native_scripted_outcome_allowed!=(3,) or type(events) is not list or not events:raise UnsupportedCombat('Actual executed native scripted outcome is required')
+  if type(require_recording) is not bool:raise UnsupportedCombat('Explicit native scripted recording requirement is required')
+  recorder=getattr(self,'native_recording',None)
+  if require_recording and not isinstance(recorder,native_records.NativeRecorder):raise UnsupportedCombat('Native scripted outcome requires its actual record controller')
+  for event in events:
+   if not isinstance(event,scripted_outcome.NativeExecution) or event.native_build!=self.native_scripted_outcome_build or event.data_version!=self.data.get('version') or event.owner not in self.units:raise UnsupportedCombat('Native scripted execution identity is unavailable')
+   effect=self.data['effect'].get(event.effect_id)
+   try:
+    if scripted_outcome.effect_digest(effect)!=event.effect_digest:raise UnsupportedCombat('Native scripted definition changed after execution')
+    if type(event.context_value) is not float:raise UnsupportedCombat('Native scripted context value is absent')
+    scalar=f32(event.context_value);params=set(effect.get('param',[]))
+    if 'CONTEXTUAL_EXECUTE' in params and abs(scalar)<f32(.000001) or 'CONTEXTUAL_SKIP' in params and scalar>0:raise UnsupportedCombat('Native scripted contextual gate did not admit execution')
+    actual=scripted_outcome.resolve(victory='VICTORY' in params,defeat='DEFEAT' in params,draw='DRAW' in params,
+      additive_amount=amount(effect,'additiveAmountDecimal'),qualified_targets=event.qualified_targets,
+      chance_failures=event.chance_failures,native_build=event.native_build)
+   except scripted_outcome.UnsupportedScriptedOutcome as error:raise UnsupportedCombat(str(error)) from error
+   if actual!=event.resolution or actual.override not in self.native_scripted_outcome_allowed or any(identity not in self.units for identity in event.qualified_targets):raise UnsupportedCombat('Native scripted override disagrees with actual execution')
+   if event.record_ordinal is not None:
+    if type(event.record_ordinal) is not int or not isinstance(recorder,native_records.NativeRecorder) or not 0<=event.record_ordinal<len(recorder.invocations) or recorder.invocations[event.record_ordinal]!=event.record_token or event.record_token[0]!='BattleEffectRecordDO':raise UnsupportedCombat('Native scripted effect-record invocation is unavailable')
+   elif require_recording or event.record_token is not None:raise UnsupportedCombat('Native scripted effect-record provenance is absent')
+  latest=events[-1]
+  if self.turn_machine is None or self.turn_machine.override!=latest.resolution.override or self.turn_machine.victory_star_override!=latest.resolution.victory_star_override:raise UnsupportedCombat('Native scripted FSM override changed without an executing module')
+  return latest
 
  def install_script(self,handler,owner):
   self._require_round_finished()
@@ -1654,7 +1696,9 @@ class CombatRuntime:
    if 'CONTEXTUAL_EXECUTE' in params and abs(f32(scalar))<f32(.000001) or 'CONTEXTUAL_SKIP' in params and scalar>0:context.append({});return
   # Local scripted resolution has no unit-target execution. Keep its
   # explicit event-interpreter path independent of module selection seeds.
-  no_target_resolution=e['type']==27 and not e.get('target')
+  native_resolution=e['type']==27 and self.native_scripted_outcome_build is not None
+  if native_resolution and not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Native scripted outcomes require actual common seeded scheduling')
+  no_target_resolution=e['type']==27 and not e.get('target') and not native_resolution
   selected_ally=(tape.selected_ally if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered and tape.module_owner==owner
                 else _UNKNOWN_SELECTED_ALLY if getattr(tape,'in_triggered',False) else self._selected_ally(owner))
   if isinstance(tape,SeededDecisions) and selected_ally is _UNKNOWN_SELECTED_ALLY and any(t.get('battleSide',1)==2 and (t.get('unitSelect',1)==2 or t.get('excludeSelectedTarget')) for t in e.get('target',[])):raise UnsupportedCombat('Actual native selected-ally controller state is unknown')
@@ -1694,7 +1738,7 @@ class CombatRuntime:
    # its admitted amount calculation adds no random draw.
    # BlackboardLimit13D6280 uses that same prepass; admitted type42 is
    # unavoidable and additive-only, so its concrete leaf consumes no draw.
-   if kind not in (1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,29,32,33,35,36,41,42) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   if kind not in (1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,27,29,32,33,35,36,41,42) or kind==27 and not native_resolution or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1745,6 +1789,26 @@ class CombatRuntime:
     result[target_id]=value
    context.append(result);return
   if kind==27:
+   if native_resolution:
+    if self.turn_machine is None:raise UnsupportedCombat('Actual native FSM is required for scripted status override')
+    try:resolution=scripted_outcome.resolve(victory='VICTORY' in params,defeat='DEFEAT' in params,draw='DRAW' in params,
+      additive_amount=amount(e,'additiveAmountDecimal'),qualified_targets=tuple(targets),
+      chance_failures=frozenset(failed_chances),native_build=self.native_scripted_outcome_build)
+    except scripted_outcome.UnsupportedScriptedOutcome as error:raise UnsupportedCombat(str(error)) from error
+    if resolution.override not in self.native_scripted_outcome_allowed:raise UnsupportedCombat('Native scripted resolution outcome is outside the admitted lifecycle')
+    recorder=getattr(self,'native_recording',None)
+    ordinal=len(recorder.invocations)-1 if isinstance(recorder,native_records.NativeRecorder) else None
+    token=recorder.invocations[ordinal] if ordinal is not None else None
+    event=scripted_outcome.NativeExecution(id,owner,self.native_scripted_outcome_build,self.data['version'],
+      scripted_outcome.effect_digest(e),f32(scalar),tuple(targets),frozenset(failed_chances),resolution,ordinal,token)
+    def write_override(status,stars):
+     self.turn_machine.override=status;self.turn_machine.victory_star_override=stars
+    scripted_outcome.execute(resolution,write_override=write_override,append_result=context.append)
+    self.native_scripted_outcome_events.append(event)
+    self.trace.append(dict(action='native scripted resolution executed',effect=id,owner=owner,
+      override=resolution.override,victoryStarOverride=resolution.victory_star_override,
+      statusUnchanged=self.turn_machine.status,targets=tuple(targets),effectRecordOrdinal=ordinal))
+    return
    outcome=next(p for p in params if p in ('VICTORY','DEFEAT','DRAW'))
    if self.outcome and self.outcome!=outcome:raise UnsupportedCombat('Conflicting native resolution signals')
    self.outcome=outcome;context.append({});return
