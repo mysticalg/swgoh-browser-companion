@@ -8,6 +8,13 @@ import {createInteractionScheduler} from '../cantina-custom-interactions/schedul
 const raw=JSON.parse(fs.readFileSync(new URL('../assets/cantina-custom-interactions/database.json',import.meta.url))),db=createDialogueDatabase(raw);
 const ids=Object.keys(raw.characters);
 function input(count=8,definitions=ids){const frames=Array.from({length:count},(_,i)=>({source:'confirmed-snapshot',confirmed:true,profile:{allyCode:String(111111111+i),snapshotRevision:'fixture-1',syncedAt:1,roster:definitions.map((definition,j)=>({definition,instanceId:'owned-'+j,type:1})),rosterCount:definitions.length}}));return {ready:true,frames,scope:{accounts:frames.map(f=>f.profile.allyCode)}};}
+
+// Exercise the unchanged canonical ranking path as an output oracle, with
+// only this candidate's retained-prefix shortcut removed from the module.
+const cohortSource=fs.readFileSync(new URL('../cantina-custom-interactions/cohort.js',import.meta.url),'utf8');
+const canonicalSource=cohortSource.replace(/^  if\(kept\.length>=4\)\{result\.push\(\.\.\.kept\.slice\(0,4\)\);continue;\}\r?\n/m,'');
+assert.notEqual(canonicalSource,cohortSource,'Canonical oracle must remove exactly the retained-prefix shortcut');
+const canonicalSelectCohort=Function('"use strict";\n'+canonicalSource.replaceAll('export function ','function ')+'\nreturn selectCohort;')();
 test('all actual UnitDef characters have individual authored profiles; every directed pair resolves coherent targeted turns',()=>{
  const catalogue=JSON.parse(fs.readFileSync(new URL('../assets/roster/catalogue.json',import.meta.url)));
  assert.deepEqual(ids.filter(k=>catalogue.units[k]).sort(),Object.keys(catalogue.units).filter(k=>catalogue.units[k].type===1).sort());assert(ids.includes('BIBFORTUNA'));assert(ids.includes('ASAJVENTRESS_BOUNTYHUNTER'));
@@ -42,6 +49,64 @@ test('four TOTAL per account from entire confirmed ownership; stable on polls, d
 test('partial/opponent/loaned/shard/duplicate proofs and ships never become actors',()=>{
  for(const mutation of [x=>x.ready=false,x=>x.frames[0].confirmed=false,x=>x.frames[0].profile.rosterPartial=true,x=>x.frames.push(x.frames[0]),x=>x.frames[0].profile.rosterCount=999]){const x=input(1,['VADER']);mutation(x);assert.equal(selectCohort(x,raw.characters,{seed:'s'}).length,0);}
  const x=input(1,['VADER','REY','HANSOLO','LUKESKYWALKER']);x.frames[0].profile.roster[0].loaned=true;x.frames[0].profile.roster[1].instanceId='owned-2';x.frames[0].profile.roster[3].type=2;assert.equal(selectCohort(x,raw.characters,{seed:'s'}).length,0);
+});
+
+test('retained recommendations use fresh revisions and ownership objects for all eight accounts',()=>{
+ const projection=input(8,ids.slice(0,10)),seed='retained-revisions';
+ const previous=selectCohort(projection,raw.characters,{seed}).map(row=>Object.freeze({...row,ownership:Object.freeze({source:'old-proof',confirmed:false,type:2})}));
+ for(const frame of projection.frames){frame.profile.snapshotRevision='fresh-'+frame.profile.allyCode;frame.profile.syncedAt=2;frame.profile.roster.reverse();}
+ projection.frames.reverse();projection.scope.accounts.reverse();
+ const before=structuredClone(projection),actual=selectCohort(projection,raw.characters,{seed,previous});
+ assert.deepEqual(actual,canonicalSelectCohort(projection,raw.characters,{seed,previous}));
+ assert.equal(actual.length,32,'recommendation remains four per account; the visible NPC cap belongs to the parent');
+ assert.deepEqual(actual.map(row=>row.id),previous.map(row=>row.id));
+ for(const row of actual){const old=previous.find(item=>item.id===row.id);assert.notEqual(row,old);assert.notEqual(row.ownership,old.ownership);assert.equal(row.revision,'fresh-'+row.accountKey);assert.deepEqual(row.ownership,{source:'confirmed-snapshot',confirmed:true,type:1});}
+ assert.deepEqual(projection,before);
+});
+
+test('excess and duplicate previous rows retain exactly the first four currently valid unique instances',()=>{
+ const projection=input(1,ids.slice(0,8)),profile=projection.frames[0].profile,accountKey=profile.allyCode,seed='retained-excess';
+ const old=index=>({id:accountKey+':'+profile.roster[index].instanceId,accountKey,instanceId:profile.roster[index].instanceId,definition:profile.roster[index].definition,revision:'old'});
+ const previous=[{...old(4),definition:'WRONG_DEFINITION'},old(5),old(5),{...old(0),accountKey:'999999999'},old(2),old(7),old(0),old(1),old(3),old(6)];
+ const before=structuredClone(previous),actual=selectCohort(projection,raw.characters,{seed,previous});
+ assert.deepEqual(actual,canonicalSelectCohort(projection,raw.characters,{seed,previous}));
+ assert.deepEqual(actual.map(row=>row.instanceId),[5,2,7,0].map(index=>'owned-'+index));
+ assert.equal(new Set(actual.map(row=>row.id)).size,4);assert.deepEqual(previous,before);
+});
+
+test('removed, invalid and changed owned rows are revalidated before any retained prefix is used',()=>{
+ const base=input(1,ids.slice(0,12)),seed='retained-invalid',previous=selectCohort(base,raw.characters,{seed});
+ const selected=profile=>profile.roster.find(row=>row.instanceId===previous[0].instanceId);
+ const mutations=[
+  profile=>{profile.roster=profile.roster.filter(row=>row.instanceId!==previous[0].instanceId);profile.rosterCount=profile.roster.length;},
+  profile=>{selected(profile).owned=false;},profile=>{selected(profile).isOwned=false;},
+  ...['loaned','borrowed','preview','temporary','npc','isNpc'].map(flag=>profile=>{selected(profile)[flag]=true;}),
+  profile=>{selected(profile).type=2;},
+  profile=>{profile.roster.push({...selected(profile),instanceId:'another-instance'});profile.rosterCount++;},
+  profile=>{profile.roster.find(row=>row.instanceId!==previous[0].instanceId).instanceId=previous[0].instanceId;},
+  profile=>{selected(profile).definition=ids[12];}
+ ];
+ for(const mutate of mutations){
+  const projection=structuredClone(base);mutate(projection.frames[0].profile);
+  const actual=selectCohort(projection,raw.characters,{seed,previous});
+  assert.deepEqual(actual,canonicalSelectCohort(projection,raw.characters,{seed,previous}));
+  assert.equal(actual.length,4);assert(!actual.some(row=>row.id===previous[0].id&&row.definition===previous[0].definition));
+ }
+ for(const mutate of [value=>value.ready=false,value=>value.frames[0].confirmed=false,value=>value.frames[0].source='preview',value=>value.frames[0].profile.rosterPartial=true,value=>value.frames[0].profile.rosterCount++,value=>value.frames.push(value.frames[0])]){
+  const projection=structuredClone(base);mutate(projection);
+  assert.deepEqual(selectCohort(projection,raw.characters,{seed,previous}),[]);
+  assert.deepEqual(selectCohort(projection,raw.characters,{seed,previous}),canonicalSelectCohort(projection,raw.characters,{seed,previous}));
+ }
+});
+
+test('retained rows cannot outlive account scope changes or a replaced account identity',()=>{
+ const projection=input(2,ids.slice(0,8)),seed='retained-scope',previous=selectCohort(projection,raw.characters,{seed});
+ projection.scope.accounts=[projection.scope.accounts[1]];
+ let actual=selectCohort(projection,raw.characters,{seed,previous});
+ assert.deepEqual(actual,canonicalSelectCohort(projection,raw.characters,{seed,previous}));assert.equal(actual.length,4);assert(actual.every(row=>row.accountKey===projection.scope.accounts[0]));
+ projection.frames[1].profile.allyCode='222222222';projection.frames[1].profile.snapshotRevision='replacement';projection.scope.accounts=['222222222'];
+ actual=selectCohort(projection,raw.characters,{seed,previous});
+ assert.deepEqual(actual,canonicalSelectCohort(projection,raw.characters,{seed,previous}));assert.equal(actual.length,4);assert(actual.every(row=>row.accountKey==='222222222'&&row.revision==='replacement'));
 });
 test('full native coverage separates 459 type-1 definitions from collectible personas; real owned unknown event IDs remain selected',()=>{
  const audit=db.audit();assert.equal(audit.meshCataloguePersonas,351);assert.equal(audit.characters,353);assert.equal(audit.nativeDefinitionCounts.nativeCharacterDefinitions,459);assert(audit.nativeIdentityGaps.length>0);assert.equal(audit.nativeRuntimeCoveredPairs,445*444);assert.equal(audit.fullNativeDirectedPairs,459*458);assert.equal(audit.nativeRuntimePairGaps,12642);
