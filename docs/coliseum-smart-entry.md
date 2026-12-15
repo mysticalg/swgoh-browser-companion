@@ -20,3 +20,26 @@ Offline coverage includes native receipts, failed and lost replies, identity and
 
 Live verification is recorded separately in the chat workspace under outputs/coliseum-live-*.json.
 
+## Live verification on 15 December 2026
+
+A Coliseum-only Smart Complete check used saved sessions while the official game was closed. Seven accounts have a positive daily leaderboard score of one. The helper also confirmed the permitted Era upgrades from server receipts and the closing account snapshot. No crystals were spent.
+
+| Account | Daily score | Rank at check | Full snapshots in group run |
+| --- | --- | --- | --- |
+| Brill Adrien | 1 | 557 | 2 |
+| C3pee0 | 1 | 567 | 2 |
+| Doughpot Slimo | 1 | 563 | 2 |
+| HandoCumriseian | 1 | 588 | 2 |
+| HandSolo | 1 | 599 | 2 |
+| Sebulbah | 1 | 541 | 2 |
+| Wonky Greaseburger | 1 | 538 | 2 |
+| Shahnit Sleemo | Not checked | Saved login expired | 0 |
+
+Brill's initial single-account check posted his entry, then the group check retained it with no additional attempt. The other six successful group accounts each posted one entry. The group operation log has fourteen GetInitialData requests, no gaps, and zero fallback reads. All seven completed account reports independently record two full account reads.
+
+Shahnit failed the session validity check before any account snapshot, upgrade or battle. His account remains saved. A fresh login and relink are required before his verification can continue.
+
+The current feature provides minimal client-reported score entries and roster preparation. It does not optimize boss damage. This scoped check does not establish completion of unrelated Smart activities.
+
+The frontend production build passed. The focused offline suite passed 123 checks. Local main commit 11146d5 owns the implementation.
+
