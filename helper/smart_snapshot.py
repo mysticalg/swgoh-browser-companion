@@ -978,11 +978,11 @@ class LocalSnapshot:
   self.observe(profile)
   gac_setup=sys.modules.get('gac_auto_setup')
   defense_ok=gac_setup.reconcile_smart_saves(session,session._initial) if gac_setup is not None else True
+  if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
   gac_quests=sys.modules.get('grand_arena_quests')
   if gac_quests is not None:
    gac_quests.reconcile_smart_attacks(session,session._initial)
    if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
-  if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
   return profile
 
 def tracked(fn=None,*,end_only=False):

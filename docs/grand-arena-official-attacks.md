@@ -48,6 +48,10 @@ A positive native inventory grant confirms pickup; an empty/unknown/lost grant
 remains unverified and is not retried. The resulting profile explicitly combines
 the final account snapshot with accepted GAC claim receipts, rather than claiming
 another full snapshot. Wrong-player/round tests preserve durable uncertainty.
+Known failed defense reconciliation blocks these final claims. A known daily
+reset or a typed reset boundary reached immediately before dispatch defers ready
+rewards to the next safe pickup, without bypassing the reset guard or escaping
+normal two-snapshot finalization.
 
 Live check on 2026-12-14: Shahnit Sleemo, match 3 (displayed Round 3), against
 Dark SebiRouxe. A real official-client attack on the 118,198-power bounty-hunter

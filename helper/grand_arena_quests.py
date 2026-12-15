@@ -123,26 +123,33 @@ def claim_after_final_snapshot(session,local,profile):
  Readiness/identity came from snapshot 2. Accepted native inventory grants
  confirm this claim; no third full account read or speculative reward occurs.
  """
- import copy,free_rewards,account_updates
+ import copy,free_rewards,account_updates,smart_reset_periods
  from rewards import RewardTotals
  ids=getattr(session,'_gac_final_ready_quests',set());session._gac_final_ready_quests=set()
  if not ids:return profile
  planned=[a for a in free_rewards.plan(session._initial,profile['serverTime']) if a['key'] in {'objective:'+q for q in ids}]
  totals=RewardTotals();results=[];error=None
- for action in planned:
+ def defer(actions):
+  results.extend(dict(questId=a['key'].removeprefix('objective:'),status='deferred',reason='Daily reset reached; ready reward remains for the next safe pickup') for a in actions)
+ if local.daily_reset_reached or local.period_rollover:
+  defer(planned);planned=[]
+ for index,action in enumerate(planned):
   received=False
   try:
+   local.check_daily_boundary()
    receipt=session.rpc(action['service'],action['method'],action['payload']);received=True
    single=RewardTotals();single.receive(free_rewards.reward_inventory_reply(action['service'],action['method'],receipt))
    if not local.valid or not single.snapshot()['rewards']:raise RuntimeError('Native GAC claim grant could not be confirmed')
    summary=single.snapshot();previous_receipts=totals.receipts;totals.restore(summary);totals.receipts+=previous_receipts
    results.append(dict(questId=action['key'].removeprefix('objective:'),status='claimed',confirmation='ready in final account snapshot; native inventory grant receipt',rewards=summary['rewards']))
    emit(action['title']+': native reward grant confirmed','success')
+  except smart_reset_periods.DailyResetReached:
+   local.daily_reset_reached=True;defer(planned[index:]);break
   except Exception:
    error='Grand Arena reward claim could not be confirmed; stopped without retrying'
    results.append(dict(questId=action['key'].removeprefix('objective:'),status='unverified',receiptReceived=received,reason=error));break
  session._gac_final_reward_claims=dict(results=results,claimed=sum(r['status']=='claimed' for r in results),error=error,**totals.snapshot())
- if planned and not error:
+ if any(r['status']=='claimed' for r in results) and not error:
   # Local apply validated each accepted inventory/player/dynamic update. The
   # source remains explicit: this is snapshot 2 plus verified native grants.
   profile=copy.deepcopy(local.profile)

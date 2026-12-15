@@ -9,6 +9,7 @@ from snapshot_native_fixture import NativeFixture,NOW
 from test_grand_arena_quests import tournament,rows
 import smart,grand_arena as ga,grand_arena_quests as quests,questcombat as qc
 import account_updates,gac_quest_journal as ledger,smart_territory_updates as updates
+import smart_snapshot as snapshots,smart_reset_periods,gac_auto_setup
 
 def pack(value):return b''.join(field(k,v) for k,values in value.items() for v in values)
 def current_tournament(phase=2):
@@ -54,7 +55,24 @@ class SmartAttackTests(unittest.TestCase):
    stack.enter_context(patch.object(ledger,'for_session',return_value=journal))
    stack.enter_context(patch.dict(ga.DATA,{'maps':{'map':dict(configId='3v3',zones={'home':0})}}))
    stack.enter_context(patch.object(qc,'conditions',side_effect=conditions))
+   if options.get('defenseMismatch'):stack.enter_context(patch.object(gac_auto_setup,'reconcile_smart_saves',return_value=False))
+   if options.get('knownReset'):
+    original_observe=snapshots.LocalSnapshot.observe
+    def observe(local,profile):
+     result=original_observe(local,profile)
+     if local.stats['remoteSnapshots']>=2:local.daily_reset_reached=True
+     return result
+    stack.enter_context(patch.object(snapshots.LocalSnapshot,'observe',observe))
+   if options.get('resetRace'):
+    original_check=snapshots.LocalSnapshot.check_daily_boundary
+    def check(local):
+     if local.stats['remoteSnapshots']>=2:
+      local.fixture_final_checks=getattr(local,'fixture_final_checks',0)+1
+      if local.fixture_final_checks>=2:raise smart_reset_periods.DailyResetReached('offline final-dispatch boundary')
+     return original_check(local)
+    stack.enter_context(patch.object(snapshots.LocalSnapshot,'check_daily_boundary',check))
    profile,result=smart.run(session,dict(steps=['gac'],autoResources=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
+   if options.get('realQuest') and not result.get('error'):session.account(compact=True)
   return session,result,journal
  def test_smart_gac_enters_bounded_locked_quest_and_verifies_on_second_snapshot(self):
   session,result,journal=self.run_case()
@@ -95,6 +113,18 @@ class SmartAttackTests(unittest.TestCase):
   session,result,journal=self.run_case(realQuest=True,emptyClaim=True)
   self.assertTrue(result['error']);self.assertEqual(result['grandArenaRewardPickup']['claimed'],0)
   self.assertEqual(session.calls.count('ClaimChallenge'),1);self.assertEqual(session.calls.count('GetInitialData'),2)
+ def test_failed_defense_reconciliation_blocks_post_final_reward_mutation(self):
+  session,result,journal=self.run_case(realQuest=True,defenseMismatch=True)
+  self.assertIn('defense did not match',result['error']);self.assertNotIn('ClaimChallenge',session.calls)
+  self.assertEqual(session.calls.count('GetInitialData'),2)
+  self.assertEqual(next(iter(journal.memory.values()))['attempts'][0]['state'],'finished')
+ def test_known_reset_and_dispatch_boundary_race_defer_claim_with_controlled_two_read_finish(self):
+  for option in ('knownReset','resetRace'):
+   session,result,journal=self.run_case(realQuest=True,**{option:True})
+   self.assertIsNone(result['error'],result);self.assertNotIn('ClaimChallenge',session.calls)
+   self.assertEqual(session.calls.count('GetInitialData'),2)
+   self.assertEqual(result['grandArenaRewardPickup']['results'][0]['status'],'deferred')
+   self.assertTrue(result['dailyReset']['reachedDuringRun'])
  def test_match_projection_rejects_other_account_event_match_and_participants(self):
   initial={56:current_tournament()[4]};raw=decode(initial[56][0])[2][0]
   updates.tournament_battle(copy.deepcopy(initial),raw,event_id='event',match_id=7)
