@@ -19,6 +19,7 @@ export function selectCohort(input,characters,{seed,previous=[]}={}) {
   }).map(u=>({id:accountKey+':'+u.instanceId,accountKey,instanceId:u.instanceId,definition:u.definition??u.definitionId,revision:p.snapshotRevision,ownership:{source:'confirmed-snapshot',confirmed:true,type:1}}));
   const byId=new Map(owned.map(u=>[u.id,u])),kept=[];
   for(const old of previous)if(old.accountKey===accountKey&&byId.get(old.id)?.definition===old.definition&&!kept.some(u=>u.id===old.id))kept.push(byId.get(old.id));
+  if(kept.length>=4){result.push(...kept.slice(0,4));continue;}
   const ranks=owned.filter(u=>!kept.some(k=>k.id===u.id)).sort((a,b)=>hash(seed+'|'+a.id)-hash(seed+'|'+b.id)||a.id.localeCompare(b.id));
   result.push(...[...kept,...ranks].slice(0,4));
  }
