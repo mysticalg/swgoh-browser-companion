@@ -11,7 +11,7 @@ import grand_arena as ga,grand_arena_quests as quests,gac_entry_resume as resume
 class ResumeFixture(GacFixture):
  used=()
  def status(self,complete=False):
-  response=current_tournament();event=decode(response[4][0]);match=decode(event[2][0]);away=decode(match[3][0]);zone=decode(away[3][0]);target=decode(zone[3][0]);target[6]=[2]
+  response=current_tournament();event=decode(response[4][0]);match=decode(event[2][0]);away=decode(match[3][0]);zone=decode(away[3][0]);target=decode(zone[3][0]);target[6]=[1 if self.options.get('closed') else 2];target[8]=[2]
   if self.options.get('omitLockedCells') and not complete:target.pop(4,None)
   zone[3]=[pack(target)];away[3]=[pack(zone)];match[3]=[pack(away)];event[2]=[pack(match)]
   player=decode(event[8][0]);player[2]=[field(1,u)+field(2,'battle') for u in self.used];event[8]=[pack(player)]
@@ -47,9 +47,11 @@ class ResumeTests(unittest.TestCase):
    if mode=='wrong-context':failure['accountId']='other'
    if mode=='wrong-opponent':failure['opponentId']='other'
    if mode=='missing-locked-cells':session.options['omitLockedCells']=True
+   if mode in ('closed','closed-no-proof'):session.options['closed']=True
    if mode=='deadline-passed':stack.enter_context(patch.object(resume,'phase_is_open',return_value=False))
    stack.enter_context(patch.object(ledger,'for_session',return_value=journal))
    stack.enter_context(patch.object(resume,'recorded_failure',return_value=failure))
+   stack.enter_context(patch.object(resume,'prior_defend_count',return_value=None if mode=='closed-no-proof' else 1))
    stack.enter_context(patch.object(qc,'conditions',side_effect=lambda initial,profile:rows({'shield':session.quest})))
    stack.enter_context(patch.object(account_updates,'operation_scope',return_value='resume-fixture'))
    for name in ('publish','publish_projection'):stack.enter_context(patch.object(account_updates,name))
@@ -61,7 +63,7 @@ class ResumeTests(unittest.TestCase):
   self.assertEqual(session.calls.count('GetInitialData'),2);self.assertEqual(result['snapshotStats']['fallbacks'],0)
   self.assertEqual(result['results'][0]['status'],'progress verified');self.assertEqual(journal.state(key)['attempts'][0]['state'],'verified')
  def test_missing_or_conflicting_positive_evidence_never_sends_a_finish(self):
-  for mode in ('missing-used','different-receipt','already-finishing','wrong-context','wrong-opponent','deadline-passed'):
+  for mode in ('missing-used','different-receipt','already-finishing','wrong-context','wrong-opponent','deadline-passed','closed-no-proof'):
    session,result,journal,key=self.run_case(mode)
    self.assertTrue(result['error']);self.assertNotIn('BattleStart',session.calls);self.assertNotIn('BattleFinish',session.calls)
  def test_native_optional_encounter_id_is_not_replaced_with_an_invented_id(self):
@@ -73,5 +75,10 @@ class ResumeTests(unittest.TestCase):
   session,result,journal,key=self.run_case('missing-locked-cells')
   self.assertIsNone(result['error'],result);self.assertEqual(session.calls.count('GetTournamentMatchAwayStatus'),1)
   self.assertNotIn('BattleStart',session.calls);self.assertEqual(session.calls.count('BattleFinish'),1);self.assertEqual(session.calls.count('GetInitialData'),2)
+ def test_positive_closed_native_loss_retires_entry_without_replay_and_keeps_units_consumed(self):
+  session,result,journal,key=self.run_case('closed')
+  self.assertIsNone(result['error'],result);self.assertNotIn('BattleStart',session.calls);self.assertNotIn('BattleFinish',session.calls)
+  self.assertEqual(journal.state(key)['attempts'][0]['state'],'native-finalized');self.assertEqual(set(journal.state(key)['used']),set(session.used))
+  self.assertIsNone(ledger.blocked(journal.state(key),1,'new-run'))
 
 if __name__=='__main__':unittest.main()

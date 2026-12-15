@@ -45,7 +45,7 @@ class Journal:
   with _lock:
    rows=self.read();round_row=rows[key];row=next(r for r in round_row['attempts'] if r['id']==identifier)
    row.update(state=state,updatedAt=time.time(),**facts)
-   if state in ('started','finishing','finished','verified','no-progress'):
+   if state in ('started','finishing','finished','verified','no-progress','native-finalized'):
     round_row['used']=sorted(set(round_row['used'])|set(row['units']))
    self.write(rows)
 

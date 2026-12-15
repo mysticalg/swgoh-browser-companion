@@ -50,6 +50,20 @@ def recorded_failure(session,attempt_id):
  detail=result.get('details',{}).get('Grand Arena setup and attack quests',{})
  return next((r for r in detail.get('results',[]) if r.get('attemptId')==attempt_id and r.get('failureType')=='RuntimeError' and r.get('requestPhase')=='BattleStart' and r.get('battleEntryConfirmed') is False),None)
 
+def prior_defend_count(session,attempt,match,zone,target_id):
+ """Only this Session's earlier native official-attack verification is proof."""
+ server=sys.modules.get('__main__');state=getattr(server,'state',{})
+ if state.get('session') is not session:return None
+ result=state.get('actionResults',{}).get('grandArena.attack-status',{})
+ if not result.get('officialClient') or result.get('accountId')!=text(session._initial,1) or not 0<result.get('serverTime',0)<=attempt['startedAt']:return None
+ for previous in result.get('matches',[]):
+  if any(previous.get(k)!=match[k] for k in ('eventId','mapId','matchId','round','endsAt','opponentId')):continue
+  for old_zone in previous.get('targets',[]):
+   if old_zone.get('id')!=zone['id']:continue
+   for old in old_zone.get('remainingSquadRows',[]):
+    if old.get('id')==target_id and type(old.get('successfulDefends')) is int:return old['successfulDefends']
+ return None
+
 def phase_is_open(match,event_deadline,observed,sampled,session):
  now=max(getattr(session,'server_time',0),observed+max(0,time.monotonic()-sampled))
  return match['joined'] and match['phaseCode']==2 and match['startsAt']<=now<match['endsAt'] and (not event_deadline or now<event_deadline)
@@ -81,7 +95,7 @@ def run(session,payload,progress):
   if text(participant,1)!=match['opponentId']:raise RuntimeError('Native away-status participant differs; no finish sent')
   zone,target=participant_target(participant,attempt['targetId'])
  if not target:raise RuntimeError('Fresh native status omitted the exact retained target; no finish sent')
- if target['status']!=2:raise RuntimeError(f"Retained target is native status {target['status']} with {target['successfulDefends']} successful defenses, not locked; no finish sent")
+ if target['status'] not in (1,2):raise RuntimeError(f"Retained target is native status {target['status']}; no finish sent")
  if target['playerId']!=match['opponentId'] or zone['state'] not in (2,3):raise RuntimeError('The locked target owner/zone changed; no finish sent')
  target_cells=cells(target['squad'])
  if not target_cells or any(quests.ROSTER_UNITS.get(definition.split(':')[0],{}).get('type')!=1 for _,definition in target_cells):raise RuntimeError('The locked target has no complete native character identities; no finish sent')
@@ -101,8 +115,14 @@ def run(session,payload,progress):
  request=ga._attack_payload(match,zone,target,plan['squad'])
  if hashlib.sha256(request).hexdigest()!=payload['requestSha256']:raise RuntimeError('The exact admitted start context changed; no finish sent')
  before={r['id']:quests.saved_progress(session,r) for r in plan['targets']}
- evidence=dict(battleDataSha256=payload['entrySha256'],nativeLockedTarget=True,nativeConsumedAttackerCount=len(unit_ids),optionalEncounterIdOmitted=not text(decode(encounters[0]),3))
+ evidence=dict(battleDataSha256=payload['entrySha256'],nativeLockedTarget=target['status']==2,nativeConsumedAttackerCount=len(unit_ids),optionalEncounterIdOmitted=not text(decode(encounters[0]),3))
  if not phase_is_open(match,event_deadline,observed,sampled,session):raise RuntimeError('The known native attack deadline passed before recovery dispatch; no finish sent')
+ if target['status']==1:
+  prior=prior_defend_count(session,attempt,match,zone,target['id'])
+  if prior is None or target['successfulDefends']<=prior:raise RuntimeError('Unlocked target has no positive native outcome delta against a retained pre-entry observation; no finish sent')
+  proof=dict(successfulDefendsBefore=prior,successfulDefendsAfter=target['successfulDefends'],targetId=target['id'],zoneId=zone['id'])
+  journal.update(key,attempt['id'],'native-finalized',entryEvidence=evidence,nativeOutcome='loss',nativeOutcomeProof=proof,finishSent=False)
+  return profile,dict(results=[dict(activity='Retained Grand Arena entry',status='native loss verified',reason='Exact consumed attackers and increased native successful-defenses counter confirm a closed entry; no late finish sent',nativeOutcomeProof=proof)],battlesStarted=0,battlesFinished=0,nativeClosedBattles=1,error=None,running=False)
  journal.update(key,attempt['id'],'started',entryEvidence=evidence,reconciledFromRetainedEntry=True)
  finish=decode(win_payload(data,battle_type=9,stars=1));finish.pop(11,None)
  request=b''.join(field(n,v) for n,values in finish.items() for v in values)+field(10,quests.criteria(plan['targets'],plan['squad'],plan['maxSize']))
