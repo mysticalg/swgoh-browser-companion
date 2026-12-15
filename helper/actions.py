@@ -86,6 +86,8 @@ importlib.reload(conquest_feats)
 importlib.reload(conquest)
 importlib.reload(territory)
 importlib.reload(territory_war_enrollment)
+import gac_quest_journal
+importlib.reload(gac_quest_journal)
 importlib.reload(grand_arena)
 import gac_enrollment_admission
 importlib.reload(gac_enrollment_admission)

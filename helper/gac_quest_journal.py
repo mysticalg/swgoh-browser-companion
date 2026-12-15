@@ -72,7 +72,13 @@ def blocked(state,maximum,run_id,criteria_routes=None):
  return None
 
 def for_session(session):
- if hasattr(session,'_gac_quest_journal'):return session._gac_quest_journal
+ if hasattr(session,'_gac_quest_journal'):
+  existing=session._gac_quest_journal
+  if not isinstance(existing,Journal):
+   # Idle feature reload preserves Session objects. Rebind the implementation
+   # without deleting or changing a durable attempt or its consumed units.
+   current=Journal(existing.path);current.memory=existing.memory;session._gac_quest_journal=current
+  return session._gac_quest_journal
  from protocol import native_session,text
  if native_session(session):
   from runtime_config import data_directory

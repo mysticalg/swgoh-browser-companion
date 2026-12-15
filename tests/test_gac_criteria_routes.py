@@ -8,6 +8,13 @@ from protocol import decode,text,first
 from test_grand_arena_quests import tournament
 
 class CriteriaRoutes(unittest.TestCase):
+ def test_idle_reload_rebinds_retained_journal_without_resetting_attempts(self):
+  import types,importlib
+  old=ledger.Journal();identifier=old.begin('round',['used'],'target','run',1,{})
+  old.update('round',identifier,'finished');session=types.SimpleNamespace(_gac_quest_journal=old)
+  importlib.reload(ledger);current=ledger.for_session(session)
+  self.assertIsNot(current,old);self.assertEqual(current.state('round'),old.state('round'))
+  self.assertIsNotNone(ledger.blocked(current.state('round'),1,'new',{'quest':'new'}))
  def test_direct_friendly_primary_grant_uses_actual_native_tags(self):
   provider=next(p for p in tags.DATA['featcounter_shield_buff'] if p['unit']=='YOUNGCHEWBACCA')
   unit=dict(definition='YOUNGCHEWBACCA:SEVEN_STAR',skills={provider['skill']:2})
