@@ -551,6 +551,37 @@ def _quiet_death_frame(runtime, pending, now, delta):
     return True
 
 
+def _callback_confluence_checkpoint(runtime):
+    """Compare gameplay after legal instance updates, retaining record config.
+
+    PlayMakerFSM.Update3D35500 runs each real CharacterFsm independently.
+    ExpirationConditionMet1AECD59 / TriggerConditionMet1AEDA43 log before
+    their removal/child work. Different legal death orders can therefore
+    reach different LogConditionRecord1C2AFE0 calls, including its index++
+    when the row is suppressed. This fresh domain has no record listeners;
+    the record list, invocation history and shared log index are outputs,
+    not inputs to gameplay. Each candidate must still validate that output.
+
+    Only this comparison sees the projection. The chosen runtime retains
+    every real record and index, and the full capture/finish checkpoint is
+    unchanged. No actual runtime object or record collection is rewritten.
+    """
+    recorder = getattr(runtime, 'native_recording', None)
+    if recorder is None:
+        return _gameplay_checkpoint(runtime)
+    _require(type(recorder) is records.NativeRecorder
+             and getattr(runtime, 'native_coliseum_domain_type', None) == 'BattleDomainController'
+             and getattr(runtime, 'native_coliseum_domain_record_subscribers', None) == (),
+             'Callback record independence requires the fresh native domain without record listeners')
+    recorder.validate()
+    view = object.__new__(type(runtime))
+    view.__dict__.update(runtime.__dict__)
+    view.native_recording = ('source record controller configuration', {
+        key: value for key, value in recorder.__dict__.items()
+        if key not in ('record_index', 'records', 'invocations')})
+    return _gameplay_checkpoint(view)
+
+
 def _death_frame(runtime, pending, now, delta):
     """One real CharacterFsm frame, admitting no unspecified gameplay order."""
     # The qualified parties contain five player actors and at most two boss
@@ -586,14 +617,13 @@ def _death_frame(runtime, pending, now, delta):
             result, checkpoint = candidate, actual
         else:
             if actual != checkpoint:
-                # Unity explicitly permits either same-component instance
-                # update order. Diagnostic invocation/record indices may
-                # therefore follow either actually executed legal schedule.
-                # Admit only identical gameplay/RNG/final index and record
-                # content multiset; keep the first genuine sequence intact.
+                # Every candidate is an executed legal instance schedule.
+                # Compare complete gameplay/RNG while validating each fresh
+                # domain's independent record output. Keep the first genuine
+                # output sequence/index intact, including suppressed calls.
                 if semantic_checkpoint is None:
-                    semantic_checkpoint = _gameplay_checkpoint(result, legal_record_order=True)
-                semantic_actual = _gameplay_checkpoint(candidate, legal_record_order=True)
+                    semantic_checkpoint = _callback_confluence_checkpoint(result)
+                semantic_actual = _callback_confluence_checkpoint(candidate)
                 _require(semantic_actual == semantic_checkpoint,
                          'Simultaneous CharacterFsm callbacks have different gameplay/records/RNG by update order: '
                          + _checkpoint_difference(semantic_checkpoint, semantic_actual))
@@ -601,7 +631,8 @@ def _death_frame(runtime, pending, now, delta):
     runtime.__dict__.update(result.__dict__)
     runtime.trace.append(dict(action='native simultaneous death frame commutativity verified',
         actors=tuple(pending), orders=math.factorial(len(pending)),
-        diagnosticRecordOrderVaries=record_order_varies, chosenOrder=tuple(pending)))
+        diagnosticRecordOrderVaries=record_order_varies, diagnosticRecordStateVaries=record_order_varies,
+        chosenOrder=tuple(pending)))
 
 
 def _checkpoint_difference(first, second, path='runtime'):
