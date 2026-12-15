@@ -292,14 +292,15 @@ def diagnostic(session,match,zone,target,plan,phase,attempt_id,request,started,f
   row.update(failure_context(failure));row['failureType']=type(failure).__name__ if type(failure).__module__ in ('builtins','protocol','job_control') else 'RpcOrTransportFailure'
  return row
 
-def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,participation=False):
+def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,participation=False,*,_fresh_status=None):
  import grand_arena as ga,questcombat as qc,job_control,gac_quest_journal as ledger
+ import gac_fresh_status as fresh_status
  from battles import win_payload
  from rewards import RewardTotals
  if type(maximum) is not int or not 0<=maximum<=100:raise ValueError('Choose 0-100 Grand Arena quest battles')
  if maximum==0:return profile,dict(results=[],battles=0,error=None)
  # These are already terminal skips for this Session/run, not admission from
- # an old snapshot. All paths which could enter a battle still refresh below.
+ # an old snapshot. Battle paths still require current native map evidence.
  failed=failed_in_run(session);token=job_control.current();key=token.get('id') if token else None
  if key and getattr(session,'_gac_quest_no_phase_run',None)==key:return profile,dict(results=[],battles=0,error=None)
  if failed and not participation:
@@ -307,7 +308,7 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
   if previous and all(row['id'] in failed for row in previous):return profile,dict(results=[],battles=0,error=None)
  if native_session(session):profile=fresh_account_snapshot(session)
  rows=[dict(id='@participation',description='Record first Grand Arena attack',current=0,gacRequirement=dict(participation=True))] if participation else pending(session,profile,quest_id)
- results=[];totals=RewardTotals();battles=0;error=None
+ results=[];totals=RewardTotals();battles=0;error=None;admission_changed=False
  if not rows:return profile,dict(results=[],battles=0,error=None)
  rows=[row for row in rows if row['id'] not in failed]
  unavailable=[row for row in rows if row['gacRequirement'].get('unitDefinition') and not row['gacRequirement'].get('owned')]
@@ -315,11 +316,13 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
   failed.add(row['id']);results.append(dict(activity=row['description'],questId=row['id'],status='waiting',reason=f"Requires an unlocked {row['gacRequirement']['unitName']}; no Grand Arena request sent"))
  rows=[row for row in rows if row not in unavailable]
  if not rows:return profile,dict(results=results,battles=0,error=None)
- try:response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
- except RpcError as failure:
-  if failure.code!=9:raise
-  response={}
- match,_=ga._find_match(response,session,profile)
+ borrowed,match=fresh_status._take(_fresh_status,session,profile)
+ if borrowed is None:
+  try:response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10))
+  except RpcError as failure:
+   if failure.code!=9:raise
+   response={}
+  match,_=ga._find_match(response,session,profile)
  if not match:
   if key:session._gac_quest_no_phase_run=key
   return profile,dict(results=results+[dict(activity=r['description'],questId=r['id'],status='waiting',reason='No joined Grand Arena attack phase is open') for r in rows],battles=0,error=None)
@@ -346,9 +349,14 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
   started=False;request_phase='BattleStart';request=ga._attack_payload(match,zone,target,plan['squad'])
   before={r['id']:saved_progress(session,r) for r in plan['targets']}
   job_control.checkpoint()
+  if borrowed is not None and not fresh_status._still_current(borrowed,session,profile,match):
+   admission_changed=True;results.append(dict(activity='Grand Arena quest attack',status='waiting',reason='Native Grand Arena context changed or its attack deadline passed during planning; no entry sent'));break
   attempt_started_at=time.time()
   attempt_id=journal.begin(journal_key,[u['id'] for u in plan['units']],target['id'],run_id,maximum,{r['id']:criteria_route(r) for r in plan['targets']})
   try:
+   if borrowed is not None and not fresh_status._still_current(borrowed,session,profile,match):
+    journal.update(journal_key,attempt_id,'not-entered',entryDispatched=False)
+    admission_changed=True;results.append(dict(activity='Grand Arena quest attack',status='waiting',reason='Native Grand Arena context changed or its attack deadline passed before dispatch; no entry sent'));break
    entry=session.rpc('BattleRpc','BattleStart',request);data=entry_data(entry,match)
    entry_evidence=dict(battleDataSha256=hashlib.sha256(data).hexdigest(),encounterIds=[text(decode(r),3) for r in decode(data).get(4,[])],returnedMatchStatus=bool(entry.get(7)))
    started=True;battles+=1;used.update(u['id'] for u in plan['units']);journal.update(journal_key,attempt_id,'started',entryEvidence=entry_evidence)
@@ -410,4 +418,6 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
    else:error=f'Grand Arena quest attack could not be confirmed at {request_phase}; stopped without retrying; authoritative reconciliation required'
    results.append(dict(activity='Grand Arena quest attack',status='unverified',reason=error,**detail));break
  # The caller's ordinary claim stage collects rewards after authoritative progress.
- return profile,dict(results=results,battles=battles,error=error,**totals.snapshot())
+ result=dict(results=results,battles=battles,error=error,**totals.snapshot())
+ if admission_changed:result['admissionChanged']=True
+ return profile,result
