@@ -18,6 +18,9 @@ importlib.reload(frozen_abilities)
 import gac_effect_criteria as effect_criteria
 importlib.reload(effect_criteria)
 
+def related_reward(row):
+ return row.get('id')=='Achievement_Prestigious_TacticalGenius' or 'grand arena' in (row.get('description','')+' '+row.get('name','')).lower()
+
 def requirement(description,owned):
  import questcombat as qc
  from gac_quest_requirements import offense_win_requirement

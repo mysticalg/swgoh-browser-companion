@@ -161,7 +161,7 @@ def automatic(session,payload,progress):
  result['phaseEvidence']={k:match[k] for k in ('eventId','mapId','matchId','round','startsAt','endsAt','opponentId','phaseCode','joined','active')}
  if not result.get('error'):
   import objectives,free_rewards
-  keys={'objective:'+r['id'] for r in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if r['ready'] and 'grand arena' in (r.get('description','')+' '+r.get('name','')).lower()}
+  keys={'objective:'+r['id'] for r in objectives.overview(session._initial,profile['serverTime'],include_daily=True) if r['ready'] and quests.related_reward(r)}
   if keys:
    profile,claims=free_rewards.claim_all_free(session,enrich_result=False,keys=keys)
    result['rewardClaims']=claims

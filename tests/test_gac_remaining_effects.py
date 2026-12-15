@@ -10,6 +10,9 @@ def rows():return [dict(id=key,description=description,current=current,target=ta
 def match():return dict(mapId='map',defenses=[{}],usedUnitIds=[],frozenRoster=[dict(id=base,definition=base+':SEVEN_STAR',skills={skill:tier} if skill else {},level=85,gear=13) for base,skill,tier in (('ASAJVENTRESS','basicskill_ASAJVENTRESS',5),('CANDEROUSORDO','basicskill_CANDEROUSORDO',1),('T3_M4','specialskill_t3_m4_01',1),('MISSIONVAO','basicskill_MISSIONVAO',2),('ZAALBAR',None,0))])
 
 class RemainingEffects(unittest.TestCase):
+ def test_related_meta_reward_has_an_exact_scope_without_broadening_other_claims(self):
+  self.assertTrue(quests.related_reward(dict(id='Achievement_Prestigious_TacticalGenius',name='Prestigious Tactical Genius',description='Complete all Tactical Genius achievements')))
+  self.assertFalse(quests.related_reward(dict(id='unrelated',name='Prestigious Combat',description='Complete other objectives')))
  def test_daze_survives_the_real_pending_quest_classifier(self):
   import types
   objective=dict(id='Achievement_TacticalGenius_8',parentId='Achievement_TacticalGenius_8',name='Tactical Genius: Daze Enemies',description='Daze enemies 20 times in Grand Arena',current=0,target=20,ready=False,claimed=False,shardRequirements=[])
