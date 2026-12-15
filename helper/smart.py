@@ -203,7 +203,12 @@ def run(session,payload,progress):
    daily_sims+=max(0,result.get('sims',sum(r.get('sims',0) for r in result.get('results',[]) if type(r.get('sims',0)) is int)))
    receipts=daily_totals.receipts;daily_totals.restore(result);daily_totals.receipts+=receipts
    tracker=getattr(session,'_smart_snapshot',None)
-   if tracker is not None and tracker.end_only and not tracker.valid:raise tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
+   if tracker is not None and tracker.end_only and not tracker.valid:
+    failure=tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
+    if upgrade:
+     rejected=task_failures.training_rejection(result.get('rejection'))
+     if rejected:failure._training_rejection=rejected
+    raise failure
    if result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[])):
     uncertain=next((r.get('activity') or r.get('title') for r in result.get('results',[]) if r.get('status')=='unverified'),label)
     daily_error=result.get('error') or str(uncertain)+' could not be confirmed; stopped without retrying'

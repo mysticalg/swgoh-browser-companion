@@ -41,6 +41,11 @@ def local_snapshot_failure(session):
  reason=local.stop_reason;request=None;detail=reason
  match=re.fullmatch(r'([A-Za-z][A-Za-z0-9_]{0,95}\.[A-Za-z][A-Za-z0-9_]{0,95}): (.{1,400})',reason)
  if match:request,detail=match.groups()
+ rejection=re.fullmatch(r'server response code (0|[1-9][0-9]{0,9})',detail)
+ if request and rejection and int(rejection[1])<=2147483647:
+  code=int(rejection[1]);meaning=' (RECORDNOTFOUND)' if code==32 else ''
+  return dict(reason=request+': server response code '+str(code)+meaning,
+              request=request,responseCode=code,requestPhase='mutation-submission')
  # Field numbers are sufficient to identify an unsupported native schema,
  # including a newly introduced inventory segment, without logging its data.
  fields=re.fullmatch(r'(Unsupported [A-Za-z][A-Za-z -]{0,95} fields) (\[(?:\d{1,9}(?:, \d{1,9})*)?\])',detail)
@@ -52,6 +57,37 @@ def local_snapshot_failure(session):
  safe=detail if fields or detail in constants else 'Local account update could not be applied'
  return dict(reason=(request+': ' if request else '')+safe,requestPhase='reply-processing',
              **({'request':request} if request else {}))
+
+
+def training_rejection(value):
+ """Keep only the upgrade owner's public, bounded rejected-training facts."""
+ if type(value) is not dict or value.get('kind')!='training':return {}
+ from rewards import CATALOGUE
+ base=value.get('base');code=value.get('serverCode');target=value.get('target');credits=value.get('expectedCredits')
+ integer=lambda number,maximum=2**53-1:type(number) is int and 0<=number<=maximum
+ if (not isinstance(base,str) or base not in CATALOGUE['units'] or not integer(code,2147483647)
+     or not integer(target,85) or target<1 or not integer(credits,10**12)):return {}
+ # Resolve the display name from shipped metadata, never exception/result text.
+ result=dict(base=base,name=CATALOGUE['units'][base],kind='training',target=target,
+             serverCode=code,expectedCredits=credits)
+ material_ids=getattr(sys.modules.get('traincraft'),'DATA',{}).get('trainingMaterials',{})
+ def material_counts(counts):
+  return (type(counts) is dict and len(counts)<=100 and
+          all(type(key) is str and key in material_ids and integer(amount) for key,amount in counts.items()))
+ materials=value.get('materials')
+ if material_counts(materials):
+  result['materials']=dict(materials)
+  before=value.get('beforeMaterials')
+  if material_counts(before) and set(before)==set(materials):result['beforeMaterials']=dict(before)
+ wallet=value.get('beforeCurrencies')
+ if (type(wallet) is dict and len(wallet)<=100 and
+     all(type(key) is str and re.fullmatch(r'[1-9][0-9]{0,9}',key) and int(key)<=2147483647 and integer(amount) for key,amount in wallet.items())):
+  result['beforeCurrencies']=dict(wallet)
+ unit=value.get('beforeUnit')
+ if type(unit) is dict and set(unit)=={'level','xp'} and integer(unit['level'],85) and integer(unit['xp']):result['beforeUnit']=dict(unit)
+ fingerprint=value.get('unitFingerprint')
+ if type(fingerprint) is str and re.fullmatch(r'[0-9a-f]{64}',fingerprint):result['unitFingerprint']=fingerprint
+ return result
 
 
 def safe_cause(failure):
@@ -102,7 +138,11 @@ class Run:
   context=failure_context(failure)
   local_error=getattr(sys.modules.get('smart_snapshot'),'LocalStateUnavailable',None)
   local=local_snapshot_failure(self.session) if not context or local_error is not None and isinstance(failure,local_error) else {}
-  if local:context={}
+  if local:context={key:local[key] for key in ('request','responseCode') if key in local}
+  rejected=training_rejection(getattr(failure,'_training_rejection',None))
+  if context.get('request')!='UnitRpc.TrainUnit' or rejected.get('serverCode')!=context.get('responseCode'):rejected={}
+  reason=local.get('reason') or safe_cause(failure)
+  if rejected:reason+=' · '+rejected['name']+' training to level '+str(rejected['target'])
   unavailable=context.get('responseCode') in (4,5) or context.get('httpStatus') in (401,403)
   observed=frame['failure'] is failure
   writes=self.writes!=frame['writes']
@@ -113,11 +153,11 @@ class Run:
   recoverable=bool(read and transient and not unavailable and not writes and not pending)
   reconciliation=bool(writes or pending or not read and not unavailable)
   policy='account-unavailable' if unavailable else 'continue-independent' if recoverable else 'reconciliation-required' if reconciliation else 'stop'
-  return dict(activity=label,status='failed',reason=local.get('reason') or safe_cause(failure),errorType=type(failure).__name__,
+  return dict(activity=label,status='failed',reason=reason,errorType=type(failure).__name__,
               requestPhase=local.get('requestPhase') or ('post-mutation-read' if known_read and (writes or pending) else 'read-only' if known_read else 'mutation-submission' if observed else 'unclassified'),
               recoverable=recoverable,failurePolicy=policy,accountUnavailable=unavailable,
               reconciliationNeeded=reconciliation,spendingUncertain=bool(writes or pending or not observed and not unavailable),**context,
-              **({'request':local['request']} if local.get('request') else {}))
+              **({'rejectedAction':rejected} if rejected else {}))
 
 
 def scoped(function):
