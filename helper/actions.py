@@ -17,7 +17,7 @@ import legends
 import upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions
-import fleet,coliseum,era_arena
+import fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,coliseum,era_arena
 import objective_resources,scavenger
 import modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power
 import journeys
@@ -100,7 +100,7 @@ importlib.reload(legends)
 for module in (upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner):importlib.reload(module)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum,era_arena,multi_account,
+ traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_unit_values,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
@@ -157,7 +157,7 @@ ACTIONS={
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
  'fleet.quests':dict(label='Apply owned resources to ship quest upgrades',handler=fleet.quest_upgrades),
- 'coliseum.run':dict(label='Coliseum daily and quest attempts',handler=coliseum.run),
+ 'coliseum.run':dict(label='Coliseum roster and score entry',handler=coliseum.run),
  'quests.complete':dict(label='Systematically complete supported quests',handler=questcomplete.run),
  'quests.combat':dict(label='Run objective-specific combat conditions',handler=questcombat.run),
  'campaigns.run':dict(label='Clear unlocked campaign nodes at three stars',handler=campaigns.run),
@@ -194,6 +194,7 @@ def enrich(initial,profile):
  profile['portraitId']=preview_profile.measure('portraitId',lambda:protocol.text(protocol.decode(protocol.first(initial,58,b'')),1))
  preview_profile.measure('freeUnavailable',free_rewards.filter_unavailable,initial,profile)
  profile['eraArena']=preview_profile.measure('eraArena',era_arena.status,initial,profile['serverTime'])
+ profile['coliseum']=coliseum.status(initial,profile['serverTime'])
  profile['fleet']=preview_profile.measure('fleet',fleet.overview,initial,profile)
  profile['shipBlueprintOffers']=preview_profile.measure('shipBlueprintOffers',fleet.blueprints,initial,profile)
  profile['wars']=preview_profile.measure('wars',war.war_quotes,initial,profile['serverTime'])

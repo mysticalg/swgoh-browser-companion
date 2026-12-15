@@ -31,7 +31,8 @@ class DailyFirstTests(unittest.TestCase):
    _,result=smart.run(session,dict(steps=['manageMods','free','campaigns','dailies'],autoUpgrades=True,autoResources=False,crystalLimit=1000),lambda _:None)
   self.assertIsNone(result['error'],result)
   daily_end=order.index('run_galactic_war_daily')
-  self.assertLess(daily_end,order.index('mods'));self.assertLess(daily_end,order.index('upgrades'));self.assertLess(daily_end,order.index('campaigns'))
+  self.assertLess(daily_end,order.index('mods'));self.assertLess(daily_end,order.index('campaigns'))
+  self.assertNotIn('upgrades',order) # Daily-only scope excludes unrelated Lightspeed token upgrades.
   self.assertEqual(next(iter(result['details'])),'Daily objectives first')
   self.assertEqual(order.count('run_resource_dailies'),1);self.assertEqual(order.count('run_challenge_dailies'),1)
   self.assertNotIn('Daily battles and Galactic War',result['details']);self.assertNotIn('Remaining daily objectives',result['details'])

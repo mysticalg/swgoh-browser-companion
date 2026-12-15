@@ -90,7 +90,8 @@ def run(path,payload,accounts,progress):
   from actions import ACTIONS
   if ACTIONS.get(path.removeprefix('/api/action/'),{}).get('singleAccountOnly'):
    raise ValueError('Select one account explicitly for guild or ally changes.')
- if path=='/api/action/smart.run':
+ snapshot_owner={'/api/action/smart.run':'Smart Complete','/api/action/coliseum.run':'Coliseum'}.get(path)
+ if snapshot_owner:
   import account_updates
   if any(cls.__module__=='protocol' and cls.__name__=='Session' for cls in Session.__mro__):account_updates.install(Session)
   account_updates.ensure_running_binding();account_updates.pin_smart_batch_display()
@@ -115,16 +116,16 @@ def run(path,payload,accounts,progress):
     if not session.active():raise RuntimeError('The saved game session is inactive; link the running game before continuing')
     phase='refreshing account snapshot'
     progress(account_id,dict(name=name,current='Loading account snapshot'))
-    if path=='/api/action/smart.run':
+    if snapshot_owner:
      import account_planning,operation_log,time
      initial_counts=account_planning.counts(session)
-     operation_log.emit('Smart Complete initial account snapshot (1/2)')
+     operation_log.emit(f'{snapshot_owner} initial account snapshot (1/2)')
     profile=session.account(compact=True);actual=str(profile.get('allyCode') or '').replace('-','')
     phase='checking saved account identity'
     if account_id!='legacy' and actual!=str(account_id):raise RuntimeError('Saved session returned a different Ally Code; no action was sent')
-    if path=='/api/action/smart.run':
+    if snapshot_owner:
      # This exact Session has just loaded and identity-checked the account.
-     # Smart consumes this one-use seed as its starting snapshot.
+     # The tracked activity consumes this one-use seed as its starting snapshot.
      session._smart_start_snapshot=(copy.deepcopy(profile),copy.deepcopy(session._initial),time.monotonic(),initial_counts) if hasattr(session,'_initial') else None
     local_payload=_per_account_payload(path,payload,total,len(accounts),index)
     def report(value):
@@ -137,7 +138,7 @@ def run(path,payload,accounts,progress):
      progress(account_id,dict(name=name,portraitId=displayed.get('portraitId',''),roster=copy.deepcopy(displayed.get('roster',[])),current=current,progress=safe))
     phase='running selected activity'
     profile,result=_run_activity(path,local_payload,session,report)
-    if path=='/api/action/smart.run' and isinstance(result,dict):
+    if snapshot_owner and isinstance(result,dict):
      result=dict(result,accountCalls=account_planning.delta(initial_counts,account_planning.counts(session)))
     phase='checking activity result and crystal use'
     spent=_crystal_spend(path.removeprefix('/api/action/') if path.startswith('/api/action/') else '',result)

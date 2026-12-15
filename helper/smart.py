@@ -72,6 +72,8 @@ def run(session,payload,progress):
  ship_limit=payload.get('shipCreditLimit',0)
  if type(ship_limit)!=int or not 0<=ship_limit<=10**12:raise ValueError('Invalid ship building material limit')
  profile=account_snapshot(session)
+ local_snapshot=getattr(session,'_smart_snapshot',None)
+ if local_snapshot is not None and not hasattr(local_snapshot,'coliseum_selected'):local_snapshot.coliseum_selected='coliseum' in steps
  if resources:
   if 'shipCreditLimit' not in payload:ship_limit=farming.balance(profile,19)
   limits={**objective_resources.limits(profile,budget),**limits}
@@ -317,7 +319,10 @@ def run(session,payload,progress):
   # use other free attempts after all dailies have had their first turn.
   era_needed=max([0]+[d['target']-d['current'] for d in profile.get('dailies',[]) if not d.get('claimed') and d['target']>d['current'] and 'era arena' in d.get('description','').lower()])
   if not daily_error and era_needed:run_daily('Era Arena daily',lambda:era_arena.run(session,dict(maxBattles=min(5,era_needed)),observe))
-  for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',activities.run_coliseum_daily),('Galactic War daily',activities.run_galactic_war_daily)):
+  def coliseum_daily(session):
+   if 'coliseum' in steps:return coliseum.run(session,dict(maxBattles=1,autoUpgrades=auto),observe)
+   return activities.run_coliseum_daily(session)
+  for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',coliseum_daily),('Galactic War daily',activities.run_galactic_war_daily)):
    if daily_error:break
    run_daily(label,lambda callback=callback:callback(session))
   if not daily_error:run_daily('claim completed dailies',lambda:free_rewards.claim_all_free(session))
@@ -328,6 +333,7 @@ def run(session,payload,progress):
  # their priority over all other optional account mutations.
  if guild_signup:stage('Territory War signup',lambda:territory_war_enrollment.run(session,{},observe),key='territory-war-signup')
  if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
+ if not error and 'coliseum' in steps:stage('Coliseum roster and score entry',lambda:coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe))
  if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
  if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and auto and (goal or 'quests' in steps):stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
@@ -397,7 +403,6 @@ def run(session,payload,progress):
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),energy_refills.shopping_allowance(allowance()))
   stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_allowance(),shopLimits=fleet_limits),observe))
- if not error and 'coliseum' in steps:stage('Coliseum quest attempts',lambda:coliseum.run(session,dict(maxBattles=10),observe))
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session,authentic_only=True))
  if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),observe))
  if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),observe))

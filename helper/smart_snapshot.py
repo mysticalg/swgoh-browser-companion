@@ -639,6 +639,12 @@ class LocalSnapshot:
    import daily_training_recovery
    valid=daily_training_recovery.verify(self.initial,self.session._initial,issue,_mod_signature) and valid
   expected_era=decode(first(self.initial,84,b''))
+  upgraded_era=getattr(self.session,'_coliseum_expected_levels',{})
+  if upgraded_era:
+   actual_era=decode(first(self.session._initial,84,b''))
+   actual_levels={text(decode(raw),1):first(decode(raw),2) for raw in actual_era.get(3,[])}
+   if text(expected_era,1)!=text(actual_era,1) or any(actual_levels.get(base)!=level for base,level in upgraded_era.items()):
+    valid=False;issue('era','ownedLevelsMatch',True,False)
   if 5 in expected_era:
    actual_era=decode(first(self.session._initial,84,b''))
    if text(expected_era,1)!=text(actual_era,1):
@@ -793,12 +799,31 @@ class LocalSnapshot:
    if method=='BattleStart':
     identifier=first(request,1,b'')
     self.battle_identifier=identifier or None;self.battle_type=first(request,7,1);self.battle_combat=None
+    self.coliseum_cap_aliases=None
     if self.battle_type==9:
      value=text(request,11)
      if not value.isdigit() or int(value)<=0 or not text(request,6):raise ValueError('Missing native tournament battle context')
      self.gac_battle_context=(text(request,6),int(value))
      if response.get(7):territory_updates.tournament_battle(initial,first(response,7,b''),event_id=self.gac_battle_context[0],match_id=self.gac_battle_context[1])
     elif response.get(7):raise ValueError('Tournament match returned for another battle type')
+    if self.end_only and self.battle_type==11:
+     import coliseum_roster
+     import activities
+     mission=activities.MISSIONS.get(activities.mission_key(decode(identifier)))
+     if mission is not None:
+      now=getattr(self.session,'server_time',self.profile['serverTime'])
+      usage=coliseum_roster.attempts(initial,mission,now)
+      if usage['reason']:raise ValueError(usage['reason'])
+      aliases={usage['scope'],usage['scope'].rsplit(':',1)[0],usage['capId']}
+      self.coliseum_cap_aliases=aliases
+      caps=initial.get(33,[]);matching=[decode(raw) for raw in caps if text(decode(raw),1) in aliases]
+      from free_rewards import seconds
+      active=[cap for cap in matching if not first(cap,5,1) or seconds(first(cap,4))>now]
+      cap=active[0] if active else {1:[usage['scope'].encode()],5:[0]}
+      cap[2]=[usage['used']+1]
+      # Normalize equivalent aliases once. Native push updates below take
+      # precedence, including the authoritative reset/expiry record.
+      initial[33]=[raw for raw in caps if text(decode(raw),1) not in aliases]+[encode(cap)]
     state=next((decode(r) for r in initial.get(62,[]) if first(decode(r),1,b'')==identifier),{})
     if not self.end_only and (first(state,2)!=7 or not returned_player.get(4)):raise ValueError('New mission or missing battle energy needs reconciliation')
     cost=mission_cost(identifier,1) if identifier else None
@@ -922,6 +947,15 @@ class LocalSnapshot:
      shipments.append(encode(shipment))
     store[10]=shipments;initial[18]=[encode(store)]
    kinds=dynamic_updates(initial,getattr(self.session,'_last_rpc_updates',[]))
+   if method=='BattleStart' and self.end_only and self.battle_type==11 and 9 in kinds and self.coliseum_cap_aliases:
+    # An authoritative alias replaces the predicted record, even when its
+    # native key/expiry differs from the key held before this entry.
+    supplied=[]
+    for raw in getattr(self.session,'_last_rpc_updates',[]):
+     message=decode(raw);kind=first(message,2)
+     if kind in (9,b'DAILY_ACTION_CAP_STATUS',b'DAILY_ACTION_CAP_STATUS_UPDATE'):
+      supplied.extend(r for r in decode(first(message,3,b'')).get(1,[]) if text(decode(r),1) in self.coliseum_cap_aliases)
+    if supplied:initial[33]=[r for r in initial.get(33,[]) if text(decode(r),1) not in self.coliseum_cap_aliases]+supplied
    if self.end_only and 7 not in kinds:
     import activities
     rows=[]
@@ -986,6 +1020,8 @@ class LocalSnapshot:
   if gac_quests is not None:
    gac_quests.reconcile_smart_attacks(session,session._initial)
    if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
+  coliseum=sys.modules.get('coliseum')
+  if final and coliseum is not None:coliseum.reconcile(session,profile)
   return profile
 
 def tracked(fn=None,*,end_only=False):
@@ -1057,6 +1093,8 @@ def tracked(fn=None,*,end_only=False):
    if planning is not None:result['accountCalls']=planning.delta(counts_before,planning.counts(session))
    return profile,result
   finally:
+   if end_only and getattr(session,'_coliseum_pending',None):session._coliseum_pending=[]
+   if end_only:session._coliseum_expected_levels={}
    if end_only and planning is not None:session._account_planning_depth=planning_depth
    session._smart_snapshot=None
    # The multi-account owner still requests the selected account after all

@@ -194,7 +194,8 @@ def run(session,payload,progress):
     record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
-   record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
+   activity_steps=['events','arena','eraArena']+(['coliseum'] if getattr(getattr(session,'_smart_snapshot',None),'coliseum_selected',True) else [])+(['dailies'] if resources else [])
+   record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=activity_steps,autoUpgrades=auto,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
    if error:break
    record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},observe,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break

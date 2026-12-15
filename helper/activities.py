@@ -204,22 +204,9 @@ def run_galactic_war_daily(session):
  return profile,results
 
 def coliseum_plan(initial,now):
- status=decode(first(initial,84,b''));era=ERAS.get(text(status,1));ms=now*1000
- if not era or not int(era['start'])<=ms<int(era['end']):return None
- schedule=next((x for x in era['schedule'] if int(x['startTime'])<=ms<int(x['reviewTime'])),None)
- if not schedule:return None
- boss=era['bosses'][schedule['bossIndex']];i=boss['identifier'];tier=1
- for raw in decode(first(status,2,b'')).get(1,[]):
-  b=decode(raw)
-  if text(b,1)==i['campaignNodeId']:tier=max(1,first(b,2,1))
- mission=f'DIFF{tier:02d}';key=':'.join(str(i[k]) for k in ('campaignId','campaignMapId','campaignNodeId','campaignNodeDifficulty'))+':'+mission
- definition=MISSIONS.get(key)
- if not definition or definition['cost'] or definition['conditionalCost']:return None
- loaned=[u['id']+':LOANED' for u in era['loaned'] if int(u['expireTime'])>ms][:5]
- if not loaned:return None
- squad=b''.join(field(1,field(1,id)+field(2,id)+field(3,index)+field(12,2 if index==0 else 1)) for index,id in enumerate(loaned))+field(4,boss['squadType'])
- identifier=field(1,i['campaignId'])+field(2,i['campaignMapId'])+field(3,i['campaignNodeId'])+field(4,i['campaignNodeDifficulty'])+field(5,mission)
- return field(1,identifier)+field(4,squad)+field(7,11)
+ from coliseum_roster import plan
+ row=plan(initial,now)
+ return row['request'] if row else None
 
 def run_coliseum_daily(session):
  profile=session.account()

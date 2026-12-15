@@ -20,11 +20,12 @@ class ActivityTest(unittest.TestCase):
   self.assertEqual(first(request,7),2)
   self.assertEqual(first(decode(first(request,2)),4),battle)
  def test_coliseum_uses_current_boss_and_loaned_identifiers(self):
-  initial={84:[field(1,'ERA11_ROGUEONE')]};plan=decode(coliseum_plan(initial,1796324500))
+  initial={84:[field(1,'ERA11_ROGUEONE')],5:[field(1,field(1,'owned-moroff')+field(2,'MOROFF:THREE_STAR')+field(8,3)+field(9,1))]};plan=decode(coliseum_plan(initial,1796324500))
   self.assertEqual(first(plan,7),11)
   squad=decode(first(plan,4));self.assertEqual(len(squad[1]),5)
   for raw in squad[1]:
-   cell=decode(raw);self.assertEqual(first(cell,1),first(cell,2));self.assertTrue(first(cell,1).endswith(b':LOANED'))
+   cell=decode(raw)
+   if first(cell,1)!=b'owned-moroff':self.assertEqual(first(cell,1),first(cell,2));self.assertTrue(first(cell,1).endswith(b':LOANED'))
   self.assertIsNone(coliseum_plan(initial,1796410550))
   self.assertIsNone(coliseum_plan(initial,1))
  def test_stopping_bronzium_does_not_submit_another_purchase(self):

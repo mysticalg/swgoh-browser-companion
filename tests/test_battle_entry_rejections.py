@@ -20,8 +20,8 @@ class EntryRejectionTests(unittest.TestCase):
    def account(self):self.reads+=1;return dict(serverTime=1)
    def rpc(self,service,method,request):self.calls.append(method);raise RpcError(9)
   session=Session()
-  with patch.object(coliseum,'needed',return_value=True),patch.object(coliseum,'coliseum_plan',return_value=b'entry'),patch.object(activities,'coliseum_plan',return_value=b'entry'),patch.object(activities,'remaining',return_value=1):
-   _,result=coliseum.run(session,{},lambda value:None);self.assertIsNone(result['error']);self.assertEqual(result['results'][0]['status'],'blocked')
+  with patch.object(activities,'coliseum_plan',return_value=b'entry'),patch.object(activities,'remaining',return_value=1):
+   _,result=activities.run_coliseum_daily(session);self.assertEqual(result[0]['status'],'blocked')
    _,daily=activities.run_coliseum_daily(session);self.assertEqual(daily[0]['status'],'blocked');self.assertEqual(session.calls,['BattleStart']);self.assertEqual(session.reads,2)
  def test_finish_rejection_is_still_unconfirmed(self):
   class Session:
@@ -31,9 +31,9 @@ class EntryRejectionTests(unittest.TestCase):
     if method=='BattleStart':return {1:[field(1,'battle')]}
     raise RpcError(9)
   session=Session()
-  with patch.object(coliseum,'needed',return_value=True),patch.object(coliseum,'coliseum_plan',return_value=b'entry'):
-   _,result=coliseum.run(session,{},lambda value:None)
-  self.assertIsNotNone(result['error']);self.assertIsNone(rejected.reason(session,'Coliseum',b'entry'))
+  with patch.object(activities,'coliseum_plan',return_value=b'entry'),patch.object(activities,'remaining',return_value=1):
+   _,result=activities.run_coliseum_daily(session)
+  self.assertEqual(result[0]['status'],'unverified');self.assertIsNone(rejected.reason(session,'Coliseum',b'entry'))
  def test_rpc_capture_wrapper_does_not_hide_the_actual_caller(self):
   wrapped={'__name__':'questcombat','probe':op._caller};exec('def _install_battle_start_capture():\n def capture():return probe()\n return capture',wrapped)
   caller={'__name__':'coliseum','wrapped':wrapped['_install_battle_start_capture']()};exec('def run():return wrapped()',caller)
