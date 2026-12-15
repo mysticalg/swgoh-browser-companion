@@ -34,8 +34,12 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=int('campaigns' in steps and ('quests' in steps or auto))
  return max(1,n)
 
-def relic_plan(initial,profile):
- materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};nodes=farming.nodes(initial,profile);offers=shop.offers(initial,profile);rows=[]
+def relic_plan(initial,profile,*,nodes=None,offers=None):
+ # Full enrichment already built these time-sensitive views for this exact
+ # snapshot. Reuse them only when explicitly supplied by that caller.
+ if nodes is None:nodes=farming.nodes(initial,profile)
+ if offers is None:offers=shop.offers(initial,profile)
+ materials={text(decode(r),1):first(decode(r),2) for r in decode(first(initial,5,b'')).get(5,[])};rows=[]
  for target in RELICS:
   matches=[n for n in nodes if target['name'] in farming.DROPS.get(n['id'],[]) and not n['blocked']]
   rows.append(dict(**target,owned=materials.get(target['id'],0),nodes=[dict(id=n['id'],cost=n['cost'],energyType=n['energyType'],name=n['name']) for n in sorted(matches,key=lambda n:(n['cost'],n['id']))],shopOffers=sum(o.get('iconId')==target['id'] for o in offers),source='Cleared farming node' if matches else 'No direct cleared farming node; check earned event/raid rewards, shop or scavenger conversion'))
