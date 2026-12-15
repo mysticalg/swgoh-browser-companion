@@ -1,5 +1,6 @@
 import {createModernMatcapSupport,sha256} from './assets/cantina-modern-matcap/adapter.mjs';
 import {MODERN_SUPPORT_SHA256} from './modern-cantina-asset-cache.js';
+import {createModernCantinaDrawContext} from './modern-cantina-draw-context.js';
 
 export const MODERN_MATCAP_MANIFEST_SHA256='583a10672b6f846faeb839789589fe524a30bf0d76c155cef1d6132e0cfe207c';
 const PREFIX='assets/cantina-modern-matcap/',owners=new WeakMap();
@@ -45,6 +46,7 @@ export async function attachModernMatcap({room,THREE:T,resolveAsset,fetcher=glob
  const unity=room?.root?.children.find(o=>o.name==='unity-native-space');
  if(!unity||room.root.userData.nativeRoomVariant!=='modern'||typeof getFrame!=='function'||typeof resolveAsset!=='function'||!T?.Matrix4)throw TypeError('Original Modern room and explicit MatCap frame/asset dependencies required');
  if(owners.has(room.root))throw Error('Modern MatCap already attached or loading');
+ const nativeDrawContext=createModernCantinaDrawContext({THREE:T,unity});
  const token={},controller=new AbortController();owners.set(room.root,token);let dead=false,support,time=0;const handles=[],restored=[],beforeHooks=[],viewports=new WeakMap(),owned=new Map(),borrowed=new Map(),proofs=[],unavailable=[];let refs=0,reads=0;
  const check=()=>{if(dead||signal?.aborted||(room.isDisposed?room.isDisposed():room.getDiagnostics().disposed))stop();};
  function dispose(){if(dead)return;dead=true;controller.abort();signal?.removeEventListener('abort',dispose);support?.dispose();for(const h of beforeHooks)if(h.object.onBeforeRender===h.installed)h.object.onBeforeRender=h.prior;for(const r of restored)if(r.object.userData.nativeMatcapPoseLease===r.installed){if(r.prior===undefined)delete r.object.userData.nativeMatcapPoseLease;else r.object.userData.nativeMatcapPoseLease=r.prior;}for(const v of owned.values()){v.texture.dispose();v.image?.close();}owned.clear();borrowed.clear();handles.length=0;restored.length=0;beforeHooks.length=0;if(owners.get(room.root)===token)owners.delete(room.root);}
@@ -57,9 +59,7 @@ export async function attachModernMatcap({room,THREE:T,resolveAsset,fetcher=glob
   const objects=new Map(),sourceNodes=new Map();room.root.traverse(o=>{if(o.userData.nativeTransformId){const id=o.userData.nativeTransformId;if(sourceNodes.has(id))throw Error('Ambiguous native source transform');sourceNodes.set(id,o);}if(o.isMesh){const id=o.userData.nativeRendererId;if(objects.has(id))throw Error('Ambiguous original renderer');objects.set(id,o);for(const m of [o.material].flat())for(const v of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.userData.nativeTextureId)borrowed.set(v.userData.nativeTextureId,v);}});
   support=await createModernMatcapSupport({THREE:T,sourceBytes,programBytes,expectedSourceSha256:manifest.files['source.json'].sha256,expectedProgramSha256:manifest.files['programs.json'].sha256,
    drawContext({object,renderer,camera}){
-    check();const inverse=unity.matrixWorld.clone().invert(),world=inverse.clone().multiply(object.matrixWorld),view=camera.matrixWorldInverse.clone().multiply(unity.matrixWorld),p=camera.projectionMatrix.clone(),pos=camera.getWorldPosition(new T.Vector3()).applyMatrix4(inverse);for(const i of [2,6,10,14])p.elements[i]=.5*(p.elements[i]+p.elements[i+1]);
-    const size=viewports.get(object)||camera.userData?.matcapViewport;if(!size?.every(n=>Number.isFinite(n)&&n>0))throw Error('Actual drawing-buffer dimensions or explicit parent viewport required');
-    const derived={output:'raw-Gamma-no-encoding',coordinates:'Unity-local-LH/column-major/D3D-clip01',named:{unity_ObjectToWorld:world.toArray(),unity_WorldToObject:world.clone().invert().toArray(),unity_MatrixV:view.toArray(),unity_MatrixVP:p.clone().multiply(view).toArray(),glstate_matrix_projection:p.toArray(),_WorldSpaceCameraPos:[...pos.toArray(),1],_Time:[time/20,time,time*2,time*3],_ProjectionParams:[1,camera.near,camera.far,1/camera.far],_ScreenParams:[size[0],size[1],1+1/size[0],1+1/size[1]]}};
+    check();const derived=nativeDrawContext.matcap(object,camera,time,viewports.get(object)||camera.userData?.matcapViewport);
     return getFrame({object,renderer,camera,time,derived});
    },async acquireTexture(meta,{signal:loadSignal}){
     check();loadSignal?.throwIfAborted();const key=meta.id??'builtin:'+meta.sourceBuiltinDefault;let texture=borrowed.get(key)||owned.get(key)?.texture;
