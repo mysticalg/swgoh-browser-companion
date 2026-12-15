@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet837 original instruction comparison</title>
+<style>body{font:14px system-ui;margin:24px;background:#101820;color:#e0edf4}pre{white-space:pre-wrap}canvas{width:160px;height:160px}button{padding:8px}</style>
+<h1>Planet837 isolated GPU oracle</h1>
+<p>This controlled fixture compares the translated shader with original DXBC instruction replay. It does not inspect the game or prove native Home lighting, source texture filtering, final blending or performance.</p>
+<button id="run">Run again</button>
+<pre id="result">Loading static source…</pre>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="./planet837.mjs"></script>
