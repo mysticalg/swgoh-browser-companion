@@ -125,7 +125,7 @@ def run(session,payload,progress):
   stage_index+=1
  def _stage(label,callback,frame):
   nonlocal profile,spent,error
-  before=farming.balance(profile,2);emit(label)
+  before=farming.balance(profile,2);result=None;emit(label)
   try:
    value=callback();profile,result=value[:2];result=dict(result);details[label]=result
    if len(value)>2:details[label+' reward claims']=value[2]
@@ -176,12 +176,12 @@ def run(session,payload,progress):
    op.mark_stage_failed()
    diagnostic=failure_run.describe(label,failure,frame);failures.append(diagnostic);failure_run.failed[frame['key']]=diagnostic
    # A task can publish confirmed partial receipts before a later read fails.
-   partial=frame['progress'];reported=partial.get('crystalsSpent',partial.get('spent',0))
+   partial=result if isinstance(result,dict) else frame['progress'];reported=partial.get('crystalsSpent',partial.get('spent',0))
    if isinstance(reported,dict):reported=reported.get(2,reported.get('2',0))
    if not frame.get('accounted'):
     spent+=max(0,before-farming.balance(profile,2),reported if type(reported) is int else 0)
     previous_receipts=totals.receipts;totals.restore(partial);totals.receipts+=previous_receipts
-   details[label]=dict(partial,results=[diagnostic],error=diagnostic['reason'],**{k:v for k,v in diagnostic.items() if k not in ('activity','status','reason')})
+   details[label]=dict(partial,results=[*partial.get('results',[]),diagnostic],error=diagnostic['reason'],**{k:v for k,v in diagnostic.items() if k not in ('activity','status','reason')})
    message=f"{label}: {diagnostic['reason']}; "+('continuing independent tasks without retrying' if diagnostic['recoverable'] else 'stopped before further account mutations')
    if not diagnostic['recoverable']:error=message
    if spent>budget:error='Observed crystal spending exceeded the allowance; stopped for review'

@@ -20,6 +20,7 @@
     "DecimalScale": 4,
     "StatDecimalScale": 8,
     "UseUniqueAbilityStackingLine": false,
+    "EraOverchargeEnabled": true,
     "OpponentPveAbilityAINodeChance": 70,
     "OpponentColiseumAbilityAINodeChance": 100,
     "ConditionPriorityDefaultExpirationValue": 100000,
@@ -138,14 +139,15 @@
     }
   },
   "provenance": {
-    "settings": "Coherent schema6 MetadataResponse plus held account override projection; two full snapshots; zero battles. All selected runtime primitives are now observed resolved settings, not offline decoder assumptions.",
+    "settings": "Coherent schema7 MetadataResponse plus held account override projection; two full snapshots; zero battles. All 58 selected runtime settings are observed resolved values, including EraOverchargeEnabled=true.",
     "tablesCacheSha256": "b44f83fe2c6cbd244a7c2f23e98d7bad1a28fbf913a5b5ca674c5042ed9d6572",
     "tablesNormalizedSha256": {
       "era-level-delta": "d30bc2fa14381fcd667b1aa6749e343ddf5751109bddd2b801942d77bf6df546",
       "relic-level-delta": "b4ab15815ac56a200aa57e44b0024c08413d2fbc81f43bb46c44ac43ea5054b8"
     },
-    "selectedSettingsSchema": 6,
-    "observedAtUtc": "2026-12-15T20:44:42.876797+00:00",
-    "settingsDiagnosticSha256": "b19f50e66de8f23a1dd5a6845b4994c3ddd5a2723cbb82b0a2a6c0c96bea5a73"
+    "selectedSettingsSchema": 7,
+    "observedAtUtc": "2026-12-15T21:54:33.107942+00:00",
+    "settingsDiagnosticSha256": "cb147f30f758d0a3b08ffc6310e1d8a9ced21a2f9d2882971c0bf0e8e1fe8ed9",
+    "observedAtUtcSource": "Verified diagnostic artifact LastWriteTimeUtc; the safe diagnostic has no embedded observation timestamp."
   }
 }

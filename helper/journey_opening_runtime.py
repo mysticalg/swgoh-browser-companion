@@ -10,7 +10,7 @@ from copy import deepcopy
 import journey_opening_stage as stage
 import journey_reactions as reactions
 import journey_turns as turns
-from journey_lifecycle import pending_state,consume_state
+from journey_lifecycle import pending_state,consume_state,encounter_may_proceed
 from journey_rng import JavaRandom
 
 
@@ -77,8 +77,8 @@ def advance_opening_state(runtime, profile, *, auto_status,
     if machine is None or machine.immediate_state is not None or machine.has_quit:
         raise UnsupportedOpeningRuntime('An ordinary pending native opening state is required')
     source = pending_state(machine)
-    if source not in (31, 32, 33, 34) or machine.current_unit not in runtime.units:
-        raise UnsupportedOpeningRuntime('Native State31..34/current controller is not pending')
+    if source not in (31, 32, 33, 34, 36) or machine.current_unit not in runtime.units:
+        raise UnsupportedOpeningRuntime('Native opening/wait state and current controller are not pending')
     for name in ('native_opening_targets', 'native_opening_queues', 'native_opening_all_version'):
         if not hasattr(runtime, name):
             raise UnsupportedOpeningRuntime('Configure actual opening target/queue fields first')
@@ -101,6 +101,10 @@ def advance_opening_state(runtime, profile, *, auto_status,
         shadow._active_tape = combat.SeededAbilityDecisions(shadow.native_rng, shadow.trace)
         shadow._counter_frame = reactions.CounterFrame(machine.current_unit, {}, order,
             window=False, targeting=shadow.native_targeting)
+    elif source == 36:
+        if not isinstance(shadow.native_rng, JavaRandom) or shadow._counter_frame is None:
+            raise UnsupportedOpeningRuntime('Retained native SOT counter frame and RNG are required for State36')
+        shadow._active_tape = combat.SeededAbilityDecisions(shadow.native_rng, shadow.trace)
 
     views = {}
     for key, unit in shadow.units.items():
@@ -236,16 +240,28 @@ def advance_opening_state(runtime, profile, *, auto_status,
         def active(value):
             shadow.native_active_unit_stunned = value
 
-        receipt = stage.start_unit_turn(profile, machine, round_state, context, actions,
-            set_active_unit_stunned=active, read_auto_status=auto,
-            show_actor_turn=lambda actor, manual: shadow.trace.append(dict(action='native no-op actor turn view', unit=actor.id, manual=manual)),
-            record_turn_statistics=stats, next_int=draw, dispatch_condition=condition,
-            calculate_current_target=target, trigger_turn_started=trigger, request_state=request)
+        if source == 36:
+            observed = evaluation(shadow) if callable(evaluation) else evaluation
+            if type(observed) is not dict or not {'views', 'shutdown', 'portrait_animating'} <= set(observed):
+                raise UnsupportedOpeningRuntime('Actual native State36 readiness observations are required')
+            ready = encounter_may_proceed(
+                [shadow.units[key] for key in shadow.native_targeting.members['player']],
+                [shadow.units[key] for key in shadow.native_targeting.members['opponent']],
+                observed['views'], shutdown=observed['shutdown'], current_status=machine.status,
+                current_unit=machine.current_unit, portrait_animating=observed['portrait_animating'])
+            receipt = stage.resume_waiting_for_revive(profile, machine, context, source, may_proceed=ready,
+                trigger_turn_started=trigger, request_state=request)
+        else:
+            receipt = stage.start_unit_turn(profile, machine, round_state, context, actions,
+                set_active_unit_stunned=active, read_auto_status=auto,
+                show_actor_turn=lambda actor, manual: shadow.trace.append(dict(action='native no-op actor turn view', unit=actor.id, manual=manual)),
+                record_turn_statistics=stats, next_int=draw, dispatch_condition=condition,
+                calculate_current_target=target, trigger_turn_started=trigger, request_state=request)
         push()
         receipt = dict(state=source, **receipt, nextState=machine.next_state)
     shadow.trace.append(dict(action='native opening state executed', **receipt, wholeBattleComplete=False))
     shadow._active_tape = None
-    if source != 34 or not round_state.move_started:
+    if source in (31, 32, 33) or not round_state.move_started and machine.next_state != 36:
         shadow._counter_frame = None
     runtime.__dict__.update(shadow.__dict__)
     return receipt

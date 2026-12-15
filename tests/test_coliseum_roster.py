@@ -61,9 +61,55 @@ class ColiseumRosterTests(unittest.TestCase):
     def test_limits_follow_native_tiers_not_global_fifteen(self):
         source = initial()
         for tier, maximum in ((1, 15), (2, 10), (3, 5), (7, 5)):
-            source[84] = [field(1, ERA) + field(2, field(1, field(1, 'KRAYTDRAGON') + field(2, tier) + field(6, 1024)))]
+            source[84] = [field(1, ERA) + field(2, field(1, field(1, 'ERA:COLISEUM:NORMAL_DIFF:KRAYTDRAGON') + field(2, tier - 1) + field(6, 1024)))]
             info = roster.status(source, NOW)
             self.assertEqual((info['tier'], info['maxAttempts'], info['bestScore']), (tier, maximum, 1024))
+
+    def test_full_native_boss_status_key_preserves_current_score_and_index(self):
+        source = initial()
+        previous = field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX') + field(2, 2) + field(6, 6000)
+        current = field(1, 'ERA:COLISEUM:NORMAL_DIFF:KRAYTDRAGON') + field(2, 1) + field(6, 3027)
+        source[84] = [field(1, ERA) + field(2, field(1, previous) + field(1, current))]
+        info = roster.status(source, NOW)
+        self.assertEqual((info['nativeTierIndex'], info['tier'], info['bestScore']), (1, 2, 3027))
+        self.assertTrue(info['bossStatusKnown'])
+        self.assertEqual(info['bossStatusId'], 'ERA:COLISEUM:NORMAL_DIFF:KRAYTDRAGON')
+
+    def test_observed_terentatek_key_retains_partial_score_after_other_bosses(self):
+        era = roster.ERAS[ERA]
+        window = next(row for row in era['schedule'] if row['eraDayIndex'] == 28)
+        now = int(window['startTime']) // 1000 + 60
+        source = initial()
+        rows = [field(1, 'ERA:COLISEUM:NORMAL_DIFF:' + node) + field(2, 0) + field(6, score)
+                for node, score in (('KRAYTDRAGON', 100), ('PIRATEATST', 200), ('DRYAX', 300),
+                                    ('TERENTATEK', 3027))]
+        source[84] = [field(1, ERA) + field(2, b''.join(field(1, row) for row in rows))]
+        info = roster.status(source, now)
+        self.assertEqual((info['boss'], info['nativeTierIndex'], info['tier'], info['bestScore']),
+                         ('TERENTATEK', 0, 1, 3027))
+        self.assertTrue(info['bossStatusKnown'])
+        self.assertEqual(info['bossStatusId'], 'ERA:COLISEUM:NORMAL_DIFF:TERENTATEK')
+
+    def test_absent_current_record_is_explicitly_unknown_not_an_observed_zero(self):
+        source = initial()
+        source[84] = [field(1, ERA) + field(2, field(1,
+            field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX') + field(2, 1) + field(6, 9000)))]
+        info = roster.status(source, NOW)
+        self.assertEqual((info['nativeTierIndex'], info['tier'], info['bestScore']), (0, 1, 0))
+        self.assertFalse(info['bossStatusKnown'])
+        self.assertIsNotNone(roster.plan(source, NOW))
+
+    def test_bare_or_foreign_status_key_cannot_silently_become_zero(self):
+        for identity in ('KRAYTDRAGON', 'ERA:OTHER:NORMAL_DIFF:KRAYTDRAGON',
+                         'ERA:COLISEUM:4:KRAYTDRAGON', 'ERA:COLISEUM:NORMAL_DIFF:UNKNOWN'):
+            with self.subTest(identity=identity):
+                source = initial()
+                source[84] = [field(1, ERA) + field(2, field(1,
+                    field(1, identity) + field(2, 1) + field(6, 3027)))]
+                info = roster.status(source, NOW)
+                self.assertIsNone(info['bestScore'])
+                self.assertFalse(info['bossStatusKnown'])
+                self.assertIsNone(roster.plan(source, NOW))
 
     def test_all_aliases_usage_and_expiry_and_paid_resets(self):
         source = initial()
@@ -150,7 +196,7 @@ class ColiseumRosterTests(unittest.TestCase):
         source[86] = [1]
         self.assertTrue(roster.status(source, NOW)['participatedToday'])
         self.assertEqual(roster.status(source, NOW)['bestScore'], 0)
-        boss = field(1, 'KRAYTDRAGON')+field(2, 1)
+        boss = field(1, 'ERA:COLISEUM:NORMAL_DIFF:KRAYTDRAGON')+field(2, 1)
         source[84] = [field(1, ERA)+field(2, field(1, boss)+field(1, boss))]
         self.assertIsNone(roster.plan(source, NOW))
 

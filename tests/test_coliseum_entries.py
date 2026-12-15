@@ -25,7 +25,7 @@ class BattleSession(Squad):
     def initial(self):
         initial = super().initial()
         inv=decode(initial[5][0]);inv[1]=[raw+field(9,1) for raw in inv.get(1,[])];initial[5]=[b''.join(field(tag,v) for tag,values in inv.items() for v in values)]
-        initial[84][0] += field(2, field(1, field(1, BOSS) + field(2, 1) + field(6, 0)))
+        initial[84][0] += field(2, field(1, field(1, 'ERA:COLISEUM:NORMAL_DIFF:' + BOSS) + field(2, 0) + field(6, 0)))
         initial[86] = [int(self.participated)]
         initial[21] = [field(1, QUEST) + field(2, self.quest_count) + field(3, 1)]
         if self.entered:
@@ -48,7 +48,7 @@ class BattleSession(Squad):
         if self.failure != 'no-entry':
             self.participated = True
             self.quest_count += 1
-        return {26: [field(1, BOSS) + field(2, 1) + field(6, 0)]}
+        return {26: [field(1, 'ERA:COLISEUM:NORMAL_DIFF:' + BOSS) + field(2, 0) + field(6, 0)]}
 
 
 class ColiseumEntries(unittest.TestCase):

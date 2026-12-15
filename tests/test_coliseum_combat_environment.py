@@ -144,9 +144,33 @@ class CombatEnvironmentTests(unittest.TestCase):
                 stack.enter_context(patch.object(settings, method, side_effect=resolve(label, value)))
             result = environment.read(session, planned, data=DATA)
         lookup.assert_called_once_with(session)
-        actors.assert_called_once_with(updated, planned['squad'], planned['server_time'], data=DATA)
+        actors.assert_called_once_with(updated, planned['squad'], planned['server_time'], data=result.data,
+            era_overcharge_enabled=True)
         self.assertEqual(seen, ['targeting', 'source', 'combat', 'finish'])
         self.assertTrue(result.qualification['qualified'])
+
+    def test_actual_true_overcharge_flag_reaches_qualified_actor_preflight(self):
+        from test_coliseum_current_data import held_boss
+        initial, now = held_boss()
+        planned = plans.plan(initial, now)
+        arguments = actual(); current = arguments['combat_settings']; values = current.values
+        values['EraOverchargeEnabled'] = True
+        arguments['combat_settings'] = settings.CombatSettings(current.version, current.metadata_version,
+            values, current.segmented_content_version)
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(settings, '_read_metadata', return_value=object()))
+            for method, value in (('resolve', arguments['targeting']),
+                    ('resolve_source_damage_settings', arguments['source']),
+                    ('resolve_combat_settings', arguments['combat_settings']),
+                    ('resolve_finish_settings', arguments['finish'])):
+                stack.enter_context(patch.object(settings, method, return_value=value))
+            actors = stack.enter_context(patch.object(environment.era_inputs, 'resolve',
+                return_value=dict(nativeKnown=False, blockers=['current Overcharge contribution unavailable'])))
+            with self.assertRaisesRegex(environment.UnsupportedEnvironment, 'Overcharge contribution'):
+                environment.read(SimpleNamespace(_initial=initial), planned, data=DATA)
+        self.assertIs(actors.call_args.kwargs['era_overcharge_enabled'], True)
+        self.assertEqual(actors.call_args.kwargs['data']['coliseumCurrentData']['metadataVersion'],
+                         current.metadata_version)
 
     def test_entry_rebinding_rechecks_real_accepted_time_without_mutating_source_window(self):
         planned = plans.plan(held(), NOW)

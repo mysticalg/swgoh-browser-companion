@@ -250,6 +250,26 @@ def start_unit_turn(profile: OpeningStageProfile, machine: TurnMachine,
                 boundary='death-sequence', requestedState=requested)
 
 
+def resume_waiting_for_revive(profile, machine, context, source_state, *, may_proceed,
+                             trigger_turn_started, request_state):
+    """Native State36, ProcessState19AAF32..63; no invented revival.
+
+    EncounterMayProceed19B82A0 owns readiness. False yields a real frame and
+    requests36 again; true calls the ordinary TriggerTurnStarted19BABE0.
+    This handler never replays SOT, resets quotas or draws an action budget.
+    """
+    _context(profile, machine, context)
+    if type(source_state) is not int or source_state != 36 or type(may_proceed) is not bool:
+        raise UnsupportedOpeningStage('Actual State36 and native readiness are required')
+    _callbacks(trigger_turn_started, request_state)
+    if may_proceed:
+        trigger_turn_started()
+        return dict(boundary='TriggerTurnStarted', requestedState=None)
+    machine.skip_frame_on_next_update = True
+    request_state(machine, 36)
+    return dict(boundary='awaiting native idle state', requestedState=36)
+
+
 def trigger_opening_turn(profile: OpeningStageProfile, machine: TurnMachine,
                          context: OpeningContext, *, read_auto_status: Callable,
                          manual_turn_eligible: Callable, is_stunned: Callable,

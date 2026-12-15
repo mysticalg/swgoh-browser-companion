@@ -53,7 +53,7 @@ def settings():
     values.update(UnitBaseResistChance=.15, UnitResistChanceModLevelDeltaMin=0.0,
         UnitResistChanceModLevelDeltaMax=.3, UnitResistChancePerLevelDelta=.05,
         EncounterStartLeaderAbilityDelay=.2, ColiseumTimerDisplaySeconds=900,
-        FeatureUnlockLevelTurnOrderDisplay=4,
+        FeatureUnlockLevelTurnOrderDisplay=4, EraOverchargeEnabled=False,
         BattleBypassEvasionCheckCategory='cannot_evade', HealthRecoveryImmunityTag='health_recovery',
         BlackboardRecentDamageContextValue='RECENT_DAMAGE_VALUE',
         BlackboardRecentRecoverContextValue='RECENT_RECOVER_VALUE',
@@ -75,8 +75,9 @@ def window():
 
 
 def current_settings():
-    # Retained coherent schema6 public projection, including observed decoder
-    # exponents4/8. Production still resolves each account's actual settings.
+    # Retained observed schema7 projection, including decoder exponents4/8
+    # and enabled Overcharge. Production resolves each account's actual
+    # metadata and overrides; group contributions still use its held status.
     row = json.loads((Path(__file__).parent / 'fixtures/coliseum-current-combat-settings.json').read_text())
     source = SourceDamageSettings(**row['sourceDamage'])
     tables = {identity: DeltaTable(identity, row['metadataVersion'],
@@ -247,9 +248,21 @@ class ColiseumCombatRuntimeTests(unittest.TestCase):
         self.assertIn('Weighted opponent targeting', result['blockers'][0])
         self.assertEqual(result['runtime'].trace, [])
 
+    def test_constructor_receives_actual_overcharge_boolean_without_enabling_by_roster(self):
+        initial, squad = fixture()
+        for enabled in (False, True):
+            options = self.options(); current = options['settings']
+            options['settings'] = replace(current, values=dict(current.values, EraOverchargeEnabled=enabled))
+            with self.subTest(enabled=enabled), patch.object(runner.inputs, 'build', return_value=dict(
+                    initialized=False, runtime=None, blockers=['constructor inspection stop'])) as build:
+                result = runner.prepare(native_battle(), squad, initial, NOW, MISSION, **options)
+            self.assertFalse(result['prepared'])
+            self.assertIs(build.call_args.kwargs['era_overcharge_enabled'], enabled)
+
     def test_missing_settings_or_era_transition_flag_cannot_begin_an_opening(self):
         initial, squad = fixture()
-        for change in ('missing-critical', 'era-flag', 'metadata', 'decimal-scale', 'stat-decimal-scale', 'unique-stacking'):
+        for change in ('missing-critical', 'era-flag', 'metadata', 'decimal-scale', 'stat-decimal-scale',
+                       'unique-stacking', 'missing-overcharge', 'invalid-overcharge'):
             options = self.options()
             current = options['settings']
             if change == 'missing-critical':
@@ -264,6 +277,13 @@ class ColiseumCombatRuntimeTests(unittest.TestCase):
                 current = replace(current, values=values)
             elif change == 'unique-stacking':
                 current = replace(current, values=dict(current.values, UseUniqueAbilityStackingLine=True))
+            elif change in ('missing-overcharge', 'invalid-overcharge'):
+                values = dict(current.values)
+                if change == 'missing-overcharge':
+                    values.pop('EraOverchargeEnabled')
+                else:
+                    values['EraOverchargeEnabled'] = 1
+                current = replace(current, values=values)
             else:
                 current = replace(current, metadata_version='different')
             options['settings'] = current

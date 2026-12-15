@@ -21,8 +21,8 @@ NOW = int(WINDOW['startTime']) // 1000 + 60
 
 def held(tier=1):
     source = initial()
-    source[84] = [field(1, ERA) + field(2, field(1, field(1, 'DRYAX')
-                   + field(2, tier) + field(6, 23)))
+    source[84] = [field(1, ERA) + field(2, field(1, field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX')
+                   + field(2, tier - 1) + field(6, 23)))
                    + field(3, field(1, 'MOROFF') + field(2, 3)) + field(5, 30)]
     return source
 

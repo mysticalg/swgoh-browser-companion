@@ -127,6 +127,11 @@ class Run:
    # These are cumulative CONFIRMED receipt totals from existing task progress,
    # not inferred rewards or an estimate of an unresolved purchase's cost.
    frame['progress'].update(copy.deepcopy({k:value[k] for k in _SUMMARY if k in value}))
+   if value.get('properCombat') is True:
+    # Retain the actual bounded Coliseum rows so its existing final snapshot
+    # can update their receipt verification after a later stage rejection.
+    frame['progress'].update({key:value[key] for key in ('battles','earnedScore','properCombat','verificationPending') if key in value})
+    if isinstance(value.get('results'),list):frame['progress']['results']=list(value['results'])
 
  def rpc(self,original,service,method,*args,**kwargs):
   if (service,method) not in _READS:self.writes+=1

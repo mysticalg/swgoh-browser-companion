@@ -41,7 +41,7 @@ class Session:
         self.calls = []
         self.reply = {5: list(boards), 4: [status(rank=1, score=9999)]}
         self.server_time = NOW
-        boss = field(1, 'DRYAX') + field(2, 1) + field(6, 9000)
+        boss = field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX') + field(2, 0) + field(6, 9000)
         self._initial = {1: [b'fixture'], 84: [field(1, ERA) + field(2, field(1, boss))]}
 
     def rpc(self, service, method, payload):

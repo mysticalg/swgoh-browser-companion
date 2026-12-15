@@ -98,10 +98,13 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
             speed.advance_round_start_state(shadow,speed_profile,subscribers=round_start_subscribers)
         elif state==30:
             speed.advance_speed_state(shadow,speed_profile,evaluation=evaluation)
-        elif state in (31,32,33,34):
+        elif state in (31,32,33,34,36):
             opening.advance_opening_state(shadow,opening_profile,calculate_target=choose,move_provider=move,evaluation=evaluation,**opening_options)
         elif state==35:
             shadow.continue_seeded_native_counter_phase(evaluation=evaluation)
+        elif state==37:
+            observed = evaluation(shadow) if callable(evaluation) else evaluation
+            shadow.continue_death_finished_turn(evaluation=observed, native_rolls=True)
         elif state in (39,44):
             if state==44 and (encounter_finish_profile is None or (shadow.turn_machine.status not in (2,3,4) and shadow.turn_machine.override not in (2,3,4))):
                 raise UnsupportedCombatUpdate('Native State44 requires actual terminal status and PvE finish configuration')

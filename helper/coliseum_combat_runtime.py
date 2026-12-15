@@ -130,6 +130,8 @@ def _validate_settings(settings, window, now):
              'Combat and source-damage metadata versions disagree')
     _require(type(settings.is_era_battle) is bool and settings.is_era_battle,
              'The actual supported boss mission EraExclusive transition flag is required')
+    _require(type(_value(settings, 'EraOverchargeEnabled')) is bool,
+             'The actual native Era overcharge setting is required')
     for name, expected in _PROFILE_GUARDS.items():
         actual = _value(settings, name)
         if name == 'UseUniqueAbilityStackingLine':
@@ -228,7 +230,7 @@ def evaluation(runtime):
         views[identity] = view
     return dict(views=views, module='coliseum', time_ran_out=False,
         portrait_animating=False, encounter_over=False, is_pvp=False,
-        prevent_before_move=False, check_queues=True)
+        prevent_before_move=False, check_queues=True, shutdown=runtime.turn_machine.loop_suspended)
 
 
 def _event(runtime, number):
@@ -340,7 +342,8 @@ def prepare(battle_data, squad, initial, now, mission, *, targeting_constants, s
         _validate_settings(settings, event_window, now)
         feature_locked = _feature_locked(initial, settings)
         built = inputs.build(battle_data, squad, initial, now, mission, data=data,
-                              constants=targeting_constants, blackboard_epsilon=2 ** -149)
+                              constants=targeting_constants, blackboard_epsilon=2 ** -149,
+                              era_overcharge_enabled=_value(settings, 'EraOverchargeEnabled'))
         runtime = built['runtime']
         _require(built['initialized'] and runtime is not None, '; '.join(built['blockers']))
         report['runtime'] = runtime

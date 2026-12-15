@@ -50,6 +50,7 @@ _SOURCE_FIELDS = frozenset(_SOURCE_DEFAULTS)
 _COMBAT_DEFAULTS = dict(
     DecimalScale=0, StatDecimalScale=0, #+9E0/+1D5C: constructor allocation zero.
     UseUniqueAbilityStackingLine=False, #+25D9: no ctor store; adjacent125F64D writes only25D8.
+    EraOverchargeEnabled=False, #+CE0: no overlapping1258150..1261A62 ctor store; allocation zero.
     OpponentPveAbilityAINodeChance=70, OpponentColiseumAbilityAINodeChance=100, #125DA7D/125DA87.
     ConditionPriorityDefaultExpirationValue=100000, ConditionPriorityDefaultTriggerValue=100000, #125BE10/125BE1A.
     UnitAbilityCritChanceLevelDeltaMax=1.0, UnitAbilityCritChanceLevelDeltaMin=0.0,
@@ -90,14 +91,14 @@ _FINISH_FIELDS = frozenset(_FINISH_DEFAULTS)
 _FLOAT_FIELDS = frozenset(name for name, value in {**_SOURCE_DEFAULTS, **_COMBAT_DEFAULTS}.items() if type(value) is float)
 _INT_FIELDS = frozenset(name for name, value in _COMBAT_DEFAULTS.items() if type(value) is int)
 _BOOLEAN_FIELDS = frozenset(('ReduceColiseumRandom', 'EraLevelDeltaTableEnabled', 'RelicLevelDeltaEnabled',
-                            'UseUniqueAbilityStackingLine')) | _FINISH_FIELDS
+                            'UseUniqueAbilityStackingLine', 'EraOverchargeEnabled')) | _FINISH_FIELDS
 _FIELDS = _CONSTANT_FIELDS | _SOURCE_FIELDS | _COMBAT_FIELDS | _FINISH_FIELDS
 _TACTICS = frozenset(('TARGET_RANDOM', 'TARGET_RANDOM_SWITCH', 'TARGET_RANDOM_OVERKILL',
                       'TARGET_FIXED_SLOT', 'TARGET_RANDOM_WEIGHTED_SWITCH'))
 _TRIM = frozenset('\0\t\n\v\f\r \x85\xa0\u1680\u2028\u2029\u202f\u205f\u3000') | frozenset(chr(x) for x in range(0x2000, 0x200b))
 _KIND = 'coliseum-selected-settings'
 _CACHE = '_coliseum_settings_metadata'
-_SCHEMA = 6
+_SCHEMA = 7
 
 
 _previous_combat_settings = globals().get('CombatSettings')

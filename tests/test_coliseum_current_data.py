@@ -35,7 +35,7 @@ def held_boss(tier=1):
     now = int(window['startTime']) // 1000 + 60
     initial = held()
     initial[84] = [field(1, 'ERA11_ROGUEONE') + field(2, field(1,
-        field(1, NODE) + field(2, tier) + field(6, 23)))
+        field(1, 'ERA:COLISEUM:NORMAL_DIFF:' + NODE) + field(2, tier - 1) + field(6, 23)))
         + field(3, field(1, 'MOROFF') + field(2, 3)) + field(5, 30)]
     return initial, now
 

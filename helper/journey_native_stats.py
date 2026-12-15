@@ -4,6 +4,7 @@ Protocol IDs are converted explicitly; internal enums must never be cast.
 See docs/journey-stats.md and the retained MIT reference-calculator notice.
 """
 from journey_damage import f32
+import math
 
 PROTOCOL_TO_INTERNAL={**{i:i for i in range(1,17)},17:18,18:19,19:26,20:27,21:28,22:29,23:30,24:31,25:32,26:33,27:24,28:25,29:34,30:35,31:36,32:37,33:38,34:39,35:40,36:41,37:20,38:21,39:22,40:23,41:46,42:47,43:48,44:49,45:50,46:51,47:52,48:53,49:54,50:55,51:57,52:58,53:59,54:60,55:43,56:44,57:45,58:42,59:62,60:56,61:61,62:17}
 # Identical native round switches at 0x108C490 and 0x103DD90 (build 0.41.1).
@@ -35,7 +36,16 @@ def character(unit,data):
  for id,(count,max_count) in sets.items():
   s=data['modSetData'][str(id)];_append(raw_mods,s['id'],_mul(s['value']/10**8,count//s['count']+max_count//s['count']))
  progression={key:_round(key,_add(base.get(key,0),_mul(growth.get(key,0),unit['level']))) for key in PROTOCOL_TO_INTERNAL}
- attributes={key:_round(key,_add(progression[key],_add(_logical(gear,key),_logical(raw_mods,key)))) for key in (2,3,4)}
+ overcharge=unit.get('overchargeStats',{})
+ if not isinstance(overcharge,dict) or any(type(key) is not int or key not in PROTOCOL_TO_INTERNAL or type(value) not in (float,int) or not math.isfinite(value) for key,value in overcharge.items()):raise ValueError('Native Overcharge contribution is invalid')
+ # UnitDO.GetNonCompoundableStatContribution10734B0 first adds actual
+ # equipment/mod contribution, then Overcharge10738AA, then rounds10739EA.
+ # StatCalculator103DC33 adds each queried stat/alias separately. In
+ # particular, percentage aliases query Overcharge before multiplication;
+ # adding it to the final display totals would change the native result.
+ def noncompound(key):return _round(key,_add(_add(gear.get(key,0),raw_mods.get(key,0)),overcharge.get(key,0)))
+ def noncompound_logical(key):return _add(noncompound(key),noncompound(ALIASES[key])) if key in ALIASES else noncompound(key)
+ attributes={key:_round(key,_add(progression[key],noncompound_logical(key) if overcharge else _add(_logical(gear,key),_logical(raw_mods,key)))) for key in (2,3,4)}
  core={1:_mul(attributes[2],18),6:_mul(attributes[definition['primaryStat']],1.4),7:_mul(attributes[4],2.4),8:_add(_mul(attributes[2],.14),_mul(attributes[3],.07)),9:_mul(attributes[4],.1),14:_mul(attributes[3],.4)}
  if base.get(61):
   for key,multiplier in data['crTables'][definition['masteryModifierID']].items():_append(core,int(key),_mul(base[61],multiplier))
@@ -45,9 +55,12 @@ def character(unit,data):
  for key in PROTOCOL_TO_INTERNAL:
   value=_logical(progression,key)
   if key in PERCENT:
-   percent=PERCENT[key];amount=_add(_logical(progression,percent),_logical(raw_mods,percent))
+   percent=PERCENT[key];amount=_add(_logical(progression,percent),noncompound_logical(percent) if overcharge else _logical(raw_mods,percent))
    value=_mul(value,_add(1,amount))
-  value=_add(value,_add(_logical(gear,key),_logical(raw_mods,key)))
+  if overcharge:
+   value=_add(value,noncompound(key))
+   if key in ALIASES:value=_add(value,noncompound(ALIASES[key]))
+  else:value=_add(value,_add(_logical(gear,key),_logical(raw_mods,key)))
   if key in (1,6,7):value=max(1.0,value)
   if key==28:value=max(0.0,value)
   result[str(key)]=_round(key,value)

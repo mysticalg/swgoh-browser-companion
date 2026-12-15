@@ -151,7 +151,9 @@ class ColiseumUpgrades(unittest.TestCase):
         with (_override(sys.modules, 'actions', registry),
               patch.object(multi_account, 'Session', GroupFixture),
               patch.object(multi_account.session_store, 'load', side_effect=lambda key: dict(allyCode=key))):
-            report = multi_account.run('/api/action/coliseum.run', {}, accounts, lambda *_: None)
+            # This fixture exercises legacy seed ownership, without real combat
+            # packets or a server-anchored battle clock.
+            report = multi_account.run('/api/action/coliseum.run', {'properCombat': False}, accounts, lambda *_: None)
         self.assertIsNone(report['error'], report)
         self.assertEqual(len(report['accounts']), 8)
         for row in report['accounts']:

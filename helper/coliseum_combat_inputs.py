@@ -13,6 +13,50 @@ from protocol import account_snapshot, decode, field, first, text, RpcError
 from operation_log import emit
 
 
+def boss_state_records(initial):
+    """Selected native Era84/Coliseum2/Boss1 state, never raw account bytes.
+
+    ColiseumBossStatus proto fields1/2/6 are Id/CurrentTier/BestTierScore.
+    Counts preserve absent-default versus repeated-field evidence. Unknown
+    fields are counted only; their values and all other InitialData are omitted.
+    """
+    def counts(message):return {str(tag):len(values) for tag,values in sorted(message.items())}
+    def identity(message,tag):
+        values=message.get(tag,[])
+        if len(values)!=1 or type(values[0]) is not bytes:return None
+        try:value=values[0].decode('ascii','strict')
+        except UnicodeError:return None
+        return value if 0<len(value)<=128 and all(character.isalnum() or character in '_-.:/' for character in value) else None
+    def number(message,tag):
+        values=message.get(tag,[0])
+        return values[0] if len(values)==1 and type(values[0]) is int and 0<=values[0]<1<<31 else None
+    values=initial.get(84,[])
+    result=dict(eraStateCount=len(values),eraId=None,eraFieldCounts=None,
+                coliseumStateCount=None,coliseumFieldCounts=None,bossRecordCount=0,records=[],errors=[])
+    if len(values)!=1:
+        result['errors'].append('Expected one native Era state');return result
+    try:
+        state=decode(values[0]);result.update(eraId=identity(state,1),eraFieldCounts=counts(state))
+        coliseum=state.get(2,[]);result['coliseumStateCount']=len(coliseum)
+        if not coliseum:return result
+        if len(coliseum)!=1:
+            result['errors'].append('Repeated native Coliseum state');return result
+        status=decode(coliseum[0]);result['coliseumFieldCounts']=counts(status)
+        rows=status.get(1,[]);result['bossRecordCount']=len(rows)
+        if len(rows)>64:
+            result['errors'].append('Native boss record limit exceeded');return result
+        for raw in rows:
+            row=decode(raw)
+            selected=dict(id=identity(row,1),currentTier=number(row,2),
+                          bestTierScore=number(row,6),fieldCounts=counts(row))
+            result['records'].append(selected)
+            if any(selected[key] is None for key in ('id','currentTier','bestTierScore')):
+                result['errors'].append('A selected native boss field is missing, repeated or invalid')
+    except (ValueError,TypeError,ArithmeticError):
+        result['errors'].append('Native boss state could not be decoded')
+    return result
+
+
 def capture_settings(session,profile,progress):
     """Read current native combat settings without entering a battle."""
     import coliseum_settings
@@ -27,7 +71,8 @@ def capture_settings(session,profile,progress):
         selectedSettingsSchema=metadata['schema'],metadataVersion=metadata['metadataVersion'],playerTargeting=constants.player_auto_targeting_tactic_type,
         playerWeightSet=constants.player_auto_targeting_weight_set_id,reduceRandomness=constants.reduce_coliseum_random,
         segmentedContentVersion=metadata.get('segmentedContentVersion'),sourceDamage=asdict(source_damage),
-        combatSettings=combat.values,finishSettings=finish.values)],
+        combatSettings=combat.values,finishSettings=finish.values,
+        bossStateRecords=boss_state_records(initial))],
         running=False,error=None,crystalsSpent=0,battles=0)
 
 

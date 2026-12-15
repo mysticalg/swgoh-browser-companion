@@ -47,6 +47,10 @@ class Account:
         if (service, method) == ('BattleRpc', 'BattleFinish'):
             if self.lost_finish:
                 raise OSError('reply lost')
+            state = decode(self._initial[84][0])
+            state[2] = [field(1, field(1, self.plan['status']['bossStatusId'])
+                + field(2, 0) + field(6, 123))]
+            self._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
             return {}
         raise AssertionError('Unexpected remote call')
 
@@ -122,7 +126,7 @@ class CombatDriverTests(unittest.TestCase):
     def test_unsupported_initial_tier_is_a_reported_failure_without_entry(self):
         account = Account()
         state = decode(account._initial[84][0])
-        state[2] = [field(1, field(1, 'DRYAX') + field(2, 5))]
+        state[2] = [field(1, field(1, account.plan['status']['bossStatusId']) + field(2, 5))]
         account._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
         with self.mocked():
             report = self.run_account(account, maximum=15)
@@ -253,6 +257,99 @@ class CombatDriverTests(unittest.TestCase):
         self.assertFalse(report['savedAccountConfirmed'])
         self.assertEqual(account.calls, before)
         self.assertTrue(all(row['state'] == 'uncertain' for row in journals.for_session(account)._read().values()))
+
+    def test_missing_boss_records_cannot_be_verified_by_matching_defaults_or_old_leaderboard(self):
+        account = Account()
+        with self.mocked():
+            report = self.run_account(account, maximum=1)
+        state = decode(account._initial[84][0]); state.pop(2)
+        account._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
+        pending = account._coliseum_proper_pending
+        pending['expected'] = driver.roster.status(account._initial, NOW)
+        with patch.object(driver.scores, 'lookup', return_value=dict(verified=True, score=999, rank=1)) as board:
+            with self.assertRaisesRegex(RuntimeError, 'did not match'):
+                driver.reconcile(account, {'serverTime': NOW})
+        board.assert_not_called()
+        self.assertFalse(report['savedAccountConfirmed'])
+        self.assertFalse(report['scoreEntryVerified'])
+        self.assertTrue(all(row['state'] == 'uncertain' for row in journals.for_session(account)._read().values()))
+
+    def test_explicit_zero_best_does_not_verify_positive_partial_result_using_attempts(self):
+        account = Account()
+        with self.mocked():
+            report = self.run_account(account, maximum=1)
+        state = decode(account._initial[84][0])
+        state[2] = [field(1, field(1, account.plan['status']['bossStatusId']) + field(2, 0))]
+        account._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
+        account._coliseum_proper_pending['expected'] = driver.roster.status(account._initial, NOW)
+        with patch.object(driver.scores, 'lookup') as board:
+            with self.assertRaisesRegex(RuntimeError, 'did not match'):
+                driver.reconcile(account, {'serverTime': NOW})
+        board.assert_not_called()
+        self.assertFalse(report['savedAccountConfirmed'])
+
+    def test_accepted_win_requires_advance_while_next_tier_best_can_reset_to_zero(self):
+        account = Account()
+        with self.mocked():
+            report = self.run_account(account, maximum=1)
+        pending = account._coliseum_proper_pending
+        pending['rows'][0].update(outcome='victory', rawEarnedScore=14000)
+        self.assertFalse(driver._saved_progress_matches(pending, pending['expected'], account._initial, NOW))
+        state = decode(account._initial[84][0])
+        state[2] = [field(1, field(1, account.plan['status']['bossStatusId']) + field(2, 1))]
+        account._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
+        pending['expected'] = driver.roster.status(account._initial, NOW)
+        self.assertTrue(driver._saved_progress_matches(pending, pending['expected'], account._initial, NOW))
+        with patch.object(driver.scores, 'lookup', return_value=dict(verified=True, score=14000, rank=1)):
+            driver.reconcile(account, {'serverTime': NOW})
+        self.assertTrue(report['savedAccountConfirmed'])
+
+    def test_missing_boss_progress_after_accepted_finish_stops_before_another_entry(self):
+        account = Account(); actual = account.rpc
+        def reply(service, method, payload):
+            value = actual(service, method, payload)
+            if method == 'BattleFinish':
+                state = decode(account._initial[84][0]); state.pop(2)
+                account._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
+            return value
+        account.rpc = reply
+        with self.mocked():
+            report = self.run_account(account, maximum=15)
+        self.assertEqual([row[1] for row in account.calls], ['BattleStart', 'BattleFinish'])
+        self.assertEqual(report['battles'], 1)
+        self.assertIn('lacks verifiable boss progress', report['error'])
+        self.assertEqual(next(iter(journals.for_session(account)._read().values()))['state'], 'acknowledged')
+
+    def test_promotion_opens_absent_zero_cap_then_next_tier_loss_uses_its_first_attempt(self):
+        from test_coliseum_batch_progress import AdvancingAccount, BatchProgress
+        account = AdvancingAccount(win=True)
+        seen = []
+        with BatchProgress().mocked(account):
+            context = driver.environment.read.return_value
+            def observe(session, plan):
+                status = driver.roster.status(session._initial, NOW)
+                seen.append((status['tier'], status['used'], status['counterKnown']))
+                return context
+            driver.environment.read.side_effect = observe
+            _, report = coliseum.run(account, dict(properCombat=True, maxBattles=2), lambda row: None)
+        self.assertIn((2, 0, False), seen)
+        self.assertEqual(account.used_by_index, {0: 1, 1: 1})
+        self.assertEqual(driver.roster.status(account._initial, NOW)['used'], 1)
+        self.assertTrue(report['savedAccountConfirmed'])
+        self.assertEqual(report['snapshotStats']['remoteSnapshots'], 2)
+        self.assertEqual([row['state'] for row in account.journal._read().values()], ['verified', 'verified'])
+
+    def test_lower_partial_score_can_confirm_an_existing_higher_best(self):
+        account = Account()
+        with self.mocked():
+            report = self.run_account(account, maximum=1)
+        pending = account._coliseum_proper_pending
+        pending['rows'][0]['rawEarnedScore'] = 50
+        self.assertEqual(pending['expected']['bestScore'], 123)
+        self.assertTrue(driver._saved_progress_matches(pending, pending['expected'], account._initial, NOW))
+        with patch.object(driver.scores, 'lookup', return_value=dict(verified=True, score=123, rank=1)):
+            driver.reconcile(account, {'serverTime': NOW})
+        self.assertTrue(report['savedAccountConfirmed'])
 
     def test_accepted_batch_remains_quarantined_after_in_memory_report_is_lost(self):
         account = Account()

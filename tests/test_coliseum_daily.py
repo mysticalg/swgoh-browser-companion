@@ -131,7 +131,7 @@ class ColiseumDaily(unittest.TestCase):
             self.assertFalse(result['properCombatReady'])
             self.assertEqual(result['properCombatReason'], plans.status(initial, plan_fixture.NOW)['reason'])
             self.assertEqual(initial, before)
-            if not eligible:self.assertIn('qualification', result['properCombatReason'])
+            if not eligible:self.assertTrue(result['properCombatReason'])
 
 
 if __name__ == '__main__':

@@ -1039,12 +1039,12 @@ class CombatRuntime:
   by the headless adapter; no guessed next state or completed battle is used.
   """
   machine=self.turn_machine
-  if machine is None or machine.next_state!=37 or machine.current_unit not in self.units:raise UnsupportedCombat('Native dead-opening State37 is not pending')
+  if machine is None or lifecycle.pending_state(machine)!=37 or machine.current_unit not in self.units:raise UnsupportedCombat('Native dead-opening State37 is not pending')
   if machine.immediate_state is not None or machine.has_quit:raise UnsupportedCombat('Native immediate/quit state must resolve before State37')
   unit=machine.current_unit
   if unit not in self.deaths or not self.deaths[unit].conditions_replayed:raise UnsupportedCombat('Native death-finish conditions must precede State37')
   if not isinstance(evaluation,dict) or 'decisions' in evaluation:raise UnsupportedCombat('Explicit native turn-evaluation observations are required')
-  shadow=self._copy();shadow.turn_machine.next_state=0
+  shadow=self._copy();lifecycle.consume_state(shadow.turn_machine)
   def notify_speed(u):shadow.trace.append(dict(action='native speed reset view notification',unit=u.id,fill=u.speed_fill,overflow=u.speed_overflow))
   def hide():shadow.trace.append(dict(action='native current-unit messaging hidden',unit=unit))
   def start_view():shadow.trace.append(dict(action='native ability-start view notification',unit=unit))

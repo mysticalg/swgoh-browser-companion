@@ -16,6 +16,7 @@ from protocol import decode, field, first, text
 import journey_stats
 import journey_ability_unlocks as unlocks
 import coliseum_loaned_inputs
+import journey_native_stats
 
 
 @lru_cache(maxsize=1)
@@ -33,6 +34,92 @@ def _schedules():
 def _catalogue():
     from journey_combat import catalogue
     return catalogue()
+
+
+@lru_cache(maxsize=1)
+def _overcharge_catalogue():
+    """Exact public4024/4025/33 rows, identical in both qualified u2 caches.
+
+    Native group/tier factories1AC3700/1AC4310 retain protocol stat order;
+    PrimaryStat/SecondaryStat are the first two stats of tier0. Native
+    GetOverchargeStatValue1AB0010 iterates configured slots, then tier capacity
+    rows indexed1..N; capacities4/8/12 are consumed, not cumulative thresholds.
+    Its f32 multiply/add is unrounded until UnitDO's noncompound query rounds.
+    """
+    with gzip.open(Path(__file__).with_name('overcharge-catalogue.json.gz'), 'rt', encoding='utf8') as source:
+        return json.load(source)
+
+
+def overcharge_stats(era_id, groups, *, enabled, data):
+    """Resolve actual held group levels; applied points never imply stats."""
+    _require(type(groups) is dict and all(type(identity) is str and identity and
+             type(level) is int and 0 <= level <= 0x7fffffff for identity,level in groups.items()),
+             'Native Overcharge group levels are invalid')
+    if not groups:
+        return {}, None
+    _require(type(enabled) is bool, 'Actual native EraOverchargeEnabled is required for held Overcharge groups')
+    if not enabled:
+        return {}, dict(enabled=False, source='Actual native EraOverchargeEnabled excludes Overcharge')
+    catalogue = _overcharge_catalogue()
+    binding = data.get('coliseumCurrentData') if isinstance(data,dict) else None
+    _require(isinstance(data,dict) and data.get('version') == catalogue['nativeDataVersion'] and isinstance(binding,dict)
+             and binding.get('metadataVersion') == catalogue['metadataVersion']
+             and binding.get('segmentedContentVersion') in catalogue['segments'],
+             'Native Overcharge public metadata and segment are unqualified')
+    definition = catalogue['definitions'].get(catalogue['eras'].get(era_id))
+    _require(isinstance(definition,dict), 'Native Overcharge Era definition is unavailable')
+    slots = definition['statGroupId']
+    _require(len(slots) == len(set(slots)) and set(groups) <= set(slots),
+             'Native Overcharge stat group is outside the current Era slots')
+    table = catalogue['tables'].get(definition['levelsPerTierTableId'])
+    _require(isinstance(table,dict), 'Native Overcharge tier-capacity table is unavailable')
+    capacities = {int(row['key']):int(row['value']) for row in table['row']}
+    _require(len(capacities) == len(table['row']), 'Native Overcharge tier capacity repeats a key')
+    values = {}
+    for query in journey_native_stats.PROTOCOL_TO_INTERNAL:
+        value = journey_native_stats.f32(0)
+        for identity in slots:
+            group = catalogue['groups'].get(identity)
+            _require(isinstance(group,dict) and group.get('tier'), 'Native Overcharge stat group definition is unavailable')
+            first_stats = group['tier'][0]['statProgression']['stat']['stat']
+            #1AC3B09/1AC3B8F: first-tier native stat-order entries0/1.
+            predicate = tuple(row['unitStatId'] for row in first_stats[:2])
+            if query not in predicate or identity not in groups:
+                continue
+            remaining = groups[identity]
+            for index,tier in enumerate(group['tier'],1):
+                capacity = capacities.get(index,0)  # Native Dictionary.TryGetValue default0.
+                _require(0 <= capacity <= 0x7fffffff, 'Native Overcharge tier capacity is invalid')
+                progression = tier['statProgression']
+                _require(progression.get('operation') == 1, 'Native Overcharge stat progression operation is unqualified')
+                stats = progression['stat']['stat']
+                _require(len({row['unitStatId'] for row in stats}) == len(stats), 'Native Overcharge tier repeats a stat')
+                raw = next((row['unscaledDecimalValue'] for row in stats if row['unitStatId'] == query),0)
+                _require(type(raw) is int, 'Native Overcharge stat value is invalid')
+                per_level = journey_native_stats.f32(raw / 10**8)
+                used = capacity if remaining > capacity else remaining
+                value = journey_native_stats._add(value,journey_native_stats._mul(used,per_level))
+                if remaining <= capacity:
+                    break
+                remaining -= capacity
+        if value:
+            values[query] = value
+    return values, dict(enabled=True, metadataVersion=binding['metadataVersion'],
+        segmentedContentVersion=binding['segmentedContentVersion'],
+        sourceProjectionSha256=catalogue['sourceProjectionSha256'],
+        definition=definition['id'], source='Native1AB0010 ordered slot/tier f32 contribution')
+
+
+def _apply_overcharge(entry, era_id, held, enabled, data):
+    entry['computed'].update(includesOvercharge=False, completeForEra=False)
+    values, proof = overcharge_stats(era_id,held['statGroups'],enabled=enabled,data=data)
+    if values:
+        entry['unitInput']['overchargeStats'] = values
+        native = journey_native_stats.character(entry['unitInput'],journey_stats.DATA)
+        entry['computed']['nativeStats'] = native['stats']
+    entry['computed'].update(includesOvercharge=bool(values), completeForEra=True,
+        overchargeContribution=dict(values), overchargeSource=proof)
+    entry['initialState'] = journey_stats.initialize(entry['computed'])
 
 
 class UnsupportedEraInput(ValueError):
@@ -178,7 +265,7 @@ def _abilities(unit, definition_id, raw, role, data):
     return active
 
 
-def resolve(initial, squad, now, *, data=None):
+def resolve(initial, squad, now, *, data=None, era_overcharge_enabled=None):
     """Resolve held owned and qualified loaned inputs, retaining unknown groups.
 
     nativeKnown covers only starting unit stats/ability ranks. Opening effects,
@@ -234,9 +321,7 @@ def resolve(initial, squad, now, *, data=None):
                                  eraDefinition=deepcopy(definitions.get(shared_loan)))
                     entry.update(coliseum_loaned_inputs.project_loaned(definition_id,shared_loan,
                                  definitions.get(shared_loan),_integer(cell,12,1),data or _catalogue()))
-                    entry['computed']['completeForEra'] = not held['statGroups'] and not held['appliedOverchargePoints']
-                    _require(not held['statGroups'] and not held['appliedOverchargePoints'],
-                             'Native Overcharge stat-group contribution and query order are not yet ported')
+                    _apply_overcharge(entry,era_id,held,era_overcharge_enabled,data or _catalogue())
                     entry['nativeKnown'] = True
                     continue
                 _require(base in era['eraUnitId'] and base in schedule.get('units', []), 'The owned unit is outside the current Era')
@@ -249,19 +334,12 @@ def resolve(initial, squad, now, *, data=None):
                              eraDefinition=deepcopy(definitions.get(held['eraLevel'])))
                 projected = project_owned(raw, held['eraLevel'], definitions.get(held['eraLevel']))
                 entry.update(projected)
-                entry['computed']['includesOvercharge'] = False
-                entry['computed']['completeForEra'] = not held['statGroups'] and not held['appliedOverchargePoints']
                 entry['abilities'] = _abilities(projected['unitInput'], definition_id, decode(raw), _integer(cell, 12, 1), data or _catalogue())
-                _require(not held['statGroups'] and not held['appliedOverchargePoints'],
-                         'Native Overcharge stat-group contribution and query order are not yet ported')
+                _apply_overcharge(entry,era_id,held,era_overcharge_enabled,data or _catalogue())
                 entry['nativeKnown'] = True
             except (ValueError, KeyError, TypeError, ArithmeticError) as failure:
                 entry['reason'] = str(failure)
                 entry['blockers'].append(str(failure))
-                if entry.get('statGroups') or entry.get('appliedOverchargePoints'):
-                    message = 'Native Overcharge stat-group contribution and query order are not yet ported'
-                    if message not in entry['blockers']:
-                        entry['blockers'].append(message)
             result['blockers'].extend(f"{base}: {reason}" for reason in entry['blockers'])
         result['nativeKnown'] = bool(result['units']) and all(row['nativeKnown'] for row in result['units'])
     except (ValueError, KeyError, TypeError, ArithmeticError) as failure:

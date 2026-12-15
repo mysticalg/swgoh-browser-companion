@@ -13,9 +13,10 @@ from test_coliseum_settings import metadata, entry, Session, VERSION
 class CombatSettings(unittest.TestCase):
     def test_exact_constructor_values_are_not_old_configured_snapshots(self):
         value = settings.resolve_combat_settings(metadata(), {})
-        self.assertEqual(len(value.values), 57)
+        self.assertEqual(len(value.values), 58)
         self.assertEqual((value.values['DecimalScale'], value.values['StatDecimalScale']), (0, 0))
         self.assertIs(value.values['UseUniqueAbilityStackingLine'], False)
+        self.assertIs(value.values['EraOverchargeEnabled'], False)
         self.assertEqual(tuple(value.values[name] for name in ('OpponentPveAbilityAINodeChance',
             'OpponentColiseumAbilityAINodeChance', 'ConditionPriorityDefaultExpirationValue',
             'ConditionPriorityDefaultTriggerValue')), (70, 100, 100000, 100000))
@@ -90,14 +91,14 @@ class CombatSettings(unittest.TestCase):
 
     def test_prior_source_only_schema_is_refetched_once_before_any_reader(self):
         session = Session(metadata(entry('unit-speed-fill-max', '1000')))
-        old = settings.project_metadata(metadata()); old['schema'] = 5
+        old = settings.project_metadata(metadata()); old['schema'] = 6
         setattr(session, settings._CACHE, dict(loadedAt=100, metadata=old))
         with patch.object(settings.time, 'monotonic', return_value=100):
             settings.read(session)
             self.assertEqual(settings.read_combat_settings(session).values['UnitSpeedFillMax'], 1000)
             settings.read_source_damage_settings(session)
         self.assertEqual(len(session.calls), 1)
-        self.assertEqual(getattr(session, settings._CACHE)['metadata']['schema'], 6)
+        self.assertEqual(getattr(session, settings._CACHE)['metadata']['schema'], 7)
 
     def test_actual_ai_and_condition_priority_overrides_are_retained_as_native_int32(self):
         names = ('OpponentPveAbilityAINodeChance', 'OpponentColiseumAbilityAINodeChance',
@@ -120,6 +121,15 @@ class CombatSettings(unittest.TestCase):
         value = settings.resolve_combat_settings(metadata(entry('decimal-scale', '4'),
             entry('stat-decimal-scale', '8')), {4: [entry('decimal-scale', '5')]})
         self.assertEqual((value.values['DecimalScale'], value.values['StatDecimalScale']), (5, 8))
+
+    def test_actual_overcharge_boolean_is_retained_and_account_override_wins(self):
+        source = metadata(entry('era-overcharge-enabled', 'true'))
+        self.assertIs(settings.resolve_combat_settings(source, {}).values['EraOverchargeEnabled'], True)
+        values = settings.resolve_combat_settings(source, {4: [entry('EraOverchargeEnabled', ' false ')]}).values
+        self.assertIs(values['EraOverchargeEnabled'], False)
+        for value in ('0', '1', 'yes'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                settings.resolve_combat_settings(metadata(entry('era-overcharge-enabled', value)), {})
 
     def test_malformed_combat_fields_only_block_combat_owner(self):
         bad = [('unit-speed-fill-max', 'NaN'), ('unit-base-attack-crit-chance', '1_0'),

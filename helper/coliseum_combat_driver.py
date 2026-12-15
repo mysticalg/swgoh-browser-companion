@@ -2,13 +2,14 @@
 
 Only the outer Smart snapshot owner reads accounts. Every attempt has a
 durable start journal, and uncertain writes stop the loop without retries.
-This module is not enabled by the normal activity until live verification.
+The normal Coliseum activity uses this route after its combat preflight.
 """
 from copy import deepcopy
 import hashlib
 import uuid
 
 import coliseum_combat_capture as capture
+import coliseum_combat_inputs as input_archive
 import coliseum_combat_environment as environment
 import coliseum_combat_plan as plans
 import coliseum_combat_runtime as runtime
@@ -31,6 +32,104 @@ def _context(session, plan, run_id):
         tier=plan['status']['tier'], dayIndex=plan['dayIndex'], closesAt=plan['closesAt'],
         runId=run_id,
         fingerprint=hashlib.sha256(plan['request'] + b'proper-coliseum-combat-v1').hexdigest())
+
+
+def _closed_entry(session, pending, *, identity, report, row, before, journal, token,
+                  upgrade_done, owner, job, accepted):
+    """Retain every confirmed close, including a score-free supported retreat."""
+    if pending is None:
+        pending = dict(context=identity, report=report, rows=[], tokens=[], closedRows=[], closedTokens=[],
+            before=before, journal=journal, upgradeDone=upgrade_done,
+            snapshotOwner=owner, snapshotRevision=getattr(owner, 'revision', None), jobToken=job)
+        session._coliseum_proper_pending = pending
+    pending.setdefault('closedRows', [])
+    pending.setdefault('closedTokens', [])
+    pending['tokens' if accepted else 'closedTokens'].append(token)
+    pending['rows' if accepted else 'closedRows'].append(row)
+    # BattleStart already consumed a native attempt. A later accepted retreat
+    # must advance the expected cap even though it submitted no earned score.
+    pending['expected'] = deepcopy(roster.status(session._initial, int(session.server_time)))
+    report['verificationPending'] = True
+    return pending
+
+
+def _entry_rejection(failure, entry_submitted):
+    """Unwrap an actual typed native entry rejection, never infer from text."""
+    current, seen = failure, set()
+    for _ in range(6):
+        if current is None or id(current) in seen:
+            break
+        seen.add(id(current))
+        if isinstance(current, RpcError):
+            endpoint = (getattr(current, 'rpc_service', None), getattr(current, 'rpc_method', None))
+            if endpoint == ('BattleRpc', 'BattleStart') or current is failure and entry_submitted and endpoint == (None, None):
+                return current
+        current = current.__cause__ if current.__cause__ is not None else current.__context__
+    return None
+
+
+def _saved_progress_matches(pending, current, initial, now):
+    """Require explicit receipt/fresh progress, never zero-init defaults.
+
+    Native CurrentTier indexes node.Missions. Winning a nonfinal tier moves
+    to the next tier and may reset its best score to zero. Repeated losses
+    need not improve the saved best, but that best must cover every accepted
+    score played in the final current tier. Daily leaderboard totals cannot
+    replace this per-boss evidence.
+    """
+    expected, before = pending.get('expected', {}), pending.get('before', {})
+    if (current.get('bossStatusKnown') is not True or expected.get('bossStatusKnown') is not True
+            or not current.get('bossStatusId') or current.get('bossStatusId') != expected.get('bossStatusId')
+            or any(current.get(key) != expected.get(key)
+                   for key in ('nativeTierIndex', 'tier', 'bestScore', 'used'))):
+        return False
+    accepted, closed = pending.get('rows', []), pending.get('closedRows', [])
+    if (type(accepted) is not list or type(closed) is not list or not accepted and not closed
+            or len(accepted) != len(pending.get('tokens', []))
+            or len(closed) != len(pending.get('closedTokens', []))):
+        return False
+    if (any(type(value) is not int or value < 0 for value in
+            (before.get('used'), before.get('bestScore'), current.get('used'), current.get('bestScore')))
+            or type(before.get('tier')) is not int or type(current.get('tier')) is not int
+            or current['tier'] < before['tier']
+            or current['tier'] == before['tier'] and current['bestScore'] < before['bestScore']):
+        return False
+    missions = sorted(row['mission'] for row in roster.MISSIONS.values()
+        if row.get('campaign') == 'ERA' and row.get('map') == 'COLISEUM'
+        and row.get('difficulty') == 4 and row.get('node') == current.get('boss'))
+    if not missions or missions != [f'DIFF{index:02d}' for index in range(1, len(missions) + 1)]:
+        return False
+    entered = {}
+    for row in [*accepted, *closed]:
+        tier = row.get('tier')
+        if type(tier) is not int or not before['tier'] <= tier <= current['tier']:
+            return False
+        entered[tier] = entered.get(tier, 0) + 1
+    # Attempts belong to mission permissions, so promotion opens another cap.
+    # Its absent zero is valid until entered; already-entered tiers require
+    # explicit native counters, including the completed tier after a win.
+    for tier in {before['tier'], current['tier'], *entered}:
+        count = (before['used'] if tier == before['tier'] else 0) + entered.get(tier, 0)
+        mission = roster.MISSIONS.get(f"ERA:COLISEUM:{current['boss']}:4:DIFF{tier:02d}")
+        usage = roster.attempts(initial, mission, now) if mission else {}
+        if usage.get('used') != count or count > 0 and usage.get('counterKnown') is not True:
+            return False
+        if tier == current['tier'] and (current['used'] != count
+                or count > 0 and (current.get('counterKnown') is not True or expected.get('counterKnown') is not True)):
+            return False
+    expected_tier = before['tier']
+    for row in accepted:
+        tier, score, outcome = row.get('tier'), row.get('rawEarnedScore'), row.get('outcome')
+        if (type(tier) is not int or tier != expected_tier or not 1 <= tier <= current['tier'] <= len(missions)
+                or type(score) is not int or score < 0 or outcome not in ('victory', 'defeat', 'draw')
+                or outcome == 'victory' and tier < len(missions) and current['tier'] <= tier
+                or tier == current['tier'] and current['bestScore'] < score):
+            return False
+        if outcome == 'victory' and tier < len(missions):
+            expected_tier += 1
+    if expected_tier != current['tier'] or any(row['tier'] != expected_tier for row in closed):
+        return False
+    return True
 
 
 def _known_closed(initial, now, reason):
@@ -93,7 +192,8 @@ def _resume_pending(session, pending, owner, job, run_id, now):
     identity, expected = pending['context'], pending['expected']
     current = roster.status(session._initial, now)
     if (text(session._initial, 1) != identity['player'] or any(current.get(key) != expected.get(key)
-            for key in ('eraId', 'boss', 'dayIndex', 'closesAt', 'tier', 'bestScore', 'used'))):
+            for key in ('eraId', 'boss', 'dayIndex', 'closesAt', 'tier', 'bestScore', 'used'))
+            or not _saved_progress_matches(pending, current, session._initial, now)):
         raise ValueError('The held Coliseum state changed after accepted results; use the final account update before continuing.')
     journal = pending['journal']
     if not isinstance(journal, journals.Journal):
@@ -209,10 +309,11 @@ def run(session, profile, *, maximum, upgrade, progress):
                    tier=plan['status']['tier'], attemptsRemaining=plan['status']['remaining'],
                    attemptsMaximum=plan['status']['maxAttempts'], properCombat=True)
         rows.append(row)
-        data, finish_sent = None, False
+        data, finish_sent, entry_submitted = None, False, False
         try:
             emit(f"Coliseum: {row['boss']} tier {row['tier']} · {row['attemptsRemaining']}/{row['attemptsMaximum']} free attempts · playing battle")
             progress(dict(report, current='Coliseum battle', running=True))
+            entry_submitted = True
             reply = session.rpc('BattleRpc', 'BattleStart', plan['request'])
             data = first(reply, 1, b'')
             if not data:
@@ -221,6 +322,17 @@ def run(session, profile, *, maximum, upgrade, progress):
             journal.update(token, 'started', receiptHash=hashlib.sha256(data).hexdigest())
             start_timestamp = live_clocks.session_timestamp(session)
             clock = live_clocks.RealtimeClock(start_timestamp)
+            try:
+                archive_profile = dict(profile, serverTime=start_timestamp)
+                if type(archive_profile.get('level')) is not int:
+                    archive_profile['level'] = first(decode(first(session._initial, 2, b'')), 3, None)
+                if type(archive_profile['level']) is not int:
+                    raise ValueError('Native player level is unavailable for the private battle archive')
+                path = input_archive.save_inputs(session._initial, archive_profile, plan, data)
+                row.update(captureFile=str(path), captureFingerprint=hashlib.sha256(data).hexdigest())
+            except (OSError, ValueError):
+                row['captureUnavailable'] = True
+                emit('Coliseum: original battle inputs could not be archived; combat continues', 'warning')
             plan = dict(plan, server_time=start_timestamp,
                         eventWindow=dict(plan['eventWindow'], server_time=start_timestamp))
             context = context.at_time(start_timestamp)
@@ -236,7 +348,10 @@ def run(session, profile, *, maximum, upgrade, progress):
                 finish_sent = True
                 session.rpc('BattleRpc', 'BattleFinish', retreat_payload(data, 11))
                 journal.update(token, 'finished')
-                row.update(status='retreated', reason=reason, rawEarnedScore=result.get('score'))
+                row.update(status='retreated', reason=reason, rawEarnedScore=result.get('score'), scoreSubmitted=False)
+                pending = _closed_entry(session, pending, identity=identity, report=report, row=row,
+                    before=first_status, journal=journal, token=token, upgrade_done=upgrade_done,
+                    owner=owner, job=job, accepted=False)
                 report['error'] = 'Coliseum local battle stopped: ' + reason
                 break
             binding = finish.bind_entry(result['runtime'], journal, token, identity, plan['request'], live_clock=clock,
@@ -252,25 +367,23 @@ def run(session, profile, *, maximum, upgrade, progress):
             finish_sent = True
             reply = session.rpc('BattleRpc', 'BattleFinish', payload)
             totals.receive(reply)
-            journal.update(token, 'acknowledged')
+            journal.update(token, 'acknowledged', finishAcknowledged=True)
             row.update(status='result accepted; awaiting final account update', rawEarnedScore=prepared.score,
                        outcome={0: 'victory', 1: 'defeat', 3: 'draw'}[prepared.native_outcome],
                        turns=result['turns'], actions=result['actions'])
             report.update(earnedScore=report['earnedScore'] + prepared.score, verificationPending=True,
                           **totals.snapshot())
-            expected = roster.status(session._initial, int(getattr(session, 'server_time', plan['server_time'])))
-            if pending is None:
-                pending = dict(context=identity, report=report, rows=[], before=first_status,
-                               journal=journal, tokens=[], upgradeDone=upgrade_done,
-                               snapshotOwner=owner, snapshotRevision=getattr(owner, 'revision', None), jobToken=job)
-                session._coliseum_proper_pending = pending
-            pending['tokens'].append(token)
-            pending['rows'].append(row)
-            pending['expected'] = deepcopy(expected)
+            pending = _closed_entry(session, pending, identity=identity, report=report, row=row,
+                before=first_status, journal=journal, token=token, upgrade_done=upgrade_done,
+                owner=owner, job=job, accepted=True)
+            expected = pending['expected']
             profile = account_snapshot(session)
             emit(f"Coliseum: {row['outcome']} · {prepared.score:,} points from played combat")
             if expected.get('eraId') != identity['eraId'] or expected.get('dayIndex') != identity['dayIndex']:
                 report['error'] = 'The Coliseum day changed after the result; stopped before another entry'
+                break
+            if not _saved_progress_matches(pending, expected, session._initial, int(session.server_time)):
+                report['error'] = 'Accepted Coliseum result lacks verifiable boss progress; stopped before another entry'
                 break
         except job_control.JobCancelled:
             try:journal.update(token, 'uncertain')
@@ -284,17 +397,21 @@ def run(session, profile, *, maximum, upgrade, progress):
                     finish_sent = True
                     session.rpc('BattleRpc', 'BattleFinish', retreat_payload(data, 11))
                     journal.update(token, 'finished')
-                    row.update(status='retreated', reason=str(failure))
+                    row.update(status='retreated', reason=str(failure), scoreSubmitted=False)
+                    pending = _closed_entry(session, pending, identity=identity, report=report, row=row,
+                        before=first_status, journal=journal, token=token, upgrade_done=upgrade_done,
+                        owner=owner, job=job, accepted=False)
                     report['error'] = 'Coliseum local result stopped: ' + str(failure)
                     break
                 except job_control.JobCancelled:raise
                 except Exception:pass
-            rejected = data is None and isinstance(failure, RpcError)
+            rejection = _entry_rejection(failure, entry_submitted) if data is None else None
+            rejected = rejection is not None
             try:journal.update(token, 'rejected' if rejected else 'uncertain',
-                               **({'responseCode': failure.code} if isinstance(failure, RpcError) else {}))
+                               **({'responseCode': rejection.code} if rejected else {'responseCode': failure.code} if isinstance(failure, RpcError) else {}))
             except ValueError:pass
             row.update(status='blocked' if rejected else 'unverified',
-                       reason=f'Coliseum server code {failure.code}; no retry' if rejected else str(failure))
+                       reason=f'Coliseum server code {rejection.code}; no retry' if rejected else str(failure))
             report['error'] = 'Coliseum battle or result could not be confirmed; stopped without retrying: ' + str(failure)
             break
     return profile, report
@@ -310,18 +427,22 @@ def reconcile(session, profile):
     same = text(session._initial, 1) == identity['player'] and all(current.get(key) == identity[key]
         for key in ('eraId', 'boss', 'dayIndex', 'closesAt'))
     expected = pending['expected']
-    matched = same and all(current.get(key) == expected.get(key) for key in ('tier', 'bestScore', 'used'))
-    standing = scores.lookup(session, identity, profile['serverTime']) if same else dict(verified=False)
+    matched = same and _saved_progress_matches(pending, current, session._initial, int(profile['serverTime']))
+    standing = scores.lookup(session, identity, profile['serverTime']) if matched else dict(verified=False)
     scored = matched and standing.get('verified') is True and standing.get('score', 0) > 0 and report['earnedScore'] > 0
     for row in pending['rows']:
         row.update(status='played result verified' if scored else 'result accepted; account update verified' if matched else 'unverified',
                    savedAccountConfirmed=bool(matched), dailyScore=standing.get('score'), rank=standing.get('rank'))
+    for row in pending.get('closedRows', []):
+        row.update(status='retreat and account update verified' if matched else 'unverified',
+                   savedAccountConfirmed=bool(matched), scoreSubmitted=False)
     report.update(verificationPending=False, savedAccountConfirmed=bool(matched),
                   scoreEntryVerified=bool(scored), dailyScore=standing.get('score'), rank=standing.get('rank'))
     def update_reports(value):
         if isinstance(value, dict):
             if value.get('results') is report['results'] or any(
-                    child is row for child in value.get('results', []) for row in pending['rows']):
+                    child is row for child in value.get('results', [])
+                    for row in [*pending['rows'], *pending.get('closedRows', [])]):
                 value.update({key: report[key] for key in ('verificationPending', 'savedAccountConfirmed',
                                                           'scoreEntryVerified', 'dailyScore', 'rank')})
             for child in list(value.values()):
@@ -331,7 +452,10 @@ def reconcile(session, profile):
     update_reports(getattr(getattr(session, '_smart_snapshot', None), 'run_report', None))
     for token in pending['tokens']:
         pending['journal'].update(token, 'verified' if matched else 'uncertain',
-                                  **({'bestScore': current['bestScore']} if matched else {}))
+                                  **({'bestScore': current['bestScore'], 'savedAccountConfirmed': True} if matched else {}))
+    if matched:
+        for token in pending.get('closedTokens', []):
+            pending['journal'].confirm_finished(token, bestScore=current['bestScore'])
     session._coliseum_proper_pending = None
     if not matched:
         report['error'] = 'The final Coliseum state did not match accepted battle replies; no repeat sent'

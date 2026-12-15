@@ -17,6 +17,17 @@ MISSIONS = {':'.join(str(row[k]) for k in ('campaign', 'map', 'node', 'difficult
 CAPS = _read('free-catalogue')['dailyCaps']
 ENTRY = _read('event-missions')
 UNITS = _read('unit-entry-catalogue')
+_DIFFICULTIES = {4: 'NORMAL_DIFF', 5: 'HARD_DIFF', 6: 'NIGHTMARE_DIFF', 7: 'SPECIAL_DIFF'}
+
+
+def _boss_status_id(identifier):
+    """Native Identifier.ToString1428920, called before status lookup1AB3567."""
+    difficulty = _DIFFICULTIES.get(identifier.get('campaignNodeDifficulty'))
+    values = [identifier.get(key) for key in ('campaignId', 'campaignMapId', 'campaignNodeId')]
+    if (difficulty is None or identifier.get('campaignMissionId') not in (None, '')
+            or any(type(value) is not str or not value or ':' in value for value in values)):
+        raise ValueError('The native Coliseum boss identifier is invalid')
+    return ':'.join((values[0], values[1], difficulty, values[2]))
 
 
 def _seconds(value):
@@ -37,7 +48,7 @@ def _participated(initial):
 
 def attempts(initial, mission, now):
     """Use the free limit without adding or purchasing any paid reset."""
-    difficulty = {4: 'NORMAL_DIFF', 5: 'HARD_DIFF', 6: 'NIGHTMARE_DIFF', 7: 'SPECIAL_DIFF'}.get(mission.get('difficulty'))
+    difficulty = _DIFFICULTIES.get(mission.get('difficulty'))
     scope = f"PVE:{mission.get('campaign')}:{mission.get('map')}:{difficulty}:{mission.get('node')}"
     cap_id = mission.get('cap')
     maximum = CAPS.get(cap_id, {}).get('maxActions')
@@ -98,22 +109,36 @@ def _context(initial, now):
     boss = era['bosses'][window['bossIndex']]
     identifier = boss['identifier']
     node = identifier['campaignNodeId']
-    records = [decode(raw) for raw in decode(first(state, 2, b'')).get(1, [])]
-    records = [row for row in records if text(row, 1) == node]
-    if len(records) > 1:
-        raise ValueError('The current Coliseum tier is ambiguous')
-    record = records[0] if records else {}
-    if any(len(values) != 1 for values in record.values()):
-        raise ValueError('The current Coliseum tier is ambiguous')
-    tier, score = first(record, 2, 1), first(record, 6)
-    if type(tier) is not int or not 1 <= tier <= 99 or type(score) is not int or score < 0:
+    status_id = _boss_status_id(identifier)
+    known_ids = {_boss_status_id(item['identifier']) for item in era['bosses']}
+    records = {}
+    for raw in decode(first(state, 2, b'')).get(1, []):
+        row = decode(raw)
+        identity = text(row, 1)
+        if (identity not in known_ids or identity in records or row.keys() - {1, 2, 6}
+                or len(row.get(1, [])) != 1 or any(len(values) != 1 for values in row.values())
+                or any(type(first(row, tag)) is not int or first(row, tag) < 0 for tag in (2, 6))):
+            raise ValueError('The native Coliseum boss status is invalid or ambiguous')
+        records[identity] = row
+    record = records.get(status_id, {})
+    # Native CurrentTier is the zero-based node.Missions index, not the
+    # displayed DIFF number (render1AD48D3..48FA). Final-tier predicate
+    # 1AB357A..82 compares it with rewardList.Count-1. Absent status is0.
+    tier_index, score = first(record, 2), first(record, 6)
+    prefix = ':'.join(str(identifier[k]) for k in ('campaignId', 'campaignMapId', 'campaignNodeId', 'campaignNodeDifficulty'))
+    missions = sorted(row['mission'] for key, row in MISSIONS.items() if key.startswith(prefix + ':'))
+    if (not missions or missions != [f'DIFF{index:02d}' for index in range(1, len(missions) + 1)]
+            or type(tier_index) is not int or not 0 <= tier_index < len(missions)
+            or type(score) is not int or score < 0):
         raise ValueError('The current Coliseum tier or best score is invalid')
-    key = ':'.join(str(identifier[k]) for k in ('campaignId', 'campaignMapId', 'campaignNodeId', 'campaignNodeDifficulty')) + f':DIFF{tier:02d}'
+    tier = tier_index + 1
+    key = prefix + ':' + missions[tier_index]
     mission = MISSIONS.get(key)
     if not mission or mission['cost'] or mission['conditionalCost']:
         raise ValueError('The current Coliseum mission is not verified as free')
     usage = attempts(initial, mission, now)
-    public = dict(eraId=era_id, boss=node, tier=tier, bestScore=score,
+    public = dict(eraId=era_id, boss=node, tier=tier, nativeTierIndex=tier_index, bestScore=score,
+                  bossStatusKnown=status_id in records, bossStatusId=status_id,
                   participatedToday=_participated(initial),
                   remaining=usage['remaining'], maxAttempts=usage['maximum'], used=usage['used'],
                   resetAt=usage['resetAt'], counterKnown=usage['counterKnown'], reason=usage['reason'],
@@ -129,7 +154,8 @@ def status(initial, now):
             participated = _participated(initial)
         except ValueError:
             participated = None
-        return dict(eraId='', boss='', tier=None, bestScore=None, participatedToday=participated,
+        return dict(eraId='', boss='', tier=None, bestScore=None, bossStatusKnown=False, bossStatusId=None,
+                    participatedToday=participated,
                     remaining=0, maxAttempts=None, used=None, resetAt=None,
                     counterKnown=False, closesAt=None, dayIndex=None,
                     reason='No current free Coliseum boss and attempt limit could be verified')

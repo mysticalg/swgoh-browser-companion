@@ -42,7 +42,7 @@ class ProperAccount(NativeFixture):
         initial[5] += [field(9, field(1, 2) + field(2, self.wallet))]
         initial.pop(21, None)
         initial[84] = [field(1, self.native_plan['eraId'])
-            + field(2, field(1, field(1, 'DRYAX') + field(2, 1) + field(6, self.best)))
+            + field(2, field(1, field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX') + field(2, 0) + field(6, self.best)))
             + field(3, field(1, 'MOROFF') + field(2, 3)) + field(5, 30)]
         used = 0 if self.final_mismatch and self.reads > 1 else self.used
         initial[33] = [field(1, self.native_plan['mission']['cap']) + field(2, used) + field(5, 0)]
@@ -63,7 +63,7 @@ class ProperAccount(NativeFixture):
             self.best += 123
             if self.lose_finish:
                 raise OSError('Independent fixture lost finish reply')
-            return {26: [field(1, 'DRYAX') + field(2, 1) + field(6, self.best)]}
+            return {26: [field(1, 'ERA:COLISEUM:NORMAL_DIFF:DRYAX') + field(2, 0) + field(6, self.best)]}
         raise AssertionError('Unexpected fixture RPC: ' + service + '.' + method)
 
 

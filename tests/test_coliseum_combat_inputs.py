@@ -68,6 +68,7 @@ class InputCapture(ColiseumEntries):
             entries=[field(1,key)+field(2,value) for key,value in (
                 ('reduce-coliseum-random','true'), ('decimal-scale','4'), ('stat-decimal-scale','8'),
                 ('use-unique-ability-stacking-line','false'), ('OpponentPveAbilityAINodeChance','70'),
+                ('era-overcharge-enabled','true'),
                 ('OpponentColiseumAbilityAINodeChance','100'), ('ConditionPriorityDefaultTriggerValue','100000'),
                 ('ConditionPriorityDefaultExpirationValue','100000'))]
             return {1:entries,10:[b'0.41.1:fixture']}
@@ -79,10 +80,11 @@ class InputCapture(ColiseumEntries):
         self.assertEqual(session.calls,['GetInitialData','GetMetadata','GetInitialData'])
         self.assertEqual(report['battles'],0)
         self.assertTrue(report['results'][0]['reduceRandomness'])
-        self.assertEqual(report['results'][0]['selectedSettingsSchema'],6)
+        self.assertEqual(report['results'][0]['selectedSettingsSchema'],7)
         values=report['results'][0]['combatSettings']
         self.assertEqual((values['DecimalScale'],values['StatDecimalScale']),(4,8))
         self.assertIs(values['UseUniqueAbilityStackingLine'],False)
+        self.assertIs(values['EraOverchargeEnabled'],True)
         self.assertEqual(values['OpponentColiseumAbilityAINodeChance'],100)
         self.assertEqual(values['ConditionPriorityDefaultTriggerValue'],100000)
         self.assertEqual(report['snapshotStats']['fallbacks'],0)

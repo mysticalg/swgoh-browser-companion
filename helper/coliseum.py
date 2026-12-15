@@ -6,6 +6,7 @@ import coliseum_roster
 import coliseum_upgrades
 import coliseum_journal
 import coliseum_scores
+import coliseum_history_reconcile
 from protocol import decode, first, text, field, account_snapshot, finish_snapshot, RpcError
 from objectives import overview
 from operation_log import emit
@@ -92,6 +93,7 @@ def attempt_context(session, plan):
 
 def reconcile(session, profile):
     """Use Smart's existing second snapshot, never issue another account read."""
+    coliseum_history_reconcile.finalize(session, profile)
     import coliseum_combat_inputs
     coliseum_combat_inputs.reconcile(session,profile)
     if getattr(session, '_coliseum_proper_pending', None):
@@ -148,7 +150,7 @@ def reconcile(session, profile):
 
 @smart_snapshot.tracked(end_only=True)
 def run(session, payload, progress):
-    if set(payload) - {'maxBattles', 'autoUpgrades', 'captureInputs', 'captureCatalogue', 'captureSettings', 'properCombat'}:
+    if set(payload) - {'maxBattles', 'autoUpgrades', 'captureInputs', 'captureCatalogue', 'captureSettings', 'properCombat', 'reconcileHistory'}:
         raise ValueError('Unknown Coliseum option')
     maximum, upgrade = payload.get('maxBattles', 15), payload.get('autoUpgrades', False)
     if type(maximum) is not int or not 1 <= maximum <= 15 or type(upgrade) is not bool:
@@ -156,10 +158,12 @@ def run(session, payload, progress):
     proper = payload.get('properCombat', True)
     if type(proper) is not bool:
         raise ValueError('Choose a valid Coliseum combat setting')
-    diagnostics=[payload.get(key,False) for key in ('captureInputs','captureCatalogue','captureSettings')]
+    diagnostics=[payload.get(key,False) for key in ('captureInputs','captureCatalogue','captureSettings','reconcileHistory')]
     if any(type(value) is not bool for value in diagnostics) or sum(diagnostics)>1:
         raise ValueError('Choose one valid Coliseum diagnostic at a time')
     profile = account_snapshot(session)
+    if payload.get('reconcileHistory', False):
+        return coliseum_history_reconcile.begin(session, profile)
     if payload.get('captureSettings',False):
         import coliseum_combat_inputs
         return coliseum_combat_inputs.capture_settings(session,profile,progress)

@@ -111,11 +111,13 @@ def read(session, plan, *, data=None):
     # resolve every setting and actor against that same account object.
     metadata = native_settings._read_metadata(session)
     initial = session._initial
-    players = era_inputs.resolve(initial, plan['squad'], plan['server_time'], data=data)
-    _require(players['nativeKnown'], '; '.join(players['blockers']) or 'Current native Era squad inputs are unavailable')
     targeting = native_settings.resolve(metadata, initial)
     source = native_settings.resolve_source_damage_settings(metadata, initial)
     constants = native_settings.resolve_combat_settings(metadata, initial)
     finish = native_settings.resolve_finish_settings(metadata, initial)
-    return bind(plan, targeting=targeting, source=source, combat_settings=constants,
-                finish=finish, data=data)
+    result = bind(plan, targeting=targeting, source=source, combat_settings=constants,
+                  finish=finish, data=data)
+    players = era_inputs.resolve(initial, plan['squad'], plan['server_time'], data=result.data,
+        era_overcharge_enabled=constants.values['EraOverchargeEnabled'])
+    _require(players['nativeKnown'], '; '.join(players['blockers']) or 'Current native Era squad inputs are unavailable')
+    return result

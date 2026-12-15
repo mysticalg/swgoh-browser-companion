@@ -145,12 +145,14 @@ def _active(definition, row, role, purchased, data, empty_grants, blockers):
 
 
 def from_native_inputs(state, initial, squad, now, mission, *, battle_data=None,
-                       data=None, constants=None, blackboard_epsilon=None):
+                       data=None, constants=None, blackboard_epsilon=None, era_overcharge_enabled=None):
     """Bind inputs only. A returned runtime has executed zero combat actions.
 
     Passing decoded state alone permits inspection, but cannot bind scoring.
     The original bytes must match that state before a ScoreAccumulator exists.
     Configuration and Mathf epsilon must be explicit resolved source inputs.
+    Nonempty Overcharge groups also need the actual native enabled flag;
+    owned group presence never selects that GameConstants branch.
     """
     report = dict(runtime=None, initialized=False, combatReady=False, abilitiesExecuted=0,
                   blockers=[], components={})
@@ -158,7 +160,8 @@ def from_native_inputs(state, initial, squad, now, mission, *, battle_data=None,
     data = combat.catalogue() if data is None else data
     try:
         encounter = _fresh(state, squad, mission, data, battle_data)
-        players, opponents = era.resolve(initial, squad, now, data=data), enemies.resolve(state)
+        players = era.resolve(initial, squad, now, data=data, era_overcharge_enabled=era_overcharge_enabled)
+        opponents = enemies.resolve(state)
         components.update(eraInputs=players['nativeKnown'], enemyInputs=opponents['nativeKnown'])
         _require(players['nativeKnown'], '; '.join(players['blockers']) or 'Native Era inputs are unavailable')
         _require(opponents['nativeKnown'], '; '.join(opponents['blockers']) or 'Native boss inputs are unavailable')

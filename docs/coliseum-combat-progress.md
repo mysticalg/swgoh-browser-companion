@@ -1,6 +1,8 @@
 # Headless Coliseum combat progress
 
-Status on 15 December 2026: the first proper live Terentatek battle completed, its earned 2,576 points were accepted, and both the saved account and leaderboard entry were verified. Proper combat is now the central default (`properCombat: true`). Smart and manual Dailies use that route for one battle only when the daily is outstanding; the later selected Coliseum stage can continue the same Smart run up to fifteen total free attempts. The eight-account batch has not yet launched; its results still require live verification. No eight-account success or live fifteen-attempt batch is claimed here.
+Status on 15 December 2026: proper combat is the central default (`properCombat: true`), and the first all-account batch has run. It submitted 18 earned-score results, including three locally executed victories, but all-account completion failed. Three later entry requests were rejected, three unsupported local continuations were closed by supported retreats, HandSolo stopped before entry, and Shahnit's saved session was inactive. Repairs described below are on disk; their live reconciliation and a successful retry remain unverified.
+
+Smart and manual Dailies use proper combat for one battle only when the daily is outstanding; the later selected Coliseum stage can continue the same Smart run up to fifteen total free attempts. The first individual live battle verified Brill's saved 2,576-point score. That result and the failed batch are separate observations.
 
 ## First proper live result
 
@@ -17,6 +19,30 @@ Brill Adrien played Terentatek Tier 1 to a genuine defeat with partial earned po
 | Crystals spent | `0` |
 
 Both `savedAccountConfirmed` and `scoreEntryVerified` were true. The account-scoped evidence is retained in chat output `coliseum-proper-live-129887768.json`. This establishes one accepted played result and its final reconciliation; it does not establish every account, later tier or remaining attempt.
+
+## First all-account batch
+
+The retained safe report `coliseum-proper-live-all.json` and operation log `coliseum-all-live-safe-operations.json` establish the following batch totals:
+
+| Observed activity | Count |
+| --- | ---: |
+| Signed-in accounts / full account snapshots | `7` / `14` |
+| Account snapshots per signed-in account / snapshot fallbacks | `2` / `0` |
+| Accepted earned-score results / locally executed victories | `18` / `3` |
+| Supported retreats, with partial score not submitted | `3` |
+| Rejected `BattleStart` requests | `3` |
+| Total `BattleStart` requests / accepted `BattleFinish` requests | `24` / `21` |
+| Crystals spent | `0` |
+
+Brill submitted three defeats with best earned score 3,027; C3pee0 submitted three with best 981; Sebulbah submitted nine with best 1,534. Each then encountered native queued State 36 and completed a supported retreat. Their retreat-only partial points are excluded from submitted earned-score totals. The old final-cap comparison omitted that last consumed entry and left the earlier accepted results uncertain in the journal.
+
+Doughpot Slimo, HandoCumriseian and Wonky Greaseburger each executed and submitted a 14,000-point Tier 1 victory, then received server code 9 when the next request incorrectly selected Tier 1 again. Native RPC acceptance establishes that those results were submitted; authoritative saved tier advancement still requires the corrected status lookup and fresh reconciliation. The old error report also replaced those accepted rows with the later entry failure; report preservation is now covered by regression tests.
+
+HandSolo was blocked before entry because the selected settings projection did not yet include the active Overcharge setting. Shahnit performed no account snapshots or battles because his saved session was inactive. No successful all-account completion or live fifteen-attempt run is established by this batch.
+
+The source fixes now preserve the native zero-based `CurrentTier`, select displayed/request tier `index + 1`, and look up boss status using the full native key such as `ERA:COLISEUM:NORMAL_DIFF:TERENTATEK`. The former bare-node lookup silently missed real records: the read-only diagnostic at 21:58 UTC found Brill's actual current record with native index 0 and best score 3,027. Status now exposes explicit record presence; a missing record cannot prove a saved zero score. The guarded history route requires matching source-owned accepted-result evidence and two unchanged fresh snapshots before settling a known closed batch. Live history repair has not yet been demonstrated.
+
+State 36 execution, consumed-retreat accounting, accepted-prefix preservation and private per-entry input archives now have focused regression coverage. A complete live retry after these repairs remains outstanding. Unknown journal shapes, uncertain transport outcomes and unsupported combat branches continue to block another entry.
 
 ## Completed offline encounters
 
@@ -36,11 +62,11 @@ The completed Terentatek Tier 1 counterfactual fixtures also pass full native re
 | Victory | 14,000 | 1 | 15 | 53 |
 | Defeat | 3,286 | 14 | 29 | 118 |
 
-These offline results are separate from Brill's observed live defeat and 2,576-point score. They do not establish a live victory or a higher saved score.
+These offline results are separate from the individual live result and the first all-account batch. They do not prove saved tier progression or successful recovery of that batch.
 
 ## Observed settings
 
-The coherent schema6 settings diagnostic at `2026-12-15T20:44:42Z` resolved all 57 selected combat fields from one metadata projection plus held account overrides. It used two full account snapshots, zero battles and no crystal spending. The current fixture records observed provenance rather than the earlier offline assumptions.
+The coherent schema7 settings diagnostic at `2026-12-15T21:54:33Z` resolved all 58 selected combat fields from one metadata projection plus held account overrides. It used two full account snapshots, zero battles and no crystal spending. The current fixture records observed provenance rather than the earlier offline assumptions.
 
 | Required native setting | Observed resolved value |
 | --- | ---: |
@@ -48,8 +74,9 @@ The coherent schema6 settings diagnostic at `2026-12-15T20:44:42Z` resolved all 
 | `UseUniqueAbilityStackingLine` | `false` |
 | `OpponentPveAbilityAINodeChance` / `OpponentColiseumAbilityAINodeChance` | `70` / `100` |
 | `ConditionPriorityDefaultExpirationValue` / `ConditionPriorityDefaultTriggerValue` | `100000` / `100000` |
+| `EraOverchargeEnabled` | `true` |
 
-These are resolved live values, not constructor defaults: the two native decimal exponents default to zero. Preflight and runtime guards reject incompatible values before playing combat. Schema5 and earlier selected caches are refetched once. All settings families share the same retained metadata/segment and post-lookup account state. Source provenance is retained in `tests/fixtures/coliseum-current-combat-settings.json`; the schema6 diagnostic SHA-256 is `b19f50e66de8f23a1dd5a6845b4994c3ddd5a2723cbb82b0a2a6c0c96bea5a73`.
+These are resolved live values, not constructor defaults: the two native decimal exponents default to zero. Preflight and runtime guards reject incompatible values before playing combat. Older selected caches are refetched once. All settings families share the same retained metadata/segment and post-lookup account state. Source provenance is retained in `tests/fixtures/coliseum-current-combat-settings.json`; the schema7 diagnostic SHA-256 is `cb147f30f758d0a3b08ffc6310e1d8a9ced21a2f9d2882971c0bf0e8e1fe8ed9`.
 
 ## Admitted scope
 
@@ -60,7 +87,7 @@ The qualification is limited to `ERA11_ROGUEONE`, this party, exact captured ene
 - Dryax mission inputs `DIFF01`–`DIFF04`: 29 ability definitions at all ranks and 630 recursive effects. Complete offline encounters demonstrate Tier 1 with the two captured Dryax variants.
 - Terentatek mission inputs `DIFF01`–`DIFF12`: a 33-ability, 702-effect proof superset, including the four Terentatek Coliseum abilities and the shared boss graph. The captured Tier 1 enemy is the single `PVE_TERENTATEK:COLISEUM_NORMAL`, giving six actors with this party.
 
-`qualified_missions(node)` exposes the exact static source rows. Mission/data qualification does not assert that every higher-tier encounter or branch can execute. Returned enemy membership and active ability IDs must independently match the supported constructor and graph scope. Unsupported variants, inheritance, Overcharge, resumed state, extra actors, active leaders and other unimplemented continuations retain their guards.
+`qualified_missions(node)` exposes the exact static source rows. Mission/data qualification does not assert that every higher-tier encounter or branch can execute. Returned enemy membership and active ability IDs must independently match the supported constructor and graph scope. Unsupported variants, inheritance, unqualified Overcharge metadata, resumed state, extra actors, active leaders and other unimplemented continuations retain their guards.
 
 Planning, construction, final capture and result validation use `playable_missions(node)`, which further limits Terentatek to `DIFF01`–`DIFF11`. The public `DIFF12` encounter advertises `PVE_TERENTATEK:COLISEUM_ENDLESS`, which has no constructor admission. Its static mission data remains qualified, but proper planning rejects it before an entry request; the ordinary captured Terentatek cannot stand in for that enemy.
 
@@ -83,7 +110,7 @@ The driver can continue a daily-stage call requesting one battle into a later ca
 
 Smart's daily stage and manual Dailies now call the same central one-battle route only if the Coliseum daily remains outstanding. Other selected dailies finish before the optional remaining-attempt stage. The dedicated Coliseum control and Smart labels describe supported free battles and owned-material upgrades; unsupported bosses or rosters report their reason rather than silently falling back to minimal scoring. Explicit legacy minimal-entry requests remain separate from the default.
 
-The production UI build passed, and the rollout suite passed with one skip (433 tests reported). The first live result establishes server acceptance, saved-account reconciliation and a positive leaderboard entry for the observed account and encounter. Multi-attempt live continuation and the eight-account run still require their own evidence.
+The production UI build passed, and the rollout suite passed with one skip (433 tests reported). The first individual live result establishes server acceptance, saved-account reconciliation and a positive leaderboard entry for its observed encounter. The subsequent batch establishes executed combat across six accounts, multi-attempt continuation on three, and two snapshots per signed-in account, together with the failures above; it does not establish successful completion or repaired journals.
 
 ## Two account snapshots: tests versus live evidence
 
@@ -95,13 +122,13 @@ It checks two full account snapshots, four local action updates, zero snapshot f
 
 The same-Smart continuation test in `test_coliseum_combat_driver.py` runs the one-battle daily call followed by the fifteen-battle score call with real local receipt adapters and mocked combat/finish. It asserts exactly `GetInitialData → (BattleStart → BattleFinish) × 15 → GetInitialData`, one upgrade pass, thirty local action updates, zero fallbacks and final verification of all acknowledged tokens. It does not establish live played-battle success.
 
-The first proper live battle used two full snapshots, three local updates and zero fallbacks, with saved-account and score-entry confirmation. The read-only settings and input-capture diagnostics also used two snapshots. A live fifteen-attempt or multi-account batch has not yet established its own snapshot counts. Smart Complete's existing final account snapshot provides the intended confirmation without per-attempt account refreshes.
+The first proper live battle used two full snapshots, three local updates and zero fallbacks, with saved-account and score-entry confirmation. The first all-account batch used exactly fourteen full snapshots across seven signed-in accounts, two each, with zero fallbacks; Shahnit's inactive session caused no account read. The read-only settings and input-capture diagnostics also used two snapshots. No live fifteen-attempt completion has been established. Smart Complete's existing final account snapshot supplies confirmation without per-attempt account refreshes.
 
 ## Existing live input evidence
 
 The active schedule moved from Dryax to Terentatek at `2026-12-15T18:55Z`. On 15 December, the current Terentatek Tier 1 diagnostic on Brill Adrien entered once, captured the native inputs, submitted a supported retreat and verified usage `0 → 1`. It used two full snapshots, two local updates, zero fallbacks and zero crystals. This was an input capture and retreat, not a played score or victory.
 
-The private Terentatek capture digest is `4c3aa0c91270bbb50f0e2b8460dbcd17bc5d13a3c304dd7312dc63b2e1b3e372`. The account packet stays outside the served application. `tests/fixtures/coliseum-terentatek-tier1.json` retains sanitized enemy-only inputs: the single native definition, its exact prefab `unit.char_terentatek_col_pre`, five ability references, supplied replacement stats and native Era level 10. No player identity, login data or raw account packet is included. Terentatek Tier 1's source score cap is 14,000 points per attempt. Brill's later proper live battle verified 2,576 points; a live 14,000-point victory remains unverified.
+The private Terentatek capture digest is `4c3aa0c91270bbb50f0e2b8460dbcd17bc5d13a3c304dd7312dc63b2e1b3e372`. The account packet stays outside the served application. `tests/fixtures/coliseum-terentatek-tier1.json` retains sanitized enemy-only inputs: the single native definition, its exact prefab `unit.char_terentatek_col_pre`, five ability references, supplied replacement stats and native Era level 10. No player identity, login data or raw account packet is included. Terentatek Tier 1's source score cap is 14,000 points per attempt. Brill's later individual battle verified 2,576 points. Three 14,000-point victories were subsequently executed and submitted in the all-account batch, while corrected authoritative tier verification remains outstanding.
 
 Earlier on 15 December, a Brill Adrien free-entry diagnostic captured Dryax Tier 1, retreated, and verified usage `2 → 3` in the second snapshot. At that observation twelve of fifteen free attempts remained. This is historical evidence from the prior boss window, not the current attempt balance.
 
@@ -115,4 +142,4 @@ The native source is installed build `0.41.1`, GameAssembly SHA-256 `be3cbbec762
 
 Opening order is sourced from player uniques at `19AEAE0`, opponent uniques at `19B2E40` and StartEncounter at `19B0080`. Coliseum points use `1855180` and `1855570`; source damage uses `13DAB60`. Native GameData fields `19` and `35` supply weight sets and preferred targeting criteria. The 62 query mappings are independently checked against the current native/protocol enum constants. Source hashes and exact row checks are retained in `helper/coliseum-combat-qualification.json.gz` and the narrow `helper/coliseum-terentatek-qualification.json.gz` extension. Both bind the audited segments `gvS4reOhRP-BYwt2wV0Izg` and `ZFUcTlojRiCT6tJj6d2c8w`; the observed live segment is the latter.
 
-The sealed identity-domain optimization preserves executed gameplay, records and RNG; its counterfactual weak benchmark improved from 22.32 to 13.01 seconds. The next evidence to append is the eight-account batch: each account's actual outcomes, earned and saved scores, settled attempt journal, terminal status and full snapshot count. The central default and daily routing are enabled, but the batch has not launched. No successful all-account run, live fifteen-attempt continuation or live victory is claimed here.
+The sealed identity-domain optimization preserves executed gameplay, records and RNG; its counterfactual weak benchmark improved from 22.32 to 13.01 seconds. The next evidence to append is live verification of the corrected boss records, guarded history repairs and remaining-attempt retry. The central default and daily routing are enabled. The first batch's accepted results and two-snapshot counts are recorded above, alongside its unresolved failures; no successful all-account run or live fifteen-attempt completion is claimed.

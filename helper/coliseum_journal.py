@@ -17,7 +17,8 @@ _lock = globals().get('_lock') or threading.RLock()
 _PENDING = {'starting', 'started', 'finishing', 'submitted', 'acknowledged', 'uncertain'}
 _FINAL = {'verified', 'finished', 'no-progress', 'rejected'}
 _KEYS = {'playerHash', 'eraId', 'boss', 'tier', 'dayIndex', 'closesAt', 'runId', 'state', 'requestHash'}
-_OPTIONAL = {'fingerprint', 'responseCode', 'receiptHash', 'bestScore', 'participatedToday', 'questProgress'}
+_OPTIONAL = {'fingerprint', 'responseCode', 'receiptHash', 'bestScore', 'participatedToday', 'questProgress',
+             'finishAcknowledged', 'savedAccountConfirmed'}
 _INVALID = 'Coliseum attempt history needs reconciliation. No battle sent.'
 
 
@@ -58,7 +59,8 @@ def _validate(rows, player_hash):
         for key in ('dayIndex', 'tier', 'closesAt', 'responseCode', 'bestScore'):
             _require(key not in row or _number(row[key]))
         _require(row['tier'] > 0 and row['closesAt'] > 0)
-        _require('participatedToday' not in row or type(row['participatedToday']) is bool)
+        for key in ('participatedToday', 'finishAcknowledged', 'savedAccountConfirmed'):
+            _require(key not in row or type(row[key]) is bool)
         quests = row.get('questProgress', [])
         _require(isinstance(quests, list))
         for quest in quests:
@@ -199,6 +201,15 @@ class Journal:
                 facts['questProgress'] = [{key: q.get(key) for key in ('id', 'before', 'current', 'target')}
                                           for q in quests]
             rows[token].update(state=state, **facts)
+            self._write(rows)
+
+    def confirm_finished(self, token, *, bestScore):
+        """The final owned snapshot confirms an already accepted native close."""
+        with _lock:
+            rows = self._read()
+            _require(token in rows and rows[token]['state'] == 'finished'
+                     and _valid_hash(rows[token].get('receiptHash')) and _number(bestScore))
+            rows[token].update(savedAccountConfirmed=True, bestScore=bestScore)
             self._write(rows)
 
 
