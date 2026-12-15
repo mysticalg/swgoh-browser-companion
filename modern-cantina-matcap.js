@@ -1,6 +1,7 @@
-import {createModernMatcapSupport,sha256} from './assets/cantina-modern-matcap/adapter.mjs';
+import {createModernMatcapSupport,selectedPrograms,sha256} from './assets/cantina-modern-matcap/adapter.mjs';
 import {MODERN_SUPPORT_SHA256} from './modern-cantina-asset-cache.js';
 import {createModernCantinaDrawContext} from './modern-cantina-draw-context.js';
+import {createModernMatcapPackedUpdate} from './modern-cantina-matcap-pack.js';
 
 export const MODERN_MATCAP_MANIFEST_SHA256='583a10672b6f846faeb839789589fe524a30bf0d76c155cef1d6132e0cfe207c';
 const PREFIX='assets/cantina-modern-matcap/',owners=new WeakMap();
@@ -47,9 +48,13 @@ export async function attachModernMatcap({room,THREE:T,resolveAsset,fetcher=glob
  if(!unity||room.root.userData.nativeRoomVariant!=='modern'||typeof getFrame!=='function'||typeof resolveAsset!=='function'||!T?.Matrix4)throw TypeError('Original Modern room and explicit MatCap frame/asset dependencies required');
  if(owners.has(room.root))throw Error('Modern MatCap already attached or loading');
  const nativeDrawContext=createModernCantinaDrawContext({THREE:T,unity});
- const token={},controller=new AbortController();owners.set(room.root,token);let dead=false,support,time=0;const handles=[],restored=[],beforeHooks=[],viewports=new WeakMap(),owned=new Map(),borrowed=new Map(),proofs=[],unavailable=[];let refs=0,reads=0;
+ const token={},controller=new AbortController();owners.set(room.root,token);let dead=false,support,time=0;const handles=[],restored=[],beforeHooks=[],packedHooks=[],viewports=new WeakMap(),owned=new Map(),borrowed=new Map(),proofs=[],unavailable=[];let refs=0,reads=0;
  const check=()=>{if(dead||signal?.aborted||(room.isDisposed?room.isDisposed():room.getDiagnostics().disposed))stop();};
- function dispose(){if(dead)return;dead=true;controller.abort();signal?.removeEventListener('abort',dispose);support?.dispose();for(const h of beforeHooks)if(h.object.onBeforeRender===h.installed)h.object.onBeforeRender=h.prior;for(const r of restored)if(r.object.userData.nativeMatcapPoseLease===r.installed){if(r.prior===undefined)delete r.object.userData.nativeMatcapPoseLease;else r.object.userData.nativeMatcapPoseLease=r.prior;}for(const v of owned.values()){v.texture.dispose();v.image?.close();}owned.clear();borrowed.clear();handles.length=0;restored.length=0;beforeHooks.length=0;if(owners.get(room.root)===token)owners.delete(room.root);}
+ function dispose(){if(dead)return;dead=true;for(const h of packedHooks)if(h.object.onBeforeRender===h.installed)h.object.onBeforeRender=h.native;controller.abort();signal?.removeEventListener('abort',dispose);support?.dispose();for(const h of beforeHooks)if(h.object.onBeforeRender===h.installed)h.object.onBeforeRender=h.prior;for(const r of restored)if(r.object.userData.nativeMatcapPoseLease===r.installed){if(r.prior===undefined)delete r.object.userData.nativeMatcapPoseLease;else r.object.userData.nativeMatcapPoseLease=r.prior;}for(const v of owned.values()){v.texture.dispose();v.image?.close();}owned.clear();borrowed.clear();handles.length=0;restored.length=0;beforeHooks.length=0;packedHooks.length=0;if(owners.get(room.root)===token)owners.delete(room.root);}
+ const drawContext=({object,renderer,camera})=>{
+  check();const derived=nativeDrawContext.matcap(object,camera,time,viewports.get(object)||camera.userData?.matcapViewport);
+  return getFrame({object,renderer,camera,time,derived});
+ };
  signal?.addEventListener('abort',dispose,{once:true});
  const read=async(path,expected,loader=fetcher)=>{check();reads++;const r=await loader(resolveAsset(path),{signal:controller.signal,credentials:'same-origin'});if(!r.ok)throw Error('MatCap static asset HTTP '+r.status);const b=await r.arrayBuffer();check();if(b.byteLength>32*1024**2||expected&&await sha256(b)!==expected)throw Error('MatCap pinned asset mismatch '+path);check();return b;};
  try{
@@ -58,10 +63,7 @@ export async function attachModernMatcap({room,THREE:T,resolveAsset,fetcher=glob
   if(roomSupport.sceneSpecSha256!==source.sceneSpecSha256||room.getDiagnostics().baseCommit!==roomSupport.baseCommit)throw Error('Original Modern MatCap room identity mismatch');
   const objects=new Map(),sourceNodes=new Map();room.root.traverse(o=>{if(o.userData.nativeTransformId){const id=o.userData.nativeTransformId;if(sourceNodes.has(id))throw Error('Ambiguous native source transform');sourceNodes.set(id,o);}if(o.isMesh){const id=o.userData.nativeRendererId;if(objects.has(id))throw Error('Ambiguous original renderer');objects.set(id,o);for(const m of [o.material].flat())for(const v of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.userData.nativeTextureId)borrowed.set(v.userData.nativeTextureId,v);}});
   support=await createModernMatcapSupport({THREE:T,sourceBytes,programBytes,expectedSourceSha256:manifest.files['source.json'].sha256,expectedProgramSha256:manifest.files['programs.json'].sha256,
-   drawContext({object,renderer,camera}){
-    check();const derived=nativeDrawContext.matcap(object,camera,time,viewports.get(object)||camera.userData?.matcapViewport);
-    return getFrame({object,renderer,camera,time,derived});
-   },async acquireTexture(meta,{signal:loadSignal}){
+   drawContext,async acquireTexture(meta,{signal:loadSignal}){
     check();loadSignal?.throwIfAborted();const key=meta.id??'builtin:'+meta.sourceBuiltinDefault;let texture=borrowed.get(key)||owned.get(key)?.texture;
     if(!texture){let image;if(meta.id){const b=await read('assets/cantina-modern/'+meta.path,meta.pngSha256,assetFetcher);image=await imageDecoder(b);if(dead||loadSignal?.aborted){image.close();stop();}texture=new T.Texture(image);}else{if(meta.sourceBuiltinDefault!=='white')throw Error('Unsupported original builtin texture');texture=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);}
      const st=meta.metadata?.m_TextureSettings;texture.flipY=false;texture.colorSpace=T.NoColorSpace;texture.generateMipmaps=false;texture.magFilter=texture.minFilter=st?.m_FilterMode===0?T.NearestFilter:T.LinearFilter;texture.wrapS=[T.RepeatWrapping,T.ClampToEdgeWrapping,T.MirroredRepeatWrapping][st?.m_WrapU??1];texture.wrapT=[T.RepeatWrapping,T.ClampToEdgeWrapping,T.MirroredRepeatWrapping][st?.m_WrapV??1];texture.needsUpdate=true;owned.set(key,{texture,image});
@@ -70,7 +72,16 @@ export async function attachModernMatcap({room,THREE:T,resolveAsset,fetcher=glob
   for(const r of source.renderers){check();const capability=support.capability(r.id);if(!capability.supported){unavailable.push(capability);continue;}const object=objects.get(r.id),mesh=source.meshes.find(m=>m.id===r.mesh);if(!object)throw Error('Original target renderer missing '+r.id);const raw=await read('assets/cantina-modern/'+mesh.path,mesh.sha256,assetFetcher),geometryToken=await support.verifyGeometry({meshId:mesh.id,bytes:raw});
    if(r.type==='SkinnedMeshRenderer'){const prior=object.userData.nativeMatcapPoseLease;if(prior)throw Error('Existing MatCap pose owner requires explicit handoff');const installed=verifyModernMatcapSkin({THREE:T,object,renderer:r,mesh,bytes:raw,sourceNodes,singleIndexProof:roomSupport.skin.find(s=>s.rendererId===r.id)});object.userData.nativeMatcapPoseLease=installed;restored.push({object,prior,installed});proofs.push(installed.receipt);}
    const prior=object.onBeforeRender,installed=function(renderer,...args){const size=renderer.getDrawingBufferSize(new T.Vector2());viewports.set(object,size.toArray());prior?.call(this,renderer,...args);};object.onBeforeRender=installed;beforeHooks.push({object,prior,installed});
-   handles.push(await support.attach({object,rendererId:r.id,geometryToken,poseMode:r.type==='SkinnedMeshRenderer'?'three-native-skin':'rigid',signal:controller.signal}));
+   const handle=await support.attach({object,rendererId:r.id,geometryToken,poseMode:r.type==='SkinnedMeshRenderer'?'three-native-skin':'rigid',signal:controller.signal});check();handles.push(handle);
+   // Only the owned default frame path replaces packing, after the immutable
+   // factory has admitted geometry, programs, textures and the source pose lease.
+   // Injected getFrame callbacks retain the original callback/update ownership.
+   if(getFrame===modernMatcapReviewFrame){
+    const renderer=support.source.renderers.find(item=>item.id===r.id),nativeMaterials=renderer.materials.map(id=>support.source.materials.find(m=>m.id===id)),selected=nativeMaterials.map(m=>selectedPrograms(support.source,m));
+    const update=createModernMatcapPackedUpdate(support.source,nativeMaterials,selected,handle.materials),native=object.onBeforeRender;
+    const packed=function(webgl,scene,camera,...rest){installed.call(this,webgl,scene,camera,...rest);update(drawContext({object,renderer,camera}));};
+    packedHooks.push({object,native,installed:packed});object.onBeforeRender=packed;
+   }
   }
   check();return {update(elapsed){if(dead)return false;if(!Number.isFinite(elapsed)||elapsed<0)throw TypeError('Existing physical nonnegative room clock required');time=elapsed;return true;},diagnostics:()=>({disposed:dead,time,admitted:handles.map(h=>h.rendererId),unavailable,sourceSkinProofs:proofs,textureRefs:refs,ownedTextures:owned.size,reads,newMixer:false,newRenderer:false,nativeActiveLightingVerified:false,framePolicy:getFrame===modernMatcapReviewFrame?'explicit APP review SH .18/key .45':'injected parent explicit frame',output:'raw-Gamma-no-encoding',support:support.diagnostics()}),dispose,settled:()=>support.settled()};
  }catch(e){dispose();await support?.settled();throw e;}
