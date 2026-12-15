@@ -200,8 +200,8 @@ def enrich(initial,profile):
  profile['shopOffers']=shop.offers(initial,profile)
  profile['conquest']=conquest.overview(initial)
  profile['conquest']['refill']=farming.refill_quote(initial,7,profile['serverTime'])
- profile['relicFarming']=smart.relic_plan(initial,profile)
- profile['legendGoals']=legends.plans(initial,profile)
+ profile['relicFarming']=smart.relic_plan(initial,profile,nodes=profile['farming'],offers=profile['shopOffers'])
+ profile['legendGoals']=legends.plans(initial,profile,nodes=profile['farming'])
  profile['legendUpgrades']={g['id']:upgrades.quotes(initial,profile,g['id']) for g in legends.GOALS}
  profile['objectives']=objectives.overview(initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=questcombat.conditions(initial,profile)
