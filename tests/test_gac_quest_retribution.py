@@ -24,7 +24,9 @@ class RetributionTests(unittest.TestCase):
    match=self.match();match['usedUnitIds']=['kenobi'];self.assertIsNone(quests.select_squad(match,[self.row()])[0])
    match=self.match();match['frozenRoster'][0]['skills']={};self.assertIsNone(quests.select_squad(match,[self.row()])[0])
  def test_other_effect_families_do_not_borrow_retribution(self):
-  self.assertIsNone(quests.requirement('Gain Unique buffs 20 times in Grand Arena',set()))
+  unique=quests.requirement('Gain Unique buffs 20 times in Grand Arena',set())
+  self.assertTrue(unique['uniqueBuffs']);self.assertNotIn('effect',unique)
+  with patch.dict(ga.DATA,{'maps':{'map':dict(configId='3v3')}}):self.assertIsNone(quests.select_squad(self.match(),[dict(id='unique',gacRequirement=unique)])[0])
   self.assertIsNone(quests.requirement('Gain Retribution 10 times in Squad Arena',set()))
 
 if __name__=='__main__':unittest.main()

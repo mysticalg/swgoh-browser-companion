@@ -59,9 +59,9 @@ class AdmissionTests(unittest.TestCase):
   result=self.run_case(Session());self.assertEqual(result['battles'],1)
   again=Session();self.run_case(again);self.assertFalse(any(m=='BattleStart' for _,m,_ in again.calls))
   state=next(iter(json.loads(self.path.read_text())['rounds'].values()));self.assertIn('han-id',state['used'])
- def test_no_progress_pauses_round_after_reload(self):
+ def test_no_progress_never_reuses_consumed_roster_after_reload(self):
   self.assertEqual(self.run_case(Session(advance=False))['battles'],1)
-  again=Session();result=self.run_case(again);self.assertFalse(any(m=='BattleStart' for _,m,_ in again.calls));self.assertIn('no saved quest',result['results'][-1]['reason'])
+  again=Session();result=self.run_case(again);self.assertFalse(any(m=='BattleStart' for _,m,_ in again.calls));self.assertIn('locked, unused',result['results'][-1]['reason'])
  def test_prior_claim_does_not_prove_new_progress(self):
   s=Session(advance=False);account=s.account
   def claimed():
