@@ -97,6 +97,24 @@ Independent read verification confirmed the exact enemy target's successful
 defends rose from three to four. This verifies an attack/defeat and completed
 buff quests, not a native victory or simulated turns.
 
+Subsequent bounded Smart invocations completed and claimed Debuffs, Bonus Moves,
+Stun and Dispel Allies, followed by Daze after correcting its description
+classifier. All eight newly completed combat objectives were saved claimed.
+Their native grants totaled eight Zetas, eight Omegas and twenty-four ship
+Omegas. Three quest-completing runs each made one BattleStart/Finish pair,
+exactly two actual GetInitialData requests, zero log gaps and zero fallbacks.
+An additional scoped Smart pass collected the ready Prestigious Tactical Genius
+reward with zero battles, one challenge claim and two account reads. Its final
+saved objective was claimed; cosmetic grant fields19/20 remain unitemized by
+the generic reward renderer, so no cosmetic quantities are invented.
+
+Only three missing-hero challenges and the territory-conquest objective remain.
+Conquest is at three of ten across the achievement, not three wins this round.
+Seven more territories are needed and the current map has at most four, so it
+cannot complete within this round. No GAC reward remained ready after the
+prestigious claim. Native live work is complete; final frontend build/browser
+verification and additional latency profiling remain with the parent owner.
+
 ## Native frozen ability and participation admission
 
 Native `UnitDO.GetAbilityLevel` RVA `1074f80..1075035` uses a recorded skill
