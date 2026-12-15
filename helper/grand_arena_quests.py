@@ -97,16 +97,60 @@ def saved_progress(session,row):
 
 def reconcile_smart_attacks(session,initial):
  """Use Smart's existing final full snapshot, never an extra mid-run read."""
- pending=getattr(session,'_gac_pending_final_quests',[]);session._gac_pending_final_quests=[]
+ import grand_arena as ga
+ pending=getattr(session,'_gac_pending_final_quests',[]);ready=set()
  states={text(decode(raw),1):decode(raw) for raw in initial.get(21,[])}
- for journal,key,attempt_id,before,rows in pending:
+ for journal,key,attempt_id,before,rows,context in pending:
+  account=text(initial,1)
+  matches=ga.overview({4:initial.get(56,[])},account,getattr(session,'server_time',0)) if account==context['accountId'] else []
+  valid=any(journal.key(account,m)==key and m['mapId']==context['mapId'] and m['opponentId']==context['opponentId'] for m in matches)
+  if not valid:
+   for row in rows:row.update(status='unverified',reason='Final account/event/match identity did not match the admitted attack; uncertainty retained')
+   raise RuntimeError('Grand Arena final account/event/match identity changed; no attempt was reconciled')
   advanced=False;proof={}
   for row in rows:
    state=states.get(row['questId']);after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4))) if state is not None else None
    prior=before[row['questId']];verified=bool(prior and after and (after['current']>prior['current'] or after['claimed'] and not prior['claimed']))
    advanced|=verified;proof[row['questId']]=dict(before=prior,after=after)
+   if verified and after and not after['claimed'] and after['target']>0 and after['current']>=after['target']:ready.add(row['questId'])
    row.update(status='progress verified' if verified else 'no quest progress',current=after['current'] if after else row['before'],savedAfter=after,pendingFinalSnapshot=False)
   journal.update(key,attempt_id,'verified' if advanced else 'no-progress',questState=proof,pendingFinalSnapshot=False)
+ session._gac_pending_final_quests=[];session._gac_final_ready_quests=ready
+
+def claim_after_final_snapshot(session,local,profile):
+ """Claim only just-verified ready GAC quests, using actual grant receipts.
+
+ Readiness/identity came from snapshot 2. Accepted native inventory grants
+ confirm this claim; no third full account read or speculative reward occurs.
+ """
+ import copy,free_rewards,account_updates
+ from rewards import RewardTotals
+ ids=getattr(session,'_gac_final_ready_quests',set());session._gac_final_ready_quests=set()
+ if not ids:return profile
+ planned=[a for a in free_rewards.plan(session._initial,profile['serverTime']) if a['key'] in {'objective:'+q for q in ids}]
+ totals=RewardTotals();results=[];error=None
+ for action in planned:
+  received=False
+  try:
+   receipt=session.rpc(action['service'],action['method'],action['payload']);received=True
+   single=RewardTotals();single.receive(free_rewards.reward_inventory_reply(action['service'],action['method'],receipt))
+   if not local.valid or not single.snapshot()['rewards']:raise RuntimeError('Native GAC claim grant could not be confirmed')
+   summary=single.snapshot();previous_receipts=totals.receipts;totals.restore(summary);totals.receipts+=previous_receipts
+   results.append(dict(questId=action['key'].removeprefix('objective:'),status='claimed',confirmation='ready in final account snapshot; native inventory grant receipt',rewards=summary['rewards']))
+   emit(action['title']+': native reward grant confirmed','success')
+  except Exception:
+   error='Grand Arena reward claim could not be confirmed; stopped without retrying'
+   results.append(dict(questId=action['key'].removeprefix('objective:'),status='unverified',receiptReceived=received,reason=error));break
+ session._gac_final_reward_claims=dict(results=results,claimed=sum(r['status']=='claimed' for r in results),error=error,**totals.snapshot())
+ if planned and not error:
+  # Local apply validated each accepted inventory/player/dynamic update. The
+  # source remains explicit: this is snapshot 2 plus verified native grants.
+  profile=copy.deepcopy(local.profile)
+  profile.update(snapshotSource='final-account-and-accepted-gac-claims',pendingReconciliation=False,balanceRevision=profile['snapshotRevision'])
+  local.profile=copy.deepcopy(profile);local.confirmed_initial=copy.deepcopy(session._initial);local.dirty=False
+  session._account_read_cache=(account_updates.operation_scope(),time.monotonic(),copy.deepcopy(profile))
+  account_updates.publish_projection(session,profile)
+ return profile
 
 def failed_in_run(session):
  import job_control
@@ -239,7 +283,8 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None):
     if not verified and not deferred:failed.add(row['id'])
    if deferred:
     pending_final=getattr(session,'_gac_pending_final_quests',[])
-    pending_final.append((journal,journal_key,attempt_id,before,attempt_rows));session._gac_pending_final_quests=pending_final
+    context=dict(accountId=text(session._initial,1),mapId=match['mapId'],opponentId=match['opponentId'])
+    pending_final.append((journal,journal_key,attempt_id,before,attempt_rows,context));session._gac_pending_final_quests=pending_final
     progress(dict(results=list(results),battles=battles,running=True));break
    journal.update(journal_key,attempt_id,'verified' if advanced else 'no-progress',questState={r['id']:dict(before=before[r['id']],after=saved_progress(session,r)) for r in plan['targets']})
    progress(dict(results=list(results),battles=battles,running=True))

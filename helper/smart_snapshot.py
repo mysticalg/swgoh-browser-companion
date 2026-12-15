@@ -975,11 +975,13 @@ class LocalSnapshot:
   session._smart_snapshot=None
   try:profile=account_snapshot(session)
   finally:session._smart_snapshot=self
+  self.observe(profile)
   gac_setup=sys.modules.get('gac_auto_setup')
   defense_ok=gac_setup.reconcile_smart_saves(session,session._initial) if gac_setup is not None else True
   gac_quests=sys.modules.get('grand_arena_quests')
-  if gac_quests is not None:gac_quests.reconcile_smart_attacks(session,session._initial)
-  self.observe(profile)
+  if gac_quests is not None:
+   gac_quests.reconcile_smart_attacks(session,session._initial)
+   if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
   if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
   return profile
 
@@ -991,6 +993,7 @@ def tracked(fn=None,*,end_only=False):
   import account_updates
   account_updates.install(type(session));account_updates.ensure_running_binding()
   local=LocalSnapshot(session,end_only=end_only);session._smart_snapshot=local;session._smart_final_scope=None
+  session._gac_final_reward_claims=None
   planning=sys.modules.get('account_planning');counts_before=planning.counts(session) if planning is not None else None
   seed=getattr(session,'_smart_start_snapshot',None);session._smart_start_snapshot=None
   if end_only and seed is not None:
@@ -1029,6 +1032,13 @@ def tracked(fn=None,*,end_only=False):
      result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
      result['error']=result.get('error') or str(failure) or 'Final account reconciliation failed; refresh before continuing'
    if getattr(local,'reconciliation_issues',None):result['reconciliationIssues']=copy.deepcopy(local.reconciliation_issues)
+   gac_claims=getattr(session,'_gac_final_reward_claims',None);session._gac_final_reward_claims=None
+   if gac_claims:
+    from rewards import RewardTotals
+    result['grandArenaRewardPickup']=gac_claims
+    merged=RewardTotals();merged.restore(result);before_receipts=merged.receipts;merged.restore(gac_claims);merged.receipts+=before_receipts;result.update(merged.snapshot())
+    if gac_claims.get('error'):
+     result['error']=result.get('error') or gac_claims['error'];result['completedWithErrors']=True;result['reconciliationNeeded']=True
    if local.daily_reset_reached or local.period_rollover:
     confirmed=local.stats['remoteSnapshots']>=2
     period=local.period_rollover or (local.daily_period.diagnostics(session._initial,profile.get('serverTime')) if local.daily_period is not None else {})

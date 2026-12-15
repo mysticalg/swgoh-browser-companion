@@ -41,6 +41,14 @@ No-progress, rejection, ambiguity and cancellation retain the durable replay
 guards. Ready Grand Arena objective rewards alone are selected for pickup;
 unrelated ready objectives are excluded from this stage.
 
+If a GAC objective becomes ready only in snapshot two (without an intermediate
+challenge push), the finalizer checks the exact player/event/match/round before
+reconciling its durable attempt. It then claims that newly ready objective once.
+A positive native inventory grant confirms pickup; an empty/unknown/lost grant
+remains unverified and is not retried. The resulting profile explicitly combines
+the final account snapshot with accepted GAC claim receipts, rather than claiming
+another full snapshot. Wrong-player/round tests preserve durable uncertainty.
+
 Live check on 2026-12-14: Shahnit Sleemo, match 3 (displayed Round 3), against
 Dark SebiRouxe. A real official-client attack on the 118,198-power bounty-hunter
 defense ended in defeat and was submitted. The client returned 10 First Attack

@@ -16,9 +16,18 @@ def current_tournament(phase=2):
  event[2]=[pack(match)];event[4]=[NOW+2000];return {4:[pack(event)]}
 
 class GacFixture(NativeFixture):
+ quest_id='shield';gac_claimed=False
  def initial(self):
-  value=super().initial();value[1]=[b'me'];value[21].append(field(1,'shield')+field(2,self.quest)+field(3,10));value[56]=current_tournament()[4];return value
+  value=super().initial();value[1]=[b'other' if self.options.get('wrongAccount') and self.quest else b'me'];value[21].append(field(1,self.quest_id)+field(2,self.quest)+field(3,10)+field(4,int(self.gac_claimed)));value[56]=current_tournament()[4]
+  if self.quest_id!='shield':value[21].extend(field(1,'Achievement_TacticalGenius_'+str(i))+field(2,1)+field(3,1)+field(4,1) for i in range(1,10))
+  if self.options.get('wrongRound') and self.quest:
+   event=decode(value[56][0]);match=decode(event[2][0]);match[8]=[8];event[2]=[pack(match)];event[3]=[8];value[56]=[pack(event)]
+  return value
  def rpc(self,service,method,payload=b''):
+  if method=='ClaimChallenge' and self.quest_id!='shield':
+   self.calls.append(method);self._last_rpc_updates=[];self.gac_claimed=True;self.wallet+=1
+   if self.options.get('emptyClaim'):return {1:[field(1,b'')]}
+   return {1:[field(1,field(1,field(1,2)+field(2,1)))]}
   if method not in ('GetTerritoryMapStatuses','BattleStart','BattleFinish'):return super().rpc(service,method,payload)
   self.calls.append(method);self._last_rpc_updates=[]
   match=decode(current_tournament()[4][0])[2][0]
@@ -33,12 +42,18 @@ class GacFixture(NativeFixture):
 class SmartAttackTests(unittest.TestCase):
  def run_case(self,**options):
   session=GacFixture();session.options.update(options);journal=ledger.Journal()
+  if options.get('realQuest'):session.quest_id='Achievement_TacticalGenius_10';session.quest=9
+  def conditions(initial,profile):
+   value=rows({'shield':session.quest})
+   for row in value:
+    if row['id']=='shield':row['id']=session.quest_id
+   return value
   with ExitStack() as stack:
    for name in ('publish','publish_projection'):stack.enter_context(patch.object(account_updates,name))
    stack.enter_context(patch.object(account_updates,'operation_scope',return_value='gac-smart-fixture'))
    stack.enter_context(patch.object(ledger,'for_session',return_value=journal))
    stack.enter_context(patch.dict(ga.DATA,{'maps':{'map':dict(configId='3v3',zones={'home':0})}}))
-   stack.enter_context(patch.object(qc,'conditions',side_effect=lambda initial,profile:rows({'shield':session.quest})))
+   stack.enter_context(patch.object(qc,'conditions',side_effect=conditions))
    profile,result=smart.run(session,dict(steps=['gac'],autoResources=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
   return session,result,journal
  def test_smart_gac_enters_bounded_locked_quest_and_verifies_on_second_snapshot(self):
@@ -64,6 +79,22 @@ class SmartAttackTests(unittest.TestCase):
   shield=next(r for r in result['details']['Grand Arena setup and attack quests']['results'] if r.get('questId')=='shield')
   self.assertEqual(shield['status'],'no quest progress');self.assertEqual(shield['savedAfter']['current'],0)
   self.assertEqual(next(iter(journal.memory.values()))['attempts'][0]['state'],'no-progress')
+ def test_no_push_nine_to_ten_is_claimed_from_final_read_and_grant_without_third_snapshot(self):
+  session,result,journal=self.run_case(realQuest=True)
+  self.assertIsNone(result['error'],result);self.assertEqual(session.calls.count('GetInitialData'),2)
+  self.assertEqual(session.calls.count('ClaimChallenge'),1);self.assertTrue(session.gac_claimed)
+  self.assertEqual(result['grandArenaRewardPickup']['claimed'],1)
+  self.assertEqual(result['snapshotStats']['fallbacks'],0)
+ def test_final_wrong_player_or_round_does_not_clear_durable_uncertainty(self):
+  for option in ('wrongAccount','wrongRound'):
+   session,result,journal=self.run_case(**{option:True})
+   self.assertIn('identity changed',result['error'])
+   self.assertEqual(next(iter(journal.memory.values()))['attempts'][0]['state'],'finished')
+   self.assertFalse(any(r.get('status')=='progress verified' for r in result['details']['Grand Arena setup and attack quests']['results']))
+ def test_empty_reward_receipt_never_becomes_confirmed_pickup_or_retry(self):
+  session,result,journal=self.run_case(realQuest=True,emptyClaim=True)
+  self.assertTrue(result['error']);self.assertEqual(result['grandArenaRewardPickup']['claimed'],0)
+  self.assertEqual(session.calls.count('ClaimChallenge'),1);self.assertEqual(session.calls.count('GetInitialData'),2)
  def test_match_projection_rejects_other_account_event_match_and_participants(self):
   initial={56:current_tournament()[4]};raw=decode(initial[56][0])[2][0]
   updates.tournament_battle(copy.deepcopy(initial),raw,event_id='event',match_id=7)
