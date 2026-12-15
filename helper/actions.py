@@ -17,6 +17,10 @@ import legends
 import upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions
+import coliseum_combat_inputs,coliseum_battle_score,coliseum_era_inputs,coliseum_combat_admission,journey_squad_blackboard
+import coliseum_loaned_inputs,coliseum_enemy_inputs,coliseum_configuration,coliseum_settings
+import coliseum_runtime_inputs,coliseum_encounter,journey_source_damage
+import journey_damage_modifiers,journey_recovery_modifiers,journey_battle_type_query,journey_bonus_moves,journey_bonus_runtime,journey_selected_targets
 import fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,coliseum,era_arena
 import objective_resources,scavenger
 import modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power
@@ -100,7 +104,7 @@ importlib.reload(legends)
 for module in (upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner):importlib.reload(module)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (
- traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,coliseum,era_arena,multi_account,
+ traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,coliseum_combat_inputs,coliseum_battle_score,coliseum_loaned_inputs,coliseum_enemy_inputs,coliseum_configuration,coliseum_settings,coliseum_era_inputs,coliseum_runtime_inputs,coliseum_encounter,journey_source_damage,coliseum_combat_admission,journey_squad_blackboard,journey_damage_modifiers,journey_recovery_modifiers,journey_battle_type_query,journey_bonus_moves,journey_bonus_runtime,journey_selected_targets,coliseum,era_arena,multi_account,
  objective_resources,scavenger,modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_unit_values,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
@@ -115,6 +119,19 @@ for module in (
  journey_ability_unlocks,journey_ability_grants,journey_npc_moves,journey_npc_adapter,
  journey_combat,journey_timed_combat,journey_runtime_state,journey_statistics_capture,journey_quit_runtime,journey_finish_request,journeys,
 ):importlib.reload(module)
+
+# Refresh the headless Coliseum graph after its shared combat/state classes.
+# The running helper can adopt this fixed feature set while idle, without a
+# process restart or an extra full account download.
+import journey_observations,journey_record_translation,journey_speed_runtime
+import journey_encounter_end_runtime,journey_update_runtime,journey_combat_update
+import coliseum_data_qualification,coliseum_combat_plan,coliseum_records,coliseum_live_clock
+import coliseum_combat_runtime,coliseum_combat_environment,coliseum_combat_capture,coliseum_finish,coliseum_combat_driver
+for module in (journey_observations,journey_record_translation,journey_speed_runtime,
+ journey_encounter_end_runtime,journey_update_runtime,journey_combat_update,
+ coliseum_data_qualification,coliseum_combat_plan,coliseum_records,coliseum_live_clock,coliseum_combat_runtime,
+ coliseum_combat_environment,coliseum_combat_capture,coliseum_finish,coliseum_combat_driver):
+ importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
@@ -157,7 +174,7 @@ ACTIONS={
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
  'fleet.quests':dict(label='Apply owned resources to ship quest upgrades',handler=fleet.quest_upgrades),
- 'coliseum.run':dict(label='Coliseum roster and score entry',handler=coliseum.run),
+ 'coliseum.run':dict(label='Coliseum free battles and Era upgrades',handler=coliseum.run),
  'quests.complete':dict(label='Systematically complete supported quests',handler=questcomplete.run),
  'quests.combat':dict(label='Run objective-specific combat conditions',handler=questcombat.run),
  'campaigns.run':dict(label='Clear unlocked campaign nodes at three stars',handler=campaigns.run),

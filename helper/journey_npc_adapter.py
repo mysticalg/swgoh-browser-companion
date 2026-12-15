@@ -4,13 +4,16 @@ No account operations, inferred ability unlocks or invented win conditions.
 AbilityContext construction/grant flags are explicit: a missing mapped skill
 can fail UnitDO.IsAbilityUnlocked even though constructed contexts default0.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from types import SimpleNamespace
 from journey_damage import f32
 from journey_final_state import health_percent
 from journey_target_selection import valid_targets, calculate_and_set, TargetHooks
 from journey_targeting_data import catalogue as targeting_catalogue
 import journey_npc_moves as npc
+
+
+_previous_records = {name: globals().get(name) for name in ('ContextSnapshot', 'AvailabilityQueries')}
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,19 @@ class AvailabilityQueries:
     """
     reinforce_available: object = None
     summon_available: object = None
+
+
+# Native context captures may outlive an idle feature reload. Preserve their
+# exact immutable schemas so held/imported instances remain typed inputs.
+for _name, _previous in _previous_records.items():
+    if _previous is not None:
+        _fresh = globals()[_name]
+        if [(f.name, f.type, f.default, f.default_factory, f.init, f.kw_only) for f in fields(_previous)] != [
+                (f.name, f.type, f.default, f.default_factory, f.init, f.kw_only) for f in fields(_fresh)]:
+            raise RuntimeError('Native NPC input record schema changed; restart the helper')
+        globals()[_name] = _previous
+del _name, _previous, _previous_records
+if '_fresh' in globals():del _fresh
 
 
 def persistent_effect_active(runtime, unit, tag):
@@ -82,7 +98,7 @@ def retained_reinforce_available(runtime, owner, context):
     nonempty pool needs the actual remaining pool/marker controller state;
     neither deployment availability nor successful reinforcement is inferred.
     """
-    if runtime.data.get('version')!=npc.DATA_VERSION or getattr(runtime,'native_input_connected',False) is not True or type(getattr(runtime,'native_input_battle_type',None)) is not int or runtime.native_input_battle_type!=1 or not isinstance(context,npc.Context) or context.self_unit is not runtime.units.get(owner):
+    if runtime.data.get('version')!=npc.DATA_VERSION or getattr(runtime,'native_input_connected',False) is not True or type(getattr(runtime,'native_input_battle_type',None)) is not int or runtime.native_input_battle_type not in (1,11) or not isinstance(context,npc.Context) or context.self_unit is not runtime.units.get(owner):
         raise npc.UnsupportedNpcMove('Actual connected native reinforcement input/context is required')
     membership=getattr(runtime,'native_initial_reinforcement_membership',None)
     pools=getattr(runtime,'native_initial_reinforcements',None)
@@ -216,8 +232,20 @@ def runtime_context(runtime, owner, *, primary, specials, battle_type):
     An empty FORCE_ABILITY tracker query is genuinely refreshed here; a live
     force tracker requires its separate unimplemented refresh path and guards.
     """
-    if type(battle_type) is not int or battle_type != 1:
-        raise npc.UnsupportedNpcMove('Only ordinary native PvE opponent input is admitted')
+    if type(battle_type) is not int or battle_type not in (1,11):
+        raise npc.UnsupportedNpcMove('Only supported native PvE and Coliseum opponent input is admitted')
+    chance = npc.pve_opponent_node_chance(npc.DATA_VERSION,reduce_coliseum_random=False,coliseum_module=False)
+    if battle_type == 11:
+        import coliseum_configuration
+        if getattr(runtime,'native_input_connected',False) is not True or getattr(runtime,'native_input_battle_type',None) != 11:
+            raise npc.UnsupportedNpcMove('Actual connected Coliseum constructor inputs are required')
+        try:
+            config=coliseum_configuration.validate_bound(getattr(runtime,'native_coliseum_configuration',None),
+                runtime.data.get('version'),battle_type,getattr(runtime,'native_input_mission',None),
+                getattr(runtime,'native_current_encounter_id',getattr(runtime,'native_battle_data_encounter_id',None)))
+        except coliseum_configuration.UnsupportedConfiguration as error:
+            raise npc.UnsupportedNpcMove(str(error)) from error
+        chance=config.opponent_node_chance
     if runtime.data.get('version') != npc.DATA_VERSION or runtime.native_targeting is None:
         raise npc.UnsupportedNpcMove('Version-matched native runtime/main pools are required')
     members = runtime.native_targeting.members
@@ -263,7 +291,7 @@ def runtime_context(runtime, owner, *, primary, specials, battle_type):
         specials=tuple(ability_snapshot(runtime.data, row, active_effects=active) for row in specials),
         enemy_options=options, enemies=main_enemies, allies=main_allies,
         forced_ability_ids=(), forced_refresh_completed=True,
-        chance=npc.pve_opponent_node_chance(npc.DATA_VERSION, reduce_coliseum_random=False, coliseum_module=False))
+        chance=chance)
 
 
 def select_runtime_move(runtime, owner, *, primary=None, specials=None, battle_type,

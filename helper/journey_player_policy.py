@@ -5,17 +5,25 @@ read-only and consumes no random draws. Coverage is a potential, never a quest
 increment: execution and native statistics alone determine actual progress.
 No battle result or account request is produced here.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from journey_damage import f32
 from journey_dispel import select_effects, UnsupportedDispel
 
 from journey_criteria import descriptive, signed32
-from journey_npc_adapter import ContextSnapshot, retained_runtime_contexts, _active_effects
-from journey_npc_moves import ActorEligibility, DATA_VERSION
+import journey_npc_adapter as native_contexts
+import journey_npc_moves as native_moves
+
+
+_previous_records = {name: globals().get(name) for name in ('ObjectiveCounter', 'PlayerChoice')}
+_previous_error = globals().get('UnsupportedPlayerPolicy')
 
 
 class UnsupportedPlayerPolicy(ValueError):
     pass
+
+
+if _previous_error is not None:UnsupportedPlayerPolicy = _previous_error
+del _previous_error
 
 
 @dataclass(frozen=True)
@@ -42,10 +50,22 @@ class PlayerChoice:
     skipped: tuple
 
 
+for _name, _previous in _previous_records.items():
+    if _previous is not None:
+        _fresh = globals()[_name]
+        if [(f.name, f.type, f.default, f.default_factory, f.init, f.kw_only) for f in fields(_previous)] != [
+                (f.name, f.type, f.default, f.default_factory, f.init, f.kw_only) for f in fields(_fresh)]:
+            raise RuntimeError('Native player input record schema changed; restart the helper')
+        if 'validate' in _fresh.__dict__:_previous.validate = _fresh.validate
+        globals()[_name] = _previous
+del _name, _previous, _previous_records
+if '_fresh' in globals():del _fresh
+
+
 def _contexts(runtime, owner, primary, specials):
     if primary is None and specials is None:
-        primary, specials = retained_runtime_contexts(runtime, owner)
-    if not isinstance(primary, ContextSnapshot) or type(specials) is not tuple or any(not isinstance(row, ContextSnapshot) for row in specials):
+        primary, specials = native_contexts.retained_runtime_contexts(runtime, owner)
+    if not isinstance(primary, native_contexts.ContextSnapshot) or type(specials) is not tuple or any(not isinstance(row, native_contexts.ContextSnapshot) for row in specials):
         raise UnsupportedPlayerPolicy('Complete actual primary and ordered special context captures are required')
     rows = (primary,) + specials
     if any(not isinstance(row.context_id, str) or not row.context_id for row in rows) or len({row.context_id for row in rows}) != len(rows):
@@ -166,7 +186,7 @@ def choose_player_move(runtime, owner, objectives, *, auto_status,
     """
     from journey_combat import ability_plan, UnsupportedCombat
 
-    if runtime.data.get('version') != DATA_VERSION or type(auto_status) is not int or auto_status not in (0, 1, 2) or type(allow_basic_fallback) is not bool:
+    if runtime.data.get('version') != native_moves.DATA_VERSION or type(auto_status) is not int or auto_status not in (0, 1, 2) or type(allow_basic_fallback) is not bool:
         raise UnsupportedPlayerPolicy('Version-matched player input and explicit auto/fallback settings are required')
     if type(objectives) is not tuple or any(not isinstance(row, ObjectiveCounter) for row in objectives):
         raise UnsupportedPlayerPolicy('Ordered native objective counters are required')
@@ -179,8 +199,8 @@ def choose_player_move(runtime, owner, objectives, *, auto_status,
     action = runtime.action_states.get(owner)
     if unit is None or unit.side != 'player' or unit.combat_type != 1 or unit.unit_class != 0 or machine is None or machine.current_unit != owner or machine.status != 1 or machine.has_quit or machine.immediate_state is not None or runtime.round_state.turn_owner != owner or not runtime.round_state.move_started or action is None or not action.awaiting_opening:
         raise UnsupportedPlayerPolicy('Actual in-progress player character opening checkpoint is required')
-    active = _active_effects(unit, runtime.data)
-    actor = ActorEligibility(unit.health, unit.fled, any(row.kind == 3 for row in active), any(row.kind == 4 for row in active), action.actions, action.maximum)
+    active = native_contexts._active_effects(unit, runtime.data)
+    actor = native_moves.ActorEligibility(unit.health, unit.fled, any(row.kind == 3 for row in active), any(row.kind == 4 for row in active), action.actions, action.maximum)
     if not actor.common():
         raise UnsupportedPlayerPolicy('Current player cannot perform another move')
     if any(row.kind in (19, 30) for row in active):

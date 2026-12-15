@@ -1,0 +1,477 @@
+{
+  "definitions": [
+    {
+      "id": "PVE_DRYAX:COLISEUM_B_NORMAL_T1_T4",
+      "prefab": "unit.char_dryax_variant_pre",
+      "base": "PVE_DRYAX",
+      "combatType": 1,
+      "forceAlignment": 3,
+      "unitClass": 6,
+      "squadPositionPriority": 0,
+      "actionCountMin": 1,
+      "actionCountMax": 1,
+      "rarity": 8,
+      "primaryStat": 2,
+      "progression": "standard-stat-table",
+      "categories": [
+        "alignment_dark",
+        "role_tank",
+        "selftag_dryax",
+        "role_raidboss",
+        "coliseum_boss"
+      ],
+      "baseStats": [
+        {
+          "id": 5,
+          "legacyDecimal": 1000000,
+          "unscaled": 10000000000,
+          "scalar": null,
+          "value": "100",
+          "normalizationIssue": null
+        }
+      ],
+      "tierStats": [],
+      "skillReferences": [],
+      "abilityReferences": [
+        {
+          "kind": "basic",
+          "id": "basicability_dryax_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_dryax01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_dryax02_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_dryax01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_coliseumboss01",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_coliseumboss_heroability01_era10_t1tot4",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        }
+      ]
+    },
+    {
+      "id": "PVE_DRYAX:COLISEUM_A_NORMAL_T1_T4",
+      "prefab": "unit.char_dryax_pre",
+      "base": "PVE_DRYAX",
+      "combatType": 1,
+      "forceAlignment": 3,
+      "unitClass": 6,
+      "squadPositionPriority": 0,
+      "actionCountMin": 1,
+      "actionCountMax": 1,
+      "rarity": 8,
+      "primaryStat": 2,
+      "progression": "standard-stat-table",
+      "categories": [
+        "alignment_dark",
+        "role_tank",
+        "selftag_dryax",
+        "role_raidboss",
+        "coliseum_boss"
+      ],
+      "baseStats": [
+        {
+          "id": 5,
+          "legacyDecimal": 1000000,
+          "unscaled": 10000000000,
+          "scalar": null,
+          "value": "100",
+          "normalizationIssue": null
+        }
+      ],
+      "tierStats": [],
+      "skillReferences": [],
+      "abilityReferences": [
+        {
+          "kind": "basic",
+          "id": "basicability_dryax_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_dryax01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_dryax02_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_dryax01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_coliseumboss01",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_coliseumboss_heroability01_era10_t1tot4",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        }
+      ]
+    }
+  ],
+  "enemyEncounters": [
+    {
+      "id": "1",
+      "cells": [
+        {
+          "id": "enemy-0",
+          "definition": "PVE_DRYAX:COLISEUM_A_NORMAL_T1_T4",
+          "slot": 0,
+          "role": 2,
+          "inheritedSource": "",
+          "selectable": true,
+          "deathRequiredForEncounter": true,
+          "overkillItem": false,
+          "battleStats": [
+            {
+              "id": 5,
+              "legacyDecimal": 1400000,
+              "unscaled": 14000000000,
+              "scalar": null,
+              "value": "140",
+              "normalizationIssue": null
+            },
+            {
+              "id": 1,
+              "legacyDecimal": 105000000,
+              "unscaled": 1050000000000,
+              "scalar": null,
+              "value": "10500",
+              "normalizationIssue": null
+            },
+            {
+              "id": 6,
+              "legacyDecimal": 2700000,
+              "unscaled": 27000000000,
+              "scalar": null,
+              "value": "270",
+              "normalizationIssue": null
+            },
+            {
+              "id": 7,
+              "legacyDecimal": 2700000,
+              "unscaled": 27000000000,
+              "scalar": null,
+              "value": "270",
+              "normalizationIssue": null
+            },
+            {
+              "id": 8,
+              "legacyDecimal": 150000,
+              "unscaled": 1500000000,
+              "scalar": null,
+              "value": "15",
+              "normalizationIssue": null
+            },
+            {
+              "id": 9,
+              "legacyDecimal": 150000,
+              "unscaled": 1500000000,
+              "scalar": null,
+              "value": "15",
+              "normalizationIssue": null
+            },
+            {
+              "id": 17,
+              "legacyDecimal": 4000,
+              "unscaled": 40000000,
+              "scalar": null,
+              "value": "0.4",
+              "normalizationIssue": null
+            },
+            {
+              "id": 18,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 10,
+              "legacyDecimal": 300000,
+              "unscaled": 3000000000,
+              "scalar": null,
+              "value": "30",
+              "normalizationIssue": null
+            },
+            {
+              "id": 11,
+              "legacyDecimal": 300000,
+              "unscaled": 3000000000,
+              "scalar": null,
+              "value": "30",
+              "normalizationIssue": null
+            },
+            {
+              "id": 35,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 36,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 51,
+              "legacyDecimal": -200,
+              "unscaled": -2000000,
+              "scalar": null,
+              "value": "-0.02",
+              "normalizationIssue": null
+            }
+          ],
+          "statControls": {
+            "multiplier": null,
+            "multiplierStats": [],
+            "table": "",
+            "skipOverwrite": false,
+            "eraLevel": 10,
+            "statGroups": false,
+            "equipment": false,
+            "mods": false,
+            "relicTier": 1
+          },
+          "level": 7,
+          "gear": 2,
+          "skills": [],
+          "state": null
+        },
+        {
+          "id": "enemy-1",
+          "definition": "PVE_DRYAX:COLISEUM_B_NORMAL_T1_T4",
+          "slot": 1,
+          "role": 1,
+          "inheritedSource": "",
+          "selectable": true,
+          "deathRequiredForEncounter": true,
+          "overkillItem": false,
+          "battleStats": [
+            {
+              "id": 5,
+              "legacyDecimal": 1400000,
+              "unscaled": 14000000000,
+              "scalar": null,
+              "value": "140",
+              "normalizationIssue": null
+            },
+            {
+              "id": 1,
+              "legacyDecimal": 105000000,
+              "unscaled": 1050000000000,
+              "scalar": null,
+              "value": "10500",
+              "normalizationIssue": null
+            },
+            {
+              "id": 6,
+              "legacyDecimal": 2700000,
+              "unscaled": 27000000000,
+              "scalar": null,
+              "value": "270",
+              "normalizationIssue": null
+            },
+            {
+              "id": 7,
+              "legacyDecimal": 2700000,
+              "unscaled": 27000000000,
+              "scalar": null,
+              "value": "270",
+              "normalizationIssue": null
+            },
+            {
+              "id": 8,
+              "legacyDecimal": 150000,
+              "unscaled": 1500000000,
+              "scalar": null,
+              "value": "15",
+              "normalizationIssue": null
+            },
+            {
+              "id": 9,
+              "legacyDecimal": 150000,
+              "unscaled": 1500000000,
+              "scalar": null,
+              "value": "15",
+              "normalizationIssue": null
+            },
+            {
+              "id": 17,
+              "legacyDecimal": 4000,
+              "unscaled": 40000000,
+              "scalar": null,
+              "value": "0.4",
+              "normalizationIssue": null
+            },
+            {
+              "id": 18,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 10,
+              "legacyDecimal": 300000,
+              "unscaled": 3000000000,
+              "scalar": null,
+              "value": "30",
+              "normalizationIssue": null
+            },
+            {
+              "id": 11,
+              "legacyDecimal": 300000,
+              "unscaled": 3000000000,
+              "scalar": null,
+              "value": "30",
+              "normalizationIssue": null
+            },
+            {
+              "id": 35,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 36,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 51,
+              "legacyDecimal": -200,
+              "unscaled": -2000000,
+              "scalar": null,
+              "value": "-0.02",
+              "normalizationIssue": null
+            }
+          ],
+          "statControls": {
+            "multiplier": null,
+            "multiplierStats": [],
+            "table": "",
+            "skipOverwrite": false,
+            "eraLevel": 10,
+            "statGroups": false,
+            "equipment": false,
+            "mods": false,
+            "relicTier": 1
+          },
+          "level": 7,
+          "gear": 2,
+          "skills": [],
+          "state": null
+        }
+      ],
+      "targeting": {
+        "tactic": 4,
+        "weightSet": "default_pve",
+        "squadType": 1
+      },
+      "unitStates": []
+    }
+  ],
+  "grants": [],
+  "source": {
+    "kind": "native BattleStart response",
+    "build": "0.41.1:e3_sd4ruRxmH3SwIiNsItA",
+    "mission": "ERA:COLISEUM:DRYAX:4:DIFF01",
+    "capturedAt": "2026-12-15",
+    "qualification": "Enemy identities anonymized. Starting definitions and cells retained. No full combat trace or victory evidence."
+  }
+}

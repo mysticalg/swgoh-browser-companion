@@ -320,7 +320,7 @@ def run(session,payload,progress):
   era_needed=max([0]+[d['target']-d['current'] for d in profile.get('dailies',[]) if not d.get('claimed') and d['target']>d['current'] and 'era arena' in d.get('description','').lower()])
   if not daily_error and era_needed:run_daily('Era Arena daily',lambda:era_arena.run(session,dict(maxBattles=min(5,era_needed)),observe))
   def coliseum_daily(session):
-   if 'coliseum' in steps:return coliseum.run(session,dict(maxBattles=1,autoUpgrades=auto),observe)
+   if 'coliseum' in steps:return coliseum.daily(session,auto_upgrades=auto,progress=observe)
    return activities.run_coliseum_daily(session)
   for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',coliseum_daily),('Galactic War daily',activities.run_galactic_war_daily)):
    if daily_error:break
@@ -333,7 +333,7 @@ def run(session,payload,progress):
  # their priority over all other optional account mutations.
  if guild_signup:stage('Territory War signup',lambda:territory_war_enrollment.run(session,{},observe),key='territory-war-signup')
  if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
- if not error and 'coliseum' in steps:stage('Coliseum roster and score entry',lambda:coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe))
+ if not error and 'coliseum' in steps:stage('Coliseum free battles and Era upgrades',lambda:coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe))
  if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
  if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and auto and (goal or 'quests' in steps):stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))

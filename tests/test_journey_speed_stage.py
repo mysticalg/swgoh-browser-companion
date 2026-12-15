@@ -93,6 +93,15 @@ class SpeedStageTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(speed.UnsupportedSpeedStage):
                 self.run_stage(lifecycle.TurnMachine(None, status=1), [], None, profile=self.profile(**change))
 
+    def test_real_headless_domain_requires_explicit_empty_speed_subscribers(self):
+        profile = self.profile(domain_type='BattleDomainController', domain_speed_subscribers=())
+        actor = speed.SpeedStageUnit('actor', 1, False, 0)
+        result, seen, order = self.run_stage(lifecycle.TurnMachine(None, status=1), [actor], actor, profile=profile)
+        self.assertTrue(any(row[0] == 'domain' for row in seen))
+        with self.assertRaises(speed.UnsupportedSpeedStage):
+            self.run_stage(lifecycle.TurnMachine(None, status=1), [], None,
+                profile=self.profile(domain_type='BattleDomainController', domain_speed_subscribers=('unknown',)))
+
 
 if __name__ == '__main__':
     unittest.main()

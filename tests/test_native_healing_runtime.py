@@ -96,9 +96,16 @@ class NativeHealingRuntimeTests(unittest.TestCase):
   self.assertEqual(self.snapshot(r),before)
  def test_unknown_recovery_modifier_is_not_silently_ignored(self):
   r=self.runtime();self.fixture(r)
-  r.units['b'].effects.append(j.Persistent('unknown-modifier',set(),kind=33));before=self.snapshot(r)
-  with self.assertRaisesRegex(j.UnsupportedCombat,'recovery modifier'):r.execute('a','recovery-fixture')
+  r.units['a'].effects.append(j.Persistent('unknown-modifier',set(),kind=33));before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'recovery[- ]modifier'):r.execute('a','recovery-fixture')
   self.assertEqual(self.snapshot(r),before)
+
+ def test_unrelated_unit_recovery_modifier_does_not_enter_source_target_query(self):
+  r=self.runtime();self.fixture(r)
+  r.units['b'].effects.append(j.Persistent('unknown-modifier',set(),kind=33))
+  before=r.units['a'].health
+  r.execute('a','recovery-fixture')
+  self.assertGreater(r.units['a'].health,before)
 
  def consular_fixture(self,r,recovery):
   # Original effects in their original query->recovery order. This deliberately

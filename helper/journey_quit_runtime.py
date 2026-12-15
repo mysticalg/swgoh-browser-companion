@@ -9,8 +9,13 @@ from dataclasses import dataclass
 from journey_results import native_outcome
 
 
-class UnsupportedQuit(ValueError):
-    pass
+if 'UnsupportedQuit' not in globals():
+    class UnsupportedQuit(ValueError):
+        pass
+
+
+_previous_quit_profile = globals().get('PveQuitProfile')
+_previous_quit_submission = globals().get('QuitSubmission')
 
 
 def is_quitting_state(state):
@@ -54,6 +59,13 @@ class QuitSubmission:
     waiting: bool = True
     completed: bool = False
     error: str | None = None
+
+
+if _previous_quit_profile is not None:
+    _previous_quit_profile.validate = PveQuitProfile.validate
+    PveQuitProfile = _previous_quit_profile
+if _previous_quit_submission is not None:QuitSubmission = _previous_quit_submission
+del _previous_quit_profile, _previous_quit_submission
 
 
 def _profile(profile):

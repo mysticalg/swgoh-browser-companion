@@ -11,8 +11,31 @@ import math
 from journey_damage import f32
 
 
-class UnsupportedResult(ValueError):
-    pass
+if 'UnsupportedResult' not in globals():
+    class UnsupportedResult(ValueError):
+        pass
+
+
+_retained_result_types = {name: globals().get(name) for name in (
+    'EncounterEndedRecord', 'RecordController', 'StatisticsUnit', 'UnitStatistics',
+    'CategoryStatistics', 'BattleStatistics', 'FinalUnitObservation', 'ScalarStatistics')}
+
+
+def _retain_result_type(current):
+    """Refresh fixed-schema methods while retaining concrete reload identity.
+
+    Dataclass frozen setters close over their original class. Keep those
+    setters, and replace the other descriptors only after matching schemas;
+    existing instances and earlier from-imports stay concretely valid.
+    """
+    previous = _retained_result_types[current.__name__]
+    if previous is None:return current
+    if tuple(previous.__dataclass_fields__) != tuple(current.__dataclass_fields__):
+        raise RuntimeError('Retained native result schema changed: ' + current.__name__)
+    for name, descriptor in vars(current).items():
+        if name not in ('__dict__', '__weakref__', '__setattr__', '__delattr__'):
+            setattr(previous, name, descriptor)
+    return previous
 
 
 def signed(value, bits):
@@ -79,6 +102,7 @@ def duration_seconds(current_timestamp, start_timestamp, server_drift, debug_off
     return signed(max(0, adjusted), 32)
 
 
+@_retain_result_type
 @dataclass(frozen=True)
 class EncounterEndedRecord:
     encounter_id: str
@@ -88,6 +112,7 @@ class EncounterEndedRecord:
     from_cheat: bool = False
 
 
+@_retain_result_type
 @dataclass
 class RecordController:
     """LogEncounterEndedRecord1C2B3F0, including disabled-log index changes.
@@ -124,6 +149,7 @@ class RecordController:
         return record
 
 
+@_retain_result_type
 @dataclass(frozen=True)
 class StatisticsUnit:
     key: str              # Runtime controller identity, not a base definition.
@@ -141,6 +167,7 @@ class StatisticsUnit:
             _text(category)
 
 
+@_retain_result_type
 @dataclass
 class UnitStatistics:
     damage_dealt: float = 0
@@ -157,11 +184,13 @@ class UnitStatistics:
             _integer(value)
 
 
+@_retain_result_type
 @dataclass
 class CategoryStatistics(UnitStatistics):
     unit_count: int = 0
 
 
+@_retain_result_type
 @dataclass
 class BattleStatistics:
     """Actual fresh BattleStatController bookkeeping at named checkpoints.
@@ -268,6 +297,7 @@ def aggregate_categories(unit_stats, current_units, original_player_squad):
     return result
 
 
+@_retain_result_type
 @dataclass(frozen=True)
 class FinalUnitObservation:
     """Actual local simulation state; deliberately not a wire BattleUnitState.
@@ -323,6 +353,7 @@ def capture_final_units(units, identities, *, stat, unscathed, pending_operation
     return output
 
 
+@_retain_result_type
 @dataclass(frozen=True)
 class ScalarStatistics:
     """Explicit actual factory inputs; zero is never substituted for unknown."""

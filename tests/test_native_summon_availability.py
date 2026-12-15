@@ -66,6 +66,7 @@ class NativeSummonAvailabilityTests(unittest.TestCase):
         # Controlled ordinary constructor metadata, using the same real
         # catalogue proof and tier state as the input adapter above.
         r.native_input_connected=True
+        r.native_input_battle_type=1
         r.native_ability_context_order={'b':dict(special=(special.definition_id,),unique=())}
         for id,row in r.units['b'].abilities.items():
             row.update(nativeSkillTier=row['tier'],hasBeenGranted=True,freshContext=True,unlockVerified=True,

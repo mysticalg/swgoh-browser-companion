@@ -134,6 +134,7 @@ class NativeNpcAdapterTests(unittest.TestCase):
     def retained(self):
         runtime, primary, hooks, writes = self.runtime()
         runtime.native_input_connected = True
+        runtime.native_input_battle_type = 1
         runtime.native_ability_context_order = {'npc':dict(special=(),unique=())}
         row=runtime.units['npc'].abilities[primary.definition_id]
         row.update(unlockVerified=True,freshContext=True,hasBeenGranted=True)

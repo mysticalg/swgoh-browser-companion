@@ -7,11 +7,20 @@ random stream; no owner/slot or battle RNG is guessed from a desired result.
 from journey_damage import f32
 from journey_targeting import valid
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+
+
+_previous_records = {name: globals().get(name) for name in
+                     ('TargetWeight', 'TargetWeightSet', 'WeightQueries', 'TargetHooks')}
+_previous_error = globals().get('UnsupportedTargetSelection')
 
 
 class UnsupportedTargetSelection(ValueError):
     pass
+
+
+if _previous_error is not None:UnsupportedTargetSelection = _previous_error
+del _previous_error
 
 
 TAUNT_PROTOCOL_STAT = 59  # Native internal UnitStatEnum.TAUNT62.
@@ -308,3 +317,18 @@ def calculate_and_set(all_targets, *, tactic, hooks, targeting_rng=None,
     # Native callbacks can change CurrentTarget; return the current value,
     # not an unconditionally cached chosen controller.
     return hooks.get_current()
+
+
+# Idle feature reloads retain runtimes and imported DTO constructors. Keep
+# these exact fixed-schema types, refreshing validation methods in place;
+# unrelated objects with matching attributes still fail typed admission.
+for _name, _previous in _previous_records.items():
+    if _previous is not None:
+        _fresh = globals()[_name]
+        if [(f.name, f.type, f.default, f.default_factory, f.init, f.kw_only) for f in fields(_previous)] != [
+                (f.name, f.type, f.default, f.default_factory, f.init, f.kw_only) for f in fields(_fresh)]:
+            raise RuntimeError('Native targeting record schema changed; restart the helper')
+        _previous.validate = _fresh.validate
+        globals()[_name] = _previous
+del _name, _previous, _previous_records
+if '_fresh' in globals():del _fresh

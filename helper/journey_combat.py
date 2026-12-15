@@ -20,6 +20,7 @@ import journey_persistent as persistent
 import journey_reactions as reactions
 import journey_targeting as targeting
 import journey_target_rules as target_rules
+import journey_selected_targets as selected_targets
 import journey_dispel as dispel
 import journey_unit_values as unit_values
 import journey_criteria as criteria
@@ -44,9 +45,26 @@ import journey_turn_statistics as turn_statistics
 import journey_move_finish as move_finish
 import journey_shields as shields
 import journey_cooldown_recovery as cooldown_recovery
+import journey_squad_blackboard as squad_blackboard
+import journey_damage_modifiers as damage_modifiers
+import journey_recovery_modifiers as recovery_modifiers
+import journey_battle_type_query as battle_type_query
+import journey_source_damage as source_damage
+import coliseum_configuration
+import coliseum_encounter
+import coliseum_records as native_records
+import journey_bonus_moves as bonus_moves
+import journey_bonus_runtime as bonus_runtime
 from journey_rng import JavaRandom,BattleRandomStreams
 
 class UnsupportedCombat(ValueError):pass
+
+# Omitted input may resolve a captured controller field. Explicit unknown must
+# remain unknown, especially at a triggered boundary not yet source-admitted.
+class _SelectedTargetMarker:
+ def __deepcopy__(self,memo):return self
+if '_UNSET_SELECTED_ALLY' not in globals():_UNSET_SELECTED_ALLY=_SelectedTargetMarker()
+if '_UNKNOWN_SELECTED_ALLY' not in globals():_UNKNOWN_SELECTED_ALLY=_SelectedTargetMarker()
 
 @lru_cache(maxsize=1)
 def catalogue():
@@ -71,6 +89,8 @@ class Persistent:
  is_buff:bool|None=None
  is_debuff:bool|None=None
  context:float=0
+ damage_modifier:damage_modifiers.Modifier|None=None
+ recovery_modifier:recovery_modifiers.Modifier|None=None
 
 @dataclass
 class DeathLatch:
@@ -152,12 +172,13 @@ class SeededDecisions:
  def get(self,effect,target,key):raise UnsupportedCombat('Native draw scheduling is not implemented: '+key)
  def selection(self,effect,owner,phase,*,module_index=None):
   before=self.rng.seed;roll=self.rng.next(32)
-  self.trace.append(dict(action='native random draw',effect=effect,target=owner,kind='moduleSelectionRoll',phase=phase,bits=32,roll=roll,stateBefore=before,stateAfter=self.rng.seed))
-  if module_index is not None:self.trace[-1]['moduleIndex']=module_index
+  observation=dict(action='native random draw',effect=effect,target=owner,kind='moduleSelectionRoll',phase=phase,bits=32,roll=roll,stateBefore=before,stateAfter=self.rng.seed)
+  if module_index is not None:observation['moduleIndex']=module_index
+  self.trace.append(observation)
   return roll
 
 class SeededAbilityDecisions(SeededDecisions):
- def __init__(self,rng,trace):super().__init__(rng,trace,None);self.targets=None;self.evasion_cache=None;self.root_effect=None;self.in_triggered=False;self.module_effects=();self.module_owner=None;self.selection_seeds=()
+ def __init__(self,rng,trace):super().__init__(rng,trace,None);self.targets=None;self.evasion_cache=None;self.root_effect=None;self.in_triggered=False;self.module_effects=();self.module_owner=None;self.selection_seeds=();self.selected_ally=_UNKNOWN_SELECTED_ALLY
 
 def amount(e,key):return f32(int(e.get(key,0))/10000)
 def tags(e,key='descriptiveTag'):return {r['tag'] for r in e.get(key,[]) if not r.get('exclude')}
@@ -172,7 +193,7 @@ MOD_STATS.update(ATTACK_CRITICAL_NEGATE_PERCENT_ADDITIVE=35,ABILITY_CRITICAL_NEG
 # Native16 is damage bonus; native59/protocol53 aliases both crit chances.
 MOD_STATS.update(CRITICAL_DAMAGE=16,CRITICAL_CHANCE_PERCENT_ADDITIVE=53)
 MOD_STATS.update(HEALTH_STEAL=27,EVASION_NEGATE_PERCENT_ADDITIVE=52)
-SUPPORTED={1,2,3,4,5,6,8,9,11,12,18,20,21,22,25,26,27,42}
+SUPPORTED={1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,27,29,32,33,35,36,41,42}
 with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
 QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
@@ -180,12 +201,16 @@ PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL',
 PARAMS[8].add('CONTEXTUAL_FILTER')
 # The shared base filter precedes concrete persistent-handler dispatch too.
 PARAMS[9].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
-PARAMS[2].add('UNRESISTABLE')
+PARAMS[2].update(('UNRESISTABLE','PRIORITY'))
 # Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
 # concrete-module dispatch, including Expose's type6 immunity marker.
 PARAMS[6].add('CONDITIONAL_FILTER')
 PARAMS[5].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
 PARAMS[25]=set()
+PARAMS[29]={'INCOMING','OUTGOING','UNRESISTABLE'}
+PARAMS[33]=set(recovery_modifiers._PARAMETERS)
+PARAMS[7]={'CONTEXTUAL_FILTER','CONDITIONAL_FILTER'}
+PARAMS[32]=set()
 PARAMS[26]=unit_values.POOLS|set(unit_values.MODES)|unit_values.LEVELS
 RELATIONAL_QUERIES=('GREATER_THAN','LESS_THAN','GREATER_THAN_OR_EQUAL','LESS_THAN_OR_EQUAL')
 BLACKBOARD_COMPARISONS=('EQUAL',*RELATIONAL_QUERIES,'NOT_EQUAL')
@@ -193,6 +218,7 @@ PARAMS[22].update(BLACKBOARD_COMPARISONS)
 PARAMS[11].add('COUNT_ACTIVE_EFFECTS')
 PARAMS[21].add('CONTEXT_MAX_MULTIPLIER')
 PARAMS[42]={'MAX_STAT_LIMIT','MIN_STAT_LIMIT'}
+PARAMS.update({kind:values for kind,values in squad_blackboard.PARAMS.items() if kind!=43})
 # Native ConditionStatus supports these subscriptions, while their separate
 # FLEE/SUMMON producers remain unavailable. Registration alone must not reject
 # an ordinary START_OF_ENCOUNTER handler sharing either subscription.
@@ -202,7 +228,7 @@ def validate_condition(row):
  try:state=conditions.Status(row)
  except conditions.UnsupportedCondition as error:raise UnsupportedCombat(str(error)) from error
  if state.kind==5:raise UnsupportedCombat('Automatic chance-condition RNG consumption is not verified')
- if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,48,49,50,51,58,59,60,61,62,63,64,65,66,67,68,69,70,71,83,84,85,86,98,99,100,101}|GUARDED_EVENT_PRODUCERS):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
+ if state.kind not in ({1,2,3,4,7,8,9,10,11,12,13,14,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,48,49,50,51,58,59,60,61,62,63,64,65,66,67,68,69,70,71,83,84,85,86,98,99,100,101,102,103,104,105}|GUARDED_EVENT_PRODUCERS):raise UnsupportedCombat('Condition dispatch is not implemented: '+str(state.kind))
  return state
 
 def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
@@ -223,8 +249,23 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  # matched Factory.Get10573B0..105956F or retained in BattleEffectDefinitionDO.
  # They must not block ordinary buffs. Actual inline/replacement graphs remain
  # separately guarded rather than being confused with these legacy DTO fields.
- if any(e.get(k) for k in ('effectDefinition','summonEffect','infiniteCycleEffect','replaceTableId','blackboardCompareName')):raise UnsupportedCombat('Inline/summoned/replacement graph: '+id)
- if kind in (21,22,42):
+ if any(e.get(k) for k in ('effectDefinition','summonEffect','infiniteCycleEffect','replaceTableId')) or kind!=41 and e.get('blackboardCompareName'):raise UnsupportedCombat('Inline/summoned/replacement graph: '+id)
+ if kind in (35,36,41):
+  try:squad_blackboard.validate_effect(e)
+  except squad_blackboard.UnsupportedSquadBlackboard as error:raise UnsupportedCombat(str(error)+': '+id) from error
+ if kind==29:
+  try:damage_modifiers.validate_effect(e)
+  except damage_modifiers.UnsupportedDamageModifier as error:raise UnsupportedCombat(str(error)+': '+id) from error
+ if kind==33:
+  try:recovery_modifiers.validate_effect(e)
+  except recovery_modifiers.UnsupportedRecoveryModifier as error:raise UnsupportedCombat(str(error)+': '+id) from error
+ if kind==7:
+  try:bonus_moves.validate_effect(e)
+  except bonus_moves.UnsupportedBonusMove as error:raise UnsupportedCombat(str(error)+': '+id) from error
+ if kind==32:
+  try:battle_type_query.validate_effect(e)
+  except battle_type_query.UnsupportedBattleTypeQuery as error:raise UnsupportedCombat(str(error)+': '+id) from error
+ if kind in (21,22,35,36,41,42):
   if not isinstance(e.get('blackboardName'),str) or not e['blackboardName']:raise UnsupportedCombat('Missing native blackboard name: '+id)
   if e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible blackboard operation: '+id)
  elif e.get('blackboardName'):raise UnsupportedCombat('Unexpected native blackboard name: '+id)
@@ -233,7 +274,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
   if amount(e,'multiplierAmountDecimal') or amount(e,'contextMultiplierDecimal') or e.get('contextIndex'):
    raise UnsupportedCombat('Contextual native blackboard limits are not implemented: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
- if kind not in (1,2,8,21,22) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
+ if kind not in (1,2,7,8,21,22,29,33,35,36,41) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind==5:
   if e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:raise UnsupportedCombat('Resistible dispel requires native resistance execution: '+id)
   affected=e.get('effectedTag',[])
@@ -241,21 +282,27 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
   quota=amount(e,'additiveAmountDecimal')
   if amount(e,'multiplierAmountDecimal') or quota<0 or quota!=int(quota) or quota>2147483647:raise UnsupportedCombat('Dispel quota/ordering needs verification: '+id)
  if kind!=1 and amount(e,'resultVarianceDecimal'):raise UnsupportedCombat('Nondamage variance: '+id)
- if kind not in (3,4,6,8,9,18,20) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
- if any(r.get('exclude') for r in e.get('descriptiveTag',[])+e.get('effectedTag',[])):raise UnsupportedCombat('Excluded persistent tag: '+id)
+ # QueryCount13E4520..13E4BD7 appends one immediate context result and
+ # finishes; unlike persistent modules it never consumes definition+D0's
+ # expiration metadata or registers a tracker. Conditions remain validated.
+ if kind not in (3,4,6,8,9,11,18,20,29,33,42) and e.get('expirationCondition'):raise UnsupportedCombat('Unexpected persistent lifetime: '+id)
+ if any(r.get('exclude') for r in e.get('descriptiveTag',[])+(e.get('effectedTag',[]) if kind not in (29,32,33) else [])):raise UnsupportedCombat('Excluded persistent tag: '+id)
  if kind==1 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})>1 or not params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'}):raise UnsupportedCombat('Ambiguous source damage: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable fixed percentage damage is verified: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
- if kind not in (1,2,5,8,18,20,21,22,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
+ if kind not in (1,2,5,7,8,18,20,21,22,29,33,35,36,41,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
  if kind==25 and e.get('applyType',1)!=1:raise UnsupportedCombat('Only unavoidable native cooldown queries are implemented: '+id)
  if kind==26:
   selectors=params&(unit_values.POOLS|unit_values.LEVELS);modes=params&set(unit_values.MODES)
   if len(selectors)!=1 or (bool(modes) if selectors&unit_values.LEVELS else len(modes)!=1) or e.get('applyType',1)!=1:raise UnsupportedCombat('Only unambiguous unavoidable native unit-value queries are implemented: '+id)
  if kind==12 and (len(params&set(QUERY_STATS))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
- if kind==2 and 'UNRESISTABLE' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Only unresistable speed-fill recovery is verified: '+id)
+ # RecoveryModule13E71C6 dispatches health/shield/cooldown directly to
+ # their branches. Cooldown13E7407..7956 does not inspect UNRESISTABLE;
+ # only speed fill13E7964 reads application/resistance flags.
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
+ if kind==2 and 'PRIORITY' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Native priority is only connected for speed-fill recovery: '+id)
  if kind==2 and 'RECOVER_ABILITIES_TAG' in params and 'ABILITY_COOLDOWN' not in params:raise UnsupportedCombat('Ability-tag filtering requires native cooldown recovery: '+id)
  if kind==2 and 'ABILITY_COOLDOWN' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible cooldown recovery is not connected: '+id)
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
@@ -320,7 +367,8 @@ class CombatRuntime:
  def __init__(self,units,data=None,*,defer_triggered_effects=False):
   if type(defer_triggered_effects)!=bool:raise UnsupportedCombat('Explicit triggered-effect execution mode is required')
   self.defer_triggered_effects=defer_triggered_effects
-  self.data=data or catalogue();self.units={u.id:u for u in units};self.trace=[];self.outcome=None
+  from journey_observations import ObservationTrace
+  self.data=data or catalogue();self.units={u.id:u for u in units};self.trace=ObservationTrace();self.outcome=None
   if len(self.units)!=len(units):raise ValueError('Duplicate combat unit IDs')
   for u in units:
    if type(u.squad_role)!=int or u.squad_role not in (1,2,3,4,5):raise UnsupportedCombat('Native squad role is unknown')
@@ -364,10 +412,106 @@ class CombatRuntime:
   self._damage_critical_stack=[]
   self.native_unscathed_latches={}
   self.native_health_limit_epsilon=None
+  self.native_damage_modifier_epsilon=None
+  self.native_recovery_modifier_epsilon=None
+  self.native_input_battle_type=None
+  self.native_battle_type_query_profile={}
   self.native_blackboard_epsilon=None;self.native_blackboard_bounds=None
   self.native_unique_context_order=[]
+  self.native_squad_blackboards=None;self.native_coliseum_score=None
+  self.native_coliseum_points=None
+  self.native_source_damage_settings=None;self.native_source_damage_controller_deltas=None
+  self.native_source_damage_is_era_battle=None
+  self.native_bonus_identities=None;self.native_selected_targets=None;self.native_bonus_callbacks=None
+  self.native_bonus_move_queues=None
 
- def _copy(self):return deepcopy(self,{id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect']})
+ def configure_native_bonus_moves(self,selected_targets,*,select_enemy,before_move,finish_evaluate):
+  """Bind actual retained controller targets and functional headless callbacks.
+
+  Callbacks receive this runtime, so transactional copies never close over a
+  different mutable runtime. The real actor basic and shared RNG remain owned
+  by PerformBonusMove's bounded bridge. Unknown continuations stay guarded.
+  """
+  if type(selected_targets) is not dict or set(selected_targets)!=set(self.units):raise UnsupportedCombat('Actual selected targets are required for every native controller')
+  clean={}
+  for owner,targets in selected_targets.items():
+   if type(targets) is not dict or set(targets)!={'enemy','ally'}:raise UnsupportedCombat('Both native selected-target fields are required')
+   for key,identity in targets.items():
+    if identity is not None and (type(identity) is not str or identity not in self.units or (self.units[owner].side==self.units[identity].side)!=(key=='ally')):raise UnsupportedCombat('Native selected target does not match its side')
+   clean[owner]=dict(targets)
+  if any(not callable(callback) for callback in (select_enemy,before_move,finish_evaluate)):raise UnsupportedCombat('Native bonus target, view and finish callbacks are required')
+  try:identities=bonus_runtime.DefinitionIdentities(self.data)
+  except bonus_runtime.UnsupportedBonusRuntime as error:raise UnsupportedCombat(str(error)) from error
+  self.native_bonus_identities=identities;self.native_selected_targets=clean
+  self.native_bonus_callbacks=dict(select=select_enemy,before=before_move,finish=finish_evaluate)
+  self.native_bonus_move_queues={owner:[] for owner in self.units}
+
+ def configure_native_squad_blackboards(self,*,epsilon,score=None,encounter_id=None):
+  boards=squad_blackboard.SquadBlackboards(epsilon=epsilon)
+  if score is not None:
+   from coliseum_battle_score import ScoreAccumulator
+   if not isinstance(score,ScoreAccumulator) or not isinstance(encounter_id,str) or not encounter_id:raise UnsupportedCombat('Actual Coliseum score source and encounter identity are required')
+  self.native_squad_blackboards=boards
+  self.native_coliseum_score=score;self.native_coliseum_encounter_id=encounter_id
+
+ def _squad_blackboard_changed(self):
+  if self.native_coliseum_score is not None:
+   if self.turn_machine is None:raise UnsupportedCombat('Native encounter status is unavailable for Coliseum scoring')
+   if self.turn_machine.status!=1:return
+   self.native_coliseum_score.observe(self.native_coliseum_encounter_id,self.native_squad_blackboards.values['player'],encounter_status=self.turn_machine.status)
+
+ def configure_native_source_damage(self,settings,controller_deltas,*,is_era_battle):
+  """Bind actual metadata and freshly initialized cached controller state.
+
+  IsEraUnit is copied from the global IsEraBattle transition flag for every
+  native actor. Levels/relic tiers are read from the current actual unit at
+  each damage checkpoint. The legacy component path stays available only
+  outside connected type11 input when this explicit profile is absent.
+  """
+  try:source_damage.validate_settings(settings)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  if self.data.get('version')!=settings.version:raise UnsupportedCombat('Source-damage settings do not match the native decoder')
+  if type(is_era_battle) is not bool or not isinstance(controller_deltas,source_damage.ControllerDeltas):raise UnsupportedCombat('Actual global Era flag and cached damage-controller state are required')
+  if type(controller_deltas.relic_enabled) is not bool or type(controller_deltas.era_enabled) is not bool:raise UnsupportedCombat('Actual cached damage-controller enabled flags are required')
+  # BattleUnits.Initialize1D7DA10 disables relic deltas in Era battles;
+  #1D7DAFD copies EraLevelDeltaTableEnabled into the independent Era flag.
+  if controller_deltas.relic_enabled!=(settings.relic_level_delta_enabled and not is_era_battle) or controller_deltas.era_enabled!=settings.era_level_delta_table_enabled:raise UnsupportedCombat('Cached damage-controller flags differ from actual native initialization')
+  self.native_source_damage_settings=deepcopy(settings)
+  self.native_source_damage_controller_deltas=deepcopy(controller_deltas)
+  self.native_source_damage_is_era_battle=is_era_battle
+
+ def _native_source_damage_inputs(self,unit):
+  if unit.side not in ('player','opponent'):raise UnsupportedCombat('Actual native damage unit owner is unavailable')
+  return source_damage.UnitInputs(self.native_source_damage_is_era_battle,unit.level,
+      getattr(unit,'native_era_level',None),getattr(unit,'native_relic_tier',None),0 if unit.side=='player' else 1)
+
+ def configure_native_coliseum_points(self,configuration,mission,battle_data):
+  """Native InitializePoints for this actual fresh type11 entry, before opening."""
+  if getattr(self,'native_input_connected',False) is not True or type(getattr(self,'native_input_battle_type',None)) is not int or self.native_input_battle_type!=11:raise UnsupportedCombat('Actual connected Coliseum constructor inputs are required')
+  if self.native_coliseum_points is not None:raise UnsupportedCombat('This Coliseum attempt already has initialized points')
+  encounter=getattr(self,'native_current_encounter_id',getattr(self,'native_battle_data_encounter_id',None))
+  try:
+   coliseum_configuration.validate_bound(configuration,self.data.get('version'),11,mission,encounter)
+   if getattr(self,'native_coliseum_encounter_id',None)!=encounter:raise UnsupportedCombat('Coliseum score and constructor encounter identities differ')
+   previous=getattr(self,'native_input_mission',None)
+   if previous is not None and previous!=mission:raise UnsupportedCombat('Coliseum mission differs from the held native constructor input')
+   initialized=coliseum_encounter.initialize_points(mission,self.native_coliseum_score,battle_data,squad_blackboards=self.native_squad_blackboards)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  self.native_coliseum_configuration=deepcopy(configuration)
+  self.native_input_mission=deepcopy(mission)
+  self.native_coliseum_points=initialized
+
+ def _copy(self):
+  # A fixture/catalogue overlay may replace data.effect after construction.
+  # The rule interpreter's original definitions are equally immutable; do not
+  # copy that entire catalogue through its separate alias on every move.
+  from journey_observations import copy_observations
+  memo={id_builtin(self.data):self.data,id_builtin(self.data['effect']):self.data['effect'],id_builtin(self.scripts.effects):self.scripts.effects}
+  # Trace rows are plain diagnostic dictionaries, predominantly scalar. Copy
+  # them with the same memo before the object graph so active tape aliases and
+  # any nested gameplay references retain normal deep-copy/rollback semantics.
+  copy_observations(self.trace,memo)
+  return deepcopy(self,memo)
 
  def advance_timed_combat(self,**observations):
   from journey_timed_combat import advance_timed_combat
@@ -418,6 +562,9 @@ class CombatRuntime:
   try:
    for _,u,p,status,expire,event in sorted(pending,key=lambda row:-row[0]):
     if not any(x is p for x in u.effects):continue
+    # TriggerConditionMet1AEDA43 / ExpirationConditionMet1AECD59 log
+    # once at the real completed tracker callback, before child/removal work.
+    native_records.invoke(self,'BattleConditionRecordDO')
     if expire:self._remove_persistent(u,p)
     else:
      e=self.data['effect'][p.id];self.trace.append(dict(effect=p.id,action='triggered',target=u.id,event=event))
@@ -437,7 +584,7 @@ class CombatRuntime:
       for ref in e.get('effectReference',[]):
        validate_effect(self.data['effect'],ref['id'],defer_triggered_effects=self.defer_triggered_effects)
        if isinstance(tape,SeededDecisions):self._seeded_triggered_child(ref,u,p,selected,context,tape,associated)
-       else:self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,condition_target=associated,stacking_line=p.stacking_line)
+       else:self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,condition_target=associated,stacking_line=p.stacking_line,effect_reference=ref)
      finally:
       if isinstance(tape,SeededDecisions):self._seeded_trigger_keys.pop()
      status.reset()
@@ -613,7 +760,9 @@ class CombatRuntime:
    u.alive=u.health>0
    if u.id in self.deaths and u.health>0:raise UnsupportedCombat('Native encounter recovery cannot clear a death latch or revive a unit')
    if any(p.kind==20 for p in u.effects) and self.native_health_limit_epsilon is None:raise UnsupportedCombat('Native health-limit aggregation requires explicit Mathf.Epsilon')
-   if any(p.kind not in (3,4,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
+   # Source-backed MODIFY_RECOVER33 does not alter direct Unit.ApplyHeal;
+   # recovery-effect modules query it separately at their four discriminators.
+   if any(p.kind not in (3,4,6,8,9,18,20,29,33) for p in u.effects):raise UnsupportedCombat('Native encounter recovery persistent family is not implemented')
    return self.native_recovery_admissions[u.id]
   def condition(u,event,**payload):
    u.alive=u.health>0;self._emit(event,u.id,**payload)
@@ -832,13 +981,24 @@ class CombatRuntime:
   state's wait does not reuse the preceding state's frame delta.
   """
   self._require_round_finished();shadow=self._copy()
-  shadow._active_tape=shadow._death_decisions(decisions,native_rolls);shadow._event_budget=4096
-  shadow._death_checkpoint_guard(unit);state=shadow.native_character_schedulers.get(unit)
+  shadow._advance_native_character_death(unit,now=now,scaled_delta=scaled_delta,evaluation=evaluation,decisions=decisions,native_rolls=native_rolls)
+  self.__dict__.update(shadow.__dict__);return self.trace
+
+ def _advance_native_character_death(self,unit,*,now,scaled_delta,evaluation,decisions=(),native_rolls=False):
+  """Exact frame operation inside a caller-owned disposable transaction.
+
+  The public entry owns atomic copy/commit. A simultaneous-frame candidate
+  already owns that transaction and can execute several actors without
+  repeatedly copying the same unrelated battle state.
+  """
+  self._require_round_finished()
+  self._active_tape=self._death_decisions(decisions,native_rolls);self._event_budget=4096
+  self._death_checkpoint_guard(unit);state=self.native_character_schedulers.get(unit)
   if state is None:raise UnsupportedCombat('Native character death scheduler has not started')
-  try:state.frame(now,scaled_delta,on_finished=lambda:shadow._native_death_finished(unit,evaluation))
+  try:state.frame(now,scaled_delta,on_finished=lambda:self._native_death_finished(unit,evaluation))
   except (death_scheduler.UnsupportedDeathScheduler,lifecycle.UnsupportedLifecycle,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
-  shadow.trace.append(dict(action='native character death frame executed',unit=unit,state=state.state,finished=state.finished,completeCallback=death_callbacks.callbacks_complete(shadow.native_death_units.get(unit))))
-  shadow._active_tape=None;self.__dict__.update(shadow.__dict__);return self.trace
+  self.trace.append(dict(action='native character death frame executed',unit=unit,state=state.state,finished=state.finished,completeCallback=death_callbacks.callbacks_complete(self.native_death_units.get(unit))))
+  self._active_tape=None;return self.trace
 
  def replay_death_finished_checkpoint(self,unit,decisions=()):
   """Observed death-finish condition portion; death-start must precede it."""
@@ -957,6 +1117,12 @@ class CombatRuntime:
   last_tags=old-u.tags
   self.trace.append(dict(effect=p.id,action='dispelled' if dispel_source else 'expired',target=u.id))
   definition=self.data['effect'].get(p.id,{})
+  if p.kind==42:
+   # HandleEffectRemoved1AEEA73..AA8 removes the matching Definition.Id
+   # bound before tag callbacks; RemoveBlackboardLimit171E670 does not
+   # restore the previously clamped value or emit a changed-value event.
+   kind='max' if 'MAX_STAT_LIMIT' in definition['param'] else 'min'
+   u.blackboard_limit_trackers.get(definition['blackboardName'],{}).pop((kind,p.id),None)
   order=[r['tag'] for r in definition.get('descriptiveTag',[])] or sorted(p.tags)
   for tag in order:
    # Native HandleEffectRemoved1AEED8D..1AEEE42 dispatches per-instance
@@ -971,8 +1137,18 @@ class CombatRuntime:
   if p.kind==18:shields.UnitShieldPool(u).remove(p)
   self._resolve_native_pool(u,p,pool_before)
 
- def _add_persistent(self,target,p):
+ def _add_persistent(self,target,p,*,log_application=False):
   pool_before=self._snapshot_native_pool(target,p)
+  modifier=None
+  if p.kind in (29,33):
+   module=damage_modifiers if p.kind==29 else recovery_modifiers
+   epsilon=self.native_damage_modifier_epsilon if p.kind==29 else self.native_recovery_modifier_epsilon
+   if epsilon is None:raise UnsupportedCombat('Native modifier application requires explicit Mathf.Epsilon')
+   try:modifier=module.capture(self.data['effect'][p.id],p.context,stacking_line=p.stacking_line or persistent.DEFAULT_LINE,epsilon=epsilon)
+   except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+   # Native13E2C79 skips before AddPersistentEffect/GetStackingLine, so a
+   # zero application must not allocate a distinct stacking-line identity.
+   if modifier is None:return False
   # GetStackingLine1AEF760: the current validated 0.41.1 constants have
   # UseUniqueAbilityStackingLine=false. Leaders are still rejected at input.
   # GUID overrides create independent lines without consuming battle RNG.
@@ -984,6 +1160,18 @@ class CombatRuntime:
    cm=amount(self.data['effect'][p.id],'contextMultiplierDecimal')
    p.numeric_amount=persistent.contextual_amount(target.stats[str(p.stat)],p.add,p.multiplier,p.context,cm,'CONTEXT_MAX_MULTIPLIER' in params)
    p.is_buff,p.is_debuff=persistent.numeric_flags(p.stat,p.add,p.multiplier,params,cm)
+  elif p.kind==29:
+   p.numeric_amount=modifier.amount;p.damage_modifier=replace(modifier,stacking_line=p.stacking_line)
+   # IsPersistentBuff105719A..10571E1 and IsPersistentDebuff1057304..
+   #1057328 both return false for internal28 without explicit force flags.
+   # Those force parameters are outside this admitted type29 shape.
+   p.is_buff=False;p.is_debuff=False
+  elif p.kind==33:
+   p.numeric_amount=modifier.amount;p.recovery_modifier=replace(modifier,stacking_line=p.stacking_line)
+   # IsPersistentBuff105719A..10571E1 / Debuff1057304..1057328:
+   # internal32 reaches false, independently of amount, absent force flags.
+   flags=set(self.data['effect'][p.id]['param'])
+   p.is_buff='FORCE_BUFF' in flags;p.is_debuff='FORCE_DEBUFF' in flags
   elif p.kind==18:
    params=set(self.data['effect'][p.id].get('param',[]))
    p.numeric_amount=persistent.numeric_amount(target.stat(1 if 'MAX_HEALTH' in params else 28),p.add,p.multiplier)
@@ -994,6 +1182,11 @@ class CombatRuntime:
     try:p.numeric_amount=health_limits.encode_amount(p.add,p.multiplier,epsilon=self.native_health_limit_epsilon)
     except (health_limits.UnsupportedHealthLimit,ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
    elif self.native_death_mode is not None or self.native_recovery_mode is not None or self.native_heal_mode is not None:raise UnsupportedCombat('Native health-limit application requires explicit Mathf.Epsilon')
+  # PersistentEffectModule13E303B logs after amount/zero qualification and
+  # BEFORE ApplyPersistentEffect13E3085, which registers the instance and
+  # dispatches applied/tag-gain conditions. Nested callback records must
+  # therefore follow this invocation, even when its own row is suppressed.
+  if log_application:native_records.invoke(self,'BattleEffectAppliedRecordDO')
   self._prepare_conditions(p);old=set(target.tags);target.effects.append(p)
   if p.kind==18:
    try:shields.UnitShieldPool(target).add(p,encounter_recovery.cvttss2si(p.numeric_amount))
@@ -1009,9 +1202,110 @@ class CombatRuntime:
     self._emit(28,target.id,tag,associated=p.source or target.id)
     self._emit(59,p.source or target.id,tag,associated=target.id)
   self._resolve_native_pool(target,p,pool_before)
+  return True
 
- def _targets(self,e,owner,selected):
+ def configure_native_damage_modifiers(self,*,epsilon):
+  try:epsilon=health_limits._epsilon(epsilon)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Explicit native damage-modifier epsilon is required') from error
+  if self.native_damage_modifier_epsilon is not None and epsilon!=self.native_damage_modifier_epsilon:raise UnsupportedCombat('Native damage-modifier epsilon cannot change during an encounter')
+  self.native_damage_modifier_epsilon=epsilon
+
+ def configure_native_recovery_modifiers(self,*,epsilon):
+  try:epsilon=health_limits._epsilon(epsilon)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Explicit native recovery-modifier epsilon is required') from error
+  if self.native_recovery_modifier_epsilon is not None and epsilon!=self.native_recovery_modifier_epsilon:raise UnsupportedCombat('Native recovery-modifier epsilon cannot change during an encounter')
+  self.native_recovery_modifier_epsilon=epsilon
+
+ def configure_native_battle_type_query(self,*,max_deployed_squad_size=None,galactic_challenge_return_state_matches=None,event_id=None):
+  """Bind actual auxiliary mode inputs; None remains explicitly unknown.
+
+  Battle type itself comes from the held native input adapter. The GC flag
+  represents the exact original ReturnToStateType handle comparison, not an
+  inferred event-name prefix. Pure Coliseum queries do not read these fields.
+  """
+  if max_deployed_squad_size is not None and (type(max_deployed_squad_size) is not int or not 0<=max_deployed_squad_size<=0x7fffffff):raise UnsupportedCombat('Actual native deployed squad maximum is required')
+  if galactic_challenge_return_state_matches is not None and type(galactic_challenge_return_state_matches) is not bool:raise UnsupportedCombat('Actual Galactic Challenge return-state comparison is required')
+  if event_id is not None and not isinstance(event_id,str):raise UnsupportedCombat('Actual native battle event identity is required')
+  self.native_battle_type_query_profile=dict(max_deployed_squad_size=max_deployed_squad_size,galactic_challenge_return_state_matches=galactic_challenge_return_state_matches,event_id=event_id)
+
+ def _native_damage_multiplier(self,source,target,effect):
+  if not any(p.kind==29 for u in (source,target) for p in u.effects):return 1.0
+  if self.native_damage_modifier_epsilon is None:raise UnsupportedCombat('Native damage-modifier profile is absent')
+  if any(p.kind==38 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native modified category queries for damage are not implemented')
+  def active_tags(unit):
+   result=set()
+   for p in unit.effects:
+    native=self.data['effect'].get(p.id)
+    if native is None or p.tags!=tags(native):raise UnsupportedCombat('Native active-effect tag provenance is unavailable')
+    result.update(p.tags)
+   return result
+  def trackers(unit):
+   rows=[]
+   for p in unit.effects:
+    if p.kind!=29:continue
+    native=self.data['effect'].get(p.id)
+    if native is None:raise UnsupportedCombat('Native damage tracker definition is unavailable')
+    expected=damage_modifiers.capture(native,p.context,stacking_line=p.stacking_line,epsilon=self.native_damage_modifier_epsilon)
+    if expected is None or expected!=p.damage_modifier or p.numeric_amount!=expected.amount:raise UnsupportedCombat('Native damage tracker captured-amount provenance is unavailable')
+    rows.append(p.damage_modifier)
+   return rows
+  try:
+   descriptive=tags(effect)
+   outgoing=damage_modifiers.reduce(trackers(source),direction='OUTGOING',other_categories=target.categories,other_active_effect_tags=active_tags(target),damage_descriptive_tags=descriptive)
+   incoming=damage_modifiers.reduce(trackers(target),direction='INCOMING',other_categories=source.categories,other_active_effect_tags=active_tags(source),damage_descriptive_tags=descriptive)
+   value=damage_modifiers.multiplier(outgoing,incoming)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native damage modifiers queried',source=source.id,target=target.id,effect=effect['id'],outgoing=outgoing,incoming=incoming,multiplier=value))
+  return value
+
+ def _native_recovery_multiplier(self,source,target,effect,recovery_type):
+  if not any(p.kind==33 for u in (source,target) for p in u.effects):return 1.0
+  if self.native_recovery_modifier_epsilon is None:raise UnsupportedCombat('Native recovery modifier profile is absent')
+  if any(p.kind==38 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native modified category queries for recovery are not implemented')
+  def active_tags(unit):
+   result=set()
+   for p in unit.effects:
+    native=self.data['effect'].get(p.id)
+    if native is None or p.tags!=tags(native):raise UnsupportedCombat('Native active-effect tag provenance is unavailable')
+    result.update(p.tags)
+   return result
+  def trackers(unit):
+   rows=[]
+   for p in unit.effects:
+    if p.kind!=33:continue
+    native=self.data['effect'].get(p.id)
+    if native is None:raise UnsupportedCombat('Native recovery tracker definition is unavailable')
+    expected=recovery_modifiers.capture(native,p.context,stacking_line=p.stacking_line,epsilon=self.native_recovery_modifier_epsilon)
+    if expected is None or expected!=p.recovery_modifier or p.numeric_amount!=expected.amount:raise UnsupportedCombat('Native recovery tracker captured-amount provenance is unavailable')
+    rows.append(p.recovery_modifier)
+   return rows
+  try:
+   descriptive=tags(effect)
+   outgoing=recovery_modifiers.reduce(trackers(source),direction='OUTGOING',recovery_type=recovery_type,other_categories=target.categories,other_active_effect_tags=active_tags(target),recovery_descriptive_tags=descriptive)
+   incoming=recovery_modifiers.reduce(trackers(target),direction='INCOMING',recovery_type=recovery_type,other_categories=source.categories,other_active_effect_tags=active_tags(source),recovery_descriptive_tags=descriptive)
+   value=recovery_modifiers.multiplier(outgoing,incoming)
+  except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+  self.trace.append(dict(action='native recovery modifiers queried',source=source.id,target=target.id,effect=effect['id'],recoveryType=recovery_type,outgoing=outgoing,incoming=incoming,multiplier=value))
+  return value
+
+ def _selected_ally(self,owner,supplied=_UNSET_SELECTED_ALLY):
+  if supplied is not _UNSET_SELECTED_ALLY:return supplied
+  return self.native_selected_targets[owner]['ally'] if self.native_selected_targets is not None else _UNKNOWN_SELECTED_ALLY
+
+ def _targets(self,e,owner,selected,*,selected_ally=_UNSET_SELECTED_ALLY):
   if any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[])):raise UnsupportedCombat('Seeded-choice effect targeting requires a retained native module selection seed')
+  selected_ally=self._selected_ally(owner,selected_ally)
+  if selected_ally is not _UNKNOWN_SELECTED_ALLY:
+   # Deterministic ALL/SELECTED/SELF/role rules do not read the seed. This
+   # component path makes no claim about a native module-selection draw.
+   try:
+    matched=[unit.id for unit in selected_targets.resolve(self,e.get('target',[]),owner,
+      potential=tuple(self.units),selected_enemy=selected,selected_ally=selected_ally,previous_targets=None,seed=0)]
+    if len(matched)!=len(set(matched)):raise UnsupportedCombat('Overlapping native target rules require repeated-target execution: '+e['id'])
+    return matched
+   except ValueError as error:raise UnsupportedCombat(str(error)) from error
+  # Without native capture retain the legacy explicit-decision component
+  # contract. Seeded qualification guards unknown ally state separately.
   out=[]
   for t in e.get('target',[]):
    simple=deepcopy(t);simple['unitClass']=[];simple['forceAlignment']=[];simple['statValue']=[];simple['activeEffectTagCriteria']=[];simple['requiredActiveEffectTagCriteria']=[]
@@ -1154,19 +1448,27 @@ class CombatRuntime:
   params=set(e.get('param',[]));name=e['blackboardName']
   kind='max' if 'MAX_STAT_LIMIT' in params else 'min'
   value=f32(amount(e,'additiveAmountDecimal'))
-  # SetBlackboardValueLimit (0x1C4F670) registers this source against the
-  # target controller and named value. Reapplying the same source replaces it.
+  # SetLimit171E5A3/171E619 keys the separate max/min dictionaries by
+  # BattleEffectDefinitionDO.Id(+A0), regardless of applying owner identity.
   trackers=target.blackboard_limit_trackers.setdefault(name,{})
-  key=(owner,e['id']);previous=trackers.get(key)
+  key=(kind,e['id'])
   trackers[key]=dict(kind=kind,value=value)
+  if name not in target.blackboard:
+   # SetBlackboardLimit171E3D2/171E3D9 creates the missing zero value and
+   # sets its most-recent modifying effect. Existing keys retain that source.
+   target.blackboard[name]=0.0;target.blackboard_sources[name]=e['id']
+  before=f32(target.blackboard[name])
   lo,hi=self._native_blackboard_limits(target,name)
-  changed=previous is None or previous.get('kind')!=kind or previous.get('value')!=value
-  self.trace.append(dict(effect=e['id'],action='native blackboard limit set',target=target.id,owner=owner,name=name,kind=kind,value=value,minimum=lo,maximum=hi,changed=changed))
-  # ApplyToTargets emits two ordered native limit-change subscriptions after
-  # a changed registration: 0x62/0x60 for max, 0x61/0x5F for min.
+  after=min(before,hi) if kind=='max' else max(before,lo)
+  # SetLimit171E5BE/171E639 uses strict float comparisons and reports only
+  # an actual value clamp. Registering a nonbinding limit emits no condition.
+  changed=after!=before;target.blackboard[name]=after
+  self.trace.append(dict(effect=e['id'],action='native blackboard limit set',target=target.id,owner=owner,name=name,kind=kind,value=value,minimum=lo,maximum=hi,before=before,after=after,changed=changed))
+  # Internal98/96 and97/95 translate to protocol101/99 and100/98.
+  # The source unit is associated with both directed string conditions.
   if changed:
-   events=(98,96) if kind=='max' else (97,95)
-   for event in events:self._emit(event,target.id,name,event_tags=(name,))
+   events=(101,99) if kind=='max' else (100,98)
+   for event in events:self._emit(event,target.id,name,associated=owner,event_tags=(name,))
   return 1.0
 
  def _native_health_limit(self,u,maximum,upper):
@@ -1215,9 +1517,9 @@ class CombatRuntime:
 
  def _damage(self,e,source,target,tape,context_value=0.0):
   dtype=e.get('damageType',1);params=set(e.get('param',[]));id=e['id']
+  if getattr(self,'native_input_connected',False) is True and getattr(self,'native_input_battle_type',None)==11 and self.native_source_damage_settings is None:raise UnsupportedCombat('Connected Coliseum damage requires actual level/Era/relic source settings')
   closed_counter=isinstance(tape,SeededDecisions) and self.native_ability_context is not None and self.native_ability_context['counterWindowOpen'] is False
   if isinstance(tape,SeededDecisions) and self._counter_frame is None and 'NO_COUNTER_ATTACK' not in params and not closed_counter:raise UnsupportedCombat('Native counter-window state is not configured')
-  if any(p.kind==29 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native incoming/outgoing damage modifier aggregation is not implemented')
   percent='DAMAGE_HEALTH_PERCENTAGE' in params
   if not percent and not isinstance(tape,SeededDecisions) and not tape.boolean(id,target.id,'hit'):self.trace.append(dict(effect=id,action='dodged',target=target.id));return 0.0
   if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params and not closed_counter:raise UnsupportedCombat('Counterattack phase inputs are required')
@@ -1225,7 +1527,13 @@ class CombatRuntime:
   # Native13DA32F dispatches PRE_DAMAGE before querying damage and crit stats.
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
   base=source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
-  source_value=persistent.numeric_amount(base,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'))
+  if self.native_source_damage_settings is None:
+   source_value=persistent.numeric_amount(base,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'))
+  else:
+   has_stat=bool(params&{'ATTACK_DAMAGE','ABILITY_POWER'})
+   try:source_value=source_damage.process_source_damage(base if has_stat else None,amount(e,'multiplierAmountDecimal'),amount(e,'additiveAmountDecimal'),has_source_stat=has_stat,attacker=self._native_source_damage_inputs(source),target=self._native_source_damage_inputs(target),settings=self.native_source_damage_settings,controller_deltas=self.native_source_damage_controller_deltas)
+   except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+   self.trace.append(dict(action='native source damage calculated',effect=id,source=source.id,target=target.id,isEraUnit=self.native_source_damage_is_era_battle,sourceFactor=source_value))
   # GetContextValue is retained before PRE_DAMAGE (native13DA04F), not
   # reconstructed from effects after a prior dispel or callback.
   value=contextual_source_damage(source_value,target.stat(1),amount(e,'multiplierAmountDecimal'),amount(e,'contextMultiplierDecimal'),context_value,percent)
@@ -1241,6 +1549,9 @@ class CombatRuntime:
    value=f32(value*critical_multiplier(source.stat(16),target.stat(62)))
    if self._damage_critical_stack and target.side=='opponent':
     counter=self._damage_critical_stack[-1];counter[0]=turns.int32(counter[0]+1)
+  # Native13DA487 queries current modifiers after CRIT callbacks and before
+  # ProcessMitigation13DA49F. PRE_DAMAGE may have installed them just above.
+  value=f32(value*self._native_damage_multiplier(source,target,e))
   defense=target.stat(8 if dtype==2 else 9);pen=source.stat(10 if dtype==2 else 11)
   value=f32(value*mitigation(dtype,source.level,defense,pen,source.stat(60)))
   spread=int(f32(value*amount(e,'resultVarianceDecimal')))
@@ -1255,6 +1566,10 @@ class CombatRuntime:
   current_shield=turns.int32(target.protection+shields.UnitShieldPool(target).bonus)
   shield=min(float(current_shield),f32(value-bypass));hp=f32(value-shield)
   if 'NO_KILL' in params:hp=max(0,min(hp,target.health-1))
+  #13DA68A..6F0 captures excess before ApplyAttackDamage's PRE_RECEIVE
+  # and health/kill reactions. A later final-HP difference cannot replace it.
+  record_health=max(0,min(target.health,int(target.stat(1))))
+  record_excess=max(0.0,f32(hp-f32(record_health)))
   self._emit(48,target.id,associated=source.id,event_tags=effect_tags)
   #Native Initialize sets1E9=true; ApplyAttackDamage1C494B2 clears it AFTER
   #PRE_RECEIVE_DAMAGE, even when the later actual pool change is zero.
@@ -1280,13 +1595,23 @@ class CombatRuntime:
    self.trace.append(dict(action='death completion pending',unit=target.id))
    if self.native_death_wait_profiles:
     if self.native_death_frame_time is None:raise UnsupportedCombat('Native death frame and attacking-unit lists are required')
-    if not self.attack_registrations.inline_death_request_allowed(target.id):raise UnsupportedCombat('Native multi-attacker death-assist window is not implemented')
-    #ApplyAttackDamage1C49B3E: PlayDeath after KILL/OnUnitKilled,
-    #before RECEIVE_CRIT, victim recent-damage and RECEIVE_DAMAGE.
-    self._start_native_character_death(target.id,self.native_death_frame_time,None)
+    if self.attack_registrations.inline_death_request_allowed(target.id):
+     #ApplyAttackDamage1C49AF0..1C49B3E requests PlayDeath at count<=1,
+     #after KILL/OnUnitKilled and before RECEIVE_CRIT/recent/RECEIVE_DAMAGE.
+     self._start_native_character_death(target.id,self.native_death_frame_time,None)
+    else:
+     # Nested assists retain their parent in attackingUnits270. Native skips
+     # this request; ResolveAbility1C4A160 removes each real attacker and
+     # requests death only when the last registration has been removed.
+     self.trace.append(dict(action='native inline death deferred for active attackers',unit=target.id,
+       attackers=tuple(self.attack_registrations.attacking_units[target.id])))
   if critical:self._emit(9,target.id,associated=source.id,event_tags=effect_tags)
   target.blackboard['RECENT_DAMAGE_VALUE']=recent_damage;target.blackboard_sources['RECENT_DAMAGE_VALUE']=id
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
+  native_records.invoke(self,'BattleDamageRecordDO',source_unit_id=native_records.unit_id(self,source.id),
+   source_owner=0 if source.side=='player' else 1,target_unit_id=native_records.unit_id(self,target.id),
+   target_owner=0 if target.side=='player' else 1,damage=value,excess_damage=record_excess,is_crit=critical,
+   parent_record=None,target_death_required_for_encounter=target.death_required_for_encounter)
   #DamageApplied13DA838 receives final float damage BEFORE split/truncation,
   #caps/overkill, after ApplyAttackDamage callbacks and before health steal.
   if self.battle_statistics is not None:self.battle_statistics.damage_applied(self._statistics_unit(source.id),self._statistics_unit(target.id),value,critical)
@@ -1314,7 +1639,7 @@ class CombatRuntime:
   frame.queued.setdefault(target.id,[]).append(chosen)
   self.trace.append(dict(action='counter queued',unit=target.id,target=chosen))
 
- def _effect(self,id,owner,selected,context,indices,tape,source_id=None,condition_target=None,stacking_line=None):
+ def _effect(self,id,owner,selected,context,indices,tape,source_id=None,condition_target=None,stacking_line=None,effect_reference=None):
   e=self.data['effect'][id];params=set(e.get('param',[]));indices=indices or e.get('contextIndex',[])
   if source_id is not None and source_id!=owner:raise UnsupportedCombat('Native source/stat override flags are not implemented')
   if any(type(i)!=int or i<0 or i>=len(context) for i in indices):raise UnsupportedCombat('Native result context index is unavailable')
@@ -1330,11 +1655,14 @@ class CombatRuntime:
   # Local scripted resolution has no unit-target execution. Keep its
   # explicit event-interpreter path independent of module selection seeds.
   no_target_resolution=e['type']==27 and not e.get('target')
+  selected_ally=(tape.selected_ally if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered and tape.module_owner==owner
+                else _UNKNOWN_SELECTED_ALLY if getattr(tape,'in_triggered',False) else self._selected_ally(owner))
+  if isinstance(tape,SeededDecisions) and selected_ally is _UNKNOWN_SELECTED_ALLY and any(t.get('battleSide',1)==2 and (t.get('unitSelect',1)==2 or t.get('excludeSelectedTarget')) for t in e.get('target',[])):raise UnsupportedCombat('Actual native selected-ally controller state is unknown')
   seeded_choice=(len(e.get('target',[]))!=1 and not no_target_resolution) or any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[]))
   if seeded_choice:
    if not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Choice effects require native seeded module targeting')
    targets=[] if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered else list((tape.target_checkpoint or {}).get('targets',[]))
-  else:targets=self._targets(e,owner,selected)
+  else:targets=self._targets(e,owner,selected,selected_ally=selected_ally)
   kind=e['type'];source=self.units[source_id or owner]
   damage_tracking_current=None
   if kind==1 and self.battle_tracking is not None and self.turn_machine is not None and self.turn_machine.current_unit is not None:damage_tracking_current=self._statistics_unit(self.turn_machine.current_unit)
@@ -1342,7 +1670,7 @@ class CombatRuntime:
    root=tape.root_effect
    if type(root) is not tuple or len(root)!=3 or root[:2]!=(owner,id) or type(root[2]) is not int or not 0<=root[2]<len(tape.module_effects) or tape.module_owner!=owner or tape.module_effects[root[2]]!=id or len(tape.selection_seeds)!=len(tape.module_effects) or tape.targets is None:raise UnsupportedCombat('Native ability root-module instance context is absent')
    pool=tape.targets.execution_candidates(e.get('applyType',1),tape.evasion_cache)
-   targets=self._native_qualify(id,owner,pool,selected,selection_seed=tape.selection_seeds[root[2]],previous_targets=self._native_previous_targets(context) if any(row.get('unitSelect')==5 for row in e['target']) else None)
+   targets=self._native_qualify(id,owner,pool,selected,selection_seed=tape.selection_seeds[root[2]],previous_targets=self._native_previous_targets(context) if any(row.get('unitSelect')==5 for row in e['target']) else None,selected_ally=selected_ally)
    tape.target_checkpoint=dict(effect=id,owner=owner,targets=list(targets))
   # ApplyToValidTargets13DE744..13DE7D6 removes every candidate other
   # than conditionTarget, including all candidates when it is null. Keep
@@ -1362,7 +1690,11 @@ class CombatRuntime:
   if isinstance(tape,SeededDecisions):
    # PARALYSIS3 uses the same native persistent-module chance/resistance
    # envelope as CURSE4; no stun-specific selection draw is introduced.
-   if kind not in (1,2,3,4,5,6,8,9,11,12,18,21,22,25,26) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   # HEALTH_LIMIT20 also uses PersistentEffectModule13E2200's envelope;
+   # its admitted amount calculation adds no random draw.
+   # BlackboardLimit13D6280 uses that same prepass; admitted type42 is
+   # unavoidable and additive-only, so its concrete leaf consumes no draw.
+   if kind not in (1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,29,32,33,35,36,41,42) or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1379,13 +1711,20 @@ class CombatRuntime:
    try:targets=effect_order.sort_targets(targets,{id:self.units[id].squad_position_priority for id in targets})
    except effect_order.UnsupportedEffectOrder as error:raise UnsupportedCombat(str(error)) from error
    self.trace.append(dict(effect=id,action='native effect targets sorted',chanceOrder=before,applicationOrder=list(targets)))
+  # ApplyToValidTargets13DEE7F logs once after complete qualification/chance
+  # flags and before metrics/concrete target application, even for empty pools.
+  native_records.invoke(self,'BattleEffectRecordDO')
   try:self.criteria.effect(self.units[owner],e,len(targets))
   except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   if kind==9 and not e.get('triggerCondition'):
    if e.get('descriptiveTag') or e.get('expirationCondition'):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
    if not targets:context.append({});return
    if targets!=[owner]:raise UnsupportedCombat('ApplyEffect ownership routing needs verification')
-   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id,condition_target)
+   # AutoTriggerEffect1AEDFD6 creates the actual synthetic condition record
+   # before its child graph, even when the server filter suppresses that row.
+   native_records.invoke(self,'BattleConditionRecordDO')
+   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id,condition_target,effect_reference=ref)
+   native_records.invoke(self,'BattleEffectAppliedRecordDO')
    return
   if kind==11:
    if failed_chances is None:failed_chances={t for t in targets if e.get('chance',100)<100 and not tape.boolean(id,t,'chance')}
@@ -1413,13 +1752,44 @@ class CombatRuntime:
   # concrete module begins per-target resistance/application. DecisionTape
   # still supplies observed outcomes; 100% native RNG draws are not inferred.
   if failed_chances is None:failed_chances={target_id for target_id in targets if e.get('chance',100)<100 and not tape.boolean(id,target_id,'chance')}
+  if kind==7:
+   if self.native_bonus_identities is None or self.native_selected_targets is None or self.native_bonus_callbacks is None:raise UnsupportedCombat('Native bonus-move controller bindings are not configured')
+   if type(effect_reference) is not dict or effect_reference.get('id')!=id:raise UnsupportedCombat('The actual native bonus effect reference and quota are required')
+   retained=self.native_selected_targets[owner];callbacks=self.native_bonus_callbacks
+   if retained['enemy'] is None:
+    enemy=callbacks['select'](self,owner)
+    if enemy is not None and (type(enemy) is not str or enemy not in self.units or self.units[enemy].side==source.side):raise UnsupportedCombat('Native bonus target selector returned an invalid enemy')
+    retained['enemy']=enemy
+   try:
+    instance=self.native_bonus_identities.instance(effect_reference)
+    result=bonus_moves.apply(e,instance,counters=source.bonus_moves_given,targets=tuple(targets),context_scalar=scalar,
+       chance_failures=failed_chances,enemy_target=retained['enemy'],ally_target=retained['ally'],
+       valid_enemy=lambda target:self.units[target].health>0 and not self.units[target].fled,
+       paralyzed=lambda target:reactions.stunned(self.units[target]),recently_summoned=lambda target:self.units[target].recently_summoned,
+       before_move=lambda target:callbacks['before'](self,target),
+       perform_move=lambda actor,enemy,ally:bonus_runtime.perform_bonus_move(self,actor,enemy,ally,parent_tape=tape,finish_evaluate=lambda:callbacks['finish'](self)))
+   except (bonus_moves.UnsupportedBonusMove,bonus_runtime.UnsupportedBonusRuntime) as error:raise UnsupportedCombat(str(error)) from error
+   self.trace.append(dict(effect=id,action='native bonus-move module executed',owner=owner,result=dict(result)))
+   context.append(result);return
+  if kind==32:
+   mode=getattr(self,'native_input_battle_type',None)
+   try:result=battle_type_query.query(e,mode,tuple(targets),failed_chances,**getattr(self,'native_battle_type_query_profile',{}))
+   except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+   self.trace.append(dict(effect=id,action='native battle-type query',battleType=mode,result=dict(result)))
+   context.append(result);return
+  if kind in (35,36,41):
+   if self.native_squad_blackboards is None:raise UnsupportedCombat('Actual squad blackboard state is not configured')
+   try:result=self.native_squad_blackboards.apply(e,owner_id=owner,owner_side=self.units[owner].side,targets=tuple(targets),scalar=scalar,chance_failures=failed_chances,emit=self._emit,on_change=self._squad_blackboard_changed)
+   except squad_blackboard.UnsupportedSquadBlackboard as error:raise UnsupportedCombat(str(error)) from error
+   self.trace.append(dict(effect=id,action='native squad blackboard applied',type=kind,owner=owner,result=dict(result)))
+   context.append(result);return
   result={};damage_criticals=[0]
   for target_id in targets:
    target=self.units[target_id]
    # BlackboardQuery13D7EFF..13D8111 does not read chanceRollFailures.
    # Its base chance draw is still consumed above, including at chance0.
    if target_id in failed_chances and kind not in (21,22):
-    if kind in (1,2,5,12,25,26):result[target_id]=0
+    if kind in (1,2,5,12,25,26,42):result[target_id]=0
     continue
    if kind==2 and 'SPEED_FILL' in params and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     # RecoveryModule13E7964..13E7AB2: unavoidable/unresistable bypass;
@@ -1438,9 +1808,12 @@ class CombatRuntime:
      directed=[r['tag'] for r in e.get('descriptiveTag',[])] or None
      self._emit(33,target_id,associated=source.id,event_tags=directed)
      self._emit(34,source.id,associated=target_id,event_tags=directed)
+     native_records.invoke(self,'BattleRecoveryRecordDO',source_unit_id=native_records.unit_id(self,source.id),
+      source_owner=0 if source.side=='player' else 1,target_unit_id=native_records.unit_id(self,target_id),
+      target_owner=0 if target.side=='player' else 1,recovery_type=1,amount=0.0,excess_amount=0.0,parent_record=None)
      result[target_id]=0.0
      continue
-   if kind in (3,4,6,8,9,20) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
+   if kind in (3,4,6,8,9,20,29,33) and e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:
     if self.native_resistance_config is None:resisted=tape.boolean(id,target_id,'resisted')
     else:
      config=self.native_resistance_config
@@ -1450,6 +1823,7 @@ class CombatRuntime:
       stat=MOD_STATS[next(p for p in params if p in MOD_STATS)]
       is_buff,_=persistent.numeric_flags(stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),params,amount(e,'contextMultiplierDecimal'))
      elif kind in (3,4,6,9):is_buff=persistent.fixed_persistent_is_buff(kind,params)
+     elif kind in (29,33):is_buff=False # Native105719A..10571E1; force flags handled above.
      else:raise UnsupportedCombat('Native resistance buff classification is not implemented: '+id)
      bypass=is_buff or not self.native_allow_chance_mechanics or source.id in config['allies'][target_id]
      if bypass:resisted=False
@@ -1457,7 +1831,9 @@ class CombatRuntime:
       chance=resistance.unit_resistance_chance(source,target,config['constants'])
       roll=tape.integer(id,target_id,'resistanceRoll',100);resisted=resistance.resisted_roll(chance,roll)
       self.trace.append(dict(effect=id,action='native resistance roll',target=target_id,chance=chance,roll=roll,resisted=resisted))
-    if resisted:continue
+    if resisted:
+     native_records.invoke(self,'BattleEffectAppliedRecordDO')
+     continue
    if kind==25:
     contexts=[]
     for ability,available in target.abilities.items():
@@ -1520,9 +1896,17 @@ class CombatRuntime:
     elif comparison=='LESS_THAN_OR_EQUAL':result[target_id]=float(value<=threshold)
     else:result[target_id]=value
     self.trace.append(dict(effect=id,action='blackboard queried',target=target_id,name=e['blackboardName'],value=value,comparison=comparison,threshold=threshold,result=result[target_id]))
+   elif kind==42:
+    if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Persistent immunity interaction is not verified: '+id)
+    # BlackboardLimit13D6809 logs before ApplyPersistentEffect13D6862,
+    # then SetBlackboardValueLimit13D6893 clamps the named current value.
+    native_records.invoke(self,'BattleEffectAppliedRecordDO')
+    p=Persistent(id,tags(e),tags(e,'effectedTag'),0,amount(e,'additiveAmountDecimal'),0,
+       deepcopy(e.get('expirationCondition',[])),kind=42,source=source.id,stacking_line=e.get('stackingLineOverride') or stacking_line or '',context=scalar)
+    self._add_persistent(target,p)
+    result[target_id]=self._set_native_blackboard_limit(e,source.id,target)
    elif kind==2:
     if 'ABILITY_COOLDOWN' in params:
-     if any(p.kind==33 for u in self.units.values() for p in u.effects):raise UnsupportedCombat('Native recovery modifier aggregation is not implemented')
      if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Native cooldown-recovery immunity is not implemented')
      contexts=[]
      for ability,available in target.abilities.items():
@@ -1531,18 +1915,20 @@ class CombatRuntime:
       maximum,_=turns.cooldown_definition(definition,available['tier'])
       contexts.append(cooldown_recovery.CooldownContext(ability,available['kind'],maximum,target.cooldowns.get(ability,0),tuple(row['tag'] for row in definition.get('descriptiveTag',[]))))
      try:
-      values=cooldown_recovery.recover(tuple(contexts),additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),context_value=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params,modifier=1.0,filter_by_tag='RECOVER_ABILITIES_TAG' in params,affected_tags=tuple(row['tag'] for row in e.get('effectedTag',[])))
+      values=cooldown_recovery.recover(tuple(contexts),additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),context_value=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params,modifier=self._native_recovery_multiplier(source,target,e,2),filter_by_tag='RECOVER_ABILITIES_TAG' in params,affected_tags=tuple(row['tag'] for row in e.get('effectedTag',[])))
      except cooldown_recovery.UnsupportedCooldownRecovery as error:raise UnsupportedCombat(str(error)) from error
      for change in values.changes:target.cooldowns[change.id]=change.after
      self.trace.append(dict(effect=id,action='native ability cooldown recovery',target=target_id,changes=[dict(id=c.id,before=c.before,after=c.after,requested=c.requested) for c in values.changes],actual=values.context_result,decreased=values.decreased,viewUpdated=False,battleRecordImplemented=False))
      # Native13E7935 notifies the ordinary unit module's slot6. The admitted
      # headless player/opponent path has no gameplay callback here.
      result[target_id]=values.context_result
+     native_records.invoke(self,'BattleRecoveryRecordDO',source_unit_id=native_records.unit_id(self,source.id),
+      source_owner=0 if source.side=='player' else 1,target_unit_id=native_records.unit_id(self,target_id),
+      target_owner=0 if target.side=='player' else 1,recovery_type=2,amount=values.context_result,excess_amount=0.0,parent_record=None)
      continue
     if 'SPEED_FILL' in params:
-     if any(p.kind==33 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native recovery modifier aggregation is not implemented')
      if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Native speed-recovery immunity is not implemented')
-     values=recovery.speed_fill(target.speed_fill,target.speed_overflow,additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),context_value=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params)
+     values=recovery.speed_fill(target.speed_fill,target.speed_overflow,additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),context_value=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params,modifier=self._native_recovery_multiplier(source,target,e,1))
      enemy_removal=values.actual<0 and source.side=='player' and target.side=='opponent'
      if enemy_removal and self.move_statistics is None:raise UnsupportedCombat('Native player turn-meter removal requires initialized statistics observers')
      target.speed_fill=values.after
@@ -1558,22 +1944,42 @@ class CombatRuntime:
        self.trace.append(dict(effect=id,action='native player turn-meter removal recorded',source=source.id,target=target_id,amount=-values.actual,total=self.move_statistics.turn_meter_removed))
       self._set_speed_recovery_blackboard(target,values.actual,id)
       self._emit(values.actual_condition,target_id,**args)
+     if 'PRIORITY' in params:
+      # Native13E7D79 grants after fill, notifications and blackboard writes,
+      # including a zero actual delta. The clock owns later pruning/selection.
+      self.turn_priority=clock.grant_priority(self.turn_priority,target_id)
+      self.trace.append(dict(effect=id,action='native turn priority granted',unit=target_id,queue=list(self.turn_priority)))
      result[target_id]=values.actual
+     native_records.invoke(self,'BattleRecoveryRecordDO',source_unit_id=native_records.unit_id(self,source.id),
+      source_owner=0 if source.side=='player' else 1,target_unit_id=native_records.unit_id(self,target_id),
+      target_owner=0 if target.side=='player' else 1,recovery_type=1,amount=values.actual,excess_amount=0.0,parent_record=None)
      continue
     maximum=target.stat(1 if 'HEALTH' in params else 28)
     if self.native_heal_mode is not None:
-     if any(p.kind==33 for u in self.units.values() for p in u.effects):raise UnsupportedCombat('Native recovery modifier aggregation is not implemented')
      if any(p.kind==6 and p.affected&tags(e) for p in target.effects):raise UnsupportedCombat('Native recovery-immunity target qualification is not implemented')
+     modifier=self._native_recovery_multiplier(source,target,e,0 if 'HEALTH' in params else 3)
      try:
-      value=encounter_recovery.recovery_value(maximum,additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),modifier=1.0,context=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params)
+      value=encounter_recovery.recovery_value(maximum,additive=amount(e,'additiveAmountDecimal'),multiplier=amount(e,'multiplierAmountDecimal'),modifier=modifier,context=scalar,context_multiplier=amount(e,'contextMultiplierDecimal'),context_max_multiplier='CONTEXT_MAX_MULTIPLIER' in params)
       requested=encounter_recovery.recovery_request(value,health='HEALTH' in params,definition_multiplier=amount(e,'multiplierAmountDecimal'))
      except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat('Native recovery amount is not supported') from error
+     if 'HEALTH' in params:
+      record_current=max(0,min(target.health,int(target.stat(1))));record_maximum=int(target.stat(1))
+     else:
+      pool=shields.UnitShieldPool(target)
+      record_current=turns.int32(max(0,target.protection)+pool.bonus)
+      record_maximum=turns.int32(int(target.stat(28))+pool.maximum_bonus)
+     record_excess=max(0.0,f32(f32(f32(record_current)+value)-f32(record_maximum)))
      healed=self._apply_native_heal(target_id,source.id,requested if 'HEALTH' in params else 0,requested if 'SHIELD' in params else 0,source_effect=id,track_healing_stat=True,resolve_heal_triggers=True)
+     native_records.invoke(self,'BattleRecoveryRecordDO',source_unit_id=native_records.unit_id(self,source.id),
+      source_owner=0 if source.side=='player' else 1,target_unit_id=native_records.unit_id(self,target_id),
+      target_owner=0 if target.side=='player' else 1,recovery_type=0 if 'HEALTH' in params else 3,
+      amount=value,excess_amount=record_excess,parent_record=None)
      #RecoveryModule13E81AF returns XMM6, the pre-round calculation. The
      #ApplyHeal actual delta differs when capped, rounded or ineffective.
      result[target_id]=value
      self.trace.append(dict(effect=id,action='native recovery effect',target=target_id,healer=source.id,contextResult=value,requested=requested,actualHealth=healed.actual_health,actualShield=healed.actual_shield))
      continue
+    if any(p.kind==33 for u in (source,target) for p in u.effects):raise UnsupportedCombat('Native healing callbacks are required for recovery modifiers')
     if amount(e,'contextMultiplierDecimal') or 'CONTEXT_MAX_MULTIPLIER' in params:raise UnsupportedCombat('Contextual health/shield recovery requires native healing callbacks')
     value=f32(f32(maximum*amount(e,'multiplierAmountDecimal'))+amount(e,'additiveAmountDecimal'))
     if 'HEALTH' in params:actual=self._recover(target,value,tags(e),source.id)
@@ -1588,12 +1994,12 @@ class CombatRuntime:
     p=Persistent(id,tags(e),tags(e,'effectedTag'),stat,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'),deepcopy(e.get('expirationCondition',[])),kind=kind,source=source.id,stacking_line=e.get('stackingLineOverride') or stacking_line or '',context=scalar)
     if kind==8 and not p.add and not p.multiplier and not persistent.contextual_amount(target.stats[str(stat)],0,0,scalar,amount(e,'contextMultiplierDecimal'),'CONTEXT_MAX_MULTIPLIER' in params):
      result[target_id]=0;continue
-    self._add_persistent(target,p);result[target_id]=1
+    result[target_id]=int(self._add_persistent(target,p,log_application=True))
   context.append(result)
   if kind==1 and self.battle_tracking is not None:
    self.battle_tracking.damage_effect_completed(damage_tracking_current,self._statistics_unit(source.id),damage_criticals[0],tuple(self._statistics_unit(target) for target in targets))
 
- def _execute_move(self,owner,id,tier,selected,tape,finish_evaluate=None):
+ def _execute_move(self,owner,id,tier,selected,tape,finish_evaluate=None,*,ally_target=_UNSET_SELECTED_ALLY):
   if self.outcome:raise UnsupportedCombat('Offline encounter already has a resolution signal')
   plan=ability_plan(id,tier,self.data,defer_triggered_effects=self.defer_triggered_effects)
   if owner not in self.units or not self.units[owner].alive or self.units[owner].fled or owner in self.deaths:raise UnsupportedCombat('Ability owner is unavailable')
@@ -1604,9 +2010,17 @@ class CombatRuntime:
   if self.units[owner].cooldowns.get(id,0)>0:raise UnsupportedCombat('Ability is on cooldown')
   action=self.action_states[owner]
   if action.move_state==1:raise UnsupportedCombat('Native unit is already performing a move')
+  actual_ally=self._selected_ally(owner,ally_target)
   # PerformMove1C482DA increments even before effect execution; the finished
   # callback1D7A293 later changes PERFORMING_MOVE to HAS_PERFORMED_MOVE.
   self.action_states[owner]=replace(action,actions=turns.int32(action.actions+1),move_state=1)
+  # PerformMove1C482E0/1C482E7 stores both supplied pointers before checking
+  # the enemy. A basic's empty AllyTargetingRuleId does not clear its ally.
+  if self.native_selected_targets is not None:
+   self.native_selected_targets[owner]=dict(enemy=selected,ally=actual_ally)
+   if selected is None or selected not in self.units or self.units[selected].health<=0 or self.units[selected].fled:raise UnsupportedCombat('Native invalid-target move continuation is not implemented')
+  if selected is not None and (type(selected) is not str or selected not in self.units or self.units[selected].side==self.units[owner].side):raise UnsupportedCombat('Native move enemy target is outside its actual side')
+  if actual_ally is not _UNKNOWN_SELECTED_ALLY and actual_ally is not None and (type(actual_ally) is not str or actual_ally not in self.units or self.units[actual_ally].side!=self.units[owner].side):raise UnsupportedCombat('Native move ally target is outside its actual side')
   if available['kind']=='special' and self.native_move_callbacks is not None:self._native_special_started(owner,id)
   if self.move_statistics is not None:self.move_statistics.admitted_move(self._statistics_unit(owner),id,self.native_original_basic_ids[owner])
   start_event,end_event=(36,11) if available['kind']=='basic' else (37,12)
@@ -1619,12 +2033,13 @@ class CombatRuntime:
   # PerformMove1C4863B..1C48672 sets only special cooldowns, after start
   # callbacks and before target/effect execution, not after the ability heals.
   if available['kind']=='special':self.units[owner].cooldowns[id]=turns.set_cooldown(plan['cooldown'],plan['cooldown'],self.units[owner].cooldowns.get(id,0),actual_type=0)
-  if isinstance(tape,SeededAbilityDecisions):self._prepare_native_ability(owner,id,plan,selected,tape)
+  if isinstance(tape,SeededAbilityDecisions):self._prepare_native_ability(owner,id,plan,selected,tape,selected_ally=actual_ally)
   # UnitMoveStart19BAB70 only resets the native turn timer. The FSM move
   # latch belongs to StartPlayerUnitMove19B1C1E, before this ability graph.
   self._apply_ability_graph(owner,id,plan,selected,tape,ability_tags)
   self._emit(end_event,owner,**event_args);self._emit(10,owner,**event_args)
   if finish_evaluate is None:
+   if self.action_states[owner].queued:raise UnsupportedCombat('Queued native moves require the actual move-finish continuation')
    self.action_states[owner]=replace(self.action_states[owner],move_state=2)
    if available['kind']=='special' and self.native_move_callbacks is not None:self._native_special_finished(owner)
   else:
@@ -1632,7 +2047,7 @@ class CombatRuntime:
    def read(actor):
     unit=self.units[actor]
     return replace(self.action_states[actor],health=unit.health,stunned=reactions.stunned(unit),fled=unit.fled)
-   try:move_finish.finish_empty_queue_move(owner,0 if available['kind']=='basic' else 1,self.native_move_observers,set_move_state=lambda actor,state:self.action_states.update({actor:replace(self.action_states[actor],move_state=state)}),read_actions=read,special_finished=self._native_special_finished,evaluate=finish_evaluate)
+   try:move_finish.finish_empty_queue_move(owner,0 if available['kind']=='basic' else 1,self.native_move_observers,set_move_state=lambda actor,state:self.action_states.update({actor:replace(self.action_states[actor],move_state=state)}),read_actions=read,special_finished=self._native_special_finished,evaluate=finish_evaluate,continue_queue=lambda actor:bonus_runtime.continue_queued_move(self,actor,parent_tape=tape,finish_evaluate=finish_evaluate))
    except move_finish.UnsupportedMoveFinish as error:raise UnsupportedCombat(str(error)) from error
 
  def _apply_ability_graph(self,owner,id,plan,selected,tape,ability_tags):
@@ -1648,10 +2063,13 @@ class CombatRuntime:
    for target in snapshot:
     self._emit(39,target,associated=owner,event_tags=ability_tags)
     if self.attack_registrations.affected_targets.get(owner) is not affected or tuple(affected)!=snapshot:raise UnsupportedCombat('Native pre-effect target enumeration reentry is not implemented')
+   # ApplyEffects18D236E logs after PRE_EFFECT_TARGET callbacks and before
+   # the cached evasion notifications. Suppressed records still consume index.
+   native_records.invoke(self,'BattleAbilityRecordDO',source_unit_id=native_records.unit_id(self,owner),ability_id=id)
    self._native_cached_evasion_notifications(owner,ability_tags,tape)
   for module_index,ref in enumerate(plan['references']):
    if isinstance(tape,SeededAbilityDecisions):tape.root_effect=(owner,ref['id'],module_index)
-   self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape)
+   self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,effect_reference=ref)
   if isinstance(tape,SeededAbilityDecisions):self._finish_native_ability(owner,ability_tags)
   return context
 
@@ -1790,7 +2208,9 @@ class CombatRuntime:
   try:ticks=clock.time_value(ticks)
   except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
   for u in self.units.values():
-   if any(p.kind not in (3,4,6,8,9,18,20) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
+   # Recovery33 and blackboard-limit42 trackers are not MODIFY_COOLDOWN37
+   # and do not participate in its native speed-based cooldown query.
+   if any(p.kind not in (3,4,6,8,9,18,20,29,33,42) for p in u.effects):raise UnsupportedCombat('Native cooldown modifiers/unknown persistent families are not implemented')
    try:u.speed_fill,u.speed_overflow=clock.advance_fill(u,ticks)
    except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
    for kind in ('special','unique'):
@@ -1836,6 +2256,7 @@ class CombatRuntime:
    return value
   try:selection=clock.choose_next(list(shadow.units.values()),tie_index,priority=shadow.turn_priority,next_int=draw if native_rolls else None)
   except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
+  if 'remainingPriority' in selection:shadow.turn_priority=selection['remainingPriority']
   shadow._advance_time(selection['ticks'])
   shadow.round_state.clock_advanced=True;shadow.round_state.selected_owner=selection['unit']
   shadow.trace.append(dict(action='native normal-speed unit selected',unit=selection['unit'],ticks=selection['ticks'],tieCandidates=selection['tieCandidates'],seededDecision=native_rolls,fullTurnExecution=False))
@@ -2093,13 +2514,14 @@ class CombatRuntime:
   if any(type(id) is not str or id not in self.units for id in result):raise UnsupportedCombat('Previous effect-result controller is unavailable')
   return tuple(result)
 
- def _native_qualify(self,effect,owner,pool,selected,*,selection_seed=None,previous_targets=None):
+ def _native_qualify(self,effect,owner,pool,selected,*,selection_seed=None,previous_targets=None,selected_ally=_UNSET_SELECTED_ALLY):
   definition=self.data['effect'][effect]
   target_rules=definition.get('target',[])
   if type(target_rules) is not list:raise UnsupportedCombat('Actual ordered native effect target rules are required')
   target_rule=target_rules[0] if target_rules else None
   if selected is not None and selected not in self.units:raise UnsupportedCombat('Actual native selected controller is unavailable')
-  if any(rule.get('unitSelect',1)==2 and rule.get('battleSide',1) not in (1,3) for rule in target_rules):raise UnsupportedCombat('Native selected-ally targeting is not implemented')
+  selected_ally=self._selected_ally(owner,selected_ally)
+  if selected_ally is _UNKNOWN_SELECTED_ALLY and any(rule.get('battleSide',1)==2 and (rule.get('unitSelect',1)==2 or rule.get('excludeSelectedTarget')) for rule in target_rules):raise UnsupportedCombat('Actual native selected-ally controller state is unknown')
   # CanBeApplied13DF747 filters through IsImmuneToEffect13E0820, which
   # queries each incoming descriptive tag. OnImmuneEffectAdd19A4D3A..
   # 19A4F1B indexes the installed effect's affected tags, not its mere type.
@@ -2113,6 +2535,14 @@ class CombatRuntime:
     if incoming&tracker.affected:immune.add(id)
   if any(self.units[id].fled or self.units[id].remove_on_turn_end or self.units[id].unload_on_turn_end for id in pool):raise UnsupportedCombat('Native fleeing/removal target qualification is not verified')
   if not target_rules:return [id for id in pool if id not in immune]
+  if selected_ally is not _UNKNOWN_SELECTED_ALLY and selection_seed is not None:
+   try:
+    matched=[unit.id for unit in selected_targets.resolve(self,target_rules,owner,
+      potential=tuple(id for id in pool if id not in immune),selected_enemy=selected,selected_ally=selected_ally,
+      previous_targets=previous_targets,seed=selection_seed)]
+    if len(matched)!=len(set(matched)):raise UnsupportedCombat('Overlapping native target rules require repeated-target execution: '+effect)
+    return matched
+   except ValueError as error:raise UnsupportedCombat(str(error)) from error
   if len(target_rules)>1 or target_rule.get('unitSelect') in (3,5,7,8,9,10):
    if previous_targets is not None and (type(previous_targets) is not tuple or any(type(id) is not str or id not in self.units for id in previous_targets)):raise UnsupportedCombat('Actual native previous-target controllers are required')
    # ModuleCanBeApplied13DF675 copies the saved module roll to context38;
@@ -2120,25 +2550,28 @@ class CombatRuntime:
    from types import SimpleNamespace
    from journey_target_rules import evaluate_preferred_rules
    try:
-    matched=[unit.id for unit in evaluate_preferred_rules(self,target_rules,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner],selected_enemy=self.units[selected] if selected is not None else None,selected_ally=None,previous_targets=None if previous_targets is None else tuple(self.units[id] for id in previous_targets)),selection_seed)]
+    matched=[unit.id for unit in evaluate_preferred_rules(self,target_rules,tuple(self.units[id] for id in pool if id not in immune),SimpleNamespace(self_unit=self.units[owner],selected_enemy=self.units[selected] if selected is not None else None,previous_targets=None if previous_targets is None else tuple(self.units[id] for id in previous_targets)),selection_seed)]
     if len(matched)!=len(set(matched)):raise UnsupportedCombat('Overlapping native target rules require repeated-target execution: '+effect)
     return matched
    except ValueError as error:raise UnsupportedCombat(str(error)) from error
-  matches=set(self._targets(definition,owner,selected))
+  matches=set(self._targets(definition,owner,selected,selected_ally=selected_ally))
   return [id for id in pool if id in matches and id not in immune]
 
- def _prepare_native_ability(self,owner,id,plan,selected,tape):
+ def _prepare_native_ability(self,owner,id,plan,selected,tape,*,selected_ally=_UNSET_SELECTED_ALLY):
   config=self.native_ability_context
   if config is None or self.native_allow_chance_mechanics is None:raise UnsupportedCombat('Native character ability configuration is absent')
-  if self.data['ability'][id].get('allyTargetingRuleId'):raise UnsupportedCombat('Native dual-target ability selection is not implemented')
+  selected_ally=self._selected_ally(owner,selected_ally)
+  if self.data['ability'][id].get('allyTargetingRuleId') and (selected_ally is _UNKNOWN_SELECTED_ALLY or selected_ally is None):raise UnsupportedCombat('Actual native selected-ally choice is required; automatic ally selection is not implemented here')
   if selected is not None and selected not in config['enemies'][owner]:raise UnsupportedCombat('Native selected enemy is outside the actual enemy pool')
+  if selected_ally is not _UNKNOWN_SELECTED_ALLY and selected_ally is not None and selected_ally not in config['allies'][owner]:raise UnsupportedCombat('Native selected ally is outside the actual ally pool')
+  tape.selected_ally=selected_ally
   modules=[(ref['id'],self.data['effect'][ref['id']].get('applyType',1)) for ref in plan['references']]
   # Initialize18D133B/AddEffect18D1470 append a fresh module for EVERY
   # reference, even repeated definition IDs. Roll18D3BDF walks that list.
   tape.module_effects=tuple(effect for effect,_ in modules);tape.module_owner=owner
   tape.selection_seeds=tuple(tape.selection(effect,owner,'ability',module_index=index) for index,(effect,_) in enumerate(modules))
   indexed=[(index,kind) for index,(_,kind) in enumerate(modules)]
-  targets=ability_targets.character_targets(indexed,config['allies'][owner],config['enemies'][owner],lambda index,pool:self._native_qualify(tape.module_effects[index],owner,pool,selected,selection_seed=tape.selection_seeds[index]),rule_ordered=lambda index:len(self.data['effect'][tape.module_effects[index]]['target'])>1)
+  targets=ability_targets.character_targets(indexed,config['allies'][owner],config['enemies'][owner],lambda index,pool:self._native_qualify(tape.module_effects[index],owner,pool,selected,selection_seed=tape.selection_seeds[index],selected_ally=selected_ally),rule_ordered=lambda index:len(self.data['effect'][tape.module_effects[index]]['target'])>1)
   try:self.attack_registrations.select(owner,targets.ally.affected,targets.enemy.affected)
   except attack_registrations.UnsupportedAttackRegistration as error:raise UnsupportedCombat(str(error)) from error
   self.trace.append(dict(action='native ability attacker registrations selected',unit=owner,affectedTargets=list(self.attack_registrations.affected_targets[owner]),enemyTargets=list(targets.enemy.affected)))
@@ -2146,7 +2579,9 @@ class CombatRuntime:
   class EvasionRng:
    def __init__(self,target,kind):self.target=target;self.kind=kind
    def next_int(self,bound):
-    roll=tape.integer(id,self.target,'evasionRoll',bound);runtime.trace[-1]['applyType']=self.kind;return roll
+    roll=tape.integer(id,self.target,'evasionRoll',bound)
+    runtime.trace[-1]=dict(runtime.trace[-1],applyType=self.kind)
+    return roll
   def check(target,kind):
    unit=self.units[target]
    return evasion.evasion_decision(self.units[owner],unit,kind,EvasionRng(target,kind),allied=target in config['allies'][owner],bypass_category=config['bypassCategory'] in unit.categories,alive=unit.health>0,stunned=reactions.stunned(unit),fled=unit.fled,constants=config['constants'])
@@ -2155,7 +2590,7 @@ class CombatRuntime:
   tape.targets=targets;tape.evasion_cache=cache
   self.trace.append(dict(action='native ability targeting and evasion replayed',ability=id,owner=owner,evasionOrder=list(targets.evasion_result.affected),executionCandidates=targets.affected_candidates,evading=deepcopy(cache.evading),fullBattleDrawOrderVerified=False))
 
- def execute_seeded_character_ability(self,owner,id,tier=-1,selected=None):
+ def execute_seeded_character_ability(self,owner,id,tier=-1,selected=None,*,ally_target=_UNSET_SELECTED_ALLY):
   """Replay admitted character ability phases from actual configured pools.
 
   Start conditions, cooldowns, module selection, targeting, evasion and effect
@@ -2168,7 +2603,7 @@ class CombatRuntime:
   if rng is None:raise UnsupportedCombat('Native random state is not configured')
   if self._pending_death_lifecycle():raise UnsupportedCombat('Native death lifecycle continuation is pending')
   shadow=self._copy();tape=SeededAbilityDecisions(shadow._native_ability_rng(owner),shadow.trace);shadow._active_tape=tape;shadow._event_budget=4096
-  shadow._execute_move(owner,id,tier,selected,tape)
+  shadow._execute_move(owner,id,tier,selected,tape,ally_target=ally_target)
   if shadow._pending_death_lifecycle() and not shadow._all_pending_deaths_scheduled():raise UnsupportedCombat('Seeded lethal ability/death lifecycle continuation is not implemented')
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
   return self.trace
@@ -2180,14 +2615,14 @@ class CombatRuntime:
   if any(target.get('unitSelect',1)==2 for target in definition.get('target',[])):raise UnsupportedCombat('Triggered selected-target state is not captured')
   previous=tape.target_checkpoint;was_triggered=getattr(tape,'in_triggered',False)
   selection_seed=tape.selection(id,holder.id,'triggered')
-  targets=self._native_qualify(id,holder.id,config['main'],None,selection_seed=selection_seed,previous_targets=self._native_previous_targets(context) if any(row.get('unitSelect')==5 for row in definition['target']) else None)
+  targets=self._native_qualify(id,holder.id,config['main'],None,selection_seed=selection_seed,previous_targets=self._native_previous_targets(context) if any(row.get('unitSelect')==5 for row in definition['target']) else None,selected_ally=_UNKNOWN_SELECTED_ALLY)
   if 'CONDITIONAL_FILTER' in definition.get('param',[]):targets=[target for target in targets if target==associate]
   tape.target_checkpoint=dict(effect=id,owner=holder.id,targets=targets)
   if isinstance(tape,SeededAbilityDecisions):tape.in_triggered=True
   self.trace.append(dict(action='native triggered module initialized',effect=id,owner=holder.id,creator=persistent_effect.source,moveType=5,abilityEvasionReplayed=False))
   deaths_before=set(self.deaths)
   try:
-   self._effect(id,holder.id,None,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line)
+   self._effect(id,holder.id,None,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line,effect_reference=ref)
    if (set(self.deaths)!=deaths_before or any(self.units[unit].health>0 for unit in self.deaths)) and not self._all_pending_deaths_scheduled():raise UnsupportedCombat('Seeded triggered death lifecycle continuation is not implemented')
   finally:
    tape.target_checkpoint=previous
@@ -2287,7 +2722,7 @@ class CombatRuntime:
    opponent=[shadow.units[id] for id in shadow.native_targeting.members['opponent']]
    if not lifecycle.encounter_may_proceed(player,opponent,views,shutdown=shutdown,current_status=machine.status,current_unit=machine.current_unit,portrait_animating=portrait_animating):return False
    was_terminal=lifecycle.status(machine.status) in (2,3,4)
-   checkpoint=shadow.encounter_checkpoint(current_status=machine.status,module=module,time_ran_out=time_ran_out)
+   checkpoint=shadow._encounter_checkpoint_impl(current_status=machine.status,module=module,time_ran_out=time_ran_out)
    machine.status=checkpoint['status'];override=lifecycle.status(machine.override)
    terminal=machine.status not in (0,1) or override not in (0,1)
    if terminal:
@@ -2321,18 +2756,36 @@ class CombatRuntime:
   return True
 
  def encounter_checkpoint(self,*,current_status,module_status=None,time_ran_out=None,module=None,views=None,shutdown=False,current_unit=None,portrait_animating=None):
-  """Read-only native status/readiness component using committed unit state.
+  """Native status/readiness checkpoint with atomic Coliseum score refresh.
 
   A terminal result here does not run death/turn/stage callbacks, mark an
   account win, or remove the lethal attack-phase guard. View readiness is
   available only when observed FSM states are supplied explicitly.
   """
+  inputs=dict(current_status=current_status,module_status=module_status,time_ran_out=time_ran_out,module=module,views=views,shutdown=shutdown,current_unit=current_unit,portrait_animating=portrait_animating)
+  if module!='coliseum':return self._encounter_checkpoint_impl(**inputs)
+  if self._active_tape is not None:raise UnsupportedCombat('Use the current native transaction for a Coliseum encounter checkpoint')
+  shadow=self._copy();result=shadow._encounter_checkpoint_impl(**inputs)
+  self.__dict__.update(shadow.__dict__)
+  return result
+
+ def _encounter_checkpoint_impl(self,*,current_status,module_status=None,time_ran_out=None,module=None,views=None,shutdown=False,current_unit=None,portrait_animating=None):
+  """Inside an existing transaction; preserve active tape/machine aliases."""
   if self.native_targeting is None:raise UnsupportedCombat('Native main-squad configuration is incomplete')
   try:
    members={side:[self.units[id] for id in self.native_targeting.members[side]] for side in ('player','opponent')}
    current=lifecycle.status(current_status)
    if current==lifecycle.EncounterStatus.IN_PROGRESS:
-    if module in ('pve','conquest'):
+    if module=='coliseum':
+     if module_status is not None:raise lifecycle.UnsupportedLifecycle('Ambiguous module status inputs')
+     if getattr(self,'native_input_connected',False) is not True or type(getattr(self,'native_input_battle_type',None)) is not int or self.native_input_battle_type!=11:raise UnsupportedCombat('Actual connected Coliseum constructor inputs are required')
+     encounter=getattr(self,'native_current_encounter_id',getattr(self,'native_battle_data_encounter_id',None))
+     coliseum_configuration.validate_bound(getattr(self,'native_coliseum_configuration',None),self.data.get('version'),11,getattr(self,'native_input_mission',None),encounter)
+     initialized=self.native_coliseum_points
+     if not isinstance(initialized,coliseum_encounter.InitializedPoints) or initialized.score is not self.native_coliseum_score or initialized.squad_blackboards is not self.native_squad_blackboards or initialized.encounter_id!=encounter:raise UnsupportedCombat('Actual initialized Coliseum score/controller binding is unavailable')
+     module_status=coliseum_encounter.calculate_status(current,self.native_coliseum_score,members['opponent'],time_ran_out=time_ran_out,initialization=initialized)
+    elif module in ('pve','conquest'):
+     if getattr(self,'native_input_connected',False) is True and getattr(self,'native_input_battle_type',None)==11:raise UnsupportedCombat('Connected Coliseum input requires its actual encounter-status module')
      if module_status is not None:raise lifecycle.UnsupportedLifecycle('Ambiguous module status inputs')
      module_status=lifecycle.pve_timeout_status(current,members['opponent'],time_ran_out=time_ran_out)
     elif module is not None:raise lifecycle.UnsupportedLifecycle('Native battle-type status module is not implemented')
@@ -2342,7 +2795,7 @@ class CombatRuntime:
     if current_unit is not None and current_unit not in self.units:raise lifecycle.UnsupportedLifecycle('Native current unit is unknown')
     ready=lifecycle.encounter_may_proceed(members['player'],members['opponent'],views,shutdown=shutdown,current_status=result,current_unit=current_unit,portrait_animating=portrait_animating)
    return dict(status=int(result),name=result.name,mayProceed=ready,fullCombatReady=False,stageAdvanced=False)
-  except lifecycle.UnsupportedLifecycle as error:raise UnsupportedCombat(str(error)) from error
+  except (lifecycle.UnsupportedLifecycle,coliseum_configuration.UnsupportedConfiguration,coliseum_encounter.UnsupportedEncounter) as error:raise UnsupportedCombat(str(error)) from error
 
  def replay_native_attack_phase(self,owner,id,tier=-1,selected=None,decisions=(),*,end_turn=False,end_round=False):
   """Derive counter pools/order; optionally replay END_OF_TURN/cooldowns.
@@ -2379,17 +2832,21 @@ class CombatRuntime:
    current[0]=unit
    if hasattr(shadow,'native_opening_targets'):shadow.native_opening_targets[owner]=None if unit is None else unit.id
   hooks=TargetHooks(lambda unit,stat:unit.stat(stat),lambda:current[0],set_target)
-  try:move,trace=select_runtime_move(shadow,owner,primary=primary,specials=specials,battle_type=1,target_hooks=hooks,tree=tree,evaluate_rule=evaluate_rule,other_module=other_module,weight_set=weight_set,weight_queries=weight_queries,provider_constants=provider_constants,availability_queries=availability_queries)
+  mode=getattr(shadow,'native_input_battle_type',None)
+  if mode is None:
+   if getattr(shadow,'native_input_connected',False):raise UnsupportedCombat('Connected native opponent battle type is absent')
+   mode=1 # Preserve the pre-constructor ordinary PvE component envelope.
+  try:move,trace=select_runtime_move(shadow,owner,primary=primary,specials=specials,battle_type=mode,target_hooks=hooks,tree=tree,evaluate_rule=evaluate_rule,other_module=other_module,weight_set=weight_set,weight_queries=weight_queries,provider_constants=provider_constants,availability_queries=availability_queries)
   except (UnsupportedNpcMove,UnsupportedTargetSelection) as error:raise UnsupportedCombat(str(error)) from error
   ability=move['ability'].definition_id;target=move['enemy'];ally=move['ally']
-  if ally is not None and ally is not shadow.units[owner]:raise UnsupportedCombat('Native distinct ally-target execution is not implemented')
+  if ally is not None and (shadow.units.get(ally.id) is not ally or ally.side!=shadow.units[owner].side):raise UnsupportedCombat('Selected ally is not an actual allied runtime controller')
   if target is not None and shadow.units.get(target.id) is not target:raise UnsupportedCombat('Selected enemy is not an actual runtime controller')
   targets=dict(getattr(shadow,'native_last_opponent_targets',{}));targets[owner]=None if current[0] is None else current[0].id;shadow.native_last_opponent_targets=targets
   shadow.trace.append(dict(action='native opponent move selected',unit=owner,ability=ability,moveType=move['move_type'],specialIndex=move['special_index'],enemy=None if target is None else target.id,ally=None if ally is None else ally.id,selectionTrace=list(trace)))
-  shadow.execute_seeded_native_opening_move(owner,ability,shadow.units[owner].abilities[ability]['tier'],None if target is None else target.id,evaluation=evaluation)
+  shadow.execute_seeded_native_opening_move(owner,ability,shadow.units[owner].abilities[ability]['tier'],None if target is None else target.id,evaluation=evaluation,ally_target=None if ally is None else ally.id)
   self.__dict__.update(shadow.__dict__);return self.trace
 
- def execute_seeded_native_opening_move(self,owner,id,tier=-1,selected=None,*,evaluation):
+ def execute_seeded_native_opening_move(self,owner,id,tier=-1,selected=None,*,evaluation,ally_target=_UNSET_SELECTED_ALLY):
   """Execute one real opening graph and its onFinish/evaluator boundary.
 
   Unlike combined component replay, this preserves queued counters and timed
@@ -2410,7 +2867,15 @@ class CombatRuntime:
   if shadow._counter_frame is None:shadow._counter_frame=reactions.CounterFrame(owner,{},shadow.native_targeting.enemy_order(shadow.units,owner),targeting=shadow.native_targeting)
   shadow.native_ability_context['counterWindowOpen']=True
   shadow.action_states[owner]=replace(shadow.action_states[owner],awaiting_opening=False)
-  shadow._execute_move(owner,id,tier,selected,shadow._active_tape,finish_evaluate=lambda:shadow._move_evaluation(evaluation))
+  actual_ally=shadow._selected_ally(owner,ally_target)
+  if actual_ally is _UNKNOWN_SELECTED_ALLY and getattr(shadow,'native_recording',None) is not None:raise UnsupportedCombat('Native opening record requires actual nullable selected ally')
+  # PerformOpeningMove1C48154 logs before PerformMove and its start events.
+  native_records.invoke(shadow,'BattleOpeningMoveRecordDO',current_unit_id=native_records.unit_id(shadow,owner),
+   turn_owner=0 if shadow.units[owner].side=='player' else 1,
+   selected_enemy_id=None if selected is None else native_records.unit_id(shadow,selected),
+   selected_ally_id=None if actual_ally in (_UNKNOWN_SELECTED_ALLY,None) else native_records.unit_id(shadow,actual_ally),
+   ability_id=id)
+  shadow._execute_move(owner,id,tier,selected,shadow._active_tape,finish_evaluate=lambda:shadow._move_evaluation(evaluation),ally_target=ally_target)
   if shadow._pending_death_lifecycle() and not shadow._all_pending_deaths_scheduled():raise UnsupportedCombat('Native opening death callbacks were not scheduled')
   shadow._active_tape=None
   shadow.trace.append(dict(action='native opening move completed',unit=owner,ability=id,nextState=shadow.turn_machine.next_state,deathWorkPending=shadow._pending_death_lifecycle(),wholeBattleComplete=False))

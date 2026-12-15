@@ -2,14 +2,15 @@
 from dataclasses import dataclass
 from journey_results import ScalarStatistics,UnsupportedResult,aggregate_categories,serialize_statistics
 
-@dataclass(frozen=True)
-class CaptureInputs:
- original_player_squad: tuple
- maximum_squad_size: int
- duration_seconds: int
- reinforcements_deployed: int
- ultimate_charges: dict
- missing_operations: tuple
+if 'CaptureInputs' not in globals():
+ @dataclass(frozen=True)
+ class CaptureInputs:
+  original_player_squad: tuple
+  maximum_squad_size: int
+  duration_seconds: int
+  reinforcements_deployed: int
+  ultimate_charges: dict
+  missing_operations: tuple
 
 def capture_statistics(runtime,inputs):
  if not isinstance(inputs,CaptureInputs) or type(inputs.missing_operations) is not tuple or inputs.missing_operations:raise UnsupportedResult('Explicit complete statistics checkpoints are required')

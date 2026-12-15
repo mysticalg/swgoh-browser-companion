@@ -1106,6 +1106,7 @@ def tracked(fn=None,*,end_only=False):
    return profile,result
   finally:
    if end_only and getattr(session,'_coliseum_pending',None):session._coliseum_pending=[]
+   if end_only:session._coliseum_capture_pending=None
    if end_only:session._coliseum_expected_levels={}
    if end_only and planning is not None:session._account_planning_depth=planning_depth
    session._smart_snapshot=None

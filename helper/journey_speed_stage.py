@@ -26,16 +26,24 @@ class SpeedStageProfile:
     turn_order_feature_locked: bool
     is_pvp: bool
     extra_speed_observers: tuple = ()
+    domain_speed_subscribers: tuple | None = None
 
     def validate(self):
         names = (self.view_type, self.event_dispatch_type, self.domain_type,
                  self.combat_module_type, self.spotlight_type, self.unit_go_type)
-        expected = ('NoOpBattleView', 'NoOpGameEventDispatch',
-                    'BattleDomainSimulationController',
+        expected = ('NoOpBattleView', 'NoOpGameEventDispatch', self.domain_type,
                     'BattleControllerCombatTypeCharacterModule',
                     'BattleSpotlightNoOpController', 'GameObjectHeadless')
-        if names != expected:
+        if names != expected or self.domain_type not in ('BattleDomainSimulationController', 'BattleDomainController'):
             raise UnsupportedSpeedStage('Explicit native no-op presentation/simulation-domain profile is required')
+        # HEADLESS flag1 chooses real BattleDomainController, whereas
+        # SIMULATION bit2 chooses its simulation counterpart. Real domain
+        # NotifyUnitSpeedProcessed111FF50 only invokes its event+48 when
+        # nonnull. A fresh owned no-listener domain is explicitly admitted.
+        if self.domain_type == 'BattleDomainController' and self.domain_speed_subscribers != ():
+            raise UnsupportedSpeedStage('Actual real-domain speed subscriber list is required')
+        if self.domain_speed_subscribers not in (None, ()):
+            raise UnsupportedSpeedStage('Registered domain speed subscribers are not implemented')
         if any(type(x) is not bool for x in (self.timer_never_started,
                                              self.turn_order_feature_locked, self.is_pvp)):
             raise UnsupportedSpeedStage('Native feature/timer/PvP flags are absent')
@@ -85,7 +93,9 @@ def process_unit_speed(profile: SpeedStageProfile, machine: TurnMachine,
     """Run State30's original order; caller owns transactional rollback.
 
     process_speed(ordered_list) must perform the separately supported native
-    clock/normal-selection path and return a SpeedStageUnit or None. It must
+    clock/normal-selection path and return a SpeedStageUnit or None. Under the
+    explicit NoOpBattleView, forecast-only list contents may be projected out
+    because its native SetTurnOrder is BBB6A0 and observes no arguments. It must
     not silently replace unknown priority/bonus, cooldown or RNG mechanics.
     request_state(machine, id) is the real continuation boundary; this helper
     does not run the requested handler or replace its native gates.

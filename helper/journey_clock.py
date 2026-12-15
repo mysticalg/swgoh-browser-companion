@@ -3,6 +3,12 @@
 Build0.41.1: DetermineTicksToNextAttack1D831C0, candidate selection1D839B0,
 ProcessUnitsSpeed1D82620, AdvanceUnitSpeedFill1D83E90, SetSpeedFill1C51FF0.
 UnitSpeedFillMax=1000 was read from a verified GameConstants instance.
+
+Priority source spans from the same pinned GameAssembly:
+GiveUnitTurnPriority1D822C0..1D82413 SHA256
+d58eee0c11e0e5133654425be1387181e37a2354e004ba0f4ab92cc5e80781e0.
+PopulateCandidates1D839B0..1D83E81 SHA256
+7a153e2859c6b004ff8c099831af55610117410c07f35e12c7a35255dafa80be.
 """
 from journey_damage import f32
 import math
@@ -29,15 +35,26 @@ def _highest(rows,value):
   elif approximately(v,highest):output.append(row)
  return output
 
+def grant_priority(priority,unit):
+ """Native GiveUnitTurnPriority removes ALL identity matches then appends.
+
+ This does not fill a meter, filter a dead unit or choose its next move.
+ The runtime owns controller-identity binding and transactional installation.
+ """
+ if not isinstance(priority,(list,tuple)) or any(type(id)!=str or not id for id in priority) or type(unit)!=str or not unit:raise UnsupportedClock('Explicit native priority identities are required')
+ return [id for id in priority if id!=unit]+[unit]
+
 def choose_next(units,tie_index=None,priority=(),*,next_int=None):
  """Predict a candidate from explicit current fills and post-effect speeds.
 
  Native ties use JavaRandom.nextInt only after overflow and speed comparisons.
  The caller supplies that observed/test tie index; no battle seed is invented.
- Priority/bonus turns and lifecycle transitions still require their FSM logic.
+ A priority entry only competes when it is also a normal minimum-tick
+ candidate. Stale entries are pruned in native reverse order. The returned
+ remainingPriority must be installed atomically by the owning runtime.
  """
  if next_int is not None and (not callable(next_int) or tie_index is not None):raise UnsupportedClock('Supply a native tie stream or an observed tie, not both')
- if priority:raise UnsupportedClock('Native priority/bonus-turn queue is not implemented')
+ if priority and (not isinstance(priority,(list,tuple)) or any(type(id)!=str or not id for id in priority) or len(priority)!=len(set(priority))):raise UnsupportedClock('Actual unique native priority identities are required')
  rows=[]
  for u in units:
   if not u.alive or not u.deployed or u.health<=0 or getattr(u,'fled',False):continue
@@ -50,6 +67,20 @@ def choose_next(units,tie_index=None,priority=(),*,next_int=None):
  ticks=min(r['ticks'] for r in rows)
  candidates=[r for r in rows if approximately(r['ticks'],ticks)]
  projected=lambda r:f32(r['overflow']+f32(r['speed']*ticks))
+ remaining=None;priority_selected=False
+ if priority:
+  # PopulateNextUnitCandidateList1D83CA5..1D83E0E visits the grant list
+  # backwards. It removes entries absent from the ordinary min-tick list,
+  # then takes highest projected overflow among the remaining memberships.
+  by_id={row['id']:row for row in candidates};remaining=list(priority)
+  eligible=[]
+  for id in reversed(priority):
+   if id not in by_id:remaining.remove(id)
+   else:eligible.append(by_id[id])
+  if eligible:
+   candidates=eligible;priority_selected=True
+  # ProcessUnitsSpeed1D82B5A falls through to ordinary candidates when the
+  # priority candidate list is empty. It performs no priority tie draw.
  candidates=_highest(candidates,projected);candidates=_highest(candidates,lambda r:r['speed'])
  if len(candidates)>1:
   if next_int is not None:tie_index=next_int(len(candidates))
@@ -58,7 +89,11 @@ def choose_next(units,tie_index=None,priority=(),*,next_int=None):
  else:
   if tie_index is not None:raise UnsupportedClock('Native unique candidate consumes no tie draw')
   chosen=candidates[0]
- return dict(unit=chosen['id'],ticks=ticks,tieCandidates=[r['id'] for r in candidates],projectedFill={r['id']:f32(r['fill']+f32(r['speed']*ticks)) for r in rows},projectedOverflow={r['id']:projected(r) for r in rows},fullTurnExecution=False)
+ result=dict(unit=chosen['id'],ticks=ticks,tieCandidates=[r['id'] for r in candidates],projectedFill={r['id']:f32(r['fill']+f32(r['speed']*ticks)) for r in rows},projectedOverflow={r['id']:projected(r) for r in rows},fullTurnExecution=False)
+ if remaining is not None:
+  if priority_selected:remaining.remove(chosen['id'])
+  result.update(remainingPriority=remaining,prioritySelected=priority_selected)
+ return result
 
 def advance_fill(unit,ticks):
  """Native all-controller loop: dead/fled fills stay; cooldowns are separate.

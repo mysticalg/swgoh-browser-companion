@@ -14,7 +14,7 @@ import uuid
 
 
 _lock = globals().get('_lock') or threading.RLock()
-_PENDING = {'starting', 'started', 'finishing', 'submitted', 'uncertain'}
+_PENDING = {'starting', 'started', 'finishing', 'submitted', 'acknowledged', 'uncertain'}
 _FINAL = {'verified', 'finished', 'no-progress', 'rejected'}
 _KEYS = {'playerHash', 'eraId', 'boss', 'tier', 'dayIndex', 'closesAt', 'runId', 'state', 'requestHash'}
 _OPTIONAL = {'fingerprint', 'responseCode', 'receiptHash', 'bestScore', 'participatedToday', 'questProgress'}
@@ -52,6 +52,7 @@ def _validate(rows, player_hash):
         _require(player_hash is None or row['playerHash'] == player_hash)
         for key in ('playerHash', 'requestHash', 'receiptHash', 'fingerprint'):
             _require(key not in row or _valid_hash(row[key]))
+        _require(row['state'] != 'acknowledged' or _valid_hash(row.get('receiptHash')))
         for key in ('eraId', 'boss', 'runId'):
             _require(_identifier(row[key]))
         for key in ('dayIndex', 'tier', 'closesAt', 'responseCode', 'bestScore'):
@@ -71,8 +72,27 @@ def _unique(pairs):
     return row
 
 
-def _reason(rows, context):
-    for row in rows.values():
+def _acknowledged(rows, context, tokens):
+    _require(type(tokens) is tuple and len(tokens) <= 15 and all(type(token) is str for token in tokens))
+    _require(len(set(tokens)) == len(tokens))
+    for token in tokens:
+        _require(type(token) is str and token in rows)
+        row = rows[token]
+        _require(row['state'] == 'acknowledged' and _valid_hash(row.get('receiptHash')) and all(row[key] == context[key]
+            for key in ('playerHash', 'eraId', 'boss', 'dayIndex', 'closesAt', 'runId')))
+    return frozenset(tokens)
+
+
+def _reason(rows, context, acknowledged=(), account_wide=False):
+    _require(type(account_wide) is bool)
+    admitted = _acknowledged(rows, context, acknowledged)
+    for token, row in rows.items():
+        if row['playerHash'] != context['playerHash']:
+            continue
+        if token in admitted:
+            continue
+        if account_wide and row['state'] in _PENDING:
+            return 'An earlier Coliseum attempt awaits confirmation. No repeat sent.'
         if any(row[k] != context[k] for k in ('playerHash', 'eraId', 'boss', 'dayIndex')):
             continue
         if row['state'] in _PENDING:
@@ -144,17 +164,17 @@ class Journal:
             row['fingerprint'] = fingerprint if _valid_hash(fingerprint) else _hash(fingerprint)
         return row
 
-    def blocked(self, context):
+    def blocked(self, context, *, acknowledged=(), account_wide=False):
         with _lock:
             try:
-                return _reason(self._read(), self._context(context))
+                return _reason(self._read(), self._context(context), acknowledged, account_wide)
             except ValueError:
                 return _INVALID
 
-    def begin(self, context, request_bytes):
+    def begin(self, context, request_bytes, *, acknowledged=(), account_wide=False):
         with _lock:
             rows, row = self._read(), self._context(context)
-            reason = _reason(rows, row)
+            reason = _reason(rows, row, acknowledged, account_wide)
             if reason:
                 raise ValueError(reason)
             _require(isinstance(request_bytes, bytes) and request_bytes)
@@ -162,6 +182,11 @@ class Journal:
             rows[token] = dict(row, state='starting', requestHash=hashlib.sha256(request_bytes).hexdigest())
             self._write(rows)
             return token
+
+    def validate_batch(self, context, acknowledged):
+        """Only explicit accepted receipts from this same job may precede it."""
+        with _lock:
+            return _acknowledged(self._read(), self._context(context), acknowledged)
 
     def update(self, token, state, **facts):
         with _lock:

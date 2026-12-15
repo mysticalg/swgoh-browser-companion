@@ -34,13 +34,20 @@ class SpeedRuntimeTests(unittest.TestCase):
   draws=[row for row in r.trace if row.get('kind')=='turnTieIndex']
   self.assertEqual(len(draws),1);self.assertEqual(draws[0]['bound'],2)
   self.assertNotEqual(draws[0]['stateBefore'],draws[0]['stateAfter'])
- def test_unimplemented_forecast_is_rejected_without_any_state_changes(self):
-  r=self.fixture();before=self.snapshot(r)
-  with self.assertRaisesRegex(speed.UnsupportedSpeedRuntime,'forecast'):
-   speed.advance_speed_state(r,replace(self.profile(),turn_order_feature_locked=False),evaluation=opening.OpeningRuntimeTests().evaluation)
-  self.assertEqual(self.snapshot(r),before)
+ def test_unlocked_forecast_executes_noop_view_without_changing_clock_or_rng(self):
+  locked=self.fixture();unlocked=self.fixture()
+  evaluate=opening.OpeningRuntimeTests().evaluation
+  expected=speed.advance_speed_state(locked,self.profile(),evaluation=evaluate)
+  actual=speed.advance_speed_state(unlocked,replace(self.profile(),turn_order_feature_locked=False),evaluation=evaluate)
+  self.assertEqual(actual,expected)
+  self.assertEqual((unlocked.units,unlocked.action_states,unlocked.round_state,unlocked.turn_machine,unlocked.native_rng.seed),
+                   (locked.units,locked.action_states,locked.round_state,locked.turn_machine,locked.native_rng.seed))
+  self.assertTrue(unlocked.native_visual_turn_order_projected)
+  view=next(row for row in unlocked.trace if row.get('action')=='native no-op SetTurnOrder called')
+  self.assertIs(view['turnOrderFeatureLocked'],False)
+  self.assertTrue(view['forecastContentsProjected'])
  def test_late_clock_guard_rolls_back_evaluator_and_list_mutation(self):
-  r=self.fixture();r.turn_priority=['b'];before=self.snapshot(r)
+  r=self.fixture();r.turn_priority=['b','b'];before=self.snapshot(r)
   with self.assertRaisesRegex(ValueError,'priority'):
    speed.advance_speed_state(r,self.profile(),evaluation=opening.OpeningRuntimeTests().evaluation)
   self.assertEqual(self.snapshot(r),before)

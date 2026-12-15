@@ -50,7 +50,7 @@ class CooldownRecoveryRuntimeTests(unittest.TestCase):
   r=self.runtime();self.fixture(r)
   r.units['zam'].effects.append(j.Persistent('unknown-modifier',set(),kind=33))
   before=deepcopy((r.units,r.trace,r.criteria))
-  with self.assertRaisesRegex(j.UnsupportedCombat,'recovery modifier'):r.execute('zam','cooldown-fixture')
+  with self.assertRaisesRegex(j.UnsupportedCombat,'recovery[- ]modifier'):r.execute('zam','cooldown-fixture')
   self.assertEqual((r.units,r.trace,r.criteria),before)
 
 if __name__=='__main__':unittest.main()

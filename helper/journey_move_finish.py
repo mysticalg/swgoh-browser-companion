@@ -1,8 +1,9 @@
-"""Native immediate-move onFinish continuation for an admitted empty queue.
+"""Native immediate-move onFinish and optional source-bound FIFO continuation.
 
 PerformMove closure1D7A260 writes moveState2, special module callback, then
 1C48840 continues a queue/additional move or directly evaluates turn conditions.
-This adapter admits only the last branch and explicit fresh empty observers.
+Extra-action AI stays guarded; a supplied source-backed queue continuation
+owns its dequeued request and actual move execution. Observers are fresh/empty.
 """
 from dataclasses import dataclass, field
 import journey_turns as turns
@@ -132,7 +133,7 @@ class FreshAbilityObservers:
 
 
 def finish_empty_queue_move(actor, native_move_type, observers, *, set_move_state,
-                            read_actions, special_finished, evaluate):
+                            read_actions, special_finished, evaluate, continue_queue=None):
     """Execute the authentic source onFinish boundary after AttackFinished.
 
     Caller has already run end conditions, WillApplyEffects clear and the
@@ -155,7 +156,9 @@ def finish_empty_queue_move(actor, native_move_type, observers, *, set_move_stat
     if row.awaiting_opening:
         raise UnsupportedMoveFinish('Awaiting-opening debug gate is outside this admitted continuation')
     if row.queued != 0:
-        raise UnsupportedMoveFinish('Queued-move dequeue continuation is not implemented')
+        if not callable(continue_queue):
+            raise UnsupportedMoveFinish('Queued-move dequeue continuation is not implemented')
+        return continue_queue(actor)
     if row.additional():
         raise UnsupportedMoveFinish('Additional-action move selection is not implemented')
     return evaluate()

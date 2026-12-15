@@ -2,8 +2,12 @@
 from dataclasses import dataclass
 import journey_round_end_stage as end
 from journey_lifecycle import pending_state,consume_state
+import coliseum_records as native_records
 
-class UnsupportedEncounterEnd(ValueError):pass
+if 'UnsupportedEncounterEnd' not in globals():
+ class UnsupportedEncounterEnd(ValueError):pass
+
+_previous_pve_finish_profile=globals().get('PveFinishProfile')
 
 @dataclass(frozen=True)
 class PveFinishProfile:
@@ -17,6 +21,11 @@ class PveFinishProfile:
    raise UnsupportedEncounterEnd('Actual ordinary PvE module and no-op view are required')
   if type(self.timer_source)!=int or self.timer_source not in (0,1,2) or type(self.time_ran_out)!=bool:
    raise UnsupportedEncounterEnd('Native timer-source and timeout fields are required')
+
+if _previous_pve_finish_profile is not None:
+ _previous_pve_finish_profile.validate=PveFinishProfile.validate
+ PveFinishProfile=_previous_pve_finish_profile
+del _previous_pve_finish_profile
 
 def pve_encounter_finish(runtime,profile,*,stop_timer=None):
  """OnEncounterFinish1991E30: do not invent a generic empty callback."""
@@ -57,6 +66,13 @@ def advance_character_round_end(runtime,round_profile,finish_profile=None,*,reco
  from journey_combat import SeededAbilityDecisions
  shadow._active_tape=SeededAbilityDecisions(shadow.native_rng,shadow.trace)
  rs=shadow.round_state
+ recorder=getattr(shadow,'native_recording',None)
+ if recorder is not None:
+  if not isinstance(recorder,native_records.NativeRecorder):raise UnsupportedEncounterEnd('Actual native shared record controller is unavailable')
+  recorder.validate()
+  if recording or recorder.logging_flags['LogRoundIncrementedRecordsToServer']:
+   raise UnsupportedEncounterEnd('Enabled round-record capture requires its native callback owner')
+  record_index=recorder.record_index
  state=end.RoundEndState(rs.turn_count,rs.player_turn_count,rs.opponent_turn_count,rs.move_started,record_index,battle_start_time)
  def unit(id):
   u=shadow.units[id]
@@ -70,11 +86,21 @@ def advance_character_round_end(runtime,round_profile,finish_profile=None,*,reco
   sync();shadow._emit(event,associated)
   if shadow._pending_death_lifecycle():raise UnsupportedEncounterEnd('Round-end death continuation is not implemented')
  def unsupported_cleanup(unit):raise UnsupportedEncounterEnd('Actual round-end controller removal/unload is not implemented')
+ def should_log_round():
+  sync()
+  if recorder is not None:
+   #EndRound19B29B3 increments the shared record index even when the native
+   #headless domain/server filter suppresses RoundIncremented. The leaf's
+   #separate captured state sees the same one increment before conditions.
+   recorder.invoke('BattleRoundIncrementedRecordDO')
+   return False
+  return recording
  result=end.end_round(round_profile,state,end.RoundEndContext(current,members),
-  should_log_round=lambda:sync() or recording,
+  should_log_round=should_log_round,
   read_timestamp=read_timestamp or (lambda:None),add_round_record=(lambda record:add_round_record(shadow,record)) if recording else (lambda record:None),
   dispatch_condition=dispatch,unload_unit=unsupported_cleanup,remove_unit=unsupported_cleanup)
  sync();rs.started=False;rs.pending_owner=None;rs.turn_owner=None;rs.selected_owner=None;rs.clock_advanced=False
+ if recorder is not None:shadow.native_round_record_index=recorder.record_index
  if phase==44:pve_encounter_finish(shadow,finish_profile,stop_timer=stop_timer)
  next_state=45 if phase==44 else 40
  shadow.turn_machine.next_state=next_state;shadow._active_tape=None

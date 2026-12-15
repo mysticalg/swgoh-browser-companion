@@ -312,8 +312,13 @@ class HealMode:
                      self.combat_type, 0, 0, self.recent_recovery_key).validate()
         if self.opponent_module != 'BattleUnitControllerPveOpponentModule':
             raise UnsupportedEncounterRecovery('Verified native PvE opponent module is required')
-        if self.health_recovery_immunity_tag != BUILD_0411_HEALTH_RECOVERY_IMMUNITY_TAG:
-            raise UnsupportedEncounterRecovery('Native health-recovery immunity constant differs')
+        # The native damage health-steal path reads resolved GameConstants;
+        # account/global overrides are not constrained to the ctor literal.
+        # Keep the existing explicit profile boundary, admitting a real named
+        # tag rather than substituting an older configured snapshot value.
+        tag = self.health_recovery_immunity_tag
+        if not isinstance(tag, str) or not tag or len(tag) > 256 or not tag.isascii() or any(ord(c) < 32 for c in tag):
+            raise UnsupportedEncounterRecovery('Explicit native health-recovery immunity tag is required')
 
 
 @dataclass(frozen=True)

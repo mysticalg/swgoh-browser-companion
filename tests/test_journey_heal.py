@@ -169,10 +169,12 @@ class NativeHealTests(unittest.TestCase):
         self.assertEqual(value, 28.5)
         self.assertEqual(heal.recovery_request(value, health=False, definition_multiplier=.25), 28)
 
-    def test_original_health_recovery_immunity_constant_is_bound_to_profile(self):
+    def test_resolved_health_recovery_immunity_constant_is_bound_to_profile(self):
         self.assertEqual(self.mode().health_recovery_immunity_tag, 'health_recovery')
-        with self.assertRaises(heal.UnsupportedEncounterRecovery):
-            replace(self.mode(), health_recovery_immunity_tag='health_steal_recovery').validate()
+        replace(self.mode(), health_recovery_immunity_tag='health_steal_recovery').validate()
+        for tag in ('', None, 'invalid\nkey'):
+            with self.subTest(tag=tag), self.assertRaises(heal.UnsupportedEncounterRecovery):
+                replace(self.mode(), health_recovery_immunity_tag=tag).validate()
 
 
 if __name__ == '__main__':

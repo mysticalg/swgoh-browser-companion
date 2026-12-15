@@ -57,9 +57,9 @@ class NativeTurnTests(unittest.TestCase):
    def _emit(self,event,recipient=None,*args,**kw):
     if event in (37,35,12,32):self.trace.append(dict(observedCallback=event,cooldown=self.units['a'].cooldowns.get(SPECIAL,0)))
     return super()._emit(event,recipient,*args,**kw)
-   def _damage(self,e,source,target,tape):
+   def _damage(self,e,source,target,tape,context_value=0.0):
     self.trace.append(dict(observedDamage=e['id'],cooldown=self.units['a'].cooldowns.get(SPECIAL,0)))
-    return super()._damage(e,source,target,tape)
+    return super()._damage(e,source,target,tape,context_value)
   r=self.runtime(kind=Observed);self.phase(r,special=True)
   observed=[(x.get('observedCallback',x.get('observedDamage')),x['cooldown']) for x in r.trace if 'observedCallback' in x or 'observedDamage' in x]
   self.assertEqual(observed,[(37,0),(35,0),(SPECIAL_DAMAGE,3),(12,3),(32,3)])

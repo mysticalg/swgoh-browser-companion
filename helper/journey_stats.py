@@ -153,6 +153,7 @@ def resolve(state,initial):
  for cell in state['playerCells']:
   result=dict(definition=cell['definition'],supported=False)
   try:
+   if state.get('battleType')==11:raise UnsupportedStats('Coliseum requires its Era-aware unit constructor; ordinary inventory stats cannot initialize this battle')
    controls=cell.get('statControls') or {}
    if cell.get('battleStats') or any(controls.get(k) for k in ('multiplier','multiplierStats','table','skipOverwrite','eraLevel','statGroups','equipment','mods')):raise UnsupportedStats('Event stat overwrite requires native factory validation')
    raw=units.get(cell['id'])

@@ -1,4 +1,4 @@
-"""Native-reply fixtures for executable-free Coliseum entries."""
+"""Explicit legacy entry fixtures; ordinary activities now use real combat."""
 import unittest
 from unittest.mock import patch
 from test_coliseum_upgrades import Squad, ERA, setUpModule
@@ -55,6 +55,9 @@ class ColiseumEntries(unittest.TestCase):
     def setUp(self):
         self.stack = __import__('contextlib').ExitStack()
         self.addCleanup(self.stack.close)
+        ordinary_run = coliseum.run
+        self.stack.enter_context(patch.object(coliseum, 'run', side_effect=lambda session, payload, progress:
+            ordinary_run(session, dict(properCombat=False, **payload), progress)))
         self.stack.enter_context(patch.object(coliseum_journal, 'for_session',
                                              side_effect=lambda s: self.journal(s)))
         self.stack.enter_context(patch.object(coliseum.coliseum_scores, 'lookup',
@@ -201,7 +204,7 @@ class ColiseumEntries(unittest.TestCase):
         _, result = smart.run(session, dict(steps=['coliseum'], autoResources=False), lambda _: None)
         self.assertIsNone(result['error'], result)
         self.assertEqual(session.calls.count('GetInitialData'), 2)
-        detail = result['details']['Coliseum roster and score entry']
+        detail = result['details']['Coliseum free battles and Era upgrades']
         self.assertEqual(detail['results'][-1]['status'], 'score entry verified')
         self.assertFalse(detail['verificationPending'])
 

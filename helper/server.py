@@ -451,26 +451,8 @@ def claim_free():
  except Exception:
   with lock:state.update(busy=False,error='Could not finish checking free rewards. Refresh or reconnect before trying again.')
 def reload_features():
- try:
-  protocol=sys.modules.get('protocol')
-  if protocol and hasattr(protocol,'Session'):
-   previous=protocol.Session;importlib.reload(protocol);latest=protocol.Session
-   for method in ('rpc','active','account','enrich_profile'):setattr(previous,method,getattr(latest,method))
-   protocol.Session=previous
-  # Fixed project modules only. No browser-supplied paths or code are accepted.
-  for name in ('account_planning','gac_quest_journal','gac_quest_reconcile','quest_donation_diagnostics','receipt_state','manual_energy_receipt','energy_refills','live_controls','rewards','unlocks','free_rewards','activities','battles','coliseum_roster','coliseum_upgrades','coliseum_journal','coliseum_scores','coliseum','era_arena','events','war','conquest','quest_requirements','journeys','objectives','traincraft','modquests','modfarm','modmanage','questmodlevels','upgrade_inventory','datacrons','lightspeed','galactic_power','fleet','objective_resources','scavenger','upgrades','journey_state','journey_ability_grants','journey_target_rules','journey_dispel','journey_npc_adapter','journey_runtime_state','journey_combat','journey_update_runtime','journey_battle_end_runtime','journey_record_translation','journey_finish_request','journey_player_policy','journey_combat_update','questcombat','grand_arena','gac_quest_requirements','grand_arena_quests','verified_quest_battles','questmissions','questlevels','questshipments','questcollection','questskills','questgear','questcomplete','smart_snapshot','smart','account_updates','multi_account','actions','connection'):
-   if name in sys.modules:importlib.reload(sys.modules[name])
-   else:importlib.import_module(name)
-  with lock:session=state.get('session');profile=state.get('profile')
-  if session and profile:
-   # Rebuild derived UI data from the already-cached snapshot. Updating helper
-   # code should not trigger another full GetInitialData request; the user can
-   # refresh the account manually when they want a fresh server snapshot.
-   from actions import enrich
-   enrich(session._initial,profile)
-  with lock:state.update(profile=profile,busy=False,error=None)
- except Exception:
-  with lock:state.update(busy=False,error='Feature update failed. Restart the companion before continuing.')
+ import helper_reload
+ return helper_reload.run(sys.modules[__name__])
 
 def action_worker(id,payload):
  operation_log.emit('Started: '+id)

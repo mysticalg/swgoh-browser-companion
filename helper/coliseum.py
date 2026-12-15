@@ -1,4 +1,4 @@
-"""Bounded client-reported Coliseum entries and saved account verification."""
+"""Headless Coliseum battles and saved account verification."""
 import hashlib
 import job_control
 import smart_snapshot
@@ -56,7 +56,32 @@ def entry_payload(battle_data):
 
 
 def status(initial, now):
-    return coliseum_roster.status(initial, now)
+    import coliseum_combat_plan
+    current = coliseum_roster.status(initial, now)
+    proper = coliseum_combat_plan.status(initial, now)
+    return dict(current, properCombatEligible=proper.get('supported') is True,
+                properCombatReason=proper.get('reason'), properCombatReady=False)
+
+
+@smart_snapshot.tracked(end_only=True)
+def daily(session, *, auto_upgrades=False, progress=None):
+    """One pending Coliseum daily inside its owner's two-snapshot scope.
+
+    Planning eligibility is separate from driver preflight and actual combat.
+    Optional full-attempt runs continue under the same Smart snapshot owner.
+    """
+    import activities
+    if type(auto_upgrades) is not bool or progress is not None and not callable(progress):
+        raise ValueError('Choose a valid Coliseum daily upgrade setting and progress callback')
+    profile = account_snapshot(session)
+    if activities.remaining(profile, 'coliseum_battle') == 0:
+        return profile, dict(results=[dict(activity='Coliseum daily', status='skipped',
+            reason='No unfinished Coliseum daily objective')], running=False, error=None,
+            battles=0, crystalsSpent=0, dailyObjective=True)
+    profile, report = run(session, dict(properCombat=True, maxBattles=1, autoUpgrades=auto_upgrades),
+                          progress if progress is not None else lambda row: None)
+    report['dailyObjective'] = True
+    return profile, report
 
 
 def attempt_context(session, plan):
@@ -67,6 +92,11 @@ def attempt_context(session, plan):
 
 def reconcile(session, profile):
     """Use Smart's existing second snapshot, never issue another account read."""
+    import coliseum_combat_inputs
+    coliseum_combat_inputs.reconcile(session,profile)
+    if getattr(session, '_coliseum_proper_pending', None):
+        import coliseum_combat_driver
+        coliseum_combat_driver.reconcile(session,profile)
     pending = getattr(session, '_coliseum_pending', [])
     if not pending:
         return
@@ -118,12 +148,34 @@ def reconcile(session, profile):
 
 @smart_snapshot.tracked(end_only=True)
 def run(session, payload, progress):
-    if set(payload) - {'maxBattles', 'autoUpgrades'}:
+    if set(payload) - {'maxBattles', 'autoUpgrades', 'captureInputs', 'captureCatalogue', 'captureSettings', 'properCombat'}:
         raise ValueError('Unknown Coliseum option')
     maximum, upgrade = payload.get('maxBattles', 15), payload.get('autoUpgrades', False)
     if type(maximum) is not int or not 1 <= maximum <= 15 or type(upgrade) is not bool:
         raise ValueError('Choose 1–15 free Coliseum attempts and a valid upgrade setting')
+    proper = payload.get('properCombat', True)
+    if type(proper) is not bool:
+        raise ValueError('Choose a valid Coliseum combat setting')
+    diagnostics=[payload.get(key,False) for key in ('captureInputs','captureCatalogue','captureSettings')]
+    if any(type(value) is not bool for value in diagnostics) or sum(diagnostics)>1:
+        raise ValueError('Choose one valid Coliseum diagnostic at a time')
     profile = account_snapshot(session)
+    if payload.get('captureSettings',False):
+        import coliseum_combat_inputs
+        return coliseum_combat_inputs.capture_settings(session,profile,progress)
+    capture_catalogue=payload.get('captureCatalogue',False)
+    if type(capture_catalogue) is not bool:raise ValueError('Invalid unit catalogue capture setting')
+    if capture_catalogue:
+        import coliseum_combat_inputs
+        return coliseum_combat_inputs.capture_catalogue(session,profile,progress)
+    capture=payload.get('captureInputs',False)
+    if type(capture) is not bool:raise ValueError('Invalid combat input capture setting')
+    if capture:
+        import coliseum_combat_inputs
+        return coliseum_combat_inputs.capture(session,profile,progress)
+    if proper:
+        import coliseum_combat_driver
+        return coliseum_combat_driver.run(session,profile,maximum=maximum,upgrade=upgrade,progress=progress)
     results, totals = [], RewardTotals()
     report = dict(results=results, running=False, error=None, battles=0, crystalsSpent=0,
                   clientReported=True, verificationPending=False)

@@ -1,7 +1,7 @@
 """Transactional native State30 binding to real clock/evaluator state.
 
-The verified normal selector does not yet construct the optional displayed
-turn-order forecast. This admission requires that native feature to be locked.
+The verified normal selector omits forecast-list contents only under the
+explicit NoOpBattleView projection. The actual feature-lock value is retained.
 Priority queues, asynchronous views and resumed state keep their own guards.
 """
 from copy import deepcopy
@@ -46,8 +46,6 @@ def advance_speed_state(runtime,profile,*,evaluation):
  the requested real encounter-end boundary; this does not send a result.
  """
  profile.validate()
- if not profile.turn_order_feature_locked:
-  raise UnsupportedSpeedRuntime('Native displayed turn-order forecast is not implemented')
  machine=runtime.turn_machine
  if machine is None or pending_state(machine)!=30 or machine.immediate_state is not None or machine.has_quit:
   raise UnsupportedSpeedRuntime('Actual pending native speed State30 is required')
@@ -80,13 +78,23 @@ def advance_speed_state(runtime,profile,*,evaluation):
   actual.next_state=next_state
   shadow.trace.append(dict(action='native speed state requested',state=next_state))
  def event(number):shadow.trace.append(dict(action='native no-op game event',eventId=number))
+ def turn_order_view(items):
+  # SetVisualTurnOrder1D84430 fills only the presentation list, reading
+  # definition hide flags/IDs and sorted tick pairs. It mutates no unit,
+  # gameplay callback or RNG. NoOpBattleView.SetTurnOrder is BBB6A0 and
+  # does not inspect its argument. Keep feature75 unlocked when actually
+  # unlocked; projecting this unused list is not a feature-lock claim.
+  shadow.native_visual_turn_order_projected=True
+  shadow.trace.append(dict(action='native no-op SetTurnOrder called',
+    turnOrderFeatureLocked=profile.turn_order_feature_locked,forecastContentsProjected=True))
  receipt=stage.process_unit_speed(profile,machine,
   [unit(id) for id in shadow.native_targeting.members['player']],order,
   evaluate=evaluate,process_speed=select,
-  set_turn_order=lambda items:None, # Unreachable with validated locked feature.
+  set_turn_order=turn_order_view,
   send_game_event=event,
   show_current_messaging=lambda u:shadow.trace.append(dict(action='native no-op show current messaging',unit=u.id)),
-  notify_speed_processed=lambda:shadow.trace.append(dict(action='native simulation speed-processed boundary')),
+  notify_speed_processed=lambda:shadow.trace.append(dict(action='native domain speed-processed boundary',
+    domainType=profile.domain_type,subscribers=profile.domain_speed_subscribers)),
   request_state=request)
  shadow._active_tape=None
  shadow.trace.append(dict(action='native speed State30 executed',**receipt,wholeBattleComplete=False))

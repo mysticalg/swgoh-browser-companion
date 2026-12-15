@@ -57,6 +57,31 @@ class JournalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.journal.update(token, 'verified')
 
+    def test_acknowledged_batch_is_durable_and_only_same_job_receipts_may_precede_an_entry(self):
+        first = self.journal.begin(CONTEXT, REQUEST)
+        self.journal.update(first, 'acknowledged', receiptHash='a' * 64)
+        reopened = ledger.Journal(self.path)
+        self.assertTrue(reopened.blocked(CONTEXT))
+        for change in (dict(runId='other-run'), dict(closesAt=1795365301)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                reopened.begin(dict(CONTEXT, **change), REQUEST, acknowledged=(first,))
+        second = reopened.begin(dict(CONTEXT, tier=2), REQUEST, acknowledged=(first,))
+        with self.assertRaises(ValueError):
+            reopened.begin(CONTEXT, REQUEST, acknowledged=(first,))
+        reopened.update(second, 'acknowledged', receiptHash='b' * 64)
+        self.assertEqual(reopened.validate_batch(CONTEXT, (first, second)), {first, second})
+        reopened.update(first, 'verified')
+        reopened.update(second, 'verified')
+        self.assertIsNone(reopened.blocked(CONTEXT))
+
+    def test_proper_account_wide_admission_blocks_stale_other_event_uncertainty(self):
+        self.journal.begin(CONTEXT, REQUEST)
+        other = dict(CONTEXT, dayIndex=CONTEXT['dayIndex'] + 1, boss='KRAYTDRAGON')
+        self.assertIsNone(self.journal.blocked(other))
+        self.assertIn('awaits confirmation', self.journal.blocked(other, account_wide=True))
+        with self.assertRaises(ValueError):
+            self.journal.begin(other, REQUEST, account_wide=True)
+
     def test_direct_actions_receive_a_run_id_and_invalid_context_never_admits(self):
         for change in (dict(player=''), dict(tier=0), dict(dayIndex=True), dict(closesAt=None)):
             context = dict(CONTEXT, **change)

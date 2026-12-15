@@ -73,6 +73,9 @@ class RoundEndState:
     battle_start_time: int | None = None
 
 
+_previous_round_record = globals().get('RoundIncrementRecord')
+
+
 @dataclass(frozen=True)
 class RoundIncrementRecord:
     unit: str
@@ -81,6 +84,10 @@ class RoundIncrementRecord:
     record_index: int
     elapsed_time: int
     from_cheat: bool = False
+
+
+if _previous_round_record is not None:RoundIncrementRecord = _previous_round_record
+del _previous_round_record
 
 
 def end_round(profile: RoundEndProfile, state: RoundEndState,

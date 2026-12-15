@@ -8,6 +8,19 @@ from protocol import field
 from journey_quit_runtime import PveQuitProfile
 from journey_statistics_capture import CaptureInputs,capture_statistics
 
+_retained_finish_types={name:globals().get(name) for name in
+ ('RetreatInputs','TerminalFinishInputs','TerminalFinishPreview')}
+
+def _retain_finish_type(current):
+ previous=_retained_finish_types[current.__name__]
+ if previous is None:return current
+ if tuple(previous.__dataclass_fields__)!=tuple(current.__dataclass_fields__):
+  raise RuntimeError('Retained native finish schema changed: '+current.__name__)
+ for name,descriptor in vars(current).items():
+  if name not in ('__dict__','__weakref__','__setattr__','__delattr__'):setattr(previous,name,descriptor)
+ return previous
+
+@_retain_finish_type
 @dataclass(frozen=True)
 class RetreatInputs:
  state: NativeBattleState
@@ -79,11 +92,13 @@ def captured_retreat_builder(*,profile,capture_state_inputs,capture_statistics_i
  return build
 
 
+@_retain_finish_type
 @dataclass(frozen=True)
 class TerminalFinishInputs(RetreatInputs):
  """Actual ordinary terminal capture, independently rebuilt before encoding."""
  pass
 
+@_retain_finish_type
 @dataclass(frozen=True)
 class TerminalFinishPreview:
  payload: bytes=dataclass_field(repr=False)

@@ -85,13 +85,13 @@ class NativeSpeedTests(unittest.TestCase):
   r.start_round();third=r.select_turn();self.assertEqual((third['unit'],third['ticks']),('b',0));r.begin_turn('b',0);self.phase(r,'b')
   self.assertEqual((r.round_state.player_turn_count,r.round_state.opponent_turn_count),(2,1))
   self.assertFalse(r.full_encounter_ready);self.assertFalse(r.criteria.snapshot()['complete'])
- def test_tie_requires_actual_draw_priority_is_guarded_and_fled_unit_cannot_win_speed_selection(self):
+ def test_tie_requires_actual_draw_priority_requires_eligibility_and_fled_unit_cannot_win_selection(self):
   r=self.runtime();r.units['b'].stats['5']=200;r.start_round();before=self.snapshot(r)
   with self.assertRaisesRegex(j.UnsupportedCombat,'tie decision'):r.select_turn()
   self.assertEqual(self.snapshot(r),before);self.assertEqual(r.select_turn(1)['unit'],'b')
-  r=self.runtime();r.turn_priority=['b'];r.start_round();before=self.snapshot(r)
-  with self.assertRaisesRegex(j.UnsupportedCombat,'priority'):r.select_turn()
-  self.assertEqual(self.snapshot(r),before)
+  r=self.runtime();r.turn_priority=['b'];r.start_round()
+  self.assertEqual(r.select_turn()['unit'],'a')
+  self.assertEqual(r.turn_priority,[]) # Native priority pass prunes ineligible entries.
   r=self.runtime();r.units['a'].fled=True;r.start_round();self.assertEqual(r.select_turn()['unit'],'b')
  def test_unknown_cooldown_modifier_and_invalid_time_fail_atomically(self):
   r=self.runtime();r.units['a'].effects.append(j.Persistent('unimplemented-cooldown',set(),kind=37));before=self.snapshot(r)

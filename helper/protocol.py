@@ -96,6 +96,9 @@ class Session:
   envelope=decode(data);code=first(envelope,5)
   self.server_time=first(envelope,2,int(time.time()))
   if self.server_time>10**12:self.server_time/=1000
+  # Keep the response clock's observation time for local admission checks.
+  # Reading a cached profile later must not freeze the server clock in place.
+  self._server_clock_anchor=(self.server_time,time.monotonic()) if len(envelope.get(2,[]))==1 and type(first(envelope,2)) is int and first(envelope,2)>0 else None
   if code!=1:
    log_operation(f'{service}.{method}: server code {code}','warning')
    failure=RpcError(code)
@@ -188,3 +191,8 @@ def confirmed_account_snapshot(session):
 def finish_snapshot(session,profile):
  from account_planning import finish
  return finish(session,profile)
+
+# The idle refresh can adopt a newly extended feature registry without
+# restarting existing linked sessions or reading another account snapshot.
+import helper_reload
+helper_reload.install()

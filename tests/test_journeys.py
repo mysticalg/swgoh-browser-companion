@@ -61,7 +61,7 @@ class JourneyTests(unittest.TestCase):
    def rpc(self,service,method,*a):
     if method!='GetEvents':raise AssertionError('Synthetic Journey combat attempted')
     return {}
-  row=dict(event='e',mission='t',missionName='Tier',name='Journey',identifier=ident,mode='win')
+  row=dict(event='e',instance='i',mission='t',missionName='Tier',name='Journey',identifier=ident,mode='win',progress=3)
   with patch.object(events,'event_plan',return_value=[row]),patch.object(events,'claim_all_free',return_value=(dict(serverTime=1),{})):
    _,result,_=events.run_events(Session())
   self.assertEqual(result['results'][0]['status'],'unsupported encounter')

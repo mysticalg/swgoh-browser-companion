@@ -53,13 +53,16 @@ class SeededThermalDeathRuntimeTests(unittest.TestCase):
   self.assertTrue(d.callbacks_complete(r.native_death_units['foe']))
   self.assertEqual(r.turn_machine.next_state,37);self.assertEqual(r.native_rng.seed,seed)
   self.assertFalse(r._pending_death_lifecycle());self.assertFalse(r.full_encounter_ready)
- def test_missing_frame_and_assist_window_roll_back_native_detonation_rng_and_start_reactions(self):
-  for mode in ('missing-frame','assist-window'):
-   r=self.runtime(2 if mode=='assist-window' else 1)
-   if mode=='missing-frame':r.native_death_frame_time=None
-   before=self.snapshot(r)
-   with self.assertRaisesRegex(j.UnsupportedCombat,'attacking-unit|assist window'):r.replay_seeded_lifecycle_checkpoint(25,'foe')
-   self.assertEqual(self.snapshot(r),before)
+ def test_missing_frame_rolls_back_native_detonation_rng_and_start_reactions(self):
+  r=self.runtime();r.native_death_frame_time=None
+  before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'attacking-unit'):r.replay_seeded_lifecycle_checkpoint(25,'foe')
+  self.assertEqual(self.snapshot(r),before)
+ def test_observed_attackers_without_real_ability_resolution_keep_lifecycle_guard(self):
+  r=self.runtime(2);before=self.snapshot(r)
+  with self.assertRaisesRegex(j.UnsupportedCombat,'triggered death lifecycle'):
+   r.replay_seeded_lifecycle_checkpoint(25,'foe')
+  self.assertEqual(self.snapshot(r),before)
  def test_finish_callback_failure_restores_active_state_wait_and_death_conditions(self):
   r=self.runtime();r.replay_seeded_lifecycle_checkpoint(25,'foe')
   r.advance_native_character_death('foe',now=1,scaled_delta=1,evaluation=self.frame,native_rolls=True)

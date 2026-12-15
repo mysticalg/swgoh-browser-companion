@@ -15,6 +15,23 @@ from journey_results import UnsupportedResult, _integer, _text, signed
 from protocol import field
 
 
+_retained_state_types = {name: globals().get(name) for name in (
+    'NativeUnitState', 'NativeBattleState', 'UnscathedLatch', 'FactoryEntry', 'StateQueries')}
+
+
+def _retain_state_type(current):
+    """Keep concrete capture identities and refresh their fixed-schema methods."""
+    previous = _retained_state_types[current.__name__]
+    if previous is None:return current
+    if tuple(previous.__dataclass_fields__) != tuple(current.__dataclass_fields__):
+        raise RuntimeError('Retained native state schema changed: ' + current.__name__)
+    for name, descriptor in vars(current).items():
+        # Frozen dataclass setters retain a closure over the original class.
+        if name not in ('__dict__', '__weakref__', '__setattr__', '__delattr__'):
+            setattr(previous, name, descriptor)
+    return previous
+
+
 DECIMAL_MAX = (1 << 96) - 1
 
 
@@ -114,7 +131,16 @@ def invariant_percent(value):
     ties are away from zero, unlike Python's format(.7g). G uses fixed form
     for exponent>=-4 and <7, otherwise uppercase E with two exponent digits.
     """
-    value = max(0.0, min(100.0, _single(value)))
+    return invariant_single(max(0.0, min(100.0, _single(value))))
+
+
+def invariant_single(value):
+    """Unclamped native Single.ToString(null, invariant), default G7.
+
+    BattleTranslator uses the same formatter through CB4750 for damage and
+    recovery. Preserve sign, exponent spelling and legacy halfway rounding.
+    """
+    value = _single(value)
     if value == 0:
         return '0'
     exact = Decimal.from_float(value)
@@ -138,6 +164,7 @@ def ceil_single_int64(value):
     return int(rounded)
 
 
+@_retain_state_type
 @dataclass(frozen=True)
 class NativeUnitState:
     """Fields of actual BattleUnitStateDO consumed by its protocol converter.
@@ -243,6 +270,7 @@ def encounter_sequence(encounter_id, battle_type, won):
     return signed(encounter_index(encounter_id) - offset, 32)
 
 
+@_retain_state_type
 @dataclass(frozen=True)
 class NativeBattleState:
     """Actual post-factory ordered lists, not inferred from survivors/owner.
@@ -274,6 +302,7 @@ class NativeBattleState:
         return b''.join(chunks)
 
 
+@_retain_state_type
 @dataclass
 class UnscathedLatch:
     """Native1E9 lifecycle, separate from current HP and protection.
@@ -303,6 +332,7 @@ class UnscathedLatch:
         self.value = False
 
 
+@_retain_state_type
 @dataclass(frozen=True)
 class FactoryEntry:
     """Explicit native controller metadata; no defaults inferred from a row.
@@ -344,6 +374,7 @@ class FactoryEntry:
             raise UnsupportedResult('Actual native fled state is required')
 
 
+@_retain_state_type
 @dataclass(frozen=True)
 class StateQueries:
     """Real runtime stat and native ability-controller queries.

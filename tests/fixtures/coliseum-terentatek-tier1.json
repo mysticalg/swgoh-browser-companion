@@ -1,0 +1,257 @@
+{
+  "kind": "Sanitized native Terentatek tier1 enemy-only BattleData projection",
+  "mission": {
+    "campaign": "ERA",
+    "map": "COLISEUM",
+    "node": "TERENTATEK",
+    "difficulty": 4,
+    "mission": "DIFF01"
+  },
+  "enemyEncounters": [
+    {
+      "id": "1",
+      "cells": [
+        {
+          "id": "captured-terentatek-0",
+          "definition": "PVE_TERENTATEK:COLISEUM_NORMAL",
+          "slot": 0,
+          "role": 2,
+          "inheritedSource": "",
+          "selectable": true,
+          "deathRequiredForEncounter": true,
+          "overkillItem": false,
+          "battleStats": [
+            {
+              "id": 5,
+              "legacyDecimal": 1500000,
+              "unscaled": 15000000000,
+              "scalar": null,
+              "value": "150",
+              "normalizationIssue": null
+            },
+            {
+              "id": 1,
+              "legacyDecimal": 140000000,
+              "unscaled": 1400000000000,
+              "scalar": null,
+              "value": "14000",
+              "normalizationIssue": null
+            },
+            {
+              "id": 6,
+              "legacyDecimal": 5300000,
+              "unscaled": 53000000000,
+              "scalar": null,
+              "value": "530",
+              "normalizationIssue": null
+            },
+            {
+              "id": 7,
+              "legacyDecimal": 5300000,
+              "unscaled": 53000000000,
+              "scalar": null,
+              "value": "530",
+              "normalizationIssue": null
+            },
+            {
+              "id": 8,
+              "legacyDecimal": 350000,
+              "unscaled": 3500000000,
+              "scalar": null,
+              "value": "35",
+              "normalizationIssue": null
+            },
+            {
+              "id": 9,
+              "legacyDecimal": 350000,
+              "unscaled": 3500000000,
+              "scalar": null,
+              "value": "35",
+              "normalizationIssue": null
+            },
+            {
+              "id": 17,
+              "legacyDecimal": 10000,
+              "unscaled": 100000000,
+              "scalar": null,
+              "value": "1",
+              "normalizationIssue": null
+            },
+            {
+              "id": 18,
+              "legacyDecimal": 5000,
+              "unscaled": 50000000,
+              "scalar": null,
+              "value": "0.5",
+              "normalizationIssue": null
+            },
+            {
+              "id": 10,
+              "legacyDecimal": 500000,
+              "unscaled": 5000000000,
+              "scalar": null,
+              "value": "50",
+              "normalizationIssue": null
+            },
+            {
+              "id": 11,
+              "legacyDecimal": 500000,
+              "unscaled": 5000000000,
+              "scalar": null,
+              "value": "50",
+              "normalizationIssue": null
+            },
+            {
+              "id": 35,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 36,
+              "legacyDecimal": 2500,
+              "unscaled": 25000000,
+              "scalar": null,
+              "value": "0.25",
+              "normalizationIssue": null
+            },
+            {
+              "id": 51,
+              "legacyDecimal": -200,
+              "unscaled": -2000000,
+              "scalar": null,
+              "value": "-0.02",
+              "normalizationIssue": null
+            }
+          ],
+          "statControls": {
+            "multiplier": null,
+            "multiplierStats": [],
+            "table": "",
+            "skipOverwrite": false,
+            "eraLevel": 10,
+            "statGroups": false,
+            "equipment": false,
+            "mods": false,
+            "relicTier": 1
+          },
+          "level": 7,
+          "gear": 2,
+          "skills": [],
+          "state": null
+        }
+      ],
+      "targeting": {
+        "tactic": 4,
+        "weightSet": "default_pve",
+        "squadType": 1
+      },
+      "unitStates": []
+    }
+  ],
+  "definitions": [
+    {
+      "id": "PVE_TERENTATEK:COLISEUM_NORMAL",
+      "prefab": "unit.char_terentatek_col_pre",
+      "base": "PVE_TERENTATEK",
+      "combatType": 1,
+      "forceAlignment": 3,
+      "unitClass": 6,
+      "squadPositionPriority": 0,
+      "actionCountMin": 1,
+      "actionCountMax": 1,
+      "rarity": 8,
+      "primaryStat": 2,
+      "progression": "standard-stat-table",
+      "categories": [
+        "alignment_dark",
+        "role_tank",
+        "role_raidboss",
+        "selftag_terentatek",
+        "coliseum_boss"
+      ],
+      "baseStats": [
+        {
+          "id": 2,
+          "legacyDecimal": 250000,
+          "unscaled": 2500000000,
+          "scalar": null,
+          "value": "25",
+          "normalizationIssue": null
+        },
+        {
+          "id": 3,
+          "legacyDecimal": 180000,
+          "unscaled": 1800000000,
+          "scalar": null,
+          "value": "18",
+          "normalizationIssue": null
+        },
+        {
+          "id": 4,
+          "legacyDecimal": 160000,
+          "unscaled": 1600000000,
+          "scalar": null,
+          "value": "16",
+          "normalizationIssue": null
+        }
+      ],
+      "tierStats": [],
+      "skillReferences": [],
+      "abilityReferences": [
+        {
+          "kind": "basic",
+          "id": "basicability_terentatek_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_terentatek01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_terentatek02_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_terentatek01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_coliseumboss01",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        }
+      ]
+    }
+  ]
+}

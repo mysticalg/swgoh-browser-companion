@@ -22,7 +22,8 @@ class BattleReceiptTests(unittest.TestCase):
   for kind in (2,3,9,11,12):
    with self.subTest(kind=kind):
     session,tracker=self.snapshot()
-    tracker.apply('BattleRpc','BattleStart',field(7,kind),{1:[DATA]})
+    request=field(7,kind)+(field(6,'fixture-event:instance')+field(11,'1') if kind==9 else b'')
+    tracker.apply('BattleRpc','BattleStart',request,{1:[DATA]})
     self.assertTrue(tracker.valid,tracker.stop_reason)
     self.assertEqual(tracker.stats['fallbacks'],0)
 
