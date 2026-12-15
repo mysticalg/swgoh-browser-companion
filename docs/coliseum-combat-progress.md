@@ -1,6 +1,6 @@
 # Headless Coliseum combat progress
 
-Status on 15 December 2026: proper combat is the central default (`properCombat: true`). After the first batch, guarded history repair and second batch described below, the third batch completed successfully for all seven signed-in accounts. It submitted five more earned-score results, exhausted the remaining supported free attempts, and used exactly two full account snapshots per signed-in account with zero fallbacks. Shahnit's saved session remains inactive and performed no account reads or battles. The callback fix, native defeat override and adaptive earned-resource upgrades are integrated on main with 530 checks passing.
+Status on 15 December 2026: proper combat is the central default (`properCombat: true`). All eight saved accounts have now completed their current supported free attempts: seven in the earlier group audit, then Shahnit in a separate selected-account run after relinking. Every normal run used exactly two full account snapshots per signed-in account with zero fallbacks. Shahnit's follow-up submitted seven verified results, including two victories, and confirmed a current best of 30,431. The callback fix, native defeat override and adaptive earned-resource upgrades are integrated on main with 530 checks passing.
 
 Smart and manual Dailies use proper combat for one battle only when the daily is outstanding; the later selected Coliseum stage can continue the same Smart run up to fifteen total free attempts. The first individual live battle verified Brill's saved 2,576-point score. That result and the failed batch are separate observations.
 
@@ -95,11 +95,23 @@ The terminal third-run artifact reports fourteen full account snapshots, five `B
 | HandoCumriseian | `21,145` defeat | `24,467` |
 | Wonky Greaseburger | `16,992`, `34,230`, `18,020`, `31,394` defeats | `34,230` |
 
-The other five signed-in accounts—Brill Adrien, C3pee0, Doughpot Slimo, HandSolo and Sebulbah—confirmed exhausted free attempts and entered zero additional battles. This is successful completion of the current supported free caps across the first three batches, not eight-account success: Shahnit still needs a fresh linked session.
+The other five signed-in accounts—Brill Adrien, C3pee0, Doughpot Slimo, HandSolo and Sebulbah—confirmed exhausted free attempts and entered zero additional battles. At this observation the first three batches had completed seven accounts; Shahnit's separate later follow-up is recorded below.
 
 The ordered Wonky report also verifies adaptive owned upgrades in one live two-snapshot scope: Moroff upgraded from Era 15 to 19, two accepted battles ran, Moroff upgraded again from 19 to 21, then the final two battles ran. Hando upgraded Moroff from Era 15 to 21 before his last entry. Both reports reconcile their costs and final account state. Wonky's submitted total for these four battles was 100,636 points; 34,230 is his saved current best, not that sum.
 
 The preserved terminal artifact is `coliseum-third-all-account-batch.json`. The fixed callback path completed new live battles; the earlier consumed retreats were neither replayed nor resubmitted. These results do not extend admission to ENDLESS, another boss, another party or an expired session.
+
+## Selected Shahnit follow-up after relinking
+
+After the user relinked Shahnit, the selected-account Smart Coliseum run completed successfully. The terminal `coliseum-proper-live-227215368.json` report contains exactly one account row, Shahnit Sleemo, and was independently verified at `2026-12-15T23:04:03Z`. It records seven `BattleStart` and seven `BattleFinish` requests, two full account snapshots, fifteen local updates, zero fallbacks, zero log gaps and zero crystals. All seven played rows are verified; the account report confirms both saved state and score entry, with `availability: exhausted`. No other account was run and no upgrade was performed.
+
+| Tier | Executed results |
+| --- | --- |
+| 1 | Victory: `14,000` |
+| 2 | Victory: `27,000` |
+| 3 | Defeats: `27,555`, `30,431`, `26,342`, `28,872`, `27,738` |
+
+Shahnit's confirmed Tier 3 best is 30,431 at rank 249; the seven submitted scores sum to 181,938. His free attempts are exhausted. The final audit, `coliseum-final-verification.json`, now records eight completed accounts and zero blocked accounts, retaining each account's score-proof report and verification time. It preserves the historical third-group counts of fourteen snapshots and five battles, and separately attributes Shahnit's later two snapshots and seven battles. This establishes completion across the earlier seven-account audit and selected follow-up, not a new eight-account group run or verification of unrelated Smart Complete activities.
 
 ## Completed offline encounters
 
@@ -167,7 +179,7 @@ The driver can continue a daily-stage call requesting one battle into a later ca
 
 Smart's daily stage and manual Dailies now call the same central one-battle route only if the Coliseum daily remains outstanding. Other selected dailies finish before the optional remaining-attempt stage. The dedicated Coliseum control and Smart labels describe supported free battles and owned-material upgrades; unsupported bosses or rosters report their reason rather than silently falling back to minimal scoring. Explicit legacy minimal-entry requests remain separate from the default.
 
-The production UI build passed, and the original rollout suite passed with one skip (433 tests reported). The first individual result, failed first batch, guarded history reconciliation and completed second and third batches establish their separate live evidence above. The current integrated callback, resolution and adaptive-upgrade release passed 530 combined checks. All seven signed-in accounts completed the third run; the eighth remains blocked by its inactive saved session.
+The production UI build passed, and the original rollout suite passed with one skip (433 tests reported). The first individual result, failed first batch, guarded history reconciliation, completed second and third batches, and selected Shahnit follow-up establish their separate live evidence above. The current integrated callback, resolution and adaptive-upgrade release passed 530 combined checks. All eight saved accounts now have independently verified completion of their current supported free attempts.
 
 ## Two account snapshots: tests versus live evidence
 
@@ -179,7 +191,7 @@ It checks two full account snapshots, four local action updates, zero snapshot f
 
 The same-Smart continuation test in `test_coliseum_combat_driver.py` runs the one-battle daily call followed by the fifteen-battle score call with real local receipt adapters and mocked combat/finish. It asserts exactly `GetInitialData → (BattleStart → BattleFinish) × 15 → GetInitialData`, one upgrade pass, thirty local action updates, zero fallbacks and final verification of all acknowledged tokens. It does not establish live played-battle success.
 
-The first proper live battle used two full snapshots, three local updates and zero fallbacks, with saved-account and score-entry confirmation. Each of the first, second and third all-account batches used exactly fourteen full snapshots across seven signed-in accounts, two each, with zero fallbacks; Shahnit's inactive session caused no account read. The second batch closed all 45 entries or retreats within its fourteen reads; the third closed five entries within its own fourteen. The intervening history reconciliation used twelve additional full snapshots across its six independent read-only actions, two each, with zero battle requests or fallbacks. Those repair reads are separate from the normal batches. The read-only settings and input-capture diagnostics also used two snapshots. All seven signed-in accounts exhausted their current supported native free caps across these runs; no single live fifteen-entry run is established here. Smart Complete's existing final account snapshot supplies confirmation without per-attempt account refreshes.
+The first proper live battle used two full snapshots, three local updates and zero fallbacks, with saved-account and score-entry confirmation. Each of the first, second and third all-account batches used exactly fourteen full snapshots across seven signed-in accounts, two each, with zero fallbacks; Shahnit's then-inactive session caused no account read. The second batch closed all 45 entries or retreats within its fourteen reads; the third closed five entries within its own fourteen. Shahnit's later selected-account follow-up separately closed seven entries within two full snapshots, with zero fallbacks. The intervening history reconciliation used twelve additional full snapshots across its six independent read-only actions, two each, with zero battle requests or fallbacks. Those repair reads are separate from the normal batches. The read-only settings and input-capture diagnostics also used two snapshots. All eight accounts exhausted their current supported native free caps across these runs; no single live fifteen-entry run is established here. Smart Complete's existing final account snapshot supplies confirmation without per-attempt account refreshes.
 
 ## Existing live input evidence
 
@@ -199,4 +211,4 @@ The native source is installed build `0.41.1`, GameAssembly SHA-256 `be3cbbec762
 
 Opening order is sourced from player uniques at `19AEAE0`, opponent uniques at `19B2E40` and StartEncounter at `19B0080`. Coliseum points use `1855180` and `1855570`; source damage uses `13DAB60`. Native GameData fields `19` and `35` supply weight sets and preferred targeting criteria. The 62 query mappings are independently checked against the current native/protocol enum constants. Source hashes and exact row checks are retained in `helper/coliseum-combat-qualification.json.gz` and the narrow `helper/coliseum-terentatek-qualification.json.gz` extension. Both bind the audited segments `gvS4reOhRP-BYwt2wV0Izg` and `ZFUcTlojRiCT6tJj6d2c8w`; the observed live segment is the latter.
 
-The sealed identity-domain optimization preserves executed gameplay, records and RNG; its counterfactual weak benchmark improved from 22.32 to 13.01 seconds. The central default and daily routing are enabled. All seven signed-in accounts have now completed their current supported free attempts with two full snapshots per normal run, including the verified callback and adaptive-upgrade fixes. Shahnit remains blocked by an inactive saved session; ENDLESS and other unqualified encounters remain outside admission. No successful eight-account run or single live fifteen-entry completion is claimed.
+The sealed identity-domain optimization preserves executed gameplay, records and RNG; its counterfactual weak benchmark improved from 22.32 to 13.01 seconds. The central default and daily routing are enabled. All eight saved accounts have now completed their current supported free attempts with two full snapshots per normal run, including Shahnit's separately verified follow-up after relinking. ENDLESS and other unqualified encounters remain outside admission. No new eight-account group run or single live fifteen-entry completion is claimed.
