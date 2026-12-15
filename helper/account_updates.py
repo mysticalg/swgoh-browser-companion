@@ -238,7 +238,8 @@ def enriched_snapshot(session,profile,scope):
  if reusable and cached and cached[0]==key:
   account_planning.record(session,'previewCacheHits');return copy.deepcopy(cached[1])
  started=time.perf_counter()
- result=session.enrich_profile(profile)
+ import preview_profile
+ result=preview_profile.run(session.enrich_profile,profile)
  account_planning.record(session,'previewBuilds');account_planning.record(session,'previewBuildSeconds',time.perf_counter()-started)
  import telemetry_history
  telemetry_history.record_snapshot(result)
