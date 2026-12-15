@@ -10,6 +10,12 @@ def rows():return [dict(id=key,description=description,current=current,target=ta
 def match():return dict(mapId='map',defenses=[{}],usedUnitIds=[],frozenRoster=[dict(id=base,definition=base+':SEVEN_STAR',skills={skill:tier} if skill else {},level=85,gear=13) for base,skill,tier in (('ASAJVENTRESS','basicskill_ASAJVENTRESS',5),('CANDEROUSORDO','basicskill_CANDEROUSORDO',1),('T3_M4','specialskill_t3_m4_01',1),('MISSIONVAO','basicskill_MISSIONVAO',2),('ZAALBAR',None,0))])
 
 class RemainingEffects(unittest.TestCase):
+ def test_daze_survives_the_real_pending_quest_classifier(self):
+  import types
+  objective=dict(id='Achievement_TacticalGenius_8',parentId='Achievement_TacticalGenius_8',name='Tactical Genius: Daze Enemies',description='Daze enemies 20 times in Grand Arena',current=0,target=20,ready=False,claimed=False,shardRequirements=[])
+  with patch.object(qc,'candidates',return_value=[objective]):
+   pending=quests.pending(types.SimpleNamespace(_initial={}),dict(serverTime=1000,roster=[]))
+  self.assertEqual(len(pending),1);self.assertEqual(pending[0]['gacRequirement']['nativeEffect'],'daze_debuff');self.assertEqual(pending[0]['kind'],'manual-gac')
  def test_native_party_covers_five_families_with_exact_effect_tags(self):
   with patch.dict(ga.DATA,{'maps':{'map':dict(configId='5v5')}}):plan,reason=quests.select_squad(match(),rows())
   self.assertIsNone(reason);self.assertEqual({r['id'] for r in plan['targets']},{r['id'] for r in rows()});self.assertLessEqual(len(plan['units']),5)

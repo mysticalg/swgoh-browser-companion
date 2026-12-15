@@ -275,13 +275,13 @@ def conditions(initial,profile):
   # path: that can consume energy while leaving the achievement unchanged.
   # Keep them visible as an explicit official-battle requirement until the
   # native GAC battle transport and result schema are captured.
-  gac_condition=re.fullmatch(r'(?:Inflict \d+ debuffs|Gain \d+ bonus moves or assists|Remove Turn Meter \d+ times|Stun enemies \d+ times|Dispel allies \d+ times|Gain (?:Protection Up|Retribution|Unique buffs) \d+ times) in Grand Arena\.?',desc,re.I)
+  gac_condition=re.fullmatch(r'(?:Inflict \d+ debuffs|Gain \d+ bonus moves or assists|Remove Turn Meter \d+ times|(?:Stun|Daze) enemies \d+ times|Dispel allies \d+ times|Gain (?:Protection Up|Retribution|Unique buffs) \d+ times) in Grand Arena\.?',desc,re.I)
   # GAC has many rotating feat phrasings, including squad composition,
   # offense, territory and ability variants.  Until the native PvP battle
   # transport/result schema is captured, guard every combat-shaped GAC row so
   # it cannot be sent through the ordinary campaign BattleStart/BattleFinish
   # path or disappear as an unclassified condition.
-  gac_combat=re.search(r'\bGrand Arena\b',desc,re.I) and re.search(r'\b(?:attempt|inflict|gain|remove|stun|dispel|win|defeat|attack|play|enter|conquer|revive|clear|use)\b',desc,re.I)
+  gac_combat=re.search(r'\bGrand Arena\b',desc,re.I) and re.search(r'\b(?:attempt|inflict|gain|remove|stun|daze|dispel|win|defeat|attack|play|enter|conquer|revive|clear|use)\b',desc,re.I)
   if gac_condition or gac_combat:
    from grand_arena_quests import requirement
    from gac_quest_requirements import blocked_reason
