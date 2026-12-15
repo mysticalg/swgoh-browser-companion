@@ -394,7 +394,7 @@ function renderConfirmedCantinaLabels(kind,rows){
  }
  if(sceneViews?.isClassic()===Boolean(kind==='classic')&&sceneViews?.getSelection().view==='cantina')activateCantinaLabels(kind);
  for(const account of cantinaRoster){const label=targetLabels.find(row=>row.element.dataset.cantinaAccount===String(account.allyCode))?.element;if(label)updateCantinaIdentity(label,account);}
- $('#cantina-roster-status').textContent=cantinaRoster.length?`${cantinaRoster.length} saved accounts · four confirmed-owned characters per account; select a player to inspect`:'Waiting for complete confirmed saved-account rosters.';
+ if(sceneViews?.getSelection().view==='cantina'&&sceneViews.isClassic()===Boolean(kind==='classic'))$('#cantina-roster-status').textContent=cantinaRoster.length?`${cantinaRoster.length} saved accounts · ${rows.length}/${sceneViews.getCohort().length} NPCs · limit ${sceneViews.getPopulationLimit()}`:'Waiting for complete confirmed saved-account rosters.';
 }
 function renderModernCantinaLabels(){renderConfirmedCantinaLabels('modern',sceneViews?.getCantinaActors('modern')||[]);}
 function clearCantinaRoster(){
