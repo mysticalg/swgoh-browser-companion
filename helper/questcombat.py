@@ -11,7 +11,7 @@ from farming import energy
 from battles import win_payload
 from rewards import RewardTotals
 from operation_log import emit
-from quest_requirements import collected
+from quest_requirements import collected,collection_totals
 import quest_blocker_cache
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
@@ -214,6 +214,11 @@ OFFICIAL_BATTLE_ROUTES={
 
 def conditions(initial,profile):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
+ totals=None
+ def collection_count(base):
+  nonlocal totals
+  if totals is None:totals=collection_totals(decode(first(initial,5,b'')))
+  return collected(initial,base,totals=totals)
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
   desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;enemy_mission=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None;minimum_unit_rarity=None
@@ -504,7 +509,7 @@ def conditions(initial,profile):
      alternatives=group_bases
    if alternatives:
     base=next((b for b in alternatives if b in owned),None)
-    if base is None:base=max(alternatives,key=lambda b:(collected(initial,b),b))
+    if base is None:base=max(alternatives,key=lambda b:(collection_count(b),b))
     required_bases=[base]
     category=member_category or next((c for c in DATA['units'].get(base,{}).get('categories',[]) if c.startswith('selftag_')),None)
     if member_category:
@@ -554,11 +559,11 @@ def conditions(initial,profile):
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
   combat_reason=reason
-  missing=[r for r in q['shardRequirements'] if collected(initial,r['base'])<r['quantity']]
+  missing=[r for r in q['shardRequirements'] if collection_count(r['base'])<r['quantity']]
   claim_reason=None
   if missing:
    if kind=='manual-effect':kind='unsupported-effect'
-   claim_reason='Reward claim: '+'; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collected(initial,r['base'])} collected" for r in missing)
+   claim_reason='Reward claim: '+'; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collection_count(r['base'])} collected" for r in missing)
   elif q.get('claimBlocked'):claim_reason='Reward claim: '+q['claimBlocked']
   reason='; '.join(r for r in (combat_reason,claim_reason) if r) or None
   rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason,combatReason=combat_reason,claimReason=claim_reason,shardRequirements=q['shardRequirements']))
