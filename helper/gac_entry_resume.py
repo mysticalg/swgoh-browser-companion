@@ -5,8 +5,9 @@ The ledger must still be 'starting', proving this caller never sent a finish.
 All attacker identities must be consumed, the exact target natively locked,
 and the retained enemy cells must match that target. Any ambiguity blocks.
 """
-import hashlib,re,sys
-from protocol import decode,first,text,field,account_snapshot,finish_snapshot
+import hashlib,re,sys,time
+from protocol import decode,first,text,field,account_snapshot
+from free_rewards import seconds
 import smart_snapshot,grand_arena as ga,grand_arena_quests as quests,gac_quest_journal as ledger
 from battles import win_payload
 from rewards import RewardTotals
@@ -42,6 +43,10 @@ def recorded_failure(session,attempt_id):
  detail=result.get('details',{}).get('Grand Arena setup and attack quests',{})
  return next((r for r in detail.get('results',[]) if r.get('attemptId')==attempt_id and r.get('failureType')=='RuntimeError' and r.get('requestPhase')=='BattleStart' and r.get('battleEntryConfirmed') is False),None)
 
+def phase_is_open(match,event_deadline,observed,sampled,session):
+ now=max(getattr(session,'server_time',0),observed+max(0,time.monotonic()-sampled))
+ return match['joined'] and match['phaseCode']==2 and match['startsAt']<=now<match['endsAt'] and (not event_deadline or now<event_deadline)
+
 @smart_snapshot.tracked(end_only=True)
 def run(session,payload,progress):
  if set(payload)!={'attemptId','entrySha256','requestSha256'} or not re.fullmatch('[a-f0-9]{32}',payload.get('attemptId','')) or any(not re.fullmatch('[a-f0-9]{64}',payload.get(k,'')) for k in ('entrySha256','requestSha256')):
@@ -49,6 +54,8 @@ def run(session,payload,progress):
  profile=account_snapshot(session);player=text(session._initial,1)
  response=session.rpc('TerritoryRpc','GetTerritoryMapStatuses',field(1,10));match,_=ga._find_match(response,session,profile)
  if not match:raise RuntimeError('No current joined attack phase; retained entry was not resumed')
+ observed=max(profile['serverTime'],getattr(session,'server_time',0));sampled=time.monotonic()
+ event_deadline=next((seconds(first(decode(r),4)) for r in response.get(4,[]) if text(decode(r),1)==match['eventId']),0)
  journal=ledger.for_session(session);key=journal.key(player,match);state=journal.state(key)
  attempts=[a for a in state['attempts'] if a['id']==payload['attemptId']]
  if len(attempts)!=1 or attempts[0]['state']!='starting':raise RuntimeError('This attempt is not a retained unfinished entry; no finish replayed')
@@ -61,6 +68,8 @@ def run(session,payload,progress):
  if set(unit_ids)&defended:raise RuntimeError('Retained attackers conflict with friendly defenses; no finish sent')
  zone,target=locked_target(response,match,attempt['targetId'])
  if not target or target['playerId']!=match['opponentId'] or target['status']!=2 or zone['state'] not in (2,3) or not quests.character_target(target):raise RuntimeError('The exact admitted enemy squad is not natively locked; no finish sent')
+ if any(failure.get(k)!=match[k] for k in ('eventId','mapId','matchId','round','endsAt','opponentId','phaseCode')) or failure.get('zoneId')!=zone['id'] or failure.get('targetId')!=target['id'] or failure.get('unitIds')!=unit_ids:
+  raise RuntimeError('Captured entry admission differs from the current native context; no finish sent')
  data=getattr(session,'_last_battle_start_data',None)
  if not isinstance(data,bytes) or hashlib.sha256(data).hexdigest()!=payload['entrySha256']:raise RuntimeError('Retained entry receipt changed; no finish sent')
  data=quests.entry_data({1:[data]},match);encounters=decode(data).get(4,[])
@@ -76,12 +85,14 @@ def run(session,payload,progress):
  if hashlib.sha256(request).hexdigest()!=payload['requestSha256']:raise RuntimeError('The exact admitted start context changed; no finish sent')
  before={r['id']:quests.saved_progress(session,r) for r in plan['targets']}
  evidence=dict(battleDataSha256=payload['entrySha256'],nativeLockedTarget=True,nativeConsumedAttackerCount=len(unit_ids),optionalEncounterIdOmitted=not text(decode(encounters[0]),3))
+ if not phase_is_open(match,event_deadline,observed,sampled,session):raise RuntimeError('The known native attack deadline passed before recovery dispatch; no finish sent')
  journal.update(key,attempt['id'],'started',entryEvidence=evidence,reconciledFromRetainedEntry=True)
  finish=decode(win_payload(data,battle_type=9,stars=1));finish.pop(11,None)
  request=b''.join(field(n,v) for n,values in finish.items() for v in values)+field(10,quests.criteria(plan['targets'],plan['squad'],plan['maxSize']))
  local=getattr(session,'_smart_snapshot',None)
  if local is not None:local.gac_battle_context=(match['eventId'],match['matchId']);local.battle_type=9
  journal.update(key,attempt['id'],'finishing')
+ if not phase_is_open(match,event_deadline,observed,sampled,session):raise RuntimeError('The known native attack deadline passed before finish dispatch; uncertainty retained')
  receipt=session.rpc('BattleRpc','BattleFinish',request);journal.update(key,attempt['id'],'finished')
  totals=RewardTotals();totals.receive(receipt)
  result_rows=[dict(activity=r['description'],questId=r['id'],status='pending final account verification',before=r['current'],current=r['current'],savedBefore=before[r['id']],savedAfter=None,pendingFinalSnapshot=True,attemptId=attempt['id'],matchId=match['matchId'],targetId=target['id'],method='client-reported Grand Arena result; resumed exact retained entry',entryEvidence=evidence) for r in plan['targets']]

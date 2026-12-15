@@ -34,12 +34,14 @@ class ResumeTests(unittest.TestCase):
    data=field(1,123)+field(10,0)+field(4,field(1,target['squad']))
    session._last_battle_start_data=data;session._gac_failed_run_key='old-run'
    key=journal.key('me',source);attempt_id=journal.begin(key,session.used,target['id'],'old-run',1)
-   failure=dict(accountId='me',runId='old-run',requestSha256=start_hash)
+   failure=dict(accountId='me',runId='old-run',requestSha256=start_hash,zoneId=zone['id'],targetId=target['id'],unitIds=session.used,**{k:source[k] for k in ('eventId','mapId','matchId','round','endsAt','opponentId','phaseCode')})
    payload=dict(attemptId=attempt_id,entrySha256=hashlib.sha256(data).hexdigest(),requestSha256=start_hash)
    if mode=='missing-used':session.used=session.used[:-1]
    if mode=='different-receipt':payload['entrySha256']='0'*64
    if mode=='already-finishing':journal.update(key,attempt_id,'finishing')
    if mode=='wrong-context':failure['accountId']='other'
+   if mode=='wrong-opponent':failure['opponentId']='other'
+   if mode=='deadline-passed':stack.enter_context(patch.object(resume,'phase_is_open',return_value=False))
    stack.enter_context(patch.object(ledger,'for_session',return_value=journal))
    stack.enter_context(patch.object(resume,'recorded_failure',return_value=failure))
    stack.enter_context(patch.object(qc,'conditions',side_effect=lambda initial,profile:rows({'shield':session.quest})))
@@ -53,7 +55,7 @@ class ResumeTests(unittest.TestCase):
   self.assertEqual(session.calls.count('GetInitialData'),2);self.assertEqual(result['snapshotStats']['fallbacks'],0)
   self.assertEqual(result['results'][0]['status'],'progress verified');self.assertEqual(journal.state(key)['attempts'][0]['state'],'verified')
  def test_missing_or_conflicting_positive_evidence_never_sends_a_finish(self):
-  for mode in ('missing-used','different-receipt','already-finishing','wrong-context'):
+  for mode in ('missing-used','different-receipt','already-finishing','wrong-context','wrong-opponent','deadline-passed'):
    session,result,journal,key=self.run_case(mode)
    self.assertTrue(result['error']);self.assertNotIn('BattleStart',session.calls);self.assertNotIn('BattleFinish',session.calls)
  def test_native_optional_encounter_id_is_not_replaced_with_an_invented_id(self):
