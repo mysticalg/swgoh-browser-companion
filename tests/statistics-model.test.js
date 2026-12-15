@@ -7,6 +7,29 @@ import {confirmedCombatEvent,accumulateCombat} from '../statistics-combat.js';
 const code='111222333',base=1800000000000;
 const observation=(extra={},account=code)=>{const profile={allyCode:account,name:account,level:41,currencies:[{type:1,quantity:100},{type:2,quantity:20},{type:19,quantity:5}],energy:[{type:1,current:100},{type:6,current:100}],objectives:[{id:'q',tasks:[{id:'task',current:5}]}],...extra};return {code:account,profile,metrics:progressMetrics(profile)};};
 const latest=store=>store.rows.at(-1).metrics;
+
+test('plot sampling preserves original continuity and exact samples within the point bound',()=>{
+ const rows=Array.from({length:181},(_,i)=>({t:base+i*600000,metrics:{energy:i}})),plot=statisticsPlotPoints(rows,'energy');
+ assert.equal(plot.length,180);assert.equal(new Set(plot.map(point=>point.segment)).size,1);
+ assert.ok(plot.some((point,index)=>index&&point.t-plot[index-1].t>900000),'fixture skips an original timestamp');
+ for(const point of plot){const original=rows.find(row=>row.t===point.t);assert.equal(point.value,original.metrics.energy);}
+ assert.equal(plot[0].t,rows[0].t);assert.equal(plot.at(-1).t,rows.at(-1).t);
+});
+
+test('a null metric omitted by sampling still separates its surrounding segments',()=>{
+ const rows=Array.from({length:181},(_,i)=>({t:base+i*600000,metrics:{energy:i,credits:i}}));rows[90].metrics.energy=null;
+ const energy=statisticsPlotPoints(rows,'energy'),credits=statisticsPlotPoints(rows,'credits');
+ assert.equal(energy.length,180);assert.ok(energy.every(point=>point.t!==rows[90].t),'missing metric itself was omitted');
+ assert.notEqual(energy.find(point=>point.t===rows[89].t).segment,energy.find(point=>point.t===rows[91].t).segment);
+ assert.equal(new Set(credits.map(point=>point.segment)).size,1);
+});
+
+test('genuine intervals over fifteen minutes survive sampling and exact fifteen-minute intervals connect',()=>{
+ const rows=Array.from({length:181},(_,i)=>({t:base+i*600000+(i>=90?1200000:0),metrics:{energy:i}})),plot=statisticsPlotPoints(rows,'energy');
+ assert.equal(plot.length,180);assert.notEqual(plot.find(point=>point.t===rows[89].t).segment,plot.find(point=>point.t===rows[91].t).segment);
+ const boundary=statisticsPlotPoints([{t:base,metrics:{energy:1}},{t:base+900000,metrics:{energy:2}},{t:base+1800001,metrics:{energy:3}}],'energy');
+ assert.equal(boundary[0].segment,boundary[1].segment);assert.notEqual(boundary[1].segment,boundary[2].segment);
+});
 test('baselines are not earnings; currency and per-energy gains/spending remain separate',()=>{
  const store=newStatisticsStore();ingestStatistics(store,[observation()],[],base);assert.equal(latest(store).creditsGained,0);assert.equal(latest(store).questProgressGained,0);
  ingestStatistics(store,[observation({currencies:[{type:1,quantity:90},{type:2,quantity:25},{type:19,quantity:15}],energy:[{type:1,current:80},{type:6,current:110}],objectives:[{id:'q',tasks:[{id:'task',current:7}]}]})],[],base+20000);

@@ -47,6 +47,9 @@ export function ingestStatistics(store,profiles,events=[],now=Date.now(),combatE
 
 /** Time-based coordinates retain missing intervals and bound SVG complexity. */
 export function statisticsPlotPoints(points,key,limit=180){
- const rows=points.map(row=>({t:Number(row.t),value:finite(row.metrics?.[key])?Number(row.metrics[key]):null}));if(rows.length<=limit)return rows;
+ // Classify continuity before sampling: omitted points must neither create a
+ // time gap nor conceal a missing metric or an actual interval without samples.
+ let segment=0,previous=null;
+ const rows=points.map(row=>{const t=Number(row.t),value=finite(row.metrics?.[key])?Number(row.metrics[key]):null;if(value===null){previous=null;return {t,value,segment:null};}if(!previous||t-previous.t>900000)segment++;const point={t,value,segment};previous=point;return point;});if(rows.length<=limit)return rows;
  const step=(rows.length-1)/(limit-1),out=[];for(let i=0;i<limit;i++)out.push(rows[Math.round(i*step)]);return out;
 }
