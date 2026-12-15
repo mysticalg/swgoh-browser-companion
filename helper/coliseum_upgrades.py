@@ -1,7 +1,7 @@
 """Plan and verify owned Era levels for the selected Coliseum squad.
 
 The caller checks the active boss, available attempts and Apply upgrades.
-Each selected unit gets at most one full-chain request. Smart's account
+Each assessment sends at most one full-chain request per selected unit. Smart's account
 adapter projects its receipt, so this stage needs no intermediate download.
 No ordinary roster upgrades, loaned unit changes or purchases are requested.
 """
@@ -9,6 +9,38 @@ import job_control
 import questera
 from operation_log import emit
 from protocol import RpcError, account_snapshot, decode, field, first, text
+
+
+def resource_fingerprint(initial):
+    """Relevant held quantities/bonuses only; no account read or quote.
+
+    Normalize absent/zero rows and sort materials so unrelated rewards or
+    inventory ordering cannot trigger another full-chain assessment.
+    """
+    if len(initial.get(5, [])) != 1:
+        raise ValueError('Ambiguous Era upgrade inventory')
+    inventory = decode(initial[5][0])
+    currency, materials = None, {}
+    for tag in (9, 5):
+        for raw in inventory.get(tag, []):
+            row = decode(raw)
+            identity = first(row, 1, 1) if tag == 9 else text(row, 1)
+            if not (identity == 50 if tag == 9 else identity.startswith('era_upgrade_')):
+                continue
+            if (len(row.get(1, [])) != 1 or any(len(row.get(key, [])) > 1 for key in (2, 3))
+                    or any(type(first(row, key)) is not int or not 0 <= first(row, key) < 2**63
+                           for key in (2, 3))):
+                raise ValueError('Ambiguous Era upgrade resources')
+            amounts = first(row, 2), first(row, 3)
+            if tag == 9:
+                if currency is not None:
+                    raise ValueError('Duplicate Era upgrade currency')
+                currency = amounts
+            else:
+                if identity in materials:
+                    raise ValueError('Duplicate Era upgrade material')
+                materials[identity] = amounts
+    return currency or (0, 0), tuple(sorted((key, *amounts) for key, amounts in materials.items() if any(amounts)))
 
 
 def _counts(pairs):

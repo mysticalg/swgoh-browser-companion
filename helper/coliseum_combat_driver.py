@@ -35,11 +35,11 @@ def _context(session, plan, run_id):
 
 
 def _closed_entry(session, pending, *, identity, report, row, before, journal, token,
-                  upgrade_done, owner, job, accepted):
+                  upgrade_state, owner, job, accepted):
     """Retain every confirmed close, including a score-free supported retreat."""
     if pending is None:
         pending = dict(context=identity, report=report, rows=[], tokens=[], closedRows=[], closedTokens=[],
-            before=before, journal=journal, upgradeDone=upgrade_done,
+            before=before, journal=journal, upgradeDone=upgrade_state['checked'], upgradeState=upgrade_state,
             snapshotOwner=owner, snapshotRevision=getattr(owner, 'revision', None), jobToken=job)
         session._coliseum_proper_pending = pending
     pending.setdefault('closedRows', [])
@@ -51,6 +51,45 @@ def _closed_entry(session, pending, *, identity, report, row, before, journal, t
     pending['expected'] = deepcopy(roster.status(session._initial, int(session.server_time)))
     report['verificationPending'] = True
     return pending
+
+
+def _upgrade_checkpoint(session, profile, plan, report, progress, state, pending, journal, run_id):
+    """Requote only changed native resources within this live Smart owner."""
+    owner = getattr(session, '_smart_snapshot', None)
+    if (not isinstance(owner, smart_snapshot.LocalSnapshot) or not owner.end_only
+            or not owner.valid or owner.profile is None or owner.stop_reason):
+        raise ValueError('Owned Era upgrades require the valid local account snapshot')
+    reason = journal.blocked(_context(session, plan, run_id),
+        acknowledged=tuple(pending['tokens']) if pending is not None else (), account_wide=True)
+    if reason:
+        raise ValueError(reason)
+    resources = upgrades.resource_fingerprint(session._initial)
+    if state['checked'] and state['resources'] == resources:
+        return profile, False
+    profile, result = upgrades.run(session, profile, plan['upgradeBases'], progress)
+    report['results'].extend(result['results'])
+    report['upgraded'] = report.get('upgraded', 0) + result['upgraded']
+    spent = dict(report.get('spent', {}))
+    for kind, amount in result['spent'].items():
+        spent[kind] = spent.get(kind, 0) + amount
+    report['spent'] = spent
+    if result['error']:
+        raise ValueError(result['error'])
+    # Record the post-spend fingerprint. Our own debit is not newly earned
+    # inventory and must not cause a second assessment on the next iteration.
+    state.update(checked=True, resources=upgrades.resource_fingerprint(session._initial))
+    if pending is not None:
+        pending['upgradeDone'] = True
+    return profile, bool(result['upgraded'])
+
+
+def _rebuild_after_upgrade(session):
+    now = live_clocks.session_timestamp(session)
+    plan = plans.plan(session._initial, now)
+    if plan is None:
+        raise ValueError('The Coliseum plan is no longer available after the owned Era upgrade')
+    context = environment.read(session, plan)
+    return plan, context, capture.providers(context, plan, session._initial)
 
 
 def _entry_rejection(failure, entry_submitted):
@@ -187,6 +226,8 @@ def _resume_pending(session, pending, owner, job, run_id, now):
             and type(tokens) is list and 0 < len(tokens) <= 15 and type(rows) is list
             and type(report.get('battles')) is int and len(rows) == len(tokens) == report['battles']
             and type(pending.get('upgradeDone')) is bool
+            and type(pending.get('upgradeState')) is dict
+            and type(pending['upgradeState'].get('checked')) is bool
             and all(any(item is row for item in report.get('results', [])) for row in rows)):
         raise ValueError(message)
     identity, expected = pending['context'], pending['expected']
@@ -258,16 +299,13 @@ def run(session, profile, *, maximum, upgrade, progress):
         rows.append(dict(activity='Coliseum battles', status='blocked', reason=reason))
         report['error'] = reason
         return profile, report
-    upgrade_done = pending['upgradeDone'] if pending is not None else False
-    if upgrade and not upgrade_done:
-        profile, result = upgrades.run(session, profile, plan['upgradeBases'], progress)
-        rows.extend(result['results'])
-        report.update(upgraded=result['upgraded'], spent=result['spent'])
-        upgrade_done = True
-        if pending is not None:
-            pending['upgradeDone'] = True
-        if result['error']:
-            report['error'] = result['error']
+    upgrade_state = pending['upgradeState'] if pending is not None else dict(checked=False, resources=None)
+    if upgrade:
+        try:
+            profile, _ = _upgrade_checkpoint(session, profile, plan, report, progress,
+                upgrade_state, pending, journal, run_id)
+        except (ValueError, TypeError, KeyError, ArithmeticError) as failure:
+            report['error'] = 'Coliseum owned Era upgrades: ' + str(failure)
             return profile, report
     first_status = pending['before'] if pending is not None else None
     for _ in range(maximum - report['battles']):
@@ -284,6 +322,11 @@ def run(session, profile, *, maximum, upgrade, progress):
         try:
             context = environment.read(session, plan)
             providers = capture.providers(context, plan, session._initial)
+            if upgrade:
+                profile, changed = _upgrade_checkpoint(session, profile, plan, report, progress,
+                    upgrade_state, pending, journal, run_id)
+                if changed:
+                    plan, context, providers = _rebuild_after_upgrade(session)
         except (ValueError, TypeError, KeyError, ArithmeticError) as failure:
             report['error'] = 'Coliseum combat preflight: ' + str(failure)
             rows.append(dict(activity='Coliseum battles', status='blocked', reason=str(failure)))
@@ -350,7 +393,7 @@ def run(session, profile, *, maximum, upgrade, progress):
                 journal.update(token, 'finished')
                 row.update(status='retreated', reason=reason, rawEarnedScore=result.get('score'), scoreSubmitted=False)
                 pending = _closed_entry(session, pending, identity=identity, report=report, row=row,
-                    before=first_status, journal=journal, token=token, upgrade_done=upgrade_done,
+                    before=first_status, journal=journal, token=token, upgrade_state=upgrade_state,
                     owner=owner, job=job, accepted=False)
                 report['error'] = 'Coliseum local battle stopped: ' + reason
                 break
@@ -374,7 +417,7 @@ def run(session, profile, *, maximum, upgrade, progress):
             report.update(earnedScore=report['earnedScore'] + prepared.score, verificationPending=True,
                           **totals.snapshot())
             pending = _closed_entry(session, pending, identity=identity, report=report, row=row,
-                before=first_status, journal=journal, token=token, upgrade_done=upgrade_done,
+                before=first_status, journal=journal, token=token, upgrade_state=upgrade_state,
                 owner=owner, job=job, accepted=True)
             expected = pending['expected']
             profile = account_snapshot(session)
@@ -399,7 +442,7 @@ def run(session, profile, *, maximum, upgrade, progress):
                     journal.update(token, 'finished')
                     row.update(status='retreated', reason=str(failure), scoreSubmitted=False)
                     pending = _closed_entry(session, pending, identity=identity, report=report, row=row,
-                        before=first_status, journal=journal, token=token, upgrade_done=upgrade_done,
+                        before=first_status, journal=journal, token=token, upgrade_state=upgrade_state,
                         owner=owner, job=job, accepted=False)
                     report['error'] = 'Coliseum local result stopped: ' + str(failure)
                     break
@@ -414,6 +457,23 @@ def run(session, profile, *, maximum, upgrade, progress):
                        reason=f'Coliseum server code {rejection.code}; no retry' if rejected else str(failure))
             report['error'] = 'Coliseum battle or result could not be confirmed; stopped without retrying: ' + str(failure)
             break
+    # A bounded successful stage may end immediately after earning inputs.
+    # Spend those only while its next plan is still supported and preflighted;
+    # an unsupported retreat/error/closed window never authorizes more writes.
+    if upgrade and report['error'] is None and pending is not None and report['battles'] >= maximum:
+        try:
+            now = live_clocks.session_timestamp(session)
+            plan = plans.plan(session._initial, now)
+            if plan is not None:
+                context = environment.read(session, plan)
+                capture.providers(context, plan, session._initial)
+                context.at_time(live_clocks.session_timestamp(session))
+                profile, changed = _upgrade_checkpoint(session, profile, plan, report, progress,
+                    upgrade_state, pending, journal, run_id)
+                if changed:
+                    _rebuild_after_upgrade(session)
+        except (ValueError, TypeError, KeyError, ArithmeticError) as failure:
+            report['error'] = 'Coliseum owned Era upgrades: ' + str(failure)
     return profile, report
 
 
