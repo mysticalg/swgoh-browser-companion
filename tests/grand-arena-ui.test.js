@@ -37,6 +37,7 @@ test('automatic and optional manual actions bind the rendered selected account b
 
 test('explicit all-alts action stays aggregate and never displays a foreground account report',()=>{
  const data=fixture();data.allAccounts=true;data.actionResults['grandArena.auto']={results:[{activity:'Foreign account secret',status:'progress verified'}]};
+ data.foregroundActionResults=data.actionResults;
  withView(data,(box,calls)=>{
   button(box,'Run current phase').onclick();
   assert.deepEqual(calls,[['/api/accounts/run',{path:'/api/action/grandArena.auto',payload:{}},false]]);
@@ -116,5 +117,42 @@ test('manual verification remains available and renders only returned quest and 
   assert.match(box.textContent,/unverified: No changed native battle result/);
   assert.match(box.textContent,/quest: 0 → 0/);
   assert.doesNotMatch(box.textContent,/reward claimed/);
+ });
+});
+
+test('inspecting the connected account still displays its foreground Smart and Grand Arena reports',()=>{
+ const raw=fixture();raw.actionResults={...smartReport({automaticPhase:'Attack',battles:1,results:[{activity:'Prestigious quest',status:'progress verified',before:7,current:8}]}),'grandArena.auto':{automaticPhase:'Attack',battles:1,results:[{activity:'Connected participation',status:'participation verified'}]}};
+ raw.actionResults['smart.run'].grandArenaRewardPickup={results:[{questId:'prestigious',status:'claimed',confirmation:'native inventory grant receipt',rewards:[{name:'Credits',quantity:25}]}]};
+ const inspected=scopedAccountData(raw,{code:'129887768',cached:{allyCode:'129887768',name:'Brill Adrien'}});
+ withView(inspected,box=>{
+  assert.match(box.textContent,/Last Smart Complete Grand Arena report · Connected account/);
+  assert.match(box.textContent,/Last direct helper report · Connected account/);
+  assert.match(box.textContent,/Prestigious quest: progress verified · 7 → 8/);
+  assert.match(box.textContent,/Connected participation: participation verified/);
+  assert.match(box.textContent,/Reward prestigious: claimed · native inventory grant receipt/);
+ });
+});
+
+test('matching foreground and selected-account actions remain separate histories without choosing a newer result',()=>{
+ const raw=fixture();raw.actionResults['grandArena.auto']={battles:1,results:[{activity:'Foreground quest',status:'progress verified'}]};
+ raw.accountRuns={'129887768':{path:'/api/action/grandArena.auto',updatedAt:999,accounts:[{allyCode:'129887768',result:{battles:0,results:[{activity:'Selected job',status:'waiting'}]}}]}};
+ const inspected=scopedAccountData(raw,{code:'129887768',cached:{allyCode:'129887768'}});
+ withView(inspected,box=>{
+  assert.match(box.textContent,/Last direct helper report · Selected account/);
+  assert.match(box.textContent,/Last direct helper report · Connected account/);
+  assert.match(box.textContent,/Selected job: waiting/);
+  assert.match(box.textContent,/Foreground quest: progress verified/);
+  assert.equal(box.children.filter(node=>node.tagName==='H4'&&node.textContent.startsWith('Last direct helper report')).length,2);
+ });
+});
+
+test('the active fast path does not display the same foreground object or its reward receipt twice',()=>{
+ const raw=fixture();raw.actionResults['grandArena.auto']={battles:1,results:[{activity:'Only one report',status:'progress verified'}],rewardClaims:{results:[{questId:'one',status:'claimed',rewards:[{name:'Unique reward',quantity:1}]}]}};
+ const view=scopedAccountData(raw,{code:'129887768'});
+ assert.equal(view.foregroundActionResults,view.actionResults);
+ withView(view,box=>{
+  assert.equal(box.children.filter(node=>node.tagName==='H4'&&node.textContent.startsWith('Last direct helper report')).length,1);
+  assert.equal(box.children.filter(node=>node.textContent.startsWith('Reward one: claimed')).length,1);
+  assert.equal(box.children.filter(node=>node.textContent.startsWith('Unique reward ×')).length,1);
  });
 });
