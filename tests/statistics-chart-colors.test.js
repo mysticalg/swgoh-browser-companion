@@ -45,7 +45,9 @@ function withChart(rows,savedCodes,check){
  globalThis.document={querySelector:selector=>ids[selector.slice(1)]||null,createElement:tag=>new Element(tag),createElementNS:(_ns,tag)=>new Element(tag)};
  globalThis.window={};globalThis.localStorage={getItem:key=>key==='swgoh-progress-history-v1'?JSON.stringify(store):null};
  const data={allAccounts:true,savedAccounts:savedCodes.map((allyCode,i)=>({allyCode,name:`Account ${i}`}))};
- const render=()=>{delete ids.statisticspanel.dataset.statisticsRendered;renderStatistics(data);return ids.statisticscharts.children.find(child=>child.firstChild?.textContent==='Total energy and cumulative spent / lost');};
+ // Each explicit legacy-fixture mutation represents a reopened chart cache;
+ // production reads the owned memory cache rather than reparsing each render.
+ const render=()=>{globalThis.localStorage={getItem:key=>key==='swgoh-progress-history-v1'?JSON.stringify(store):null};delete ids.statisticspanel.dataset.statisticsRendered;renderStatistics(data);return ids.statisticscharts.children.find(child=>child.firstChild?.textContent==='Total energy and cumulative spent / lost');};
  try{check({chart:render(),render,ids,store,data});}finally{for(const [key,value] of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
 }
 function chartParts(chart){const graph=chart.children.find(child=>child.tagName==='SVG'),legend=chart.children.find(child=>child.className==='statslegend');return {lines:graph.children.filter(child=>child.attributes.class==='statsline'),dots:graph.children.filter(child=>child.tagName==='CIRCLE'),swatches:legend.children};}
