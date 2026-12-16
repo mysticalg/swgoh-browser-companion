@@ -106,8 +106,8 @@ class GalacticWarDailyTests(unittest.TestCase):
                 daily.attempt(session)
         self.assertEqual(len(session.calls),2)
 
-    def test_missing_war_receipt_and_lost_finish_reply_remain_pending_without_retry(self):
-        for flag in ('omit','timeout'):
+    def test_lost_finish_reply_remains_pending_without_retry(self):
+        for flag in ('timeout',):
             session=FakeSession();setattr(session,flag,True)
             _,result=daily.attempt(session)
             with self.subTest(flag=flag):
@@ -115,6 +115,21 @@ class GalacticWarDailyTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'reconciliation'):
                     daily.attempt(session)
                 self.assertEqual(len(session.calls),2)
+
+    def test_native_omitted_status_retains_roster_and_requires_final_reconciliation(self):
+        session=FakeSession();session.omit=True
+        _,result=daily.attempt(session)
+        self.assertIsNone(result['error'],result)
+        self.assertTrue(session._galactic_war_final_rosters)
+        daily.reconcile(session)
+        self.assertFalse(session._galactic_war_final_rosters)
+        self.assertEqual(len(session.calls),2)
+
+    def test_omitted_status_cannot_hide_a_changed_final_retained_roster(self):
+        session=FakeSession();session.omit=True
+        daily.attempt(session)
+        session._initial[35]=[]
+        with self.assertRaises(RuntimeError):daily.reconcile(session)
 
     def test_changed_actual_reply_pools_are_rejected_even_if_local_projection_stays_unchanged(self):
         session=FakeSession();session.change=True
@@ -191,12 +206,13 @@ class NativeWarSession(NativeFixture):
         if self.credit:
             self.quest=1
             self._last_rpc_updates=[field(2,7)+field(3,field(1,self.daily_row()))]
-        return {4:[self.player()],17:[field(1,ID)]}
+        return {4:[self.player()],**({} if getattr(self,'omit',False) else {17:[field(1,ID)]})}
 
 
 class SmartNativeWarRetreatTests(unittest.TestCase):
-    def run_daily(self,credit):
+    def run_daily(self,credit,omit=False):
         session=NativeWarSession(credit)
+        session.omit=omit
         with patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),\
              patch.object(account_updates,'operation_scope',return_value='native-war-retreat-fixture'),\
              patch.dict(free_rewards.CATALOGUE,{'energy':[]}),patch('quest_history.record_claims',return_value=0):
@@ -212,6 +228,15 @@ class SmartNativeWarRetreatTests(unittest.TestCase):
         self.assertEqual(result['snapshotStats']['fallbacks'],0)
         self.assertTrue(session.claimed)
         self.assertTrue(next(row for row in profile['dailies'] if row['id']==DAILY)['claimed'])
+
+    def test_native_omitted_unchanged_war_status_uses_two_snapshots(self):
+        for credit in (False,True):
+            session,profile,result=self.run_daily(credit,omit=True)
+            self.assertEqual(result['snapshotStats']['remoteSnapshots'],2)
+            self.assertEqual(result['snapshotStats']['fallbacks'],0)
+            self.assertIsNone(result['error'],result)
+            self.assertFalse(session._galactic_war_final_rosters)
+            self.assertEqual(session.claimed,credit)
 
     def test_accepted_retreat_without_push_stays_incomplete_and_is_not_claimed(self):
         session,profile,result=self.run_daily(False)

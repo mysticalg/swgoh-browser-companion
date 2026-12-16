@@ -11,8 +11,9 @@ HandleBattleQuit19ACC30 uses the PvE early-quit121 for War.IsPvP=false;
 War.OnBattleFinishRequest19A3D00 calls FinishBattle(submitResults=true).
 
 This deliberately uses the existing minimal original-BattleData retreat
-envelope. It never claims a complete native combat result, sends no invented
-HP/state/score, and demands a matching returned WarStatus before continuing.
+envelope. It never claims a complete native combat result or invents HP/state/
+score. A present WarStatus must match; native omission retains held pools and
+requires an independent unchanged-roster check at the final account snapshot.
 An accepted retreat is separate from actual server ChallengeProgress. Missing
 or changed state stops; no retry or inferred challenge increment is allowed.
 """
@@ -74,6 +75,27 @@ def _roster(row):
         _require(identity not in result,'Repeated native WarRoster unit ID')
         result[identity]=state
     return result
+
+def retained_roster(initial):
+    """Public retained combat pools from already-held state; no account read."""
+    result=[]
+    for raw in initial.get(35,[]):
+        row=decode(raw)
+        states=_roster(row)
+        result.append(dict(warId=text(row,1),units={identity:{str(tag):
+            str(value) if isinstance(value,Decimal) else value for tag,value in state.items()}
+            for identity,state in states.items()}))
+    return result
+
+def reconcile(session):
+    """Snapshot2 must independently preserve each omitted native roster."""
+    expected=getattr(session,'_galactic_war_final_rosters',{})
+    for identity,pools in expected.items():
+        try:current=_roster(_war(session._initial,identity))
+        except (ValueError,TypeError,KeyError):current=None
+        if current!=pools:
+            raise RuntimeError('Galactic War retained roster did not match the final account update')
+    session._galactic_war_final_rosters={}
 
 
 def _daily(profile,identity=None):
@@ -170,8 +192,12 @@ def attempt(session,profile=None):
         row['retreatAccepted']=True
         # Finish success is not proof of quest credit or unchanged health.
         statuses=[decode(raw) for raw in response.get(17,[]) if text(decode(raw),1)==planned['warId']]
-        _require(len(statuses)==1,'Accepted Galactic War retreat has no matching native WarStatus; final reconciliation is required')
-        updated=_roster({3:statuses[0].get(2,[])})
+        # Native BattleService callback F94E28 skips the entire WarStatus
+        # update block when response.WarStatus is null (jump F951CC).
+        # Omission retains the held roster; it does not erase or replace it.
+        omitted=not response.get(17)
+        _require(omitted or len(statuses)==1,'Accepted Galactic War retreat has no matching native WarStatus; final reconciliation is required')
+        updated={} if omitted else _roster({3:statuses[0].get(2,[])})
         for identity,state in updated.items():
             if identity in planned['roster']:
                 _require(state==planned['roster'][identity],
@@ -185,6 +211,11 @@ def attempt(session,profile=None):
         current=_roster(_war(session._initial,planned['warId']))
         _require(all(current.get(identity)==state for identity,state in planned['roster'].items()),
                  'Galactic War retreat changed retained health, protection, turn meter or cooldowns')
+        if omitted:
+            _require(current==planned['roster'],'Omitted Galactic War status changed the held roster')
+            checks=getattr(session,'_galactic_war_final_rosters',{})
+            checks[planned['warId']]=planned['roster'];session._galactic_war_final_rosters=checks
+            row['rosterConfirmation']='Native omitted unchanged status; final snapshot reconciliation required'
         row['warRosterConfirmed']=True;session._galactic_war_pending=None
         profile=session.account();after=_daily(profile,planned['dailyId'])
         _require(after.get('target')==planned['dailyTarget'],'Galactic War daily target changed')

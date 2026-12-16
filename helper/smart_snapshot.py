@@ -1037,6 +1037,9 @@ class LocalSnapshot:
      pass
    raise observation_error
   if not defense_ok:raise RuntimeError('Grand Arena defense did not match the final account update; no save was retried')
+  if final:
+   from galactic_war_daily import reconcile as reconcile_war
+   reconcile_war(session)
   gac_quests=sys.modules.get('grand_arena_quests')
   if gac_quests is not None:
    gac_quests.reconcile_smart_attacks(session,session._initial)

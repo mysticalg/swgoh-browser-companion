@@ -93,6 +93,9 @@ def read(state,lock,code,enrich=None):
   if current is not None and current['profile'].get('snapshotRevision')==profile.get('snapshotRevision'):
    current['rendered']={key:copy.deepcopy(profile[key]) for key in (*PUBLIC_FIELDS,*DERIVED_FIELDS) if key in profile}
  profile['inspectionCached']=True
+ from galactic_war_daily import retained_roster
+ try:profile['galacticWarRoster']=retained_roster(record.get('initial',{}))
+ except (ValueError,TypeError,KeyError,ArithmeticError):profile['galacticWarRosterUnavailable']=True
  return profile
 
 def install(handler_class=None,state=None,lock=None,saved_accounts=None):
