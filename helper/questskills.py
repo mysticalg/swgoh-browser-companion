@@ -53,10 +53,11 @@ def material_quote(initial,profile,material_id,credit_limit):
    skill_ref=matches[0]
    if skill_ref.get('requiredTier',1)>first(unit,19,1) or (skill_ref.get('requiredRarity',8) not in (8,0) and skill_ref['requiredRarity']>first(unit,8)) or skill_ref.get('requiredRelicTier',1)>relic:continue
    skill=DATA['skills'][skill_ref['skillId']];current=tiers.get(skill['id'],-1)
+   chain_credits=0;chain_materials={}
    for tier in range(current+1,len(skill.get('tier',[]))):
     gate=skill['tier'][tier];recipe=DATA['recipes'].get(gate.get('recipeId'),{})
-    if gate.get('requiredUnitLevel',1)>first(unit,9) or gate.get('requiredUnitTier',1)>first(unit,19,1) or gate.get('requiredUnitRarity',1)>first(unit,8) or gate.get('requiredUnitRelicTier',1)>relic:continue
-    if recipe.get('type')!=6 or recipe.get('craftRequirement') or recipe.get('unlockLevel',0)>profile.get('level',0) or not recipe.get('ingredients'):continue
+    if gate.get('isZetaTier') or gate.get('isOmicronTier') or gate.get('requiredUnitLevel',1)>first(unit,9) or gate.get('requiredUnitTier',1)>first(unit,19,1) or gate.get('requiredUnitRarity',1)>first(unit,8) or gate.get('requiredUnitRelicTier',1)>relic:break
+    if recipe.get('type')!=6 or recipe.get('craftRequirement') or recipe.get('unlockLevel',0)>profile.get('level',0) or not recipe.get('ingredients'):break
     cost=0;debits={};valid=True
     for item in recipe['ingredients']:
      qty=item.get('minQuantity',0)
@@ -64,10 +65,13 @@ def material_quote(initial,profile,material_id,credit_limit):
      if item['type']==3 and item['id']=='GRIND':cost+=qty
      elif item['type']==7:debits[item['id']]=debits.get(item['id'],0)+qty
      else:valid=False;break
-    if not valid or material_id not in debits or any(materials.get(id,0)<qty for id,qty in debits.items()):continue
-    if cost>min(credit_limit,balance(profile,1)):continue
+    if not valid:break
+    chain_credits+=cost
+    for id,qty in debits.items():chain_materials[id]=chain_materials.get(id,0)+qty
+    if chain_credits>min(credit_limit,balance(profile,1)) or any(materials.get(id,0)<qty for id,qty in chain_materials.items()):break
+    if material_id not in debits:continue
     ability=DATA['abilities'].get(reference['abilityId'],{})
-    choices.append(dict(unitId=text(unit,1),base=base,name=UNITS.get(base,{}).get('name',base),skillId=skill['id'],ability=localize(ability.get('nameKey','')) or skill['id'],beforeRank=current+2,rank=tier+2,credits=cost,steps=[dict(tier=tier,credits=cost,materials=debits)],level=first(unit,9),materialQuantity=debits[material_id],materialId=material_id))
+    choices.append(dict(unitId=text(unit,1),base=base,name=UNITS.get(base,{}).get('name',base),skillId=skill['id'],ability=localize(ability.get('nameKey','')) or skill['id'],beforeRank=current+2,rank=tier+2,credits=chain_credits,steps=[dict(tier=tier,credits=chain_credits,materials=dict(chain_materials))],level=first(unit,9),materialQuantity=chain_materials[material_id],materialId=material_id))
     break
  return min(choices,key=lambda r:(r['materialQuantity'],r['credits'],-r['level'],r['base'],r['skillId']),default=None)
 

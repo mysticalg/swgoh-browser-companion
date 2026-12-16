@@ -41,6 +41,29 @@ class SkillQuestTests(unittest.TestCase):
  def test_material_lesson_uses_the_exact_native_material_debit(self):
   self.row['description']='Use 1 Mk I ability materials';self.row['target']=1;self.data['recipes']['recipe0']['ingredients'][1]['id']='ability_mat_A';s=Session(material_id='ability_mat_A');r=self.run_quest(s)
   self.assertEqual(s.calls,[0]);self.assertEqual((s.current,r['abilitiesUpgraded'],r['creditsSpent'],s.materials),(1,1,10,99));self.assertEqual(r['results'][0]['status'],'progress verified')
+ def test_material_target_includes_every_skipped_rank_in_one_native_bulk_upgrade(self):
+  self.row.update(description='Use 3 Mk III ability materials',target=1)
+  for index in (0,1):self.data['recipes']['recipe'+str(index)]['ingredients'][1]['id']='ability_mat_A'
+  self.data['recipes']['recipe2']['ingredients'][1]['id']='ability_mat_C'
+  class BulkSession(Session):
+   def __init__(self):
+    self.pools={'ability_mat_A':10,'ability_mat_C':10};super().__init__(rank=4)
+   def update(self):
+    super().update();inventory=decode(self._initial[5][0]);inventory[5]=[field(1,key)+field(2,value) for key,value in self.pools.items()]
+    self._initial[5]=[b''.join(field(tag,value) for tag,values in inventory.items() for value in values)]
+   def rpc(self,service,method,payload):
+    self.calls.append(first(decode(payload),3));self.credits-=60
+    self.pools['ability_mat_A']-=3;self.pools['ability_mat_C']-=3
+    self.tiers['basic']=2;self.current=1;self.update();return {}
+  session=BulkSession();result=self.run_quest(session)
+  self.assertIsNone(result['error'],result);self.assertEqual(session.calls,[2])
+  self.assertEqual(result['creditsSpent'],60);self.assertEqual(session.pools,{'ability_mat_A':7,'ability_mat_C':7})
+  for shortage in ('credits','materials','gate','zeta'):
+   session=BulkSession()
+   if shortage=='materials':session.pools['ability_mat_A']=2;session.update()
+   with patch.dict(self.data['skills']['basic']['tier'][0],{'requiredUnitLevel':99} if shortage=='gate' else {'isZetaTier':True} if shortage=='zeta' else {}):
+    result=self.run_quest(session,59 if shortage=='credits' else 1000)
+   self.assertEqual(session.calls,[],shortage)
  def test_existing_native_tier_zero_is_rank_two_not_rank_one(self):
   self.row['description']='Upgrade 3 Abilities to level 3';s=Session(rank=3);s.tiers['basic']=0;s.update();r=self.run_quest(s)
   self.assertEqual(s.calls,[1]);self.assertEqual((s.current,r['creditsSpent']),(1,20))
