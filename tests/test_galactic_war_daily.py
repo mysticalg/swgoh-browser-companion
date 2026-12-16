@@ -19,8 +19,8 @@ def unit(identity,base='JEDIKNIGHTCONSULAR',level=50):
 
 
 def pools(identity='alive',health=50):
-    return (field(1,identity)+field(5,str(health/100))+field(8,health)+field(11,100)
-        +field(9,'.5')+field(13,20)+field(16,10)+field(10,'.25')
+    return (field(1,identity)+field(5,str(health))+field(8,health)+field(11,100)
+        +field(9,'50')+field(13,20)+field(16,10)+field(10,'25')
         +field(6,field(1,'basic')+field(2,2)))
 
 
@@ -130,6 +130,23 @@ class GalacticWarDailyTests(unittest.TestCase):
         daily.attempt(session)
         session._initial[35]=[]
         with self.assertRaises(RuntimeError):daily.reconcile(session)
+
+    def test_native_fresh_percentages_are_100_not_fraction_one(self):
+        for health,shield,turn,valid in (('100.0','100.0','0',True),('1','100','0',False),('99','100','0',False),('100','99','0',False),('100','100','1',False)):
+            session=FakeSession(credit=True);original=session.rpc
+            fresh=field(1,'fresh')+field(5,health)+field(9,shield)+field(10,turn)
+            def reply(service,method,payload):
+                result=original(service,method,payload)
+                if method=='BattleFinish':result[17]=[field(1,ID)+field(2,fresh)]
+                return result
+            with patch.object(session,'rpc',side_effect=reply):_,result=daily.attempt(session)
+            self.assertEqual(result['error'] is None,valid,(health,shield,turn,result))
+
+    def test_omitted_status_final_snapshot_may_initialize_only_selected_full_health_units(self):
+        session=FakeSession();session.omit=True;daily.attempt(session)
+        war=decode(session._initial[35][0]);war[3].append(field(1,'fresh')+field(5,'100.0')+field(9,'100.0')+field(10,'0'))
+        session._initial[35]=[b''.join(field(tag,value) for tag,values in war.items() for value in values)]
+        daily.reconcile(session);self.assertFalse(session._galactic_war_final_rosters)
 
     def test_changed_actual_reply_pools_are_rejected_even_if_local_projection_stays_unchanged(self):
         session=FakeSession();session.change=True

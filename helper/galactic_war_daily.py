@@ -87,13 +87,23 @@ def retained_roster(initial):
             for identity,state in states.items()}))
     return result
 
+def _fresh(state):
+    # Native Factory.Get F9B880 parses health/shield percentages directly;
+    # the server's fresh BattleUnitState uses 100.0, not a fraction of 1.
+    return (not state[12] and state[5] in (None,100)
+        and (state[11]>0 and state[8]==state[11] or state[11]==0 and state[8]==0 and state[5]==100)
+        and state[16]==state[13] and state[9] in (None,100)
+        and state[10] in (None,0) and all(value==0 for value in state[6].values()))
+
 def reconcile(session):
     """Snapshot2 must independently preserve each omitted native roster."""
     expected=getattr(session,'_galactic_war_final_rosters',{})
-    for identity,pools in expected.items():
+    for identity,check in expected.items():
+        pools=check['pools'];selected=check['selected']
         try:current=_roster(_war(session._initial,identity))
-        except (ValueError,TypeError,KeyError):current=None
-        if current!=pools:
+        except (ValueError,TypeError,KeyError,ArithmeticError):current=None
+        if (current is None or any(current.get(key)!=state for key,state in pools.items())
+                or any(key not in selected or not _fresh(state) for key,state in current.items() if key not in pools)):
             raise RuntimeError('Galactic War retained roster did not match the final account update')
     session._galactic_war_final_rosters={}
 
@@ -203,10 +213,7 @@ def attempt(session,profile=None):
                 _require(state==planned['roster'][identity],
                          'Galactic War retreat returned changed retained health, protection, turn meter or cooldowns')
             else:
-                _require(identity in planned['selected'] and not state[12]
-                    and (state[11]>0 and state[8]==state[11] or state[11]==0 and state[5]==1)
-                    and state[16]==state[13] and state[10] in (None,0)
-                    and all(value==0 for value in state[6].values()),
+                _require(identity in planned['selected'] and _fresh(state),
                     'New Galactic War roster state has no unchanged fresh-health proof')
         current=_roster(_war(session._initial,planned['warId']))
         _require(all(current.get(identity)==state for identity,state in planned['roster'].items()),
@@ -214,7 +221,7 @@ def attempt(session,profile=None):
         if omitted:
             _require(current==planned['roster'],'Omitted Galactic War status changed the held roster')
             checks=getattr(session,'_galactic_war_final_rosters',{})
-            checks[planned['warId']]=planned['roster'];session._galactic_war_final_rosters=checks
+            checks[planned['warId']]=dict(pools=planned['roster'],selected=set(planned['selected']));session._galactic_war_final_rosters=checks
             row['rosterConfirmation']='Native omitted unchanged status; final snapshot reconciliation required'
         row['warRosterConfirmed']=True;session._galactic_war_pending=None
         profile=session.account();after=_daily(profile,planned['dailyId'])
