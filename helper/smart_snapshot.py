@@ -13,12 +13,14 @@ import smart_conquest_updates as conquest_updates
 import smart_territory_updates as territory_updates
 import smart_dynamic_updates as misc_updates
 import smart_episode_updates as episode_updates
+import smart_calendar_updates as calendar_updates
 import energy_bonus_projection as energy_bonus
 import smart_reset_periods as reset_periods
 # The idle feature loader refreshes this owner module; refresh its adapters
 # too so an existing linked Session gets the same implementation as new ones.
 importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates);importlib.reload(energy_bonus);importlib.reload(reset_periods)
 importlib.reload(episode_updates)
+importlib.reload(calendar_updates)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
@@ -311,7 +313,7 @@ def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None,now=None):
     if sign<0:raise ValueError('Unsupported calendar removal')
     update=decode(value);rows=initial.get(20,[]);identity=text(update,1)
     calendar=next((decode(r) for r in rows if text(decode(r),9)==identity),None)
-    if calendar is None:raise ValueError('Unknown calendar update')
+    if calendar is None:calendar=calendar_updates.create(update)
     for source,target in ((2,3),(3,4),(4,5),(5,6),(6,8),(7,19)):
      if source in update:calendar[target]=update[source]
     initial[20]=upsert(rows,[encode(calendar)],key=lambda r:text(r,9))
