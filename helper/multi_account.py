@@ -93,6 +93,9 @@ def run(path,payload,accounts,progress):
       or any(type(code) is not str or code not in known for code in selected)
       or len(set(selected))!=len(selected)):
    raise ValueError('Choose distinct saved accounts for Smart Complete')
+  for row in accounts:
+   if row['allyCode'] not in selected:
+    progress(row['allyCode'],dict(name=row.get('name'),current='Not included in this run',ok=True,skipped=True))
   accounts=[row for row in accounts if row['allyCode'] in selected]
   payload={key:value for key,value in payload.items() if key!='selectedAllyCodes'}
  if len(accounts)>1 and path.startswith('/api/action/'):
@@ -156,6 +159,11 @@ def run(path,payload,accounts,progress):
     warnings=bool(isinstance(result,dict) and (result.get('completedWithErrors') or result.get('stageFailures') or result.get('warnings')))
     if spent>total:problem='This account exceeded its own crystal limit; stop and refresh before further actions'
     entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem or warnings),completedWithErrors=bool(problem or warnings),current=(f"Needs attention · {problem}" if problem else 'Completed with errors · see task warnings' if warnings else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,crystalLimit=total,result=result)
+    daily_proof=(result.get('finalDailyProof') or {}) if isinstance(result,dict) else {}
+    if (isinstance(result,dict) and not problem and result.get('dailyIncomplete') and daily_proof.get('verified')
+        and not result.get('stageFailures') and not result.get('warnings')):
+     pending=[row['description'] for row in daily_proof.get('remaining',[]) if 'complete_all_dailies' not in row.get('id','')]
+     entry['current']='Dailies remaining · '+('; '.join(pending) or 'Daily reward pickup')
     if isinstance(result,dict):
      entry.update({k:result[k] for k in ('stageFailures','warnings','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if k in result})
     if problem:entry['error']=str(problem)[:240]

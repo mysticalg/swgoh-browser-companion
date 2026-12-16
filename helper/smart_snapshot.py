@@ -687,7 +687,20 @@ class LocalSnapshot:
    dynamic_updates(initial,messages);profile=profile_from_initial(self.session,initial)
   except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
    self.unavailable('Native lookup update: '+str(failure));self.stats['fallbacks']+=1;return
+  if initial==self.session._initial:return
+  confirmed_push=(self.end_only and self.stats['remoteSnapshots']==2
+   and not self.daily_reset_reached and not self.period_rollover
+   and profile.get('dailyResetVerified') is True
+   and profile.get('dailyResetAt')==self.profile.get('dailyResetAt')
+   and text(initial,1)==text(self.confirmed_initial,1))
   self.commit(initial,profile)
+  if confirmed_push:
+   import account_updates
+   profile=dict(self.profile,snapshotSource='final-account-and-native-updates',pendingReconciliation=False,
+                balanceRevision=self.profile['snapshotRevision'])
+   self.profile=profile;self.confirmed_initial=copy.deepcopy(initial);self.dirty=False
+   self.session._account_read_cache=(account_updates.operation_scope(),time.monotonic(),copy.deepcopy(profile))
+   account_updates.publish_projection(self.session,profile)
  def apply(self,service,method,payload,response):
   if not self.valid:return
   pair=(service,method);spec=REPLIES.get(pair)
@@ -1046,6 +1059,7 @@ class LocalSnapshot:
    if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
   coliseum=sys.modules.get('coliseum')
   if final and coliseum is not None:coliseum.reconcile(session,profile)
+  if final and self.profile.get('snapshotSource')=='final-account-and-native-updates':profile=copy.deepcopy(self.profile)
   if (final and self.end_only and getattr(self,'daily_completion_requested',False)
       and not (self.run_report or {}).get('error')
       and not (getattr(session,'_gac_final_reward_claims',None) or {}).get('error')):

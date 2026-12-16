@@ -142,7 +142,7 @@ def report(session, local, profile, result, *, reconciled):
         if pickup_result.get('error'):
             result['error'] = result.get('error') or pickup_result['error']
             result['reconciliationNeeded'] = True
-    verified = bool(reconciled and local.valid and local.stats['remoteSnapshots'] == 2
+    verified = bool(reconciled and local.valid and not local.dirty and local.stats['remoteSnapshots'] == 2
         and text(session._initial, 1) == text(local.confirmed_initial, 1)
         and profile.get('dailyResetVerified') is True and profile.get('pendingReconciliation') is not True
         and not local.daily_reset_reached and not local.period_rollover
@@ -158,7 +158,8 @@ def report(session, local, profile, result, *, reconciled):
         periodVerified=profile.get('dailyResetVerified') is True,
         dailyResetAt=profile.get('dailyResetAt'), resetCrossed=bool(local.daily_reset_reached or local.period_rollover),
         total=len(rows), claimed=sum(row['claimed'] for row in rows), remaining=remaining,
-        confirmation='second native account snapshot plus accepted final claim receipts' if (pickup_result or {}).get('claimed') else 'second native account snapshot')
+        confirmation='second native account snapshot plus accepted final claim receipts' if (pickup_result or {}).get('claimed') else
+        'second native account snapshot plus accepted native updates' if profile.get('snapshotSource')=='final-account-and-native-updates' else 'second native account snapshot')
     for row in result.get('results', []):
         if row.get('activity') == 'Remaining dailies':
             row.update(status='finished' if complete else 'incomplete',

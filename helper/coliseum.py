@@ -83,6 +83,9 @@ def daily(session, *, auto_upgrades=False, progress=None, crystal_limit=0):
     profile, refill = coliseum_daily_refill.purchase(session, profile, crystal_limit)
     profile, report = run(session, dict(properCombat=True, maxBattles=1, autoUpgrades=auto_upgrades),
                           progress if progress is not None else lambda row: None)
+    # The proper driver's pending journal retains its own report for resume.
+    # Daily-only costs must not leak into the later optional invocation.
+    report = dict(report, results=list(report.get('results', [])))
     if refill:
         report['results'].insert(0, refill)
         report['crystalsSpent'] = report.get('crystalsSpent', 0) + refill['crystalsSpent']

@@ -31,6 +31,13 @@ class DailyAccount(NativeFixture):
 
 
 class ColiseumDaily(unittest.TestCase):
+    def test_daily_refill_cost_does_not_mutate_the_resumable_driver_report(self):
+        account=DailyAccount();retained=dict(results=[],crystalsSpent=0,battles=1,error=None)
+        with self.mocks(),patch.object(coliseum.coliseum_daily_refill,'purchase',side_effect=lambda session,profile,limit:(profile,dict(activity='refill',crystalsSpent=250))),patch.object(driver,'run',return_value=({},retained)):
+            _,report=coliseum.daily(account,crystal_limit=250)
+        self.assertEqual(retained['crystalsSpent'],0)
+        self.assertEqual(retained['results'],[])
+        self.assertEqual(report['crystalsSpent'],250)
     def mocks(self):
         stack = ExitStack()
         stack.enter_context(patch.object(account_updates, 'publish'))
