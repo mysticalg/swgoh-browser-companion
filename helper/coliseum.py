@@ -7,6 +7,7 @@ import coliseum_upgrades
 import coliseum_journal
 import coliseum_scores
 import coliseum_history_reconcile
+import coliseum_daily_refill
 from protocol import decode, first, text, field, account_snapshot, finish_snapshot, RpcError
 from objectives import overview
 from operation_log import emit
@@ -65,7 +66,7 @@ def status(initial, now):
 
 
 @smart_snapshot.tracked(end_only=True)
-def daily(session, *, auto_upgrades=False, progress=None):
+def daily(session, *, auto_upgrades=False, progress=None, crystal_limit=0):
     """One pending Coliseum daily inside its owner's two-snapshot scope.
 
     Planning eligibility is separate from driver preflight and actual combat.
@@ -79,8 +80,12 @@ def daily(session, *, auto_upgrades=False, progress=None):
         return profile, dict(results=[dict(activity='Coliseum daily', status='skipped',
             reason='No unfinished Coliseum daily objective')], running=False, error=None,
             battles=0, crystalsSpent=0, dailyObjective=True)
+    profile, refill = coliseum_daily_refill.purchase(session, profile, crystal_limit)
     profile, report = run(session, dict(properCombat=True, maxBattles=1, autoUpgrades=auto_upgrades),
                           progress if progress is not None else lambda row: None)
+    if refill:
+        report['results'].insert(0, refill)
+        report['crystalsSpent'] = report.get('crystalsSpent', 0) + refill['crystalsSpent']
     report['dailyObjective'] = True
     return profile, report
 

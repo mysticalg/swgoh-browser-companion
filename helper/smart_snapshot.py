@@ -26,6 +26,7 @@ importlib.reload(daily_finalization)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
+ ('StoreRpc','ResetDailyActionCap'):((2,),None,{2}),
  ('StoreRpc','RefreshEnergy'):((3,),2,{2,3}),
  ('StoreRpc','BuyItem'):((1,),8,{1,2,5,6,7,8,9,10,11,12,14}),
  ('StoreRpc','BuyShipmentItem'):((1,),None,{1}),
