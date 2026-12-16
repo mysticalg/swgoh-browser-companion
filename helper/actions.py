@@ -9,6 +9,8 @@ import conquest,conquest_feats
 import territory
 import territory_war_enrollment
 import grand_arena
+import smart_snapshot
+importlib.reload(smart_snapshot)
 import smart
 importlib.reload(conquest)
 importlib.reload(territory_war_enrollment)

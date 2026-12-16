@@ -14,6 +14,7 @@ import smart_territory_updates as territory_updates
 import smart_dynamic_updates as misc_updates
 import smart_episode_updates as episode_updates
 import smart_calendar_updates as calendar_updates
+import smart_daily_finalization as daily_finalization
 import energy_bonus_projection as energy_bonus
 import smart_reset_periods as reset_periods
 # The idle feature loader refreshes this owner module; refresh its adapters
@@ -21,6 +22,7 @@ import smart_reset_periods as reset_periods
 importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates);importlib.reload(energy_bonus);importlib.reload(reset_periods)
 importlib.reload(episode_updates)
 importlib.reload(calendar_updates)
+importlib.reload(daily_finalization)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
@@ -703,6 +705,10 @@ class LocalSnapshot:
    if pair in conquest_updates.PAIRS:state_receipt=conquest_updates.apply(initial,pair,payload,response)
    if pair in territory_updates.REPLIES:
     territory_updates.apply(initial,pair,payload,response);state_receipt=True
+   if (self.end_only and pair==('ChallengeRpc','ClaimChallenge') and self.stats['remoteSnapshots']==2
+       and getattr(self,'daily_final_pickup',None) is not None):
+    state_receipt=daily_finalization.ordinary_claim_push_receipt(initial,payload,
+        getattr(self.session,'_last_rpc_updates',[]),getattr(self.session,'server_time',self.profile['serverTime']))
    if pair==('BattleRpc','BattleFinish'):
     request=decode(payload)
     if response.get(24) or response.get(25):
@@ -1036,6 +1042,10 @@ class LocalSnapshot:
    if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
   coliseum=sys.modules.get('coliseum')
   if final and coliseum is not None:coliseum.reconcile(session,profile)
+  if (final and self.end_only and getattr(self,'daily_completion_requested',False)
+      and not (self.run_report or {}).get('error')
+      and not (getattr(session,'_gac_final_reward_claims',None) or {}).get('error')):
+   profile=daily_finalization.pickup(session,self,profile)
   return profile
 
 def tracked(fn=None,*,end_only=False):
@@ -1072,11 +1082,13 @@ def tracked(fn=None,*,end_only=False):
    if end_only and local.stop_reason:
     result['error']=result.get('error') or local.stop_reason
     result['snapshotIssue']=local.stop_reason
+   local.run_report=result;final_reconciled=False
    if local.dirty or local.write_attempted or end_only and local.profile is not None:
     expected=next((c['quantity'] for c in local.profile.get('currencies',[]) if c['type']==2),0)
     result['crystalsSpent']=max(result.get('crystalsSpent',0),local.crystals_spent)
     try:
      profile=local.reconcile(final=True)
+     final_reconciled=True
      actual=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
      result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
     except Exception as failure:
@@ -1100,6 +1112,7 @@ def tracked(fn=None,*,end_only=False):
     if local.daily_reset_partial:result['dailyReset']['partialConfirmed']=copy.deepcopy(local.daily_reset_partial)
     from operation_log import emit
     emit(result['dailyReset']['notice'])
+   daily_finalization.report(session,local,profile,result,reconciled=final_reconciled)
    result['snapshotStats']=dict(local.stats)
    from operation_log import emit
    emit(f"Smart account state · {local.stats['remoteSnapshots']} full snapshots · {local.stats['localUpdates']} local updates · {local.stats['localReads']} local reads")
