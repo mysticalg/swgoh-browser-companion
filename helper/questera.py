@@ -16,6 +16,13 @@ def levels(initial):
  status=decode(first(initial,84,b''))
  return text(status,1),{text(decode(r),1):first(decode(r),2) for r in status.get(3,[])}
 
+def active_era_units(initial,profile):
+ """Current Era units use the separate Era-level upgrade route."""
+ identity=text(decode(first(initial,84,b'')),1)
+ era=DATA['eras'].get(identity);schedule=activities.ERAS.get(identity)
+ if not era or not schedule or not int(schedule['start'])<=profile['serverTime']*1000<int(schedule['end']):return frozenset()
+ return frozenset(era['eraUnitId'])
+
 def plans(initial,profile):
  if not initial.get(21):return []
  rows=[];names={m.get('name',base).casefold():base for base,m in questcombat.DATA['units'].items()}

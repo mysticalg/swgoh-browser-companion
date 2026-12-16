@@ -31,6 +31,22 @@ def active_plans(initial,profile):
  state=decode(initial[21][0]);return [dict(LESSON,current=first(state,2))] if first(state,2)<1 else []
 
 class EraLevelQuestTests(unittest.TestCase):
+ def test_active_era_units_never_use_the_legacy_training_rpc(self):
+  import upgrades,traincraft
+  session=Session();profile=session.profile
+  profile.update(level=49,currencies=[dict(type=1,quantity=10000000),dict(type=2,quantity=1000)])
+  def held(base):
+   table=traincraft.DATA['xpTables'][traincraft.DATA['unitXpTables'][base]]
+   unit=field(1,'owned-unit')+field(2,base+':THREE_STAR')+field(8,3)+field(9,48)+field(10,table['47'])+field(19,1)
+   profile['roster']=[dict(definition=base,level=48)]
+   return {84:[field(1,ERA)],5:[field(1,unit)+field(5,field(1,'xp-mat-five-star')+field(2,10000))]}
+  request=lambda base:[dict(base=base,name=base,kind='level',target=49)]
+  initial=held('MOROFF')
+  self.assertEqual(upgrades.quotes(initial,profile,'QUESTS',requirements=request('MOROFF')),[])
+  initial.pop(84)
+  self.assertTrue(any(row['kind']=='training' for row in upgrades.quotes(initial,profile,'QUESTS',requirements=request('MOROFF'))))
+  initial=held('LUKESKYWALKER')
+  self.assertTrue(any(row['kind']=='training' for row in upgrades.quotes(initial,profile,'QUESTS',requirements=request('LUKESKYWALKER'))))
  def test_quote_native_one_level_and_multi_level_costs(self):
   s=Session();q=questera.quote(s._initial,s.profile,LESSON)
   self.assertEqual(q['costs'],{50:100});self.assertEqual(q['materials'],{'era_upgrade_basic_1':5})

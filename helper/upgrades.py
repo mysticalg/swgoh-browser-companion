@@ -136,6 +136,8 @@ def quotes(initial,profile,goal,requirements=None,*,_prepared=None):
   if 'inputs' not in _prepared:_prepared['inputs']=_quote_inputs(initial,profile)
   inputs=_prepared['inputs']
  roster,raw_units,gear,materials=inputs;rows=[]
+ from questera import active_era_units
+ era_units=active_era_units(initial,profile)
  for req in selected['requirements']:
   base=req['base'];u=raw_units.get(base);unit=roster.get(base)
   if not u or not unit:continue
@@ -150,6 +152,9 @@ def quotes(initial,profile,goal,requirements=None,*,_prepared=None):
    from events import UNITS as ENTRY_UNITS
    if ENTRY_UNITS.get(base,{}).get('type')==1:level_target=min(req['target'],profile.get('level',85))
   if req['kind'] in ('relic','gear','level') and first(u,9)<level_target:
+   # Current Era units are levelled with SagaRpc.LevelUpEraUnit. Their
+   # displayed normal level is not a valid UnitRpc.TrainUnit target.
+   if base in era_units:continue
    training=traincraft.training(u,base,level_target,materials)
    if training:rows.append(dict(**training,base=base,name=req['name'],unitId=text(u,1)));continue
   if req['kind'] not in ('relic','gear') or (unit['relic']>=req['target'] if req['kind']=='relic' else first(u,19,1)>=req['target']):continue
