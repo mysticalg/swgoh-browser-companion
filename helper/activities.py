@@ -200,6 +200,32 @@ def run_galactic_war_daily(session):
  if war['simAvailable']:
   profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
   if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
+ elif remaining(profile,'complete_galactic_war'):
+  # A lower-level account may legitimately lack server SIM eligibility.
+  # Claim existing free chests before selecting its native unlocked opponent.
+  if war['claimableChests']:
+   profile,result=execute(session,{'warId':war['id']},lambda _:None,'claim');results+=result['results']
+   if result['error'] or any(row.get('status')=='unverified' for row in result['results']):
+    raise RuntimeError(result['error'] or 'Galactic War chest claim could not be confirmed')
+   war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
+   if war['complete'] and war['resetAvailable']:
+    profile,result=execute(session,{'warId':war['id']},lambda _:None,'restart');results+=result['results']
+    if result['error'] or any(row.get('status')=='unverified' for row in result['results']):
+     raise RuntimeError(result['error'] or 'Galactic War restart could not be confirmed')
+    war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
+   if war['simAvailable']:
+    profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
+    if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
+    if remaining(profile,'complete_galactic_war'):
+     results.append(dict(activity='Galactic War daily',status='incomplete',reason='Galactic War daily credit was not returned'))
+    return profile,results
+  from galactic_war_daily import attempt,UnsupportedWarDaily
+  try:profile,result=attempt(session,profile)
+  except UnsupportedWarDaily as error:
+   return profile,results+[dict(activity='Galactic War daily',status='incomplete',reason=str(error))]
+  results+=result['results']
+  if result['error']:raise RuntimeError(result['error'])
+  return profile,results
  if remaining(profile,'complete_galactic_war'):results.append(dict(activity='Galactic War daily',status='incomplete',reason='No eligible remaining simulation or free completed-war restart'))
  return profile,results
 
