@@ -5,6 +5,10 @@ import guild
 import guild_management,social
 import energy_refills,receipt_state,farming,shop
 import free_rewards
+import activities
+# Adopt changed public reward data and daily routes in the long-lived helper.
+importlib.reload(free_rewards)
+importlib.reload(activities)
 import conquest,conquest_feats
 import territory
 import territory_war_enrollment
