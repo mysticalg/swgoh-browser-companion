@@ -7,6 +7,15 @@ from protocol import field,decode,first
 from test_coliseum_upgrades import setUpModule
 
 class DailyRefill(unittest.TestCase):
+ def test_era_daily_refill_requires_native_exhaustion_cost_and_balance(self):
+  profile=dict(serverTime=1900000000,currencies=[dict(type=2,quantity=500)])
+  initial={33:[field(1,'ERA_ARENA_BATTLE_CAP')+field(2,5)+field(5,0)]}
+  self.assertEqual(refill.quote_era_arena(initial,profile,250)['price'],250)
+  self.assertIsNone(refill.quote_era_arena(initial,profile,249))
+  self.assertIsNone(refill.quote_era_arena({},profile,500))
+  self.assertIsNone(refill.quote_era_arena({33:initial[33]*2},profile,500))
+  initial[31]=[field(1,'ERA_ARENA')+field(2,2000000000)]
+  self.assertIsNone(refill.quote_era_arena(initial,profile,500))
  def fixture(self,purchases=0):
   initial={33:[field(1,'PVE:ERA:COLISEUM:NORMAL_DIFF:TERENTATEK:DIFF01')+field(2,15)+field(3,purchases)+field(4,2000000000)]}
   profile=dict(serverTime=1900000000,currencies=[dict(type=2,quantity=500)])

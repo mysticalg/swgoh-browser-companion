@@ -54,6 +54,16 @@ def team(initial):
  if saved and len([c for c in decode(saved).get(1,[]) if text(decode(c),1) and text(decode(c),2)])==5:return saved
  return era_squad(initial,dict(combat=1,requirements=[dict(eraExclusive=True,minimumOwnedUnitQuantity=1,minimumRequiredUnitQuantity=5,maximumAllowedUnitQuantity=5)]),60)
 
+def daily(session,progress,*,crystal_limit=0):
+ import coliseum_daily_refill
+ profile=account_snapshot(session)
+ profile,refill=coliseum_daily_refill.purchase_era_arena(session,profile,crystal_limit)
+ profile,result=run(session,dict(maxBattles=1),progress)
+ if refill:
+  result['results'].insert(0,refill)
+  result['crystalsSpent']=result.get('crystalsSpent',0)+refill['crystalsSpent']
+ return profile,result
+
 def run(session,payload,progress):
  if set(payload)-{'maxBattles'}:raise ValueError('Unknown Era Arena option')
  maximum=payload.get('maxBattles',5)

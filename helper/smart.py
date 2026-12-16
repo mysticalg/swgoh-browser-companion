@@ -319,7 +319,7 @@ def run(session,payload,progress):
   # outstanding daily attempts here; the selected optional Arena stage may
   # use other free attempts after all dailies have had their first turn.
   era_needed=max([0]+[d['target']-d['current'] for d in profile.get('dailies',[]) if not d.get('claimed') and d['target']>d['current'] and 'era arena' in d.get('description','').lower()])
-  if not daily_error and era_needed:run_daily('Era Arena daily',lambda:era_arena.run(session,dict(maxBattles=min(5,era_needed)),observe))
+  if not daily_error and era_needed:run_daily('Era Arena daily',lambda:era_arena.daily(session,observe,crystal_limit=max(0,allowance()-daily_spent)))
   def coliseum_daily(session):
    if 'coliseum' in steps:return coliseum.daily(session,auto_upgrades=auto,progress=observe,crystal_limit=max(0,allowance()-daily_spent))
    return activities.run_coliseum_daily(session)
