@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "metadataVersion": "0.41.1:u2jN6QwBRbOQ6pG9gTnhpg",
+  "gameDataTag": 4013,
+  "definitionCount": 333,
+  "uncompressedCatalogueSha256": "f13530e6bbad9f74af931192e1bcaa83c49e10ce4ef01cf75d8aa095488e7a78",
+  "parsedDefinitionsSha256": "4a939b38902e4b48556eadcd84aee7eaf979a4119ef1f2e02df77c3d46bb729c",
+  "sources": [
+    {
+      "path": "C:\\Users\\drhoo\\AppData\\Local\\Temp\\Electronic Arts\\SWGoH\\GameData\\0.41.1u2jN6QwBRbOQ6pG9gTnhpg_gvS4reOhRP-BYwt2wV0Izg_001BFFC000000000",
+      "sourceSha256": "b2e83d5a46404ba7388cbbb0b9675ccef98c3b5ee6743b5849f70dfd86dddc8a",
+      "tag": 4013,
+      "count": 333,
+      "definitionsSha256": "4a939b38902e4b48556eadcd84aee7eaf979a4119ef1f2e02df77c3d46bb729c"
+    },
+    {
+      "path": "C:\\Users\\drhoo\\AppData\\Local\\Temp\\Electronic Arts\\SWGoH\\GameData\\0.41.1u2jN6QwBRbOQ6pG9gTnhpg_ZFUcTlojRiCT6tJj6d2c8w_001BFFC000000000",
+      "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+      "tag": 4013,
+      "count": 333,
+      "definitionsSha256": "4a939b38902e4b48556eadcd84aee7eaf979a4119ef1f2e02df77c3d46bb729c"
+    }
+  ],
+  "nativeDllSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+  "nativeMetadataSha256": "9218503a79be217b31f544fc04a100470f6656f67348a9b85f775280c331a2fb",
+  "nativeMethods": {
+    "DailyLoginRewardDefinitionDO.Factory.Get": "0x15BF470",
+    "DailyLoginTranslator.Translate(DailyLogin)": "0x15BFAF0",
+    "DailyLoginTranslator.Translate(DailyLoginUpdate)": "0x15BFDF0",
+    "DailyLoginTranslator.CommonInit": "0x15C0140",
+    "PlayerDomainController.AddOrUpdateDailyLogin": "0x1974490"
+  },
+  "mapping": {
+    "definitionToInitial": {
+      "2": 1,
+      "3": 2,
+      "5": 7,
+      "10": 14
+    },
+    "updateToInitial": {
+      "1": 9,
+      "2": 3,
+      "3": 4,
+      "4": 5,
+      "5": 6,
+      "6": 8,
+      "7": 19
+    }
+  },
+  "notes": [
+    "Both audited segmented-content variants contain identical full public DailyLoginRewardDefinition rows.",
+    "BucketItem wire bytes are retained unchanged and ordered; both native paths use the same BucketItemDO factory.",
+    "Initial DailyLogin and DailyLoginUpdate both retain wire milliseconds for start/end; both native translators divide them by1000. LastClaimed is copied raw.",
+    "CommonInit obtains repeat/delay/catchup/reset behavior from the same matched definition. These properties are not serialized fields on Protos.DailyLogin.",
+    "No expiry requirement is assigned by Translate(DailyLoginUpdate). Definition expiry duration is not a substitute for reply-provided start/end."
+  ]
+}
