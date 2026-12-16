@@ -73,6 +73,7 @@ def run(session,payload,progress):
  if type(ship_limit)!=int or not 0<=ship_limit<=10**12:raise ValueError('Invalid ship building material limit')
  profile=account_snapshot(session)
  local_snapshot=getattr(session,'_smart_snapshot',None)
+ if local_snapshot is not None:local_snapshot.daily_completion_requested=getattr(local_snapshot,'daily_completion_requested',False) or 'dailies' in steps
  if local_snapshot is not None and not hasattr(local_snapshot,'coliseum_selected'):local_snapshot.coliseum_selected='coliseum' in steps
  if resources:
   if 'shipCreditLimit' not in payload:ship_limit=farming.balance(profile,19)
