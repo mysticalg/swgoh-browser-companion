@@ -6,6 +6,26 @@ import multi_account as multi
 import job_control
 
 class MultiAccountTests(unittest.TestCase):
+ def test_selected_smart_accounts_do_not_load_or_mutate_excluded_accounts(self):
+  accounts=[dict(allyCode='111111111'),dict(allyCode='222222222')]
+  class Session:
+   def __init__(self,record):self.code=record['allyCode']
+   def active(self):return True
+   def account(self,**kwargs):return dict(allyCode=self.code)
+  def activity(path,payload,session,progress):
+   self.assertNotIn('selectedAllyCodes',payload)
+   return {},dict(crystalsSpent=0)
+  with patch.object(multi.session_store,'load',side_effect=lambda code:dict(allyCode=code)) as load,patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',side_effect=activity):
+   result=multi.run('/api/action/smart.run',dict(selectedAllyCodes=['222222222']),accounts,lambda *_:None)
+  load.assert_called_once_with('222222222')
+  self.assertEqual([row['allyCode'] for row in result['accounts']],['222222222'])
+  self.assertEqual(result['parallelLimit'],1)
+ def test_invalid_smart_selection_fails_before_loading_accounts(self):
+  accounts=[dict(allyCode='111111111')]
+  with patch.object(multi.session_store,'load') as load:
+   for selected in ([],['999999999'],['111111111','111111111'],'111111111'):
+    with self.assertRaises(ValueError):multi.run('/api/action/smart.run',dict(selectedAllyCodes=selected),accounts,lambda *_:None)
+  load.assert_not_called()
  def test_saved_session_handshake_precedes_snapshot_and_activity(self):
   calls=[]
   class Session:

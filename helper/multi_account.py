@@ -86,6 +86,15 @@ def run(path,payload,accounts,progress):
   raise ValueError('Choose a supported account activity to run across saved accounts')
  if not isinstance(payload,dict):raise ValueError('Activity options must be an object')
  if not accounts:raise ValueError('Link and save at least one account before running across alts')
+ if 'selectedAllyCodes' in payload:
+  selected=payload['selectedAllyCodes']
+  known={row['allyCode'] for row in accounts}
+  if (path!='/api/action/smart.run' or not isinstance(selected,list) or not selected
+      or any(type(code) is not str or code not in known for code in selected)
+      or len(set(selected))!=len(selected)):
+   raise ValueError('Choose distinct saved accounts for Smart Complete')
+  accounts=[row for row in accounts if row['allyCode'] in selected]
+  payload={key:value for key,value in payload.items() if key!='selectedAllyCodes'}
  if len(accounts)>1 and path.startswith('/api/action/'):
   from actions import ACTIONS
   if ACTIONS.get(path.removeprefix('/api/action/'),{}).get('singleAccountOnly'):
