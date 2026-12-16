@@ -166,6 +166,8 @@ def run(path,payload,accounts,progress):
      entry['current']='Dailies remaining · '+('; '.join(pending) or 'Daily reward pickup')
     if isinstance(result,dict):
      entry.update({k:result[k] for k in ('stageFailures','warnings','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if k in result})
+     if result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==2 and spent<=total:
+      entry.update(current='Finished · '+str(len(result['skippedTasks']))+' tasks skipped',finishedWithSkippedTasks=True)
     if problem:entry['error']=str(problem)[:240]
     return entry
    except job_control.JobCancelled:
@@ -205,4 +207,9 @@ def run(path,payload,accounts,progress):
    if not entry.get('ok'):failures.append(entry['name'])
  rows=[results[row['allyCode']] for row in accounts if row['allyCode'] in results]
  spent=sum(row.get('crystalsSpent',0) for row in rows)
- return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),completedWithErrors=bool(failures or spent>total*len(accounts)),error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else ('Some accounts did not finish successfully: '+', '.join(failures)) if failures else None,running=False)
+ waiting=[row['name'] for row in rows if not row.get('ok') and not row.get('error') and row.get('current','').startswith('Dailies remaining · ')]
+ skipped=[row['name'] for row in rows if row.get('finishedWithSkippedTasks')]
+ actual_failures=[name for name in failures if name not in waiting and name not in skipped]
+ summary=('Some accounts did not finish successfully: '+', '.join(actual_failures)) if actual_failures else ('Completed with skipped tasks: '+', '.join(skipped)) if skipped else None
+ if waiting:summary=(summary+'; daily objectives remain: ' if summary else 'Daily objectives remain: ')+', '.join(waiting)
+ return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),completedWithErrors=bool(failures or spent>total*len(accounts)),dailyIncompleteAccounts=waiting,finishedWithSkippedTasksAccounts=skipped,failedAccounts=actual_failures,error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else summary,running=False)

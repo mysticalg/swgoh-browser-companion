@@ -6,6 +6,20 @@ import multi_account as multi
 import job_control
 
 class MultiAccountTests(unittest.TestCase):
+ def test_verified_remaining_dailies_do_not_hide_actual_activity_failures(self):
+  class Session:
+   def __init__(self,record):pass
+   def active(self):return True
+   def account(self,**kwargs):return dict(allyCode='111111111')
+  for error in (None,'Actual native request failed'):
+   result=dict(error=error,crystalsSpent=0,completedWithErrors=True,dailyIncomplete=True,
+     finalDailyProof=dict(verified=True,remaining=[dict(id='daily_coliseum',description='Finish Coliseum')]))
+   with patch.object(multi.session_store,'load',return_value={ 'saved':True }),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',return_value=({},result)):
+    batch=multi.run('/api/action/smart.run',{},[dict(allyCode='111111111',name='One')],lambda *_:None)
+   self.assertFalse(batch['accounts'][0]['ok'])
+   self.assertEqual(batch['failedAccounts'],['One'] if error else [])
+   self.assertEqual(batch['dailyIncompleteAccounts'],[] if error else ['One'])
+   self.assertTrue(batch['error'].startswith('Some accounts' if error else 'Daily objectives remain'))
  def test_selected_smart_accounts_do_not_load_or_mutate_excluded_accounts(self):
   accounts=[dict(allyCode='111111111'),dict(allyCode='222222222')]
   class Session:

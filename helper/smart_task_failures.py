@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import functools
 import re
 import copy
+import hashlib
 import sys
 from rpc_diagnostics import failure_context
 import protocol
@@ -113,10 +114,12 @@ def safe_cause(failure):
 class Run:
  def __init__(self,session):
   self.session=session;self.frames=[];self.failed={};self.writes=0
+  self.continue_after_attention=False;self.quarantined=False;self.declined_requests={}
 
  @contextmanager
  def task(self,key,owner=None):
-  frame=dict(key=key,owner=owner,writes=self.writes,failure=None,failure_request=None,progress={})
+  frame=dict(key=key,owner=owner,writes=self.writes,failure=None,failure_request=None,progress={},
+   crystalDebitsBefore=getattr(getattr(self.session,'_smart_snapshot',None),'crystals_spent',0))
   self.frames.append(frame)
   try:yield frame
   finally:self.frames.pop()
@@ -134,9 +137,43 @@ class Run:
     if isinstance(value.get('results'),list):frame['progress']['results']=list(value['results'])
 
  def rpc(self,original,service,method,*args,**kwargs):
-  if (service,method) not in _READS:self.writes+=1
-  try:return original(service,method,*args,**kwargs)
+  pair=(service,method);payload=args[0] if args else kwargs.get('payload',b'')
+  import account_updates
+  read=pair==('PlayerRpc','GetInitialData') or account_updates.read_only_rpc(pair,payload)
+  local=getattr(self.session,'_smart_snapshot',None)
+  before=(local.valid,local.serial,getattr(self.session,'_initial',None),local.stop_reason,local.profile) if local is not None else None
+  key=(pair,hashlib.sha256(bytes(payload)).digest()) if isinstance(payload,(bytes,bytearray)) else None
+  try:
+   if self.continue_after_attention and key in self.declined_requests:
+    failure=protocol.RpcError(self.declined_requests[key]);failure.rpc_service=service;failure.rpc_method=method
+    failure._smart_declined=True;raise failure
+   if self.continue_after_attention and self.quarantined and not read:
+    failure=RuntimeError('Account values await the final update; task skipped')
+    failure._smart_quarantined=True;raise failure
+   if not read:self.writes+=1
+   return original(service,method,*args,**kwargs)
   except Exception as failure:
+   if self.continue_after_attention and (getattr(failure,'code',None) in (4,5) or getattr(failure,'code',None) in (401,403)):
+    self.quarantined=True
+   if self.continue_after_attention and not read:
+    # A matching explicit rejection has no accepted response or applied
+    # update. Keep the last provided state, report the failed task, and
+    # prohibit replaying this exact request. Unknown replies stay quarantined.
+    declined=(getattr(failure,'_smart_declined',False) or
+     protocol.native_session(self.session) and isinstance(failure,protocol.RpcError)
+     and getattr(failure,'code',None) in (9,32) and pair!=('BattleRpc','BattleFinish')
+     and local is not None and before[0] and local.serial==before[1]
+     and getattr(self.session,'_initial',None) is before[2]
+     and not getattr(self.session,'_last_rpc_updates',[])
+     and getattr(failure,'rpc_service',None)==service and getattr(failure,'rpc_method',None)==method)
+    if declined:
+     if local is not None and before is not None:
+      local.valid=before[0];local.stop_reason=before[3];local.profile=before[4]
+     failure._smart_declined=True
+     if key is not None:self.declined_requests[key]=failure.code
+     from operation_log import emit
+     emit(service+'.'+method+': declined request skipped; continuing the scan','warning')
+    else:self.quarantined=True
    for frame in self.frames:frame.update(failure=failure,failure_request=(service,method))
    raise
 
@@ -148,6 +185,7 @@ class Run:
   rejected=training_rejection(getattr(failure,'_training_rejection',None))
   if context.get('request')!='UnitRpc.TrainUnit' or rejected.get('serverCode')!=context.get('responseCode'):rejected={}
   reason=local.get('reason') or safe_cause(failure)
+  if context.get('responseCode')==32 and 'RECORDNOTFOUND' not in reason:reason+=' (RECORDNOTFOUND)'
   if rejected:reason+=' · '+rejected['name']+' training to level '+str(rejected['target'])
   unavailable=context.get('responseCode') in (4,5) or context.get('httpStatus') in (401,403)
   observed=frame['failure'] is failure
@@ -159,10 +197,19 @@ class Run:
   recoverable=bool(read and transient and not unavailable and not writes and not pending)
   reconciliation=bool(writes or pending or not read and not unavailable)
   policy='account-unavailable' if unavailable else 'continue-independent' if recoverable else 'reconciliation-required' if reconciliation else 'stop'
+  if self.continue_after_attention:
+   declined=bool(getattr(failure,'_smart_declined',False))
+   held=getattr(self.session,'_smart_snapshot',None)
+   known=not self.quarantined and (declined or held is None and not writes and not pending or held is not None and getattr(held,'valid',False))
+   if getattr(failure,'_smart_quarantined',False):reason='Account values await the final update; task skipped'
+   if known and held is not None:
+    recoverable=True;policy='skip-task';reconciliation=bool(pending)
+   uncertain=bool(not known and (writes or pending or not observed and not unavailable))
+  else:uncertain=bool(writes or pending or not observed and not unavailable)
   return dict(activity=label,status='failed',reason=reason,errorType=type(failure).__name__,
               requestPhase=local.get('requestPhase') or ('post-mutation-read' if known_read and (writes or pending) else 'read-only' if known_read else 'mutation-submission' if observed else 'unclassified'),
               recoverable=recoverable,failurePolicy=policy,accountUnavailable=unavailable,
-              reconciliationNeeded=reconciliation,spendingUncertain=bool(writes or pending or not observed and not unavailable),**context,
+              reconciliationNeeded=reconciliation,spendingUncertain=uncertain,**context,
               **({'rejectedAction':rejected} if rejected else {}))
 
 

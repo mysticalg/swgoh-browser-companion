@@ -15,6 +15,8 @@ import territory_war_enrollment
 import grand_arena
 import smart_snapshot
 importlib.reload(smart_snapshot)
+import smart_task_failures
+importlib.reload(smart_task_failures)
 import smart
 importlib.reload(conquest)
 importlib.reload(territory_war_enrollment)

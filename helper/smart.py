@@ -1,5 +1,5 @@
 """Sequential account routines with one shared crystal allowance and visible blocked steps."""
-import gzip,json
+import gzip,json,copy
 from pathlib import Path
 from protocol import decode,first,text,account_snapshot
 import smart_snapshot
@@ -79,8 +79,10 @@ def run(session,payload,progress):
   if 'shipCreditLimit' not in payload:ship_limit=farming.balance(profile,19)
   limits={**objective_resources.limits(profile,budget),**limits}
  if auto and resources and 'upgradeCreditLimit' not in payload:upgrade_limit=farming.balance(profile,1)
- spent=0;results=[];details={};totals=RewardTotals();error=None;failures=[]
+ spent=0;results=[];details={};totals=RewardTotals();error=None;failures=[];attention_errors=[];quarantined_tasks=[]
  failure_run=session._smart_task_failure_run;failure_owner=object()
+ failure_run.continue_after_attention=True
+ if local_snapshot is not None:local_snapshot.continue_after_attention=True
  if profile.get('level',85)<85 and any(step in steps for step in ('quests','campaigns')):
   if budget==0:operation_log.emit('Player-level energy refills disabled · this run has a crystal limit of 0')
   if not auto:
@@ -112,17 +114,28 @@ def run(session,payload,progress):
  held_guild=decode(first(getattr(session,'_initial',{}),40,b''))
  guild_signup='tb' in steps and bool(text(decode(first(held_guild,1,b'')),1))
  stage_index=0;stage_total=planned_stages(steps,auto,resources,goal,payload.get('farmNode'))+int(guild_signup)
- def stage(label,callback,key=None):
+ def stage(label,callback,key=None,read_only=False):
   nonlocal stage_index,error
   job_control.checkpoint()
   key='smart:'+(key or label)
+  if failure_run.quarantined and not read_only:
+   row=dict(activity=label,status='skipped',reason='Account values await the final update; continuing the scan')
+   results.append(row);details[label]=dict(results=[row],skipped=True);quarantined_tasks.append(label)
+   operation_log.emit('Skipped: '+label+' · awaiting final account update','warning')
+   stage_index+=1;emit(label);return
   if key in failure_run.failed:
    diagnostic=failure_run.failed[key]
    if diagnostic not in failures:failures.append(diagnostic)
-   if diagnostic.get('failurePolicy') in ('account-unavailable','reconciliation-required','stop'):error=diagnostic['reason']
    results.append(dict(activity=label,status='blocked',reason='This task failed earlier in this run; not retried'))
    stage_index+=1;emit(label);return
   with op.stage(label,stage_index,max(stage_total,stage_index+1)),failure_run.task(key,failure_owner) as frame:_stage(label,callback,frame)
+  if error:
+   if spent>budget:failure_run.quarantined=True
+   if failure_run.quarantined:attention_errors.append(error)
+   if not any(row.get('activity')==label for row in failures):
+    failures.append(dict(activity=label,status='skipped',reason=error,recoverable=True,failurePolicy='skip-task'))
+   error=None
+   emit('Skipped task · '+label)
   stage_index+=1
  def _stage(label,callback,frame):
   nonlocal profile,spent,error
@@ -132,9 +145,11 @@ def run(session,payload,progress):
    if len(value)>2:details[label+' reward claims']=value[2]
    reported=result.get('crystalsSpent',result.get('spent',0))
    if isinstance(reported,dict):reported=reported.get(2,reported.get('2',0))
-   debit=max(0,before-farming.balance(profile,2));spent+=max(debit,reported if isinstance(reported,int) else 0)
+   debit=max(0,before-farming.balance(profile,2),getattr(getattr(session,'_smart_snapshot',None),'crystals_spent',0)-frame.get('crystalDebitsBefore',0));spent+=max(debit,reported if isinstance(reported,int) else 0)
    previous_receipts=totals.receipts;totals.restore(result);totals.receipts+=previous_receipts;frame['accounted']=True
    uncertain=bool(result.get('costUnconfirmed') or result.get('spendingUncertain') or 'crystalsSpent' in result and result['crystalsSpent'] is None or any(r.get('status')=='unverified' for r in result.get('results',[])))
+   held=getattr(session,'_smart_snapshot',None)
+   if result.get('accountUnavailable') or (uncertain or result.get('reconciliationNeeded')) and (held is None or not held.valid):failure_run.quarantined=True
    nested=result.get('stageFailures',[])
    observed=None
    if (result.get('error') or uncertain) and frame['failure'] is not None and not nested:
@@ -162,8 +177,10 @@ def run(session,payload,progress):
      operation_log.emit('Free reward response was unconfirmed; account refreshed once, claim not retried, continuing selected activities','warning')
     except Exception:
      error='The free reward claim could not be confirmed and its account state could not be safely reconciled; stopped before continuing'
+     failure_run.quarantined=True
    elif uncertain or problem and any(t in problem.lower() for t in ('could not be confirmed','did not match','session','without retrying')):error=problem or 'An action could not be verified; stopped before more spending'
    if problem and failure_run.writes!=frame['writes'] and not result.get('reconciledAfterUnknownClaim'):error=error or 'A task with account mutations failed; reconcile before further mutations'
+   if problem and failure_run.writes!=frame['writes'] and (held is None or not held.valid):failure_run.quarantined=True
    if result.get('accountUnavailable') or result.get('reconciliationNeeded'):error=problem or 'Account state requires reconciliation before further mutations'
    if spent>budget:error='Observed crystal spending exceeded the allowance; stopped for review'
    if result.get('completedWithErrors'):op.mark_stage_failed()
@@ -175,15 +192,18 @@ def run(session,payload,progress):
     operation_log.emit(label+': '+(error or problem or 'An action could not be verified'),'warning')
   except Exception as failure:
    op.mark_stage_failed()
+   held=getattr(session,'_smart_snapshot',None)
+   if held is not None and held.profile is not None:profile=copy.deepcopy(held.profile)
    diagnostic=failure_run.describe(label,failure,frame);failures.append(diagnostic);failure_run.failed[frame['key']]=diagnostic
+   if diagnostic.get('accountUnavailable') or (held is None or not held.valid) and not diagnostic['recoverable']:failure_run.quarantined=True
    # A task can publish confirmed partial receipts before a later read fails.
    partial=result if isinstance(result,dict) else frame['progress'];reported=partial.get('crystalsSpent',partial.get('spent',0))
    if isinstance(reported,dict):reported=reported.get(2,reported.get('2',0))
    if not frame.get('accounted'):
-    spent+=max(0,before-farming.balance(profile,2),reported if type(reported) is int else 0)
+    spent+=max(0,before-farming.balance(profile,2),reported if type(reported) is int else 0,getattr(getattr(session,'_smart_snapshot',None),'crystals_spent',0)-frame.get('crystalDebitsBefore',0))
     previous_receipts=totals.receipts;totals.restore(partial);totals.receipts+=previous_receipts
    details[label]=dict(partial,results=[*partial.get('results',[]),diagnostic],error=diagnostic['reason'],**{k:v for k,v in diagnostic.items() if k not in ('activity','status','reason')})
-   message=f"{label}: {diagnostic['reason']}; "+('continuing independent tasks without retrying' if diagnostic['recoverable'] else 'stopped before further account mutations')
+   message=f"{label}: {diagnostic['reason']}; skipping this task and continuing"
    if not diagnostic['recoverable']:error=message
    if spent>budget:error='Observed crystal spending exceeded the allowance; stopped for review'
    operation_log.emit(message,'warning')
@@ -191,10 +211,10 @@ def run(session,payload,progress):
   emit(label)
  def daily_calls():
   nonlocal profile
-  rows=[];daily_spent=0;daily_credits=0;daily_error=None;daily_totals=RewardTotals();daily_sims=0
+  rows=[];daily_spent=0;daily_credits=0;daily_error=None;daily_totals=RewardTotals();daily_sims=0;daily_attention=[]
   def remaining_allowance():return min(max(0,budget-spent-daily_spent),farming.balance(profile,2))
   def remaining_credits():return max(0,min(farming.balance(profile,1),upgrade_limit-daily_credits-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict))))
-  def run_daily(label,callback,simulation=False,upgrade=False,training_attempt=None):
+  def _run_daily(label,callback,simulation=False,upgrade=False,training_attempt=None):
    nonlocal profile,daily_spent,daily_credits,daily_error,daily_sims
    job_control.checkpoint();observe(dict(current='Dailies first · '+label,crystalsSpent=daily_spent,sims=daily_sims,running=True))
    before=farming.balance(profile,2);before_credits=farming.balance(profile,1);value=callback();profile,result=value[:2]
@@ -226,6 +246,27 @@ def run(session,payload,progress):
     daily_error=result.get('error') or str(uncertain)+' could not be confirmed; stopped without retrying'
    if daily_spent>budget-spent:daily_error='Daily crystal spending exceeded the remaining run allowance'
    return result
+  def record_daily_attention():
+   nonlocal daily_error
+   if daily_error:daily_attention.append(daily_error)
+   daily_error=None
+  def run_daily(label,callback,**options):
+   nonlocal profile,daily_spent,daily_credits,daily_error
+   before=farming.balance(profile,2);credits_before=farming.balance(profile,1)
+   spent_before=daily_spent;credit_spent_before=daily_credits
+   native_before=getattr(getattr(session,'_smart_snapshot',None),'crystals_spent',0)
+   try:result=_run_daily(label,callback,**options)
+   except Exception as failure:
+    held=getattr(session,'_smart_snapshot',None)
+    if held is not None and held.profile is not None:profile=copy.deepcopy(held.profile)
+    daily_spent=max(daily_spent,spent_before+max(0,before-farming.balance(profile,2),getattr(held,'crystals_spent',0)-native_before))
+    if options.get('upgrade'):daily_credits=max(daily_credits,credit_spent_before+max(0,credits_before-farming.balance(profile,1)))
+    daily_error=task_failures.safe_cause(failure)
+    rows.append(dict(activity=label,status='skipped',reason=daily_error+'; continuing with the next daily task',errorType=type(failure).__name__))
+    operation_log.emit(label+': task skipped; continuing','warning')
+    result=dict(error=daily_error,results=[],skipped=True)
+   record_daily_attention()
+   return result
   # Free cards, bonus energy and already-earned daily rewards belong to this
   # first phase; optional upgrades and achievement spending wait until later.
   run_daily('ready rewards and bonus energy',lambda:free_rewards.claim_all_free(session))
@@ -238,11 +279,11 @@ def run(session,payload,progress):
   # Low-level roster dailies are actions, not open-ended achievement goals.
   # Admit a single owned training step or already-owned gear slot at a time.
   for fragment,kind,label in (('train_character','level','Train a single character'),('slot_equipment','gear','Daily Character Gear slot')):
+   record_daily_attention()
    from daily_training_recovery import scoped as training_scope,rejected_bases
    successes=0;maximum=min(10,activities.remaining(profile,fragment))
    for _ in range(maximum+(3 if kind=='level' else 0)):
     if successes>=maximum:break
-    if daily_error:break
     daily=activities.task(profile,fragment)
     if not daily or not activities.remaining(profile,fragment):break
     if not auto:
@@ -284,8 +325,8 @@ def run(session,payload,progress):
   # The ordinary resource helper uses held energy only. Fill an outstanding
   # native daily target with bounded verified SIMs/refills, never an optional
   # material/gear objective or an arbitrary all-energy farming loop.
+  record_daily_attention()
   for _ in range(150):
-   if daily_error:break
    targets=[dict(t,mode='energy') for t in activities.daily_energy_targets(profile)]
    scopes=(('complete_hard_mission',{'C01L','C01D'},5),('complete_light_mission',{'C01L'},None),('complete_character_mission',{'C01L','C01D','C01H'},None))
    for fragment,campaigns_scope,difficulty in scopes:
@@ -313,8 +354,9 @@ def run(session,payload,progress):
    if not after or not after.get('claimed') and after['target']-after['current']>=target['remaining']:
     daily_error='Daily mission counter did not advance; stopped without retrying'
     rows.append(dict(activity='Daily mission target',status='unverified',reason=daily_error));break
-  if not daily_error:run_daily('shipments and remaining energy',lambda:activities.run_resource_dailies(session))
-  if not daily_error:run_daily('challenge battles',lambda:activities.run_challenge_dailies(session))
+  record_daily_attention()
+  run_daily('shipments and remaining energy',lambda:activities.run_resource_dailies(session))
+  run_daily('challenge battles',lambda:activities.run_challenge_dailies(session))
   # Era Arena also satisfies the either-Era-or-Fleet daily. Use only the
   # outstanding daily attempts here; the selected optional Arena stage may
   # use other free attempts after all dailies have had their first turn.
@@ -324,10 +366,9 @@ def run(session,payload,progress):
    if 'coliseum' in steps:return coliseum.daily(session,auto_upgrades=auto,progress=observe,crystal_limit=remaining_allowance())
    return activities.run_coliseum_daily(session)
   for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',coliseum_daily),('Galactic War daily',activities.run_galactic_war_daily)):
-   if daily_error:break
    run_daily(label,lambda callback=callback:callback(session))
   if not daily_error:run_daily('claim completed dailies',lambda:free_rewards.claim_all_free(session))
-  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error=daily_error,
+  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error='; '.join(daily_attention) or daily_error,
                       blockedTrainingCandidates=[row['rejectedAction'] for row in rows if row.get('rejectedAction')],**daily_totals.snapshot())
  # Opt-in can close while long daily/quest work is running. This free signup
  # uses native event/map status and its exact phase deadline, then dailies keep
@@ -426,12 +467,11 @@ def run(session,payload,progress):
  if not error and auto and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,dict(creditLimit=max(0,upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))),observe))
  if not error and 'conquest' in steps:
   conquest_budget=min(allowance(),budget*share//100)
-  availability=conquest.smart_availability(session,profile)
-  if availability['available']:
-   stage('Conquest',lambda:conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),observe,'run'))
-  else:
-   reason=availability['reason']
-   stage('Conquest',lambda:(profile,dict(results=[dict(activity='Conquest',status='skipped',reason=reason)])))
+  def conquest_calls():
+   availability=conquest.smart_availability(session,profile)
+   if availability['available']:return conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),observe,'run')
+   return profile,dict(results=[dict(activity='Conquest',status='skipped',reason=availability['reason'])])
+  stage('Conquest',conquest_calls)
  if not error and auto_farming and 'farming' in steps and payload.get('farmNode') and (not (prioritize_quests and 'quests' in steps) or energy_refills.current() is not None):
   stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),observe))
  elif not error and 'farming' in steps and prioritize_quests and 'quests' in steps and energy_refills.current() is None:results.append(dict(activity='Selected farming target',status='skipped',reason='Quest priority is enabled; farming is disabled for this run'))
@@ -459,4 +499,7 @@ def run(session,payload,progress):
  if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
  if not error and 'gac' in steps:stage('Grand Arena setup and attack quests',lambda:grand_arena.automatic(session,{},observe))
  if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},observe))
- return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**task_failures.reporting(failures,error),**totals.snapshot())
+ error='; '.join(dict.fromkeys(attention_errors)) or error
+ return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,
+  taskFailurePolicy='skip-task-and-continue',finishedScan=True,skippedTasks=list(dict.fromkeys([*(row['activity'] for row in failures),*quarantined_tasks])),
+  **task_failures.reporting(failures,error),**totals.snapshot())

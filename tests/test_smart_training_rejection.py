@@ -93,12 +93,12 @@ class SmartTrainingRejectionTests(unittest.TestCase):
         def free_claims(session):
             return account_snapshot(session), dict(results=[], error=None)
         with patch.object(smart.free_rewards, 'claim_all_free', side_effect=free_claims), \
-             patch.object(smart.activities, 'run_resource_dailies') as later_daily, \
+             patch.object(smart.activities, 'run_resource_dailies', side_effect=lambda session:(account_snapshot(session),[])) as later_daily, \
              patch.object(smart.lightspeed, 'run') as later_upgrade:
             profile, result = smart.run(session, dict(steps=['dailies'], autoUpgrades=True,
                 upgradeCreditLimit=10**8, crystalLimit=0, autoResources=False, autoFarming=False), lambda _: None)
         self.assertEqual(session.calls, ['GetInitialData', 'TrainUnit', 'GetInitialData'])
-        later_daily.assert_not_called()
+        later_daily.assert_called_once()
         later_upgrade.assert_not_called()
         self.assertEqual(result['snapshotStats']['remoteSnapshots'], 2)
         self.assertEqual(result['accountCalls']['fullAccountReads'], 2)
@@ -107,11 +107,13 @@ class SmartTrainingRejectionTests(unittest.TestCase):
         failure = result['stageFailures'][0]
         self.assertEqual((failure['request'], failure['responseCode'], failure['requestPhase']),
                          ('UnitRpc.TrainUnit', 32, 'mutation-submission'))
-        self.assertFalse(failure['recoverable'])
-        self.assertTrue(failure['reconciliationNeeded'])
-        self.assertIn('RECORDNOTFOUND', result['error'])
-        self.assertIn('Wicket training to level 2', result['error'])
-        self.assertNotIn('Local account update could not be applied', result['error'])
+        self.assertTrue(failure['recoverable'])
+        self.assertFalse(failure['reconciliationNeeded'])
+        self.assertIsNone(result['error'])
+        self.assertTrue(result['finishedScan'])
+        self.assertIn('RECORDNOTFOUND', str(result['warnings']))
+        self.assertIn('Wicket training to level 2', str(result['warnings']))
+        self.assertNotIn('Local account update could not be applied', str(result['warnings']))
         rejection = failure['rejectedAction']
         self.assertEqual((rejection['base'], rejection['name'], rejection['kind'], rejection['target']),
                          ('WICKET', 'Wicket', 'training', 2))

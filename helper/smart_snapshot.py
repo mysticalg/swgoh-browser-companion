@@ -500,15 +500,20 @@ class LocalSnapshot:
   return [decode(raw) for identity,raw in self._mod_overflow.items() if identity not in owned]
  def unavailable(self,reason):
   self.valid=False;self.stop_reason=reason
+  if getattr(self,'continue_after_attention',False) and self.profile is not None:
+   self.profile=dict(self.profile,pendingReconciliation=True,snapshotSource='last-known-state-awaiting-final-update')
   from operation_log import emit
   emit('Local account update could not be applied: '+reason,'warning')
-  return LocalStateUnavailable(reason+'; ending Smart Complete for its final account update')
+  return LocalStateUnavailable(reason+('; task skipped; waiting for the final account update' if getattr(self,'continue_after_attention',False) else '; ending Smart Complete for its final account update'))
  def before_rpc(self,service,method):
   if self.end_only and self.profile is None and (service,method)==('PlayerRpc','GetInitialData'):
    from operation_log import emit
    emit('Smart Complete initial account snapshot (1/2)')
   if self.end_only and self.profile is not None:
-   if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be confirmed locally')
+   if not self.valid:
+    import account_updates
+    if getattr(self,'continue_after_attention',False) and account_updates.read_only_rpc((service,method),b''):return
+    raise self.unavailable(self.stop_reason or 'An action could not be confirmed locally')
    self.check_daily_boundary()
    if (service,method)==('PlayerRpc','GetInitialData'):raise self.unavailable('Intermediate account downloads are disabled')
  def check_daily_boundary(self):
@@ -663,7 +668,11 @@ class LocalSnapshot:
    raise RuntimeError('Local account state did not match the reconciliation snapshot: '+summary+'; stopped without retrying')
  def read(self,compact):
   if self.end_only and self.profile is not None:
-   if not self.valid:raise self.unavailable(self.stop_reason or 'An action could not be interpreted locally')
+   if not self.valid:
+    if getattr(self,'continue_after_attention',False):
+     self.stats['localReads']+=1
+     return dict(copy.deepcopy(self.profile),pendingReconciliation=True,snapshotSource='last-known-state-awaiting-final-update')
+    raise self.unavailable(self.stop_reason or 'An action could not be interpreted locally')
    self.check_daily_boundary()
    if (self.daily_period is None or self.daily_period.reset_at is None) and self.profile.get('dailyResetAt',0) and getattr(self.session,'server_time',0)>=self.profile['dailyResetAt']:raise self.unavailable('The server daily reset was reached')
    self.stats['localReads']+=1
@@ -1061,7 +1070,7 @@ class LocalSnapshot:
   if final and coliseum is not None:coliseum.reconcile(session,profile)
   if final and self.profile.get('snapshotSource')=='final-account-and-native-updates':profile=copy.deepcopy(self.profile)
   if (final and self.end_only and getattr(self,'daily_completion_requested',False)
-      and not (self.run_report or {}).get('error')
+      and (getattr(self,'continue_after_attention',False) or not (self.run_report or {}).get('error'))
       and not (getattr(session,'_gac_final_reward_claims',None) or {}).get('error')):
    profile=daily_finalization.pickup(session,self,profile)
   return profile
