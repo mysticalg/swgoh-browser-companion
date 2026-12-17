@@ -30,3 +30,19 @@ test('optional mobile preference retains exact owned instances and stable choice
  const account='123456789',roster=['MACEWINDU','DROID','REY','OTHER','EXTRA'].map((definition,i)=>({definition,instanceId:String(i+1)})),input={ready:true,scope:{accounts:[account]},frames:[{source:'confirmed-snapshot',confirmed:true,profile:{allyCode:account,snapshotRevision:'r1',syncedAt:1,roster,rosterCount:5}}]},characters=Object.fromEntries(roster.map(u=>[u.definition,{type:1}]));
  const selected=selectCohort(input,characters,{seed:'test',preferredDefinitions:['REY','MACEWINDU']});assert(['REY','MACEWINDU'].includes(selected[0].definition));assert(selected.every(h=>roster.some(u=>u.instanceId===h.instanceId&&u.definition===h.definition)));assert.deepEqual(selectCohort(input,characters,{seed:'test',previous:selected,preferredDefinitions:['REY','MACEWINDU']}),selected);
 });
+
+
+test('completed path failures advance beyond the first two activity slots',()=>{
+ const actor={id:'one',accountId:'123456789',confirmedRoster:true,sourceValidated:true,x:0,z:-4,y:0,yaw:0,height:2,speed:1,footprint:{minX:-.2,maxX:.2,minZ:-.2,maxZ:.2},idleClip:'idle',walkClip:'walk'},wall=boxPolygon({minX:-1,maxX:1,minZ:-1,maxZ:1}),calls=[];
+ const w=createModernSourceWander({actors:[actor],sourceClear:p=>polygonsSeparated(p,wall),findRoute:(from,to)=>{calls.push(to.z);return to.z===6?[{x:0,z:-4},{x:-3,z:-4},{x:-3,z:6},{x:0,z:6}]:null;}});
+ w.setActivities(new Map([[actor.accountId,'coliseum']]),{coliseum:[{x:0,z:4,lookX:0,lookZ:4},{x:.2,z:4,lookX:0,lookZ:4},{x:0,z:6,lookX:0,lookZ:4}]});
+ for(let i=0;i<500;i++)w.update(.1);
+ assert(calls.includes(6),'later reachable table slot must receive a path search');assert(w.getStates()[0].activityArrived);assert.equal(w.getStates()[0].z,6);w.dispose();
+});
+
+test('pending route searches retain their current candidate window',()=>{
+ const actor={id:'one',accountId:'123456789',confirmedRoster:true,sourceValidated:true,x:0,z:-4,y:0,yaw:0,height:2,speed:1,footprint:{minX:-.2,maxX:.2,minZ:-.2,maxZ:.2},idleClip:'idle',walkClip:'walk'},wall=boxPolygon({minX:-1,maxX:1,minZ:-1,maxZ:1}),calls=[];
+ const w=createModernSourceWander({actors:[actor],sourceClear:p=>polygonsSeparated(p,wall),findRoute:(from,to)=>{calls.push(to.z);return undefined;}});
+ w.setActivities(new Map([[actor.accountId,'coliseum']]),{coliseum:[{x:0,z:4,lookX:0,lookZ:4},{x:.2,z:4,lookX:0,lookZ:4},{x:0,z:6,lookX:0,lookZ:4}]});for(let i=0;i<100;i++)w.update(.1);
+ assert(calls.length>2);assert(calls.every(z=>z===4));assert(!w.getStates()[0].activityArrived);w.dispose();
+});
