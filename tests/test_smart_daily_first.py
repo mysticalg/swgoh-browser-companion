@@ -157,4 +157,19 @@ class DailyFirstTests(unittest.TestCase):
   self.assertTrue(session.claimed);self.assertEqual(session.daily_energy,12)
   self.assertEqual(result['details']['Daily objectives first']['sims'],2)
 
+ def test_daily_only_crystals_reach_daily_attempt_but_not_optional_campaign(self):
+  session=Session();order=[];daily_limits=[];campaign_limits=[]
+  session.profile['dailies']=[dict(id='daily_complete_squad_arena_battle_level_85',description='Finish 1 Era Arena battle',current=0,target=1,claimed=False)]
+  def daily(session,progress,*,crystal_limit):
+   daily_limits.append(crystal_limit);session.profile['currencies'][0]['quantity']-=50;session.profile['dailies'][0]['current']=1
+   return session.account(),dict(results=[],crystalsSpent=50,error=None)
+  def campaign(session,payload,progress):
+   campaign_limits.append(payload['crystalLimit']);return session.account(),dict(results=[],error=None)
+  with ExitStack() as stack:
+   self.patches(stack,session,order)
+   stack.enter_context(patch.object(smart.era_arena,'daily',side_effect=daily))
+   stack.enter_context(patch.object(smart.campaigns,'priority_run',side_effect=campaign))
+   _,result=smart.run(session,dict(steps=['dailies','campaigns'],autoResources=False,crystalLimit=450,dailyCrystalSpendingOnly=True),lambda _:None)
+  self.assertEqual(daily_limits,[450]);self.assertEqual(campaign_limits,[0]);self.assertEqual(result['crystalsSpent'],50);self.assertIsNone(result['error'])
+
 if __name__=='__main__':unittest.main()

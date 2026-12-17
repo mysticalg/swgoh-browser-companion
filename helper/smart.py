@@ -50,7 +50,9 @@ def relic_plan(initial,profile,*,nodes=None,offers=None):
 @task_failures.scoped
 @task_failures.planning
 def run(session,payload,progress):
- if set(payload)-({'steps','crystalLimit','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','autoResources','autoFarming','prioritizeQuests','repeatQuestCombat'}|energy_refills.KEYS):raise ValueError('Unknown Smart complete setting')
+ if set(payload)-({'steps','crystalLimit','dailyCrystalSpendingOnly','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','autoResources','autoFarming','prioritizeQuests','repeatQuestCombat'}|energy_refills.KEYS):raise ValueError('Unknown Smart complete setting')
+ daily_crystals_only=payload.get('dailyCrystalSpendingOnly',False)
+ if type(daily_crystals_only)!=bool:raise ValueError('Invalid daily-only crystal spending setting')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in legends.GOALS}:raise ValueError('Choose a supported Galactic Legend')
  resources=payload.get('autoResources',True)
@@ -96,7 +98,7 @@ def run(session,payload,progress):
   if tracker is not None and tracker.end_only:tracker.run_report=report
   progress(report)
  def observe(value):failure_run.observe(value,failure_owner);op.observe(value)
- def allowance():return min(max(0,budget-spent),farming.balance(profile,2))
+ def allowance():return 0 if daily_crystals_only else min(max(0,budget-spent),farming.balance(profile,2))
  def upgrade_allowance():
   used=sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict))
   return max(0,min(farming.balance(profile,1),upgrade_limit-used))
