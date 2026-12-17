@@ -75,8 +75,10 @@ export async function exerciseStaticRuntime(payload,assetBase,{publication=false
  try{
   assert.deepEqual(calls.slice(loaderRequests),MANIFESTS.map(name=>PREFIX+(options.metadataPaths?.[name]||name)),'Runtime must load exactly five static manifests');
   runtime.frame(0);
-  for(let i=0;i<100;i++){await new Promise(resolve=>setImmediate(resolve));if(runtime.inspect().dialogue.loading===0)break;}
-  assert.equal(runtime.inspect().dialogue.cached,metadata['audio/dialogue-audio-manifest.json'].entries.filter(r=>r.status==='ready').length,'Ready dialogue failed static preload');
+  const expected=metadata['audio/dialogue-audio-manifest.json'].entries.filter(r=>r.status==='ready').length,deadline=performance.now()+5000;
+  let preload;do{await new Promise(resolve=>setTimeout(resolve,10));preload=runtime.inspect().dialogue;}while((preload.loading!==0||preload.cached!==expected)&&performance.now()<deadline);
+  assert.equal(preload.cached,expected,'Ready dialogue failed static preload');
+  assert.equal(preload.loading,0,'Dialogue preload did not settle');
   const definition=metadata['audio/classic-manifest.json'].clips.find(row=>row.status==='cached'&&row.mappingReviewed===true&&row.definitions?.some(id=>metadata['native-definitions.json'].definitions[id]?.type===1))?.definitions.find(id=>metadata['native-definitions.json'].definitions[id]?.type===1);
   assert(definition,'A reviewed original identity is required for path proof');
   const accountKey='111111111',instanceId='offline-owned-instance';

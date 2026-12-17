@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,webcrypto} from 'node:crypto';
 import {admitPayload,privateAssetBase,PREFIX,MANIFESTS,checkDialoguePayload} from '../tools/check_cantina_dialogue_payload.mjs';
 import {createPrimaryRuntime} from '../cantina-custom-interactions/primary-runtime.js';
 
@@ -40,6 +40,8 @@ test('actual primary runtime refuses external, sibling, query and credential pat
  }
 });
 
-test('real local emitter manifests/media and primary runtime paths pass without network',async()=>{
+test('real local emitter manifests/media and primary runtime paths wait for delayed crypto without network',async(t)=>{
+ const digest=webcrypto.subtle.digest.bind(webcrypto.subtle);
+ t.mock.method(webcrypto.subtle,'digest',async(...args)=>{await new Promise(resolve=>setTimeout(resolve,30));return digest(...args);});
  const report=await checkDialoguePayload();assert.equal(report.files,1128);assert.equal(report.bytes,30080026);assert.equal(report.originalMedia,1120);assert.equal(report.generatedMedia,3);assert.equal(report.runtime.manifestsFetched,5);assert.equal(report.runtime.mediaFetched,5);assert.equal(report.networkCalls,0);assert.equal(report.runtime.externalRequests,0);assert.equal(report.runtime.speakerAudibilityVerified,false);assert.equal(report.builtRuntime,false);
 });
