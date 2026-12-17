@@ -68,6 +68,7 @@ def _boss_proof(node):
             result[name] = extension[name]
         result['playableMissions'] = extension['playableMissions']
         result['enemyDefinitions'] = extension['enemyDefinitions']
+        result['overchargeCatalogueSha256'] = extension['overchargeCatalogueSha256']
     result['currentEffects'] = extension['effectOverrides']
     result['currentSources'] = extension['segments']
     return result

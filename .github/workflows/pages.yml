@@ -73,6 +73,8 @@ jobs:
           python -m unittest discover -s tests -p test_journey_rounds.py -q
           python -m unittest discover -s tests -p test_journey_defense.py -q
       - name: Verify Pirate AT-ST native primitives and source boundary
+        env:
+          PYTHONPATH: helper
         run: |
           python -m unittest discover -s tests -p test_native_creator_damage.py -q
           python -m unittest discover -s tests -p test_journey_blackboard_loop.py -q

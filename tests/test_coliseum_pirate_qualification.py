@@ -1,11 +1,16 @@
 """Pirate current-source scope and pure preflight; never an entered battle."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from copy import deepcopy
 import unittest
+from unittest.mock import patch
 
 import coliseum_combat_plan as plans
 import coliseum_data_qualification as qualification
 import coliseum_roster as roster
 import journey_combat as combat
+import coliseum_era_inputs as era_inputs
 from protocol import field
 from test_coliseum_data_qualification import DATA, PARTY, configured
 from test_coliseum_roster import initial, ERA
@@ -46,6 +51,23 @@ class PirateQualificationTests(unittest.TestCase):
         data['effect']['uniqueability_pirateatst01_coliseum_SOE_handler']['effectReference'].pop()
         with self.assertRaises(qualification.UnsupportedQualification):
             qualification.current_data(data, self.mission, **self.options)
+
+    def test_current_overcharge_uses_compared_values_and_rejects_catalogue_drift(self):
+        catalogue = era_inputs._overcharge_catalogue()
+        definition = catalogue['definitions'][catalogue['eras'][ERA]]
+        groups = {definition['statGroupId'][0]: 5}
+        current, evidence = era_inputs.overcharge_stats(ERA, groups, enabled=True, data=self.data())
+        old = dict(DATA, coliseumCurrentData=dict(metadataVersion=catalogue['metadataVersion'],
+            segmentedContentVersion=catalogue['segments'][0]))
+        reference, _ = era_inputs.overcharge_stats(ERA, groups, enabled=True, data=old)
+        self.assertTrue(current)
+        self.assertEqual(current, reference)
+        self.assertEqual(evidence['metadataVersion'], self.proof['metadataVersion'])
+        changed = deepcopy(catalogue)
+        changed['sourceProjectionSha256'] = 'unqualified'
+        with patch.object(era_inputs, '_overcharge_catalogue', return_value=changed):
+            with self.assertRaises(era_inputs.UnsupportedEraInput):
+                era_inputs.overcharge_stats(ERA, groups, enabled=True, data=self.data())
 
     def test_pure_held_account_plan_and_preflight_use_pirate_source(self):
         schedule = roster.ERAS[ERA]

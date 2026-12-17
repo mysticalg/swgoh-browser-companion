@@ -1,4 +1,7 @@
 """Real Pirate DOT: native source attribution is independent of stat attacker."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import unittest
 from copy import deepcopy
 

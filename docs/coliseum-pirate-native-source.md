@@ -68,3 +68,10 @@ and suppression match the verified Zam baseline in both cached revisions:
 and `bc7a926c018b4f984cc8a6ef9aefd3ab0d9f4a689d4885aabad241f157bd18c5`.
 This admits the existing intentional renderer-free wait profile; it does not
 claim that a live game renderer or a future prefab revision was inspected.
+
+
+The current Overcharge definition, all six ordered stat groups, tier-capacity
+table and Era mapping exactly match the retained catalogue. Pirate binds the
+full catalogue SHA256 `a1ebe547160d63520535b0667bf5b491a5c258f79fee80d9af43f7201283f2f5`
+to its own metadata/segment receipt before resolving held Overcharge levels.
+The old metadata identity is preserved for the old source scope.
