@@ -7,13 +7,16 @@ import {createHmpShaderSupport, sha256} from './assets/ship-hangar-hmp-shader/ad
 import {loadTieSilencerCapability, addTieSilencerToCatalogue, createTieSilencerResolver, acquireTieSilencer}
   from './assets/ship-hangar-tie-silencer/adapter.mjs';
 
+const shipHangarSpaceFiles = import.meta.glob('./assets/ship-hangar-space/**/*', {eager: true, query: '?url', import: 'default'});
+
 const TIE_CAPABILITY_SHA = '7f821225f798eb37a6cf96f7699d6083d82024f121faedce458ab0f985fc09af';
 const HMP_SOURCE_SHA = '05dba0e2fc02b325a524249b0e78cf25fe21d09f8acabd4a5c5e740065c39ce1';
 const HMP_EQUIVALENCE_SHA = 'd8c8d7794968c86b11bffa9466f6ca57c7490b4735717598e9528f5a596c9c78';
 const HMP_CONTEXT = {coordinates: 'c3b8-source-Fz/raw-Unity-UV0', profile: 'original-HMP-authored-off', output: 'raw-Gamma-no-extra-encoding'};
 const abortError = () => new DOMException('Hangar source admission cancelled', 'AbortError');
 export const SHIP_HANGAR_PRIMARY_PACKAGES = Object.freeze(['assets/ship-hangar',
-  'assets/ship-hangar-hmp-shader', 'assets/ship-hangar-tie-silencer', 'assets/ship-hangar-primary-definitions.json']);
+  'assets/ship-hangar-hmp-shader', 'assets/ship-hangar-tie-silencer', 'assets/ship-hangar-primary-definitions.json',
+  'assets/ship-hangar-space']);
 
 /** Additive dispatch around the immutable cache. Original 83 records/factories
  * are untouched. HMP owns only its two exact program profiles; TIE uses the
@@ -119,8 +122,9 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
   const status = el('span');status.setAttribute('role', 'status');status.style.flexBasis = '100%';status.style.overflowWrap = 'anywhere';
   host.append(panel);
   let visible = false, disposed = false, privateMode = false, generation = 0, aborter = null,
-    cache = null, view = null, catalogue = null, definitions = null, controls = null,
-    loadedKey = null, loadedProjection = null, initPromise = null, activeJob = Promise.resolve(), capabilities = {};
+    cache = null, spaceCache = null, view = null, catalogue = null, definitions = null, controls = null,
+    spaceMeta = null, spaceLease = null, spacePromise = null, loadedKey = null, loadedProjection = null,
+    initPromise = null, activeJob = Promise.resolve(), capabilities = {};
   let state = {state: 'idle', visible: false, uniqueShips: 0, ownerships: 0, displayed: 0};
   const auxiliaryJobs = new Set();
   const publish = patch => {state = {...state, ...patch, visible};onState({...state});};
@@ -153,13 +157,31 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     const response = await fetcher(resolveAsset(path), {method: 'GET', credentials: 'omit', cache: 'force-cache'});
     if (!response.ok) throw Error('Hangar static metadata unavailable');return response.json();
   }
+  async function ensureSpace(signal) {
+    if (spaceLease) return;
+    if (!spacePromise) spacePromise = (async () => {
+      const sourceUrl = shipHangarSpaceFiles['./assets/ship-hangar-space/source.json'];
+      if (!sourceUrl) throw Error('Native space environment package unavailable');
+      if (!spaceMeta) {const response = await fetcher(sourceUrl, {method: 'GET', credentials: 'omit', cache: 'force-cache'});
+        if (!response.ok) throw Error('Native space environment metadata unavailable');spaceMeta = await response.json();}
+      const lease = await spaceCache.acquire(spaceMeta, {signal, detail: 'original'});
+      if (disposed || signal?.aborted) {lease.release();throw abortError();}
+      spaceLease = lease;scene.add(lease.object);updateSpaceVisibility();
+    })().finally(() => {spacePromise = null;});
+    await spacePromise;
+  }
+  function updateSpaceVisibility() {if (spaceLease) spaceLease.object.visible = visible && !privateMode && zone.value !== 'hangar';}
   function init() {
     if (!initPromise) initPromise = (async () => {
       [catalogue, definitions] = await Promise.all([injectedCatalogue || json('assets/ship-hangar/catalogue.json'),
         injectedDefinitions || json('assets/ship-hangar-primary-definitions.json')]);
       if (disposed) return;
       const resources = await createPrimaryHangarResources({catalogue, definitions, resolveAsset, fetcher, cacheOptions});
-      catalogue = resources.catalogue;cache = resources.cache;capabilities = resources.capabilities;
+      catalogue = resources.catalogue;cache = resources.cache;
+      const spaceResolver = path => shipHangarSpaceFiles['./assets/' + path] || resolveAsset(path);
+      spaceCache = createHangarCache({THREE, resolveAsset: spaceResolver, fetch: fetcher, decodeImage: cacheOptions.decodeImage,
+        overviewTextureSize: cacheOptions.overviewTextureSize, lighting: cacheOptions.lighting});
+      capabilities = resources.capabilities;
       if (disposed) {await cache.destroy();return;}
       view = createShipHangarView({THREE, catalogue, cache, parent: scene, layoutOptions,
         onStatus: value => {if (!disposed) publish(value);}});
@@ -179,12 +201,12 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     inspect.disabled = !available;
     const unavailable = projection.ships.filter(row => !row.available);
     status.textContent = unavailable.length ? `${unavailable.length} owned models unavailable: ${unavailable.map(s => s.name + ' (' + s.reason + ')').join('; ')}`
-      : 'Original Imperial architecture · APP exhibition layout/light inputs · native hull scale 1';
+      : 'Original Imperial architecture · Fleet view uses the native space-combat environment · native hull scale 1';
   }
   function activate() {
     if (disposed) throw Error('Ship Hangar destroyed');
     visible = true;panel.style.display = 'flex';doc.addEventListener('keydown', escape);
-    if (view) view.root.visible = !privateMode;if (controls) controls.enabled = !privateMode;publish({});
+    if (view) view.root.visible = !privateMode;if (controls) controls.enabled = !privateMode;updateSpaceVisibility();publish({});
   }
   async function show(input, {active: makeActive = true} = {}) {
     if (disposed) throw Error('Ship Hangar destroyed');
@@ -195,6 +217,7 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     const token = ++generation;if (state.state === 'loading') aborter?.abort();aborter = new AbortController();const signal = aborter.signal;
     const work = (async () => {
       await init();if (disposed || signal.aborted || token !== generation) return;
+      if (zone.value !== 'hangar') await ensureSpace(signal);
       view.root.visible = visible;controls.enabled = visible;resize();
       const projection = projectShipHangarInput(input, {catalogue, definitions, capabilities});
       if (!projection.ready) {
@@ -220,10 +243,12 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     if (disposed) return;visible = false;generation++;if (state.state === 'loading') aborter?.abort();panel.style.display = 'none';
     doc.removeEventListener('keydown', escape);if (controls) controls.enabled = false;
     if (state.state === 'loading') {view?.cancel();loadedKey = null;loadedProjection = null;}
-    if (view) view.root.visible = false;publish({state: 'hidden'});
+    if (view) view.root.visible = false;updateSpaceVisibility();publish({state: 'hidden'});
   }
   function escape(event) {if (visible && event.key === 'Escape') {event.preventDefault();onExit();}}
-  const zoneChange = () => {if (visible && view) {view.setZone(zone.value);frame();}};
+  const zoneChange = () => {if (!visible || !view) return;const token = generation;
+    const job = (async () => {if (zone.value !== 'hangar') await ensureSpace(aborter?.signal);if (token !== generation || disposed) return;
+      view.setZone(zone.value);updateSpaceVisibility();frame();})();activeJob = job;return job;};
   const inspectShip = async () => {
     if (!visible || !view || !ship.value) return;
     const token = generation;inspect.disabled = true;loadedKey = null;
@@ -239,10 +264,11 @@ export function createCompanionShipHangar({renderer, canvas = renderer?.domEleme
     getScene: () => scene, getCamera: () => camera, getState: () => ({...state, cache: cache?.stats(), privacy: privateMode}),
     whenSettled: async () => {await Promise.allSettled([activeJob, ...auxiliaryJobs]);await view?.settled();},
     setPrivacy(value) {privateMode = !!value;generation++;aborter?.abort();view?.setPrivacy(privateMode);
-      loadedKey = null;loadedProjection = null;if (controls) controls.enabled = visible && !privateMode;
+      loadedKey = null;loadedProjection = null;updateSpaceVisibility();if (controls) controls.enabled = visible && !privateMode;
       panel.style.display = visible ? 'flex' : 'none';if (privateMode) {ship.replaceChildren();summary.textContent = 'Fleet hidden';status.textContent = '';publish({state: 'private', layout: null, uniqueShips: 0, ownerships: 0, displayed: 0});}},
     getProjection: () => loadedProjection,
     async destroy() {if (disposed) return;hide();disposed = true;await Promise.allSettled([activeJob, initPromise, ...auxiliaryJobs]);
-      view?.dispose();await view?.settled();controls?.dispose();await cache?.destroy();panel.remove();scene.clear();},
+      view?.dispose();await view?.settled();controls?.dispose();spaceLease?.release();spaceLease = null;
+      await Promise.allSettled([spaceCache?.destroy(), cache?.destroy()]);panel.remove();scene.clear();},
   };
 }
