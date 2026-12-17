@@ -1,0 +1,15 @@
+#accountdialog .pc-list{margin:14px 0 8px;padding:16px 18px;border:1px solid #315978;border-radius:12px;background:#0b1c30;color:#eff8ff;max-width:940px}
+.pc-list .pc-heading,.pc-list .pc-tools,.pc-list .pc-next,.pc-list li{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pc-list .pc-heading,.pc-list li,.pc-list .pc-next{justify-content:space-between}
+.pc-list .pc-heading h3{font-size:18px;margin:0}
+.pc-list strong{color:#8bdffc}
+.pc-list p{margin:8px 0 12px;color:#c6d9e9;line-height:1.45;font-size:14px}
+.pc-list .pc-message:empty,.pc-list [hidden]{display:none!important}
+.pc-list .pc-message{color:#ffd68e}
+.pc-list ul{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));column-gap:24px}
+.pc-list li{font-size:14px;border-top:1px solid #28425c;padding:10px 0;overflow-wrap:anywhere}
+.pc-list li b{font-size:12px;color:#ffc67d}
+.pc-list li.saved b{color:#75e4b3}
+.pc-list .pc-next{margin-top:8px;border-top:1px solid #315978;padding-top:10px}
+.pc-list .pc-next p{flex:1 1 300px}
+.pc-list button{white-space:normal}

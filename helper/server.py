@@ -239,6 +239,10 @@ class Handler(SimpleHTTPRequestHandler):
   else:super().do_GET()
  def do_POST(self):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
+  if self.path=='/api/account-checklist' and not CONFIG['server']:
+   if self.headers.get('Origin')!=ORIGIN:return self.reply({'error':'Local browser required'},403)
+   from account_checklist import handle
+   return handle(self)
   if self.path=='/api/browser-settings' and CONFIG['server']:
    try:
     size=int(self.headers.get('Content-Length','0'))
