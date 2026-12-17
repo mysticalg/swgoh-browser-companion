@@ -20,5 +20,6 @@ test('8 original authored-off ship fragment variants replay against compiled D3D
   const expected=main.map((v,i)=>{let x=v;if(i<3){if(green)x*=1-mask[1]+2*tint[i]*mask[1];if(blueTint)x*=1-mask[2]+2*tintB[i]*mask[2];x*=light[i];}x*=1-mask[0]+2*brightness*cap[i]*mask[0];if(dual)x*=mask[0]+2*brightnessB*capB[i]*(1-mask[0]);if(i<3&&!blueTint)x*=1+mask[2]*illum;if(i===3)x*=trans;return x;});
   out.forEach((v,i)=>{maxError=Math.max(maxError,Math.abs(v-expected[i]));assert.ok(Math.abs(v-expected[i])<.000002);});
  }
+ fs.mkdirSync('work/ship-hangar',{recursive:true});
  fs.writeFileSync('work/ship-hangar/shader-numerical.json',JSON.stringify({source:'Original compiled D3D 8 no-hologram/no-stealth PS variants',samples:192,maxAbsError:maxError,domain:'raw/Gamma RGBA; inputs include APP vertex light',notClaimed:'original backbuffer/captured light globals/driver FMA parity'},null,2)+'\n');
 });

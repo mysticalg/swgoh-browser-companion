@@ -154,13 +154,16 @@ class ThermalCombatTests(unittest.TestCase):
   self.assertEqual(r.units['zam'].blackboard['RECENT_RECOVER_VALUE'],100)
   self.assertEqual(r.units['zam'].blackboard_sources['RECENT_RECOVER_VALUE'],'basicability_zamwesell_quicken_BASE')
   self.assertEqual([x['event'] for x in r.trace if x.get('event') in (65,68)],[65,68])
- def test_unimplemented_damage_modifiers_are_not_ignored(self):
-  r=self.runtime();self.apply(r);r.dispatch_lifecycle(25,'foe')
-  r.units['foe'].effects.append(j.Persistent('unknown-damage-modifier',set(),kind=29))
-  before=deepcopy(r.units)
-  with self.assertRaisesRegex(j.UnsupportedCombat,'damage modifier aggregation'):
-   r.dispatch_lifecycle(25,'foe',decisions=[dict(effect=DAMAGE,target='foe',criticalRoll=99)])
-  self.assertEqual(r.units,before)
+ def test_unproven_damage_modifiers_are_not_ignored(self):
+  for configured,reason in [(False,'damage-modifier profile is absent'),(True,'damage tracker definition is unavailable')]:
+   with self.subTest(configured=configured):
+    r=self.runtime();self.apply(r);r.dispatch_lifecycle(25,'foe')
+    if configured:r.configure_native_damage_modifiers(epsilon=2**-149)
+    r.units['foe'].effects.append(j.Persistent('unknown-damage-modifier',set(),kind=29))
+    before=deepcopy(r.units)
+    with self.assertRaisesRegex(j.UnsupportedCombat,reason):
+     r.dispatch_lifecycle(25,'foe',decisions=[dict(effect=DAMAGE,target='foe',criticalRoll=99)])
+    self.assertEqual(r.units,before)
  def test_full_meter_quicken_adds_overflow_without_inventing_actual_gain(self):
   r=self.runtime();r.units['zam'].categories.add('selftag_zamwesell')
   r.units['zam'].speed_fill=1000;r.units['zam'].speed_overflow=1250
