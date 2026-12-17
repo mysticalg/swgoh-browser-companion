@@ -1,0 +1,2023 @@
+{
+  "m_Name": "hmn_han_ctrl",
+  "m_ControllerSize": 7830,
+  "m_Controller": {
+    "m_LayerArray": [
+      {
+        "data": {
+          "m_StateMachineIndex": 0,
+          "m_StateMachineSynchronizedLayerIndex": 0,
+          "m_BodyMask": {
+            "word0": 4294967295,
+            "word1": 4294967295,
+            "word2": 524287
+          },
+          "m_SkeletonMask": {
+            "data": {
+              "m_Data": []
+            }
+          },
+          "m_Binding": 756556552,
+          "(int&)m_LayerBlendingMode": 0,
+          "m_DefaultWeight": 0.0,
+          "m_IKPass": false,
+          "m_SyncedLayerAffectsTiming": false
+        }
+      },
+      {
+        "data": {
+          "m_StateMachineIndex": 1,
+          "m_StateMachineSynchronizedLayerIndex": 0,
+          "m_BodyMask": {
+            "word0": 4294967295,
+            "word1": 4244635647,
+            "word2": 524287
+          },
+          "m_SkeletonMask": {
+            "data": {
+              "m_Data": []
+            }
+          },
+          "m_Binding": 603173461,
+          "(int&)m_LayerBlendingMode": 0,
+          "m_DefaultWeight": 0.6000000238418579,
+          "m_IKPass": false,
+          "m_SyncedLayerAffectsTiming": false
+        }
+      },
+      {
+        "data": {
+          "m_StateMachineIndex": 2,
+          "m_StateMachineSynchronizedLayerIndex": 0,
+          "m_BodyMask": {
+            "word0": 4294967295,
+            "word1": 4294967295,
+            "word2": 524287
+          },
+          "m_SkeletonMask": {
+            "data": {
+              "m_Data": []
+            }
+          },
+          "m_Binding": 3754636951,
+          "(int&)m_LayerBlendingMode": 0,
+          "m_DefaultWeight": 1.0,
+          "m_IKPass": true,
+          "m_SyncedLayerAffectsTiming": false
+        }
+      },
+      {
+        "data": {
+          "m_StateMachineIndex": 3,
+          "m_StateMachineSynchronizedLayerIndex": 0,
+          "m_BodyMask": {
+            "word0": 4294967295,
+            "word1": 4294967295,
+            "word2": 524287
+          },
+          "m_SkeletonMask": {
+            "data": {
+              "m_Data": []
+            }
+          },
+          "m_Binding": 2367880548,
+          "(int&)m_LayerBlendingMode": 0,
+          "m_DefaultWeight": 1.0,
+          "m_IKPass": false,
+          "m_SyncedLayerAffectsTiming": false
+        }
+      },
+      {
+        "data": {
+          "m_StateMachineIndex": 4,
+          "m_StateMachineSynchronizedLayerIndex": 0,
+          "m_BodyMask": {
+            "word0": 4294967295,
+            "word1": 4294967295,
+            "word2": 524287
+          },
+          "m_SkeletonMask": {
+            "data": {
+              "m_Data": []
+            }
+          },
+          "m_Binding": 3979358546,
+          "(int&)m_LayerBlendingMode": 0,
+          "m_DefaultWeight": 1.0,
+          "m_IKPass": false,
+          "m_SyncedLayerAffectsTiming": false
+        }
+      }
+    ],
+    "m_StateMachineArray": [
+      {
+        "data": {
+          "m_StateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [
+                        {
+                          "data": {
+                            "m_ConditionMode": 1,
+                            "m_EventID": 1748754976,
+                            "m_EventThreshold": 0.0,
+                            "m_ExitTime": 0.0
+                          }
+                        }
+                      ],
+                      "m_DestinationState": 1,
+                      "m_FullPathID": 1963264620,
+                      "m_ID": 1627673468,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.07999999821186066,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.8999999761581421,
+                      "m_HasExitTime": false,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  },
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [
+                        {
+                          "data": {
+                            "m_ConditionMode": 1,
+                            "m_EventID": 1080829965,
+                            "m_EventThreshold": 0.0,
+                            "m_ExitTime": 0.0
+                          }
+                        }
+                      ],
+                      "m_DestinationState": 2,
+                      "m_FullPathID": 1848260859,
+                      "m_ID": 1852984596,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.03778482601046562,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.8999999761581421,
+                      "m_HasExitTime": false,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  },
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [
+                        {
+                          "data": {
+                            "m_ConditionMode": 1,
+                            "m_EventID": 1056518016,
+                            "m_EventThreshold": 0.0,
+                            "m_ExitTime": 0.0
+                          }
+                        }
+                      ],
+                      "m_DestinationState": 3,
+                      "m_FullPathID": 507619474,
+                      "m_ID": 256171660,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.0165135245770216,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.8999999761581421,
+                      "m_HasExitTime": false,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 3171752437,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [
+                              1,
+                              2
+                            ],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": [
+                                  0.0,
+                                  1.0
+                                ]
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 4294967295,
+                            "m_Duration": 0.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        },
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 0,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        },
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 1,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 2081823275,
+                "m_PathID": 1432961145,
+                "m_FullPathID": 1432961145,
+                "m_TagID": 0,
+                "m_SpeedParamID": 3698561316,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": true,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [
+                        {
+                          "data": {
+                            "m_ConditionMode": 1,
+                            "m_EventID": 4173666481,
+                            "m_EventThreshold": 0.0,
+                            "m_ExitTime": 0.0
+                          }
+                        }
+                      ],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 1427285176,
+                      "m_ID": 980121351,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.20889684557914734,
+                      "m_TransitionOffset": 0.01848507858812809,
+                      "m_ExitTime": 0.8999999761581421,
+                      "m_HasExitTime": false,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 2,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 1748754976,
+                "m_PathID": 3467126873,
+                "m_FullPathID": 3467126873,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 1299418812,
+                      "m_ID": 3494878415,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.18181811273097992,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.8181818723678589,
+                      "m_HasExitTime": true,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 3,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 1080829965,
+                "m_PathID": 1130333774,
+                "m_FullPathID": 1130333774,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [
+                        {
+                          "data": {
+                            "m_ConditionMode": 1,
+                            "m_EventID": 2081823275,
+                            "m_EventThreshold": 0.0,
+                            "m_ExitTime": 0.0
+                          }
+                        }
+                      ],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 2787621051,
+                      "m_ID": 3812473336,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.021208563819527626,
+                      "m_TransitionOffset": 0.010456585325300694,
+                      "m_ExitTime": 0.8999999761581421,
+                      "m_HasExitTime": false,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  },
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [
+                        {
+                          "data": {
+                            "m_ConditionMode": 1,
+                            "m_EventID": 1256180440,
+                            "m_EventThreshold": 0.0,
+                            "m_ExitTime": 0.0
+                          }
+                        }
+                      ],
+                      "m_DestinationState": 5,
+                      "m_FullPathID": 54941751,
+                      "m_ID": 2937401725,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.25,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.9157304167747498,
+                      "m_HasExitTime": false,
+                      "m_HasFixedDuration": true,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": true
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 4,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 2641037228,
+                "m_PathID": 3668705457,
+                "m_FullPathID": 3668705457,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 5,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 646380074,
+                "m_PathID": 2747970984,
+                "m_FullPathID": 2747970984,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [],
+                      "m_DestinationState": 3,
+                      "m_FullPathID": 264233908,
+                      "m_ID": 1350430076,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.7042446136474609,
+                      "m_TransitionOffset": 0.22653354704380035,
+                      "m_ExitTime": 0.9145165085792542,
+                      "m_HasExitTime": true,
+                      "m_HasFixedDuration": true,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": true
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 6,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 1256180440,
+                "m_PathID": 1240229019,
+                "m_FullPathID": 1240229019,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            }
+          ],
+          "m_AnyStateTransitionConstantArray": [
+            {
+              "data": {
+                "m_ConditionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionMode": 1,
+                      "m_EventID": 3971593258,
+                      "m_EventThreshold": 0.0,
+                      "m_ExitTime": 0.0
+                    }
+                  }
+                ],
+                "m_DestinationState": 0,
+                "m_FullPathID": 2930253845,
+                "m_ID": 2569454220,
+                "m_UserID": 0,
+                "m_TransitionDuration": 0.10000000149011612,
+                "m_TransitionOffset": 0.0,
+                "m_ExitTime": 0.8999999761581421,
+                "m_HasExitTime": false,
+                "m_HasFixedDuration": false,
+                "m_InterruptionSource": 0,
+                "m_OrderedInterruption": true,
+                "m_CanTransitionToSelf": false
+              }
+            },
+            {
+              "data": {
+                "m_ConditionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionMode": 1,
+                      "m_EventID": 20298039,
+                      "m_EventThreshold": 0.0,
+                      "m_ExitTime": 0.0
+                    }
+                  }
+                ],
+                "m_DestinationState": 4,
+                "m_FullPathID": 3879033275,
+                "m_ID": 1859255481,
+                "m_UserID": 0,
+                "m_TransitionDuration": 0.10000000149011612,
+                "m_TransitionOffset": 0.0,
+                "m_ExitTime": 0.8999999761581421,
+                "m_HasExitTime": false,
+                "m_HasFixedDuration": false,
+                "m_InterruptionSource": 0,
+                "m_OrderedInterruption": true,
+                "m_CanTransitionToSelf": false
+              }
+            }
+          ],
+          "m_SelectorStateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 0,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 756556552,
+                "m_IsEntry": true
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 30000,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 756556552,
+                "m_IsEntry": false
+              }
+            }
+          ],
+          "m_DefaultState": 0,
+          "m_SynchronizedLayerCount": 1
+        }
+      },
+      {
+        "data": {
+          "m_StateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [],
+                "m_BlendTreeConstantIndexArray": [
+                  -1
+                ],
+                "m_BlendTreeConstantArray": [],
+                "m_NameID": 2835747520,
+                "m_PathID": 2078057464,
+                "m_FullPathID": 2078057464,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 2390649370,
+                      "m_ID": 3923198462,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.3749999701976776,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.625,
+                      "m_HasExitTime": true,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 7,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 1654612129,
+                "m_PathID": 1535682624,
+                "m_FullPathID": 1535682624,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": true,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            }
+          ],
+          "m_AnyStateTransitionConstantArray": [
+            {
+              "data": {
+                "m_ConditionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionMode": 1,
+                      "m_EventID": 1654612129,
+                      "m_EventThreshold": 0.0,
+                      "m_ExitTime": 0.0
+                    }
+                  }
+                ],
+                "m_DestinationState": 1,
+                "m_FullPathID": 527909971,
+                "m_ID": 2281294444,
+                "m_UserID": 0,
+                "m_TransitionDuration": 0.009909928776323795,
+                "m_TransitionOffset": 0.13513506948947906,
+                "m_ExitTime": 0.8999999761581421,
+                "m_HasExitTime": false,
+                "m_HasFixedDuration": false,
+                "m_InterruptionSource": 0,
+                "m_OrderedInterruption": true,
+                "m_CanTransitionToSelf": true
+              }
+            }
+          ],
+          "m_SelectorStateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 0,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 603173461,
+                "m_IsEntry": true
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 30000,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 603173461,
+                "m_IsEntry": false
+              }
+            }
+          ],
+          "m_DefaultState": 0,
+          "m_SynchronizedLayerCount": 1
+        }
+      },
+      {
+        "data": {
+          "m_StateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [],
+                "m_BlendTreeConstantIndexArray": [
+                  -1
+                ],
+                "m_BlendTreeConstantArray": [],
+                "m_NameID": 2835747520,
+                "m_PathID": 3940241647,
+                "m_FullPathID": 3940241647,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 385351672,
+                      "m_ID": 1450954728,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.0731707215309143,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.9268292784690857,
+                      "m_HasExitTime": true,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 8,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 3754636951,
+                "m_PathID": 2030192994,
+                "m_FullPathID": 2030192994,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": true,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            }
+          ],
+          "m_AnyStateTransitionConstantArray": [
+            {
+              "data": {
+                "m_ConditionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionMode": 1,
+                      "m_EventID": 1495319535,
+                      "m_EventThreshold": 0.0,
+                      "m_ExitTime": 0.0
+                    }
+                  }
+                ],
+                "m_DestinationState": 1,
+                "m_FullPathID": 130895259,
+                "m_ID": 2924133686,
+                "m_UserID": 0,
+                "m_TransitionDuration": 0.10000000149011612,
+                "m_TransitionOffset": 0.0,
+                "m_ExitTime": 0.8999999761581421,
+                "m_HasExitTime": false,
+                "m_HasFixedDuration": false,
+                "m_InterruptionSource": 0,
+                "m_OrderedInterruption": true,
+                "m_CanTransitionToSelf": false
+              }
+            }
+          ],
+          "m_SelectorStateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 0,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 3754636951,
+                "m_IsEntry": true
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 30000,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 3754636951,
+                "m_IsEntry": false
+              }
+            }
+          ],
+          "m_DefaultState": 0,
+          "m_SynchronizedLayerCount": 1
+        }
+      },
+      {
+        "data": {
+          "m_StateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [],
+                "m_BlendTreeConstantIndexArray": [
+                  -1
+                ],
+                "m_BlendTreeConstantArray": [],
+                "m_NameID": 2835747520,
+                "m_PathID": 592910078,
+                "m_FullPathID": 592910078,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 181654786,
+                      "m_ID": 162669038,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.10000000149011612,
+                      "m_TransitionOffset": 0.0,
+                      "m_ExitTime": 0.8999999761581421,
+                      "m_HasExitTime": true,
+                      "m_HasFixedDuration": false,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": false
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 9,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 2367880548,
+                "m_PathID": 3574742371,
+                "m_FullPathID": 3574742371,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": true,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            }
+          ],
+          "m_AnyStateTransitionConstantArray": [
+            {
+              "data": {
+                "m_ConditionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionMode": 1,
+                      "m_EventID": 1316733664,
+                      "m_EventThreshold": 0.0,
+                      "m_ExitTime": 0.0
+                    }
+                  }
+                ],
+                "m_DestinationState": 1,
+                "m_FullPathID": 472550766,
+                "m_ID": 3173831968,
+                "m_UserID": 0,
+                "m_TransitionDuration": 0.10000000149011612,
+                "m_TransitionOffset": 0.0,
+                "m_ExitTime": 0.8999999761581421,
+                "m_HasExitTime": false,
+                "m_HasFixedDuration": false,
+                "m_InterruptionSource": 0,
+                "m_OrderedInterruption": true,
+                "m_CanTransitionToSelf": false
+              }
+            }
+          ],
+          "m_SelectorStateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 0,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 2367880548,
+                "m_IsEntry": true
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 30000,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 2367880548,
+                "m_IsEntry": false
+              }
+            }
+          ],
+          "m_DefaultState": 0,
+          "m_SynchronizedLayerCount": 1
+        }
+      },
+      {
+        "data": {
+          "m_StateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [],
+                "m_BlendTreeConstantIndexArray": [
+                  -1
+                ],
+                "m_BlendTreeConstantArray": [],
+                "m_NameID": 2835747520,
+                "m_PathID": 1867948960,
+                "m_FullPathID": 1867948960,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": true,
+                "m_Mirror": false
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionConstantArray": [],
+                      "m_DestinationState": 0,
+                      "m_FullPathID": 2043918080,
+                      "m_ID": 2166704243,
+                      "m_UserID": 0,
+                      "m_TransitionDuration": 0.204498291015625,
+                      "m_TransitionOffset": 0.44282564520835876,
+                      "m_ExitTime": 0.9318997263908386,
+                      "m_HasExitTime": true,
+                      "m_HasFixedDuration": true,
+                      "m_InterruptionSource": 0,
+                      "m_OrderedInterruption": true,
+                      "m_CanTransitionToSelf": true
+                    }
+                  }
+                ],
+                "m_BlendTreeConstantIndexArray": [
+                  0
+                ],
+                "m_BlendTreeConstantArray": [
+                  {
+                    "data": {
+                      "m_NodeArray": [
+                        {
+                          "data": {
+                            "m_BlendType": 0,
+                            "m_BlendEventID": 4294967295,
+                            "m_BlendEventYID": 4294967295,
+                            "m_ChildIndices": [],
+                            "m_Blend1dData": {
+                              "data": {
+                                "m_ChildThresholdArray": []
+                              }
+                            },
+                            "m_Blend2dData": {
+                              "data": {
+                                "m_ChildPositionArray": [],
+                                "m_ChildMagnitudeArray": [],
+                                "m_ChildPairVectorArray": [],
+                                "m_ChildPairAvgMagInvArray": [],
+                                "m_ChildNeighborListArray": []
+                              }
+                            },
+                            "m_BlendDirectData": {
+                              "data": {
+                                "m_ChildBlendEventIDArray": [],
+                                "m_NormalizedBlendValues": false
+                              }
+                            },
+                            "m_ClipID": 10,
+                            "m_Duration": 1.0,
+                            "m_CycleOffset": 0.0,
+                            "m_Mirror": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "m_NameID": 3979358546,
+                "m_PathID": 699269267,
+                "m_FullPathID": 699269267,
+                "m_TagID": 0,
+                "m_SpeedParamID": 0,
+                "m_MirrorParamID": 0,
+                "m_CycleOffsetParamID": 0,
+                "m_TimeParamID": 0,
+                "m_Speed": 1.0,
+                "m_CycleOffset": 0.0,
+                "m_IKOnFeet": false,
+                "m_WriteDefaultValues": true,
+                "m_Loop": false,
+                "m_Mirror": false
+              }
+            }
+          ],
+          "m_AnyStateTransitionConstantArray": [
+            {
+              "data": {
+                "m_ConditionConstantArray": [
+                  {
+                    "data": {
+                      "m_ConditionMode": 1,
+                      "m_EventID": 708403495,
+                      "m_EventThreshold": 0.0,
+                      "m_ExitTime": 0.0
+                    }
+                  }
+                ],
+                "m_DestinationState": 1,
+                "m_FullPathID": 773220056,
+                "m_ID": 541497299,
+                "m_UserID": 0,
+                "m_TransitionDuration": 0.10000000149011612,
+                "m_TransitionOffset": 0.0,
+                "m_ExitTime": 0.8999999761581421,
+                "m_HasExitTime": false,
+                "m_HasFixedDuration": true,
+                "m_InterruptionSource": 0,
+                "m_OrderedInterruption": true,
+                "m_CanTransitionToSelf": true
+              }
+            }
+          ],
+          "m_SelectorStateConstantArray": [
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 0,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 3979358546,
+                "m_IsEntry": true
+              }
+            },
+            {
+              "data": {
+                "m_TransitionConstantArray": [
+                  {
+                    "data": {
+                      "m_Destination": 30000,
+                      "m_ConditionConstantArray": []
+                    }
+                  }
+                ],
+                "m_FullPathID": 3979358546,
+                "m_IsEntry": false
+              }
+            }
+          ],
+          "m_DefaultState": 0,
+          "m_SynchronizedLayerCount": 1
+        }
+      }
+    ],
+    "m_Values": {
+      "data": {
+        "m_ValueArray": [
+          {
+            "m_ID": 1080829965,
+            "m_Type": 9,
+            "m_Index": 0
+          },
+          {
+            "m_ID": 20298039,
+            "m_Type": 9,
+            "m_Index": 1
+          },
+          {
+            "m_ID": 1654612129,
+            "m_Type": 9,
+            "m_Index": 2
+          },
+          {
+            "m_ID": 1748754976,
+            "m_Type": 9,
+            "m_Index": 3
+          },
+          {
+            "m_ID": 2081823275,
+            "m_Type": 9,
+            "m_Index": 4
+          },
+          {
+            "m_ID": 4173666481,
+            "m_Type": 9,
+            "m_Index": 5
+          },
+          {
+            "m_ID": 3971593258,
+            "m_Type": 9,
+            "m_Index": 6
+          },
+          {
+            "m_ID": 1495319535,
+            "m_Type": 9,
+            "m_Index": 7
+          },
+          {
+            "m_ID": 1056518016,
+            "m_Type": 9,
+            "m_Index": 8
+          },
+          {
+            "m_ID": 2132050447,
+            "m_Type": 9,
+            "m_Index": 9
+          },
+          {
+            "m_ID": 4044677581,
+            "m_Type": 9,
+            "m_Index": 10
+          },
+          {
+            "m_ID": 3171752437,
+            "m_Type": 1,
+            "m_Index": 0
+          },
+          {
+            "m_ID": 1316733664,
+            "m_Type": 9,
+            "m_Index": 11
+          },
+          {
+            "m_ID": 3698561316,
+            "m_Type": 1,
+            "m_Index": 1
+          },
+          {
+            "m_ID": 708403495,
+            "m_Type": 9,
+            "m_Index": 12
+          },
+          {
+            "m_ID": 1256180440,
+            "m_Type": 9,
+            "m_Index": 13
+          }
+        ]
+      }
+    },
+    "m_DefaultValues": {
+      "data": {
+        "m_PositionValues": [],
+        "m_QuaternionValues": [],
+        "m_ScaleValues": [],
+        "m_FloatValues": [
+          1.0,
+          1.0
+        ],
+        "m_IntValues": [],
+        "m_BoolValues": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "m_EntityIdValues": []
+      }
+    }
+  },
+  "m_TOS": [
+    [
+      699269267,
+      "Special Ability 2.Special Ability 2"
+    ],
+    [
+      592910078,
+      "Leader Ability.Empty"
+    ],
+    [
+      1316733664,
+      "LeaderAbility"
+    ],
+    [
+      264233908,
+      "Base Layer.Fidget -> Base Layer.Homescreen Idle"
+    ],
+    [
+      2289504251,
+      "New Float"
+    ],
+    [
+      3979358546,
+      "Special Ability 2"
+    ],
+    [
+      1080829965,
+      "Attack"
+    ],
+    [
+      2105523844,
+      "GravityWeight"
+    ],
+    [
+      20298039,
+      "Die"
+    ],
+    [
+      1450954728,
+      "Special Ability -> Empty"
+    ],
+    [
+      3574742371,
+      "Leader Ability.Leader Ability"
+    ],
+    [
+      603173461,
+      "Hit Reaction"
+    ],
+    [
+      2030192994,
+      "Special Ability.Special Ability"
+    ],
+    [
+      1056518016,
+      "HomeScreenIdle"
+    ],
+    [
+      3923198462,
+      "Hit -> Empty"
+    ],
+    [
+      3171752437,
+      "DamageThreshold"
+    ],
+    [
+      2075165672,
+      "Assets/ResourcesToBundle/Base/Animation/Anim/Generic/BaseMale/hmn_sbr_male_robesleeves_idle_injured.animhmn_sbr_male_robesleeves_idle_injured"
+    ],
+    [
+      2043918080,
+      "Special Ability 2.Special Ability 2 -> Special Ability 2.Empty"
+    ],
+    [
+      4173666481,
+      "StopRun"
+    ],
+    [
+      54941751,
+      "Base Layer.Homescreen Idle -> Base Layer.Fidget"
+    ],
+    [
+      2132050447,
+      "Levelup"
+    ],
+    [
+      3173831968,
+      "AnyState -> Leader Ability"
+    ],
+    [
+      162669038,
+      "Leader Ability -> Empty"
+    ],
+    [
+      0,
+      ""
+    ],
+    [
+      83623582,
+      "Assets/ResourcesToBundle/Base/Unit/Character/Han_2025_Remaster/Animation/hmn_pst_hansolo_idle.animhmn_pst_hansolo_idle"
+    ],
+    [
+      646380074,
+      "Death"
+    ],
+    [
+      1848260859,
+      "Base Layer.Idle -> Base Layer.Attack"
+    ],
+    [
+      1240229019,
+      "Base Layer.Fidget"
+    ],
+    [
+      1350430076,
+      "Fidget -> Homescreen Idle"
+    ],
+    [
+      1852984596,
+      "Idle -> Attack"
+    ],
+    [
+      1859255481,
+      "AnyState -> Death"
+    ],
+    [
+      2937401725,
+      "Homescreen Idle -> Fidget"
+    ],
+    [
+      541497299,
+      "AnyState -> Special Ability 2"
+    ],
+    [
+      1654612129,
+      "Hit"
+    ],
+    [
+      1535682624,
+      "Hit Reaction.Hit"
+    ],
+    [
+      3494878415,
+      "Attack -> Idle"
+    ],
+    [
+      472550766,
+      "Entry -> Leader Ability.Leader Ability"
+    ],
+    [
+      507619474,
+      "Base Layer.Idle -> Base Layer.Homescreen Idle"
+    ],
+    [
+      1299418812,
+      "Base Layer.Attack -> Base Layer.Idle"
+    ],
+    [
+      181654786,
+      "Leader Ability.Leader Ability -> Leader Ability.Empty"
+    ],
+    [
+      1627673468,
+      "Idle -> Run"
+    ],
+    [
+      3698561316,
+      "IdleSpeed"
+    ],
+    [
+      3879033275,
+      "Entry -> Base Layer.Death"
+    ],
+    [
+      130895259,
+      "Entry -> Special Ability.Special Ability"
+    ],
+    [
+      3812473336,
+      "Homescreen Idle -> Idle"
+    ],
+    [
+      3668705457,
+      "Base Layer.Homescreen Idle"
+    ],
+    [
+      708403495,
+      "LimitBreak2"
+    ],
+    [
+      1432961145,
+      "Base Layer.Idle"
+    ],
+    [
+      2641037228,
+      "Homescreen Idle"
+    ],
+    [
+      2747970984,
+      "Base Layer.Death"
+    ],
+    [
+      1963264620,
+      "Base Layer.Idle -> Base Layer.Run"
+    ],
+    [
+      3754636951,
+      "Special Ability"
+    ],
+    [
+      527909971,
+      "Entry -> Hit Reaction.Hit"
+    ],
+    [
+      3940241647,
+      "Special Ability.Empty"
+    ],
+    [
+      756556552,
+      "Base Layer"
+    ],
+    [
+      1748754976,
+      "Run"
+    ],
+    [
+      2569454220,
+      "AnyState -> Idle"
+    ],
+    [
+      3971593258,
+      "Revive"
+    ],
+    [
+      256171660,
+      "Idle -> Homescreen Idle"
+    ],
+    [
+      2835747520,
+      "Empty"
+    ],
+    [
+      1867948960,
+      "Special Ability 2.Empty"
+    ],
+    [
+      1256180440,
+      "Fidget"
+    ],
+    [
+      2281294444,
+      "AnyState -> Hit"
+    ],
+    [
+      2367880548,
+      "Leader Ability"
+    ],
+    [
+      2078057464,
+      "Hit Reaction.Empty"
+    ],
+    [
+      2924133686,
+      "AnyState -> Special Ability"
+    ],
+    [
+      773220056,
+      "Entry -> Special Ability 2.Special Ability 2"
+    ],
+    [
+      1427285176,
+      "Base Layer.Run -> Base Layer.Idle"
+    ],
+    [
+      1495319535,
+      "LimitBreak"
+    ],
+    [
+      4044677581,
+      "Consume"
+    ],
+    [
+      2390649370,
+      "Hit Reaction.Hit -> Hit Reaction.Empty"
+    ],
+    [
+      385351672,
+      "Special Ability.Special Ability -> Special Ability.Empty"
+    ],
+    [
+      3467126873,
+      "Base Layer.Run"
+    ],
+    [
+      2166704243,
+      "Special Ability 2 -> Empty"
+    ],
+    [
+      2787621051,
+      "Base Layer.Homescreen Idle -> Base Layer.Idle"
+    ],
+    [
+      2930253845,
+      "Entry -> Base Layer.Idle"
+    ],
+    [
+      1130333774,
+      "Base Layer.Attack"
+    ],
+    [
+      2081823275,
+      "Idle"
+    ],
+    [
+      980121351,
+      "Run -> Idle"
+    ]
+  ],
+  "m_AnimationClips": [
+    {
+      "m_FileID": 0,
+      "m_PathID": 5595041832357816264
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": -4237215186489083332
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": 1162030272886418885
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": -2198080605182422246
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": -2905476492041364722
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": 7577920622008201499
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": -6579382171948798436
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": 310424937015387727
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": -121136972486946951
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": 7773389761703025579
+    },
+    {
+      "m_FileID": 0,
+      "m_PathID": -8924290621093832259
+    }
+  ],
+  "m_StateMachineBehaviourVectorDescription": {
+    "m_StateMachineBehaviourRanges": [
+      [
+        {
+          "m_StateID": 3668705457,
+          "m_LayerIndex": 0
+        },
+        {
+          "m_StartIndex": 0,
+          "m_Count": 1
+        }
+      ]
+    ],
+    "m_StateMachineBehaviourIndices": [
+      0
+    ]
+  },
+  "m_StateMachineBehaviours": [
+    {
+      "m_FileID": 0,
+      "m_PathID": -3370603868841870148
+    }
+  ],
+  "m_MultiThreadedStateMachine": true
+}
