@@ -8,6 +8,7 @@ from operation_log import emit
 import gzip,json
 from pathlib import Path
 import copy,receipt_state,energy_refills
+import smart_burst_intents
 with gzip.open(Path(__file__).with_name('farming-targets.json.gz'),'rt',encoding='utf8') as f:DROPS=json.load(f)
 ALLOWED_METHODS.add(('StoreRpc','RefreshEnergy'))
 REFILL_CAPS={1:'PVE_ENERGY_REFRESH_DAILY_CAP',3:'SHIP_PVE_ENERGY_REFRESH_DAILY_CAP',5:'CANTINA_PVE_ENERGY_REFRESH_DAILY_CAP',6:'MOD_PVE_ENERGY_REFRESH_DAILY_CAP',7:'CONQUEST_ENERGY_REFRESH_DAILY_CAP'}
@@ -56,7 +57,8 @@ def run(session,payload,progress,enrich_result=True):
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
  if type(batch_size)!=int or not 1<=batch_size<=20:raise ValueError('Choose 1–20 simulations per request')
  batch=getattr(session,'_resource_receipt_batch',None)
- profile=copy.deepcopy(batch.profile if batch else account_snapshot(session));spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached';pending=batch.pending if batch else 0;refreshes=0;expected_items=dict(batch.items) if batch else {}
+ local_only=getattr(getattr(session,'_smart_snapshot',None),'end_only',False)
+ profile=copy.deepcopy(batch.profile if batch else account_snapshot(session));smart_burst_intents.guard_profile(profile);spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached';pending=batch.pending if batch else 0;refreshes=0;expected_items=dict(batch.items) if batch else {}
  def reconcile():
   nonlocal profile,pending,refreshes,error,spent,expected_items
   expected=profile;profile=account_snapshot(session);refreshes+=1
@@ -92,7 +94,7 @@ def run(session,payload,progress,enrich_result=True):
    identifier=next(first(decode(r),1) for r in session._initial[62] if mission_key(decode(first(decode(r),1)))==node_id)
    try:
     response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])})
-    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not m['cap'] and not m['cooldown'] else None
+    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not local_only and not m['cap'] and not m['cooldown'] else None
     if projected:
      if not pending:
       from shop import inventory_counts
@@ -101,11 +103,11 @@ def run(session,payload,progress,enrich_result=True):
      for key,quantity in drops.items():expected_items[key]=expected_items.get(key,0)+quantity
      pending+=1
     else:
-     if not m['cap'] and not m['cooldown']:
+     if not local_only and not m['cap'] and not m['cooldown']:
       description=receipt_state.shape(response);seen_shapes=getattr(session,'_farming_receipt_fallbacks',set())
       if description not in seen_shapes and len(seen_shapes)<20:
        emit('Farming receipt requires a snapshot · '+description);seen_shapes.add(description);session._farming_receipt_fallbacks=seen_shapes
-     was_pending=pending;profile=account_snapshot(session);refreshes+=1;pending=0;expected_items={}
+     was_pending=pending;profile=account_snapshot(session);refreshes+=int(not local_only);pending=0;expected_items={}
      if was_pending:
       spent+=max(0,before_crystals-balance(profile,2))
       error='Farming receipt format changed during the batch; resources refreshed, stopped without retrying.';break
@@ -124,3 +126,8 @@ def run(session,payload,progress,enrich_result=True):
   except Exception:error=error or 'The final farming batch could not be confirmed. Stopped without retrying.'
  if batch:batch.take(profile,pending,expected_items,kind if sims else 0)
  return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,spent=spent,crystalLimit=budget,refills=refills,verificationRefreshes=refreshes,pendingVerification=bool(pending),running=False,error=error,reason=reason,**totals.snapshot())
+
+
+def run_multi(session,payload,progress,*,still_needed=None):
+ if set(payload)-{'nodeIds','crystalLimit','maxSimsPerNode','nativeSimBurstLimit'}:raise ValueError('Unknown independent farming option')
+ return smart_burst_intents.farm_independent_nodes(session,payload.get('nodeIds'),payload.get('crystalLimit',0),payload.get('maxSimsPerNode',100),progress,limit=payload.get('nativeSimBurstLimit',1),still_needed=still_needed)

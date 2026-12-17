@@ -11,7 +11,7 @@ import json
 import math
 import threading
 
-from protocol import decode, first, text, field, energy_snapshot, account_snapshot, RpcError
+from protocol import decode, first, text, field, energy_snapshot, account_snapshot, confirmed_account_snapshot, RpcError
 from receipt_state import has_unknown
 
 MAX_TARGETS = 3
@@ -273,7 +273,7 @@ class NativeSimBurstRunner:
         if checkpoint is None:
             from job_control import checkpoint
         self.checkpoint = checkpoint
-        self.snapshot = snapshot or (lambda: account_snapshot(session))
+        self.snapshot = snapshot or (lambda: confirmed_account_snapshot(session))
         with _state_lock:
             state = getattr(session, '_smart_sim_burst_state', None)
             if state is None:

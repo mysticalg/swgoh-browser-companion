@@ -1,5 +1,5 @@
 """Event simulations and user-requested client-reported win submissions."""
-import gzip,json,hashlib,job_control
+import gzip,json,hashlib,job_control,challenge_quests
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
 from activities import MISSIONS,mission_key,ENERGY_IDS
@@ -258,11 +258,13 @@ def squad_shortfalls(initial,entry):
 def marquee_quests(initial,profile):
  from objectives import overview
  import re
- return {q['id']:q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q.get('claimBlocked') and re.fullmatch(r'Complete \d+ Marquee battles\.?',q['description'],re.I) and q['target']>0}
+ # Shard gates restrict reward claims, not an active battle counter.
+ return {q['id']:q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q.get('passGated') and re.fullmatch(r'(?:Complete|Win|Finish) (?:\d+|a|an) Marquee battles?\.?',q['description'],re.I) and q['target']>0}
 
 def event_plan(initial,events,profile,excluded=()):
  cleared=[];balances={e['type']:e['current'] for e in profile.get('energy',[])}
  marquee_needed=any(q['current']<q['target'] for q in marquee_quests(initial,profile).values())
+ challenge_targets=challenge_quests.targets(initial,profile['serverTime'])
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=decode(first(status,1,b''));mission=MISSIONS.get(mission_key(identifier))
   if first(status,2)>=3 and mission:cleared.append((mission,first(status,1),first(status,2)))
@@ -305,8 +307,9 @@ def event_plan(initial,events,profile,excluded=()):
     if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress,isMarquee=marquee))
   pending=[o for o in options if (o['event'],o['mission']) not in excluded]
   if pending:
+   quest_options=[o for o in pending if any(q['event']==o['event'] and q['missionKey']==mission_key(decode(o['identifier'])) for q in challenge_targets)]
    unfinished=[o for o in pending if o['progress']<7]
-   rows.append(min(unfinished,key=lambda o:o['mission']) if unfinished else max(pending,key=lambda o:o['mission']))
+   rows.append(min(quest_options,key=lambda o:o['mission']) if quest_options else min(unfinished,key=lambda o:o['mission']) if unfinished else max(pending,key=lambda o:o['mission']))
   elif not options:
    if limits:
     rows.append(dict(event=id,name=name,**limits[0]));continue
@@ -320,7 +323,7 @@ def scan_events(session):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
  return profile,dict(events=public_events(rows),eligible=sum('identifier' in r for r in rows),checkedAt=profile['serverTime'])
 
-def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True):
+def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=False):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
  token=job_control.current();job_id=token['id'] if token else None
  if not job_id or getattr(session,'_event_declined_job',None)!=job_id:
@@ -344,7 +347,8 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    if mission_key(decode(row['identifier'])) in TIERS:
     declined.add(row['event']);results.append(dict(name=row['name'],mission=row['missionName'],status='unsupported encounter',reason='Native Journey turn/effect execution is not implemented; a reported win does not establish encounter mechanics'));continue
   mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
-  quests_before=marquee_quests(session._initial,profile) if row.get('isMarquee') else {}
+  quest_label='Marquee' if row.get('isMarquee') else 'Challenge'
+  quests_before=marquee_quests(session._initial,profile) if row.get('isMarquee') else challenge_quests.for_entry(session._initial,profile['serverTime'],row['event'],row['identifier'])
   label=f"Event {row['name']} · {row['missionName']}"
   current=f"{label} · {'simulating' if row['mode']=='sim' else 'battle'} · action {len(results)+1}/{max_battles} maximum"
   emit(current)
@@ -361,34 +365,34 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
    rewards_verified=bool(single.snapshot()['rewards'])
-   quests_after=marquee_quests(session._initial,profile) if quests_before else {}
+   quests_after=(marquee_quests(session._initial,profile) if row.get('isMarquee') else challenge_quests.for_entry(session._initial,profile['serverTime'],row['event'],row['identifier'],include_complete=True)) if quests_before else {}
    quest_progress=[dict(id=id,before=q['current'],current=quests_after[id]['current'],target=q['target']) for id,q in quests_before.items() if q['current']<q['target'] and id in quests_after and quests_after[id]['current']>q['current']]
    verified=rewards_verified or after>row['progress'] or bool(quest_progress)
    three_star=after==7
    saved_stars=after-4 if after in (5,6,7) else 0
    reason='Server confirmed 3/3 stars' if three_star else f'Server saved {saved_stars}/3 stars; three-star target not confirmed'
    if three_star and not verified:reason='Server still shows 3/3 stars; no new reward or quest progress confirmed'
-   if quests_before and not quest_progress and any(q['current']<q['target'] for q in quests_before.values()):reason+='; Marquee quest did not advance; not repeating this tier'
+   if quests_before and not quest_progress and any(q['current']<q['target'] for q in quests_before.values()):reason+=f'; {quest_label} quest did not advance; not repeating this tier'
    results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified and three_star else 'partial' if verified else 'unverified',reason=reason,targetStars=3,stars=saved_stars,threeStarComplete=three_star,rewardsVerified=rewards_verified,mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=three_star and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
    results[-1]['rewards']=single.snapshot()['rewards']
    if quest_progress:
     results[-1]['questProgress']=quest_progress
-    results[-1]['reason']+='; Marquee quest '+', '.join(f"{q['before']}→{q['current']}/{q['target']}" for q in quest_progress)
+    results[-1]['reason']+=f'; {quest_label} quest '+', '.join(f"{q['before']}→{q['current']}/{q['target']}" for q in quest_progress)
    used_after=attempt_usage(session._initial,mission,profile['serverTime'])
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.
    repeat_for_quest=bool(quest_progress) and any(q['current']<q['target'] for q in quests_after.values())
-   repeat_for_attempts=verified and three_star and used_before is not None and used_after is not None and used_after>used_before
+   repeat_for_attempts=verified and three_star and (not quests_before or bool(quest_progress)) and used_before is not None and used_after is not None and used_after>used_before
    if repeat_for_quest or repeat_for_attempts:
     seen.discard((row['event'],row['mission']))
-   continuation='Repeating because '+('Marquee quest advanced' if repeat_for_quest else f'limited attempts used {used_before}→{used_after}') if repeat_for_quest or repeat_for_attempts else 'Not repeating this tier in this event run'
+   continuation='Repeating because '+(quest_label+' quest advanced' if repeat_for_quest else f'limited attempts used {used_before}→{used_after}') if repeat_for_quest or repeat_for_attempts else 'Not repeating this tier in this event run'
    emit(label+': '+results[-1]['reason']+' · '+continuation,'success' if verified else 'warning')
   except RpcError as failure:
    declined.add(row['event'])
    results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'))
-   if failure.code==9 and getattr(failure,'battle_started',None) is False:
+   if failure.code==40 or (failure.code==9 and getattr(failure,'battle_started',None) is False):
     paused.add(key)
-    emit(row['name']+': entry rejected before battle start; no outcome sent, unchanged entry paused for this run','warning')
+    emit(row['name']+': server declined this unchanged event entry; pausing it for this run','warning')
    else:profile=session.account()
    if failure.code in (4,5,6,11,12,50,51):break
   progress(dict(current=label,results=list(results),running=True,**totals.snapshot()))

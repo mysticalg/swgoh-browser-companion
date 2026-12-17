@@ -60,21 +60,21 @@ class JourneyQuestReportingTests(unittest.TestCase):
     self.assertIn({'categoryId':[category],'matchType':2},requirements)
  def test_combined_enemy_and_category_objectives_use_native_enemy_and_squad_rules(self):
   q=dict(id='ewok-stormtrooper',claimed=False,ready=False,target=10,current=0,description='Defeat 10 Stormtroopers with Ewoks',shardRequirements=[])
-  enemy_mission='C01D:M01:N01:4:Mi01'
-  catalogue={enemy_mission:dict(categories=['quest_stormtrooper'],campaign='C01D')}
+  enemy_mission='C01H:M01:N01:4:Mi02'
+  catalogue={enemy_mission:dict(categories=['selftag_stormtrooper'],campaign='C01H',units=[dict(base='STORMTROOPER',categories=['selftag_stormtrooper'])])}
   profile=dict(roster=[dict(definition='CHIEFCHIRPA')],serverTime=1,_campaignEnemyCatalogue=catalogue)
   with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},profile)[0]
   self.assertTrue(row['available'],row)
   self.assertEqual(row['kind'],'enemy-and-squad')
-  self.assertEqual(row['enemyCategory'],'quest_stormtrooper')
+  self.assertEqual(row['enemyCategory'],'selftag_stormtrooper')
   self.assertEqual(row['enemyMission'],enemy_mission)
   self.assertEqual(row['category'],'species_ewok')
   self.assertEqual(row['categoryRequirements'],[('species_ewok',1)])
   self.assertEqual(row['requiredBases'],['CHIEFCHIRPA'])
-  identifier=field(1,'C01D')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
+  identifier=field(1,'C01H')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi02')
   session=type('Session',(),{'_initial':{62:[field(1,identifier)+field(2,7)]}})()
   with patch.object(questcombat,'event_squad',return_value=b'squad') as build:
-   plan=questcombat.battle_plan(session,dict(energy=[dict(type=1,current=100)],serverTime=1),row)
+   plan=questcombat.battle_plan(session,dict(energy=[dict(type=5,current=100)],serverTime=1),row)
   self.assertIsNotNone(plan)
   requirements=build.call_args.args[1]['requirements']
   self.assertIn({'categoryId':['species_ewok'],'matchType':2,'minimumRequiredUnitQuantity':1},requirements)
@@ -126,7 +126,7 @@ class JourneyQuestReportingTests(unittest.TestCase):
   profile['roster']=[dict(definition=base) for base in ('ANAKINKNIGHT','LOBOT','ZAMWESELL')]
   with patch.object(questcombat,'overview',return_value=guided):_,result=questcombat.run(s,dict(maxBattles=1),lambda _:None,enrich_result=False)
   s.rpc.assert_not_called()
-  self.assertEqual([(r['activity'],r['status']) for r in result['results']],[('Gain Offense Up 100 times','blocked')])
+  self.assertEqual([(r['activity'],r['status']) for r in result['results']],[('Gain Offense Up 100 times','blocked'),('Attempt to inflict Thermal Detonators 100 times','blocked'),('Attempt to inflict Defense Down 100 times','blocked')])
  def test_nested_active_mod_slicing_task_is_planned_using_native_recipe(self):
   definition=next(k for k,v in modquests.DATA.items() if v['rarity']==5 and '3' in v['tiers'])
   initial={5:[field(13,field(1,'mod')+field(2,definition)+field(4,15)+field(5,3))]}

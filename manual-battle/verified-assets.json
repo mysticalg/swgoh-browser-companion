@@ -1,0 +1,97 @@
+{
+  "notice": "Verified against local files in this checkout only; extracted mesh/curve data consumed by main.js. No live/native timing verification.",
+  "openingConsumer": {
+    "path": "main.js",
+    "sha256": "6416e8a100474057e17f137ea4254e6ad264976f86b36e686569bcac9268d8ee"
+  },
+  "assets": [
+    {
+      "kind": "anakin",
+      "path": "assets/anakin.json",
+      "sha256": "1339aa937c8818d00f8ca153c47e1d6e6d848f28875df7485dd72a824f00142e",
+      "texture": {
+        "path": "assets/anakin_tex.png",
+        "sha256": "abfdc5511362346ed837c410599d4bf2f74777c32382d158612106ea1bf16e94"
+      },
+      "vertices": 6349,
+      "nodes": 28,
+      "clips": {
+        "knightanakin_idle": 3.9333338737487793,
+        "knightanakin_basic_attack": 2.366666793823242,
+        "knightanakin_special_ability_01": 3.0333337783813477,
+        "hmn_male_death": 0.9333333969116211,
+        "hmn_male_hitreact": 0.6666667461395264
+      }
+    },
+    {
+      "kind": "ahsoka",
+      "path": "assets/ahsoka.json",
+      "sha256": "204f0059300c649f616964a2877978601bb31e44e7db720427a60aeb230e5f38",
+      "texture": {
+        "path": "assets/ahsoka_tex.png",
+        "sha256": "acd6a81d6b8cf8eaa4c457607fb4eab9580546df0e23df13a77fd6a650a98eca"
+      },
+      "vertices": 3379,
+      "nodes": 27,
+      "clips": {
+        "hmn_dualsbr_idle_ahsoka": 1.6666667461395264,
+        "hmn_dualsbr_atk_ahsoka": 3.133333444595337,
+        "hmn_spcl_dualsbrtwirl_ahsoka": 3.566666603088379,
+        "hmn_dualsbr_female_death": 0.7666667103767395,
+        "hmn_dualsbr_female_hitreact": 0.6333333253860474
+      }
+    },
+    {
+      "kind": "b1",
+      "path": "assets/b1.json",
+      "sha256": "67e06694f45293100e462cb13df877d25336d92b766c2cbbd8a5f1638d31629b",
+      "texture": {
+        "path": "assets/b1_tex.png",
+        "sha256": "097b8b9861acd3cd8485e6a395555f85a86b5f8ac599eb2a3729b50977a9b4e2"
+      },
+      "vertices": 5354,
+      "nodes": 27,
+      "clips": {
+        "hmn_b1_idle": 6.100000381469727,
+        "hmn_b1_atk": 2.0416667461395264,
+        "hmn_dth_01": 0.75,
+        "hmn_hit_01": 0.6666667461395264
+      }
+    },
+    {
+      "kind": "droideka",
+      "path": "assets/droideka.json",
+      "sha256": "abae65f161e6a049baae424f11c415a9bff9d1c53fc7dd984c9fedbd7ff6d559",
+      "texture": {
+        "path": "assets/droideka_tex.png",
+        "sha256": "3c61a1e7b00118a162a5d9f2975203163641f62588a630aa09885def9a424213"
+      },
+      "vertices": 8172,
+      "nodes": 48,
+      "clips": {
+        "gen_droideka_idle": 4.200000286102295,
+        "gen_droideka_basic_attack": 0.6000022888183594,
+        "gen_droideka_death": 1.1000001430511475,
+        "gen_droideka_hitreact": 1.1666669845581055
+      }
+    },
+    {
+      "kind": "ventress",
+      "path": "assets/ventress.json",
+      "sha256": "70f70fbd5ddb50697d439328d8724d58eb8e94b9e6350ca186e0f4a9bfeb3f57",
+      "texture": {
+        "path": "assets/ventress_tex.png",
+        "sha256": "8113beeab61da06ddf669072f845a410f9504ae79c3ee19cf0a89bb92b53cfb5"
+      },
+      "vertices": 3954,
+      "nodes": 30,
+      "clips": {
+        "hmn_dualsbr_ventress_idle": 5.133333683013916,
+        "hmn_dualsbr_ventress_basic_attack": 2.9666669368743896,
+        "hmn_dualsbr_ventress_special_ability_01": 4.300000190734863,
+        "hmn_dualsbr_female_death": 0.7666667103767395,
+        "hmn_dualsbr_female_hitreact": 0.6333333253860474
+      }
+    }
+  ]
+}

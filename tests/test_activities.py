@@ -8,7 +8,8 @@ class ActivityTest(unittest.TestCase):
  def test_completed_challenge_dailies_do_not_fetch_events(self):
   from activities import run_challenge_dailies
   class Session:
-   def account(self):return dict(dailies=[])
+   _initial={}
+   def account(self):return dict(dailies=[],serverTime=1)
    def rpc(self,*args):raise AssertionError('No challenge work needs an event request')
   self.assertEqual(run_challenge_dailies(Session())[1],[])
  def test_server_energy_names_include_fleet_and_cantina(self):

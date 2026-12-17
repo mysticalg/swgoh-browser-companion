@@ -1,7 +1,7 @@
 .cci-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;font:14px/1.4 SWGoHNativeUI,sans-serif;color:#fff;z-index:9}
 .cci-controls{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:12px;background:#111e2be8;padding:8px 12px;border:1px solid #859eb655;border-radius:8px;pointer-events:auto;font-size:12px}
 .cci-controls label{white-space:nowrap}.cci-controls input{accent-color:#8bd9ed}.cci-controls select{color:#eff8ff;background:#23374a;border:1px solid #7b96af;border-radius:4px;max-width:130px;font:inherit;padding:4px}
-.cci-bubble{position:absolute;transform:translate(-50%,-100%);box-sizing:border-box;width:max-content;max-width:min(260px,calc(100% - 20px));padding:10px 13px;border:1px solid #b8d4e37a;border-radius:12px;background:#101e2af2;box-shadow:0 4px 18px #0006;overflow-wrap:anywhere}
+.cci-bubble{position:absolute;transform:translate(-50%,-100%);box-sizing:border-box;width:max-content;max-width:min(260px,calc(100% - 20px));padding:0;color:#fff;text-shadow:0 2px 5px #000;overflow-wrap:anywhere}
 .cci-bubble strong{display:block;font-size:11px;color:#9cdbed;margin-bottom:4px}.cci-bubble span{display:block}.cci-bubble small{display:block;color:#b9c8d1;font-size:10px;margin-top:4px}.cci-bubble small:empty{display:none}
-.cci-leader{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.cci-leader path{stroke:#b8d4e3;stroke-width:1.2;fill:none}.cci-overlay [hidden]{display:none!important}
+.cci-leader{display:none!important}.cci-leader path{display:none}.cci-overlay [hidden]{display:none!important}
 @media(max-width:480px){.cci-bubble{max-width:220px;font-size:13px}.cci-controls{left:8px;bottom:8px;gap:6px;padding:5px 8px;font-size:11px}}

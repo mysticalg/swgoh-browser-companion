@@ -12,6 +12,7 @@ from battles import retreat_payload
 from farming import energy,balance
 from copy import deepcopy
 import journey_state,journey_stats
+from objectives import overview
 
 ROUTES={
  'ANNIVERSARY_QUEST_5B_1':('ZAMWESELL','C01D'),
@@ -20,13 +21,27 @@ ROUTES={
 }
 
 def capture(session,payload,progress):
- if set(payload)-{'questId','energyLimit'}:raise ValueError('Unknown battle-input option')
+ if set(payload)-{'questId','energyLimit','missionId','unitId'}:raise ValueError('Unknown battle-input option')
  identifier=payload.get('questId');limit=payload.get('energyLimit',0)
  if identifier not in ROUTES or type(limit)!=int or not 0<=limit<=20:
   raise ValueError('Choose a supported combat quest and explicit 0–20 energy inspection limit')
  base,campaign=ROUTES[identifier];profile=account_snapshot(session);options=[]
+ unit_override=payload.get('unitId')
+ if unit_override is not None:
+  owned={row.get('definition') for row in profile.get('roster',[]) if isinstance(row,dict)}
+  if not isinstance(unit_override,str) or unit_override not in owned:
+   raise ValueError('The probe character must be present in the current account roster')
+  base=unit_override
+ mission_filter=payload.get('missionId')
+ if mission_filter is not None:
+  if not isinstance(mission_filter,str) or mission_filter not in MISSIONS or mission_filter not in ENTRY:
+   raise ValueError('Choose a known native campaign mission')
+  selected=MISSIONS[mission_filter]
+  if selected['campaign']!=campaign:
+   raise ValueError('The chosen campaign mission must match the quest character alignment')
  for raw in session._initial.get(62,[]):
   state=decode(raw);key=mission_key(decode(first(state,1,b'')));m=MISSIONS.get(key);entry=ENTRY.get(key)
+  if mission_filter is not None and key!=mission_filter:continue
   if first(state,2)!=7 or not m or not entry or m['campaign']!=campaign or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
   if entry['supplied'] or entry['combat']!=1:continue
   cost=m['cost'][0];kind=ENERGY_IDS.get(cost.get('id'));quantity=cost.get('minQuantity',0)
@@ -58,6 +73,9 @@ def capture(session,payload,progress):
   except Exception:adapt_error='Captured native stat derivation could not be confirmed'
  derived=state.get('preCombat',{}) if state else {}
  before_debit=max(0,before_crystals-balance(profile,2));row.update(status='captured and retreated',crystalsSpent=before_debit,energyBefore=before_energy,energyAfter=energy(profile,1),retreatConfirmed=True,playerStatsReady=bool(derived.get('playerStatsReady')),enemyPoolsReady=bool(derived.get('enemyPoolsReady')),nativeEncounters=len(state['encounters']) if state else 0,questProgressVerified=False)
+ if derived:
+  row['playerInputIssues']=[dict(definition=item.get('definition'),reason=item.get('reason')) for item in derived.get('players',[]) if not item.get('supported')]
+  row['enemyInputIssues']=[dict(definition=item.get('definition'),encounter=item.get('encounter'),reason=item.get('reason')) for item in derived.get('enemies',[]) if not item.get('poolsSupported')]
  if state is not None:
   try:
    from journey_combat import from_native_inputs
@@ -70,24 +88,65 @@ def capture(session,payload,progress):
  if before_energy-energy(profile,1)>option['cost']:errors.append('Observed energy debit exceeded the quote')
  return finish_snapshot(session,profile),dict(results=[row],crystalsSpent=before_debit,energyUsed=option['cost'],running=False,error='; '.join(errors) or None)
 
-def inspect_cached(session,payload,progress):
+def _inspect_cached(session,payload,progress):
  """Inspect actual registered graphs without entering or finishing a battle."""
  if set(payload)!={'questId'} or payload['questId'] not in ROUTES:raise ValueError('Choose a supported captured combat quest')
- profile=account_snapshot(session);packet=getattr(session,'_quest_battle_packets',{}).get(payload['questId'])
+ from account_updates import recent_profile
+ profile=recent_profile(session) or account_snapshot(session);packet=getattr(session,'_quest_battle_packets',{}).get(payload['questId'])
  if not packet:return profile,dict(results=[],error='Capture a native quest battle input first',running=False,crystalsSpent=0)
- from journey_combat import from_native_inputs,ability_plan,UnsupportedCombat
- state=journey_state.adapt(packet['data'],packet['squad'],battle_type=1)
+ from journey_combat import from_native_inputs,ability_plan,leader_start_plan,UnsupportedCombat
  original=packet.get('initial',session._initial)
- runtime=from_native_inputs(state,original)
- definitions={c['id']:c['definition'] for c in state['playerCells']+state['encounters'][state.get('encounterIndex',0)]['cells']}
+ try:
+  state=journey_state.adapt(packet['data'],packet['squad'],battle_type=1)
+  precombat=journey_stats.resolve(state,original)
+ except Exception as failure:
+  reason=str(failure)[:240] or 'Native stat and pool derivation failed'
+  blockers=['Native starting stat/pool derivation is incomplete',reason]
+  result=dict(results=[],openingPassives=dict(status='blocked',reason=reason),initializationBlockers=blockers,preCombat=None,inputSnapshot='captured entry inventory',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
+  result['questProgress']=[dict(id=task['id'],current=task['current'],target=task['target'],rewardClaimed=quest['claimed']) for quest in overview(session._initial,profile['serverTime']) for task in quest['tasks'] if task['id'] in ROUTES]
+  progress(dict(result,running=True,current='Reported native starting stat/pool blockers'))
+  return profile,result
+ try:runtime=from_native_inputs(state,original)
+ except Exception as failure:
+  blockers=[str(failure)]
+  definitions={row['id']:row for row in state['definitions']}
+  enemy_stat_evidence=[]
+  enemy_state_evidence=[]
+  ability_reference_evidence=[]
+  for side,cells in (('player',state['playerCells']),('opponent',[cell for encounter in state['encounters'] for cell in encounter['cells']])):
+   for cell in cells:
+    definition=definitions.get(cell['definition'],{})
+    inherited_source=cell.get('inheritedSource')
+    source_definition=definitions.get(inherited_source,{}) if inherited_source else {}
+    own_refs=definition.get('abilityReferences',[])
+    source_refs=source_definition.get('abilityReferences',[])
+    own_slots={ref.get('inheritMappingId') for ref in own_refs if ref.get('inheritMappingId')}
+    matching_source_refs=[dict(id=ref.get('id'),kind=ref.get('kind'),inheritMappingId=ref.get('inheritMappingId')) for ref in source_refs if ref.get('inheritMappingId') in own_slots]
+    ability_reference_evidence.append(dict(side=side,definition=cell['definition'],nativeUnitId=cell['id'],inheritedSource=inherited_source,inheritedSourceResolved=bool(source_definition),inheritedAbilitySlots=[dict(id=ref.get('id'),kind=ref.get('kind'),inheritMappingId=ref.get('inheritMappingId')) for ref in own_refs if ref.get('inheritMappingId')],matchingInheritedSourceAbilities=matching_source_refs,modelPrefab=definition.get('prefab'),base=definition.get('base'),abilityReferences=own_refs,skillReferences=definition.get('skillReferences')))
+  model_prefabs={cell['definition']:definitions.get(cell['definition'],{}).get('prefab') for cell in state['playerCells']+state['encounters'][state.get('encounterIndex',0)]['cells']}
+  for encounter in state['encounters']:
+   for cell in encounter['cells']:
+    definition=definitions.get(cell['definition'],{})
+    enemy_stat_evidence.append(dict(definition=cell['definition'],base=definition.get('base'),combatType=definition.get('combatType'),rarity=definition.get('rarity'),encounter=encounter['id'],level=cell.get('level'),gear=cell.get('gear'),battleStats=cell.get('battleStats'),statControls=cell.get('statControls'),baseStats=definition.get('baseStats'),tierStats=definition.get('tierStats'),progression=definition.get('progression'),primaryStat=definition.get('primaryStat'),modelPrefab=definition.get('prefab'),skillReferences=definition.get('skillReferences'),abilityReferences=definition.get('abilityReferences')))
+    enemy_state_evidence.append(dict(definition=cell['definition'],unitId=cell['id'],state=cell.get('state'),resumeStates=[row['state'] for row in encounter.get('unitStates',[]) if row['id']==cell['id']]))
+  result=dict(results=[],modelPrefabs=model_prefabs,openingPassives=dict(status='blocked',reason='Combat runtime cannot initialize until native starting pools are supported'),initializationBlockers=blockers,preCombat=precombat,inputSnapshot='captured entry inventory',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
+  result['enemyStatEvidence']=enemy_stat_evidence
+  result['enemyStateEvidence']=enemy_state_evidence
+  result['abilityReferenceEvidence']=ability_reference_evidence
+  result['questProgress']=[dict(id=task['id'],current=task['current'],target=task['target'],rewardClaimed=quest['claimed']) for quest in overview(session._initial,profile['serverTime']) for task in quest['tasks'] if task['id'] in ROUTES]
+  progress(dict(result,running=True,current='Reported native battle initialization blockers'))
+  return profile,result
+ unit_definitions={row['id']:row for row in state['definitions']}
+ cell_definitions={c['id']:c['definition'] for c in state['playerCells']+state['encounters'][state.get('encounterIndex',0)]['cells']}
  rows=[]
  for unit in runtime.units.values():
   for id,available in unit.abilities.items():
-   row=dict(activity=definitions[unit.id]+' · '+id,unit=definitions[unit.id],ability=id,kind=available['kind'],tier=available['tier'],graphSupported=False,executionVerified=False)
+   row=dict(activity=cell_definitions[unit.id]+' · '+id,unit=cell_definitions[unit.id],ability=id,kind=available['kind'],tier=available['tier'],graphSupported=False,executionVerified=False)
    try:
-    plan=ability_plan(id,available['tier'],runtime.data,passive=available['kind'] in ('unique','leader'))
+    plan=(leader_start_plan(id,available['tier'],runtime.data) if available['kind']=='leader'
+          else ability_plan(id,available['tier'],runtime.data,passive=available['kind']=='unique'))
     row.update(graphSupported=True,status='graph supported',references=[r['id'] for r in plan['references']])
-   except UnsupportedCombat as failure:row.update(status='unsupported graph',reason=str(failure))
+   except Exception as failure:row.update(status='unsupported graph',reason=str(failure)[:240])
    rows.append(row)
  passive_preview=dict(status='not run',reason='Native runtime inputs are incomplete')
  try:
@@ -102,14 +161,63 @@ def inspect_cached(session,payload,progress):
   encounter=state['encounters'][state.get('encounterIndex',0)]
   controller_order=journey_targeting.creation_order(state['playerCells'])+journey_targeting.creation_order(encounter['cells'])
   pending={id for id,unit in runtime.units.items() if any(row['kind']=='unique' and (id,ability) not in runtime.opening_applied for ability,row in unit.abilities.items())}
-  owner_order=[id for id in controller_order if id in pending]
-  runtime.initialize_seeded_passives(owner_order)
+  player_owner_order=[id for id in controller_order if id in pending and runtime.units[id].side=='player']
+  opponent_owner_order=[id for id in controller_order if id in pending and runtime.units[id].side=='opponent']
+  runtime.initialize_seeded_passive_phase('player',player_owner_order)
+  runtime.initialize_seeded_passive_phase('opponent',opponent_owner_order)
   applied=[dict(owner=unit,ability=ability) for unit,ability in sorted(runtime.opening_applied)]
-  passive_preview=dict(status='simulated',ownerOrder=owner_order,orderBasis='BattleStart squad cells sorted by native controller slot; outer passive-owner traversal remains a candidate pending source comparison',applied=applied,randomDraws=sum(row.get('action')=='native random draw' for row in runtime.trace),encounterReady=False)
+  applied_unique={(row['owner'],row['ability']) for row in applied}
+  remaining=[]
+  for blocker in runtime.initialization_blockers:
+   marker=' pending opening unique: '
+   if marker in blocker:
+    definition,ability=blocker.split(marker,1)
+    if any(cell_definitions.get(owner)==definition and active==ability for owner,active in applied_unique):continue
+   remaining.append(blocker)
+  runtime.initialization_blockers=remaining
+  passive_preview=dict(status='simulated',phases=[dict(side='player',controllerState=12,owners=player_owner_order,opponentsLoaded=False),dict(side='opponent',controllerState=24,owners=opponent_owner_order,opponentsLoaded=True)],ownerOrder=player_owner_order+opponent_owner_order,orderBasis='Native FSM side phase; controller order follows sorted squad-cell slots and per-unit unique order follows captured ability references',applied=applied,randomDraws=sum(row.get('action')=='native random draw' for row in runtime.trace),encounterReady=False)
  except (UnsupportedCombat,ValueError,KeyError,AttributeError) as failure:
   passive_preview=dict(status='blocked',reason=str(failure)[:240],encounterReady=False)
- result=dict(results=rows,openingPassives=passive_preview,initializationBlockers=list(runtime.initialization_blockers),inputSnapshot='captured entry inventory' if 'initial' in packet else 'captured definitions with current inventory; original inventory was not retained',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
- from objectives import overview
+ leader_rows=[(unit.id,id,row['tier']) for unit in runtime.units.values()
+              for id,row in unit.abilities.items() if row['kind']=='leader']
+ if not leader_rows:
+  leader_preview=dict(status='not required',reason='No active native leader context was captured',encounterReady=False)
+ elif len(leader_rows)!=1:
+  leader_preview=dict(status='blocked',reason='Native ordering across multiple leader contexts is not implemented',leaders=len(leader_rows),encounterReady=False)
+ else:
+  owner,ability,tier=leader_rows[0]
+  trace_start=len(runtime.trace)
+  try:
+   runtime.execute_seeded_start_leader_phase(((owner,ability,tier),))
+   leader_trace=runtime.trace[trace_start:]
+   runtime.initialization_blockers=[blocker for blocker in runtime.initialization_blockers
+       if not blocker.endswith(' pending native leader execution: '+ability)]
+   leader_preview=dict(status='simulated',owner=owner,ability=ability,tier=tier,
+       applied=[dict(effect=row.get('effect'),target=row.get('target')) for row in leader_trace if row.get('action')=='persistent applied'],
+       randomDraws=sum(row.get('action')=='native random draw' for row in leader_trace),
+       encounterReady=False,executionVerified=False)
+  except (UnsupportedCombat,ValueError,KeyError,AttributeError) as failure:
+   leader_preview=dict(status='blocked',owner=owner,ability=ability,tier=tier,reason=str(failure)[:240],encounterReady=False)
+ model_prefabs={cell['id']:unit_definitions.get(cell['definition'],{}).get('prefab') for cell in state['playerCells']+state['encounters'][state.get('encounterIndex',0)]['cells']}
+ inherited_rows=[]
+ for cell in state['playerCells']+state['encounters'][state.get('encounterIndex',0)]['cells']:
+  definition=unit_definitions.get(cell['definition'],{});source_id=cell.get('inheritedSource');source=unit_definitions.get(source_id,{}) if source_id else {}
+  own=[ref for ref in definition.get('abilityReferences',[]) if ref.get('inheritMappingId')]
+  if not source_id and not own:continue
+  slots={ref.get('inheritMappingId') for ref in own}
+  inherited_rows.append(dict(unit=cell['definition'],source=source_id or None,sourceResolved=bool(source),slots=[dict(id=ref.get('id'),kind=ref.get('kind'),slot=ref.get('inheritMappingId')) for ref in own],matchingSourceAbilities=[dict(id=ref.get('id'),kind=ref.get('kind'),slot=ref.get('inheritMappingId')) for ref in source.get('abilityReferences',[]) if ref.get('inheritMappingId') in slots]))
+ result=dict(results=rows,modelPrefabs=model_prefabs,inheritedAbilityEvidence=inherited_rows,openingPassives=passive_preview,openingLeader=leader_preview,initializationBlockers=list(runtime.initialization_blockers),inputSnapshot='captured entry inventory' if 'initial' in packet else 'captured definitions with current inventory; original inventory was not retained',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
  result['questProgress']=[dict(id=task['id'],current=task['current'],target=task['target'],rewardClaimed=quest['claimed']) for quest in overview(session._initial,profile['serverTime']) for task in quest['tasks'] if task['id'] in ROUTES]
  progress(dict(result,running=True,current=f"Checked {len(rows)} native graphs; {sum(not r['graphSupported'] for r in rows)} unsupported"))
- return finish_snapshot(session,profile),result
+ return profile,result
+
+def inspect_cached(session,payload,progress):
+ """Report diagnostic failures as blockers instead of a generic run failure."""
+ try:return _inspect_cached(session,payload,progress)
+ except Exception as failure:
+  from account_updates import recent_profile
+  profile=recent_profile(session) or account_snapshot(session)
+  reason=f'{type(failure).__name__}: {str(failure)}'[:240]
+  result=dict(results=[],openingPassives=dict(status='blocked',reason=reason),initializationBlockers=[reason],preCombat=None,diagnosticTrace=__import__('traceback').format_exc()[-2400:],inputSnapshot='captured entry inventory',crystalsSpent=0,energyUsed=0,running=False,error=None,combatExecutionReady=False)
+  progress(dict(result,running=True,current='Reported diagnostic blocker: '+reason))
+  return profile,result

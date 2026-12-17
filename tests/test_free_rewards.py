@@ -4,6 +4,44 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from protocol import field,decode,first
 import free_rewards as f
 class FreeRewardsTest(unittest.TestCase):
+ def test_bonus_energy_player_reply_is_not_misread_as_inventory(self):
+  from unittest.mock import patch
+  now=40000
+  old=field(1,1)+field(2,now+3600)+field(3,100)+field(4,360)
+  new=field(1,1)+field(2,now)+field(3,100)+field(4,360)+field(6,35)
+  claim=f.action('energy:1:3600','Bonus energy','45 bonus energy','PlayerRpc','ClaimEnergyReward',field(1,1))
+  class Fake:
+   def __init__(self):self._initial={2:[field(1,'Player name')+field(4,old)]};self.done=False;self.reads=0
+   def account(self):self.reads+=1;return {'serverTime':now,'roster':[],'freeClaims':[]}
+   def rpc(self,*args):
+    self.done=True;player=field(1,'Player name')+field(4,new);self._initial={2:[player]};return {1:[player]}
+  session=Fake()
+  with patch.object(f,'plan',side_effect=lambda *a:[] if session.done else [claim]):_,result=f.claim_all_free(session)
+  self.assertIsNone(result['error']);self.assertEqual(result['claimed'],1);self.assertEqual(session.reads,2)
+  item=result['rewards'][0];self.assertEqual(item['quantity'],45);self.assertEqual(item['icon'],'icon_energy_pve')
+  self.assertEqual(result['results'][0]['rewardSource'],'Verified energy increase in native player response')
+ def test_bonus_player_reply_without_energy_discloses_unknown_amount(self):
+  claim=f.action('energy','Bonus energy','Energy','PlayerRpc','ClaimEnergyReward',field(1,1))
+  reply=f.claim_receipt(claim,{1:[field(1,'Player name')]},{},100)
+  self.assertEqual(reply[1],[]);self.assertEqual(reply['_unparsedRewardFields'],[15])
+ def test_war_chest_and_calendar_level_up_use_their_native_delta_fields(self):
+  from rewards import RewardTotals
+  delta=field(1,field(1,field(1,1)+field(2,50)))
+  for service,method,response,amount in (('BattleRpc','ClaimWarChest',{2:[delta]},50),('PlayerRpc','ClaimDailyReward',{1:[delta],3:[delta]},100)):
+   receipt=f.claim_receipt(dict(service=service,method=method),response,{},100)
+   totals=RewardTotals();totals.receive(receipt);self.assertEqual(totals.snapshot()['rewards'][0]['quantity'],amount)
+ def test_verified_progress_claim_is_emitted_directly_with_native_icon_and_proof(self):
+  from unittest.mock import patch
+  class Fake:
+   def __init__(self):self._initial={20:[field(9,'calendar')+field(7,b'')]};self.reads=0
+   def account(self):self.reads+=1;return {'serverTime':100,'freeClaims':f.public_plan(self._initial,100)}
+   def rpc(self,*args):self._initial={};return {1:[field(1,field(33,5000)+field(39,0))]}
+  session=Fake()
+  with patch.object(f,'emit') as emit:_,result=f.claim_all_free(session)
+  logs=[call for call in emit.call_args_list if len(call.args)>2 and call.args[2]]
+  self.assertEqual(len(logs),1);self.assertEqual(logs[0].args[3],'Rewards')
+  item=logs[0].args[2][0];self.assertEqual(item['quantity'],5000);self.assertEqual(item['icon'],'icon_episode_xp')
+  self.assertEqual(item['loggedClaims'],result['rewards'][0]['loggedClaims']);self.assertEqual(session.reads,2)
  def test_unknown_receipt_uses_existing_claim_verification_snapshot_without_extra_reads(self):
   class Fake:
    def __init__(self):

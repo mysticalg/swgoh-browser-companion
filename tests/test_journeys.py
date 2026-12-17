@@ -53,6 +53,25 @@ class JourneyTests(unittest.TestCase):
   targets=journeys.prerequisite_targets({62:[field(1,ident)+field(2,3)]},dict(serverTime=1))
   self.assertIn(('THEMANDALORIAN','star',5),[(r['base'],r['kind'],r['target']) for r in targets]);self.assertIn(('CARADUNE','star',5),[(r['base'],r['kind'],r['target']) for r in targets])
   self.assertEqual(journeys.prerequisite_targets({62:[field(1,ident)+field(2,5)]},dict(serverTime=1)),[])
+ def test_prerequisites_are_scoped_to_selected_guide(self):
+  ident=field(1,'EVENTS')+field(2,'JOURNEY')+field(3,'JOURNEY_MANDALORIAN')+field(4,4)+field(5,'TIER04')
+  initial={62:[field(1,ident)+field(2,3)]}
+  self.assertTrue(journeys.prerequisite_targets(initial,dict(serverTime=1),'THEMANDALORIANBESKARARMOR'))
+  self.assertEqual(journeys.prerequisite_targets(initial,dict(serverTime=1),'JEDIKNIGHTREVAN'),[])
+ def test_prepare_rejects_unknown_guide_before_accessing_account(self):
+  for payload in ({'guide':'missing'},{'guide':[]},{'creditLimit':1}):
+   with self.subTest(payload=payload),self.assertRaises(ValueError):journeys.prepare(None,payload,lambda _:None)
+ def test_prepare_passes_only_selected_requirements_to_upgrades(self):
+  session=type('Session',(),{'_initial':{}})()
+  profile=dict(currencies=[dict(type=1,quantity=2000),dict(type=2,quantity=5)])
+  targets=[dict(base='CARADUNE',kind='star',target=5)]
+  with patch.object(journeys,'account_snapshot',return_value=profile),patch.object(journeys,'prerequisite_targets',return_value=targets) as select,patch.object(__import__('modquests'),'credit_reserve',return_value=100),patch.object(upgrades,'run',return_value=(profile,{})) as run:
+   _,result=journeys.prepare(session,{'guide':'THEMANDALORIANBESKARARMOR'},lambda _:None)
+  self.assertEqual(select.call_args.args[2],'THEMANDALORIANBESKARARMOR')
+  self.assertEqual(run.call_args.kwargs['requirements'],targets)
+  self.assertEqual(run.call_args.args[1]['creditLimit'],1900)
+  self.assertEqual(result['crystalsSpent'],0)
+
  def test_authentic_journey_runner_does_not_submit_a_generic_win(self):
   mission=next(iter(journeys.TIERS));p=mission.split(':');ident=field(1,p[0])+field(2,p[1])+field(3,p[2])+field(4,int(p[3]))+field(5,p[4])
   class Session:
@@ -61,9 +80,9 @@ class JourneyTests(unittest.TestCase):
    def rpc(self,service,method,*a):
     if method!='GetEvents':raise AssertionError('Synthetic Journey combat attempted')
     return {}
-  row=dict(event='e',mission='t',missionName='Tier',name='Journey',identifier=ident,mode='win')
+  row=dict(event='e',instance='instance',mission='t',missionName='Tier',name='Journey',identifier=ident,mode='win',progress=3)
   with patch.object(events,'event_plan',return_value=[row]),patch.object(events,'claim_all_free',return_value=(dict(serverTime=1),{})):
-   _,result,_=events.run_events(Session())
+   _,result,_=events.run_events(Session(),authentic_only=True)
   self.assertEqual(result['results'][0]['status'],'unsupported encounter')
  def test_partial_character_preset_keeps_fixed_actor_and_required_owned_partner(self):
   cell=dict(unitId='loaned',unitDefId='EVENT_HERO:SEVEN_STAR',cellIndex=0,inheritFromDefinitionId='HERO',squadUnitType=2)
@@ -116,4 +135,38 @@ class JourneyTests(unittest.TestCase):
     if method!='GetEvents':raise AssertionError('Locked tier tried a battle')
     return {}
   s=Session();id=next(iter(journeys.TIERS));_,r=journeys.probe_entry(s,dict(mission=id),lambda _:None);self.assertEqual(r['results'][0]['status'],'blocked');self.assertEqual(s.assertion,'GetEvents')
+ def test_direct_journey_runner_filters_selected_guide_and_keeps_server_verification(self):
+  guide='THEMANDALORIANBESKARARMOR'
+  selected=next(g for g in journeys.DATA['guides'] if g['unit']==guide)['tiers'][0]['id']
+  other=next(g for g in journeys.DATA['guides'] if g['unit']!=guide)['tiers'][0]['id']
+  def entry(key):
+   c,m,n,d,i=key.split(':');return dict(identifier=field(1,c)+field(2,m)+field(3,n)+field(4,int(d))+field(5,i))
+  claims=dict(claimed=1)
+  with patch.object(journeys.events,'run_events',return_value=({},dict(results=[]),claims)) as run:
+   _,result=journeys.run_tiers(type('Session',(),{'_initial':{}})(),dict(guide=guide,maxBattles=1),lambda _:None)
+  self.assertFalse(run.call_args.kwargs['authentic_only'])
+  self.assertEqual(run.call_args.kwargs['max_battles'],1)
+  predicate=run.call_args.kwargs['event_filter']
+  self.assertTrue(predicate(entry(selected)));self.assertFalse(predicate(entry(other)))
+  self.assertEqual(result['rewardClaims'],claims)
+ def test_journey_reward_activation_only_targets_selected_hero(self):
+  import unlocks
+  guide='JEDIKNIGHTREVAN';session=type('Session',(),{'_initial':{}})()
+  activation=dict(unlocked=1,error=None)
+  with patch.object(events,'run_events',return_value=({},dict(results=[]),{})),patch.object(unlocks,'unlock_quote',return_value={'count':1}) as quote,patch.object(unlocks,'unlock_available',return_value=({},activation)) as activate:
+   _,result=journeys.run_tiers(session,dict(guide=guide,maxBattles=1),lambda _:None)
+  self.assertEqual(quote.call_args.args[2],{guide})
+  self.assertEqual(activate.call_args.kwargs['bases'],{guide})
+  self.assertEqual(result['activation'],activation)
+ def test_uncertain_journey_result_does_not_start_activation(self):
+  import unlocks
+  with patch.object(events,'run_events',return_value=({},dict(error='unverified'),{})),patch.object(unlocks,'unlock_available') as activate:
+   journeys.run_tiers(object(),dict(guide='JEDIKNIGHTREVAN'),lambda _:None)
+  activate.assert_not_called()
+
+ def test_direct_journey_runner_rejects_invalid_selection_before_requests(self):
+  for payload in (dict(guide='not-a-guide'),dict(maxBattles=True),dict(maxBattles=0),dict(maxBattles=101)):
+   with patch.object(journeys.events,'run_events') as run:
+    with self.assertRaises(ValueError):journeys.run_tiers(object(),payload,lambda _:None)
+    run.assert_not_called()
 if __name__=='__main__':unittest.main()

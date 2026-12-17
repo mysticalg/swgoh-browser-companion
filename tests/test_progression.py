@@ -6,6 +6,16 @@ from protocol import field,decode,first
 import upgrades,campaigns,arena,objectives,battles
 
 class ProgressionTests(unittest.TestCase):
+ def test_reported_survival_includes_submitted_units_in_both_native_state_lists(self):
+  squad=field(1,field(1,'owned-mon-mothma')+field(2,'MONMOTHMA:SEVEN_STAR'))+field(1,field(1,'owned-luke')+field(2,'LUKESKYWALKER:SEVEN_STAR'))
+  state=decode(first(decode(battles.win_payload(field(1,123),stars=3,surviving_squad=squad)),2))
+  for tag in (6,7):
+   units=[decode(raw) for raw in state[tag]]
+   self.assertEqual([first(u,1) for u in units],[b'owned-mon-mothma',b'owned-luke'])
+   self.assertTrue(all(first(u,5)==b'100' and first(u,12)==0 for u in units))
+  self.assertNotIn(6,decode(first(decode(battles.win_payload(field(1,123))),2)))
+  with self.assertRaises(ValueError):battles.win_payload(field(1,123),surviving_squad=field(1,field(2,'MONMOTHMA')))
+
  def test_three_star_payload_and_persisted_campaign_verification(self):
   self.assertEqual(first(decode(battles.win_payload(field(1,1),stars=3)),11),7)
   ident=field(1,'C01L')+field(2,'M01')+field(3,'N01')+field(4,4)+field(5,'Mi01')
@@ -69,6 +79,35 @@ class ProgressionTests(unittest.TestCase):
   s=Session();_,r=upgrades.run(s,dict(legendGoal='GRANDMASTERLUKE',creditLimit=99999),lambda _:None);self.assertEqual(r['creditsSpent'],0)
   s=Session();_,r=upgrades.run(s,dict(legendGoal='GRANDMASTERLUKE',creditLimit=100000),lambda _:None)
   self.assertEqual(s.method,'PromoteRelic');self.assertEqual(first(s.asserted,2),7);self.assertEqual(r['creditsSpent'],100000);self.assertIsNone(r['error'])
+ def test_locked_gear_thirteen_relic_is_activated_before_relic_one(self):
+  class Session:
+   def __init__(self):self.tier=1;self.credits=20000;self.materials=40;self.targets=[];self.update()
+   def update(self):
+    raw=field(1,'unit')+field(2,'THEMANDALORIAN:SEVEN_STAR')+field(8,7)+field(9,85)+field(19,13)+field(22,field(1,self.tier))
+    self._initial={5:[field(1,raw)+field(5,field(1,'SCV_001')+field(2,self.materials))]}
+   def account(self):return dict(level=85,roster=[dict(definition='THEMANDALORIAN',stars=7,relic=max(0,self.tier-2))],currencies=[dict(type=1,quantity=self.credits),dict(type=2,quantity=100)])
+   def rpc(self,service,method,payload):
+    self.assert_method=method;target=first(decode(payload),2);self.targets.append(target);self.tier=target
+    if target==3:self.credits-=10000;self.materials-=40
+    self.update();return {}
+  session=Session()
+  _,result=upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=10000),lambda _:None,requirements=[dict(base='THEMANDALORIAN',name='The Mandalorian',kind='relic',target=1)])
+  self.assertEqual(session.targets,[2,3])
+  self.assertEqual(result['creditsSpent'],10000)
+  self.assertIsNone(result['error'],result)
+  self.assertEqual([r['target'] for r in result['results']],[0,1])
+ def test_unconfirmed_relic_activation_does_not_attempt_paid_relic_upgrade(self):
+  raw=field(1,'unit')+field(2,'THEMANDALORIAN:SEVEN_STAR')+field(8,7)+field(9,85)+field(19,13)+field(22,field(1,1))
+  class Session:
+   _initial={5:[field(1,raw)]};targets=[]
+   def account(self):return dict(level=85,roster=[dict(definition='THEMANDALORIAN',stars=7,relic=0)],currencies=[dict(type=1,quantity=10000),dict(type=2,quantity=100)])
+   def rpc(self,service,method,payload):self.targets.append(first(decode(payload),2));return {}
+  session=Session()
+  _,result=upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=10000),lambda _:None,requirements=[dict(base='THEMANDALORIAN',name='The Mandalorian',kind='relic',target=1)])
+  self.assertEqual(session.targets,[2])
+  self.assertTrue(result['error'])
+  self.assertEqual(result['creditsSpent'],0)
+
  def test_quest_checklist_includes_non_daily_achievements(self):
   data={21:[field(1,'quest')+field(2,2)+field(3,5)]}
   with patch.dict(objectives.DATA,{'quest':dict(type=3,nameKey='Quest name',descKey='Collect {0}',task=[])}):rows=objectives.overview(data,1)

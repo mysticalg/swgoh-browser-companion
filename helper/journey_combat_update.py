@@ -6,7 +6,9 @@ Unsupported stages stop atomically rather than being skipped or declared won.
 """
 from journey_target_selection import TargetHooks, calculate_and_set
 import journey_update_runtime as update
+import importlib
 import journey_speed_runtime as speed
+speed=importlib.reload(speed)
 import journey_opening_runtime as opening
 import journey_encounter_end_runtime as ending
 import journey_encounter_route_runtime as routing
@@ -52,9 +54,10 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
                           allow_player_basic_fallback=None):
     """Dispatch admitted queued combat/encounter states with real providers.
 
-    Player policy is mandatory, never an invented basic/enemy fallback. Active
-    leaders still need their actual callback via opening_options. Death waits,
-    next-wave loading and unknown states remain explicit boundaries.
+    Player policy is mandatory, never an invented basic/enemy fallback. A
+    single captured leader with an admitted direct start buff uses the native
+    opening executor; unsupported/multiple leader graphs still stop atomically.
+    Death waits, next-wave loading and unknown states remain explicit boundaries.
     """
     if not callable(round_end_observer) or type(round_start_subscribers) is not tuple:
         raise UnsupportedCombatUpdate('Actual round subscriber list and record observer are required')
@@ -93,13 +96,19 @@ def advance_combat_update(runtime, *, speed_profile, opening_profile, round_prof
         selections=[row for row in shadow.trace[before:] if row.get('action')=='native opponent move selected' and row.get('unit')==owner]
         if len(selections)!=1:raise UnsupportedCombatUpdate('Exactly one real NPC selection must complete')
         on_move_type(selections[0]['moveType'])
+    native_opening_options=dict(opening_options)
+    if native_opening_options.get('perform_leader_phase') is None:
+        def execute_supported_leader(shadow,contexts,delay,finished):
+            shadow.execute_seeded_start_leader_phase(contexts,delay=delay)
+            finished()
+        native_opening_options['perform_leader_phase']=execute_supported_leader
     def dispatch(shadow,state):
         if state==29:
             speed.advance_round_start_state(shadow,speed_profile,subscribers=round_start_subscribers)
         elif state==30:
             speed.advance_speed_state(shadow,speed_profile,evaluation=evaluation)
         elif state in (31,32,33,34):
-            opening.advance_opening_state(shadow,opening_profile,calculate_target=choose,move_provider=move,evaluation=evaluation,**opening_options)
+            opening.advance_opening_state(shadow,opening_profile,calculate_target=choose,move_provider=move,evaluation=evaluation,**native_opening_options)
         elif state==35:
             shadow.continue_seeded_native_counter_phase(evaluation=evaluation)
         elif state in (39,44):

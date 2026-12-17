@@ -3,11 +3,12 @@ import importlib
 import war
 import guild
 import energy_refills,receipt_state,farming,shop
-import free_rewards
+import free_rewards,challenge_quests,quest_unlock_dependencies
 import conquest,conquest_feats
 import territory
 import grand_arena
 import smart
+importlib.reload(war)
 importlib.reload(conquest)
 importlib.reload(smart)
 import legends
@@ -35,9 +36,31 @@ import journey_conditions,journey_persistent,journey_combat,journey_clock,journe
 import shipment_watcher
 import operation_progress,operation_log,protocol,multi_account
 import account_inspection,account_updates
+import live_controls
+live_controls.install()
 importlib.reload(account_inspection)
 importlib.reload(account_updates)
+# Feature reload replaces protocol methods on the already-linked Session
+# class, so its installed markers may now describe wrappers that no longer
+# exist. Reinstall the account cache, cancellation guard and BattleStart
+# capture on that live class before any action can use it.
+_linked_session_class=protocol.Session
+for _marker in ('_account_inspection_installed','_account_updates_installed','_account_updates_base_account','_account_updates_version','_job_control_installed','_quest_battle_capture_installed'):
+ if _marker in _linked_session_class.__dict__:delattr(_linked_session_class,_marker)
+import job_control
+job_control.install(_linked_session_class)
 account_updates.refresh()
+importlib.reload(__import__('maintenance_gate')).install()
+# Derive each alt's actual daily boundary from its already-held matching native
+# snapshot during the idle feature-load boundary. No account request is sent.
+import sys as _runtime_sys
+_reset_server=_runtime_sys.modules.get('__main__')
+if getattr(_reset_server,'PORT',None)==__import__('runtime_config').port() and hasattr(_reset_server,'state') and hasattr(_reset_server,'lock'):
+ importlib.reload(__import__('daily_reset'))
+ with _reset_server.lock:__import__('daily_reset').reconcile_cached(_reset_server.state)
+ __import__('private_held_inputs').preserve_at_handoff(_reset_server)
+
+questcombat._install_battle_start_capture(_linked_session_class)
 # The stable facade pins the old minute worker off, then upgrades the daily
 # worker through the existing idle-only feature reload without a process kill.
 shipment_watcher.enabled=False
@@ -46,7 +69,6 @@ shipment_watcher.refresh()
 importlib.reload(operation_progress)
 importlib.reload(operation_log)
 importlib.reload(protocol)
-import job_control
 # Reloading protocol creates a new Session class. Install observers and job
 # checks on that class too, before an alt can create a connection from it.
 account_updates.install(protocol.Session)
@@ -61,6 +83,8 @@ importlib.reload(guild)
 importlib.reload(energy_refills)
 importlib.reload(receipt_state)
 importlib.reload(farming)
+importlib.reload(challenge_quests)
+importlib.reload(quest_unlock_dependencies)
 importlib.reload(shop)
 importlib.reload(conquest_feats)
 importlib.reload(conquest)
@@ -107,6 +131,7 @@ ACTIONS={
  'journeys.probe':dict(label='Inspect free Journey entry and retreat without claiming a win',handler=journeys.probe_entry),
  'quests.captureBattleInputs':dict(label='Inspect live Journey combat inputs',handler=__import__('quest_battle_inputs').capture,internal=True),
  'quests.inspectBattleInputs':dict(label='Check captured Journey combat graphs',handler=__import__('quest_battle_inputs').inspect_cached,internal=True),
+ 'journeys.run':dict(label='Complete eligible Journey tiers and claim rewards',handler=journeys.run_tiers),
  'journeys.sim':dict(label='Sim eligible cleared Journey tiers',handler=journeys.sim_cleared),
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
@@ -133,6 +158,7 @@ ACTIONS={
  'campaigns.scan':dict(label='Inspect native campaign unlocks and star ratings',handler=campaigns.scan),
  'arena.run':dict(label='Complete free Squad and Fleet Arena battles',handler=arena.run),
  'quests.run':dict(label='Claim completed quests and achievements',handler=objectives.run),
+ 'quests.challenges':dict(label='Complete exact-tier challenge quests',handler=challenge_quests.run),
  'upgrades.run':dict(label='Upgrade selected Legend prerequisites',handler=upgrades.run),
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
  'grandArena.run':dict(label='Complete eligible Grand Arena quest attacks',handler=grand_arena.run),
@@ -140,15 +166,23 @@ ACTIONS={
  **{f'guild.{id}':dict(label=label,handler=lambda session,payload,progress,mode=mode:territory.execute(session,payload,progress,mode)) for id,mode,label in (('scan-territories','scan','Scan guild deployments'),('preview-deployment','preview','Preview guild deployment'),('deploy','deploy','Deploy reviewed guild roster'))},
  **{f'conquest.{mode}':dict(label=label,handler=lambda session,payload,progress,mode=mode:conquest.execute(session,payload,progress,mode)) for mode,label in (('scan','Scan Conquest'),('claim','Claim earned Conquest rewards'),('join','Join selected Conquest difficulty'),('step','Complete selected Conquest node'),('run','Run forward through Conquest'))},
  'farming.run':dict(label='Farm a cleared node within a crystal limit',handler=farming.run),
+ 'energy.refill':dict(label='Manually refill selected energy at the current crystal price',handler=energy_refills.manual_refill),
  'shop.buy':dict(label='Buy current shop offers within currency limits',handler=shop.buy),
  'guild.claim-raid-rewards':dict(label='Claim earned raid personal rewards',handler=guild.claim_rewards),
  'war.claim':dict(label='Claim Galactic War chests',handler=war_handler('claim')),
  'war.sim':dict(label='Sim remaining Galactic War battles',handler=war_handler('sim')),
+ 'war.run':dict(label='Complete available Galactic War battles',handler=war.run),
  'war.restart':dict(label='Restart completed Galactic War',handler=war_handler('restart')),
 }
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal')]
 def enrich(initial,profile):
+ __import__('local_http').configure_running_companion()
+ __import__('roster_identity').attach(initial,profile)
+ __import__('daily_reset').attach(initial,profile)
+ profile['smartOrderVersion']=getattr(smart,'ORDER_VERSION',0)
+ profile['smartNativeBurstVersion']=getattr(smart,'NATIVE_BURST_VERSION',0)
+ profile['smartSnapshotPolicy']=getattr(smart,'SNAPSHOT_POLICY','unknown')
  galactic_power.attach(initial,profile)
  profile['portraitId']=protocol.text(protocol.decode(protocol.first(initial,58,b'')),1)
  free_rewards.filter_unavailable(initial,profile)
@@ -158,6 +192,7 @@ def enrich(initial,profile):
  profile['wars']=war.war_quotes(initial,profile['serverTime'])
  profile['guildActivities']=guild.overview(initial)
  profile['farming']=farming.nodes(initial,profile)
+ profile['energyRefillQuotes']={kind:farming.refill_quote(initial,kind,profile['serverTime'],apply_policy=False) for kind in energy_refills.NAMES}
  profile['shopOffers']=shop.offers(initial,profile)
  profile['conquest']=conquest.overview(initial)
  profile['conquest']['refill']=farming.refill_quote(initial,7,profile['serverTime'])
@@ -165,7 +200,7 @@ def enrich(initial,profile):
  profile['legendGoals']=legends.plans(initial,profile)
  profile['legendUpgrades']={g['id']:upgrades.quotes(initial,profile,g['id']) for g in legends.GOALS}
  profile['objectives']=objectives.overview(initial,profile['serverTime'],include_daily=True)
- profile['questCombat']=questcombat.conditions(initial,profile)
+ profile['questCombat']=questcombat.public_conditions(questcombat.conditions(initial,profile))
  profile['questUpgradePreview']=upgrades.quotes(initial,profile,'QUESTS')
 @operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
 def execute(id,session,payload,progress):

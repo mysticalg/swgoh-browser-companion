@@ -128,7 +128,7 @@ def run_resource_dailies(session,progress=lambda result:None):
   sim_verified=True
  return profile,results
 
-def challenge_options(initial,events,now,fleet=False):
+def challenge_options(initial,events,now,fleet=False,excluded=()):
  cleared=[]
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=decode(first(status,1,b''));m=MISSIONS.get(mission_key(identifier))
@@ -146,33 +146,59 @@ def challenge_options(initial,events,now,fleet=False):
    parent=decode(first(instance,7,b''))
    for m,identifier in cleared:
     if all((str(first(parent,n,'')) if n==4 else text(parent,n))==str(m[k]) for n,k in ((1,'campaign'),(2,'map'),(3,'node'),(4,'difficulty'))):
-     out.append(dict(event=text(event,1),instance=text(instance,1),identifier=identifier,mission=m))
- return sorted(out,key=lambda o:o['mission']['mission'],reverse=True)
+     if (text(event,1),mission_key(decode(identifier))) not in excluded:out.append(dict(event=text(event,1),instance=text(instance,1),identifier=identifier,mission=m))
+ import challenge_quests
+ required={(q['event'],q['missionKey']) for q in challenge_quests.targets(initial,now)}
+ out.sort(key=lambda o:o['mission']['mission'],reverse=True)
+ return sorted(out,key=lambda o:(o['event'],mission_key(decode(o['identifier']))) not in required)
 
 def run_challenge_dailies(session,progress=lambda result:None):
- profile=session.account();results=[]
- if not any(remaining(profile,fragment) for fragment in ('complete_challenge_battle','complete_ship_challenge')):return profile,results
+ import challenge_quests
+ from protocol import account_snapshot
+ from operation_log import emit
+ from rewards import RewardTotals
+ profile=account_snapshot(session);results=[];excluded=set()
+ if not any(remaining(profile,fragment) for fragment in ('complete_challenge_battle','complete_ship_challenge')) and not challenge_quests.targets(session._initial,profile['serverTime']):return profile,results
  events=session.rpc('BattleRpc','GetEvents')
  for fleet,fragment,label in ((False,'complete_challenge_battle','Challenges'),(True,'complete_ship_challenge','Fleet challenges')):
   rejected=set()
   for _ in range(8):
    before=remaining(profile,fragment)
-   if not before:break
+   pending=[] if fleet else challenge_quests.targets(session._initial,profile['serverTime'])
+   if not before and not pending:break
    tickets=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==15),0)
    if tickets<=0:
     results.append(dict(activity=label,status='blocked',reason='No SIM tickets remain; challenge simulation skipped'));progress(results);break
-   options=challenge_options(session._initial,events,profile['serverTime'],fleet)
+   options=challenge_options(session._initial,events,profile['serverTime'],fleet,excluded)
+   if not before:
+    required={(q['event'],q['missionKey']) for q in pending}
+    options=[o for o in options if (o['event'],mission_key(decode(o['identifier']))) in required]
    o=next((x for x in options if x['event'] not in rejected),None)
-   if not o:results.append(dict(activity=label,status='blocked',reason='No active cleared challenge available for simulation'));progress(results);break
+   if not o:
+    if before:results.append(dict(activity=label,status='blocked',reason='No active cleared challenge available for simulation'));progress(results)
+    break
+   quest_before=challenge_quests.for_entry(session._initial,profile['serverTime'],o['event'],o['identifier'])
    request=field(1,field(1,o['identifier'])+field(2,1)+field(3,o['event'])+field(4,o['instance']))+field(2,1)
-   try:session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
+   try:response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
    except RpcError as error:
     rejected.add(o['event']);results.append(dict(activity=label,status='blocked' if error.code==40 else 'not-claimed',reason='Insufficient challenge resources or attempts (server code 40); no retry attempted' if error.code==40 else f'Server response {error.code}'));progress(results)
     if error.code==40:break
     continue
-   profile=session.account();advanced=remaining(profile,fragment)<before
-   results.append(dict(activity=label,status='completed' if advanced else 'unverified',mission=o['mission']['mission']));progress(results)
-   if not advanced:break
+   profile=account_snapshot(session);advanced=remaining(profile,fragment)<before;changes=[];quest_rows=[]
+   if quest_before:
+    after=challenge_quests.for_entry(session._initial,profile['serverTime'],o['event'],o['identifier'],include_complete=True)
+    changes=challenge_quests.changes(quest_before,after)
+    for id,q in quest_before.items():
+     current=after.get(id,{}).get('current',q['current']);changed=current>q['current']
+     quest_rows.append(dict(activity=q['description'],questId=id,status='progress verified' if changed else 'no quest progress',before=q['current'],current=current,target=q['target']))
+     emit(f"{q['description']}: {q['current']} → {current}/{q['target']}",'success' if changed else 'warning',category='Quests')
+    if not changes:excluded.add((o['event'],mission_key(decode(o['identifier']))))
+   gained=RewardTotals();gained.receive({1:response.get(2,[])})
+   reward_items=gained.snapshot()['rewards']
+   results.append(dict(activity=label,status='completed' if advanced or changes else 'unverified',mission=o['mission']['mission'],rewards=reward_items));results+=quest_rows
+   if reward_items:emit(label+' · '+o['mission']['mission']+' · rewards received','success',reward_items,'Rewards')
+   progress(results)
+   if not advanced and not changes:break
  return profile,results
 
 def run_arena_daily(session):
@@ -187,12 +213,15 @@ def run_arena_daily(session):
  profile=enter_and_retreat(session,field(4,first(fleet,3))+field(7,2)+field(8,text(opponent,1)),2)
  return profile,[dict(activity='Fleet Arena',status='completed' if not remaining(profile,'complete_fleet_arena') else 'unverified')]
 
-def run_galactic_war_daily(session):
- profile=session.account()
- if not remaining(profile,'complete_galactic_war'):return profile,[]
- from war import war_quotes,execute
- wars=war_quotes(session._initial,profile['serverTime']);war=next((w for w in wars if w['known'] and not w['invalid']),None);results=[]
- if not war:return profile,[dict(activity='Galactic War daily',status='blocked',reason='No Galactic War is available')]
+def run_galactic_war_daily(session,profile=None):
+ from protocol import account_snapshot
+ from galactic_war_unlock import availability,describe
+ profile=account_snapshot(session) if profile is None else profile
+ from war import war_quotes,execute,run
+ gate=availability(session,profile)
+ if gate['state']!='available':return profile,[describe(gate,'Galactic War daily')]
+ war=gate['war'];results=[]
+ if war['complete'] and not remaining(profile,'complete_galactic_war'):return profile,[]
  if war['complete'] and war['resetAvailable']:
   profile,result=execute(session,{'warId':war['id']},lambda _:None,'restart');results+=result['results']
   if result['error']:return profile,results+[dict(activity='Galactic War daily',status='blocked',reason=result['error'])]
@@ -200,7 +229,10 @@ def run_galactic_war_daily(session):
  if war['simAvailable']:
   profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
   if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
- if remaining(profile,'complete_galactic_war'):results.append(dict(activity='Galactic War daily',status='incomplete',reason='No eligible remaining simulation or free completed-war restart'))
+ elif not war['complete']:
+  profile,result=run(session,{'warId':war['id'],'maxBattles':12},lambda _:None);results+=result['results']
+  if result['error']:results.append(dict(activity='Galactic War daily',status='unverified',reason=result['error']))
+ if remaining(profile,'complete_galactic_war'):results.append(dict(activity='Galactic War daily',status='incomplete',reason='No further eligible Galactic War battle, simulation or free completed-war restart'))
  return profile,results
 
 def coliseum_plan(initial,now):

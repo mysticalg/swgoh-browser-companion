@@ -510,7 +510,7 @@ def farm_independent_nodes(session, node_ids, budget, maximum, progress, *, limi
     """
     import farming
     import job_control
-    from protocol import account_snapshot, finish_snapshot
+    from protocol import confirmed_account_snapshot, finish_snapshot
     from rewards import RewardTotals
     from smart_burst import _bind_confirmed
     if (not isinstance(node_ids,list) or not 1 <= len(node_ids) <= 4
@@ -522,7 +522,7 @@ def farm_independent_nodes(session, node_ids, budget, maximum, progress, *, limi
         raise ValueError('Choose a native SIM burst limit from 1 to 3')
     store = store or runtime_store(required=True)
     owner = _identity(owner or ('smart-farm:' + uuid.uuid4().hex))
-    profile = account_snapshot(session); guard_profile(profile,store=store)
+    profile = confirmed_account_snapshot(session); guard_profile(profile,store=store)
     runner = DurableBurstExecutor(store,session,owner=owner,limit=limit)
     remaining = dict.fromkeys(node_ids,maximum); totals = RewardTotals()
     results = []; spent = 0; sims = 0; error = None; groups = 0

@@ -181,6 +181,7 @@ PARAMS[8].add('CONTEXTUAL_FILTER')
 # The shared base filter precedes concrete persistent-handler dispatch too.
 PARAMS[9].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
 PARAMS[2].add('UNRESISTABLE')
+PARAMS[2].add('PRIORITY')
 # Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
 # concrete-module dispatch, including Expose's type6 immunity marker.
 PARAMS[6].add('CONDITIONAL_FILTER')
@@ -256,6 +257,9 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==12 and (len(params&set(QUERY_STATS))!=1 or e.get('applyType',1)!=1):raise UnsupportedCombat('Only unavoidable single-stat queries are implemented: '+id)
  if kind==2 and 'UNRESISTABLE' in params and 'SPEED_FILL' not in params:raise UnsupportedCombat('Only unresistable speed-fill recovery is verified: '+id)
  if kind==2 and len(params&{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN'})!=1:raise UnsupportedCombat('Ambiguous recovery: '+id)
+ if kind==2 and 'PRIORITY' in params:
+  if 'SPEED_FILL' not in params or e.get('applyType',1)!=1 or amount(e,'contextMultiplierDecimal') or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<=0:raise UnsupportedCombat('Only direct positive full-meter priority recovery is implemented: '+id)
+  if type(e.get('maxBonusMoves',0)) is not int or e.get('maxBonusMoves',0)<0:raise UnsupportedCombat('Native priority recovery bonus limit is invalid: '+id)
  if kind==2 and 'RECOVER_ABILITIES_TAG' in params and 'ABILITY_COOLDOWN' not in params:raise UnsupportedCombat('Ability-tag filtering requires native cooldown recovery: '+id)
  if kind==2 and 'ABILITY_COOLDOWN' in params and e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible cooldown recovery is not connected: '+id)
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
@@ -315,6 +319,45 @@ def ability_plan(id,tier=-1,data=None,passive=False,*,defer_triggered_effects=Fa
  except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
  return dict(id=id,tier=tier,references=refs,cooldown=maximum,cooldownType=cooldown_type)
 
+def leader_start_plan(id,tier=-1,data=None):
+ """Admit the narrow native leader opening supported by this replay layer.
+
+ Only a single start-of-encounter leader with direct, guaranteed allied stat
+ modifiers is admitted. Triggered graphs, damage, recovery, health-pool
+ changes, mixed targeting and multiple-leader ordering stay guarded.
+ """
+ data=data or catalogue();ability=data['ability'].get(id)
+ if not ability:raise UnsupportedCombat('Unknown native leader ability: '+id)
+ if type(tier)!=int or tier< -1 or tier>=len(ability.get('tier',[])):raise UnsupportedCombat('Unknown native leader tier')
+ trigger=ability.get('triggerCondition')
+ if trigger!=[dict(conditionType=4,conditionValue='1',priority=0)]:raise UnsupportedCombat('Leader is not a single native start-of-encounter trigger: '+id)
+ if ability.get('abilityType')!=8 or ability.get('ultimateChargeRequired') or ability.get('blockingEffectId'):
+  raise UnsupportedCombat('Leader activation/charge handler: '+id)
+ selected=ability['tier'][tier] if tier>=0 else ability
+ refs=selected.get('effectReference',[])
+ if not refs:raise UnsupportedCombat('No native leader effects: '+id)
+ for ref in refs:
+  effect=data['effect'].get(ref['id'])
+  if not effect:raise UnsupportedCombat('Missing native leader effect: '+ref['id'])
+  params=set(effect.get('param',[]))
+  if (effect.get('type')!=8 or effect.get('triggerCondition') or effect.get('expirationCondition')
+      or effect.get('chance',100)!=100 or effect.get('applyType',1)!=1
+      or not params&set(MOD_STATS) or params-set(MOD_STATS)-{'UNRESISTABLE'}
+      or any(MOD_STATS.get(name) in (1,28) for name in params&set(MOD_STATS))):
+   raise UnsupportedCombat('Leader graph is not a direct guaranteed non-pool stat buff: '+ref['id'])
+  targets=effect.get('target',[])
+  if len(targets)!=1:
+   raise UnsupportedCombat('Leader buff must have one native target rule: '+ref['id'])
+  target=targets[0]
+  if (target.get('unitSelect')!=1 or target.get('battleSide')!=2
+      or target.get('healthState')!=2 or target.get('battleDeploymentState')!=2
+      or target.get('excludeSelf') or target.get('excludeSelectedTarget')):
+   raise UnsupportedCombat('Leader buff target is not a simple living deployed ally pool: '+ref['id'])
+  validate_effect(data['effect'],ref['id'])
+ try:maximum,cooldown_type=turns.cooldown_definition(ability,tier)
+ except turns.UnsupportedTurn as error:raise UnsupportedCombat(str(error)) from error
+ return dict(id=id,tier=tier,references=refs,cooldown=maximum,cooldownType=cooldown_type)
+
 class CombatRuntime:
  """Transactional, externally driven ability replay; deliberately no run/submit."""
  def __init__(self,units,data=None,*,defer_triggered_effects=False):
@@ -336,9 +379,10 @@ class CombatRuntime:
   self.full_encounter_ready=False;self.native_draw_order_verified=False
   self.opening_applied=set();self._event_depth=0;self._event_budget=4096;self._active_tape=None;self._distinct_line=0
   self._counter_frame=None;self.native_targeting=None;self.criteria=criteria.Criteria();self.deaths={}
+  self.native_unique_phases_completed=[]
   self.action_states={u.id:turns.ActionState(u.id) for u in units}
   self.round_state=turns.RoundState()
-  self.turn_priority=[] # Fresh controller queue; granting turns is unsupported.
+  self.turn_priority=[] # Single queued full-meter priority turns are admitted.
   self.turn_machine=None
   self.native_critical_constants=None # Explicit captured GameConstants, not UI critical percentages.
   self.native_allow_chance_mechanics=None
@@ -1550,6 +1594,10 @@ class CombatRuntime:
      # This headless component records that boundary; it invents no combat event.
      self.trace.append(dict(effect=id,action='native speed fill set',target=target_id,before=values.before,after=values.after,overflowAtViewNotification=target.speed_overflow,viewCallbackReplayed=False))
      target.speed_overflow=values.after_overflow
+     if 'PRIORITY' in params:
+      if target.speed_fill<1000.0 and not clock.approximately(target.speed_fill,1000.0):raise UnsupportedCombat('Native priority recovery did not reach the full speed-fill boundary: '+id)
+      self.turn_priority.append(target_id)
+      self.trace.append(dict(effect=id,action='native priority unit queued',target=target_id,queue=list(self.turn_priority),maxBonusMoves=e.get('maxBonusMoves',0)))
      args=dict(associated=source.id,event_tags=[r['tag'] for r in e.get('descriptiveTag',[])])
      if values.intended_condition:self._emit(values.intended_condition,target_id,**args)
      if values.actual:
@@ -1820,7 +1868,7 @@ class CombatRuntime:
  def select_turn(self,tie_index=None,*,native_rolls=False):
   """Native normal speed selection plus fill/cooldown advancement.
 
-  Ties remain explicit observed/test draws. Priority/bonus queues, reserves,
+  Ties remain explicit observed/test draws. Multiple priority queues, reserves,
   complete native view/timer/status orchestration and seeded RNG are guarded.
   """
   self._require_round_finished();state=self.round_state
@@ -1837,8 +1885,12 @@ class CombatRuntime:
   try:selection=clock.choose_next(list(shadow.units.values()),tie_index,priority=shadow.turn_priority,next_int=draw if native_rolls else None)
   except clock.UnsupportedClock as error:raise UnsupportedCombat(str(error)) from error
   shadow._advance_time(selection['ticks'])
+  if selection.get('priorityTurn'):
+   if not shadow.turn_priority or shadow.turn_priority[0]!=selection['unit']:raise UnsupportedCombat('Native priority queue changed during selection')
+   shadow.turn_priority.pop(0)
+   shadow.trace.append(dict(action='native single priority unit selected',unit=selection['unit'],remainingPriorityQueue=list(shadow.turn_priority)))
   shadow.round_state.clock_advanced=True;shadow.round_state.selected_owner=selection['unit']
-  shadow.trace.append(dict(action='native normal-speed unit selected',unit=selection['unit'],ticks=selection['ticks'],tieCandidates=selection['tieCandidates'],seededDecision=native_rolls,fullTurnExecution=False))
+  shadow.trace.append(dict(action='native priority-speed unit selected' if selection.get('priorityTurn') else 'native normal-speed unit selected',unit=selection['unit'],ticks=selection['ticks'],tieCandidates=selection['tieCandidates'],seededDecision=native_rolls,fullTurnExecution=False))
   self.__dict__.update(shadow.__dict__);return selection
 
  def _prepare_counter_actions(self,frame):
@@ -2538,38 +2590,112 @@ class CombatRuntime:
   shadow._active_tape=None;self.__dict__.update(shadow.__dict__)
   return self.trace
 
- def initialize_seeded_passives(self,owner_order):
-  """Apply admitted opening uniques using explicit native controller order.
+ def initialize_seeded_passive_phase(self,side,owner_order):
+  """Replay one native unique-ability state with its actual side boundary.
 
-  This is an offline opening component, not a battle-ready transition. Owner
-  order must come from the native ApplyUniqueAbilities caller; no unit/dict
-  enumeration is silently promoted to game order. Each owner's random ability
-  callbacks use that side's dedicated stream and all state commits atomically.
+  Player uniques run in BattleStart state12 before opponent units load. The
+  opponent phase is a separate state24 and may run only after the player
+  phase. This remains an offline component, not a battle-ready transition.
   """
   self._require_round_finished()
+  if side not in ('player','opponent'):raise UnsupportedCombat('Native unique phase side is unavailable')
   if self.native_random_streams is None:raise UnsupportedCombat('Fresh native battle RNG streams are required for opening uniques')
+  if side in self.native_unique_phases_completed:raise UnsupportedCombat('Native unique-ability phase was already replayed')
+  if side=='player' and self.native_unique_phases_completed:raise UnsupportedCombat('Player unique phase must be first')
+  if side=='opponent' and 'player' not in self.native_unique_phases_completed:raise UnsupportedCombat('Player unique phase must precede opponent loading and passives')
   pending=[]
   for unit in self.units.values():
-   for id,row in unit.abilities.items():
-    if row['kind']=='unique' and (unit.id,id) not in self.opening_applied:
-     pending.append((unit.id,id,row['tier']))
+   if unit.side!=side:continue
+   context_order=getattr(self,'native_ability_context_order',{}).get(unit.id)
+   if context_order is None and not getattr(self,'native_input_connected',False):
+    unique_order=tuple(id for id,row in unit.abilities.items() if row['kind']=='unique')
+   elif not isinstance(context_order,dict) or type(context_order.get('unique')) not in (tuple,list):
+    raise UnsupportedCombat('Captured native unique context-reference order is required for '+unit.id)
+   else:unique_order=tuple(context_order['unique'])
+   active_unique={id for id,row in unit.abilities.items() if row['kind']=='unique'}
+   if len(unique_order)!=len(set(unique_order)) or set(unique_order)!=active_unique:
+    raise UnsupportedCombat('Captured native unique context order does not match active abilities for '+unit.id)
+   for id in unique_order:
+    if (unit.id,id) not in self.opening_applied:pending.append((unit.id,id,unit.abilities[id]['tier']))
   owners=list(dict.fromkeys(owner for owner,_,_ in pending))
   if type(owner_order) not in (tuple,list) or len(owner_order)!=len(set(owner_order)) or set(owner_order)!=set(owners):
-   raise UnsupportedCombat('Verified native unique-ability owner order is required')
+   raise UnsupportedCombat('Verified native unique-ability owner order for this side is required')
   plans=[]
   for owner in owner_order:
-   for candidate,id,tier in pending:
-    if candidate==owner:
-     plans.append((owner,ability_plan(id,tier,self.data,passive=True,defer_triggered_effects=True)))
+   context_order=getattr(self,'native_ability_context_order',{}).get(owner)
+   unique_order=context_order['unique'] if isinstance(context_order,dict) else tuple(id for id,row in self.units[owner].abilities.items() if row['kind']=='unique')
+   for id in unique_order:
+    candidate=next((row for unit,row_id,row in pending if unit==owner and row_id==id),None)
+    if candidate is not None:plans.append((owner,ability_plan(id,candidate,self.data,passive=True,defer_triggered_effects=True)))
   shadow=self._copy();shadow.defer_triggered_effects=True;shadow._event_budget=4096
+  original_enemy_pools=None
+  if shadow.native_ability_context is not None and side=='player':
+   # In native state12, enemy controller pools do not exist yet. Prevent the
+   # offline combined roster from letting a player unique target them early.
+   if shadow.native_targeting is None:raise UnsupportedCombat('Native controller-side pools are required for the player unique phase')
+   original_enemy_pools=deepcopy(shadow.native_ability_context['enemies'])
+   shadow.native_ability_context['enemies']={owner:[] for owner in shadow.native_targeting.members['player']}
+   shadow.native_ability_context['enemies'].update({owner:list(shadow.native_targeting.members['player']) for owner in shadow.native_targeting.members['opponent']})
   for owner,plan in plans:
    tape=SeededAbilityDecisions(shadow._native_ability_rng(owner),shadow.trace);shadow._active_tape=tape
    shadow._prepare_native_ability(owner,plan['id'],plan,None,tape)
    ability_tags=[row['tag'] for row in shadow.data['ability'][plan['id']].get('descriptiveTag',[])]
    shadow._apply_ability_graph(owner,plan['id'],plan,None,tape,ability_tags)
    shadow.opening_applied.add((owner,plan['id']))
-   shadow.trace.append(dict(action='seeded native opening unique applied',owner=owner,ability=plan['id'],ownerOrder=list(owner_order),encounterReady=False))
+   shadow.trace.append(dict(action='seeded native opening unique applied',side=side,controllerState=12 if side=='player' else 24,owner=owner,ability=plan['id'],ownerOrder=list(owner_order),encounterReady=False))
+  if original_enemy_pools is not None:shadow.native_ability_context['enemies']=original_enemy_pools
   shadow._active_tape=None
+  shadow.native_unique_phases_completed.append(side)
+  shadow.trace.append(dict(action='native opening unique phase replayed',side=side,controllerState=12 if side=='player' else 24,owners=list(owner_order),encounterReady=False))
+  self.__dict__.update(shadow.__dict__)
+  return self.trace
+
+ def initialize_seeded_passives(self,owner_order):
+  """Replay both ordered native unique phases atomically, without battle entry."""
+  self._require_round_finished()
+  pending={unit.id for unit in self.units.values() for id,row in unit.abilities.items()
+           if row['kind']=='unique' and (unit.id,id) not in self.opening_applied}
+  if type(owner_order) not in (tuple,list) or len(owner_order)!=len(set(owner_order)) or set(owner_order)!=pending:
+   raise UnsupportedCombat('Verified native unique-ability owner order is required')
+  order=list(owner_order)
+  shadow=self._copy()
+  for side in ('player','opponent'):
+   if side in shadow.native_unique_phases_completed:continue
+   side_order=[owner for owner in order if shadow.units[owner].side==side]
+   shadow.initialize_seeded_passive_phase(side,side_order)
+  self.__dict__.update(shadow.__dict__)
+  return self.trace
+
+ def execute_seeded_start_leader_phase(self,contexts,*,delay=0.0):
+  """Replay one unambiguous direct-buff leader phase from captured inputs.
+
+  A single leader avoids guessing order among competing leader contexts. This
+  is an offline opening component; it does not run turns or resolve a battle.
+  """
+  self._require_round_finished()
+  if self.round_state.turn_owner is not None or self.round_state.selected_owner is not None:
+   raise UnsupportedCombat('Start-leader phase requires a fresh encounter boundary')
+  if type(delay) not in (int,float) or not math.isfinite(delay) or delay<0:
+   raise UnsupportedCombat('Actual nonnegative native leader delay is required')
+  if type(contexts) is not tuple or len(contexts)!=1 or type(contexts[0]) is not tuple or len(contexts[0])!=3:
+   raise UnsupportedCombat('Exactly one ordered native leader context is required')
+  owner,id,tier=contexts[0]
+  if owner not in self.units:raise UnsupportedCombat('Native leader owner is unavailable')
+  available=self.units[owner].abilities.get(id)
+  if not available or available.get('kind')!='leader' or available.get('tier')!=tier:
+   raise UnsupportedCombat('Captured leader context does not match the owning unit')
+  if (owner,id) in self.opening_applied:raise UnsupportedCombat('Native start-leader context was already applied')
+  if self.native_ability_context is None or self.native_allow_chance_mechanics is None:
+   raise UnsupportedCombat('Native character leader targeting configuration is absent')
+  plan=leader_start_plan(id,tier,self.data)
+  shadow=self._copy();tape=SeededAbilityDecisions(shadow._native_ability_rng(owner),shadow.trace)
+  shadow._active_tape=tape;shadow._event_budget=4096
+  shadow._prepare_native_ability(owner,id,plan,None,tape)
+  ability_tags=[row['tag'] for row in shadow.data['ability'][id].get('descriptiveTag',[])]
+  shadow._apply_ability_graph(owner,id,plan,None,tape,ability_tags)
+  shadow.opening_applied.add((owner,id))
+  shadow._active_tape=None
+  shadow.trace.append(dict(action='seeded native start leader applied',owner=owner,ability=id,tier=tier,delay=float(delay),encounterReady=False))
   self.__dict__.update(shadow.__dict__)
   return self.trace
 
@@ -2643,7 +2769,12 @@ def from_native_inputs(state,initial,data=None,encounter_index=0,*,player_target
   for ref in definition.get('abilityReferences',[]):
    id=ref['id'];ability=data['ability'].get(id)
    if not ability:raise UnsupportedCombat('Native ability definition is absent: '+id)
-   if ref.get('inheritMappingId'):raise UnsupportedCombat('Inherited native ability reference mapping is not implemented: '+id)
+   # A mapping slot on an ordinary UnitDefinition identifies where this
+   # ability may be inherited by another definition; the owning unit still
+   # executes its explicit ability ID. Actual inherited-source cells remain
+   # blocked below until their mapped source AbilityDO is available.
+   if ref.get('inheritMappingId') and cell.get('inheritedSource'):
+    raise UnsupportedCombat('Inherited native ability source mapping is not implemented: '+id)
    try:
     reference=ability_unlocks.AbilityReference.from_protocol(ref)
     if not ability_unlocks.is_unlocked(reference,unlock_state,mapped_skill_id=mapped_skills.get(id)):continue

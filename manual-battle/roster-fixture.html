@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Owned manual roster · isolated owner fixture</title></head>
+<body style="background:#090f1a;color:#e5edf6;font:16px system-ui;margin:0;padding:16px">
+<header><h1>Fixture Cantina · manual roster</h1><p>All ownership, stats, ability levels and account jobs on this page are synthetic. No account is connected.</p></header>
+<div id="entries"></div><div id="owner-controls"><button id="account-a">Select fixture account A</button><button id="account-b">Select fixture account B</button><button id="disconnect">Disconnect fixture roster</button><p id="auto-status"></p></div>
+<section id="automatic-view"><p>Owner automatic view. Two synthetic automatic jobs remain active while manual battles open, resolve, lose and return.</p></section>
+<main id="battle"></main><p id="returned"></p>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import { createCantinaManualBattleEntry } from './cantina-entry.js';
+const stats=(power=700,hp=2400,speed=220)=>({maxHealth:hp,protection:100,speed,physicalDamage:power,specialDamage:power,source:'SYNTHETIC original-shaped stat fixture; not a real account'});
+const row=(id,base,values=stats())=>({instanceId:id,baseId:base,definitionId:`${base}:SEVEN_STAR`,owned:true,level:85,rarity:7,gearTier:12,relicTier:1,stats:values,
+  abilities:[{id:base==='ANAKINKNIGHT'?'specialskill_ANAKINKNIGHT01':base==='ASAJVENTRESS'?'specialskill_ASAJVENTRESS01':`basicskill_${base}`,level:7,tierIndex:6,source:'SYNTHETIC original-shaped ability level'}]});
+const projection=(accountId,units)=>({schema:2,accountId,revision:1,observedAt:'2026-12-13T10:00:00Z',source:'SYNTHETIC confirmed-owned fixture; no real account',confirmedOwned:true,units});
+window.fixtureA=projection('fixture-A',[
+  row('A-anakin','ANAKINKNIGHT'),row('A-ahsoka','AHSOKATANO',stats(650,2100,230)),row('A-consular','JEDIKNIGHTCONSULAR'),
+  row('A-luke','LUKESKYWALKER'),row('A-leia','PRINCESSLEIA'),row('A-mace','MACEWINDU'),
+  row('A-ventress','ASAJVENTRESS'),row('A-droideka','DROIDEKA'),row('A-b1','B1BATTLEDROIDV2'),row('A-vader','VADER'),
+  row('A-palp','EMPERORPALPATINE'),row('A-talia','TALIA'),
+]);
+window.fixtureB=projection('fixture-B',[row('B-mace','MACEWINDU',stats(1,1,1)),row('B-talia','TALIA',stats(1,1,1))]);
+window.fixtureB.units.forEach(u=>u.stats.protection=0);
+window.ownerState={mode:'automatic',runningJobs:['synthetic-job-A','synthetic-job-B'],ticks:0,startCalls:0,cancelCalls:0,entries:0,returns:0};
+const timer=setInterval(()=>{window.ownerState.ticks++;document.querySelector('#auto-status').textContent=`Synthetic automatic jobs: 2 running · tick ${window.ownerState.ticks} · starts ${window.ownerState.startCalls} · cancellations ${window.ownerState.cancelCalls}`;},100);
+window.entry=createCantinaManualBattleEntry({buttonHost:document.querySelector('#entries'),battleHost:document.querySelector('#battle'),rosterProjection:window.fixtureA,
+  onEnter(){window.ownerState.entries++;document.querySelector('#automatic-view').hidden=true;},
+  onReturn(){window.ownerState.returns++;document.querySelector('#automatic-view').hidden=false;document.querySelector('#returned').textContent='Returned to fixture Cantina. Automatic jobs retained.';},
+});
+window.selectFixtureAccount=async id=>{window.entry.setAccount(id);return window.entry.updateRoster(id==='fixture-A'?window.fixtureA:window.fixtureB,{expectedAccountId:id});};
+document.querySelector('#account-a').onclick=()=>window.selectFixtureAccount('fixture-A');
+document.querySelector('#account-b').onclick=()=>window.selectFixtureAccount('fixture-B');
+document.querySelector('#disconnect').onclick=async()=>{window.entry.setAccount(null);await window.entry.updateRoster(null);};
+window.render_game_to_text=()=>JSON.stringify({owner:window.ownerState,manual:window.entry.snapshot(),scene:window.entry.diagnostics(),coordinates:'Y up; allies negative X; opponents positive X'});
+window.advanceTime=async ms=>{window.ownerState.ticks+=Math.max(1,Math.round(ms/100));await new Promise(requestAnimationFrame);};
+window.addEventListener('pagehide',()=>{window.entry.dispose();clearInterval(timer);},{once:true});
+</script></body></html>

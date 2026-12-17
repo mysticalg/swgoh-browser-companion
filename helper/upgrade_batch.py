@@ -10,7 +10,7 @@ import copy
 import hashlib
 import threading
 
-from protocol import decode, first, text, field, account_snapshot
+from protocol import decode, first, text, field, account_snapshot, confirmed_account_snapshot
 
 MAX_ENTRIES = 6
 HISTORY_LIMIT = 128
@@ -274,7 +274,7 @@ class NativeGearBatchRunner:
     unconfirmed group. No automatic action retry or state projection is done.
     """
     def __init__(self, session, *, snapshot=None, checkpoint=None):
-        self.session = session;self.snapshot = snapshot or (lambda: account_snapshot(session))
+        self.session = session;self.snapshot = snapshot or (lambda: confirmed_account_snapshot(session))
         if checkpoint is None:
             from job_control import checkpoint
         self.checkpoint = checkpoint

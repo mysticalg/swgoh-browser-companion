@@ -69,8 +69,11 @@ def empty_ordinary_collector(state, definitions, data):
         if not definition or 'abilityReferences' not in definition:
             raise UnsupportedAbilityGrants('Complete native definition ability references are required')
         for reference in definition['abilityReferences']:
-            if reference.get('inheritMappingId'):
-                raise UnsupportedAbilityGrants('Inherited native ability grant membership is not established')
+            # For an ordinary source cell, the definition's explicit ability
+            # ID is the constructed context. inheritMappingId labels a slot
+            # offered to inheriting definitions; it does not replace this
+            # source ability. Cells with an actual inheritedSource were
+            # rejected above and remain unsupported.
             ability = data.get('ability', {}).get(reference['id'])
             if not ability or 'effectReference' not in ability:
                 raise UnsupportedAbilityGrants('Native base ability effects are required for grant proof')

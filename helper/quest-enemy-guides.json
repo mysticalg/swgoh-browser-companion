@@ -1,0 +1,69 @@
+{
+  "checkedAt": "2026-12-12",
+  "policy": "Quest-provided Go links take priority. Community node suggestions are hints only; BattleStart enemy units must match native category tags before the enemy counter is submitted.",
+  "sources": [
+    "https://swgoh4.life/resources/quests/mandalorian-part-1/",
+    "https://www.reddit.com/r/SWGalaxyOfHeroes/comments/1t7rbgv/updated_anniversary_quests_guide_for_the_campaign/",
+    "https://www.reddit.com/r/SWGalaxyOfHeroes/comments/1qbtkh4/relatively_cheap_journey_quest_guide/",
+    "https://www.rgamereview.com/news/swgoh-defeat-50-imperial-remnant",
+    "https://www.reddit.com/r/SWGalaxyOfHeroes/comments/1tnzwkd/is_this_leia_journey_quest_bugged/",
+    "https://forums.ea.com/blog/swgoh-game-info-hub-en/upcoming-cantina-update--more/13363839/"
+  ],
+  "preferredRoutes": {
+    "affiliation_imperialremnant": [
+      "C01L:M07:N01:4:Mi05"
+    ],
+    "selftag_fifthbrother": [
+      "C01H:M03:N01:4:Mi03"
+    ]
+  },
+  "routes": {
+    "profession_jedi": [
+      "C01D:M01:N01:4:Mi03",
+      "C01D:M04:N01:4:Mi12"
+    ],
+    "affiliation_imperialtrooper": [
+      "C01L:M06:N01:4:Mi02"
+    ],
+    "affiliation_empire": [
+      "C01L:M06:N01:4:Mi02"
+    ],
+    "profession_smuggler": [
+      "C01H:M02:N01:4:Mi07"
+    ],
+    "affiliation_rebelfighter": [
+      "C01D:M05:N01:4:Mi01"
+    ],
+    "species_droid": [
+      "C01L:M04:N01:4:Mi11"
+    ],
+    "quest_stormtrooper": [
+      "C01L:M05:N01:4:Mi12"
+    ],
+    "affiliation_imperialremnant": [
+      "C01L:M03:N01:5:Mi06",
+      "C01L:M04:N01:5:Mi03",
+      "C01L:M05:N01:4:Mi01",
+      "C01L:M07:N01:4:Mi05",
+      "C01H:M01:N01:4:Mi02",
+      "C01H:M02:N01:4:Mi02",
+      "C01H:M03:N01:4:Mi03"
+    ]
+  },
+  "nativeRouteEvidence": {
+    "selftag_fifthbrother": {
+      "mission": "C01H:M03:N01:4:Mi03",
+      "previewDefinition": "PVE_FIFTHBROTHER:ELITE",
+      "reason": "Quest link names M03/Mi03 but uses absent N03; native mission is in N01."
+    },
+    "stormtrooper_stale_ewok_link": {
+      "mission": "C01L:M01:N01:4:Mi04",
+      "reason": "HandSolo entry returned zero Stormtrooper victims; native preview lists OOM Security Battle Droid, Nute Gunray and Droideka."
+    }
+  },
+  "excludedRoutes": {
+    "selftag_stormtrooper": [
+      "C01L:M01:N01:4:Mi04"
+    ]
+  }
+}

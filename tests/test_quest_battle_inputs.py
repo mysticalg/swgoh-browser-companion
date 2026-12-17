@@ -58,11 +58,11 @@ class QuestBattleInputsTests(unittest.TestCase):
   from types import SimpleNamespace
   s=Session();s._quest_battle_packets={'ANNIVERSARY_QUEST_5B_1':dict(data=b'cached',squad=b'squad',initial={'captured':True})}
   runtime=SimpleNamespace(units={'zam':SimpleNamespace(id='zam',abilities={'basic':dict(kind='basic',tier=0),'unknown':dict(kind='unique',tier=0)})},data={},initialization_blockers=['opening not executed'])
-  state=dict(playerCells=[dict(id='zam',definition='ZAMWESELL:TWO_STAR')],encounters=[dict(cells=[])])
+  state=dict(definitions=[],playerCells=[dict(id='zam',definition='ZAMWESELL:TWO_STAR')],encounters=[dict(cells=[])])
   def plan(id,*args,**kw):
    if id=='unknown':raise j.UnsupportedCombat('unknown native graph')
    return dict(references=[dict(id='real-reference')])
-  with patch.object(capture.journey_state,'adapt',return_value=state),patch.object(j,'from_native_inputs',return_value=runtime) as build,patch.object(j,'ability_plan',side_effect=plan):
+  with patch.object(capture.journey_state,'adapt',return_value=state),patch.object(capture.journey_stats,'resolve',return_value=dict(playerStatsReady=True,enemyPoolsReady=True)),patch.object(j,'from_native_inputs',return_value=runtime) as build,patch.object(j,'ability_plan',side_effect=plan):
    _,result=capture.inspect_cached(s,dict(questId='ANNIVERSARY_QUEST_5B_1'),lambda value:None)
   self.assertEqual(s.calls,[]);self.assertEqual(build.call_args.args[1],{'captured':True})
   self.assertEqual([r['graphSupported'] for r in result['results']],[True,False])

@@ -9,7 +9,7 @@ import account_inspection
 
 _state=None
 _lock=None
-_INSTALL_VERSION=5
+_INSTALL_VERSION=8
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _last_resource_balances=globals().get('_last_resource_balances',{})
@@ -102,6 +102,28 @@ def operation_scope():
  run=getattr(operation_progress._local,'run',None)
  return run['id'] if run else None
 
+def recent_profile(session,max_age=300):
+ """Return the last verified snapshot for read-only diagnostics, if still fresh.
+
+ Mutating RPCs clear this cache in the Session wrapper. This explicit escape
+ from operation-scope matching is limited to diagnostics that inspect a
+ retained BattleStart packet and must not trigger another GetInitialData.
+ """
+ cached=getattr(session,'_account_read_cache',None)
+ if type(max_age) not in (int,float) or max_age<0:return None
+ if type(cached) is tuple and len(cached)==3:
+  age=time.monotonic()-cached[1]
+  if 0<=age<max_age and isinstance(cached[2],dict):return copy.deepcopy(cached[2])
+ # A diagnostic action can reuse the foreground page's last verified profile
+ # when it is still attached to this exact Session. This avoids a fresh
+ # GetInitialData just to inspect a retained BattleStart packet after reload.
+ if _state is not None and _lock is not None:
+  with _lock:
+   if _state.get('session') is session:
+    profile=_state.get('profile')
+    if isinstance(profile,dict) and profile:return copy.deepcopy(profile)
+ return None
+
 def enriched_snapshot(session,profile,scope):
  # Building every Legend/quest/resource preview is CPU work, not another
  # server read. Reuse it too when the same job asks for the identical snapshot.
@@ -141,21 +163,42 @@ def install(session_class=None):
  was_wrapper=getattr(current_account,'__globals__',{}).get('__name__')==__name__ or hasattr(current_account,'_account_updates_wrapper_version')
  original_account=session_class.__dict__.get('_account_updates_base_account') if was_wrapper else getattr(current_account,'__wrapped__',current_account)
  if original_account is None:
-  original_account=getattr(session_class.account,'__wrapped__',session_class.account) if installed else session_class.account
+  original_account=getattr(current_account,'__wrapped__',current_account)
  # Retain outer cancellation/transport guards on an older linked class.
  original_rpc=session_class.rpc
+ while getattr(original_rpc,'__globals__',{}).get('__name__')==__name__ and hasattr(original_rpc,'_account_updates_wrapper_version'):
+  original_rpc=original_rpc.__wrapped__
 
  @functools.wraps(original_rpc)
  def rpc(self,*args,**kwargs):
+  if getattr(self,'_account_updates_rpc_depth',0):return original_rpc(self,*args,**kwargs)
   # Read-only lookups do not invalidate an adjacent snapshot. Any mutation,
   # including a failed/uncertain write, forces a fresh server verification.
-  if tuple(args[:2]) not in READ_ONLY_RPC:
+  pair=tuple(args[:2]);local=getattr(self,'_smart_snapshot',None)
+  if local is not None:local.before_rpc(*pair)
+  if pair not in READ_ONLY_RPC:
    self._account_read_cache=None;self._account_enriched_cache=None
-  return original_rpc(self,*args,**kwargs)
+   if local is not None and pair!=('PlayerRpc','GetInitialData'):local.write_attempted=True
+  self._account_updates_rpc_depth=1
+  try:response=original_rpc(self,*args,**kwargs)
+  except BaseException:
+   if local is not None:
+    local.valid=False;self._account_read_cache=None;self._account_enriched_cache=None
+   raise
+  finally:self._account_updates_rpc_depth=0
+  if local is not None and pair not in READ_ONLY_RPC and pair!=('PlayerRpc','GetInitialData'):
+   local.apply(*pair,args[2] if len(args)>2 else kwargs.get('payload',b''),response)
+  elif local is not None and pair in READ_ONLY_RPC:
+   local.apply_push()
+  return response
 
  @functools.wraps(original_account)
  def account(self,compact=False):
-  scope=operation_scope();cached=getattr(self,'_account_read_cache',None)
+  local=getattr(self,'_smart_snapshot',None)
+  if local is not None:
+   projected=local.read(compact)
+   if projected is not None:return projected
+  scope=operation_scope();cached=getattr(self,'_account_read_cache',None) if local is None or local.valid else None
   # An unchanged snapshot does not become invalid just because local planning
   # took five seconds. Every write still invalidates it, including uncertain
   # writes. Bound idle reuse to five minutes for time-based server changes;
@@ -171,6 +214,7 @@ def install(session_class=None):
   profile.update(snapshotRevision=revision,balanceRevision=revision,balanceSyncedAt=profile.get('syncedAt',time.time()))
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   publish(self,profile)
+  if local is not None:local.observe(profile)
   self._account_read_cache=(scope,time.monotonic(),copy.deepcopy(profile)) if scope else None
   return profile if compact else enriched_snapshot(self,profile,scope)
 

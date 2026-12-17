@@ -125,7 +125,12 @@ def quotes(initial,profile,goal,requirements=None):
      crafted=traincraft.craft_step(item,gear,materials,profile.get('level',0))
      if crafted:rows.append(dict(**crafted,base=base,name=req['name'],unitId=id));break
   elif req['kind']=='relic' and unit['stars']==7 and first(u,9)>=85:
-   current=first(decode(first(u,22,b'')),1,1);next_level=max(1,current-1)
+   current=first(decode(first(u,22,b'')),1,1)
+   if current<2:
+    # The native details screen first promotes RELICLOCKED (1) to
+    # RELICUNLOCKED (2) at no cost. Relic 1 (3) is a separate request.
+    rows.append(dict(base=base,name=req['name'],kind='relic',unitId=id,target=0,protoTier=2,credits=0,materials=[],equipment=[],activation=True));continue
+   next_level=current-1
    if next_level>req['target']:continue
    costs=DATA['relicRecipes'].get(str(next_level),[]);credits=0;needed=[];valid=bool(costs)
    for c in costs:
@@ -150,7 +155,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
  budget=payload['creditLimit']
  if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
  profile=account_snapshot(session);results=[];spent=0;error=None;focus=None;rejection=None
- gear_runner=upgrade_batch.NativeGearBatchRunner(session) if batch_actions else None
+ gear_runner=upgrade_batch.NativeGearBatchRunner(session) if batch_actions and not getattr(getattr(session,'_smart_snapshot',None),'end_only',False) else None
  gear_run_id=uuid.uuid4().hex
  if gear_runner:
   try:gear_runner.accept_fresh_baseline(profile)
@@ -238,6 +243,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
    other_currency_changes={k:v-balance(profile,k) for k,v in before_currencies.items() if k not in (1,2) and v!=balance(profile,k)}
    confirmed=verified and materials_match and equipment_match and debit==row['credits'] and balance(profile,2)==before_crystals and counter_advanced and not other_currency_changes
    receipt=dict(activity=row['name']+' '+row['kind'],status='upgraded' if confirmed else 'unverified',credits=max(0,debit),target=row['target'])
+   if row.get('activation'):receipt.update(activity=row['name']+' relic activation',relicActivation=True)
    if row['kind']=='gear-slots':receipt['slotsEquipped']=len(row['slots'])
    if counter:receipt.update(questId=counter['id'],questBefore=counter['current'],questCurrent=first(counter_after,2),questTarget=counter['target'],questProgressVerified=counter_advanced)
    if not confirmed:
@@ -246,7 +252,8 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
     reasons.extend(f'currency {k}: unexpected debit {amount}; expected 0' for k,amount in other_currency_changes.items())
     receipt.update(mismatches=reasons,observedStars=first(raw,8),observedLevel=first(raw,9),observedXp=first(raw,10),expectedXp=row.get('expectedXp'),expectedCredits=row['credits'],observedCredits=debit,unitResultMatched=verified,crystalsMatched=balance(profile,2)==before_crystals,expectedMaterials=expected_material_debits,observedMaterialDebits=observed_material_debits,expectedEquipment=expected_equipment_debits,observedEquipmentDebits=observed_equipment_debits,materialsMatched=materials_match,equipmentMatched=equipment_match,nativeReceipt=native_receipt(response,row['unitId'],method))
    results.append(receipt)
-   emit(f"{row['name']} {row['kind']}: {'verified' if confirmed else 'unverified'} · {max(0,debit)} credits",'success' if confirmed else 'warning')
+   label='relic activation' if row.get('activation') else row['kind']
+   emit(f"{row['name']} {label}: {'verified' if confirmed else 'unverified'} · {max(0,debit)} credits",'success' if confirmed else 'warning')
    if counter:emit(f"Quest progress: {counter['current']} → {first(counter_after,2)}/{counter['target']}"+(' verified' if counter_advanced else ' (no saved progress)'),'success' if counter_advanced else 'warning')
    if not confirmed:
     for reason in reasons:emit(f"Upgrade verification · {row['name']} ({row['kind']}): {reason}",'warning')

@@ -17,6 +17,17 @@ def collected(initial,base,inventory=None,totals=None):
  inventory=inventory if inventory is not None else decode(first(initial,5,b''))
  return collection_totals(inventory).get(base,0)
 
+def episode_requirement_met(initial,item):
+ """Read the current Episode entitlement, never infer it from quest progress."""
+ if item.get('type') not in (119,120) or item.get('id') or item.get('value')!=1:return False
+ episode=decode(first(initial,83,b''))
+ if not text(episode,1):return False
+ owned=bool(first(episode,4 if item['type']==119 else 5))
+ return not owned if item.get('negate') else owned
+
+def episode_claim_blocked(initial,meta):
+ return any(not episode_requirement_met(initial,item) for item in (meta.get('claimRequirement') or {}).get('requirementItem',[]) if item.get('type') in (119,120))
+
 def claim_block(initial,meta,inventory=None,totals=None):
  if meta.get('claimDisabled'):return 'Reward claim disabled by the game'
  if meta.get('claimType')==2:return 'Automatically managed reward'
@@ -28,9 +39,9 @@ def claim_block(initial,meta,inventory=None,totals=None):
   if kind==115:
    have=collected(initial,item['id'],inventory,totals)
    if have<item['value']:reason=f"Requires {item['value']} {item['id']} shards; {have} collected"
-  elif kind in (119,120):reason='Episode Pass gated'
+  elif kind in (119,120):reason=None if episode_requirement_met(initial,item) else 'Episode Pass gated'
   else:reason='Additional game claim requirement is not verified'
-  if item.get('negate'):reason='Additional game claim requirement is not verified'
+  if item.get('negate') and kind not in (119,120):reason='Additional game claim requirement is not verified'
   outcomes.append(reason)
  # Known requirements use AND (1); do not guess other evaluation semantics.
  if requirement.get('evalType',1)!=1:return 'Additional game claim requirement is not verified'

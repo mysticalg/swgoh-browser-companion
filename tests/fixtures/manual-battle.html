@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Isolated manual battle practice</title></head>
+<body style="background:#080f1c;padding:20px"><main id="practice"></main><p id="returned" style="color:white"></p>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import { mountManualBattle } from '../../manual-battle/ui.js';
+import { ManualBattleSession } from '../../manual-battle/state.js';
+import { Battle } from '../../engine.js';
+// Explicitly synthetic defeat fixture, available only on this isolated test page.
+const weakened = new URLSearchParams(location.search).get('fixture') === 'defeat';
+const session = new ManualBattleSession(weakened ? { battleFactory(index) {
+  const battle = new Battle(index);
+  battle.allies.forEach(unit => { unit.hp = 1; unit.speed = 1; });
+  return battle;
+} } : {});
+if (weakened) document.querySelector('#returned').textContent = 'Synthetic weakened-squad defeat fixture.';
+window.practice = mountManualBattle(document.querySelector('#practice'), { session, onReturn() {
+  document.querySelector('#returned').textContent = 'Returned to fixture owner. No account changes.';
+} });
+window.render_game_to_text = () => JSON.stringify({ ...session.snapshot(), scene: window.practice.diagnostics(), coordinates: 'Y up; allies negative X; enemies positive X' });
+</script></body></html>

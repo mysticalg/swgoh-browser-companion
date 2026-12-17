@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Standalone Cantina entry contract fixture</title></head>
+<body style="background:#080f1c;color:white;font:16px system-ui;padding:20px">
+<h1>Fixture Cantina owner · no account connected</h1>
+<p>Synthetic ownership projection for contract testing only. No mission unlocks asserted.</p>
+<div id="entries"></div><section id="automatic"><button id="auto">Existing automatic fixture action</button><p id="auto-state">Automatic mode retained</p></section>
+<main id="battle"></main><p id="returned"></p>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import { createCantinaManualBattleEntry } from '../../manual-battle/cantina-entry.js';
+const params=new URLSearchParams(location.search);
+window.ownerState={mode:'automatic',automaticActions:0,entries:0,returns:0};
+document.querySelector('#auto').onclick=()=>{window.ownerState.automaticActions++;document.querySelector('#auto-state').textContent=`Automatic fixture actions: ${window.ownerState.automaticActions}`;};
+const options={buttonHost:document.querySelector('#entries'),battleHost:document.querySelector('#battle'),
+  ownedSquad:params.has('no-squad')?null:{schema:1,confirmedOwned:true,source:'Synthetic fixture (not a real account)',observedAt:'2026-12-12T23:00:00Z',units:[
+    {instanceId:'fixture-anakin',baseId:'ANAKINKNIGHT',owned:true},
+    {instanceId:'fixture-rey',baseId:'GLREY',owned:true}]},
+  onEnter(){window.ownerState.entries++;document.querySelector('#automatic').hidden=true;},
+  onReturn(){window.ownerState.returns++;document.querySelector('#automatic').hidden=false;document.querySelector('#returned').textContent='Returned to owner. Automatic mode retained; no account changes.';},
+};
+if(params.has('invalid-squad'))options.ownedSquad.confirmedOwned=false;
+window.entry=createCantinaManualBattleEntry(options);
+window.render_game_to_text=()=>JSON.stringify({owner:window.ownerState,battle:window.entry.snapshot(),scene:window.entry.diagnostics()});
+</script></body></html>

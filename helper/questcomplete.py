@@ -5,7 +5,7 @@ import traincraft
 import objectives,upgrades,unlocks,smart,questcombat
 import objective_resources,scavenger,shop
 import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,lightspeed,questpacks,questera,questtraining,questpromotions
-import verified_quest_battles
+import verified_quest_battles,challenge_quests,arena
 from farming import balance
 from operation_log import emit
 import operation_progress as op
@@ -37,18 +37,23 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=9+5*int(resources)+int(auto_farming)+int(auto_farming and resources)+12*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=11+5*int(resources)+int(auto_farming)+int(auto_farming and resources)+12*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)):_record(label,callback)
   stage_index+=1
  def _record(label,callback):
   nonlocal profile,spent,credit_spent,error,current_label
+  import live_controls
+  profile=live_controls.boundary(session,profile)
+  manual_before=getattr(session,'_manual_crystals_spent',0)
   current_label=label
   emit(label)
   progress(dict(current=label,results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))
   before=balance(profile,2);before_credits=balance(profile,1)
-  value=callback();profile,result=value[:2];spent+=max(max(0,before-balance(profile,2)),result.get('crystalsSpent',0))
+  value=callback();profile,result=value[:2]
+  manual_spent=getattr(session,'_manual_crystals_spent',0)-manual_before
+  spent+=max(max(0,before-balance(profile,2)-manual_spent),result.get('crystalsSpent',0))
   credit_receipt=result.get('spent',{});reported_credits=credit_receipt.get(1,credit_receipt.get('1',0)) if isinstance(credit_receipt,dict) else 0
   credit_spent+=max(0,before_credits-balance(profile,1),result.get('creditsSpent',0),reported_credits)
   details[label]=result;results.append(dict(activity=label,status='needs attention' if result.get('error') else 'finished',reason=result.get('error')))
@@ -60,6 +65,9 @@ def run(session,payload,progress):
   try:
    record(f'Pass {iteration+1}: claim objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
    if error:break
+   if challenge_quests.targets(session._initial,profile['serverTime']):
+    record(f'Pass {iteration+1}: exact challenge quest tiers',lambda:challenge_quests.run(session,{},op.observe,enrich_result=False))
+    if error:break
    if questdonations.plans(session._initial,profile):
     record(f'Pass {iteration+1}: surplus-gear donation quests',lambda:questdonations.run(session,{},op.observe))
     if error:break
@@ -118,7 +126,9 @@ def run(session,payload,progress):
    record(f'Pass {iteration+1}: special combat conditions',lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Special combat objectives'),results=list(results),details=dict(details,combat=value),crystalsSpent=spent,creditsSpent=credit_spent,running=True)),enrich_result=False))
    if error:break
    # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
-   record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','arena','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
+   if arena.quest_run_needed(session,profile):record(f'Pass {iteration+1}: required free Arena quests',lambda:arena.run(session,dict(maxBattles=5,questOnly=True),op.observe))
+   if error:break
+   record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=['events','coliseum','eraArena']+(['dailies'] if resources else []),crystalLimit=max(0,crystals-spent)),lambda value:progress(dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
    if error:break
    record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},op.observe,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break
@@ -129,4 +139,4 @@ def run(session,payload,progress):
    detail=str(failure)[:180] if isinstance(failure,(ValueError,RuntimeError)) else type(failure).__name__
    error=f'{current_label}: {detail}; stopped without retrying';emit(error,'warning');break
  remaining=[q for q in objectives.overview(session._initial,profile['serverTime']) if not q['claimed'] and not q.get('passGated')]
- return finish_snapshot(session,profile),dict(results=results,details=details,remaining=remaining,conditions=questcombat.conditions(session._initial,profile),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason)
+ return finish_snapshot(session,profile),dict(results=results,details=details,remaining=remaining,conditions=questcombat.public_conditions(questcombat.conditions(session._initial,profile)),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason)

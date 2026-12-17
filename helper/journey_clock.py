@@ -34,10 +34,15 @@ def choose_next(units,tie_index=None,priority=(),*,next_int=None):
 
  Native ties use JavaRandom.nextInt only after overflow and speed comparisons.
  The caller supplies that observed/test tie index; no battle seed is invented.
- Priority/bonus turns and lifecycle transitions still require their FSM logic.
+ A single queued full-meter priority actor is admitted; multiple queued actors
+ and lifecycle transitions still require their FSM logic.
  """
  if next_int is not None and (not callable(next_int) or tie_index is not None):raise UnsupportedClock('Supply a native tie stream or an observed tie, not both')
- if priority:raise UnsupportedClock('Native priority/bonus-turn queue is not implemented')
+ priority_id=None
+ if priority:
+  if type(priority) not in (list,tuple) or len(priority)!=1 or type(priority[0]) is not str or not priority[0]:raise UnsupportedClock('Only one queued native priority unit is admitted')
+  if tie_index is not None:raise UnsupportedClock('A single native priority unit does not consume a speed-tie decision')
+  priority_id=priority[0]
  rows=[]
  for u in units:
   if not u.alive or not u.deployed or u.health<=0 or getattr(u,'fled',False):continue
@@ -50,6 +55,11 @@ def choose_next(units,tie_index=None,priority=(),*,next_int=None):
  ticks=min(r['ticks'] for r in rows)
  candidates=[r for r in rows if approximately(r['ticks'],ticks)]
  projected=lambda r:f32(r['overflow']+f32(r['speed']*ticks))
+ if priority_id is not None:
+  chosen=next((r for r in rows if r['id']==priority_id),None)
+  if chosen is None:raise UnsupportedClock('Queued native priority unit is not living, deployed and eligible')
+  if not approximately(chosen['ticks'],0.0) or not approximately(ticks,0.0):raise UnsupportedClock('Queued priority unit must already be at the native full speed-fill boundary')
+  return dict(unit=priority_id,ticks=ticks,tieCandidates=[priority_id],projectedFill={r['id']:f32(r['fill']+f32(r['speed']*ticks)) for r in rows},projectedOverflow={r['id']:projected(r) for r in rows},fullTurnExecution=False,priorityTurn=True)
  candidates=_highest(candidates,projected);candidates=_highest(candidates,lambda r:r['speed'])
  if len(candidates)>1:
   if next_int is not None:tie_index=next_int(len(candidates))
@@ -58,7 +68,7 @@ def choose_next(units,tie_index=None,priority=(),*,next_int=None):
  else:
   if tie_index is not None:raise UnsupportedClock('Native unique candidate consumes no tie draw')
   chosen=candidates[0]
- return dict(unit=chosen['id'],ticks=ticks,tieCandidates=[r['id'] for r in candidates],projectedFill={r['id']:f32(r['fill']+f32(r['speed']*ticks)) for r in rows},projectedOverflow={r['id']:projected(r) for r in rows},fullTurnExecution=False)
+ return dict(unit=chosen['id'],ticks=ticks,tieCandidates=[r['id'] for r in candidates],projectedFill={r['id']:f32(r['fill']+f32(r['speed']*ticks)) for r in rows},projectedOverflow={r['id']:projected(r) for r in rows},fullTurnExecution=False,priorityTurn=False)
 
 def advance_fill(unit,ticks):
  """Native all-controller loop: dead/fled fills stay; cooldowns are separate.

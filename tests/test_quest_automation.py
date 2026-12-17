@@ -2,15 +2,28 @@ import sys,unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from protocol import field,decode,first
+from protocol import field,decode,first,text
 import traincraft,questcombat,questcomplete
 
 class QuestAutomationTests(unittest.TestCase):
+ def test_manual_refill_inside_quest_stage_does_not_consume_automatic_budget(self):
+  class Session:
+   _initial={};_manual_crystals_spent=0
+   def __init__(self):self.crystals=1000
+   def account(self):return dict(serverTime=1,currencies=[dict(type=2,quantity=self.crystals)],roster=[])
+  session=Session()
+  def claim(*args,**kwargs):
+   if not session._manual_crystals_spent:session._manual_crystals_spent=50;session.crystals-=50
+   return session.account(),dict(results=[])
+  def empty(*args,**kwargs):return session.account(),dict(results=[])
+  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',side_effect=claim),patch.object(questcomplete.questcombat,'run',side_effect=empty),patch.object(questcomplete.smart,'run',side_effect=empty):
+   _,result=questcomplete.run(session,dict(prioritizeQuests=True,crystalLimit=0,maxPasses=1),lambda _:None)
+  self.assertEqual(session.crystals,950);self.assertEqual(result['crystalsSpent'],0);self.assertIsNone(result['error'])
  def test_automatic_retry_pause_expires_and_manual_retry_overrides_it(self):
   class Session:
    _initial={}
    def account(self):return dict(serverTime=1,roster=[])
-  row=dict(id='paused',base='MOROFF',kind='damage',current=0,target=10,available=True,description='Test')
+  row=dict(id='paused',base='MOROFF',kind='damage',current=0,target=10,remaining=10,available=True,description='Test')
   s=Session();s._quest_paused={'paused':(questcombat.failure_stamp(s.account(),row),0)}
   with patch.object(questcombat,'conditions',return_value=[row]),patch.object(questcombat,'battle_plan',return_value=None) as plan:
    questcombat.run(s,dict(maxBattles=1),lambda _:None);plan.assert_not_called()
@@ -35,7 +48,8 @@ class QuestAutomationTests(unittest.TestCase):
    row=questcombat.conditions({5:[b'']},dict(roster=[dict(definition=owner)],serverTime=1))[0]
   self.assertTrue(row['available']);self.assertEqual(row['base'],owner)
   encoded=decode(first(decode(questcombat.stats(row)),3));self.assertEqual(first(encoded,2),8)
-  self.assertEqual(encoded[1],[b'health_recovery_immunity'])
+  self.assertEqual(encoded[1],[b'featcounter_health_recovery_immunity'])
+  self.assertIn('featcounter_health_recovery_immunity',questcombat.EFFECT_ABILITIES)
  def test_special_buff_and_debuff_objectives_use_native_effect_counters(self):
   cases=(
    ('thermal','Attempt to inflict Thermal Detonators 100 times','featcounter_bomb_debuff','ZAMWESELL'),
@@ -70,12 +84,36 @@ class QuestAutomationTests(unittest.TestCase):
     self.assertTrue(row['available'],row);self.assertEqual(row['tag'],tag)
     counter=decode(first(decode(questcombat.stats(row)),3))
     self.assertEqual(counter[1],[tag.encode()])
+ def test_additional_native_effects_keep_eligible_owners_and_exact_counter_tags(self):
+  cases=[('Gain Outmaneuver 10 times','HONDO','featcounter_outmaneuver_buff',{'featcounter_outmaneuver_buff'}),('Attempt to inflict Demoralized 5 times','MOFFGIDEONS1','demoralized_debuff',{'demoralized_debuff','demoralized'}),('Gain Resilient Defense 10 times','MACEWINDU','resilient_defense_buff_part1',{'resilient_defense_buff_part1','resilient_defense'})]
+  for description,owner,tag,aliases in cases:
+   with self.subTest(description=description):
+    native=dict(id='native-effect',claimed=False,ready=False,target=10,current=0,description=description,shardRequirements=[])
+    with patch.object(questcombat,'overview',return_value=[native]):
+     row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=owner)]))[0]
+     missing=questcombat.conditions({},dict(serverTime=1,roster=[]))[0]
+    self.assertTrue(row['available'],row)
+    self.assertEqual(row['base'],owner);self.assertEqual(row['tag'],tag)
+    counters={text(decode(raw),1):first(decode(raw),2) for raw in decode(questcombat.stats(row)).get(3,[])}
+    self.assertEqual(counters,{alias:10 for alias in aliases})
+    self.assertFalse(missing['available']);self.assertIn(owner,missing['unlockCandidates'])
+    self.assertNotIn('MILLENNIUMFALCON',missing['unlockCandidates'])
+
+ def test_native_ability_localization_punctuation_does_not_hide_jaxxon_objective(self):
+  native=dict(id='hop',claimed=False,ready=False,target=5,current=0,description="Use Hop Til' You Drop 5 times in battle",shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[native]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='JAXXON')]))[0]
+  self.assertTrue(row['available'],row)
+  self.assertEqual(row['base'],'JAXXON');self.assertEqual(row['tag'],'specialability_jaxxon01')
+  self.assertEqual(questcombat.named_abilities("Hop Til You Drop"),questcombat.named_abilities("Hop 'Til You Drop"))
+  self.assertEqual(questcombat.named_abilities('Hop Completely Different Ability'),[])
+
  def test_ability_block_alias_uses_stifle_counter_and_preserves_moroff_shard_gate(self):
   owner=questcombat.EFFECT_ABILITIES['featcounter_stifle_debuff'][0]['unit']
-  q=dict(id='ability-block',claimed=False,ready=False,target=15,current=0,description='Attempt to inflict Ability Block 15 times',shardRequirements=[dict(base='MOROFF',quantity=280)])
+  q=dict(id='ability-block',claimed=False,ready=False,target=15,current=0,description='Attempt to inflict Ability Block 15 times',shardRequirements=[dict(base='MOROFF',quantity=280)],claimBlocked='Requires 280 Moroff shards')
   with patch.object(questcombat,'overview',return_value=[q]):
    locked=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
-  self.assertFalse(locked['available']);self.assertIn('Requires 280 Moroff shards',locked['reason'])
+  self.assertTrue(locked['available']);self.assertIn('Requires 280 Moroff shards',locked['claimBlocked'])
   with patch.object(questcombat,'overview',return_value=[q]),patch.object(questcombat,'collected',return_value=280):
    row=questcombat.conditions({},dict(roster=[dict(definition=owner)],serverTime=1))[0]
   self.assertTrue(row['available'],row);self.assertEqual(row['tag'],'featcounter_stifle_debuff')
@@ -92,13 +130,13 @@ class QuestAutomationTests(unittest.TestCase):
   with patch.dict(traincraft.DATA,{'recipes':recipes,'gearRecipes':{'A':'rA','B':'rB'}}):
    r=traincraft.craft_step('A',{'salvage':2},{},85);self.assertEqual(r['recipe'],'rB');self.assertEqual(r['credits'],50)
    self.assertIsNone(traincraft.craft_step('A',{}, {},85))
- def test_special_ability_conditions_use_real_ability_tag_and_shard_lock(self):
+ def test_special_ability_conditions_use_real_ability_tag_independently_of_shard_claim_lock(self):
   quest=dict(id='q',claimed=False,ready=False,target=5,current=0,description='Use [c]Blastmill Burst[/c] 5 times',shardRequirements=[dict(base='MOROFF',quantity=75)])
   initial={5:[field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))]};profile=dict(roster=[dict(definition='MOROFF')],serverTime=1)
   with patch.object(questcombat,'overview',return_value=[quest]):row=questcombat.conditions(initial,profile)[0]
   self.assertTrue(row['available']);self.assertEqual(row['tag'],'basicability_moroff');stats=decode(questcombat.stats(row));self.assertEqual(first(decode(first(stats,5)),2),5)
   initial[5]=[b'']
-  with patch.object(questcombat,'overview',return_value=[quest]):self.assertFalse(questcombat.conditions(initial,profile)[0]['available'])
+  with patch.object(questcombat,'overview',return_value=[quest]):self.assertTrue(questcombat.conditions(initial,profile)[0]['available'])
 
  def test_grand_arena_achievement_conditions_never_use_campaign_battles(self):
   descriptions=(

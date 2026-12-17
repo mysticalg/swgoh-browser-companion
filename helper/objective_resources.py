@@ -4,6 +4,7 @@ import legends,objectives,upgrades,traincraft,unlocks,farming
 from rewards import item_name,CATALOGUE as REWARD_CATALOGUE
 import gzip,json,math
 import job_control
+from operation_log import emit
 from pathlib import Path
 with gzip.open(Path(__file__).with_name('mod-credit-rewards.json.gz'),'rt',encoding='utf8') as f:MOD_CREDITS=json.load(f)
 PREFERRED_NODES={'SCV_001':'C01L:M01:N01:4:Mi03','SCV_002':'C01L:M07:N01:4:Mi02','SCV_005':'C01D:M09:N01:4:Mi03','SCV_006':'C01SP:M03:SHP01:4:Mi01','SCV_007':'C01L:M09:N01:4:Mi06','SCV_009':'C01SP:M03:SHP01:4:Mi05'}
@@ -31,7 +32,11 @@ def needs(initial,profile,goal,include_scrap_inputs=False,include_quests=False):
    if c.get('minQuantity')!=c.get('maxQuantity'):continue
    if c['type']==11:equipment(c['id'],q,seen+(id,))
    elif c['type']==7:add(c['id'],q)
- for index,req in enumerate(requirements(initial,profile,goal)):
+ required_rows=list(requirements(initial,profile,goal))
+ if include_quests and not goal:
+  from quest_unlock_dependencies import plans
+  required_rows.extend(plans(initial,profile))
+ for index,req in enumerate(required_rows):
   if index%8==0:job_control.checkpoint()
   if req['kind'] not in ('star','relic','gear'):continue
   base=req['base'];unit=units.get(base,{});stars=first(unit,8);target=7 if req['kind']=='relic' else upgrades.gear_stars(base,first(unit,19,1),req['target'],stars) if req['kind']=='gear' else req['target']
@@ -146,12 +151,26 @@ def farm(session,goal,crystals,progress,include_quests=False):
  progress(dict(current='Required materials farming · route plan ready',running=True,results=list(results),crystalsSpent=spent))
  for iteration in range(200):
   job_control.checkpoint()
+  import live_controls
+  profile=live_controls.boundary(session,profile)
   if iteration and iteration%5==0:
    emit(f'Material route planning heartbeat · batch {iteration}', 'info')
    progress(dict(current=f'Required materials farming · batch {iteration}',running=True,results=list(results),crystalsSpent=spent))
   nodes=farm_targets(session._initial,profile,goal,include_quests=include_quests,required=required,priority_rows=priority_rows,priority_cached=priority_cached)
-  choices=[n for n in nodes if n['id'] not in excluded and (farming.energy(profile,n['energyType'])>=n['cost'] or spent<crystals)]
-  if not choices:break
+  tickets=farming.balance(profile,15);crystal_balance=farming.balance(profile,2);remaining=max(0,crystals-spent)
+  choices=[]
+  for n in nodes:
+   if n['id'] in excluded or n['blocked'] or tickets<=0:continue
+   if farming.energy(profile,n['energyType'])>=n['cost']:
+    choices.append(n);continue
+   quote=n.get('refill')
+   if quote and quote['price']<=remaining and quote['price']<=crystal_balance:choices.append(n)
+  if not choices:
+   if nodes:
+    reason='No SIM tickets remain' if tickets<=0 else 'No usable energy or eligible refill remains for matching material routes'
+    results.append(dict(activity='Required materials farming',status='skipped',reason=reason))
+    emit('Material farming skipped · '+reason,'info')
+   break
   # Actual drops are checked after each small batch; the dependency plan stays
   # fixed for this stage because no roster or quest state changes here.
   row=min(choices,key=lambda n:(farming.energy(profile,n['energyType'])<n['cost'],n['economicPriority'],-n.get('creditPerSim',0)/n['cost'],-n['dependencyDropCoverage'],n['cost'],n['id']))

@@ -1,0 +1,219 @@
+{
+  "sourceCommit": "73dd01f9083295267da77782659acbce684593a6",
+  "sources": [
+    {
+      "path": "helper/activity-catalogue.json.gz",
+      "sha256": "cc5fc96932780e1053b46e6255894cb37d450e7b7ac9f8c09940c461b035ea53"
+    },
+    {
+      "path": "helper/campaign-entry.json.gz",
+      "sha256": "fbc7e458e7150d55f65df0096a9731d4a0fbab16f493901995ffb04bf7b8fdf5"
+    }
+  ],
+  "missions": [
+    {
+      "id": "C01L:M01:N01:4:Mi01",
+      "metadata": {
+        "campaign": "C01L",
+        "map": "M01",
+        "node": "N01",
+        "difficulty": 4,
+        "mission": "Mi01",
+        "nameKey": "SHORT_C01L_M01_Mi01_NAME",
+        "descKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1A_DESC",
+        "grind": true,
+        "cost": [
+          {
+            "id": "PVE",
+            "type": 8,
+            "minQuantity": 6,
+            "maxQuantity": 6,
+            "rarity": 8,
+            "statMod": null,
+            "previewPriority": 0,
+            "unitLevel": 0,
+            "unitTier": 0,
+            "primaryReward": false
+          }
+        ],
+        "conditionalCost": false,
+        "cap": "",
+        "cooldown": ""
+      },
+      "entry": {
+        "requirements": [
+          {
+            "categoryId": [],
+            "commanderCategoryId": [],
+            "mandatoryRosterUnit": [],
+            "excludeCategoryId": [],
+            "maximumAllowedUnitQuantity": 5,
+            "matchType": 2,
+            "minimumRequiredUnitQuantity": 1,
+            "minimumUnitRarity": 8,
+            "minimumOwnedUnitQuantity": 1,
+            "minimumUnitLevel": 1,
+            "minimumUnitTier": 1,
+            "maximumReinforcement": -1,
+            "minimumReinforcement": 0,
+            "minimumGalacticPower": 0,
+            "minimumRelicTier": 1,
+            "minimumModRarity": 8,
+            "minimumAbilityLevelAvg": 0,
+            "minimumAbilityLevelAll": 0,
+            "legendLimit": 1,
+            "unitGuideMinimumRequiredUnitQuantity": 1,
+            "bigUnitLimit": 1,
+            "mandatoryDatacron": null,
+            "eraExclusive": false,
+            "minimumEraLevel": 0
+          },
+          {
+            "categoryId": [
+              "alignment_light"
+            ],
+            "matchType": 2
+          }
+        ],
+        "combat": 1,
+        "supplied": false
+      },
+      "playable": false,
+      "reason": "Complete native encounter, stats and ability graphs are unavailable to engine.js"
+    },
+    {
+      "id": "C01D:M01:N01:4:Mi01",
+      "metadata": {
+        "campaign": "C01D",
+        "map": "M01",
+        "node": "N01",
+        "difficulty": 4,
+        "mission": "Mi01",
+        "nameKey": "SHORT_C01D_M01_Mi01_NAME",
+        "descKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1A_DESC",
+        "grind": true,
+        "cost": [
+          {
+            "id": "PVE",
+            "type": 8,
+            "minQuantity": 6,
+            "maxQuantity": 6,
+            "rarity": 8,
+            "statMod": null,
+            "previewPriority": 0,
+            "unitLevel": 0,
+            "unitTier": 0,
+            "primaryReward": false
+          }
+        ],
+        "conditionalCost": false,
+        "cap": "",
+        "cooldown": ""
+      },
+      "entry": {
+        "requirements": [
+          {
+            "categoryId": [],
+            "commanderCategoryId": [],
+            "mandatoryRosterUnit": [],
+            "excludeCategoryId": [],
+            "maximumAllowedUnitQuantity": 5,
+            "matchType": 2,
+            "minimumRequiredUnitQuantity": 1,
+            "minimumUnitRarity": 8,
+            "minimumOwnedUnitQuantity": 1,
+            "minimumUnitLevel": 1,
+            "minimumUnitTier": 1,
+            "maximumReinforcement": -1,
+            "minimumReinforcement": 0,
+            "minimumGalacticPower": 0,
+            "minimumRelicTier": 1,
+            "minimumModRarity": 8,
+            "minimumAbilityLevelAvg": 0,
+            "minimumAbilityLevelAll": 0,
+            "legendLimit": 1,
+            "unitGuideMinimumRequiredUnitQuantity": 1,
+            "bigUnitLimit": 1,
+            "mandatoryDatacron": null,
+            "eraExclusive": false,
+            "minimumEraLevel": 0
+          },
+          {
+            "categoryId": [
+              "alignment_dark"
+            ],
+            "matchType": 2
+          }
+        ],
+        "combat": 1,
+        "supplied": false
+      },
+      "playable": false,
+      "reason": "Complete native encounter, stats and ability graphs are unavailable to engine.js"
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi01",
+      "metadata": {
+        "campaign": "C01H",
+        "map": "M01",
+        "node": "N01",
+        "difficulty": 4,
+        "mission": "Mi01",
+        "nameKey": "SHORT_C01L_M01_Mi01_NAME",
+        "descKey": "MISSION_TU40_CANTINABATTLE_1A_DESC",
+        "grind": true,
+        "cost": [
+          {
+            "id": "CANTINA_PVE",
+            "type": 8,
+            "minQuantity": 8,
+            "maxQuantity": 8,
+            "rarity": 8,
+            "statMod": null,
+            "previewPriority": 0,
+            "unitLevel": 0,
+            "unitTier": 0,
+            "primaryReward": false
+          }
+        ],
+        "conditionalCost": false,
+        "cap": "",
+        "cooldown": ""
+      },
+      "entry": {
+        "requirements": [
+          {
+            "categoryId": [],
+            "commanderCategoryId": [],
+            "mandatoryRosterUnit": [],
+            "excludeCategoryId": [],
+            "maximumAllowedUnitQuantity": 5,
+            "matchType": 2,
+            "minimumRequiredUnitQuantity": 1,
+            "minimumUnitRarity": 8,
+            "minimumOwnedUnitQuantity": 1,
+            "minimumUnitLevel": 1,
+            "minimumUnitTier": 1,
+            "maximumReinforcement": -1,
+            "minimumReinforcement": 0,
+            "minimumGalacticPower": 0,
+            "minimumRelicTier": 1,
+            "minimumModRarity": 8,
+            "minimumAbilityLevelAvg": 0,
+            "minimumAbilityLevelAll": 0,
+            "legendLimit": 1,
+            "unitGuideMinimumRequiredUnitQuantity": 1,
+            "bigUnitLimit": 1,
+            "mandatoryDatacron": null,
+            "eraExclusive": false,
+            "minimumEraLevel": 0
+          }
+        ],
+        "combat": 1,
+        "supplied": false
+      },
+      "playable": false,
+      "reason": "Complete native encounter, stats and ability graphs are unavailable to engine.js"
+    }
+  ]
+}

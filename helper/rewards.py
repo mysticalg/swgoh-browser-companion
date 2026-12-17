@@ -1,10 +1,20 @@
 """In-memory totals from purchase credits. Debits and conversions are not added twice."""
-import gzip,json
+import gzip,json,copy
 from pathlib import Path
 from protocol import decode,first,text
 from inbox import localize,reward as bucket_reward
 with gzip.open(Path(__file__).with_name('reward-catalogue.json.gz'),'rt',encoding='utf8') as f:CATALOGUE=json.load(f)
 CURRENCIES={1:'Credits',2:'Crystals',4:'Ally points',8:'Galactic Conquest keycards',9:'Episode keycards',10:'Squad Arena tokens',11:'Cantina tokens',12:'Fleet Arena tokens',14:'Galactic War tokens',15:'Sim tickets',16:'Shard Shop currency',17:'Guild tokens',18:'Guild bank currency',19:'Ship building materials',20:'Raid currency Mk I',21:'Raid currency Mk II',22:'Raid currency Mk III',23:'Raid currency Mk IV',24:'Raid currency Mk V',25:'Raid currency Mk VI',26:'Raid currency Mk VII',27:'Raid currency Mk VIII',28:'Raid currency Mk IX',29:'Raid currency Mk X',30:'Raid currency Mk XI',31:'Raid currency Mk XII',32:'Territory Battle currency',33:'Season currency',34:'Territory Battle currency II',35:'Galactic Bundle currency',36:'Light Side currency',37:'Dark Side currency',38:'Galactic Challenge currency',39:'Conquest credits',40:'Datacron currency',41:'Mod reroll currency',42:'Territory Battle currency III',43:'Raid currency Mk I',44:'Raid currency Mk II',45:'Raid currency Mk III',46:'Raid currency Mk IV',47:'Galactic Legend event currency',48:'Episode currency',49:'Era currency',50:'Era upgrade currency',51:'Arena currency'}
+_TOKEN_DEFINITIONS=None
+
+def token_name(id):
+ global _TOKEN_DEFINITIONS
+ if _TOKEN_DEFINITIONS is None:
+  with gzip.open(Path(__file__).with_name('consumable-upgrade-catalogue.json.gz'),'rt',encoding='utf8') as f:_TOKEN_DEFINITIONS=json.load(f)['tokens']
+ definition=_TOKEN_DEFINITIONS.get(id,{})
+ name=localize(definition.get('nameKey','')) or id
+ description=localize(definition.get('descriptionKey',''))
+ return name+(f' · {description}' if description else '')
 
 def item_name(kind,id):
  if kind=='character':return CATALOGUE['units'].get(id.split(':')[0],id)
@@ -12,25 +22,88 @@ def item_name(kind,id):
  definition=CATALOGUE.get(kind,{}).get(id,{})
  return localize(definition.get('nameKey','')) or id
 
+def repeated_int32(values):
+ """Strict native repeated int32 decoding, including packed signed varints."""
+ numbers=[]
+ for value in values:
+  if type(value)==int:raw=[value]
+  elif isinstance(value,bytes):
+   raw=[];number=shift=0
+   for byte in value:
+    if shift>=70 or shift==63 and byte>1:raise ValueError('Invalid int32 varint')
+    number|=(byte&127)<<shift
+    if byte<128:raw.append(number);number=shift=0
+    else:shift+=7
+   if shift:raise ValueError('Truncated packed int32')
+  else:raise ValueError('Invalid int32 field')
+  for number in raw:
+   if not 0<=number<2**64:raise ValueError('Invalid int32 range')
+   if number>2**32-1 and number<2**64-2**31:raise ValueError('Invalid int32 sign extension')
+   signed=number&0xffffffff
+   numbers.append(signed if signed<2**31 else signed-2**32)
+ return numbers
+
+def merge_logged_claims(row,proofs):
+ by_id={p['id']:dict(p) for p in row.get('loggedClaims',[])}
+ for proof in proofs or []:
+  previous=by_id.setdefault(proof['id'],dict(id=proof['id'],quantity=0,bonus=0))
+  previous['quantity']=max(previous['quantity'],proof.get('quantity',0));previous['bonus']=max(previous['bonus'],proof.get('bonus',0))
+ if by_id:row['loggedClaims']=list(by_id.values())
+
 class RewardTotals:
  def __init__(self,owned=()):
-  self.rows={};self.conversions={};self.owned=set(owned);self.unknown=set();self.receipts=0
+  self.rows={};self.conversions={};self.owned=set(owned);self.unknown=set();self.receipts=0;self.token_instances=set()
+ def receive_token(self,raw):
+  if not isinstance(raw,bytes):return False
+  try:token=decode(raw);instance=text(token,1);definition=text(token,3)
+  except (ValueError,TypeError,IndexError):return False
+  if not instance or not definition:return False
+  if instance not in self.token_instances:
+   self.token_instances.add(instance);self.add('Lightspeed tokens',definition,token_name(definition),1)
+  return True
  def restore(self,summary):
   self.receipts=summary.get('rewardReceipts',0)
-  for r in summary.get('rewards',[]):self.add(r['category'],r['id'],r['name'],r['quantity'],r.get('bonus',0))
+  for r in summary.get('rewards',[]):self.add(r['category'],r['id'],r['name'],r['quantity'],r.get('bonus',0),icon=r.get('icon'),logged_claims=r.get('loggedClaims'))
   for c in summary.get('conversions',[]):
    source=c['source'];converted=c['converted'];key=(source['type'],source['id'],tuple((i['type'],i['id'],i['minimum'],i['maximum']) for i in converted))
    if key in self.conversions:self.conversions[key]['count']+=c['count']
    else:self.conversions[key]=dict(c)
   self.unknown.update(summary.get('unparsedRewardFields',[]))
- def add(self,category,id,name,quantity,bonus=0):
+ def add(self,category,id,name,quantity,bonus=0,icon=None,logged_claims=None):
   if quantity<=0 and bonus<=0:return
   key=(category,str(id));r=self.rows.setdefault(key,dict(category=category,id=str(id),name=name,quantity=0,bonus=0));r['quantity']+=quantity;r['bonus']+=bonus
+  if icon:r['icon']=icon
+  merge_logged_claims(r,logged_claims)
+ def mark_logged(self,items,log_id):
+  marked=[]
+  for item in items:
+   proof=dict(id=log_id,quantity=item['quantity'],bonus=item.get('bonus',0));row=dict(item)
+   merge_logged_claims(row,[proof]);marked.append(row)
+   total=self.rows.get((item['category'],str(item['id'])))
+   if total is not None:merge_logged_claims(total,[proof])
+  return marked
  def receive(self,response):
   self.receipts+=1
   for raw_delta in response.get(1,[]):
    credit=decode(first(decode(raw_delta),1,b''))
-   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,16,17,18,22} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
+   self.unknown.update(k for k in set(credit)-{1,2,4,11,13,15,16,17,18,22,33,36,39} if any(v not in (0,b'',b'\0'*8) for v in credit[k]))
+   energy_icons={1:('Regular','icon_energy_pve'),3:('Fleet','icon_energy_ship_pve'),4:('Ship challenge','icon_energy_ship_pve'),5:('Cantina','icon_energy_cantina'),6:('Mod','icon_energy_mod'),7:('Conquest','icon_energy_pathofconquest')}
+   for raw in credit.get(15,[]):
+    try:
+     bonus=decode(raw);kind=first(bonus,1,1);amount=repeated_int32([first(bonus,2)])[0]
+     if kind not in energy_icons:raise ValueError('Unknown energy type')
+    except (ValueError,TypeError,IndexError):self.unknown.add(15);continue
+    name,icon=energy_icons[kind];self.add('Energy',str(kind),name+' energy',max(0,amount),icon=icon)
+   # Native InventoryDeltaSegment: repeated int32 episode_xp=33 and
+   # overcharge_point=39. These are progress credits, not inventory items.
+   for tag,id,name,icon in ((33,'episode_xp','Episode XP','icon_episode_xp'),(39,'overcharge_point','Overcharge points','icon_overcharge_point')):
+    try:amount=sum(n for n in repeated_int32(credit.get(tag,[])) if n>0)
+    except ValueError:self.unknown.add(tag);continue
+    self.add('Progress',id,name,amount,icon=icon)
+   # Native ProtoMember: InventoryDeltaSegment.LightspeedToken = 36;
+   # each entry is one owned token instance, not a scalar quantity.
+   for raw in credit.get(36,[]):
+    if not self.receive_token(raw):self.unknown.add(36)
    for raw in credit.get(16,[])+credit.get(17,[]):
     from modfarm import mod_name
     mod=decode(raw);self.add('Mods',text(mod,2),mod_name(mod),1)
@@ -86,5 +159,8 @@ class RewardTotals:
   before_units={text(decode(raw),2).split(':')[0] for raw in decode(first(before,5,b'')).get(1,[])}
   after_units={text(decode(raw),2).split(':')[0] for raw in decode(first(after,5,b'')).get(1,[])}
   for base in sorted(after_units-before_units):self.add('Characters unlocked',base,item_name('character',base),1)
+  before_tokens={text(decode(raw),1) for raw in decode(first(before,5,b'')).get(14,[])}
+  for raw in decode(first(after,5,b'')).get(14,[]):
+   if text(decode(raw),1) not in before_tokens:self.receive_token(raw)
  def snapshot(self):
-  return dict(rewards=[dict(r) for r in sorted(self.rows.values(),key=lambda r:(r['category'],r['name']))],conversions=[dict(c) for c in self.conversions.values()],rewardReceipts=self.receipts,unparsedRewardFields=sorted(self.unknown))
+  return dict(rewards=[copy.deepcopy(r) for r in sorted(self.rows.values(),key=lambda r:(r['category'],r['name']))],conversions=[dict(c) for c in self.conversions.values()],rewardReceipts=self.receipts,unparsedRewardFields=sorted(self.unknown))

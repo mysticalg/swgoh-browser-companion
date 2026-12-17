@@ -6,6 +6,13 @@ from protocol import field,decode,first,text
 import objectives,questcombat,free_rewards
 from quest_requirements import claim_block
 class TaskProgressTests(unittest.TestCase):
+ def test_quest_battle_batches_respect_remaining_progress_energy_and_cap(self):
+  plan=dict(cost=10)
+  self.assertEqual(questcombat.battle_batch_size(dict(kind='ability-use',remaining=35),plan,30,20),3)
+  self.assertEqual(questcombat.battle_batch_size(dict(kind='effect-attempt',remaining=35),plan,100,20),4)
+  self.assertEqual(questcombat.battle_batch_size(dict(kind='damage',remaining=250000),plan,100,20),3)
+  self.assertEqual(questcombat.battle_batch_size(dict(kind='squad-win',remaining=12),plan,100,20),5)
+  self.assertEqual(questcombat.battle_batch_size(dict(kind='enemy-defeat',remaining=20,enemyCompositionUnverified=True),plan,100,20),1)
  def test_armor_shred_reports_single_native_feat_counter(self):
   row=dict(kind='effect-attempt',tag='armorshred_effect',category='selftag_moffgideons1',remaining=50)
   stats=decode(questcombat.stats(row));effects=[decode(r) for r in stats[3]]
@@ -14,6 +21,25 @@ class TaskProgressTests(unittest.TestCase):
   row=dict(kind='enemy-defeat',enemyCategory='alignment_dark',remaining=25,category=None)
   encoded=decode(questcombat.stats(row,field(1,field(2,'BADBATCHECHO:SEVEN_STAR'))));deaths=decode(first(encoded,8))
   self.assertEqual((text(deaths,1),first(deaths,2)),('alignment_dark',10))
+ def test_enemy_criteria_without_route_count_preserve_working_nonzero_default(self):
+  row=dict(kind='enemy-defeat',enemyCategory='affiliation_imperialtrooper',remaining=20,category=None)
+  encoded=decode(questcombat.stats(row))
+  victim=decode(first(encoded,8))
+  self.assertEqual((text(victim,1),first(victim,2)),('affiliation_imperialtrooper',10))
+  row['nativeEnemyCount']=6
+  self.assertEqual(first(decode(first(decode(questcombat.stats(row)),8)),2),6)
+ def test_enemy_counter_fix_covers_plain_and_required_squad_objectives(self):
+  tags=('affiliation_empire','affiliation_imperialtrooper','affiliation_imperialremnant','species_droid','profession_jedi','species_jawa','profession_smuggler','gac_impstormtroopers')
+  for kind in ('enemy-defeat','enemy-and-squad'):
+   for tag in tags:
+    with self.subTest(kind=kind,tag=tag):
+     row=dict(kind=kind,enemyCategory=tag,remaining=50,category=None)
+     counter=decode(first(decode(questcombat.stats(row)),8))
+     self.assertEqual((text(counter,1),first(counter,2)),(tag,10))
+ def test_old_executor_pause_does_not_block_corrected_counter_path(self):
+  row=dict(base=None,current=0,target=20,tag=None,category=None)
+  previous=(0,20,None,None,())
+  self.assertNotEqual(questcombat.failure_stamp(dict(roster=[]),row),previous)
  def test_battle_completion_effect_wording_uses_the_native_effect_counter(self):
   quests=[
    dict(id='dot',claimed=False,ready=False,target=30,current=0,description='Complete the battle after attempting to inflict Damage Over Time 30 times.',shardRequirements=[]),
@@ -51,8 +77,8 @@ class TaskProgressTests(unittest.TestCase):
   self.assertTrue(rows[0]['available'],rows[0])
   self.assertTrue(rows[1]['available'],rows[1])
   self.assertTrue(rows[2]['available'],rows[2])
-  self.assertFalse(rows[3]['available'],rows[3])
-  self.assertIn('survival',rows[3]['reason'].lower())
+  self.assertTrue(rows[3]['available'],rows[3])
+  self.assertEqual(rows[3]['shapeRule'],'no-loss')
   self.assertEqual(rows[0]['maximumSquadSize'],4)
   self.assertEqual(rows[1]['excludeCategory'],'role_tank')
   self.assertEqual((rows[2]['shapeRule'],rows[2]['category'],rows[2]['battleCampaign']),('only-alignment','alignment_light','C01L'))
@@ -143,14 +169,32 @@ class TaskProgressTests(unittest.TestCase):
   with patch.object(questcombat,'overview',return_value=quests):
    rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in questcombat.DATA['units']]))
   self.assertTrue(rows[0]['available'],rows[0])
-  self.assertFalse(rows[1]['available'],rows[1])
-  self.assertIn('survival',rows[1]['reason'].lower())
+  self.assertTrue(rows[1]['available'],rows[1])
+  self.assertEqual(rows[1]['battleCampaign'],'C01H')
+  self.assertEqual(len(rows[1]['requiredBases']),2)
   self.assertTrue(rows[2]['available'],rows[2])
   self.assertTrue(rows[3]['available'],rows[3])
   self.assertEqual(rows[0]['kind'],'squad-shape');self.assertEqual(len(rows[0]['requiredBases']),5);self.assertEqual(rows[0]['maximumSquadSize'],5)
   self.assertEqual(rows[1]['categoryRequirements'],[('alignment_light',1),('alignment_dark',1)])
   self.assertEqual(rows[2]['categoryRequirements'],[('affiliation_imperialtrooper',3)])
   self.assertEqual(set(rows[3]['excludeCategories']),{'profession_jedi','profession_sith','unaligned_force_user'})
+ def test_named_ability_in_battle_suffix_maps_to_native_ability(self):
+  quests=[dict(id=str(i),claimed=False,ready=False,target=5,current=0,description='Use '+name+' 5 times in battle',shardRequirements=[]) for i,name in enumerate(('Devastating Sweep','Suppressive Barrage','Tactical Reversal','[c]A180 Blaster Pistol[/c]'))]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=b) for b in ('RANGERZEB','BISHOP')]))
+  self.assertEqual(len(rows),4)
+  self.assertTrue(all(r['available'] and r['kind']=='ability-use' for r in rows),rows)
+  self.assertEqual(rows[0]['tag'],'specialability_rangerzeb01')
+ def test_counted_presence_and_surviving_actor_require_the_right_member(self):
+  descriptions=['Win 3 battles with Zeb Orrelios (New Republic Pilot)','Win 5 battles with Mon Mothma surviving','Win 5 battles with STAP surviving','Win 5 battles with any version of Embo surviving']
+  quests=[dict(id=str(i),claimed=False,ready=False,target=5,current=0,description=d,shardRequirements=[]) for i,d in enumerate(descriptions)]
+  with patch.object(questcombat,'overview',return_value=quests):
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=b) for b in ('RANGERZEB','MONMOTHMA','STAP','EMBOANDKEIBU')]))
+  self.assertEqual(len(rows),4)
+  self.assertEqual([r['base'] for r in rows],['RANGERZEB','MONMOTHMA','STAP','EMBOANDKEIBU'])
+  self.assertTrue(all(r['available'] for r in rows),rows)
+  self.assertTrue(all(r['shapeRule']=='unit-survive' for r in rows[1:]))
+
  def test_effect_count_first_personalizes_at_least_wording(self):
   quest=dict(id='dots',claimed=False,ready=False,target=100,current=0,description='Inflict at least 100 Damage Over Time effects on enemies with an ability',shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[quest]):
@@ -208,11 +252,11 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(row['kind'],'squad-win')
   self.assertEqual(row['requiredBases'],owned)
   self.assertTrue(row['available'],row)
- def test_unqualified_battle_completion_uses_an_owned_native_squad(self):
+ def test_unqualified_battle_completion_has_no_named_squad_requirement_for_native_sim(self):
   quest=dict(id='complete',claimed=False,ready=False,target=1,current=0,description='Complete the battle',shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[quest]):
    row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='ANAKINKNIGHT')]))[0]
-  self.assertEqual((row['kind'],row['base'],row['requiredBases'],row['available']),('battle-win','ANAKINKNIGHT',['ANAKINKNIGHT'],True))
+  self.assertEqual((row['kind'],row['base'],row['requiredBases'],row['available']),('battle-win',None,[],True))
  def test_only_character_quests_use_a_single_mandatory_native_unit(self):
   quest=dict(id='only',claimed=False,ready=False,target=1,current=0,description='Win with only Commander Luke Skywalker',shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[quest]):
@@ -240,6 +284,28 @@ class TaskProgressTests(unittest.TestCase):
   id=next(k for k,m in objectives.DATA.items() if any(i['type']==119 for i in (m.get('claimRequirement')or{}).get('requirementItem',[])))
   row=objectives.overview({21:[field(1,id)+field(2,10)+field(3,10)]},1)[0]
   self.assertFalse(row['ready']);self.assertTrue(row['progressComplete']);self.assertIn('Episode Pass',row['claimBlocked'])
+ def test_owned_episode_pass_makes_completed_reward_claimable(self):
+  key=next(k for k,m in objectives.DATA.items() if any(i['type']==119 for i in (m.get('claimRequirement') or {}).get('requirementItem',[])))
+  initial={21:[field(1,key)+field(2,10)+field(3,10)],83:[field(1,'current-episode')+field(4,1)]}
+  row=objectives.overview(initial,1)[0]
+  self.assertTrue(row['ready'])
+  self.assertFalse(row['passGated'])
+  self.assertIsNone(row['claimBlocked'])
+  self.assertIn('objective:'+key,[a['key'] for a in free_rewards.plan(initial,1)])
+ def test_episode_entitlements_are_distinct_and_unknown_state_stays_gated(self):
+  for kind,tag in ((119,4),(120,5)):
+   meta=dict(claimRequirement=dict(evalType=1,requirementItem=[dict(type=kind,id='',value=1)]))
+   owned={83:[field(1,'current-episode')+field(tag,1)]}
+   self.assertIsNone(claim_block(owned,meta))
+   self.assertIn('Episode Pass',claim_block({},meta))
+   self.assertIn('Episode Pass',claim_block({83:[field(1,'current-episode')+field(9-tag,1)]},meta))
+   meta['claimRequirement']['requirementItem'][0]['id']='unknown-target'
+   self.assertIn('Episode Pass',claim_block(owned,meta))
+ def test_owned_pass_does_not_override_unmet_shard_requirements(self):
+  meta=dict(claimRequirement=dict(evalType=1,requirementItem=[dict(type=119,id='',value=1),dict(type=115,id='MOROFF',value=180)]))
+  initial={83:[field(1,'current-episode')+field(4,1)]}
+  self.assertIn('Requires 180',claim_block(initial,meta))
+
  def test_earned_shards_allow_free_claim_but_unmet_requirement_does_not(self):
   meta=dict(claimRequirement=dict(evalType=1,requirementItem=[dict(type=115,id='MOROFF',value=75)]))
   inventory=field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))
@@ -269,7 +335,7 @@ class TaskProgressTests(unittest.TestCase):
   self.assertFalse(short['available']);self.assertIn('Requires five unlocked Rebel Fighters units; 4 owned and 1 eligible to unlock',short['reason'])
   self.assertEqual(len(short['requiredBases']),5)
   with patch.object(objectives,'overview',return_value=[]),patch('journeys.prerequisite_targets',return_value=[]),patch('questcombat.conditions',return_value=[short]):
-   self.assertIn(short['requiredBases'][-1],objectives.unlock_targets({},dict(serverTime=1,roster=[dict(definition=base) for base in bases[:4]])))
+   self.assertFalse(objectives.unlock_targets({},dict(serverTime=1,roster=[dict(definition=base) for base in bases[:4]]))) # No owned shards: keep the squad requirement visible without selecting an activation.
   squad=b''.join(field(1,field(2,base+':SEVEN_STAR')) for base in bases)
   encoded=decode(questcombat.stats(row,squad));categories=[decode(raw) for raw in encoded[6]]
   self.assertEqual(first(encoded,9),5);self.assertEqual(first(encoded,10),5)
@@ -283,12 +349,37 @@ class TaskProgressTests(unittest.TestCase):
   ]
   owned=['THEMANDALORIAN','GLLEIA','MONMOTHMA','BOBAFETTSCION']
   with patch.object(questcombat,'overview',return_value=quests):rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base) for base in owned]))
-  self.assertEqual([(r['base'],r['enemyCategory']) for r in rows],[('THEMANDALORIAN','affiliation_imperialremnant'),('GLLEIA','gac_impstormtroopers'),('MONMOTHMA','affiliation_imperialtrooper'),('BOBAFETTSCION','profession_smuggler')])
-  self.assertTrue(all(r['kind']=='enemy-and-squad' and not r['available'] and 'composition' in r['reason'] for r in rows))
+  self.assertEqual([(r['base'],r['enemyCategory']) for r in rows],[('THEMANDALORIAN','affiliation_imperialremnant'),('GLLEIA','quest_stormtrooper'),('MONMOTHMA','affiliation_imperialtrooper'),('BOBAFETTSCION','profession_smuggler')])
+  self.assertTrue(all(r['kind']=='enemy-and-squad' and r['available'] and r['enemyCompositionUnverified'] for r in rows),rows)
   squad=field(1,field(2,'THEMANDALORIAN:SEVEN_STAR'))
   encoded=decode(questcombat.stats(rows[0],squad));deaths=decode(first(encoded,8));categories=[decode(raw) for raw in encoded[6]]
   self.assertEqual((text(deaths,1),first(deaths,2)),('affiliation_imperialremnant',10))
   self.assertIn('affiliation_mandalorian',[text(category,1) for category in categories])
+ def test_enemy_defeats_can_probe_native_nodes_without_a_cached_composition(self):
+  quests=[dict(id='troopers',claimed=False,ready=False,target=20,current=0,description='Defeat 20 Imperial Troopers',shardRequirements=[])]
+  with patch.object(questcombat,'overview',return_value=quests):rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
+  row=rows[0]
+  self.assertEqual(row['enemyCategory'],'affiliation_imperialtrooper')
+  self.assertTrue(row['available'],row)
+  self.assertTrue(row['enemyCompositionUnverified'])
+  self.assertNotIn(8,decode(questcombat.stats(dict(row,skipEnemyCounter=True))).keys())
+ def test_quest_go_link_precedes_online_enemy_node_hints(self):
+  q=dict(id='mothma',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Imperial Troopers with Mon Mothma present',link='CAMPAIGN?element_id=C01L:M05:NORMAL_DIFF:N01:Mi06',shardRequirements=[])
+  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MONMOTHMA')]))[0]
+  self.assertEqual(row['enemyMissionCandidates'][:2],['C01L:M05:N01:4:Mi06','C01L:M06:N01:4:Mi02'])
+  self.assertEqual(row['enemyMission'],'C01L:M05:N01:4:Mi06')
+  self.assertTrue(row['enemyCompositionUnverified'])
+ def test_online_enemy_node_hints_resolve_to_mission_catalogue(self):
+  for category,missions in questcombat.ENEMY_GUIDE_ROUTES.items():
+   self.assertTrue(missions,(category,missions))
+   for key in missions:self.assertIn(key,questcombat.MISSIONS,(category,key))
+  self.assertEqual(questcombat.linked_enemy_mission('CAMPAIGN?element_id=C01L:M05:NORMAL_DIFF:N01:Mi12'),'C01L:M05:N01:4:Mi12')
+ def test_stormtrooper_labels_resolve_to_native_campaign_category(self):
+  self.assertEqual(questcombat.campaign_enemy_group('Stormtroopers'),'selftag_stormtrooper')
+  quests=[dict(id='storm',claimed=False,ready=False,target=10,current=0,description='Defeat 10 Stormtroopers',shardRequirements=[])]
+  with patch.object(questcombat,'overview',return_value=quests):row=questcombat.conditions({},dict(serverTime=1,roster=[]))[0]
+  self.assertEqual((row['enemyCategory'],row['enemyCampaignCategory']),('selftag_stormtrooper','selftag_stormtrooper'))
+  self.assertTrue(row['available'],row)
  def test_uses_any_character_ability_objectives_map_to_native_counter(self):
   quest=dict(id='moroff-abilities',claimed=False,ready=False,target=30,current=0,description="Use Moroff's abilities 30 times",shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[quest]):
@@ -298,6 +389,13 @@ class TaskProgressTests(unittest.TestCase):
   self.assertTrue(row['available'],row)
   encoded=decode(questcombat.stats(row,field(1,field(2,'MOROFF:SEVEN_STAR'))))
   self.assertEqual(text(decode(first(encoded,5)),1),'any_active_ability_moroff')
+ def test_shard_claim_gate_does_not_block_character_battle_progress(self):
+  gate='Requires 170 Moroff shards; 72 collected'
+  quest=dict(id='moroff-abilities',claimed=False,ready=False,target=30,current=15,description="Use Moroff's abilities 30 times",shardRequirements=[dict(base='MOROFF',quantity=170)],claimBlocked=gate)
+  with patch.object(questcombat,'overview',return_value=[quest]):
+   row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MOROFF')]))[0]
+  self.assertEqual((row['kind'],row['base'],row['available'],row['reason']),('ability-use','MOROFF',True,None))
+  self.assertEqual(row['claimBlocked'],gate)
  def test_enemy_squad_prerequisite_is_added_to_automatic_unlock_targets(self):
   quest=dict(id='mothma',claimed=False,ready=False,target=50,current=0,description='Defeat 50 Imperial Troopers with Mon Mothma present',shardRequirements=[])
   profile=dict(serverTime=1,roster=[])

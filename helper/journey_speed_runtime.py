@@ -1,8 +1,8 @@
 """Transactional native State30 binding to real clock/evaluator state.
 
-The verified normal selector does not yet construct the optional displayed
-turn-order forecast. This admission requires that native feature to be locked.
-Priority queues, asynchronous views and resumed state keep their own guards.
+The optional displayed turn-order forecast is ignored only under the admitted
+NoOpBattleView profile; it does not choose the acting unit. Priority queues,
+asynchronous views and resumed state keep their own guards.
 """
 from copy import deepcopy
 import journey_speed_stage as stage
@@ -46,8 +46,6 @@ def advance_speed_state(runtime,profile,*,evaluation):
  the requested real encounter-end boundary; this does not send a result.
  """
  profile.validate()
- if not profile.turn_order_feature_locked:
-  raise UnsupportedSpeedRuntime('Native displayed turn-order forecast is not implemented')
  machine=runtime.turn_machine
  if machine is None or pending_state(machine)!=30 or machine.immediate_state is not None or machine.has_quit:
   raise UnsupportedSpeedRuntime('Actual pending native speed State30 is required')
@@ -83,7 +81,7 @@ def advance_speed_state(runtime,profile,*,evaluation):
  receipt=stage.process_unit_speed(profile,machine,
   [unit(id) for id in shadow.native_targeting.members['player']],order,
   evaluate=evaluate,process_speed=select,
-  set_turn_order=lambda items:None, # Unreachable with validated locked feature.
+  set_turn_order=lambda items:None, # Display-only forecast; profile requires NoOpBattleView.
   send_game_event=event,
   show_current_messaging=lambda u:shadow.trace.append(dict(action='native no-op show current messaging',unit=u.id)),
   notify_speed_processed=lambda:shadow.trace.append(dict(action='native simulation speed-processed boundary')),

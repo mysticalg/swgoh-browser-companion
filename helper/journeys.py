@@ -81,8 +81,9 @@ def coverage(initial,server_events,profile):
     elif owned<c['minQuantity']:locks.append(f"Entry resource {c['id']}: {owned}/{c['minQuantity']}")
    if t['conditionalCost']:locks.append('Conditional ticket/entry cost is not implemented')
    sim_ready=progress==7 and bool(mission.get('grind'))
+   client_outcome=t['id'] in events.ENTRY and not t['conditionalCost'] and all(c['type']==8 for c in t['cost'])
    condition_ids=[a['id'] for a in t['handlers']]
-   out.append(dict(guide=g['unit'],event=g['event'],name=g['name'],system=g['system'],tier=t['tier'],tierName=t['name'],mission=t['id'],conditions=dict(entryRules=t['entry'].get('requirements',[]),inheritedSources=t['inheritedSources'],stageCount=len(t['encounters']),handlers=t['handlers'],encounters=t['encounters']),implemented=['Native entry and squad planning','Owned-unit inheritance serialization','Server progress and reward receipt checks']+(['Native simulation'] if sim_ready else []),combatLogicImplemented=False,accountLocks=locks,costs=costs,serverProgress=progress,serverCleared=progress>=4,simReady=sim_ready,automaticAction='Blocked by prerequisites' if locks else 'Native simulation available' if sim_ready else 'Authentic encounter execution not implemented',evidence='Fresh server tier/availability state; native combat mechanics unverified',handlerCount=len(condition_ids)))
+   out.append(dict(guide=g['unit'],event=g['event'],name=g['name'],system=g['system'],tier=t['tier'],tierName=t['name'],mission=t['id'],conditions=dict(entryRules=t['entry'].get('requirements',[]),inheritedSources=t['inheritedSources'],stageCount=len(t['encounters']),handlers=t['handlers'],encounters=t['encounters']),implemented=['Native entry and squad planning','Owned-unit inheritance serialization','Server progress and reward receipt checks']+(['Native simulation'] if sim_ready else []),combatLogicImplemented=False,clientOutcomeSupported=client_outcome,accountLocks=locks,costs=costs,serverProgress=progress,serverCleared=progress>=4,simReady=sim_ready,automaticAction='Blocked by prerequisites' if locks else 'Native simulation available' if sim_ready else 'Tier already cleared' if progress>=4 else 'First clear with server verification available' if client_outcome else 'Entry method not yet supported',evidence='Fresh server tier/availability state; native combat mechanics unverified',handlerCount=len(condition_ids)))
  for row in out:
   tier=next(t for g in DATA['guides'] for t in g['tiers'] if t['id']==row['mission'])
   required={r['id'].split(':')[0]:r.get('slot',-1) for rule in tier['entry'].get('requirements',[]) for r in rule.get('mandatoryRosterUnit',[])}
@@ -107,7 +108,24 @@ def input_examples(session):
 def scan(session,payload,progress):
  if payload:raise ValueError('Journey coverage scan takes no spending settings')
  profile=account_snapshot(session);server_events=session.rpc('BattleRpc','GetEvents');rows=coverage(session._initial,server_events,profile)
- return finish_snapshot(session,profile),dict(tiers=rows,guideCount=len(DATA['guides']),tierCount=len(rows),simReady=sum(r['simReady'] and not r['accountLocks'] for r in rows),mechanicsImplemented=0,offlineRuleHandlers=sum(r['supportedRuleHandlers'] for r in rows),nativeDataVersion=DATA['version'],checkedAt=profile['serverTime'],entryProbes=getattr(session,'_journey_probes',{}),nativeInputExamples=input_examples(session),crystalsSpent=0,running=False,error=None,results=[])
+ return finish_snapshot(session,profile),dict(tiers=rows,guideCount=len(DATA['guides']),tierCount=len(rows),simReady=sum(r['simReady'] and not r['accountLocks'] for r in rows),firstClearReady=sum(r.get('clientOutcomeSupported',False) and not r['accountLocks'] and not r['serverCleared'] for r in rows),mechanicsImplemented=0,offlineRuleHandlers=sum(r['supportedRuleHandlers'] for r in rows),nativeDataVersion=DATA['version'],checkedAt=profile['serverTime'],entryProbes=getattr(session,'_journey_probes',{}),nativeInputExamples=input_examples(session),crystalsSpent=0,running=False,error=None,results=[])
+
+def run_tiers(session,payload,progress):
+ """Run eligible Journey first clears and SIMs with saved-progress checks."""
+ maximum=payload.get('maxBattles',100);guide=payload.get('guide','')
+ if set(payload)-{'maxBattles','guide'} or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1-100 Journey tiers')
+ if not isinstance(guide,str) or guide and guide not in {g['unit'] for g in DATA['guides']}:raise ValueError('Choose a supported Journey')
+ selected={t['id'] for g in DATA['guides'] if not guide or g['unit']==guide for t in g['tiers']}
+ profile,result,claims=events.run_events(session,progress,event_filter=lambda row:mission_key(decode(row['identifier'])) in selected,max_battles=maximum,authentic_only=False)
+ result['rewardClaims']=claims;result['crystalsSpent']=0
+ if not result.get('error'):
+  import unlocks
+  bases={g['unit'] for g in DATA['guides'] if not guide or g['unit']==guide}
+  if unlocks.unlock_quote(session._initial,profile,bases)['count']:
+   profile,activation=unlocks.unlock_available(session,progress,bases=bases)
+   result['activation']=activation
+   if activation.get('error'):result['error']=activation['error']
+ return profile,result
 
 def sim_cleared(session,payload,progress):
  maximum=payload.get('maxBattles',100)
@@ -151,7 +169,7 @@ def probe_entry(session,payload,progress):
  session._journey_probes=getattr(session,'_journey_probes',{});session._journey_probes[row['mission']]=evidence
  return finish_snapshot(session,profile),dict(results=[evidence],error=error,running=False,crystalsSpent=max(0,before-after))
 
-def prerequisite_targets(initial,profile):
+def prerequisite_targets(initial,profile,guide_id=''):
  """Explicit/current-frontier entry requirements; never NPC unlock targets."""
  if not initial.get(62):return []
  import unlocks
@@ -172,6 +190,7 @@ def prerequisite_targets(initial,profile):
   if events.UNITS.get(base,{}).get('type')==1 and rule.get('minimumUnitLevel',0)>1:add(base,'level',rule['minimumUnitLevel'])
   for crew in events.UNITS.get(base,{}).get('crew',[]):add(crew,'star',1)
  for guide_index,guide in enumerate(DATA['guides']):
+  if guide_id and guide['unit']!=guide_id:continue
   if guide_index%8==0:
    import job_control
    job_control.checkpoint()
@@ -199,11 +218,13 @@ def prerequisite_targets(initial,profile):
  return list(targets.values())
 
 def prepare(session,payload,progress):
- if payload:raise ValueError('Journey prerequisite preparation uses available non-crystal resources')
+ if set(payload)-{'guide'}:raise ValueError('Choose a Journey guide for prerequisite preparation')
+ guide=payload.get('guide','')
+ if not isinstance(guide,str) or guide and guide not in {g['unit'] for g in DATA['guides']}:raise ValueError('Unknown Journey guide')
  import upgrades,modquests
  from farming import balance
- profile=account_snapshot(session);required=prerequisite_targets(session._initial,profile);limit=max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile));before=balance(profile,2)
+ profile=account_snapshot(session);required=prerequisite_targets(session._initial,profile,guide);limit=max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile));before=balance(profile,2)
  profile,result=upgrades.run(session,dict(legendGoal='QUESTS',creditLimit=limit),progress,requirements=required)
  if balance(profile,2)!=before:result['error']='Unexpected crystal change during Journey preparation; stopped without retrying'
- result.update(crystalsSpent=max(0,before-balance(profile,2)),plannedPrerequisites=required)
+ result.update(crystalsSpent=max(0,before-balance(profile,2)),plannedPrerequisites=required,guide=guide)
  return profile,result

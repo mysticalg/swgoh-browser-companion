@@ -11,6 +11,36 @@ def fixture(progress=7,start=1700000000):
  profile=dict(serverTime=1700000100,energy=[],roster=[],currencies=[])
  return initial,event,profile
 class EventTest(unittest.TestCase):
+ def test_marquee_single_battle_wording_replays_until_counter_is_complete(self):
+  import objectives
+  parent=field(1,'EVENTS')+field(2,'MARQUEE')+field(3,'TEST')+field(4,4)
+  ident=parent+field(5,'TIER01');key='EVENTS:MARQUEE:TEST:4:TIER01'
+  mission=dict(campaign='EVENTS',map='MARQUEE',node='TEST',difficulty=4,mission='TIER01',nameKey='',conditionalCost=False,grind=False,cost=[])
+  class Session:
+   value=0;starts=0
+   _initial={62:[field(1,ident)+field(2,7)]}
+   def account(self):return dict(serverTime=1700000100,energy=[],currencies=[],roster=[])
+   def rpc(self,service,method,payload=b''):
+    if method=='GetEvents':return {1:[field(1,'marquee')+field(12,2)+field(10,field(1,'instance')+field(2,1700000000000)+field(3,1700001000000)+field(7,parent))]}
+    if method=='BattleStart':self.starts+=1;return {1:[field(1,1)+field(10,1)]}
+    if method=='BattleFinish':self.value+=1;return {}
+    raise AssertionError(method)
+  session=Session()
+  def overview(*a,**k):return [dict(id='quest',description='Win a Marquee battle',current=session.value,target=3,claimed=False)]
+  with patch.object(events,'MISSIONS',{key:mission}),patch.object(events,'entry_limit',return_value=None),patch.object(events,'attempt_usage',return_value=None),patch.object(events,'event_squad',return_value=b''),patch.object(objectives,'overview',side_effect=overview),patch.object(events,'claim_all_free',return_value=(session.account(),{})):
+   _,result,_=events.run_events(session,max_battles=10)
+  self.assertEqual(session.starts,3)
+  self.assertEqual([r['questProgress'][0]['current'] for r in result['results']],[1,2,3])
+  self.assertTrue(all(r['status']=='completed' for r in result['results']))
+
+ def test_marquee_shard_claim_gate_does_not_block_battle_progress(self):
+  import objectives
+  row=dict(id='q',description='Complete 5 Marquee battles',current=2,target=5,claimed=False,claimBlocked='Requires 180 shards')
+  with patch.object(objectives,'overview',return_value=[row]):
+   self.assertIn('q',events.marquee_quests({},dict(serverTime=1)))
+  with patch.object(objectives,'overview',return_value=[dict(row,passGated=True)]):
+   self.assertFalse(events.marquee_quests({},dict(serverTime=1)))
+
  def test_run_refreshes_events_and_picks_up_a_newly_unlocked_event(self):
   class Session:
    def __init__(self):self._initial,self.event,self.profile=fixture();self.scans=0;self.sims=0
@@ -80,6 +110,16 @@ class EventTest(unittest.TestCase):
   self.assertEqual(session.calls,['GetEvents','BattleStart','BattleFinish','GetEvents'])
   row=result['results'][0]
   self.assertEqual(row['status'],'completed');self.assertTrue(row['threeStarComplete']);self.assertEqual(row['stars'],3)
+ def test_default_journey_first_clear_uses_saved_server_rating(self):
+  import journeys
+  session=self.battle_session()
+  key='EVENTS:CHALLENGES:CREDIT:4:DIFF02'
+  with patch.object(journeys,'TIERS',{key}):
+   _,result,_=events.run_events(session,max_battles=1)
+  self.assertEqual(session.calls.count('BattleStart'),1)
+  self.assertEqual(result['results'][0]['status'],'completed')
+  self.assertEqual(result['results'][0]['serverProgress'],7)
+  self.assertIn('native turn mechanics unverified',result['results'][0]['mechanicsEvidence'])
  def test_reward_receipt_with_one_star_is_partial_and_does_not_repeat(self):
   session=self.battle_session(saved_progress=5,rewards=True);_,result,_=events.run_events(session)
   row=result['results'][0]

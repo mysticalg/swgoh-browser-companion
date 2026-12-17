@@ -409,8 +409,21 @@ def claim_free():
   with lock:state.update(busy=False,error='Could not finish checking free rewards. Refresh or reconnect before trying again.')
 def reload_features():
  try:
+  # Protocol/session methods must update on the already-linked Session too.
+  # Reloading only activity modules left the live Session.rpc implementation
+  # stale until a full companion restart, hiding fixes such as native battle
+  # packet capture. Preserve the existing class so saved sessions and modules
+  # holding its type keep working.
+  protocol=sys.modules.get('protocol')
+  if protocol and hasattr(protocol,'Session'):
+   prior_session=protocol.Session
+   importlib.reload(protocol)
+   latest_session=protocol.Session
+   for method in ('rpc','active','account','enrich_profile'):
+    setattr(prior_session,method,getattr(latest_session,method))
+   protocol.Session=prior_session
   # Fixed project modules only. No browser-supplied paths or code are accepted.
-  for name in ('gac_quest_journal','gac_quest_reconcile','quest_donation_diagnostics','energy_refills','live_controls','receipt_state','rewards','unlocks','free_rewards','activities','battles','events','war','conquest','quest_requirements','journeys','objectives','traincraft','modquests','modfarm','modmanage','questmodlevels','upgrade_inventory','datacrons','lightspeed','galactic_power','fleet','objective_resources','scavenger','upgrades','journey_state','journey_ability_grants','journey_target_rules','journey_dispel','journey_npc_adapter','journey_runtime_state','journey_combat','journey_update_runtime','journey_encounter_route_runtime','journey_battle_end_runtime','journey_record_translation','journey_finish_request','journey_player_policy','journey_combat_update','questcombat','grand_arena','gac_quest_requirements','grand_arena_quests','verified_quest_battles','questmissions','questlevels','questshipments','questcollection','questskills','questgear','questcomplete','smart','account_updates','multi_account','actions','connection'):
+  for name in ('gac_quest_journal','gac_quest_reconcile','quest_donation_diagnostics','energy_refills','live_controls','receipt_state','rewards','unlocks','quest_history','free_rewards','challenge_quests','quest_unlock_dependencies','activities','battles','campaigns','events','war','conquest','quest_requirements','journeys','objectives','traincraft','modquests','modfarm','modmanage','questmodlevels','upgrade_inventory','datacrons','lightspeed','galactic_power','fleet','objective_resources','scavenger','upgrades','journey_state','journey_ability_grants','journey_target_rules','journey_dispel','journey_npc_adapter','journey_runtime_state','journey_combat','quest_battle_inputs','journey_update_runtime','journey_encounter_route_runtime','journey_battle_end_runtime','journey_record_translation','journey_finish_request','journey_player_policy','journey_combat_update','questcombat','grand_arena','gac_quest_requirements','grand_arena_quests','verified_quest_battles','questmissions','questlevels','questshipments','questcollection','questskills','questgear','questcomplete','smart_snapshot','smart','account_updates','multi_account','farming','actions','connection'):
    if name in sys.modules:importlib.reload(sys.modules[name])
    else:importlib.import_module(name)
   with lock:session=state.get('session');profile=state.get('profile')

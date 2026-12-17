@@ -13,6 +13,14 @@ with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding=
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
 CAMPAIGN_LABELS={'C01L':'Light Side','C01D':'Dark Side','C01H':'Cantina','C01SP':'Fleet','C01MB':'Mod Battles'}
+CAMPAIGN_EASE_ORDER={'C01L':0,'C01D':1,'C01H':2,'C01MB':3,'C01SP':4}
+
+def _easiest_first(row):
+ """Keep first-clear work on the simplest currently eligible nodes first."""
+ mission=MISSIONS.get(row.get('id'),{})
+ return (row.get('progress')!=3,mission.get('difficulty',99),
+         CAMPAIGN_EASE_ORDER.get(mission.get('campaign'),99),
+         mission.get('map',''),mission.get('node',''),row.get('cost',0),row.get('id',''))
 
 def _native_unit_tokens(value):
  """Collect unit definition tokens from a native BattleStart wire packet."""
@@ -41,19 +49,39 @@ def _capture_enemy_composition(session,mission_id,campaign,squad):
  """Cache only enemy categories returned by the server's native entry packet."""
  data=getattr(session,'_last_battle_start_data',b'')
  if not data:return None
- tokens=_native_unit_tokens(data)
- player=set(_native_unit_tokens(squad or b''))
- remaining=list(tokens)
- for base in player:
-  if base in remaining:remaining.remove(base)
- if not remaining:return None
  try:
   from questcombat import DATA
-  rows=[dict(base=base,name=DATA['units'].get(base,{}).get('name',base),categories=list(DATA['units'].get(base,{}).get('categories',[]))) for base in remaining]
+  rows=[]
+  try:
+   # BattleStart carries typed UnitDef and encounter-cell records. Prefer that
+   # structure over scanning arbitrary UTF-8 fragments from the wire packet.
+   import journey_state
+   native=journey_state.adapt(data,squad or b'',battle_type=1)
+   definitions={}
+   for definition in native.get('definitions',[]):
+    for key in (definition.get('id'),definition.get('base')):
+     if key:definitions[str(key).upper()]=definition
+   for encounter in native.get('encounters',[]):
+    for cell in encounter.get('cells',[]):
+     token=str(cell.get('definition') or '').split(':',1)[0].upper()
+     definition=definitions.get(str(cell.get('definition') or '').upper()) or definitions.get(token,{})
+     base=str(definition.get('base') or token).split(':',1)[0].upper()
+     if not base:continue
+     fallback=DATA['units'].get(base,{})
+     categories=definition.get('categories') or fallback.get('categories',[])
+     rows.append(dict(base=base,name=fallback.get('name',base),categories=list(dict.fromkeys(categories))))
+  except Exception:rows=[]
+  if not rows:
+   tokens=_native_unit_tokens(data);player=set(_native_unit_tokens(squad or b''));remaining=list(tokens)
+   for base in player:
+    if base in remaining:remaining.remove(base)
+   rows=[dict(base=base,name=DATA['units'].get(base,{}).get('name',base),categories=list(DATA['units'].get(base,{}).get('categories',[]))) for base in remaining]
  except Exception:return None
+ if not rows:return None
  categories=sorted({category for row in rows for category in row['categories']})
+ category_counts={category:sum(category in set(row['categories']) for row in rows) for category in categories}
  cache=getattr(session,'_campaign_enemy_catalogue',{})
- cache[mission_id]=dict(id=mission_id,campaign=campaign,units=rows,categories=categories)
+ cache[mission_id]=dict(id=mission_id,campaign=campaign,units=rows,categories=categories,categoryCounts=category_counts)
  session._campaign_enemy_catalogue=cache
  return cache[mission_id]
 
@@ -92,7 +120,13 @@ def scope_lock(mission,scopes):
 def scan(session,payload,progress):
  """Read saved native stars/unlocks and explain selection; never starts a battle."""
  if payload:raise ValueError('Campaign scan takes no spending options')
- profile=account_snapshot(session);candidates={r['id']:r for r in options(session,profile)};groups={};missions=[]
+ # This is a read-only view over the already captured native mission states.
+ # Reuse the last verified profile for its server clock instead of issuing a
+ # full GetInitialData just to redraw stars/unlocks. Fall back only when no
+ # recent profile is attached to this exact session.
+ from account_updates import recent_profile
+ profile=recent_profile(session) or account_snapshot(session)
+ candidates={r['id']:r for r in options(session,profile)};groups={};missions=[]
  for raw in session._initial.get(62,[]):
   status=decode(raw);id=mission_key(decode(first(status,1,b'')));mission=MISSIONS.get(id)
   if not mission or mission['campaign'] not in LEVEL_MISSION_CAMPAIGNS:continue
@@ -102,6 +136,7 @@ def scan(session,payload,progress):
   if 3<=state<7:
    option=candidates.get(id);reason=option.get('reason') if option else 'Native entry requirements are not supported for this mission'
    missions.append(dict(id=id,name=__import__('inbox').localize(mission['nameKey']),progress=state,stars=state-4 if state in (5,6,7) else 0,simOverride=override,reason=reason,energyType=option.get('energyType') if option else None,cost=option.get('cost') if option else None))
+ missions.sort(key=lambda row:_easiest_first(dict(id=row['id'],progress=row['progress'],cost=row.get('cost') or 0)))
  return finish_snapshot(session,profile),dict(results=[],campaigns=sorted(groups.values(),key=lambda r:(r['campaign'],r['difficulty'])),incompleteMissions=missions,running=False)
 
 def options(session,profile):
@@ -118,7 +153,7 @@ def options(session,profile):
   if m['campaign'] in ('C01L','C01D'):entry['requirements'].append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
   locked=scope_lock(m,scopes);limit=entry_limit(session._initial,m,profile['serverTime']);squad=None if locked else event_squad(session._initial,entry,7 if entry['supplied'] else 31 if m['campaign']=='C01MB' else 2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1)
   rows.append(dict(id=key,identifier=identifier,squad=squad,energyType=kind,cost=cost,progress=progress,reason=locked or (limit['reason'] if limit else 'No eligible squad' if squad is None else None)))
- return sorted(rows,key=lambda r:(r['progress']!=3,r['id']))
+ return sorted(rows,key=_easiest_first)
 
 def stored_progress(session,identifier):
  """Read the server's current campaign rating for one exact mission id."""
@@ -201,6 +236,11 @@ def run(session,payload,progress,excluded=None,included=None):
  emit(f'Campaign scan · {len(initial_options)} incomplete nodes · {len(battleable)} battleable · checking stars after batches of up to 20 battles')
  for _ in range(maximum):
   job_control.checkpoint()
+  import live_controls
+  if live_controls.pending(str(profile.get('allyCode') or '').replace('-','')):
+   if pending:reconcile()
+   if error:break
+   profile=live_controls.boundary(session,profile)
   row=next((r for r in selected_options() if not r['reason'] and r['id'] not in seen),None)
   if not row and pending:
    reconcile()
@@ -289,6 +329,11 @@ def level_player(session,profile,payload,progress,enrich_result=True):
  if type(start_level)!=int or start_level>=target:
   return profile,dict(results=[dict(activity='Player-level mission loop',status='skipped',reason='Player level target is already met or unavailable')],sims=0,crystalsSpent=0,crystalLimit=budget,refills=0,targetLevel=target,running=False,error=None,**totals.snapshot())
  while profile.get('level',start_level)<target and sims<maximum:
+  import live_controls
+  if live_controls.pending(str(profile.get('allyCode') or '').replace('-','')):
+   if pending:reconcile()
+   if error:break
+   profile=live_controls.boundary(session,profile)
   job_control.checkpoint();options_now=level_mission_options(session._initial,profile)
   # GRINDTICKET is native currency 15. A low-level account can run out long
   # before energy; never request a larger batch or buy unusable energy.
@@ -328,7 +373,7 @@ def level_player(session,profile,payload,progress,enrich_result=True):
   try:
    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
    totals.receive({1:response.get(2,[])})
-   projected=receipt_state.sim_level_resources(profile,response,row['energyType'],row['cost'],count)
+   projected=None if getattr(getattr(session,'_smart_snapshot',None),'end_only',False) else receipt_state.sim_level_resources(profile,response,row['energyType'],row['cost'],count)
    if projected:
     if not pending:
      from shop import inventory_counts

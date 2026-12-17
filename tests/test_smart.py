@@ -10,6 +10,102 @@ class Session:
  def account(self):return self.profile
 
 class SmartTests(unittest.TestCase):
+ def test_exact_challenge_quests_run_without_requiring_daily_or_general_event_steps(self):
+  for enabled in (False,True):
+   session=Session();session.profile.update(serverTime=1,roster=[]);value=(session.profile,dict(results=[]))
+   with self.subTest(quests=enabled),ExitStack() as stack:
+    for module,name in ((smart.objectives,'run'),(smart.questcombat,'run'),(questcomplete,'run'),(smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.fleet,'quest_upgrades'),(smart.questcollection,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.challenge_quests,'targets',return_value=[dict(id='exact')]))
+    exact=stack.enter_context(patch.object(smart.challenge_quests,'run',return_value=value))
+    _,result=smart.run(session,dict(steps=['quests'] if enabled else [],autoResources=False,autoFarming=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
+   self.assertIsNone(result['error'])
+   if enabled:
+    exact.assert_called_once();self.assertFalse(exact.call_args.kwargs['enrich_result']);self.assertIn('Exact challenge quest tiers',result['details'])
+   else:exact.assert_not_called()
+ def test_required_arena_quests_run_when_optional_arena_is_disabled(self):
+  for steps in ([],['quests'],['quests','arena']):
+   session=Session();session.profile.update(serverTime=1,roster=[]);value=(session.profile,dict(results=[]))
+   with self.subTest(steps=steps),ExitStack() as stack:
+    for module,name in ((smart.objectives,'run'),(smart.questcombat,'run'),(questcomplete,'run'),(smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.fleet,'quest_upgrades'),(smart.questcollection,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.challenge_quests,'targets',return_value=[]))
+    stack.enter_context(patch.object(smart.arena,'quest_run_needed',return_value=True))
+    required=stack.enter_context(patch.object(smart.arena,'run',return_value=value))
+    _,result=smart.run(session,dict(steps=steps,autoResources=False,autoFarming=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
+   self.assertIsNone(result['error'])
+   if steps:
+    required.assert_called_once()
+    self.assertEqual(required.call_args.args[1].get('questOnly',False),'arena' not in steps)
+   else:required.assert_not_called()
+
+ def test_farmed_quest_shards_activate_and_resume_combat_without_enabling_disabled_farming(self):
+  import unlocks
+  for enabled in (False,True):
+   s=Session();s.profile.update(serverTime=1,roster=[]);s.profile['currencies']+=[dict(type=1,quantity=1000)]
+   value=(s.profile,dict(results=[]));order=[];earned={'shards':False,'owned':False}
+   with self.subTest(farming=enabled),ExitStack() as stack:
+    for module,name in ((smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.fleet,'quest_upgrades'),(smart.questcollection,'run'),(smart.scavenger,'run'),(smart.shop,'buy'),(smart.lightspeed,'run'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    upgrades=stack.enter_context(patch.object(smart.upgrades,'run',return_value=value))
+    stack.enter_context(patch.object(smart.modquests,'credit_reserve',return_value=0))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.objectives,'unlock_targets',return_value={'GREEDO'}))
+    stack.enter_context(patch.object(smart.objective_resources,'needs',return_value={}))
+    def farm(*args,**kwargs):order.append('farm');earned['shards']=True;return value
+    farming=stack.enter_context(patch.object(smart.objective_resources,'farm',side_effect=farm))
+    stack.enter_context(patch.object(unlocks,'unlock_quote',side_effect=lambda *a,**k:dict(count=int(earned['shards'] and not earned['owned']))))
+    def activate(*args,**kwargs):order.append('activate');earned['owned']=True;return s.profile,dict(results=[],unlocked=1,creditsSpent=100)
+    activation=stack.enter_context(patch.object(unlocks,'unlock_available',side_effect=activate))
+    def combat(*args,**kwargs):order.append('combat-after' if earned['owned'] else 'combat-before');return value
+    stack.enter_context(patch.object(smart.questcombat,'run',side_effect=combat))
+    _,result=smart.run(s,dict(steps=['quests'],autoUpgrades=True,autoResources=True,autoFarming=enabled,prioritizeQuests=False,upgradeCreditLimit=200,shipCreditLimit=0,crystalLimit=0),lambda _:None)
+   self.assertIsNone(result['error'],result)
+   if enabled:
+    self.assertLess(order.index('farm'),order.index('activate'));self.assertLess(order.index('activate'),order.index('combat-after'))
+    self.assertEqual(activation.call_args.kwargs['credit_limit'],200)
+    self.assertEqual(upgrades.call_args.args[1]['creditLimit'],100)
+   else:farming.assert_not_called();activation.assert_not_called();self.assertNotIn('combat-after',order)
+ def test_quest_prerequisite_activation_precedes_battles_and_obeys_remaining_limits(self):
+  import unlocks
+  for enabled in (False,True):
+   s=Session();s.profile.update(serverTime=1,roster=[]);s.profile['currencies']+=[dict(type=1,quantity=1000),dict(type=19,quantity=500)]
+   value=(s.profile,dict(results=[]));order=[]
+   with self.subTest(upgrades=enabled),ExitStack() as stack:
+    for module,name in ((smart.free_rewards,'claim_all_free'),(smart.modquests,'run'),(smart.fleet,'quest_upgrades'),(smart.questcollection,'run'),(questcomplete,'run')):stack.enter_context(patch.object(module,name,return_value=value))
+    stack.enter_context(patch.object(smart.lightspeed,'run',return_value=(s.profile,dict(results=[],creditsSpent=30))))
+    stack.enter_context(patch.object(smart.upgrades,'run',return_value=value))
+    stack.enter_context(patch.object(smart.objectives,'overview',return_value=[]))
+    stack.enter_context(patch.object(smart.objectives,'unlock_targets',return_value={'GREEDO'}))
+    previews=[]
+    def quote(initial,profile,**kwargs):previews.append(profile);return dict(count=1)
+    stack.enter_context(patch.object(unlocks,'unlock_quote',side_effect=quote))
+    def activate(*args,**kwargs):order.append('activate');return (s.profile,dict(results=[],creditsSpent=20))
+    activation=stack.enter_context(patch.object(unlocks,'unlock_available',side_effect=activate))
+    def combat(*args,**kwargs):order.append('combat');return value
+    stack.enter_context(patch.object(smart.questcombat,'run',side_effect=combat))
+    _,result=smart.run(s,dict(steps=['quests'],autoUpgrades=enabled,autoResources=False,autoFarming=False,upgradeCreditLimit=200,shipCreditLimit=70),lambda _:None)
+   self.assertIsNone(result['error'],result)
+   if enabled:
+    self.assertLess(order.index('activate'),order.index('combat'))
+    self.assertEqual(activation.call_args.kwargs['credit_limit'],170)
+    self.assertEqual(activation.call_args.kwargs['ship_credit_limit'],70)
+    self.assertEqual(smart.farming.balance(previews[0],1),170)
+   else:activation.assert_not_called()
+ def test_journey_activation_uses_remaining_account_allowances_and_upgrade_toggle(self):
+  import unlocks
+  for enabled in (False,True):
+   session=Session();session.profile.update(serverTime=1,level=85)
+   session.profile['currencies']+=[dict(type=1,quantity=500),dict(type=19,quantity=200)]
+   value=(session.profile,dict(results=[]))
+   with patch.object(smart.events,'run_events',return_value=value),patch.object(smart.lightspeed,'run',return_value=(session.profile,dict(results=[],creditsSpent=30))),patch.object(unlocks,'unlock_quote',return_value=dict(count=1)),patch.object(unlocks,'unlock_available',return_value=(session.profile,dict(results=[],creditsSpent=20))) as activate:
+    _,result=smart.run(session,dict(steps=['events'],autoUpgrades=enabled,upgradeCreditLimit=100,shipCreditLimit=50),lambda _:None)
+   self.assertIsNone(result['error'],result)
+   if enabled:
+    self.assertEqual(activate.call_args.kwargs['credit_limit'],70)
+    self.assertEqual(activate.call_args.kwargs['ship_credit_limit'],50)
+    self.assertIn('JEDIKNIGHTREVAN',activate.call_args.kwargs['bases'])
+   else:activate.assert_not_called()
+
  def test_explicit_credit_and_ship_caps_survive_automatic_resource_mode(self):
   s=Session();s.profile.update(level=85,serverTime=1);s.profile['currencies']+=[dict(type=1,quantity=1000),dict(type=19,quantity=500)]
   caps=[];value=(s.profile,dict(results=[]))
