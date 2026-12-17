@@ -1,6 +1,6 @@
 // Read-only cached-account full-app QA. Every request is fulfilled locally;
 // no original helper/game request or persistence write reaches a service.
-import fs from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';import {chromium} from '@playwright/test';
+import fs from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';import {chromium} from '../tests/browser-test-support.js';
 const root=process.cwd(),work=path.join(root,'work/scene-lazy-startup'),build=path.resolve(root,process.env.SCENE_STARTUP_BUILD||'work/scene-lazy-startup/build'),origin='https://startup-fixture.invalid',prefix='/starwars/';
 const fixturePath=process.env.SCENE_STARTUP_FIXTURE||path.join(process.env.LOCALAPPDATA,'SWGoHBrowserCompanion/private-hosting/handoff-final-idle-status.json'),raw=await fs.readFile(fixturePath),status=JSON.parse(raw);status.nonce='offline-startup-fixture';await fs.mkdir(work,{recursive:true});
 const patrons=JSON.parse(await fs.readFile('assets/cantina/patrons/manifest.json')),classicBases=patrons.actors.flatMap(a=>[a.model,a.animation].filter(Boolean).map(n=>path.basename(n).replace(/\.[^.]+$/,''))),classicPath=p=>/\/cantina(?:-[A-Za-z0-9_-]+)?\.glb$/.test(p)||p.includes('/cantina/patrons/')||classicBases.some(n=>p.includes('/'+n+'.')||p.includes('/'+n+'-'));

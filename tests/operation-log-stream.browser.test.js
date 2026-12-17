@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {build} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('actual loopback SSE updates parent paint/follow while full status is blocked; rewards survive SSE-first dedup',{timeout:60000},async()=>{
  const root=process.cwd(),work=path.join(root,'work','operation-log-stream-browser');

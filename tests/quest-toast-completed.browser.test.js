@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {build,preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('native popup caps66/5 to5/5, queues only one completion, keeps reload baselines silent and emits each account claim once',{timeout:120000},async()=>{
  const root=fileURLToPath(new URL('../',import.meta.url)),outDir='work/quest-toast-completed-build',work=new URL('../work/quest-toast-completed/',import.meta.url);

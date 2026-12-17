@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import {createServer} from 'node:http';import {build} from 'vite';import {chromium} from '@playwright/test';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import {createServer} from 'node:http';import {build} from 'vite';import {chromium} from './browser-test-support.js';
 test('real native roster user picks alone emit owner-resolvable click handles, with privacy and stale-scope guards',{timeout:90000},async()=>{
  const root=process.cwd(),work=path.join(root,'work/roster-room-character-click'),outDir=path.join(work,'build');await fs.mkdir(work,{recursive:true});
  const html=`<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body,#room{width:100%;height:100%;margin:0;overflow:hidden}</style><div id="room"></div><script type="module">

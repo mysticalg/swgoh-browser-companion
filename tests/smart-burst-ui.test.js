@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 import {nativeSimBurstSettings,supportsNativeSimBursts} from '../smart-burst-settings.js';
 
 test('unsupported or running helpers never receive the new Smart payload key',()=>{

@@ -64,7 +64,7 @@ test('caller cancel, explicit clear, byte/file budgets and canonical resolver fa
 });
 
 test('actual unchanged native factory renders identical room/pose/pixels through cached private-prefix transport and disposes', {timeout: 120000}, async () => {
-  const {chromium} = await import('@playwright/test'), work = path.join(root, 'work/modern-static-load');await fs.mkdir(work, {recursive: true});const requests = [], errors = [], failures = [], blocked = [];
+  const {chromium} = await import('./browser-test-support.js'), work = path.join(root, 'work/modern-static-load');await fs.mkdir(work, {recursive: true});const requests = [], errors = [], failures = [], blocked = [];
   const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#17151c}canvas{display:block}</style><script type="importmap">{"imports":{"three":"/starwars/vendor/three.module.js"}}</script><script type="module">
 import * as THREE from 'three';import {createModernCantinaRoom as original} from '/starwars/assets/cantina-modern-runtime/room.mjs';import {createModernCantinaRoom as cached} from '/starwars/modern-cantina-cached-room.js';
 const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(1280,720);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x17151c);document.body.append(renderer.domElement);let room,scene,camera,mode;const references=new Map();

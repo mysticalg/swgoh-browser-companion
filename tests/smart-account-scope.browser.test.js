@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,writeFile} from 'node:fs/promises';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('actual Smart buttons and shared dispatcher bind the selected header account despite stale global All alts state',{timeout:60000},async()=>{
  const roster=await readFile(new URL('../account-roster.js',import.meta.url),'utf8');

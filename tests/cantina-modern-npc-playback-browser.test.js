@@ -7,8 +7,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 test('both exact NPCs: native skin numerics, visible fixed-camera pixels and parent ownership',async()=>{
  const root=resolve(fileURLToPath(new URL('../',import.meta.url))),work=resolve(root,'work/cantina-modern-npc-playback');
- const lib=process.env.CANTINA_MODERN_NODE_MODULES||'E:/codex/2026-12-12/swgoh-local-testing/outputs/swgoh-browser/node_modules';
- const {chromium}=await import(pathToFileURL(resolve(lib,'@playwright/test/index.mjs')).href);
+ const lib=process.env.CANTINA_MODERN_NODE_MODULES||resolve('node_modules');
+ const {chromium}=await import('./browser-test-support.js');
  const allowed=['/assets/cantina-modern/','/assets/cantina-modern-runtime/','/assets/cantina-modern-engine-globals/','/assets/cantina-modern-npc-playback/'];
  const server=createServer(async(req,res)=>{
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname),base;

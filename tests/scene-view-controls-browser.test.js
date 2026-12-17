@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('compact native-font scene controls: keyboard, actual pending/rollback, late readiness, mobile and cleanup', {timeout: 60000}, async () => {
   const root = fileURLToPath(new URL('../', import.meta.url)), screenshots = path.join(os.tmpdir(), 'swgoh-scene-view-controls-qa');

@@ -6,8 +6,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve,sep,extname} from 'node:path';
 
 test('one isolated browser renders original Modern scene with no game/helper requests',async()=>{
- const lib=process.env.CANTINA_MODERN_NODE_MODULES||'E:/codex/2026-12-12/swgoh-local-testing/outputs/swgoh-browser/node_modules';
- const {chromium}=await import(pathToFileURL(resolve(lib,'@playwright/test/index.mjs')).href);
+ const lib=process.env.CANTINA_MODERN_NODE_MODULES||resolve('node_modules');
+ const {chromium}=await import('./browser-test-support.js');
  const root=fileURLToPath(new URL('../assets/cantina-modern/',import.meta.url));
  const work=fileURLToPath(new URL('../work/cantina-modern/',import.meta.url));
  const server=createServer(async(req,res)=>{

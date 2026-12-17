@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {build, preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 import {projectConfirmedRosterScope} from '../roster-room/projection.js';
 
 test('actual eight-account collection renders all admissible original source poses with native species scale and bounded resources', {timeout: 240000}, async t => {

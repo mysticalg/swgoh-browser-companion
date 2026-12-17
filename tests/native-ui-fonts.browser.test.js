@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('native body, headings, controls, output and SVG use actual loaded game fonts without changing compact metrics', {timeout: 60000}, async () => {
   const fixture = `<!doctype html><html><head><meta charset="utf-8">

@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';
 import {loadModernHomeCatalogue,resolveModernHomeState,describeAuthoredHomeCamera,nativeYawFromScroll,sampleAuthoredHomeEase,CATALOGUE_SHA256} from '../assets/cantina-modern-home-state/home-state.mjs';
 import {packFog} from '../assets/cantina-modern-engine-globals/inputs.mjs';
-const lib=process.env.CANTINA_MODERN_NODE_MODULES||'E:/codex/2026-12-12/swgoh-local-testing/outputs/swgoh-browser/node_modules',T=await import(pathToFileURL(resolve(lib,'three/build/three.module.js')).href);
+const lib=process.env.CANTINA_MODERN_NODE_MODULES||resolve('node_modules'),T=await import(pathToFileURL(resolve(lib,'three/build/three.module.js')).href);
 const raw=await readFile('assets/cantina-modern-home-state/catalogue.json'),c=JSON.parse(raw),native=JSON.parse(await readFile('work/cantina-modern-home-state/native-numerical-checks.json'));
 const context={THREE:T,viewport:{width:1461,height:822},state:'constructor-default-entry',cameraStack:{scope:'pinned-rig-only',soloCamera:null,brainOverride:false,timelineOverride:false,priorities:{VCam_ArcMain:50,VCam_CloseUp:10}},sceneContext:{resourceHandleClass:'RC.SceneResourceHandle',requestedSceneName:'scene.home_scene',renderSettingsSceneKey:'main'}};
 

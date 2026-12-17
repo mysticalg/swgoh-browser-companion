@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('actual presented GPU pixels preserve raw native Gamma RGB without altering standard actors', {timeout:60000}, async()=>{
   const root=new URL('../',import.meta.url),errors=[],requests=[];

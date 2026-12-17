@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {build,preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 import {fileURLToPath} from 'node:url';
 
 test('isolated offscreen GLTF/mixer fixture renders all 18 bindings, blocks RPC and releases actions',async()=>{

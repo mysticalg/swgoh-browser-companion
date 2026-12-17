@@ -10,8 +10,8 @@ import {fogFactor} from '../assets/cantina-modern-engine-globals/inputs.mjs';
 test('original native globals -> b904 GPU float pixels and fixed-camera corroboration',async()=>{
  const root=resolve(fileURLToPath(new URL('../',import.meta.url))),work=resolve(root,'work/cantina-modern-engine-globals');
  const catalogue=JSON.parse(await readFile(resolve(root,'assets/cantina-modern-engine-globals/catalogue.json')));
- const lib=process.env.CANTINA_MODERN_NODE_MODULES||'E:/codex/2026-12-12/swgoh-local-testing/outputs/swgoh-browser/node_modules';
- const {chromium}=await import(pathToFileURL(resolve(lib,'@playwright/test/index.mjs')).href);
+ const lib=process.env.CANTINA_MODERN_NODE_MODULES||resolve('node_modules');
+ const {chromium}=await import('./browser-test-support.js');
  const server=createServer(async(req,res)=>{
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname),base;
   if(path.startsWith('/starwars/'))path=path.slice(9);

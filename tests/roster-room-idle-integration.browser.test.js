@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createServer} from 'node:http';
 import {build} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('real provider native skin cycles produce visible GPU motion with original textures, pause and clean teardown', {timeout:120000},async()=>{
  const root=process.cwd(),work=path.join(root,'work/roster-room-idle-integration/browser'),outDir=path.join(work,'build');await fs.mkdir(work,{recursive:true});

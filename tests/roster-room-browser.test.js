@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build, preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 import {createHash} from 'node:crypto';
 import {projectConfirmedRosterScope} from '../roster-room/projection.js';
 

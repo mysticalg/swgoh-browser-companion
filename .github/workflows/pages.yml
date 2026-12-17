@@ -75,5 +75,7 @@ jobs:
           python -m unittest discover -s tests -p test_journey_rounds.py -q
           python -m unittest discover -s tests -p test_journey_defense.py -q
       - run: npm ci
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build

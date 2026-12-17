@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {attachModernNativeNpcPlayback,sampleB7Pose,MANIFEST_SHA256} from '../assets/cantina-modern-npc-playback/playback.mjs';
-const lib=process.env.CANTINA_MODERN_NODE_MODULES||'E:/codex/2026-12-12/swgoh-local-testing/outputs/swgoh-browser/node_modules';
+const lib=process.env.CANTINA_MODERN_NODE_MODULES||resolve('node_modules');
 const T=await import(pathToFileURL(resolve(lib,'three/build/three.module.js')).href);
 const root=resolve('.'),raw=await readFile('assets/cantina-modern-npc-playback/manifest.json'),manifest=JSON.parse(raw);
 const poseRaw=await readFile('assets/cantina-modern-npc-playback/b7n5-idle-poses.f32');

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 // Exercise the real view/OrbitControls/event ordering without building dist or
 // reading accounts. Boxes are interaction fixtures, not native asset evidence.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {build,preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('native presentation uses exact crop/font assets, confirmed feed, bounded slots and safe lifecycle', {timeout:120000},async()=>{
  const root=fileURLToPath(new URL('../',import.meta.url)),work=new URL('../work/quest-toast-presentation/',import.meta.url);await fs.mkdir(work,{recursive:true});

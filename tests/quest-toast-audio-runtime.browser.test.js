@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {build,preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 test('native adapter uses injected context/settings and actual WAV graph offline without speaker playback',{timeout:120000},async()=>{
  const root=fileURLToPath(new URL('../',import.meta.url)),work=new URL('../work/quest-toast-audio-runtime/',import.meta.url);await fs.mkdir(work,{recursive:true});
  await build({configFile:false,root,base:'/',logLevel:'error',build:{outDir:'work/quest-toast-audio-runtime-build',emptyOutDir:true,rollupOptions:{input:fileURLToPath(new URL('./fixtures/quest-toast-audio-runtime/index.html',import.meta.url))}}});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('manual Territory War signup uses the rendered saved account and shows joined/already/closed results',{timeout:45000},async()=>{
  const files=new Map(await Promise.all(['guild-management-ui.js','account-social-client.js','companion-endpoint.js'].map(async name=>['/'+name,(await readFile(new URL('../'+name,import.meta.url),'utf8')).replace(/^import .*\.css';\r?$/gm,'')])));

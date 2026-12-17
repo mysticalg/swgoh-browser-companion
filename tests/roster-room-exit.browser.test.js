@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import {build,preview} from 'vite';import {chromium} from '@playwright/test';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import {build,preview} from 'vite';import {chromium} from './browser-test-support.js';
 
 test('visible Return action and Escape call the real owner transition, serialize exits and survive rejection/reentry', {timeout:60000}, async()=>{
   const html=`<!doctype html><title>Roster Room exit fixture</title><style>html,body,#room{width:100%;height:100%;margin:0;overflow:hidden}</style><main id="room"></main><script type="module">

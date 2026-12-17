@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {build,preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 import {dashboardTaskTarget} from '../accounts-dashboard.js';
 
 test('dashboard navigation maps existing shortcuts without substituting action endpoints',()=>{

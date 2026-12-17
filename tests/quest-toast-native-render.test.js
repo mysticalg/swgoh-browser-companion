@@ -7,7 +7,7 @@ import {resolve,extname,sep} from 'node:path';
 
 test('isolated native asset preview loads original font and montage with no external requests',async()=>{
  const {chromium}=await import(process.env.QUEST_TOAST_PLAYWRIGHT_ROOT
-  ?pathToFileURL(resolve(process.env.QUEST_TOAST_PLAYWRIGHT_ROOT,'index.mjs')).href:'@playwright/test');
+  ?pathToFileURL(resolve(process.env.QUEST_TOAST_PLAYWRIGHT_ROOT,'index.mjs')).href:'./browser-test-support.js');
  const root=fileURLToPath(new URL('../assets/quest-toast-native/',import.meta.url));
  const work=fileURLToPath(new URL('../work/quest-toast-native/',import.meta.url));
  const types={'.html':'text/html','.png':'image/png','.ttf':'font/ttf','.json':'application/json'};

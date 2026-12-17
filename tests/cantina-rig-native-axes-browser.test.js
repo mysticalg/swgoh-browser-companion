@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),folder=path.join(root,'work/cantina-rig-native-axes');
 test('exact native-axis poses render on original models without requests or page errors',{skip:!process.argv.includes('--capture')},async()=>{
  await fs.mkdir(folder,{recursive:true});

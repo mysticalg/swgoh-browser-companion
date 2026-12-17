@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build, preview} from 'vite';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('actual corrected native inspector idle: orbit/zoom/pause/reduced motion, exact reentry and cleanup', {timeout: 90000}, async () => {
   const root = fileURLToPath(new URL('../', import.meta.url)), work = path.join(root, 'work/roster-inspector-native-motion');await fs.mkdir(work, {recursive: true});

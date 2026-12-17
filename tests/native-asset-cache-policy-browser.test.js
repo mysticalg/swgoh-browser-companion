@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
-import {chromium} from '@playwright/test';
+import {chromium} from './browser-test-support.js';
 
 test('local browser cache semantics: default revalidates mutable URLs; force-cache behavior is explicit', {timeout:30000}, async () => {
   let version = 'one';const calls = [];

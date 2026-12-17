@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createHash} from 'node:crypto';import * as T from 'three';
 import {numericRig} from '../tools/shared_humanoid_walk_test_rig.mjs';
 import {createModernSharedWalkAssets,prepareModernSharedMandalorian,SHARED_MANDALORIAN_MODEL} from '../modern-cantina-shared-walk.js';
-import {modernMandalorianContract} from '../work/modern-cantina-shared-walk/parent-contract/modern-cantina-motion.js';
+import {modernMandalorianContract} from '../modern-cantina-motion.js';
 import {patchWander} from '../tools/modern_cantina_shared_walk_patch.mjs';
 const read=p=>fs.readFileSync(p),sha=b=>createHash('sha256').update(b).digest('hex'),base='work/modern-cantina-shared-walk/',entry={definition:'THEMANDALORIAN',modelKey:'mandalorian',account:{rosterConfirmed:true,ownedDefinitions:['THEMANDALORIAN']}};
 function assets(){return createModernSharedWalkAssets({baseURL:'http://fixture/starwars/',resolveAsset:p=>'/starwars/'+p,fetcher:async(url,opts)=>{assert.equal(opts.method,'GET');const b=read(new URL(url).pathname.slice(10));return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)};}});}

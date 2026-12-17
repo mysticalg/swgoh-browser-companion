@@ -8,8 +8,8 @@ import {evaluateNativePixelAssembly} from '../tools/cantina_modern_runtime_shade
 
 test('Modern runtime: source skin, visible motion, private subpath, cancellation and teardown',async()=>{
  const root=resolve(fileURLToPath(new URL('../',import.meta.url))),work=resolve(root,'work/cantina-modern-runtime');
- const lib=process.env.CANTINA_MODERN_NODE_MODULES||'E:/codex/2026-12-12/swgoh-local-testing/outputs/swgoh-browser/node_modules';
- const {chromium}=await import(pathToFileURL(resolve(lib,'@playwright/test/index.mjs')).href);
+ const lib=process.env.CANTINA_MODERN_NODE_MODULES||resolve('node_modules');
+ const {chromium}=await import('./browser-test-support.js');
  const requests=[];
  const server=createServer(async(req,res)=>{
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);

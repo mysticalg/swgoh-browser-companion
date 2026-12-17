@@ -7,7 +7,7 @@ import {resolve,sep,extname} from 'node:path';
 
 test('browser decodes all original quest media at their source formats without audible playback',async()=>{
  const {chromium}=await import(process.env.QUEST_TOAST_PLAYWRIGHT_ROOT
-  ?pathToFileURL(resolve(process.env.QUEST_TOAST_PLAYWRIGHT_ROOT,'index.mjs')).href:'@playwright/test');
+  ?pathToFileURL(resolve(process.env.QUEST_TOAST_PLAYWRIGHT_ROOT,'index.mjs')).href:'./browser-test-support.js');
  const root=fileURLToPath(new URL('../assets/quest-toast-native/audio/',import.meta.url));
  const work=fileURLToPath(new URL('../work/quest-toast-native/audio/',import.meta.url));
  const manifest=JSON.parse(await readFile(resolve(root,'manifest.json'),'utf8'));

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import {build} from 'vite';import {chromium} from '@playwright/test';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import {build} from 'vite';import {chromium} from './browser-test-support.js';
 test('generated private-host UI and displayed native quest cues share one trusted-unlocked context, complete layers and stop semantics',{timeout:60000},async()=>{
  const root=process.cwd(),work=path.join(root,'work/private-native-sfx'),outDir=path.join(work,'build');await fs.mkdir(work,{recursive:true});
  const html=`<!doctype html><meta charset="utf-8"><meta name="swgoh-companion-base" content="/game/"><link rel="icon" href="data:,"><button id="unlock">Enable sound</button><dialog></dialog><script type="module">
