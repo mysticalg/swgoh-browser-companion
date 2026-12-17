@@ -46,6 +46,7 @@ import journey_move_finish as move_finish
 import journey_shields as shields
 import journey_cooldown_recovery as cooldown_recovery
 import journey_squad_blackboard as squad_blackboard
+import journey_blackboard_loop as blackboard_loop
 import journey_damage_modifiers as damage_modifiers
 import journey_recovery_modifiers as recovery_modifiers
 import journey_battle_type_query as battle_type_query
@@ -194,18 +195,25 @@ MOD_STATS.update(ATTACK_CRITICAL_NEGATE_PERCENT_ADDITIVE=35,ABILITY_CRITICAL_NEG
 # Native16 is damage bonus; native59/protocol53 aliases both crit chances.
 MOD_STATS.update(CRITICAL_DAMAGE=16,CRITICAL_CHANCE_PERCENT_ADDITIVE=53)
 MOD_STATS.update(HEALTH_STEAL=27,EVASION_NEGATE_PERCENT_ADDITIVE=52)
-SUPPORTED={1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,27,29,32,33,35,36,41,42}
+SUPPORTED={1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,27,29,32,33,35,36,41,42,46}
 with gzip.open(Path(__file__).with_name('stat-query-catalogue.json.gz'),'rt',encoding='utf8') as f:STAT_QUERY_DATA=json.load(f)
 QUERY_STATS={name:row['protocol'] for name,row in STAT_QUERY_DATA['stats'].items()}
 GATES={'CONTEXTUAL_EXECUTE','CONTEXTUAL_SKIP'}
 PARAMS={1:{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE','NO_KILL','NO_HEALTH_STEAL','NO_COUNTER_ATTACK'},2:{'HEALTH','SHIELD','SPEED_FILL','ABILITY_COOLDOWN','RECOVER_ABILITIES_TAG','CONTEXT_MAX_MULTIPLIER'},3:{'FORCE_DEBUFF','UNRESISTABLE'},4:{'FORCE_DEBUFF','UNRESISTABLE'},5:{'DISPELL_ALL','UNRESISTABLE'},6:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},8:set(MOD_STATS)|{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE','CONTEXT_MAX_MULTIPLIER'},9:{'FORCE_DEBUFF','FORCE_BUFF','UNRESISTABLE'},11:{'CONDITIONAL_FILTER'},12:set(QUERY_STATS),20:{'MAX_HEALTH','MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'},21:{'BLACKBOARD_OVERRIDE'},22:set(),27:{'VICTORY','DEFEAT','DRAW'}}
+CREATOR_DAMAGE_EFFECTS=frozenset(('basicability_pirateatst_coliseum_dot_damage',
+ 'basicability_pirateatst_coliseum_dot_damage_percenthealthresistant',
+ 'specialability_pirateatst01_coliseum_expose_damage',
+ 'specialability_pirateatst01_coliseum_expose_damage_percenthealthresistant'))
+PARAMS[1].add('SOURCE_OVERRIDE_CREATOR')
 PARAMS[8].add('CONTEXTUAL_FILTER')
 # The shared base filter precedes concrete persistent-handler dispatch too.
 PARAMS[9].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
 PARAMS[2].update(('UNRESISTABLE','PRIORITY'))
 # Base ApplyToValidTargets13DE744..13DE7D6 applies this filter before
 # concrete-module dispatch, including Expose's type6 immunity marker.
-PARAMS[6].add('CONDITIONAL_FILTER')
+# Both flags are applied by the common ApplyToValidTargets13DE638..7D6
+# before the concrete tag module; neither changes tag persistence semantics.
+PARAMS[6].update(('CONDITIONAL_FILTER','CONTEXTUAL_FILTER'))
 PARAMS[5].update(('CONTEXTUAL_FILTER','CONDITIONAL_FILTER'))
 PARAMS[25]=set()
 PARAMS[29]={'INCOMING','OUTGOING','UNRESISTABLE'}
@@ -218,6 +226,7 @@ BLACKBOARD_COMPARISONS=('EQUAL',*RELATIONAL_QUERIES,'NOT_EQUAL')
 PARAMS[22].update(BLACKBOARD_COMPARISONS)
 PARAMS[11].add('COUNT_ACTIVE_EFFECTS')
 PARAMS[21].add('CONTEXT_MAX_MULTIPLIER')
+PARAMS[46]=set()
 PARAMS[42]={'MAX_STAT_LIMIT','MIN_STAT_LIMIT'}
 PARAMS.update({kind:values for kind,values in squad_blackboard.PARAMS.items() if kind!=43})
 # Native ConditionStatus supports these subscriptions, while their separate
@@ -266,7 +275,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==32:
   try:battle_type_query.validate_effect(e)
   except battle_type_query.UnsupportedBattleTypeQuery as error:raise UnsupportedCombat(str(error)+': '+id) from error
- if kind in (21,22,35,36,41,42):
+ if kind in (21,22,35,36,41,42,46):
   if not isinstance(e.get('blackboardName'),str) or not e['blackboardName']:raise UnsupportedCombat('Missing native blackboard name: '+id)
   if e.get('applyType',1)!=1:raise UnsupportedCombat('Resistible blackboard operation: '+id)
  elif e.get('blackboardName'):raise UnsupportedCombat('Unexpected native blackboard name: '+id)
@@ -275,7 +284,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
   if amount(e,'multiplierAmountDecimal') or amount(e,'contextMultiplierDecimal') or e.get('contextIndex'):
    raise UnsupportedCombat('Contextual native blackboard limits are not implemented: '+id)
  if any(type(i)!=int or i<0 for i in e.get('contextIndex',[])):raise UnsupportedCombat('Invalid effect context: '+id)
- if kind not in (1,2,7,8,21,22,29,33,35,36,41) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
+ if kind not in (1,2,7,8,21,22,29,33,35,36,41,46) and amount(e,'contextMultiplierDecimal'):raise UnsupportedCombat('Numeric result context: '+id)
  if kind==5:
   if e.get('applyType',1)!=1 and 'UNRESISTABLE' not in params:raise UnsupportedCombat('Resistible dispel requires native resistance execution: '+id)
   affected=e.get('effectedTag',[])
@@ -291,8 +300,9 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==1 and (len(params&{'ATTACK_DAMAGE','ABILITY_POWER'})>1 or not params&{'ATTACK_DAMAGE','ABILITY_POWER','DAMAGE_HEALTH_PERCENTAGE'}):raise UnsupportedCombat('Ambiguous source damage: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and (e.get('applyType',1)!=1 or amount(e,'resultVarianceDecimal')):raise UnsupportedCombat('Only unavoidable fixed percentage damage is verified: '+id)
  if kind==1 and 'DAMAGE_HEALTH_PERCENTAGE' in params and amount(e,'additiveAmountDecimal'):raise UnsupportedCombat('Percentage damage additive/context interaction is not implemented: '+id)
+ if kind==1 and 'SOURCE_OVERRIDE_CREATOR' in params and (id not in CREATOR_DAMAGE_EFFECTS or not {'DAMAGE_HEALTH_PERCENTAGE','NO_COUNTER_ATTACK','NO_HEALTH_STEAL'}<=params or e.get('damageType',1)!=1):raise UnsupportedCombat('Creator override is qualified only for fixed untyped percentage damage without counters or health steal: '+id)
  if kind==1 and (e.get('damageType',1) not in (1,2,3) or amount(e,'resultVarianceDecimal')<0):raise UnsupportedCombat('Unknown damage/variance: '+id)
- if kind not in (1,2,5,7,8,18,20,21,22,29,33,35,36,41,42) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
+ if kind not in (1,2,5,7,8,18,20,21,22,29,33,35,36,41,42,46) and any(amount(e,k) for k in ('additiveAmountDecimal','multiplierAmountDecimal')):raise UnsupportedCombat('Unexpected numeric modifier: '+id)
  if kind==18 and (len(params&{'MAX_HEALTH','MAX_SHIELD'})!=1 or e.get('applyType',1)!=1 or amount(e,'additiveAmountDecimal')<0 or amount(e,'multiplierAmountDecimal')<0):raise UnsupportedCombat('Unsupported native bonus-protection grant: '+id)
  if kind==25 and e.get('applyType',1)!=1:raise UnsupportedCombat('Only unavoidable native cooldown queries are implemented: '+id)
  if kind==26:
@@ -309,7 +319,7 @@ def validate_effect(effects,id,path=(),*,defer_triggered_effects=False):
  if kind==8 and len(params&set(MOD_STATS))!=1:raise UnsupportedCombat('Unsupported stat modification: '+id)
  if kind==20 and ('MAX_HEALTH' not in params or len(params&{'MIN_HEALTH_LIMIT','MAX_HEALTH_LIMIT'})!=1):raise UnsupportedCombat('Unsupported health limit: '+id)
  if kind==27 and len(params&{'VICTORY','DEFEAT','DRAW'})!=1:raise UnsupportedCombat('Ambiguous scripted resolution: '+id)
- if kind!=9 and e.get('effectReference'):raise UnsupportedCombat('Leaf effect has children: '+id)
+ if kind not in (9,46) and e.get('effectReference'):raise UnsupportedCombat('Leaf effect has children: '+id)
  if kind==9 and not e.get('triggerCondition') and (e.get('descriptiveTag') or e.get('expirationCondition')):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
  for target in e.get('target',[]):
   copy=deepcopy(target);copy['statValue']=[]
@@ -621,12 +631,13 @@ class CombatRuntime:
      # event's associate. It is independent of the UI-selected target.
      # Persistent.ApplyEffect1AEE6CB passes the affected holder as owner.
      # Creator retains the original applier, but only explicit source/stat
-     # override flags substitute it; those flags are currently guarded.
+     # override flags substitute it; only the four Pirate percentage leaves
+     # currently admit the creator source path.
      try:
       for ref in e.get('effectReference',[]):
        validate_effect(self.data['effect'],ref['id'],defer_triggered_effects=self.defer_triggered_effects)
        if isinstance(tape,SeededDecisions):self._seeded_triggered_child(ref,u,p,selected,context,tape,associated)
-       else:self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,condition_target=associated,stacking_line=p.stacking_line,effect_reference=ref)
+       else:self._effect(ref['id'],u.id,selected,context,ref.get('contextIndex',[]),tape,condition_target=associated,stacking_line=p.stacking_line,effect_reference=ref,creator_id=p.source)
      finally:
       if isinstance(tape,SeededDecisions):self._seeded_trigger_keys.pop()
      status.reset()
@@ -1557,7 +1568,10 @@ class CombatRuntime:
   if int(value)>0:self._emit(14,u.id,associated=associated,event_tags=effect_tags)
   return actual
 
- def _damage(self,e,source,target,tape,context_value=0.0):
+ def _damage(self,e,source,target,tape,context_value=0.0,*,stat_attacker=None):
+  # DamageModule13DA071..13DA0D8 independently selects source(bit35) and
+  # stat attacker(bit36). Only the source override is currently admitted.
+  stat_attacker=source if stat_attacker is None else stat_attacker
   dtype=e.get('damageType',1);params=set(e.get('param',[]));id=e['id']
   if getattr(self,'native_input_connected',False) is True and getattr(self,'native_input_battle_type',None)==11 and self.native_source_damage_settings is None:raise UnsupportedCombat('Connected Coliseum damage requires actual level/Era/relic source settings')
   closed_counter=isinstance(tape,SeededDecisions) and self.native_ability_context is not None and self.native_ability_context['counterWindowOpen'] is False
@@ -1568,12 +1582,12 @@ class CombatRuntime:
   effect_tags=[r['tag'] for r in e.get('descriptiveTag',[])]
   # Native13DA32F dispatches PRE_DAMAGE before querying damage and crit stats.
   self._emit(71,source.id,associated=target.id,event_tags=effect_tags)
-  base=source.stat(6 if 'ATTACK_DAMAGE' in params else 7)
+  base=stat_attacker.stat(6 if 'ATTACK_DAMAGE' in params else 7)
   if self.native_source_damage_settings is None:
    source_value=persistent.numeric_amount(base,amount(e,'additiveAmountDecimal'),amount(e,'multiplierAmountDecimal'))
   else:
    has_stat=bool(params&{'ATTACK_DAMAGE','ABILITY_POWER'})
-   try:source_value=source_damage.process_source_damage(base if has_stat else None,amount(e,'multiplierAmountDecimal'),amount(e,'additiveAmountDecimal'),has_source_stat=has_stat,attacker=self._native_source_damage_inputs(source),target=self._native_source_damage_inputs(target),settings=self.native_source_damage_settings,controller_deltas=self.native_source_damage_controller_deltas)
+   try:source_value=source_damage.process_source_damage(base if has_stat else None,amount(e,'multiplierAmountDecimal'),amount(e,'additiveAmountDecimal'),has_source_stat=has_stat,attacker=self._native_source_damage_inputs(stat_attacker),target=self._native_source_damage_inputs(target),settings=self.native_source_damage_settings,controller_deltas=self.native_source_damage_controller_deltas)
    except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
    self.trace.append(dict(action='native source damage calculated',effect=id,source=source.id,target=target.id,isEraUnit=self.native_source_damage_is_era_battle,sourceFactor=source_value))
   # GetContextValue is retained before PRE_DAMAGE (native13DA04F), not
@@ -1582,20 +1596,20 @@ class CombatRuntime:
   if dtype==1 or self.native_allow_chance_mechanics is False:critical=False
   elif self.native_critical_constants is None:critical=tape.boolean(id,target.id,'critical')
   else:
-   chance=unit_critical_chance(source,target,dtype,self.native_critical_constants['physical' if dtype==2 else 'special'])
+   chance=unit_critical_chance(stat_attacker,target,dtype,self.native_critical_constants['physical' if dtype==2 else 'special'])
    roll=tape.integer(id,target.id,'criticalRoll',100);critical=critical_roll(chance,roll)
    self.trace.append(dict(effect=id,action='native critical roll',target=target.id,chance=chance,roll=roll,critical=critical))
   if critical:
    # Original13DA42A dispatches CRIT before querying its damage multiplier.
    self._emit(8,source.id,associated=target.id,event_tags=effect_tags)
-   value=f32(value*critical_multiplier(source.stat(16),target.stat(62)))
+   value=f32(value*critical_multiplier(stat_attacker.stat(16),target.stat(62)))
    if self._damage_critical_stack and target.side=='opponent':
     counter=self._damage_critical_stack[-1];counter[0]=turns.int32(counter[0]+1)
   # Native13DA487 queries current modifiers after CRIT callbacks and before
   # ProcessMitigation13DA49F. PRE_DAMAGE may have installed them just above.
-  value=f32(value*self._native_damage_multiplier(source,target,e))
-  defense=target.stat(8 if dtype==2 else 9);pen=source.stat(10 if dtype==2 else 11)
-  value=f32(value*mitigation(dtype,source.level,defense,pen,source.stat(60)))
+  value=f32(value*self._native_damage_multiplier(stat_attacker,target,e))
+  defense=target.stat(8 if dtype==2 else 9);pen=stat_attacker.stat(10 if dtype==2 else 11)
+  value=f32(value*mitigation(dtype,stat_attacker.level,defense,pen,stat_attacker.stat(60)))
   spread=int(f32(value*amount(e,'resultVarianceDecimal')))
   if isinstance(tape,SeededDecisions) and value>0 and not clock.approximately(amount(e,'resultVarianceDecimal'),0):
    if not 0<=spread<1<<30:raise UnsupportedCombat('Native variance range exceeds a positive int32 bound')
@@ -1604,7 +1618,7 @@ class CombatRuntime:
    offset=tape.get(id,target.id,'variance')
    if type(offset)!=int or not -spread<=offset<=spread:raise UnsupportedCombat('Variance decision is outside native bounds')
    value=f32(value+offset)
-  value=max(1.0,value);bypass=f32(value*max(0,min(1,source.stat(29))))
+  value=max(1.0,value);bypass=f32(value*max(0,min(1,stat_attacker.stat(29))))
   current_shield=turns.int32(target.protection+shields.UnitShieldPool(target).bonus)
   shield=min(float(current_shield),f32(value-bypass));hp=f32(value-shield)
   if 'NO_KILL' in params:hp=max(0,min(hp,target.health-1))
@@ -1623,7 +1637,7 @@ class CombatRuntime:
   if self._counter_frame is None and target.stat(58)>0 and 'NO_COUNTER_ATTACK' not in params and not closed_counter:raise UnsupportedCombat('Counterattack phase inputs are required')
   self._emit(58,source.id,associated=target.id,event_tags=effect_tags)
   if minimum is not None and old>minimum and target.health==minimum:self._emit(63,target.id)
-  self.trace.append(dict(effect=id,action='damage',target=target.id,source=source.id,statAttacker=source.id,contextValue=context_value,contextMultiplier=amount(e,'contextMultiplierDecimal'),sourceFactor=source_value,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
+  self.trace.append(dict(effect=id,action='damage',target=target.id,source=source.id,statAttacker=stat_attacker.id,contextValue=context_value,contextMultiplier=amount(e,'contextMultiplierDecimal'),sourceFactor=source_value,damage=value,hpDamage=-actual,protectionDamage=int(shield),critical=critical))
   if self._counter_frame is not None:self._counter_hit(e,source,target,tape)
   # ApplyAttackDamage1C499DD latches the first positive-HP -> zero transition.
   # KILL17 and OnUnitKilled occur inline, not at death-animation completion.
@@ -1650,8 +1664,8 @@ class CombatRuntime:
   if critical:self._emit(9,target.id,associated=source.id,event_tags=effect_tags)
   target.blackboard['RECENT_DAMAGE_VALUE']=recent_damage;target.blackboard_sources['RECENT_DAMAGE_VALUE']=id
   self._emit(13,target.id,associated=source.id,event_tags=effect_tags)
-  native_records.invoke(self,'BattleDamageRecordDO',source_unit_id=native_records.unit_id(self,source.id),
-   source_owner=0 if source.side=='player' else 1,target_unit_id=native_records.unit_id(self,target.id),
+  native_records.invoke(self,'BattleDamageRecordDO',source_unit_id=native_records.unit_id(self,stat_attacker.id),
+   source_owner=0 if stat_attacker.side=='player' else 1,target_unit_id=native_records.unit_id(self,target.id),
    target_owner=0 if target.side=='player' else 1,damage=value,excess_damage=record_excess,is_crit=critical,
    parent_record=None,target_death_required_for_encounter=target.death_required_for_encounter)
   #DamageApplied13DA838 receives final float damage BEFORE split/truncation,
@@ -1681,7 +1695,7 @@ class CombatRuntime:
   frame.queued.setdefault(target.id,[]).append(chosen)
   self.trace.append(dict(action='counter queued',unit=target.id,target=chosen))
 
- def _effect(self,id,owner,selected,context,indices,tape,source_id=None,condition_target=None,stacking_line=None,effect_reference=None):
+ def _effect(self,id,owner,selected,context,indices,tape,source_id=None,condition_target=None,stacking_line=None,effect_reference=None,creator_id=None):
   e=self.data['effect'][id];params=set(e.get('param',[]));indices=indices or e.get('contextIndex',[])
   if source_id is not None and source_id!=owner:raise UnsupportedCombat('Native source/stat override flags are not implemented')
   if any(type(i)!=int or i<0 or i>=len(context) for i in indices):raise UnsupportedCombat('Native result context index is unavailable')
@@ -1708,6 +1722,8 @@ class CombatRuntime:
    targets=[] if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered else list((tape.target_checkpoint or {}).get('targets',[]))
   else:targets=self._targets(e,owner,selected,selected_ally=selected_ally)
   kind=e['type'];source=self.units[source_id or owner]
+  if creator_id is not None and creator_id not in self.units:raise UnsupportedCombat('Native persistent creator is absent')
+  damage_source=self.units[creator_id] if kind==1 and 'SOURCE_OVERRIDE_CREATOR' in params and creator_id is not None else source
   damage_tracking_current=None
   if kind==1 and self.battle_tracking is not None and self.turn_machine is not None and self.turn_machine.current_unit is not None:damage_tracking_current=self._statistics_unit(self.turn_machine.current_unit)
   if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered:
@@ -1738,7 +1754,7 @@ class CombatRuntime:
    # its admitted amount calculation adds no random draw.
    # BlackboardLimit13D6280 uses that same prepass; admitted type42 is
    # unavoidable and additive-only, so its concrete leaf consumes no draw.
-   if kind not in (1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,27,29,32,33,35,36,41,42) or kind==27 and not native_resolution or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
+   if kind not in (1,2,3,4,5,6,7,8,9,11,12,18,20,21,22,25,26,27,29,32,33,35,36,41,42,46) or kind==27 and not native_resolution or kind==9 and not e.get('triggerCondition'):raise UnsupportedCombat('Native random scheduling for this module is not verified: '+id)
    checkpoint=tape.target_checkpoint
    if checkpoint['effect']!=id or checkpoint['owner']!=owner or any(t not in targets for t in checkpoint['targets']):raise UnsupportedCombat('Native qualified-target checkpoint does not match this effect')
    targets=list(checkpoint['targets'])
@@ -1758,7 +1774,7 @@ class CombatRuntime:
   # ApplyToValidTargets13DEE7F logs once after complete qualification/chance
   # flags and before metrics/concrete target application, even for empty pools.
   native_records.invoke(self,'BattleEffectRecordDO')
-  try:self.criteria.effect(self.units[owner],e,len(targets))
+  try:self.criteria.effect(self.units[owner],e,len(targets),creator_source_verified=kind==1 and 'SOURCE_OVERRIDE_CREATOR' in params)
   except criteria.UnsupportedCriteria as error:raise UnsupportedCombat(str(error)) from error
   if kind==9 and not e.get('triggerCondition'):
    if e.get('descriptiveTag') or e.get('expirationCondition'):raise UnsupportedCombat('Untriggered persistent marker lifetime is not verified: '+id)
@@ -1767,7 +1783,7 @@ class CombatRuntime:
    # AutoTriggerEffect1AEDFD6 creates the actual synthetic condition record
    # before its child graph, even when the server filter suppresses that row.
    native_records.invoke(self,'BattleConditionRecordDO')
-   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id,condition_target,effect_reference=ref)
+   for ref in e.get('effectReference',[]):self._effect(ref['id'],owner,selected,context,ref.get('contextIndex',[]),tape,source_id,condition_target,effect_reference=ref,creator_id=creator_id)
    native_records.invoke(self,'BattleEffectAppliedRecordDO')
    return
   if kind==11:
@@ -1847,6 +1863,23 @@ class CombatRuntime:
    except squad_blackboard.UnsupportedSquadBlackboard as error:raise UnsupportedCombat(str(error)) from error
    self.trace.append(dict(effect=id,action='native squad blackboard applied',type=kind,owner=owner,result=dict(result)))
    context.append(result);return
+  if kind==46:
+   if self.native_blackboard_epsilon is None:raise UnsupportedCombat('Native blackboard loop requires explicit Mathf.Epsilon')
+   result={}
+   for target_id in targets:
+    try:count=blackboard_loop.count(self.units[target_id].blackboard.get(e['blackboardName'],0),amount(e,'additiveAmountDecimal'),amount(e,'contextMultiplierDecimal'),scalar,epsilon=self.native_blackboard_epsilon)
+    except (ValueError,TypeError,OverflowError) as error:raise UnsupportedCombat(str(error)) from error
+    # Concrete13D6BC0 never reads chanceRollFailures, although the base
+    # module has consumed every chance draw before entering this method.
+    for iteration in range(max(0,count)):
+     child_context=[]
+     origin=blackboard_loop.ChildOrigin(owner,e.get('stackingLineOverride') or stacking_line or '')
+     for ref in e.get('effectReference',[]):
+      if isinstance(tape,SeededDecisions):self._seeded_triggered_child(ref,self.units[owner],origin,None,child_context,tape,None)
+      else:self._effect(ref['id'],owner,None,child_context,ref.get('contextIndex',[]),tape,stacking_line=origin.stacking_line,effect_reference=ref)
+    result[target_id]=float(count)
+   self.trace.append(dict(effect=id,action='native blackboard loop executed',owner=owner,result=dict(result)))
+   context.append(result);return
   result={};damage_criticals=[0]
   for target_id in targets:
    target=self.units[target_id]
@@ -1922,7 +1955,7 @@ class CombatRuntime:
     self.trace.append(dict(effect=id,action='native stat queried',target=target_id,stat=stat,value=value))
    elif kind==1:
     self._damage_critical_stack.append(damage_criticals)
-    try:result[target_id]=self._damage(e,source,target,tape,scalar)
+    try:result[target_id]=self._damage(e,damage_source,target,tape,scalar,stat_attacker=source)
     finally:self._damage_critical_stack.pop()
    elif kind==5:
     limit=2147483647 if 'DISPELL_ALL' in params else int(amount(e,'additiveAmountDecimal'))
@@ -2686,7 +2719,7 @@ class CombatRuntime:
   self.trace.append(dict(action='native triggered module initialized',effect=id,owner=holder.id,creator=persistent_effect.source,moveType=5,abilityEvasionReplayed=False))
   deaths_before=set(self.deaths)
   try:
-   self._effect(id,holder.id,None,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line,effect_reference=ref)
+   self._effect(id,holder.id,None,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line,effect_reference=ref,creator_id=persistent_effect.source)
    if (set(self.deaths)!=deaths_before or any(self.units[unit].health>0 for unit in self.deaths)) and not self._all_pending_deaths_scheduled():raise UnsupportedCombat('Seeded triggered death lifecycle continuation is not implemented')
   finally:
    tape.target_checkpoint=previous

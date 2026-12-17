@@ -87,7 +87,7 @@ def bind(plan, *, targeting, source, combat_settings, finish, data):
         if not enabled:
             return None
         values = qualification.delta_table(identity, metadata_version=source.metadata_version,
-            segmented_content_version=source.segmented_content_version)
+            segmented_content_version=source.segmented_content_version, node=plan['mission']['node'])
         return damage.DeltaTable(identity, source.metadata_version, values, source.segmented_content_version)
 
     deltas = damage.ControllerDeltas(relic_enabled, table(source.relic_level_delta_table_id, relic_enabled),

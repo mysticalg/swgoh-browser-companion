@@ -42,6 +42,15 @@ class NativeContextFilterTests(unittest.TestCase):
   r._effect(effect['id'],'zam','a',[{'a':1,'b':2},{'a':-1,'b':-1}],[],j.DecisionTape())
   self.assertEqual((r.units['a'].stat(20),r.units['b'].stat(20)),(0,-.25))
 
+ def test_original_mon_mothma_marker_uses_common_per_target_context_filter(self):
+  for context,expected in [({'zam':1},True),({'zam':-1},True),({'zam':0},False),({'zam':.0000005},False),({'a':1},False)]:
+   with self.subTest(context=context):
+    r=self.runtime();id='leaderability_monmothma01_opt_marker'
+    j.validate_effect(r.data['effect'],id)
+    r._effect(id,'zam','a',[context],[],j.DecisionTape())
+    self.assertEqual(any(p.id==id for p in r.units['zam'].effects),expected)
+    self.assertFalse(any(p.id==id for name in ('a','b') for p in r.units[name].effects))
+
  def test_original_contextual_shield_penetration_expires_after_the_move(self):
   r=self.runtime();effect='generic_shieldpen_1move_CE'
   r._effect(effect,'zam','a',[{'zam':1}],[],j.DecisionTape())

@@ -48,16 +48,26 @@ def _boss_proof(node):
     base = _load('coliseum-combat-qualification.json.gz')
     if node == 'DRYAX':
         return base
-    _require(node == 'TERENTATEK', 'The current boss has no narrow native qualification')
-    extension = _load('coliseum-terentatek-qualification.json.gz')
+    _require(node in ('TERENTATEK','PIRATEATST'), 'The current boss has no narrow native qualification')
+    extension = _load('coliseum-' + node.lower() + '-qualification.json.gz')
     _require(extension['schema'] == 1 and extension['boss'] == node
              and extension['baseProofSha256'] == _digest(base)
              and extension['compiledVersion'] == base['compiledVersion']
-             and extension['metadataVersion'] == base['metadataVersion'],
+             and (node == 'PIRATEATST' or extension['metadataVersion'] == base['metadataVersion']),
              'The current boss proof differs from its qualified shared inputs')
     result = dict(base)
     for name in ('compiledChecks', 'missionInputs', 'dailyActionCaps', 'requiredPolicyAbilityIds'):
         result[name] = extension[name]
+    if node == 'PIRATEATST':
+        # This source revision is independently compared, not a version alias.
+        shared = extension.get('sharedSourceQualification', {})
+        _require(all(shared.get(key) is True for key in ('eraFullExact','loanedUnitFullExact',
+            'ownedMoroffFullExact','skillFullExact','loanRecipeThresholdsExact','statConstructionExact','deltaTablesExact',
+            'targetingExact','queryEnumsExact')), 'Pirate shared native inputs are unqualified')
+        for name in ('metadataVersion','segments','targetingChecks','targetingSources','deltaTables'):
+            result[name] = extension[name]
+        result['playableMissions'] = extension['playableMissions']
+        result['enemyDefinitions'] = extension['enemyDefinitions']
     result['currentEffects'] = extension['effectOverrides']
     result['currentSources'] = extension['segments']
     return result
@@ -82,7 +92,7 @@ def playable_missions(node):
     admission; retaining its static data proof must not consume an entry.
     """
     result = qualified_missions(node)
-    if node == 'TERENTATEK':
+    if node in ('TERENTATEK','PIRATEATST'):
         result.pop('DIFF12', None)
     return result
 
@@ -151,9 +161,9 @@ def owned_prefab(definition_id, data):
     return row['prefab']
 
 
-def delta_table(identity, *, metadata_version, segmented_content_version):
+def delta_table(identity, *, metadata_version, segmented_content_version, node='DRYAX'):
     """Exact native Int_Float_TableDO values; settings enablement is external."""
-    proof = _load('coliseum-combat-qualification.json.gz')
+    proof = _boss_proof(node)
     _require(type(metadata_version) is str and metadata_version == proof['metadataVersion']
              and type(segmented_content_version) is str
              and segmented_content_version in proof['segments'],
@@ -340,7 +350,7 @@ def qualify(data, mission, *, metadata_version, segmented_content_version,
              'Loaded Coliseum combat catalogue version differs from the qualified input')
     _require(isinstance(mission, Mapping) and mission.get('campaign') == 'ERA'
              and mission.get('map') == 'COLISEUM' and type(mission.get('difficulty')) is int
-             and mission['difficulty'] == 4 and mission.get('node') in ('DRYAX', 'TERENTATEK')
+             and mission['difficulty'] == 4 and mission.get('node') in ('DRYAX', 'TERENTATEK', 'PIRATEATST')
              and type(mission.get('mission')) is str
              and mission.get('mission') in proof['missionInputs'],
              'Only this boss\'s exact qualified missions are supported')

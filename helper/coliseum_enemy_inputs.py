@@ -21,6 +21,9 @@ ENCOUNTERS = {
     # tests/fixtures/coliseum-terentatek-tier1.json. The server supplies the
     # replacement stat rows; no definition base stat or Era level is guessed.
     'TERENTATEK': frozenset(('PVE_TERENTATEK:COLISEUM_NORMAL',)),
+    # Exact native Campaign4001 displayable enemy ID for Pirate DIFF01..11.
+    # Actual returned definitions/stats must still satisfy every guard below.
+    'PIRATEATST': frozenset(('PVE_PIRATEATST:COLISEUM_NORMAL',)),
 }
 DEFINITIONS = frozenset().union(*ENCOUNTERS.values())
 _CONTROLS = frozenset(('multiplier', 'multiplierStats', 'table', 'skipOverwrite',

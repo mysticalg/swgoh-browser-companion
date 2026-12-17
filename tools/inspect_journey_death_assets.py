@@ -17,11 +17,17 @@ def inspect(path):
         row=obj.read_typetree()
         if 'fsmTemplate' in row:actors.append((obj.path_id,row))
         if '_suppressDeathSequence' in row:components.append((obj.path_id,row))
-    if len(actors)!=1 or len(components)!=1:raise ValueError('Ambiguous actor/component definitions')
-    fsm_id,actor=actors[0];component_id,component=components[0];template=actor['fsmTemplate']
     prefab=path.parent.parent.name
     containers=[obj for name,obj in env.container.items() if name.endswith('/unit.'+prefab+'.prefab')]
-    if len(containers)!=1 or containers[0].path_id!=actor['m_GameObject']['m_PathID']:raise ValueError('Native bundle container does not identify this actor prefab')
+    if len(containers)!=1:raise ValueError('Native bundle container does not identify one actor prefab')
+    # Pirate also embeds ATSTBrain/projectile FSMs. Bind the CharacterFsm
+    # and component to the exact container GameObject, never an arbitrary
+    # first FSM or a similarly named nested object.
+    root_id=containers[0].path_id
+    actors=[item for item in actors if item[1]['m_GameObject']['m_PathID']==root_id]
+    components=[item for item in components if item[1]['m_GameObject']['m_PathID']==root_id]
+    if len(actors)!=1 or len(components)!=1:raise ValueError('Ambiguous root actor/component definitions')
+    fsm_id,actor=actors[0];component_id,component=components[0];template=actor['fsmTemplate']
     if template!={'m_FileID':0,'m_PathID':8810988801860962172}:raise ValueError('Unsupported embedded CharacterFsm identity')
     if actor['m_GameObject']!=component['m_GameObject']:raise ValueError('FSM and unit component do not share their actor')
     if objects[template['m_PathID']].read_typetree()['m_Name']!='CharacterFsm':raise ValueError('Template is not CharacterFsm')

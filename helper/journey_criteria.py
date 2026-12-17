@@ -31,10 +31,11 @@ class Criteria:
  def ability(self,owner,definition):
   if owner.side=='player':add(self.abilities,descriptive(definition.get('descriptiveTag',[])),1)
 
- def effect(self,owner,definition,attempts):
-  # Native SOURCE_OVERRIDE_CREATOR can change attribution; the combat graph
-  # validator currently blocks that operation. Never guess its creator here.
-  if 'SOURCE_OVERRIDE_CREATOR' in definition.get('param',[]):raise UnsupportedCriteria('Native creator attribution is not implemented')
+ def effect(self,owner,definition,attempts,*,creator_source_verified=False):
+  # Common13DF028 counts the original module owner, before the concrete
+  # damage module independently selects its creator source. Direct callers
+  # must still establish that source path rather than guessing attribution.
+  if 'SOURCE_OVERRIDE_CREATOR' in definition.get('param',[]) and not creator_source_verified:raise UnsupportedCriteria('Native creator attribution is not implemented')
   if owner.side=='player':add(self.effects,descriptive(definition.get('descriptiveTag',[])),attempts)
 
  def kill(self,owner):

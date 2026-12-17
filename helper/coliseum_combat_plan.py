@@ -63,7 +63,7 @@ def _build(initial, now):
     proof = qualification.boss_catalogue(public['boss'])
     _require_playable(mission)
     _require(public['eraId'] == 'ERA11_ROGUEONE'
-             and public['boss'] in ('DRYAX', 'TERENTATEK') and mission['mission'] in proof['missionInputs'],
+             and public['boss'] in ('DRYAX', 'TERENTATEK', 'PIRATEATST') and mission['mission'] in proof['missionInputs'],
              'The current Coliseum boss or tier has no proper-combat qualification')
     _require(not public['reason'] and public['remaining'] > 0,
              public['reason'] or 'No free Coliseum attempt remains')

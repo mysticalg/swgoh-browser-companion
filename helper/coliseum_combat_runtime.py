@@ -94,6 +94,8 @@ _DEATH_PREFABS = {
     'char_dryax_variant_pre': ('165dc407b9ab09cfa39803f5d9fb0f3ff5c6d53050f05aad369bd8443f7abf60',
                                '3b9f69ccd06d76a4d959c8a7c39dae7ae7877f33d594048a9b62a2d8b2dd4e1f'),
     'char_terentatek_col_pre': ('8631188f83aabf210c38c081f88a5381f77887c53eb30736bf54ffe9adce6a6c',),
+    'char_veh_atst_pirate_pre': ('ce7457d8f9b1bb3063a830d8c107cb32708ffe3c9c9f0e58994b85fb43743c86',
+                                 'bc7a926c018b4f984cc8a6ef9aefd3ab0d9f4a689d4885aabad241f157bd18c5'),
 }
 _AI_FIELDS = dict(ally_health='AbilityAiTeamHealingAllyHealthThreshold',
     median_health='AbilityAiTeamHealingAlliesMedianHealthThreshold',
