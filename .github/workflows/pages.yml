@@ -9,14 +9,12 @@ concurrency:
   group: companion-source-checks
   cancel-in-progress: true
 jobs:
-  build:
+  backend:
+    name: Backend checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -74,6 +72,19 @@ jobs:
           python -m unittest discover -s tests -p test_journey_combat_update.py -q
           python -m unittest discover -s tests -p test_journey_rounds.py -q
           python -m unittest discover -s tests -p test_journey_defense.py -q
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm ci
       - name: Install test browser
         run: npx playwright install --with-deps chromium
