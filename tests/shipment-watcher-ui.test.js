@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shipmentWatcherStatus} from '../smart-ui.js';
+import {importViteModule} from './vite-test-support.js';
+const {shipmentWatcherStatus} = await importViteModule('/smart-ui.js');
 
 test('daily watcher status distinguishes next deadline, disabled and outdated helpers',()=>{
  assert.match(shipmentWatcherStatus({enabled:true,intervalSeconds:86400,nextCheck:1000000}),/once every 24 hours.*Next automatic check/);
