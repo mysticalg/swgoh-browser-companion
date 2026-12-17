@@ -1,0 +1,45 @@
+{
+  "baseline": {
+    "prefab": "char_zamwesell_pre",
+    "sha256": "014cc80696e066d4bbc6ab8c82ce21fb5f9eea93992f56fe2ab334a9ebdc274e"
+  },
+  "assets": [
+    {
+      "prefab": "char_atst_boss_pre",
+      "sha256": "b83867099b441b2fd0022fbb5fd3cc2ffc822c0848f342c3daef8324a25e0853",
+      "fsmPathId": -930227251328381388,
+      "componentPathId": -7826749466714329009,
+      "exactControlMatch": false,
+      "differentControlFields": [
+        "floats"
+      ],
+      "verifiedInitialFloats": {
+        "DeathDissolveTime": 0.699999988079071,
+        "DeathDissolveWait": 1.5
+      },
+      "verifiedInitialBooleans": {
+        "PlayDeathSequence": 1
+      },
+      "verifiedSuppression": 0
+    },
+    {
+      "prefab": "char_atst_boss_pre",
+      "sha256": "7162c2ef730281ad3d8f4cb65622d5323f161f1963e83e3c489c8261ba123746",
+      "fsmPathId": -930227251328381388,
+      "componentPathId": -7826749466714329009,
+      "exactControlMatch": false,
+      "differentControlFields": [
+        "floats"
+      ],
+      "verifiedInitialFloats": {
+        "DeathDissolveTime": 0.699999988079071,
+        "DeathDissolveWait": 1.5
+      },
+      "verifiedInitialBooleans": {
+        "PlayDeathSequence": 1
+      },
+      "verifiedSuppression": 0
+    }
+  ],
+  "scope": "Exact cached actor death-state/actions/transitions/initial timings; renderer-free replay, no live revision claim"
+}

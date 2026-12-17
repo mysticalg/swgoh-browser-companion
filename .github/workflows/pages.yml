@@ -80,6 +80,7 @@ jobs:
           python -m unittest discover -s tests -p test_journey_blackboard_loop.py -q
           python -m unittest discover -s tests -p test_native_context_filter.py -q
           python -m unittest discover -s tests -p test_coliseum_pirate_qualification.py -q
+          python -m unittest discover -s tests -p test_coliseum_pirate_runtime.py -q
           python -m unittest discover -s tests -p test_coliseum_data_qualification.py -q
           python -m unittest discover -s tests -p test_coliseum_combat_plan.py -q
           python -m unittest discover -s tests -p test_coliseum_combat_environment.py -q

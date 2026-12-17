@@ -75,3 +75,13 @@ table and Era mapping exactly match the retained catalogue. Pirate binds the
 full catalogue SHA256 `a1ebe547160d63520535b0667bf5b491a5c258f79fee80d9af43f7201283f2f5`
 to its own metadata/segment receipt before resolving held Overcharge levels.
 The old metadata identity is preserved for the old source scope.
+
+
+The returned native tier4 NPC actually references `unit.char_atst_boss_pre`.
+Both audited revisions retain identical root death states/transitions and
+fade time, but their initial `DeathDissolveWait` is1.5 seconds. The runtime
+uses that exact per-prefab value, rather than the humanoid .15 default.
+See `evidence/coliseum-pirate-actual-death-assets.json`. The enemy-only tier4
+fixture replaces the NPC instance ID and retains no owned/account/session
+inputs. Its complete synthetic-party regression executes native scoring and
+terminal-state logic without any result submission.

@@ -94,6 +94,8 @@ _DEATH_PREFABS = {
     'char_dryax_variant_pre': ('165dc407b9ab09cfa39803f5d9fb0f3ff5c6d53050f05aad369bd8443f7abf60',
                                '3b9f69ccd06d76a4d959c8a7c39dae7ae7877f33d594048a9b62a2d8b2dd4e1f'),
     'char_terentatek_col_pre': ('8631188f83aabf210c38c081f88a5381f77887c53eb30736bf54ffe9adce6a6c',),
+    'char_atst_boss_pre': ('b83867099b441b2fd0022fbb5fd3cc2ffc822c0848f342c3daef8324a25e0853',
+                          '7162c2ef730281ad3d8f4cb65622d5323f161f1963e83e3c489c8261ba123746'),
     'char_veh_atst_pirate_pre': ('ce7457d8f9b1bb3063a830d8c107cb32708ffe3c9c9f0e58994b85fb43743c86',
                                  'bc7a926c018b4f984cc8a6ef9aefd3ab0d9f4a689d4885aabad241f157bd18c5'),
 }
@@ -326,8 +328,11 @@ def _configure(runtime, settings):
         # cache bundle/container identity is char_* / unit.char_*.prefab.
         asset_prefab = prefab[5:] if isinstance(prefab, str) and prefab.startswith('unit.') else prefab
         _require(asset_prefab in _DEATH_PREFABS, 'Unverified native Coliseum actor death prefab: ' + str(prefab))
+        # The actually returned Pirate UnitDef uses the legacy AT-ST boss
+        # root: its audited wait is1.5, not the humanoid .15 default.
+        wait = 1.5 if asset_prefab == 'char_atst_boss_pre' else .15000000596046448
         profiles[identity] = death_scheduler.renderer_free_wait_profile(
-            .15000000596046448, .699999988079071, True, owner_present=False,
+            wait, .699999988079071, True, owner_present=False,
             owner_native_loaded=False, prior_particle_states=0, prior_line_states=0)
         evidence[identity] = dict(definitionPrefab=prefab, assetPrefab=asset_prefab,
             verifiedSourceHashes=_DEATH_PREFABS[asset_prefab], rendererFreeEngineConfiguration=True)
