@@ -3,7 +3,7 @@ import {createParentAdapter} from './parent-adapter.js';
 import {createDialogueAudio} from './audio/player.js';
 import {createClassicVoicebox} from './audio/voicebox.js';
 /** Static assets only. Parent owns clock, population, trusted context and scene. */
-export async function createPrimaryRuntime({assetBase,metadataPaths={},approvedDialogueIds=null,preloadDialogueLimit=4,resolveAsset=p=>p,fetcher=globalThis.fetch,nativeEffectsContext,nativeEffectsEnabled=()=>true,nativeEffectsVolume=()=>1,audioDestination=ctx=>ctx.destination,isCurrent,seed,host,projectHead,reservedRects,safePairs,requestConversation,arbiter,viewFactory,crypto=globalThis.crypto,characterClicksWhilePrivate=false}={}){
+export async function createPrimaryRuntime({assetBase,metadataPaths={},approvedDialogueIds=null,preloadDialogueLimit=4,resolveAsset=p=>p,fetcher=globalThis.fetch,nativeEffectsContext,nativeEffectsEnabled=()=>true,nativeEffectsVolume=()=>1,audioDestination=ctx=>ctx.destination,isCurrent,seed,host,projectHead,reservedRects,safePairs,requestConversation,arbiter,viewFactory,crypto=globalThis.crypto,characterClicksWhilePrivate=false,preferredDefinitions=[]}={}){
  const base=new URL(assetBase),controllers=new Set();let dead=false;
  function url(path){const value=new URL(resolveAsset(path),base);if(value.origin!==base.origin||!value.href.startsWith(base.href)||value.search||value.hash||value.username||value.password)throw Error('Static same-origin asset required');return value;}
  async function json(path){const c=new AbortController();controllers.add(c);try{const r=await fetcher(url(path),{signal:c.signal});if(!r.ok)throw Error('Missing Cantina asset '+path);return await r.json();}finally{controllers.delete(c);}}
@@ -19,7 +19,7 @@ export async function createPrimaryRuntime({assetBase,metadataPaths={},approvedD
  const isOwned=h=>owned.get(h.accountKey+':'+h.instanceId)===h.definition;
  const dialogueProxy={play:t=>dialogue?.play(t),stop:()=>dialogue?.stop(),preload:t=>dialogue?.preload(t)};
  const voiceProxy={playCharacter:(h,o)=>voicebox?.playCharacter(h,o),stop:()=>voicebox?.stop()};
- const adapter=createParentAdapter({database,characters:native.definitions,seed,host,projectHead,reservedRects,safePairs,requestConversation,isOwned,isCurrent,arbiter,viewFactory,dialogueAudio:dialogueProxy,voicebox:voiceProxy,characterClicksWhilePrivate});
+ const adapter=createParentAdapter({database,characters:native.definitions,seed,host,projectHead,reservedRects,safePairs,requestConversation,isOwned,isCurrent,arbiter,viewFactory,dialogueAudio:dialogueProxy,voicebox:voiceProxy,characterClicksWhilePrivate,preferredDefinitions});
  function syncAudio(){const enabled=nativeEffectsEnabled()===true;audioEnabled=enabled;const candidate=nativeEffectsContext();if(candidate&&candidate!==context){dialogue?.dispose();voicebox?.dispose();context=candidate;dialogue=createDialogueAudio({context,destination:audioDestination(context),manifest:ready,baseURL:url('audio/').href,fetcher,crypto});voicebox=createClassicVoicebox({context,destination:audioDestination(context),clips:classic.clips,characters:native.definitions,baseURL:url('audio/classic/').href,isOwned,isCurrent,now:()=>lastNow,seed,fetcher,crypto});void dialogue.preload(ready.entries.slice(0,preloadDialogueLimit));}
   const volume=Math.max(0,Math.min(1,Number(nativeEffectsVolume())||0));dialogue?.setVolume(volume);voicebox?.setVolume(volume);dialogue?.setMuted(!enabled||policy.muted);voicebox?.setMuted(!enabled||policy.muted);adapter.setPolicy({...policy,muted:policy.muted||!enabled});
  }

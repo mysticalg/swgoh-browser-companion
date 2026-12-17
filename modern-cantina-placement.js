@@ -13,8 +13,8 @@ export const modernCircleBoxClear=(p,r,b)=>Math.hypot(Math.max(b.minX-p.x,0,p.x-
 export function modernSegmentBoxClear(a,b,r,box){const x=(box.minX+box.maxX)/2,z=(box.minZ+box.maxZ)/2;return sweptActorClear({...a,presentationScale:1},b,{x,z,presentationScale:1,fixedFootprint:{minX:box.minX-x,maxX:box.maxX-x,minZ:box.minZ-z,maxZ:box.maxZ-z,yaw:0}},r+.03);}
 export const MODERN_ACTOR_ZONE=Object.freeze({minX:-9,maxX:6.5,minZ:-10.5,maxZ:12.5});
 function selectedBounds(mesh){
- const bounds=new THREE.Box3(),v=new THREE.Vector3(),index=mesh.geometry.index,position=mesh.geometry.attributes.position;
- mesh.skeleton?.update();for(let i=0;i<(index?.count||position.count);i++){const n=index?index.getX(i):i;if(mesh.isSkinnedMesh)mesh.getVertexPosition(n,v);else v.fromBufferAttribute(position,n);bounds.expandByPoint(v.applyMatrix4(mesh.matrixWorld));}return bounds;
+ const bounds=new THREE.Box3(),projected=[],v=new THREE.Vector3(),index=mesh.geometry.index,position=mesh.geometry.attributes.position;
+ mesh.skeleton?.update();for(let i=0;i<(index?.count||position.count);i++){const n=index?index.getX(i):i;if(mesh.isSkinnedMesh)mesh.getVertexPosition(n,v);else v.fromBufferAttribute(position,n);bounds.expandByPoint(v.applyMatrix4(mesh.matrixWorld));if(!mesh.isSkinnedMesh)projected.push({x:v.x,z:v.z});}if(projected.length)bounds.sourcePolygon=convexHull(projected);return bounds;
 }
 
 /** Native room units and its one existing Z reflection only. These are local
@@ -33,7 +33,7 @@ export function createModernPlacementEvidence(room){
    for(let i=0;i<(index?.count||position.count);i+=3){const t=[];for(let j=0;j<3;j++){v.fromBufferAttribute(position,index?index.getX(i+j):i+j).applyMatrix4(mesh.matrixWorld);t.push(v.toArray());}if(t.every(p=>Math.abs(p[1]-box.max.y)<.035))triangles.push(t);}
    const floor=createCantinaFloor(triangles,{cellSize:1,heightTolerance:.035});if(floor.triangles)floors.push({id:mesh.userData.nativeNodeId,name:mesh.name,floor,y:floor.floorY,bounds:box.clone(),triangles:triangles.map(t=>t.map(([x,,z])=>({x,z})))});return;
   }
-  if(mesh.isSkinnedMesh||physical.test(mesh.name)&&!nonphysical.test(mesh.name))obstacles.push({name:mesh.name,nodeId:mesh.userData.nativeNodeId,minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,minY:box.min.y,maxY:box.max.y});
+  if(mesh.isSkinnedMesh||physical.test(mesh.name)&&!nonphysical.test(mesh.name))obstacles.push({name:mesh.name,nodeId:mesh.userData.nativeNodeId,minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,minY:box.min.y,maxY:box.max.y,polygon:box.sourcePolygon?.length>=3?box.sourcePolygon:null});
   if(mesh.isSkinnedMesh||/table|counter/i.test(mesh.name)&&!nonphysical.test(mesh.name))overviewBounds.union(box);
  });
  if(!floors.some(f=>f.id==='912'))throw Error('Native Modern main-floor triangles unavailable');
@@ -43,9 +43,10 @@ export function createModernPlacementEvidence(room){
  const highest=point=>floors.filter(f=>f.floor.contains(point,0)).sort((a,b)=>b.y-a.y)[0];
  function sourceSweepClear(poly,{y,height,padding=0,sourceFloor='912'}={}){
   const floor=floors.find(f=>f.id===sourceFloor&&Math.abs(f.y-y)<.035);if(!floor)return false;
-  if(obstacles.some(o=>o.maxY>y+.08&&o.minY<y+height&&!polygonsSeparated(poly,boxPolygon(o),padding+.05)))return false;
+  const region={minX:Math.min(...poly.map(p=>p.x)),maxX:Math.max(...poly.map(p=>p.x)),minZ:Math.min(...poly.map(p=>p.z)),maxZ:Math.max(...poly.map(p=>p.z))};
+  if(obstacles.some(o=>o.maxY>y+.08&&o.minY<y+height&&intersects(region,o,padding+.05)&&!polygonsSeparated(poly,o.polygon||boxPolygon(o),padding+.05)))return false;
   const padded=expandSourcePolygon(poly,padding+.02);if(!polygonCoveredByTriangles(padded,floor.triangles))return false;
-  if(floors.some(f=>f.y>y+.035&&f.triangles.some(t=>polygonTriangleIntersection(padded,t).length>=3&&polygonArea(polygonTriangleIntersection(padded,t))>1e-7)))return false;
+  if(floors.some(f=>f.y>y+.035&&region.maxX+padding>=f.bounds.min.x&&region.minX-padding<=f.bounds.max.x&&region.maxZ+padding>=f.bounds.min.z&&region.minZ-padding<=f.bounds.max.z&&f.triangles.some(t=>polygonTriangleIntersection(padded,t).length>=3&&polygonArea(polygonTriangleIntersection(padded,t))>1e-7)))return false;
   return true;
  }
  function chooseSource({footprint,radius,height,index,travel}){
@@ -63,8 +64,11 @@ export function createModernPlacementEvidence(room){
   if(best){placed.push(best);audit.chosen={x:best.x,y:best.y,z:best.z,yaw:best.yaw,floor:best.sourceFloor};}return best;
  }
  function support(point,radius){const center=highest(point);if(!center||!center.floor.contains(point,radius))return null;for(let i=0;i<8;i++){const a=i*Math.PI/4,p=highest({x:point.x+Math.cos(a)*radius,z:point.z+Math.sin(a)*radius});if(!p||Math.abs(p.y-center.y)>.035)return null;}return center;}
- const navigationCache=new Map();function navigationForHeight(height){if(navigationCache.has(height))return navigationCache.get(height);const floor=floors.find(f=>f.id==='912'),bounds={minX:floor.bounds.min.x,maxX:floor.bounds.max.x,minZ:floor.bounds.min.z,maxZ:floor.bounds.max.z},solid=obstacles.filter(o=>o.maxY>floor.y+.08&&o.minY<floor.y+height),base=createCantinaNavigation({floorRegions:[bounds],obstacles:[],floorContains:(p,r)=>p.x>=MODERN_ACTOR_ZONE.minX&&p.x<=MODERN_ACTOR_ZONE.maxX&&p.z>=MODERN_ACTOR_ZONE.minZ&&p.z<=MODERN_ACTOR_ZONE.maxZ&&support(p,r)?.id==='912'&&solid.every(o=>modernCircleBoxClear(p,r,o)),cellSize:.55,maxNodes:4096});
-  const isSegmentClear=(a,b,r=.5,extra=[])=>base.isSegmentClear(a,b,r,extra)&&solid.every(o=>modernSegmentBoxClear(a,b,r,o)),isWalkable=(p,r=.5,extra=[])=>isSegmentClear(p,p,r,extra),nav={...base,isSegmentClear,isWalkable,safeTargets:(targets,r=.5)=>targets.filter(p=>isWalkable(p,r)),findPath(a,b,options={}){const path=base.findPath(a,b,options);return path?.every((p,i)=>!i||isSegmentClear(path[i-1],p,options.radius??.5,options.extraObstacles||[]))?path:null;}};navigationCache.set(height,nav);return nav;}
+ const groundY=floors.find(f=>f.id==='912').y,walkFloors=floors.filter(f=>f.y>=groundY-.035&&f.y-groundY<=.35).sort((a,b)=>Number(b.id==='912')-Number(a.id==='912')),walkTriangles=walkFloors.flatMap(f=>f.triangles);
+ function bodyFloor(p){const f=highest(p);return f&&f.y>=groundY-.035&&f.y-groundY<=.35?{id:f.id,y:f.y}:null;}
+ function bodySweepClear(poly,{height,padding=0,from,to,bodyRadius=.35}={}){const region={minX:Math.min(...poly.map(p=>p.x)),maxX:Math.max(...poly.map(p=>p.x)),minZ:Math.min(...poly.map(p=>p.z)),maxZ:Math.max(...poly.map(p=>p.z))};if(obstacles.some(o=>o.maxY>groundY+.08&&o.minY<groundY+.35+height&&intersects(region,o,padding+.04)&&!polygonsSeparated(poly,o.polygon||boxPolygon(o),padding+.04)))return false;if(from&&to){const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/.2));for(let i=0;i<=steps;i++){const p={x:from.x+(to.x-from.x)*i/steps,z:from.z+(to.z-from.z)*i/steps};if(!bodyFloor(p)||![0,1,2,3,4,5,6,7].every(j=>bodyFloor({x:p.x+Math.cos(j*Math.PI/4)*bodyRadius,z:p.z+Math.sin(j*Math.PI/4)*bodyRadius})))return false;}return true;}return poly.every(bodyFloor);}
+ const navigationCache=new Map();function navigationForHeight(height){if(navigationCache.has(height))return navigationCache.get(height);const bounds={minX:Math.min(...walkFloors.map(f=>f.bounds.min.x)),maxX:Math.max(...walkFloors.map(f=>f.bounds.max.x)),minZ:Math.min(...walkFloors.map(f=>f.bounds.min.z)),maxZ:Math.max(...walkFloors.map(f=>f.bounds.max.z))},solid=obstacles.filter(o=>o.maxY>groundY+.08&&o.minY<groundY+.35+height),nav=createCantinaNavigation({floorRegions:[bounds],obstacles:[],floorContains:(p,r)=>Boolean(bodyFloor(p))&&[0,1,2,3,4,5,6,7].every(i=>Boolean(bodyFloor({x:p.x+Math.cos(i*Math.PI/4)*r,z:p.z+Math.sin(i*Math.PI/4)*r})))&&solid.every(o=>modernCircleBoxClear(p,r+.04,o)||polygonsSeparated(circlePolygon({...p,radius:r}),o.polygon||boxPolygon(o),.04)),padding:0,cellSize:.7,maxNodes:4096});navigationCache.set(height,nav);return nav;}
+
  function choose({radius,height=2,index=0,travel=false,footprint=null}={}){
   if(!Number.isFinite(radius)||radius<=0||!Number.isFinite(height)||height<=0)return null;
   if(footprint)return chooseSource({radius,height,index,travel,footprint});
@@ -90,7 +94,7 @@ export function createModernPlacementEvidence(room){
   if(!safe())return null;placed.push(...rows);
   return {fullFootprintReserved:true,poses:rows,valid:safe,release(){if(released)return;released=true;for(const row of rows){const i=placed.indexOf(row);if(i>=0)placed.splice(i,1);}}};
  }
- return {choose,sourceSweepClear,reserveSourceActors,navigationForHeight,sourceGeometry:()=>({floors:floors.map(f=>({id:f.id,y:f.y,triangles:structuredClone(f.triangles)})),obstacles:structuredClone(obstacles)}),reset(){reservationEpoch++;placed.length=0;},floors:floors.map(f=>({id:f.id,y:f.y,triangles:f.floor.triangles})),obstacles,markers,
+ return {choose,sourceSweepClear,bodySweepClear,bodyFloor,reserveSourceActors,navigationForHeight,sourceGeometry:()=>({floors:floors.map(f=>({id:f.id,y:f.y,triangles:structuredClone(f.triangles)})),obstacles:structuredClone(obstacles)}),reset(){reservationEpoch++;placed.length=0;},floors:floors.map(f=>({id:f.id,y:f.y,triangles:f.floor.triangles})),obstacles,markers,
   overviewBounds,diagnostics:()=>({coordinateBasis:'Modern native world units; unchanged scale-one root and one source Z reflection',floors:floors.map(f=>({id:f.id,y:f.y,triangles:f.floor.triangles})),obstacles:obstacles.length,placements:placed.map(p=>({...p})),choices:audits.map(a=>({...a})),navigation:'authored collision-safe routes on original main-floor triangles; no recovered NavMesh or step transitions',entry:markers.entry})};
 }
 

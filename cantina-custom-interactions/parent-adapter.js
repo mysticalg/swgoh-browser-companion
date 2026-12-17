@@ -3,7 +3,7 @@ import {createInteractionScheduler} from './scheduler.js';
 import {mountConversationView} from './view.js';
 /** Parent owns population, confirmed projection, clock, audio and native leases.
  * frame receives monotonic SECONDS. No timers or account fetches are installed. */
-export function createParentAdapter({database,characters,seed,isOwned,isCurrent,safePairs,requestConversation,host,projectHead,reservedRects,viewFactory=mountConversationView,dialogueAudio=null,voicebox=null,arbiter=null,characterClicksWhilePrivate=false}={}){
+export function createParentAdapter({database,characters,seed,isOwned,isCurrent,safePairs,requestConversation,host,projectHead,reservedRects,viewFactory=mountConversationView,dialogueAudio=null,voicebox=null,arbiter=null,characterClicksWhilePrivate=false,preferredDefinitions=[]}={}){
  let dead=false,cohort=[],actors=[],policy={visible:true,privacy:false,modal:false,muted:false,sceneScope:'cantina'},scopeRevision='',scheduler,clickSound=null,clickSerial=0;
  const view=viewFactory({host,projectHead,reservedRects,onEnabled:v=>scheduler.setEnabled(v),onPacing:v=>scheduler.setPacing(v)});
  const audio={play(turn){if(policy.muted)return null;if(arbiter?.claim?.('cantina-dialogue')===false)return null;voicebox?.stop();return dialogueAudio?.play(turn);},stop(){dialogueAudio?.stop();arbiter?.release?.('cantina-dialogue');}};
@@ -13,7 +13,7 @@ export function createParentAdapter({database,characters,seed,isOwned,isCurrent,
  function updateView(){const scoped=scenePolicy();if(host)host.hidden=!scoped.visible||policy.privacy||policy.modal;view.update(scoped);}
  function stop(reason){clickSerial++;scheduler.cancel(reason);audio.stop();voicebox?.stop();clickSound=null;arbiter?.release?.('character-click');view.hide();}
  return {
-  recommendCohort(confirmedProjection){if(dead)return [];cohort=selectCohort(confirmedProjection,characters,{seed,previous:cohort});return cohort.map(a=>({...a}));},
+  recommendCohort(confirmedProjection){if(dead)return [];cohort=selectCohort(confirmedProjection,characters,{seed,previous:cohort,preferredDefinitions});return cohort.map(a=>({...a}));},
   setActors(handles,revision=scopeRevision){if(dead)return;stop('actors-replaced');actors=handles.map(h=>({...h,id:h.accountKey+':'+h.instanceId}));scopeRevision=revision;},
   setPolicy(next){if(dead)return;if(next.sceneScope!==undefined&&!['cantina','roster','hidden'].includes(next.sceneScope))throw TypeError('Invalid scene scope');if(Object.keys(next).every(key=>policy[key]===next[key]))return;const previous=policy.sceneScope;policy={...policy,...next};if(previous!==policy.sceneScope||!policy.visible||policy.privacy||policy.modal)stop('parent-policy');else if(policy.muted){clickSerial++;audio.stop();voicebox?.stop();clickSound=null;arbiter?.release?.('character-click');}updateView();},
   frame(now){if(dead)return null;if(clickSound?.ended?.()){clickSound=null;arbiter?.release?.('character-click');}const state=scheduler.update({now,actors,scopeRevision,...scenePolicy()});updateView();return state;},

@@ -1,10 +1,10 @@
 export function hash(text){let n=2166136261;for(const c of String(text))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;}
 const flags=['loaned','borrowed','preview','temporary','npc','isNpc'];
 /** Pure recommendation only. Parent owns the FOUR TOTAL actor population. */
-export function selectCohort(input,characters,{seed,previous=[]}={}) {
+export function selectCohort(input,characters,{seed,previous=[],preferredDefinitions=[]}={}) {
  if(typeof seed!=='string'||!seed)throw TypeError('A session seed is required');
  if(input?.ready!==true||!Array.isArray(input.scope?.accounts)||!Array.isArray(input.frames))return [];
- const result=[],scope=new Set(input.scope.accounts);
+ const mobile=new Set(preferredDefinitions);const result=[],scope=new Set(input.scope.accounts);
  for(const accountKey of [...scope].sort()){
   if(!/^\d{9}$/.test(accountKey))continue;
   const matches=input.frames.filter(f=>f?.profile?.allyCode===accountKey);
@@ -20,7 +20,7 @@ export function selectCohort(input,characters,{seed,previous=[]}={}) {
   const byId=new Map(owned.map(u=>[u.id,u])),kept=[];
   for(const old of previous)if(old.accountKey===accountKey&&byId.get(old.id)?.definition===old.definition&&!kept.some(u=>u.id===old.id))kept.push(byId.get(old.id));
   if(kept.length>=4){result.push(...kept.slice(0,4));continue;}
-  const ranks=owned.filter(u=>!kept.some(k=>k.id===u.id)).sort((a,b)=>hash(seed+'|'+a.id)-hash(seed+'|'+b.id)||a.id.localeCompare(b.id));
+  const ranks=owned.filter(u=>!kept.some(k=>k.id===u.id)).sort((a,b)=>Number(mobile.has(b.definition))-Number(mobile.has(a.definition))||hash(seed+'|'+a.id)-hash(seed+'|'+b.id)||a.id.localeCompare(b.id));
   result.push(...[...kept,...ranks].slice(0,4));
  }
  return result;
