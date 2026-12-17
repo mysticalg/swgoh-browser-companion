@@ -2,10 +2,15 @@
 import argparse,json,sys,uuid
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]/'helper'),str(Path(__file__).resolve().parent)]
-from session_reader import Reader
 from protocol import Session
 from private_session_store import validate
 from prepare_private_migration import seal,require_stopped
+
+def Reader():
+ # Import Windows process access only for an explicitly requested capture.
+ from session_reader import Reader as NativeReader
+ return NativeReader()
+
 
 def prepare(target,public_key):
  require_stopped();r=Reader()
