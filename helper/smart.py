@@ -222,11 +222,13 @@ def run(session,payload,progress):
    before=farming.balance(profile,2);before_credits=farming.balance(profile,1);value=callback();profile,result=value[:2]
    if isinstance(result,list):result=dict(results=result)
    rejected=task_failures.training_rejection(result.get('rejection'))
-   blocked=bool(training_attempt is not None and training_attempt.rejected and rejected.get('serverCode')==32
+   from daily_training_recovery import REJECTED_CODES
+   blocked=bool(training_attempt is not None and training_attempt.rejected and rejected.get('serverCode') in REJECTED_CODES
                 and rejected.get('unitFingerprint')==training_attempt.fingerprint and rejected.get('base')==training_attempt.base)
    if blocked:
     training_attempt.failure._training_rejection=rejected
-    rows.append(dict(activity=label,status='blocked candidate',reason=rejected['name']+' training: RECORDNOTFOUND; candidate excluded for this run',rejectedAction=rejected,creditsSpent=0))
+    meaning='RECORDNOTFOUND' if rejected['serverCode']==32 else 'request rejected'
+    rows.append(dict(activity=label,status='blocked candidate',reason=rejected['name']+' training: '+meaning+'; candidate excluded for this run',rejectedAction=rejected,creditsSpent=0))
    else:rows.extend(result.get('results',[]))
    reported=result.get('crystalsSpent',result.get('spent',0) if simulation else 0)
    daily_spent+=max(0,before-farming.balance(profile,2),reported if type(reported) is int else 0)
@@ -241,7 +243,7 @@ def run(session,payload,progress):
      if rejected:failure._training_rejection=rejected
     raise failure
    if blocked:
-    operation_log.emit(rejected['name']+': daily training record unavailable; choosing a different owned candidate without another account snapshot','warning')
+    operation_log.emit(rejected['name']+': daily training candidate unavailable; choosing a different owned candidate without another account snapshot','warning')
     return dict(result,error=None,blockedTrainingCandidate=rejected)
    if result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[])):
     uncertain=next((r.get('activity') or r.get('title') for r in result.get('results',[]) if r.get('status')=='unverified'),label)

@@ -114,7 +114,7 @@ def safe_cause(failure):
 class Run:
  def __init__(self,session):
   self.session=session;self.frames=[];self.failed={};self.writes=0
-  self.continue_after_attention=False;self.quarantined=False;self.declined_requests={}
+  self.continue_after_attention=False;self.quarantined=False;self.declined_requests={};self._account_lookup_retries=set()
 
  @contextmanager
  def task(self,key,owner=None):
@@ -153,6 +153,20 @@ class Run:
    if not read:self.writes+=1
    return original(service,method,*args,**kwargs)
   except Exception as failure:
+   # A completed mutation can be followed by a transient GetInitialData
+   # response-code 3.  The mutation is not repeated; retry only this read once
+   # so the server can resync the held projection before we quarantine the
+   # account.  This keeps the normal Smart Complete path at two successful
+   # snapshots while recovering the intermittent post-mutation lookup failure.
+   retry_key=(pair, hashlib.sha256(bytes(payload)).digest(), self.writes) if pair==('PlayerRpc','GetInitialData') and isinstance(payload,(bytes,bytearray)) else None
+   if (retry_key is not None and retry_key not in self._account_lookup_retries
+       and isinstance(failure,protocol.RpcError) and getattr(failure,'code',None)==3
+       and local is not None and before[0]):
+    self._account_lookup_retries.add(retry_key)
+    try:
+     return original(service,method,*args,**kwargs)
+    except Exception as retry_failure:
+     failure=retry_failure
    if self.continue_after_attention and (getattr(failure,'code',None) in (4,5) or getattr(failure,'code',None) in (401,403)):
     self.quarantined=True
    if self.continue_after_attention and not read:

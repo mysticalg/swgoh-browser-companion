@@ -43,10 +43,11 @@ MATERIAL = min((identity for identity, row in traincraft.DATA['trainingMaterials
 
 
 class RejectedTrainingFixture(NativeFixture):
-    def __init__(self):
+    def __init__(self, server_code=32):
         super().__init__()
         self.level = 47
         self.credits = 10**8
+        self.server_code = server_code
 
     def initial(self):
         initial = super().initial()
@@ -68,7 +69,7 @@ class RejectedTrainingFixture(NativeFixture):
             raise AssertionError('Training request changed the owned native identity')
         if any(text(decode(row), 1) != MATERIAL for row in request.get(3, [])):
             raise AssertionError('Training request changed its quoted material')
-        failure = protocol.RpcError(32)
+        failure = protocol.RpcError(self.server_code)
         failure.rpc_service, failure.rpc_method = service, method
         raise failure
 
@@ -144,6 +145,23 @@ class SmartTrainingRejectionTests(unittest.TestCase):
             report = policy.local_snapshot_failure(session)
             self.assertNotIn('responseCode', report)
             self.assertNotIn('SECRET', str(report))
+
+    def test_server_code_40_is_a_declined_candidate_and_does_not_quarantine(self):
+        session = RejectedTrainingFixture(server_code=40)
+        def free_claims(session):
+            return account_snapshot(session), dict(results=[], error=None)
+        with patch.object(smart.free_rewards, 'claim_all_free', side_effect=free_claims), \
+             patch.object(smart.activities, 'run_resource_dailies', side_effect=lambda session:(account_snapshot(session),[])) as later_daily:
+            profile, result = smart.run(session, dict(steps=['dailies'], autoUpgrades=True,
+                upgradeCreditLimit=10**8, crystalLimit=0, autoResources=False, autoFarming=False), lambda _: None)
+        later_daily.assert_called_once()
+        self.assertIsNone(result['error'], result)
+        self.assertEqual(result['snapshotStats']['remoteSnapshots'], 2)
+        failure = result['stageFailures'][0]
+        self.assertEqual((failure['request'], failure['responseCode']), ('UnitRpc.TrainUnit', 40))
+        self.assertTrue(failure['recoverable'])
+        self.assertFalse(failure['reconciliationNeeded'])
+        self.assertIn('server response code 40', str(result['warnings']))
 
     def test_training_fact_filter_uses_catalogues_and_never_copies_arbitrary_results(self):
         value = dict(kind='training', base='WICKET', name='SECRET-auth-name', serverCode=32,

@@ -12,6 +12,12 @@ import protocol
 from protocol import decode, first, text, field
 
 _SCOPE = '_daily_training_attempt'
+# Native training can reject an otherwise valid owned candidate when the
+# server's roster record is stale (both codes are observed for this same
+# RECORDNOTFOUND-style condition).  These are candidate-level declines: no
+# account mutation is accepted, so Smart Complete may retain the held state,
+# exclude this unit, and continue with the next daily task.
+REJECTED_CODES = frozenset((32, 40))
 
 
 def rejected_bases(session):
@@ -131,11 +137,15 @@ def retain_rejected(session, pair, payload, failure):
             or attempt.rejected or attempt.dispatches != 1 or not local.end_only or not local.valid
             or local.serial != attempt.serial or session._initial != attempt.initial
             or pair != ('UnitRpc', 'TrainUnit') or payload != attempt.payload
-            or not isinstance(failure, protocol.RpcError) or type(failure.code) is not int or failure.code != 32
+            or not isinstance(failure, protocol.RpcError) or type(failure.code) is not int or failure.code not in REJECTED_CODES
             or (getattr(failure, 'rpc_service', None), getattr(failure, 'rpc_method', None)) != pair):
         return False
     attempt.rejected = True
     attempt.failure = failure
+    # Mark this exact exception before it reaches the outer Smart failure
+    # observer.  Without this marker code 40 was treated as an uncertain write
+    # and quarantined the account even though the local baseline was unchanged.
+    failure._smart_declined = True
     local._daily_training_rejected_bases = {*rejected_bases(session), attempt.base}
     local._daily_training_rejected_ids = {*getattr(local, '_daily_training_rejected_ids', ()), attempt.unit_id}
     # A rejected-only run has no commit(). Still retain the exact expected
