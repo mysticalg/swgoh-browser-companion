@@ -235,17 +235,26 @@ def run(session,payload,progress):
    if upgrade:daily_credits+=max(0,before_credits-farming.balance(profile,1),result.get('creditsSpent',0))
    daily_sims+=max(0,result.get('sims',sum(r.get('sims',0) for r in result.get('results',[]) if type(r.get('sims',0)) is int)))
    receipts=daily_totals.receipts;daily_totals.restore(result);daily_totals.receipts+=receipts
-   tracker=getattr(session,'_smart_snapshot',None)
+   tracker=getattr(session,'_smart_snapshot',None);resynced_claim=False
    if tracker is not None and tracker.end_only and not tracker.valid:
-    failure=tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
-    if upgrade:
-     rejected=task_failures.training_rejection(result.get('rejection'))
-     if rejected:failure._training_rejection=rejected
-    raise failure
+    if (tracker.stop_reason or '').startswith('ChallengeRpc.ClaimChallenge:'):
+     try:
+      profile=tracker.reconcile(final=True);tracker._resynced_final=True;resynced_claim=True
+      result['error']=None;result['resyncedAfterClaim']=True
+      for row in result.get('results',[]):
+       if row.get('status')=='unverified':row.update(status='claimed',reason='Accepted claim confirmed by account resync')
+      operation_log.emit('Challenge claim reply was not locally recognized; account resynced once and continuing','warning')
+     except Exception:raise tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
+    if tracker is not None and tracker.end_only and not tracker.valid:
+     failure=tracker.unavailable(tracker.stop_reason or 'Daily account values could not be updated locally')
+     if upgrade:
+      rejected=task_failures.training_rejection(result.get('rejection'))
+      if rejected:failure._training_rejection=rejected
+     raise failure
    if blocked:
     operation_log.emit(rejected['name']+': daily training candidate unavailable; choosing a different owned candidate without another account snapshot','warning')
     return dict(result,error=None,blockedTrainingCandidate=rejected)
-   if result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[])):
+   if not resynced_claim and (result.get('error') or any(r.get('status')=='unverified' for r in result.get('results',[]))):
     uncertain=next((r.get('activity') or r.get('title') for r in result.get('results',[]) if r.get('status')=='unverified'),label)
     daily_error=result.get('error') or str(uncertain)+' could not be confirmed; stopped without retrying'
    if daily_spent>budget-spent:daily_error='Daily crystal spending exceeded the remaining run allowance'

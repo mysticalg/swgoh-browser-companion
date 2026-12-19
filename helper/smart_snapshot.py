@@ -493,7 +493,7 @@ class LocalSnapshot:
   self.quest_expectation={};self.write_attempted=False
   self.end_only=end_only;self.stop_reason=None;self.battle_identifier=None
   self.crystals_spent=0;self._mod_overflow={}
-  self.daily_period=None;self.daily_reset_reached=False;self.period_rollover=None;self.run_report=None;self.daily_reset_partial=None
+  self.daily_period=None;self.daily_reset_reached=False;self.period_rollover=None;self.run_report=None;self.daily_reset_partial=None;self._resynced_final=False
  def overflow_mods(self):
   """Receipt-backed pending deliveries, separate from owned/equippable mods."""
   owned={text(decode(raw),1) for raw in _owned_mod_records(self.session._initial)}
@@ -1028,7 +1028,7 @@ class LocalSnapshot:
   self.commit(initial,profile)
   if method=='RedeemGrindTicketsMulti':self.quest_expectation={}
  def commit(self,initial,profile):
-  self.serial+=1;self.stats['localUpdates']+=1;self.dirty=True
+  self.serial+=1;self.stats['localUpdates']+=1;self.dirty=True;self._resynced_final=False
   profile.update(snapshotRevision=f'smart-local:{self.revision}:{self.serial}',snapshotSource='action-updates',pendingReconciliation=True)
   self.profile=profile;self.initial=initial;self.session._initial=initial
   if self.end_only:
@@ -1036,6 +1036,7 @@ class LocalSnapshot:
    account_updates.publish_projection(self.session,profile)
  def reconcile(self,final=False):
   if self.end_only and not final:raise self.unavailable('This activity requires a full snapshot confirmation')
+  if self.end_only and final and self._resynced_final:return copy.deepcopy(self.profile)
   if self.end_only and final:
    from operation_log import emit
    emit('Smart Complete final account update (2/2)')
