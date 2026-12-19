@@ -164,7 +164,7 @@ class TaskProgressTests(unittest.TestCase):
    dict(id='complete-present',claimed=False,ready=False,target=1,current=0,description='Complete the battle with Darth Vader in your squad',shardRequirements=[]),
   ]
   with patch.object(questcombat,'overview',return_value=quests):
-   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MACEWINDU'),dict(definition='ANAKINKNIGHT')]))
+   rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MACEWINDU'),dict(definition='ANAKINKNIGHT'),dict(definition='VADER')]))
   self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win','squad-win'])
   self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT','VADER'])
   self.assertTrue(all(row['available'] for row in rows),rows)
