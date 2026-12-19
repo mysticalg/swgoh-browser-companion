@@ -388,7 +388,24 @@ def run(session,payload,progress):
  # their priority over all other optional account mutations.
  if guild_signup:stage('Territory War signup',lambda:territory_war_enrollment.run(session,{},observe),key='territory-war-signup')
  if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
- if not error and 'coliseum' in steps:stage('Coliseum free battles and Era upgrades',lambda:coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe))
+ if not error and 'coliseum' in steps:
+  def run_coliseum_with_fallback():
+   value=coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe)
+   profile_now,report=value[:2]
+   # Proper combat is preferred, but a metadata/segment qualification drift
+   # occurs before BattleStart and therefore cannot have consumed an attempt.
+   # Fall back to the proven native score-entry path instead of turning the
+   # entire Smart run into a blocked account.
+   if (isinstance(report,dict) and isinstance(report.get('error'),str)
+       and report['error'].startswith('Coliseum combat preflight:')
+       and not report.get('battles')):
+    profile_now, fallback=coliseum.run(session,dict(maxBattles=1,properCombat=False),observe)
+    fallback=dict(fallback);fallback['properCombatFallback']=True
+    fallback.setdefault('results',[]).insert(0,dict(activity='Coliseum proper combat',status='fallback',
+     reason='Current native metadata is not qualified; used the native score-entry route without consuming a prior attempt'))
+    return profile_now,fallback
+   return value
+  stage('Coliseum free battles and Era upgrades',run_coliseum_with_fallback)
  if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
  if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and auto and (goal or 'quests' in steps):stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))

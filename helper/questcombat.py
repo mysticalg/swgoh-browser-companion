@@ -178,6 +178,12 @@ def catalogue_group(label):
 
 def group_units(label,owned=None):
  label=label.lower().strip().rstrip('.');label=re.sub(r'^(?:any |a |an )','',label)
+ # The live catalogue has used both self-tags and the KX affiliation for this
+ # family. Keep the native two-member alias stable so an owned K2SO is never
+ # lost merely because one metadata revision omitted a category tag.
+ if label in ('kx-series droid','xx-series droid'):
+  source=owned if owned is not None else DATA['units']
+  return [base for base in ('K2SO','KXSECURITYDROID') if base in source and base in DATA['units']],None
  tags=GROUPS.get(label)
  if label.startswith('rebel trooper'):
   candidates=[b for b in (owned if owned is not None else DATA['units']) if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
