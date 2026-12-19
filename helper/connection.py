@@ -2,12 +2,29 @@
 from protocol import Session,RpcError,ALLOWED_HOSTS
 from urllib.parse import urlparse
 import session_store
-from session_reader import Reader
+from platform_reader import Reader
 
-def connect_account(force_native=False,saved_only=False,store=session_store,session_factory=Session,reader_factory=Reader):
+def auth_recovery_message(failure):
+ if not isinstance(failure,RpcError) or failure.code not in (4,5):return None
+ problem='Game session expired' if failure.code==4 else 'Game server rejected session authentication'
+ return f'{problem} (code {failure.code}). Try Refresh account. If it still fails, sign in to the official game and choose Link running game.'
+
+def _save_for_profile(store,record,profile):
+ try:store.save(record,str(profile.get('allyCode') or ''),profile.get('name'))
+ except TypeError:store.save(record)
+
+def _forget(store,account_id=None):
+ try:store.forget(account_id)
+ except TypeError:store.forget()
+
+def connect_account(force_native=False,saved_only=False,account_id=None,store=session_store,session_factory=Session,reader_factory=Reader,compact=False):
  expired=False
  if not force_native:
-  record=store.load()
+  selected_id=account_id
+  if selected_id is None and hasattr(store,'list_accounts'):
+   rows=store.list_accounts();selected=next((row for row in rows if not row.get('legacy')),None) or next((row for row in rows if row.get('legacy')),None)
+   if selected:selected_id=selected['allyCode']
+  record=store.load(selected_id) if selected_id is not None else store.load()
   if record:
    session=session_factory(record);session.connection_source='saved-game-session';session.saved_session=True
    try:active=session.active()
@@ -16,16 +33,22 @@ def connect_account(force_native=False,saved_only=False,store=session_store,sess
     active=False
    except Exception:raise RuntimeError('The saved session could not be checked. Check the connection and retry.') from None
    if active:
-    try:profile=session.account()
+    try:profile=session.account(compact=True) if compact else session.account()
     except RpcError as failure:
      if failure.code not in (4,5):raise
      active=False
     if active:
      if not profile.get('name'):raise RuntimeError('The saved session returned no account profile.')
+     if selected_id=='legacy':
+      try:
+       _save_for_profile(store,record,profile);_forget(store,'legacy')
+      except session_store.StoreError:profile['sessionWarning']='Connected, but the legacy saved session could not be moved into the account list.'
      profile.update(connection='saved-game-session',sessionSaved=True,requiresExe=False)
      return session,profile
-   expired=True;store.forget()
-  if saved_only:raise RuntimeError('No valid saved session. Open the official game once, sign in, and link the account.')
+   # Authentication expiry invalidates the credentials, not the user's saved
+   # account slot. Keep its name/code available for relinking and later runs.
+   expired=True
+  if saved_only or account_id is not None:raise RuntimeError('No valid saved session for this account. Link this account again from the official game.')
  try:reader=reader_factory()
  except RuntimeError:
   raise RuntimeError('The saved session expired. Open the official game once and link it again.' if expired else 'No saved session. Open the official game once, sign in, then link the account.') from None
@@ -35,10 +58,10 @@ def connect_account(force_native=False,saved_only=False,store=session_store,sess
   if urlparse(candidate.get('endpoint','')).hostname not in ALLOWED_HOSTS:continue
   session=session_factory(candidate)
   if not session.active():continue
-  profile=session.account()
+  profile=session.account(compact=True) if compact else session.account()
   if not profile.get('name'):continue
   session.connection_source='linked-client-session';session.saved_session=False
-  try:store.save(candidate);session.saved_session=True
+  try:_save_for_profile(store,candidate,profile);session.saved_session=True
   except session_store.StoreError:
    profile['sessionWarning']='Connected in memory, but Windows could not save the session. Re-linking will be needed after a helper restart.'
   profile.update(connection=session.connection_source,sessionSaved=session.saved_session,requiresExe=False)

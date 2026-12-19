@@ -1,0 +1,128 @@
+{
+  "outerScale": 2.0683816992742186,
+  "room": {
+    "authorship": "app-room-geometry",
+    "roomScale": 0.72,
+    "roomMatrix": [
+      0.72,
+      0,
+      0,
+      0,
+      0,
+      0.72,
+      0,
+      0,
+      0,
+      0,
+      0.72,
+      0,
+      -4.403553771972657,
+      3.6973580932617187,
+      -5.13807632446289,
+      1
+    ],
+    "floorTriangles": 140,
+    "solidTriangles": 25543,
+    "doorMesh": "kad_walldoor_03e_mesh",
+    "doorBounds": {
+      "min": [
+        -26.075326080322267,
+        1.0115103721618652,
+        6.13223876953125
+      ],
+      "max": [
+        -13.537927551269531,
+        6.753821525573731,
+        19.962066192626953
+      ]
+    },
+    "doorCenter": [
+      -19.806626815795898,
+      1.061649227142334,
+      13.047152481079102
+    ],
+    "normal": [
+      0.7427684987804369,
+      0,
+      -0.6695483232892574
+    ],
+    "tangent": [
+      0.6695483232892574,
+      0,
+      0.7427684987804369
+    ],
+    "camera": "App-authored fixture camera, not a recovered native camera"
+  },
+  "checks": {
+    "floor": 96426,
+    "triangles": 231867,
+    "rejections": 259,
+    "reasons": {
+      "geo_misc_01_mesh (1)": 92,
+      "home_ropepost_mesh (3)": 70,
+      "kad_walldoor_03b_mesh": 36,
+      "home_ropepost_mesh (2)": 40,
+      "kad_walldoor_03d_mesh": 15,
+      "holotable_base_mesh": 4,
+      "crate_a1_03_dtl_mesh (1)": 2
+    }
+  },
+  "plan": {
+    "start": {
+      "x": -19.28880221542332,
+      "y": 1.061649227142334,
+      "z": 9.887744675295085
+    },
+    "end": {
+      "x": -18.20818352413207,
+      "y": 1.061649227142334,
+      "z": 10.928063493750267
+    },
+    "yaw": -2.337195805041393,
+    "headings": [
+      -2.337195805041393
+    ],
+    "distance": 1.4999999999999993,
+    "depth": 2.5,
+    "lateral": -2,
+    "entry": {
+      "verifiedSafe": true,
+      "position": [
+        -19.28880221542332,
+        1.061649227142334,
+        9.887744675295085
+      ],
+      "yaw": -2.337195805041393,
+      "sourceDoorMesh": "kad_walldoor_03e_mesh",
+      "kind": "app-authored-safe-inner-threshold"
+    },
+    "destination": {
+      "verifiedSafe": true,
+      "position": [
+        -18.20818352413207,
+        1.061649227142334,
+        10.928063493750267
+      ],
+      "yaw": -2.337195805041393
+    },
+    "route": {
+      "reachable": true,
+      "authorship": "app-room-geometry",
+      "points": [
+        [
+          -19.28880221542332,
+          1.061649227142334,
+          9.887744675295085
+        ],
+        [
+          -18.20818352413207,
+          1.061649227142334,
+          10.928063493750267
+        ]
+      ],
+      "headings": [
+        -2.337195805041393
+      ]
+    }
+  }
+}

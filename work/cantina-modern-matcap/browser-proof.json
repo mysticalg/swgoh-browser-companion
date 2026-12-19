@@ -1,0 +1,2390 @@
+{
+  "frames": [
+    {
+      "phase": "fallback",
+      "admitted": [],
+      "capabilities": [
+        {
+          "supported": true,
+          "rendererId": "3523",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3578",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3633",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3662",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3696",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3834",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4477",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4478",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4479",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4480",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        },
+        {
+          "supported": true,
+          "rendererId": "4482",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4483",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4484",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4485",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        }
+      ],
+      "nonTargetsIntact": true,
+      "authoredVisibilityPreserved": true,
+      "gonkVertex": [
+        -0.23909950256347656,
+        0.7699966430664062,
+        -0.38918304443359397
+      ],
+      "nativeNpc": {
+        "disposed": false,
+        "reason": null,
+        "time": 0,
+        "baseCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+        "requestedPaths": [
+          "assets/cantina-modern-npc-playback/manifest.json",
+          "assets/cantina-modern-npc-playback/b7n5-idle-poses.f32"
+        ],
+        "enabled": {
+          "b7n5": {
+            "clip": "sharedassets2.assets:424",
+            "feetIK": false,
+            "method": "own Avatar, original native CPU pose table"
+          },
+          "gonk": {
+            "clip": "sharedassets2.assets:434",
+            "tracks": 18,
+            "method": "own source direct Transform bindings"
+          }
+        },
+        "ownership": {
+          "secondMixer": false,
+          "newRenderer": false,
+          "parentResourcesDisposed": false,
+          "ownedNodes": [
+            "1158",
+            "1242",
+            "1255",
+            "1275",
+            "1322",
+            "1359",
+            "140",
+            "1401",
+            "1406",
+            "1449",
+            "1458",
+            "1558",
+            "1562",
+            "1566",
+            "1569",
+            "1594",
+            "1610",
+            "1720",
+            "214",
+            "316",
+            "422",
+            "494",
+            "562",
+            "57",
+            "632",
+            "686",
+            "73",
+            "743",
+            "813",
+            "828",
+            "963"
+          ],
+          "activeLease": true
+        },
+        "limitations": [
+          "Single default state per exact own controller; no new script scheduling or room navigation",
+          "B7N5 offline native pose table uses interpolation between original CPU outputs; finite sampling error is measured",
+          "Native loop-blend root/pose correction stage not replayed; source phase wrap and measured endpoint delta only",
+          "Unbound direct hashes have no scene/Avatar/skin target; ignored explicitly, not invented",
+          "Culling/history/script/audio behavior and full Animator engine are not claimed"
+        ]
+      },
+      "refs": 0,
+      "output": "Raw Gamma shader output; fixed local APP review lights. Not live/native backbuffer parity."
+    },
+    {
+      "phase": "native translated programs",
+      "admitted": [
+        "3523",
+        "3578",
+        "3633",
+        "3662",
+        "3696",
+        "3834",
+        "4477",
+        "4478",
+        "4479",
+        "4480",
+        "4482",
+        "4483",
+        "4484",
+        "4485"
+      ],
+      "capabilities": [
+        {
+          "supported": true,
+          "rendererId": "3523",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3578",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3633",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3662",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3696",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3834",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4477",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4478",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4479",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4480",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        },
+        {
+          "supported": true,
+          "rendererId": "4482",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4483",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4484",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4485",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        }
+      ],
+      "nonTargetsIntact": true,
+      "authoredVisibilityPreserved": true,
+      "gonkVertex": [
+        -0.23909950256347656,
+        0.7699966430664062,
+        -0.38918304443359397
+      ],
+      "nativeNpc": {
+        "disposed": false,
+        "reason": null,
+        "time": 0,
+        "baseCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+        "requestedPaths": [
+          "assets/cantina-modern-npc-playback/manifest.json",
+          "assets/cantina-modern-npc-playback/b7n5-idle-poses.f32"
+        ],
+        "enabled": {
+          "b7n5": {
+            "clip": "sharedassets2.assets:424",
+            "feetIK": false,
+            "method": "own Avatar, original native CPU pose table"
+          },
+          "gonk": {
+            "clip": "sharedassets2.assets:434",
+            "tracks": 18,
+            "method": "own source direct Transform bindings"
+          }
+        },
+        "ownership": {
+          "secondMixer": false,
+          "newRenderer": false,
+          "parentResourcesDisposed": false,
+          "ownedNodes": [
+            "1158",
+            "1242",
+            "1255",
+            "1275",
+            "1322",
+            "1359",
+            "140",
+            "1401",
+            "1406",
+            "1449",
+            "1458",
+            "1558",
+            "1562",
+            "1566",
+            "1569",
+            "1594",
+            "1610",
+            "1720",
+            "214",
+            "316",
+            "422",
+            "494",
+            "562",
+            "57",
+            "632",
+            "686",
+            "73",
+            "743",
+            "813",
+            "828",
+            "963"
+          ],
+          "activeLease": true
+        },
+        "limitations": [
+          "Single default state per exact own controller; no new script scheduling or room navigation",
+          "B7N5 offline native pose table uses interpolation between original CPU outputs; finite sampling error is measured",
+          "Native loop-blend root/pose correction stage not replayed; source phase wrap and measured endpoint delta only",
+          "Unbound direct hashes have no scene/Avatar/skin target; ignored explicitly, not invented",
+          "Culling/history/script/audio behavior and full Animator engine are not claimed"
+        ]
+      },
+      "refs": 51,
+      "output": "Raw Gamma shader output; fixed local APP review lights. Not live/native backbuffer parity."
+    },
+    {
+      "phase": "native translated programs",
+      "admitted": [
+        "3523",
+        "3578",
+        "3633",
+        "3662",
+        "3696",
+        "3834",
+        "4477",
+        "4478",
+        "4479",
+        "4480",
+        "4482",
+        "4483",
+        "4484",
+        "4485"
+      ],
+      "capabilities": [
+        {
+          "supported": true,
+          "rendererId": "3523",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3578",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3633",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3662",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3696",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3834",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4477",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4478",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4479",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4480",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        },
+        {
+          "supported": true,
+          "rendererId": "4482",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4483",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4484",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4485",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        }
+      ],
+      "nonTargetsIntact": true,
+      "authoredVisibilityPreserved": true,
+      "gonkVertex": [
+        -0.25796852021146677,
+        0.7404871336262973,
+        -0.38918304443359397
+      ],
+      "nativeNpc": {
+        "disposed": false,
+        "reason": null,
+        "time": 1.5,
+        "baseCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+        "requestedPaths": [
+          "assets/cantina-modern-npc-playback/manifest.json",
+          "assets/cantina-modern-npc-playback/b7n5-idle-poses.f32"
+        ],
+        "enabled": {
+          "b7n5": {
+            "clip": "sharedassets2.assets:424",
+            "feetIK": false,
+            "method": "own Avatar, original native CPU pose table"
+          },
+          "gonk": {
+            "clip": "sharedassets2.assets:434",
+            "tracks": 18,
+            "method": "own source direct Transform bindings"
+          }
+        },
+        "ownership": {
+          "secondMixer": false,
+          "newRenderer": false,
+          "parentResourcesDisposed": false,
+          "ownedNodes": [
+            "1158",
+            "1242",
+            "1255",
+            "1275",
+            "1322",
+            "1359",
+            "140",
+            "1401",
+            "1406",
+            "1449",
+            "1458",
+            "1558",
+            "1562",
+            "1566",
+            "1569",
+            "1594",
+            "1610",
+            "1720",
+            "214",
+            "316",
+            "422",
+            "494",
+            "562",
+            "57",
+            "632",
+            "686",
+            "73",
+            "743",
+            "813",
+            "828",
+            "963"
+          ],
+          "activeLease": true
+        },
+        "limitations": [
+          "Single default state per exact own controller; no new script scheduling or room navigation",
+          "B7N5 offline native pose table uses interpolation between original CPU outputs; finite sampling error is measured",
+          "Native loop-blend root/pose correction stage not replayed; source phase wrap and measured endpoint delta only",
+          "Unbound direct hashes have no scene/Avatar/skin target; ignored explicitly, not invented",
+          "Culling/history/script/audio behavior and full Animator engine are not claimed"
+        ]
+      },
+      "refs": 51,
+      "output": "Raw Gamma shader output; fixed local APP review lights. Not live/native backbuffer parity."
+    }
+  ],
+  "focusFrames": [
+    {
+      "phase": "immutable b904 fallback",
+      "admitted": [],
+      "capabilities": [
+        {
+          "supported": true,
+          "rendererId": "3523",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3578",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3633",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3662",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3696",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3834",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4477",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4478",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4479",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4480",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        },
+        {
+          "supported": true,
+          "rendererId": "4482",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4483",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4484",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4485",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        }
+      ],
+      "nonTargetsIntact": true,
+      "authoredVisibilityPreserved": true,
+      "gonkVertex": [
+        -0.23909950256347656,
+        0.7699966430664062,
+        -0.38918304443359397
+      ],
+      "nativeNpc": {
+        "disposed": false,
+        "reason": null,
+        "time": 0,
+        "baseCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+        "requestedPaths": [
+          "assets/cantina-modern-npc-playback/manifest.json",
+          "assets/cantina-modern-npc-playback/b7n5-idle-poses.f32"
+        ],
+        "enabled": {
+          "b7n5": {
+            "clip": "sharedassets2.assets:424",
+            "feetIK": false,
+            "method": "own Avatar, original native CPU pose table"
+          },
+          "gonk": {
+            "clip": "sharedassets2.assets:434",
+            "tracks": 18,
+            "method": "own source direct Transform bindings"
+          }
+        },
+        "ownership": {
+          "secondMixer": false,
+          "newRenderer": false,
+          "parentResourcesDisposed": false,
+          "ownedNodes": [
+            "1158",
+            "1242",
+            "1255",
+            "1275",
+            "1322",
+            "1359",
+            "140",
+            "1401",
+            "1406",
+            "1449",
+            "1458",
+            "1558",
+            "1562",
+            "1566",
+            "1569",
+            "1594",
+            "1610",
+            "1720",
+            "214",
+            "316",
+            "422",
+            "494",
+            "562",
+            "57",
+            "632",
+            "686",
+            "73",
+            "743",
+            "813",
+            "828",
+            "963"
+          ],
+          "activeLease": true
+        },
+        "limitations": [
+          "Single default state per exact own controller; no new script scheduling or room navigation",
+          "B7N5 offline native pose table uses interpolation between original CPU outputs; finite sampling error is measured",
+          "Native loop-blend root/pose correction stage not replayed; source phase wrap and measured endpoint delta only",
+          "Unbound direct hashes have no scene/Avatar/skin target; ignored explicitly, not invented",
+          "Culling/history/script/audio behavior and full Animator engine are not claimed"
+        ]
+      },
+      "refs": 0,
+      "output": "Raw Gamma shader output; fixed local APP review lights. Not live/native backbuffer parity."
+    },
+    {
+      "phase": "native translated programs",
+      "admitted": [
+        "3523",
+        "3578",
+        "3633",
+        "3662",
+        "3696",
+        "3834",
+        "4477",
+        "4478",
+        "4479",
+        "4480",
+        "4482",
+        "4483",
+        "4484",
+        "4485"
+      ],
+      "capabilities": [
+        {
+          "supported": true,
+          "rendererId": "3523",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3578",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3633",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3662",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3696",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3834",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4477",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4478",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4479",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4480",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        },
+        {
+          "supported": true,
+          "rendererId": "4482",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4483",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4484",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4485",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        }
+      ],
+      "nonTargetsIntact": true,
+      "authoredVisibilityPreserved": true,
+      "gonkVertex": [
+        -0.23909950256347656,
+        0.7699966430664062,
+        -0.38918304443359397
+      ],
+      "nativeNpc": {
+        "disposed": false,
+        "reason": null,
+        "time": 0,
+        "baseCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+        "requestedPaths": [
+          "assets/cantina-modern-npc-playback/manifest.json",
+          "assets/cantina-modern-npc-playback/b7n5-idle-poses.f32"
+        ],
+        "enabled": {
+          "b7n5": {
+            "clip": "sharedassets2.assets:424",
+            "feetIK": false,
+            "method": "own Avatar, original native CPU pose table"
+          },
+          "gonk": {
+            "clip": "sharedassets2.assets:434",
+            "tracks": 18,
+            "method": "own source direct Transform bindings"
+          }
+        },
+        "ownership": {
+          "secondMixer": false,
+          "newRenderer": false,
+          "parentResourcesDisposed": false,
+          "ownedNodes": [
+            "1158",
+            "1242",
+            "1255",
+            "1275",
+            "1322",
+            "1359",
+            "140",
+            "1401",
+            "1406",
+            "1449",
+            "1458",
+            "1558",
+            "1562",
+            "1566",
+            "1569",
+            "1594",
+            "1610",
+            "1720",
+            "214",
+            "316",
+            "422",
+            "494",
+            "562",
+            "57",
+            "632",
+            "686",
+            "73",
+            "743",
+            "813",
+            "828",
+            "963"
+          ],
+          "activeLease": true
+        },
+        "limitations": [
+          "Single default state per exact own controller; no new script scheduling or room navigation",
+          "B7N5 offline native pose table uses interpolation between original CPU outputs; finite sampling error is measured",
+          "Native loop-blend root/pose correction stage not replayed; source phase wrap and measured endpoint delta only",
+          "Unbound direct hashes have no scene/Avatar/skin target; ignored explicitly, not invented",
+          "Culling/history/script/audio behavior and full Animator engine are not claimed"
+        ]
+      },
+      "refs": 51,
+      "output": "Raw Gamma shader output; fixed local APP review lights. Not live/native backbuffer parity."
+    },
+    {
+      "phase": "native translated programs",
+      "admitted": [
+        "3523",
+        "3578",
+        "3633",
+        "3662",
+        "3696",
+        "3834",
+        "4477",
+        "4478",
+        "4479",
+        "4480",
+        "4482",
+        "4483",
+        "4484",
+        "4485"
+      ],
+      "capabilities": [
+        {
+          "supported": true,
+          "rendererId": "3523",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3578",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3633",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3662",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3696",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "3834",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4477",
+          "authoredVisible": false,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4478",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4479",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4480",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        },
+        {
+          "supported": true,
+          "rendererId": "4482",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4483",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4484",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        },
+        {
+          "supported": true,
+          "rendererId": "4485",
+          "authoredVisible": true,
+          "required": "Original geometry token; exclusive verified skin lease for skinned; explicit native/App-review named globals; borrowed raw textures",
+          "nativeFullOutputParity": false
+        }
+      ],
+      "nonTargetsIntact": true,
+      "authoredVisibilityPreserved": true,
+      "gonkVertex": [
+        -0.25796852021146677,
+        0.7404871336262973,
+        -0.38918304443359397
+      ],
+      "nativeNpc": {
+        "disposed": false,
+        "reason": null,
+        "time": 1.5,
+        "baseCommit": "f712b478f0224f2c82f9ec70c3ec403cc4e549c7",
+        "requestedPaths": [
+          "assets/cantina-modern-npc-playback/manifest.json",
+          "assets/cantina-modern-npc-playback/b7n5-idle-poses.f32"
+        ],
+        "enabled": {
+          "b7n5": {
+            "clip": "sharedassets2.assets:424",
+            "feetIK": false,
+            "method": "own Avatar, original native CPU pose table"
+          },
+          "gonk": {
+            "clip": "sharedassets2.assets:434",
+            "tracks": 18,
+            "method": "own source direct Transform bindings"
+          }
+        },
+        "ownership": {
+          "secondMixer": false,
+          "newRenderer": false,
+          "parentResourcesDisposed": false,
+          "ownedNodes": [
+            "1158",
+            "1242",
+            "1255",
+            "1275",
+            "1322",
+            "1359",
+            "140",
+            "1401",
+            "1406",
+            "1449",
+            "1458",
+            "1558",
+            "1562",
+            "1566",
+            "1569",
+            "1594",
+            "1610",
+            "1720",
+            "214",
+            "316",
+            "422",
+            "494",
+            "562",
+            "57",
+            "632",
+            "686",
+            "73",
+            "743",
+            "813",
+            "828",
+            "963"
+          ],
+          "activeLease": true
+        },
+        "limitations": [
+          "Single default state per exact own controller; no new script scheduling or room navigation",
+          "B7N5 offline native pose table uses interpolation between original CPU outputs; finite sampling error is measured",
+          "Native loop-blend root/pose correction stage not replayed; source phase wrap and measured endpoint delta only",
+          "Unbound direct hashes have no scene/Avatar/skin target; ignored explicitly, not invented",
+          "Culling/history/script/audio behavior and full Animator engine are not claimed"
+        ]
+      },
+      "refs": 51,
+      "output": "Raw Gamma shader output; fixed local APP review lights. Not live/native backbuffer parity."
+    }
+  ],
+  "lifecycle": {
+    "restored": true,
+    "refs": 0,
+    "sharedDisposals": 0
+  },
+  "numeric": {
+    "cases": [
+      {
+        "material": "sharedassets2.assets:130",
+        "program": 522,
+        "native": [
+          0.1503952592611313,
+          0.22472481429576874,
+          0.40217241644859314,
+          1.9921568632125854
+        ],
+        "gpu": [
+          0.15039528906345367,
+          0.22472484409809113,
+          0.4021725356578827,
+          1.992156982421875
+        ],
+        "error": 1.1920928955078125e-7,
+        "presentedExpected": [
+          38,
+          57,
+          103
+        ],
+        "presented": [
+          38,
+          57,
+          103,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:52",
+        "program": 574,
+        "native": [
+          0.34509190917015076,
+          0.1621154397726059,
+          0.22615280747413635,
+          1.5015000104904175
+        ],
+        "gpu": [
+          0.34509190917015076,
+          0.16211546957492828,
+          0.22615283727645874,
+          1.5015000104904175
+        ],
+        "error": 2.9802322387695312e-8,
+        "presentedExpected": [
+          88,
+          41,
+          58
+        ],
+        "presented": [
+          88,
+          41,
+          58,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:22",
+        "program": 458,
+        "native": [
+          0.10436724126338959,
+          0.20035873353481293,
+          0.27067816257476807,
+          1.9995328187942505
+        ],
+        "gpu": [
+          0.10436724871397018,
+          0.20035876333713531,
+          0.27067822217941284,
+          1.9995330572128296
+        ],
+        "error": 2.384185791015625e-7,
+        "presentedExpected": [
+          27,
+          51,
+          69
+        ],
+        "presented": [
+          27,
+          51,
+          69,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:20",
+        "program": 458,
+        "native": [
+          0.11460432410240173,
+          0.13164788484573364,
+          0.12029094249010086,
+          1.9921568632125854
+        ],
+        "gpu": [
+          0.11460434645414352,
+          0.13164789974689484,
+          0.12029094994068146,
+          1.992156982421875
+        ],
+        "error": 1.1920928955078125e-7,
+        "presentedExpected": [
+          29,
+          34,
+          31
+        ],
+        "presented": [
+          29,
+          34,
+          31,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:50",
+        "program": 574,
+        "native": [
+          0.43008190393447876,
+          0.8192791938781738,
+          1.2634129524230957,
+          1.5015000104904175
+        ],
+        "gpu": [
+          0.43008196353912354,
+          0.8192793130874634,
+          1.2634130716323853,
+          1.5015000104904175
+        ],
+        "error": 1.1920928955078125e-7,
+        "presentedExpected": [
+          110,
+          209,
+          255
+        ],
+        "presented": [
+          110,
+          209,
+          255,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:18",
+        "program": 458,
+        "native": [
+          0.027968598529696465,
+          0.048236820846796036,
+          0.06274037063121796,
+          2
+        ],
+        "gpu": [
+          0.027968600392341614,
+          0.048236824572086334,
+          0.06274037063121796,
+          2
+        ],
+        "error": 3.725290298461914e-9,
+        "presentedExpected": [
+          7,
+          12,
+          16
+        ],
+        "presented": [
+          7,
+          12,
+          16,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:132",
+        "program": 554,
+        "native": [
+          0.07107605040073395,
+          0.07356567680835724,
+          0.057942911982536316,
+          1.2073125839233398
+        ],
+        "gpu": [
+          0.07107606530189514,
+          0.07356568425893784,
+          0.05794291943311691,
+          1.2073127031326294
+        ],
+        "error": 1.1920928955078125e-7,
+        "presentedExpected": [
+          18,
+          19,
+          15
+        ],
+        "presented": [
+          18,
+          19,
+          15,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:133",
+        "program": 586,
+        "native": [
+          0.0727747231721878,
+          0.11900962144136429,
+          0.15628908574581146,
+          2.1916565895080566
+        ],
+        "gpu": [
+          0.0727747455239296,
+          0.11900963634252548,
+          0.15628911554813385,
+          2.1916565895080566
+        ],
+        "error": 2.9802322387695312e-8,
+        "presentedExpected": [
+          19,
+          30,
+          40
+        ],
+        "presented": [
+          19,
+          30,
+          40,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:128",
+        "program": 650,
+        "native": [
+          0.04105191305279732,
+          0.07265753298997879,
+          0.09467359632253647,
+          2.4861068725585938
+        ],
+        "gpu": [
+          0.041051920503377914,
+          0.07265753298997879,
+          0.09467361122369766,
+          2.486107349395752
+        ],
+        "error": 4.76837158203125e-7,
+        "presentedExpected": [
+          10,
+          19,
+          24
+        ],
+        "presented": [
+          10,
+          19,
+          24,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:131",
+        "program": 666,
+        "native": [
+          0.030972592532634735,
+          0.06285177916288376,
+          0.05249513313174248,
+          2.2488057613372803
+        ],
+        "gpu": [
+          0.030972592532634735,
+          0.06285177916288376,
+          0.052495136857032776,
+          2.2488057613372803
+        ],
+        "error": 3.725290298461914e-9,
+        "presentedExpected": [
+          8,
+          16,
+          13
+        ],
+        "presented": [
+          8,
+          16,
+          13,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:134",
+        "program": 602,
+        "native": [
+          0.017272429540753365,
+          0.03344844654202461,
+          0.049369245767593384,
+          2.0525991916656494
+        ],
+        "gpu": [
+          0.017272433266043663,
+          0.03344845026731491,
+          0.04936924949288368,
+          2.0525991916656494
+        ],
+        "error": 3.725290298461914e-9,
+        "presentedExpected": [
+          4,
+          9,
+          13
+        ],
+        "presented": [
+          4,
+          9,
+          13,
+          255
+        ],
+        "byteError": 0
+      },
+      {
+        "material": "sharedassets2.assets:129",
+        "program": 586,
+        "native": [
+          0.16541606187820435,
+          0.29458293318748474,
+          0.37106844782829285,
+          2.051862955093384
+        ],
+        "gpu": [
+          0.16541609168052673,
+          0.29458296298980713,
+          0.3710685074329376,
+          2.051862955093384
+        ],
+        "error": 5.960464477539063e-8,
+        "presentedExpected": [
+          42,
+          75,
+          95
+        ],
+        "presented": [
+          42,
+          75,
+          95,
+          255
+        ],
+        "byteError": 0
+      }
+    ],
+    "vertexCases": [
+      {
+        "material": "sharedassets2.assets:130",
+        "program": 98,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:130",
+        "program": 98,
+        "output": "o2",
+        "expected": [
+          0.5344177484512329,
+          0.638911247253418,
+          0.6434056758880615,
+          1
+        ],
+        "actual": [
+          0.5344178080558777,
+          0.6389113068580627,
+          0.6434056758880615,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:52",
+        "program": 150,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:52",
+        "program": 150,
+        "output": "o2",
+        "expected": [
+          0.5200605988502502,
+          0.6115622520446777,
+          0.6127305030822754,
+          1
+        ],
+        "actual": [
+          0.520060658454895,
+          0.6115623116493225,
+          0.6127305626869202,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:22",
+        "program": 34,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:22",
+        "program": 34,
+        "output": "o2",
+        "expected": [
+          0.5301960110664368,
+          0.6265571713447571,
+          0.6355005502700806,
+          1
+        ],
+        "actual": [
+          0.5301960706710815,
+          0.6265572309494019,
+          0.6355006098747253,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:20",
+        "program": 34,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:20",
+        "program": 34,
+        "output": "o2",
+        "expected": [
+          0.5301960110664368,
+          0.6265571713447571,
+          0.6355005502700806,
+          1
+        ],
+        "actual": [
+          0.5301960706710815,
+          0.6265572309494019,
+          0.6355006098747253,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:50",
+        "program": 150,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:50",
+        "program": 150,
+        "output": "o2",
+        "expected": [
+          0.5200605988502502,
+          0.6115622520446777,
+          0.6127305030822754,
+          1
+        ],
+        "actual": [
+          0.520060658454895,
+          0.6115623116493225,
+          0.6127305626869202,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:18",
+        "program": 34,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:18",
+        "program": 34,
+        "output": "o2",
+        "expected": [
+          0.5301960110664368,
+          0.6265571713447571,
+          0.6355005502700806,
+          1
+        ],
+        "actual": [
+          0.5301960706710815,
+          0.6265572309494019,
+          0.6355006098747253,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:132",
+        "program": 130,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:132",
+        "program": 130,
+        "output": "o2",
+        "expected": [
+          0.5251362323760986,
+          0.6190714240074158,
+          0.624133288860321,
+          1
+        ],
+        "actual": [
+          0.5251362323760986,
+          0.6190714240074158,
+          0.6241333484649658,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:133",
+        "program": 162,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:133",
+        "program": 162,
+        "output": "o2",
+        "expected": [
+          0.5204207897186279,
+          0.6121515035629272,
+          0.6137739419937134,
+          1
+        ],
+        "actual": [
+          0.5204208493232727,
+          0.612151563167572,
+          0.6137740015983582,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:128",
+        "program": 226,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:128",
+        "program": 226,
+        "output": "o2",
+        "expected": [
+          0.5203818082809448,
+          0.6120375394821167,
+          0.6134521961212158,
+          1
+        ],
+        "actual": [
+          0.5203818678855896,
+          0.6120375990867615,
+          0.6134522557258606,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:131",
+        "program": 242,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:131",
+        "program": 242,
+        "output": "o2",
+        "expected": [
+          0.5301960110664368,
+          0.6265571713447571,
+          0.6355005502700806,
+          1
+        ],
+        "actual": [
+          0.5301960706710815,
+          0.6265572309494019,
+          0.6355006098747253,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:134",
+        "program": 178,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:134",
+        "program": 178,
+        "output": "o2",
+        "expected": [
+          0.5301960110664368,
+          0.6265571713447571,
+          0.6355005502700806,
+          1
+        ],
+        "actual": [
+          0.5301960706710815,
+          0.6265572309494019,
+          0.6355006098747253,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      },
+      {
+        "material": "sharedassets2.assets:129",
+        "program": 162,
+        "output": "o1",
+        "expected": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "actual": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.6912539005279541,
+          0.8842982053756714
+        ],
+        "error": 0
+      },
+      {
+        "material": "sharedassets2.assets:129",
+        "program": 162,
+        "output": "o2",
+        "expected": [
+          0.5364076495170593,
+          0.6426187753677368,
+          0.6476787328720093,
+          1
+        ],
+        "actual": [
+          0.5364077091217041,
+          0.6426187753677368,
+          0.6476787328720093,
+          1
+        ],
+        "error": 5.960464477539063e-8
+      }
+    ],
+    "interpretation": "Actual shader712 ASM f32 interpreter versus WebGL float output and real canvas blend bytes. Original PNG samples. No D3D driver FMA/transcendental bit-parity claim. Explicit nonconstant synthetic SH/point lights plus native material values.",
+    "tolerances": {
+      "fragment": 0.0002,
+      "vertex": 0.0003,
+      "presentedBytes": 1
+    },
+    "actualSkin": {
+      "rendererId": "4478",
+      "sourceMesh": "sharedassets2.assets:333",
+      "skinOwner": "Borrowed b904/ea0 native skeleton; no animation/skeleton allocation or disposal by adapter",
+      "sourceVertexIndex": 0,
+      "cpuDeformedPosition": [
+        -0.265998173201881,
+        0.7711757675342212,
+        -0.38918304443359397
+      ],
+      "cpuDeformedNormal": [
+        -0.9931389889658786,
+        -0.11665381403320652,
+        -0.008172785012874054
+      ],
+      "checks": [
+        {
+          "output": "o1",
+          "error": 0,
+          "native": [
+            0.0198211669921875,
+            0.337890625,
+            0.7024945020675659,
+            0.4174972474575043
+          ],
+          "gpu": [
+            0.0198211669921875,
+            0.337890625,
+            0.7024945020675659,
+            0.4174972474575043
+          ]
+        },
+        {
+          "output": "o2",
+          "error": 5.960464477539063e-8,
+          "native": [
+            0.46136513352394104,
+            0.46136990189552307,
+            0.46137791872024536,
+            1
+          ],
+          "gpu": [
+            0.4613651931285858,
+            0.46136996150016785,
+            0.46137797832489014,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "cleanup": {
+    "refs": 0,
+    "sharedDisposals": 0,
+    "diagnostics": {
+      "active": 0,
+      "pending": 0,
+      "disposed": true
+    }
+  },
+  "requests": [
+    "work/cantina-modern-matcap/fixture.html",
+    "work/cantina-modern-matcap/fixture.mjs",
+    "node_modules/three/build/three.module.js",
+    "pinned/assets/cantina-modern-runtime/room.mjs",
+    "pinned/assets/cantina-modern-npc-playback/playback.mjs",
+    "assets/cantina-modern-matcap/adapter.mjs",
+    "work/cantina-modern-matcap/numeric.mjs",
+    "pinned/assets/cantina-modern-runtime/animation.mjs",
+    "pinned/assets/cantina-modern-runtime/materials.mjs",
+    "work/cantina-modern-matcap/reference.mjs",
+    "node_modules/three/build/three.core.js",
+    "assets/cantina-modern-matcap/source.json",
+    "assets/cantina-modern-matcap/programs.json",
+    "pinned/assets/cantina-modern-runtime/support.json",
+    "pinned/assets/cantina-modern/scene-spec.json",
+    "pinned/assets/cantina-modern/native-animation.json",
+    "pinned/assets/cantina-modern/textures/resources.assets_554.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_183.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_306.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_236.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_235.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_502.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_433.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_456.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_198.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_277.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_229.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_299.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_281.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_191.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_207.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_196.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_295.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_224.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_294.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_320.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_275.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_167.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_272.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_325.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_327.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_259.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_173.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_200.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_298.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_416.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_238.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_179.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_254.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_298.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_518.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_202.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_232.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_218.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_210.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_180.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_269.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_307.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_221.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_208.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_199.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_295.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_214.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_283.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_306.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_280.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_260.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_313.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_166.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_248.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_163.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_247.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_188.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_253.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_206.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_278.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_244.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_318.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_246.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_276.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_212.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_168.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_186.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_286.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_178.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_237.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_209.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_315.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_324.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_246.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_215.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_305.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_271.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_287.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_328.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_268.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_257.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_175.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_243.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_230.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_270.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_193.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_301.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_226.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_288.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_220.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_292.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_291.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_285.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_231.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_410.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_289.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_303.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_223.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_255.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_329.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_201.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_189.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_317.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_302.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_177.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_314.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_185.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_190.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_282.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_330.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_256.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_172.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_250.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_266.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_267.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_458.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_260.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_311.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_293.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_234.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_195.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_239.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_213.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_309.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_245.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_174.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_233.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_311.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_304.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_227.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_273.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_176.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_262.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_194.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_279.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_241.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_203.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_512.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_297.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_164.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_204.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_294.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_182.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_457.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_490.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_264.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_211.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_171.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_284.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_184.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_240.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_263.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_310.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_242.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_500.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_242.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_192.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_274.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_238.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_217.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_258.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_254.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_252.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_319.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_316.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_300.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_479.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_308.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_290.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_251.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_187.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_225.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_219.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_249.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_222.png",
+    "pinned/assets/cantina-modern/meshes/unity default resources_10210.bin",
+    "pinned/assets/cantina-modern/meshes/resources.assets_565.bin",
+    "pinned/assets/cantina-modern/meshes/level2_7.bin",
+    "pinned/assets/cantina-modern/meshes/level2_8.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_371.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_354.bin",
+    "pinned/assets/cantina-modern/meshes/unity default resources_10209.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_410.bin",
+    "pinned/assets/cantina-modern/meshes/level2_16.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_358.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_345.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_415.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_400.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_359.bin",
+    "pinned/assets/cantina-modern/meshes/level2_1.bin",
+    "pinned/assets/cantina-modern/meshes/level2_10.bin",
+    "pinned/assets/cantina-modern/meshes/unity default resources_10207.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_347.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_392.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_336.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_377.bin",
+    "pinned/assets/cantina-modern/meshes/level2_11.bin",
+    "pinned/assets/cantina-modern/meshes/level2_9.bin",
+    "pinned/assets/cantina-modern/meshes/level2_2.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_356.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_382.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_416.bin",
+    "pinned/assets/cantina-modern/meshes/level2_15.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_360.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_369.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_396.bin",
+    "pinned/assets/cantina-modern/meshes/level2_6.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_352.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_370.bin",
+    "pinned/assets/cantina-modern/meshes/level2_5.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_335.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_376.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_389.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_368.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_364.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_393.bin",
+    "pinned/assets/cantina-modern/meshes/level2_13.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_361.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_385.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_338.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_351.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_341.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_374.bin",
+    "pinned/assets/cantina-modern/meshes/level2_12.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_362.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_355.bin",
+    "pinned/assets/cantina-modern/meshes/level2_14.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_408.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_342.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_411.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_373.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_340.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_406.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_386.bin",
+    "pinned/assets/cantina-modern/meshes/level2_4.bin",
+    "pinned/assets/cantina-modern/meshes/level2_3.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_401.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_384.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_346.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_366.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_372.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_378.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_387.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_409.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_403.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_397.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_390.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_417.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_379.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_394.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_344.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_381.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_404.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_363.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_407.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_353.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_383.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_388.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_418.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_413.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_334.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_399.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_375.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_402.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_391.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_367.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_357.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_398.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_349.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_339.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_333.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_331.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_343.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_348.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_414.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_412.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_337.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_350.bin",
+    "pinned/assets/cantina-modern-npc-playback/manifest.json",
+    "pinned/assets/cantina-modern-npc-playback/b7n5-idle-poses.f32",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_356.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_393.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_355.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_411.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_384.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_397.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_339.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_333.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_331.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_343.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_348.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_414.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_412.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_337.bin",
+    "pinned/assets/cantina-modern/meshes/sharedassets2.assets_350.bin",
+    "pinned/assets/cantina-modern/textures/resources.assets_295.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_268.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_257.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_309.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_258.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_254.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_319.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_300.png",
+    "pinned/assets/cantina-modern/textures/resources.assets_479.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_290.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_225.png",
+    "pinned/assets/cantina-modern/textures/sharedassets2.assets_249.png",
+    "assets/cantina-modern-matcap/programs/522-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/574-17.asm",
+    "assets/cantina-modern-matcap/programs/150-15.asm",
+    "assets/cantina-modern-matcap/programs/458-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/458-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/574-17.asm",
+    "assets/cantina-modern-matcap/programs/150-15.asm",
+    "assets/cantina-modern-matcap/programs/458-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/554-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/586-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/650-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/666-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/602-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/586-17.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm",
+    "assets/cantina-modern-matcap/programs/34-15.asm"
+  ],
+  "errors": [],
+  "rejected": []
+}

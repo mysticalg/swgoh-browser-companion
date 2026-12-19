@@ -1,0 +1,171 @@
+{
+  "gameAssemblySha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+  "encodedLiteralSlots": {
+    "22946": [
+      "0x58d2d08"
+    ],
+    "22947": [
+      "0x58d2d00"
+    ],
+    "22961": [
+      "0x58d2cf0"
+    ]
+  },
+  "references": [
+    {
+      "literal": 22947,
+      "slotRva": "0x58d2d00",
+      "rva": "0xf9e5e2",
+      "instruction": "lea rcx, [rip + 0x4934717]",
+      "function": [
+        "0xf9e570",
+        "0xf9e68d"
+      ]
+    },
+    {
+      "literal": 22946,
+      "slotRva": "0x58d2d08",
+      "rva": "0xf9e5f3",
+      "instruction": "lea rcx, [rip + 0x493470e]",
+      "function": [
+        "0xf9e570",
+        "0xf9e68d"
+      ]
+    },
+    {
+      "literal": 22961,
+      "slotRva": "0x58d2cf0",
+      "rva": "0xf9e604",
+      "instruction": "lea rcx, [rip + 0x49346e5]",
+      "function": [
+        "0xf9e570",
+        "0xf9e68d"
+      ]
+    },
+    {
+      "literal": 22946,
+      "slotRva": "0x58d2d08",
+      "rva": "0xf9e6e3",
+      "instruction": "mov rdx, qword ptr [rip + 0x493461e]",
+      "function": [
+        "0xf9e68d",
+        "0xf9e8d3"
+      ]
+    },
+    {
+      "literal": 22946,
+      "slotRva": "0x58d2d08",
+      "rva": "0xf9e6f5",
+      "instruction": "mov rdx, qword ptr [rip + 0x493460c]",
+      "function": [
+        "0xf9e68d",
+        "0xf9e8d3"
+      ]
+    },
+    {
+      "literal": 22947,
+      "slotRva": "0x58d2d00",
+      "rva": "0xf9e712",
+      "instruction": "mov rdx, qword ptr [rip + 0x49345e7]",
+      "function": [
+        "0xf9e68d",
+        "0xf9e8d3"
+      ]
+    },
+    {
+      "literal": 22947,
+      "slotRva": "0x58d2d00",
+      "rva": "0xf9e724",
+      "instruction": "mov rdx, qword ptr [rip + 0x49345d5]",
+      "function": [
+        "0xf9e68d",
+        "0xf9e8d3"
+      ]
+    },
+    {
+      "literal": 22961,
+      "slotRva": "0x58d2cf0",
+      "rva": "0xf9e79f",
+      "instruction": "mov rcx, qword ptr [rip + 0x493454a]",
+      "function": [
+        "0xf9e68d",
+        "0xf9e8d3"
+      ]
+    },
+    {
+      "literal": 22961,
+      "slotRva": "0x58d2cf0",
+      "rva": "0xf9e7ba",
+      "instruction": "mov rcx, qword ptr [rip + 0x493452f]",
+      "function": [
+        "0xf9e68d",
+        "0xf9e8d3"
+      ]
+    }
+  ],
+  "boundedCode": {
+    "keyword-copy": {
+      "startRva": "0xf9e6e3",
+      "endRva": "0xf9e741",
+      "sha256": "533a586d663b47af05505401fa2604644b3e38383cbc551e63826801725719e7",
+      "bytesHex": "488b151e4693044533c0488bcee8abaa5803488b150c4693044533c0488bcf84c07507e8e5a85803eb05e82ea75803488b15e74593044533c0488bcee87caa5803488b15d54593044533c0488bcf84c07507e8b6a85803eb05e8ffa65803",
+      "nativeApiStrings": []
+    },
+    "green-float-copy": {
+      "startRva": "0xf9e79f",
+      "endRva": "0xf9e7db",
+      "sha256": "8a7fc4a8735ae3cdc21399af37b592a02e2c196bf9c81fe3dda0f4e620cb6714",
+      "bytesHex": "488b0d4a45930433d2e8d39158034533c08bd0488bcee896b35803488b0d2f45930433d20f28f0e8b59158038bd04533c90f28d6488bcfe8b5af5803",
+      "nativeApiStrings": []
+    },
+    "keyword-enabled-wrapper": {
+      "startRva": "0x45291a0",
+      "endRva": "0x4529344",
+      "sha256": "ec01ff3b2b876956ad36c70ae3b0631bc29fbb68d8fcfe57fe1d6f6af73cb70d",
+      "bytesHex": "48895c2410565741564883ec50488bf2488bf9803d6cb65f0100754b488d0d4d3f3101e8087ee3fbf0830c2400488d0d344d3901e8f77de3fbf0830c2400488d0dcbf73601e8e67de3fbf0830c2400488d0da27a3601e8d57de3fbf0830c2400c6051fb65f010133db48899c24880000000f57c00f11442430885c247048895c2440488d84248800000048894424484885ff0f84100100004c8b77104d85f60f84f90000004885f67461395e10751b48895c243848c7442430010000000f28442430660f7f442430eb46803db5f55d01007518488d0dc6c73d01e8517de3fbf0830c2400c6059bf55d01018b4e10488d461485c9480f44c348898424880000004889442430894c2438eb050f11442430488b0d514c390183b9e4000000007505e8fb3be3fb488b05c4b55f014885c07518488d0dc84f6e00e8731ce4fb4885c07446488905a7b55f01488d542430498bceffd08844247048899c2488000000eb1933db48899c2488000000488b4c24404885c975390fb6442470488b5c24784883c450415e5f5ec3488d0d714f6e00e88c1ae4fb33d2488bc8e83203e4fb33d2488bcfe8",
+      "nativeApiStrings": [
+        {
+          "rva": "0x4c0e2a0",
+          "value": "UnityEngine.Material::IsKeywordEnabled_Injected(System.IntPtr,UnityEngine.Bindings.ManagedSpanWrapper&)"
+        },
+        {
+          "rva": "0x4c0e2a0",
+          "value": "UnityEngine.Material::IsKeywordEnabled_Injected(System.IntPtr,UnityEngine.Bindings.ManagedSpanWrapper&)"
+        }
+      ]
+    },
+    "keyword-disable-wrapper": {
+      "startRva": "0x4528ff0",
+      "endRva": "0x4529194",
+      "sha256": "737cca3bccf25a17bdab34de5c784deb858c35f054d52f8540b9c4202b1a4a57",
+      "bytesHex": "4053565741564883ec58488bf2488bf9803d1eb85f0100754b488d0d00413101e8bb7fe3fbf0830c2400488d0de74e3901e8aa7fe3fbf0830c2400488d0d7ef93601e8997fe3fbf0830c2400488d0d557c3601e8887fe3fbf0830c2400c605d1b75f010133db48899c24800000000f57c00f1144243048895c2440488d84248000000048894424484885ff0f84040100004c8b77104d85f60f84ed0000004885f67461395e10751b48895c243848c7442430010000000f28442430660f7f442430eb46803d6cf75d01007518488d0d7dc93d01e8087fe3fbf0830c2400c60552f75d01018b4e10488d461485c9480f44c348898424800000004889442430894c2438eb050f11442430488b0d084e390183b9e4000000007505e8b23de3fb488b0573b75f014885c07518488d0d1f4f6e00e82a1ee4fb4885c0743a48890556b75f01488d542430498bceffd09048899c2480000000eb1433db48899c2480000000488b4c24404885c975304883c458415e5f5e5bc3488d0dd44e6e00e84f1ce4fb33d2488bc8e8f504e4fb33d2488bcfe8fbe70400e8b6c8e2fb90e8a0c8e2fbcccccccc",
+      "nativeApiStrings": [
+        {
+          "rva": "0x4c0e040",
+          "value": "UnityEngine.Material::DisableKeyword_Injected(System.IntPtr,UnityEngine.Bindings.ManagedSpanWrapper&)"
+        },
+        {
+          "rva": "0x4c0e040",
+          "value": "UnityEngine.Material::DisableKeyword_Injected(System.IntPtr,UnityEngine.Bindings.ManagedSpanWrapper&)"
+        }
+      ]
+    },
+    "keyword-enable-wrapper": {
+      "startRva": "0x4528e40",
+      "endRva": "0x4528fe4",
+      "sha256": "ea302ab0467ef0c7075ce8e69437dd3d86672397b7695fda753a600cff833fc1",
+      "bytesHex": "4053565741564883ec58488bf2488bf9803dcdb95f0100754b488d0db0423101e86b81e3fbf0830c2400488d0d97503901e85a81e3fbf0830c2400488d0d2efb3601e84981e3fbf0830c2400488d0d057e3601e83881e3fbf0830c2400c60580b95f010133db48899c24800000000f57c00f1144243048895c2440488d84248000000048894424484885ff0f84040100004c8b77104d85f60f84ed0000004885f67461395e10751b48895c243848c7442430010000000f28442430660f7f442430eb46803d1cf95d01007518488d0d2dcb3d01e8b880e3fbf0830c2400c60502f95d01018b4e10488d461485c9480f44c348898424800000004889442430894c2438eb050f11442430488b0db84f390183b9e4000000007505e8623fe3fb488b051bb95f014885c07518488d0d3f516e00e8da1fe4fb4885c0743a488905feb85f01488d542430498bceffd09048899c2480000000eb1433db48899c2480000000488b4c24404885c975304883c458415e5f5e5bc3488d0df4506e00e8ff1de4fb33d2488bc8e8a506e4fb33d2488bcfe8abe90400e866cae2fb90e850cae2fbcccccccc",
+      "nativeApiStrings": [
+        {
+          "rva": "0x4c0e0b0",
+          "value": "UnityEngine.Material::EnableKeyword_Injected(System.IntPtr,UnityEngine.Bindings.ManagedSpanWrapper&)"
+        },
+        {
+          "rva": "0x4c0e0b0",
+          "value": "UnityEngine.Material::EnableKeyword_Injected(System.IntPtr,UnityEngine.Bindings.ManagedSpanWrapper&)"
+        }
+      ]
+    }
+  },
+  "conclusion": "Compiled routine copies primary green keyword enabled state from one Material to another via IsKeywordEnabled/EnableKeyword/DisableKeyword, then copies _GreenChannel float separately. This proves an actual mutation consumer, not its invocation or source/target identity for renderer4481."
+}

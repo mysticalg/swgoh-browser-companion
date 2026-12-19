@@ -1,0 +1,3397 @@
+{
+  "schema": "modern-native-minimap/v1",
+  "sceneSpecSha256": "aa715118ac31d1cc748de516a9422d5859a219970299edff22589d33e4e6acd1",
+  "baseCommit": "1e21851b8f3f6ac8711b7c41db4c126d496114c5",
+  "shader": {
+    "id": "resources.assets:809",
+    "name": "Custom/Holotable Minimap",
+    "originalSerializedPath": "shaders/resources.assets_809.unity-shader.bin",
+    "sha256": "648217a5820cb950c1fe7ea171df582fcf0fbefe6689b74da29689179bb175db",
+    "parsedForm": {
+      "m_PropInfo": {
+        "m_Props": [
+          {
+            "m_Name": "_Tint",
+            "m_Description": "Tint (RGB)",
+            "m_Attributes": [],
+            "m_Type": 0,
+            "m_Flags": 0,
+            "m_DefValue[0]": 0.5,
+            "m_DefValue[1]": 0.5,
+            "m_DefValue[2]": 0.5,
+            "m_DefValue[3]": 1.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_EffectBlend",
+            "m_Description": "Hologram Blend",
+            "m_Attributes": [],
+            "m_Type": 3,
+            "m_Flags": 0,
+            "m_DefValue[0]": 0.0,
+            "m_DefValue[1]": 0.0,
+            "m_DefValue[2]": 1.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_HoloColor",
+            "m_Description": "Hologram Color",
+            "m_Attributes": [],
+            "m_Type": 0,
+            "m_Flags": 0,
+            "m_DefValue[0]": 0.25,
+            "m_DefValue[1]": 0.5,
+            "m_DefValue[2]": 1.0,
+            "m_DefValue[3]": 1.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_ScanTex",
+            "m_Description": "Hologram Scanlines",
+            "m_Attributes": [],
+            "m_Type": 4,
+            "m_Flags": 0,
+            "m_DefValue[0]": 0.0,
+            "m_DefValue[1]": 0.0,
+            "m_DefValue[2]": 0.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "white",
+              "m_TexDim": 2
+            }
+          },
+          {
+            "m_Name": "_MorphFPS",
+            "m_Description": "Morph Frames Per Second",
+            "m_Attributes": [],
+            "m_Type": 2,
+            "m_Flags": 0,
+            "m_DefValue[0]": 14.0,
+            "m_DefValue[1]": 0.0,
+            "m_DefValue[2]": 0.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_MorphAmt",
+            "m_Description": "Morph Amount",
+            "m_Attributes": [],
+            "m_Type": 2,
+            "m_Flags": 0,
+            "m_DefValue[0]": 1.0,
+            "m_DefValue[1]": 0.0,
+            "m_DefValue[2]": 0.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_TransparencyAmt",
+            "m_Description": "Transparency Amount",
+            "m_Attributes": [],
+            "m_Type": 3,
+            "m_Flags": 0,
+            "m_DefValue[0]": 1.0,
+            "m_DefValue[1]": 0.0,
+            "m_DefValue[2]": 1.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_Rim",
+            "m_Description": "Rim Light Effect",
+            "m_Attributes": [
+              "KeywordEnum(Off, On)"
+            ],
+            "m_Type": 2,
+            "m_Flags": 0,
+            "m_DefValue[0]": 1.0,
+            "m_DefValue[1]": 0.0,
+            "m_DefValue[2]": 0.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          },
+          {
+            "m_Name": "_RimPower",
+            "m_Description": "Rim Light Power",
+            "m_Attributes": [],
+            "m_Type": 3,
+            "m_Flags": 0,
+            "m_DefValue[0]": 2.0,
+            "m_DefValue[1]": 0.20000000298023224,
+            "m_DefValue[2]": 8.0,
+            "m_DefValue[3]": 0.0,
+            "m_DefTexture": {
+              "m_DefaultName": "",
+              "m_TexDim": 1
+            }
+          }
+        ]
+      },
+      "m_SubShaders": [
+        {
+          "m_Passes": [
+            {
+              "m_NameIndices": [
+                [
+                  "$Globals",
+                  0
+                ],
+                [
+                  "UnityPerCamera",
+                  1
+                ],
+                [
+                  "UnityPerDraw",
+                  2
+                ],
+                [
+                  "UnityPerFrame",
+                  3
+                ],
+                [
+                  "_EffectBlend",
+                  6
+                ],
+                [
+                  "_HoloColor",
+                  14
+                ],
+                [
+                  "_MorphAmt",
+                  5
+                ],
+                [
+                  "_MorphFPS",
+                  4
+                ],
+                [
+                  "_ProjectionParams",
+                  8
+                ],
+                [
+                  "_ScanTex",
+                  12
+                ],
+                [
+                  "_ScreenParams",
+                  17
+                ],
+                [
+                  "_Time",
+                  7
+                ],
+                [
+                  "_Tint",
+                  13
+                ],
+                [
+                  "_TransparencyAmt",
+                  15
+                ],
+                [
+                  "_ZoneColors",
+                  16
+                ],
+                [
+                  "glstate_matrix_projection",
+                  10
+                ],
+                [
+                  "unity_MatrixV",
+                  11
+                ],
+                [
+                  "unity_ObjectToWorld",
+                  9
+                ]
+              ],
+              "m_Type": 0,
+              "m_State": {
+                "m_Name": "",
+                "rtBlend0": {
+                  "srcBlend": {
+                    "val": 5.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 10.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 5.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 10.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend1": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend2": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend3": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend4": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend5": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend6": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtBlend7": {
+                  "srcBlend": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlend": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "srcBlendAlpha": {
+                    "val": 1.0,
+                    "name": "<noninit>"
+                  },
+                  "destBlendAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOp": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "blendOpAlpha": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "colMask": {
+                    "val": 15.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "rtSeparateBlend": false,
+                "zClip": {
+                  "val": 1.0,
+                  "name": "<noninit>"
+                },
+                "zTest": {
+                  "val": 4.0,
+                  "name": "<noninit>"
+                },
+                "zWrite": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "culling": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "conservative": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "offsetFactor": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "offsetUnits": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "alphaToMask": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "stencilOp": {
+                  "pass": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "fail": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "zFail": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "comp": {
+                    "val": 8.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "stencilOpFront": {
+                  "pass": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "fail": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "zFail": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "comp": {
+                    "val": 8.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "stencilOpBack": {
+                  "pass": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "fail": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "zFail": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "comp": {
+                    "val": 8.0,
+                    "name": "<noninit>"
+                  }
+                },
+                "stencilReadMask": {
+                  "val": 255.0,
+                  "name": "<noninit>"
+                },
+                "stencilWriteMask": {
+                  "val": 255.0,
+                  "name": "<noninit>"
+                },
+                "stencilRef": {
+                  "val": 0.0,
+                  "name": "<noninit>"
+                },
+                "fogStart": {
+                  "val": 0.0,
+                  "name": "unity_FogStart"
+                },
+                "fogEnd": {
+                  "val": 0.0,
+                  "name": "unity_FogEnd"
+                },
+                "fogDensity": {
+                  "val": 0.0,
+                  "name": "unity_FogDensity"
+                },
+                "fogColor": {
+                  "x": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "y": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "z": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "w": {
+                    "val": 0.0,
+                    "name": "<noninit>"
+                  },
+                  "name": "unity_FogColor"
+                },
+                "fogMode": -1,
+                "gpuProgramID": 19712,
+                "m_Tags": {
+                  "tags": [
+                    [
+                      "IGNOREPROJECTOR",
+                      "true"
+                    ],
+                    [
+                      "QUEUE",
+                      "Transparent"
+                    ],
+                    [
+                      "RenderType",
+                      "Transparent"
+                    ]
+                  ]
+                },
+                "m_LOD": 100,
+                "lighting": false
+              },
+              "m_ProgramMask": 6,
+              "progVertex": {
+                "m_SubPrograms": [],
+                "m_PlayerSubPrograms": [
+                  [],
+                  [],
+                  [],
+                  [
+                    {
+                      "m_BlobIndex": 2,
+                      "m_KeywordIndices": [
+                        4
+                      ],
+                      "m_ShaderRequirements": 33,
+                      "m_GpuProgramType": 15
+                    },
+                    {
+                      "m_BlobIndex": 3,
+                      "m_KeywordIndices": [
+                        5
+                      ],
+                      "m_ShaderRequirements": 33,
+                      "m_GpuProgramType": 15
+                    }
+                  ]
+                ],
+                "m_ParameterBlobIndices": [
+                  [],
+                  [],
+                  [],
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "m_CommonParameters": {
+                  "m_VectorParams": [],
+                  "m_MatrixParams": [],
+                  "m_TextureParams": [],
+                  "m_BufferParams": [],
+                  "m_ConstantBuffers": [
+                    {
+                      "m_NameIndex": 0,
+                      "m_MatrixParams": [],
+                      "m_VectorParams": [
+                        {
+                          "m_NameIndex": 4,
+                          "m_Index": 76,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 1
+                        },
+                        {
+                          "m_NameIndex": 5,
+                          "m_Index": 68,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 1
+                        },
+                        {
+                          "m_NameIndex": 6,
+                          "m_Index": 72,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 1
+                        }
+                      ],
+                      "m_StructParams": [],
+                      "m_Size": 4192,
+                      "m_IsPartialCB": true
+                    },
+                    {
+                      "m_NameIndex": 1,
+                      "m_MatrixParams": [],
+                      "m_VectorParams": [
+                        {
+                          "m_NameIndex": 7,
+                          "m_Index": 0,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        },
+                        {
+                          "m_NameIndex": 8,
+                          "m_Index": 80,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        }
+                      ],
+                      "m_StructParams": [],
+                      "m_Size": 144,
+                      "m_IsPartialCB": true
+                    },
+                    {
+                      "m_NameIndex": 2,
+                      "m_MatrixParams": [
+                        {
+                          "m_NameIndex": 9,
+                          "m_Index": 0,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_RowCount": 4
+                        }
+                      ],
+                      "m_VectorParams": [],
+                      "m_StructParams": [],
+                      "m_Size": 176,
+                      "m_IsPartialCB": true
+                    },
+                    {
+                      "m_NameIndex": 3,
+                      "m_MatrixParams": [
+                        {
+                          "m_NameIndex": 10,
+                          "m_Index": 80,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_RowCount": 4
+                        },
+                        {
+                          "m_NameIndex": 11,
+                          "m_Index": 144,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_RowCount": 4
+                        }
+                      ],
+                      "m_VectorParams": [],
+                      "m_StructParams": [],
+                      "m_Size": 368,
+                      "m_IsPartialCB": true
+                    }
+                  ],
+                  "m_ConstantBufferBindings": [
+                    {
+                      "m_NameIndex": 0,
+                      "m_Index": 0,
+                      "m_ArraySize": 1
+                    },
+                    {
+                      "m_NameIndex": 1,
+                      "m_Index": 1,
+                      "m_ArraySize": 1
+                    },
+                    {
+                      "m_NameIndex": 2,
+                      "m_Index": 2,
+                      "m_ArraySize": 1
+                    },
+                    {
+                      "m_NameIndex": 3,
+                      "m_Index": 3,
+                      "m_ArraySize": 1
+                    }
+                  ],
+                  "m_UAVParams": [],
+                  "m_Samplers": []
+                },
+                "m_SerializedKeywordStateMask": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "progFragment": {
+                "m_SubPrograms": [],
+                "m_PlayerSubPrograms": [
+                  [],
+                  [],
+                  [],
+                  [
+                    {
+                      "m_BlobIndex": 6,
+                      "m_KeywordIndices": [
+                        4
+                      ],
+                      "m_ShaderRequirements": 33,
+                      "m_GpuProgramType": 17
+                    },
+                    {
+                      "m_BlobIndex": 7,
+                      "m_KeywordIndices": [
+                        5
+                      ],
+                      "m_ShaderRequirements": 33,
+                      "m_GpuProgramType": 17
+                    }
+                  ]
+                ],
+                "m_ParameterBlobIndices": [
+                  [],
+                  [],
+                  [],
+                  [
+                    4,
+                    5
+                  ]
+                ],
+                "m_CommonParameters": {
+                  "m_VectorParams": [],
+                  "m_MatrixParams": [],
+                  "m_TextureParams": [
+                    {
+                      "m_NameIndex": 12,
+                      "m_Index": 0,
+                      "m_SamplerIndex": 0,
+                      "m_MultiSampled": false,
+                      "m_Dim": 2
+                    }
+                  ],
+                  "m_BufferParams": [],
+                  "m_ConstantBuffers": [
+                    {
+                      "m_NameIndex": 0,
+                      "m_MatrixParams": [],
+                      "m_VectorParams": [
+                        {
+                          "m_NameIndex": 13,
+                          "m_Index": 32,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        },
+                        {
+                          "m_NameIndex": 14,
+                          "m_Index": 48,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        },
+                        {
+                          "m_NameIndex": 15,
+                          "m_Index": 64,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 1
+                        },
+                        {
+                          "m_NameIndex": 6,
+                          "m_Index": 72,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 1
+                        },
+                        {
+                          "m_NameIndex": 16,
+                          "m_Index": 80,
+                          "m_ArraySize": 256,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        }
+                      ],
+                      "m_StructParams": [],
+                      "m_Size": 4192,
+                      "m_IsPartialCB": true
+                    },
+                    {
+                      "m_NameIndex": 1,
+                      "m_MatrixParams": [],
+                      "m_VectorParams": [
+                        {
+                          "m_NameIndex": 7,
+                          "m_Index": 0,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        },
+                        {
+                          "m_NameIndex": 17,
+                          "m_Index": 96,
+                          "m_ArraySize": 0,
+                          "m_Type": 0,
+                          "m_Dim": 4
+                        }
+                      ],
+                      "m_StructParams": [],
+                      "m_Size": 144,
+                      "m_IsPartialCB": true
+                    }
+                  ],
+                  "m_ConstantBufferBindings": [
+                    {
+                      "m_NameIndex": 0,
+                      "m_Index": 0,
+                      "m_ArraySize": 1
+                    },
+                    {
+                      "m_NameIndex": 1,
+                      "m_Index": 1,
+                      "m_ArraySize": 1
+                    }
+                  ],
+                  "m_UAVParams": [],
+                  "m_Samplers": []
+                },
+                "m_SerializedKeywordStateMask": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "progGeometry": {
+                "m_SubPrograms": [],
+                "m_PlayerSubPrograms": [],
+                "m_ParameterBlobIndices": [],
+                "m_CommonParameters": {
+                  "m_VectorParams": [],
+                  "m_MatrixParams": [],
+                  "m_TextureParams": [],
+                  "m_BufferParams": [],
+                  "m_ConstantBuffers": [],
+                  "m_ConstantBufferBindings": [],
+                  "m_UAVParams": [],
+                  "m_Samplers": []
+                },
+                "m_SerializedKeywordStateMask": []
+              },
+              "progHull": {
+                "m_SubPrograms": [],
+                "m_PlayerSubPrograms": [],
+                "m_ParameterBlobIndices": [],
+                "m_CommonParameters": {
+                  "m_VectorParams": [],
+                  "m_MatrixParams": [],
+                  "m_TextureParams": [],
+                  "m_BufferParams": [],
+                  "m_ConstantBuffers": [],
+                  "m_ConstantBufferBindings": [],
+                  "m_UAVParams": [],
+                  "m_Samplers": []
+                },
+                "m_SerializedKeywordStateMask": []
+              },
+              "progDomain": {
+                "m_SubPrograms": [],
+                "m_PlayerSubPrograms": [],
+                "m_ParameterBlobIndices": [],
+                "m_CommonParameters": {
+                  "m_VectorParams": [],
+                  "m_MatrixParams": [],
+                  "m_TextureParams": [],
+                  "m_BufferParams": [],
+                  "m_ConstantBuffers": [],
+                  "m_ConstantBufferBindings": [],
+                  "m_UAVParams": [],
+                  "m_Samplers": []
+                },
+                "m_SerializedKeywordStateMask": []
+              },
+              "progRayTracing": {
+                "m_SubPrograms": [],
+                "m_PlayerSubPrograms": [],
+                "m_ParameterBlobIndices": [],
+                "m_CommonParameters": {
+                  "m_VectorParams": [],
+                  "m_MatrixParams": [],
+                  "m_TextureParams": [],
+                  "m_BufferParams": [],
+                  "m_ConstantBuffers": [],
+                  "m_ConstantBufferBindings": [],
+                  "m_UAVParams": [],
+                  "m_Samplers": []
+                },
+                "m_SerializedKeywordStateMask": []
+              },
+              "m_HasInstancingVariant": false,
+              "m_HasProceduralInstancingVariant": false,
+              "m_UseName": "",
+              "m_Name": "",
+              "m_TextureName": "",
+              "m_Tags": {
+                "tags": []
+              }
+            }
+          ],
+          "m_Tags": {
+            "tags": [
+              [
+                "IGNOREPROJECTOR",
+                "true"
+              ],
+              [
+                "QUEUE",
+                "Transparent"
+              ],
+              [
+                "RenderType",
+                "Transparent"
+              ]
+            ]
+          },
+          "m_LOD": 100
+        }
+      ],
+      "m_KeywordNames": [
+        "STEREO_INSTANCING_ON",
+        "UNITY_SINGLE_PASS_STEREO",
+        "STEREO_MULTIVIEW_ON",
+        "STEREO_CUBEMAP_RENDER_ON",
+        "_RIM_ON",
+        "_RIM_OFF"
+      ],
+      "m_KeywordFlags": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "m_Name": "Custom/Holotable Minimap",
+      "m_CustomEditorName": "",
+      "m_FallbackName": "",
+      "m_Dependencies": [],
+      "m_CustomEditorForRenderPipelines": [],
+      "m_DisableNoSubshadersMessage": false
+    },
+    "note": "Original Unity shader data; no WebGL parity claimed"
+  },
+  "programs": [
+    {
+      "entry": 2,
+      "dxbcSha256": "e4d811e4c0a4ae5b37d37d4b5f19becd00371bd284ee18bfce741735bcf91720",
+      "dxbc": "source/809-4-0-2.dxbc",
+      "assemblySha256": "9f1f6d4353e42121cdb4a16843fd091178a1ef64979bf6617b10facae91e8b7c",
+      "assembly": "source/809-4-0-2.asm"
+    },
+    {
+      "entry": 3,
+      "dxbcSha256": "13af221afdaee1a57e44f7c575b5103075f8027e4574681ede723eee5ad1b4dd",
+      "dxbc": "source/809-4-0-3.dxbc",
+      "assemblySha256": "268f9eac52f0ed171c28f133bbc6bd594f4f3a05864ed5380a2cdf3c86a08e33",
+      "assembly": "source/809-4-0-3.asm"
+    },
+    {
+      "entry": 6,
+      "dxbcSha256": "8879d7f068b7fbfbcf9d9668c78c9b9c17e3f34083049ef7950aeeb347ec983e",
+      "dxbc": "source/809-4-0-6.dxbc",
+      "assemblySha256": "7480344cc2a4f02996f424d0e98f7ecf2901d8b78c58550245d68ab6a5aeda39",
+      "assembly": "source/809-4-0-6.asm"
+    },
+    {
+      "entry": 7,
+      "dxbcSha256": "5f173aeb6ac4e9f3464e567b97216d1b8edd3aaf307dba5cddcb92ac60129a39",
+      "dxbc": "source/809-4-0-7.dxbc",
+      "assemblySha256": "fe8bc0a1b818a93931c1087b380fa7f66243ea61559e9c2dc2c7fa6ae3e9c21c",
+      "assembly": "source/809-4-0-7.asm"
+    }
+  ],
+  "material": {
+    "id": "sharedassets2.assets:29",
+    "name": "home_holotable_map_mat",
+    "shader": "resources.assets:809",
+    "native": {
+      "m_Name": "home_holotable_map_mat",
+      "m_Shader": {
+        "m_FileID": 3,
+        "m_PathID": "809"
+      },
+      "m_ValidKeywords": [
+        "_RIM_ON"
+      ],
+      "m_InvalidKeywords": [],
+      "m_LightmapFlags": 4,
+      "m_EnableInstancingVariants": false,
+      "m_DoubleSidedGI": false,
+      "m_CustomRenderQueue": 3000,
+      "stringTagMap": [],
+      "disabledShaderPasses": [],
+      "m_SavedProperties": {
+        "m_TexEnvs": [
+          [
+            "_ScanTex",
+            {
+              "m_Texture": {
+                "m_FileID": 3,
+                "m_PathID": "456"
+              },
+              "m_Scale": {
+                "x": 1.0,
+                "y": 1.0
+              },
+              "m_Offset": {
+                "x": 0.0,
+                "y": 0.0
+              }
+            }
+          ]
+        ],
+        "m_Ints": [],
+        "m_Floats": [
+          [
+            "_Alpha",
+            1.0
+          ],
+          [
+            "_Desaturate",
+            0.0
+          ],
+          [
+            "_EffectBlend",
+            0.08399999141693115
+          ],
+          [
+            "_FinalBlend",
+            0.0
+          ],
+          [
+            "_MaskBlend",
+            0.0
+          ],
+          [
+            "_MorphAmt",
+            0.0
+          ],
+          [
+            "_MorphFPS",
+            14.0
+          ],
+          [
+            "_Rim",
+            1.0
+          ],
+          [
+            "_RimPower",
+            0.20000000298023224
+          ],
+          [
+            "_SplitY",
+            0.5
+          ],
+          [
+            "_TransparencyAmt",
+            1.0
+          ],
+          [
+            "_Zone",
+            128.0
+          ]
+        ],
+        "m_Colors": [
+          [
+            "_HoloColor",
+            {
+              "r": 0.350943386554718,
+              "g": 0.350943386554718,
+              "b": 0.350943386554718,
+              "a": 1.0
+            }
+          ],
+          [
+            "_Tint",
+            {
+              "r": 0.5490196347236633,
+              "g": 0.5490196347236633,
+              "b": 0.5490196347236633,
+              "a": 1.0
+            }
+          ]
+        ]
+      },
+      "m_BuildTextureStacks": []
+    },
+    "nativeSerializedSha256": "23b1d2b5325541585b2488a1036011bb39ebf536e638d32f3e467d73b718f334",
+    "textures": [
+      {
+        "property": "_ScanTex",
+        "texture": "resources.assets:456",
+        "native": {
+          "m_Texture": {
+            "m_FileID": 3,
+            "m_PathID": "456"
+          },
+          "m_Scale": {
+            "x": 1.0,
+            "y": 1.0
+          },
+          "m_Offset": {
+            "x": 0.0,
+            "y": 0.0
+          }
+        }
+      }
+    ]
+  },
+  "mesh": {
+    "id": "sharedassets2.assets:349",
+    "name": "arena_hologram_mesh",
+    "path": "meshes/sharedassets2.assets_349.bin",
+    "sha256": "947d81e37ade6cc7ca6f9b8fe2815bee62d44eedeb1193dee87d69bb617b6311",
+    "vertexCount": 996,
+    "nativeSerializedSha256": "a2426a6e7f94a443f4e549ffe9e6ceabbe9489d4c34080ce01010d9b05bcdeda",
+    "attributes": {
+      "position": {
+        "offset": 0,
+        "bytes": 11952,
+        "itemSize": 3,
+        "count": 996,
+        "type": "<f4"
+      },
+      "normal": {
+        "offset": 11952,
+        "bytes": 11952,
+        "itemSize": 3,
+        "count": 996,
+        "type": "<f4"
+      },
+      "uv": {
+        "offset": 23904,
+        "bytes": 7968,
+        "itemSize": 2,
+        "count": 996,
+        "type": "<f4"
+      },
+      "color": {
+        "offset": 31872,
+        "bytes": 15936,
+        "itemSize": 4,
+        "count": 996,
+        "type": "<f4"
+      },
+      "index": {
+        "offset": 47808,
+        "bytes": 8064,
+        "itemSize": 1,
+        "count": 2016,
+        "type": "<u4"
+      }
+    },
+    "groups": [
+      {
+        "start": 0,
+        "count": 2016,
+        "nativeSubMesh": 0
+      }
+    ],
+    "bindPoses": []
+  },
+  "renderer": {
+    "id": "3915",
+    "nodeId": "1360",
+    "type": "MeshRenderer",
+    "mesh": "sharedassets2.assets:349",
+    "materials": [
+      "sharedassets2.assets:29"
+    ],
+    "native": {
+      "m_GameObject": {
+        "m_FileID": 0,
+        "m_PathID": "1360"
+      },
+      "m_Enabled": true,
+      "m_CastShadows": 1,
+      "m_ReceiveShadows": 1,
+      "m_DynamicOccludee": 1,
+      "m_StaticShadowCaster": 0,
+      "m_MotionVectors": 1,
+      "m_LightProbeUsage": 1,
+      "m_ReflectionProbeUsage": 1,
+      "m_RayTracingMode": 2,
+      "m_RayTraceProcedural": 0,
+      "m_RayTracingAccelStructBuildFlagsOverride": 0,
+      "m_RayTracingAccelStructBuildFlags": 1,
+      "m_SmallMeshCulling": 1,
+      "m_ForceMeshLod": -1,
+      "m_MeshLodSelectionBias": 0.0,
+      "m_RenderingLayerMask": 1,
+      "m_RendererPriority": 0,
+      "m_LightmapIndex": 65535,
+      "m_LightmapIndexDynamic": 65535,
+      "m_LightmapTilingOffset": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 0.0,
+        "w": 0.0
+      },
+      "m_LightmapTilingOffsetDynamic": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 0.0,
+        "w": 0.0
+      },
+      "m_Materials": [
+        {
+          "m_FileID": 2,
+          "m_PathID": "29"
+        }
+      ],
+      "m_StaticBatchInfo": {
+        "firstSubMesh": 0,
+        "subMeshCount": 0
+      },
+      "m_StaticBatchRoot": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "m_ProbeAnchor": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "m_LightProbeVolumeOverride": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "m_SortingLayerID": 0,
+      "m_SortingLayer": 0,
+      "m_SortingOrder": 0,
+      "m_MaskInteraction": 0,
+      "m_AdditionalVertexStreams": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "m_EnlightenVertexStream": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    "groups": {
+      "first": 0,
+      "count": 1
+    },
+    "geometryWorldMatrix": [
+      0.13156722517898328,
+      0.0,
+      -0.4303372354342062,
+      0.0,
+      0.0,
+      0.45000001788139343,
+      0.0,
+      0.0,
+      0.5379215229176769,
+      0.0,
+      0.1644590249387146,
+      0.0,
+      -3.1720008850097656,
+      1.0540000200271606,
+      -2.4639997482299805,
+      1.0
+    ],
+    "staticBatched": false,
+    "authoredVisible": true,
+    "boundsNative": {
+      "min": [
+        -3.8860485829099347,
+        1.0539876393057594,
+        -3.356858902879682
+      ],
+      "max": [
+        -2.4579531871095965,
+        1.0540124007485618,
+        -1.571140593580279
+      ]
+    }
+  },
+  "geometryProofs": {
+    "position": {
+      "sha256": "94fbc298117c49b84e215c60c9de876c1f25c1bafcf18eb8eb1be1f77c474de8",
+      "itemSize": 3,
+      "count": 996
+    },
+    "normal": {
+      "sha256": "ceae43aceb3dfff8ce3e06f87e7cb0ba10e107c897688d6cab4f8724008a72d5",
+      "itemSize": 3,
+      "count": 996
+    },
+    "uv": {
+      "sha256": "4143dd99785766ae4ae57b6068d84d2346b598c99c946e2d5fd6fae439a4f44e",
+      "itemSize": 2,
+      "count": 996
+    },
+    "color": {
+      "sha256": "b6b0dcae28c0c69b428cafd8549d3dfeae48324c86aab7d8842ec7093913e628",
+      "itemSize": 4,
+      "count": 996
+    }
+  },
+  "indexSha256": "4f282574d224c478e248fc659f468c8bc83303108a95c1c80b474924dab30743",
+  "drawGroups": [
+    {
+      "start": 0,
+      "count": 2016,
+      "materialIndex": 0
+    }
+  ],
+  "texture": {
+    "id": "resources.assets:456",
+    "path": "textures/resources.assets_456.png",
+    "name": "scan_line",
+    "size": [
+      1,
+      128
+    ],
+    "rgbaSha256": "e7f651d1919f559b94d5771da344450d244f43bf4466af98d09b136719defa3a",
+    "pngSha256": "a7fd13f7645eca0fa7e57fb6fe6e82ced0367f376371573cb302628fa713d494",
+    "nativeSerializedSha256": "bce26f87879da18c9f34488c937a27f0b15f92d40632d0e5c3adb91fa6d9031a",
+    "metadata": {
+      "m_Name": "scan_line",
+      "m_IsAlphaChannelOptional": true,
+      "m_Width": 1,
+      "m_Height": 128,
+      "m_CompleteImageSize": 384,
+      "m_MipsStripped": 0,
+      "m_TextureFormat": 3,
+      "m_MipCount": 1,
+      "m_IsReadable": false,
+      "m_IsPreProcessed": false,
+      "m_IgnoreMipmapLimit": false,
+      "m_MipmapLimitGroupName": "",
+      "m_StreamingMipmaps": false,
+      "m_StreamingMipmapsPriority": 0,
+      "m_ImageCount": 1,
+      "m_TextureDimension": 2,
+      "m_TextureSettings": {
+        "m_FilterMode": 0,
+        "m_Aniso": 1,
+        "m_MipBias": 0.0,
+        "m_WrapU": 0,
+        "m_WrapV": 0,
+        "m_WrapW": 0
+      },
+      "m_LightmapFormat": 0,
+      "m_ColorSpace": 1,
+      "m_StreamData": {
+        "offset": 65454480,
+        "size": 384,
+        "path": "resources.assets.resS"
+      }
+    }
+  },
+  "controller": {
+    "component": {
+      "id": "5478",
+      "script": "HomeArenaMapComponent",
+      "header": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": "966"
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 1,
+          "m_PathID": "3648"
+        },
+        "m_Name": ""
+      },
+      "bytes": 700,
+      "nativeSha256": "ee6b371d0cfa4b2013f5fb5a23481367d19cb9bbad4972b58f520860dd07b5c1",
+      "decodeGap": "No compatible serialized script schema in the inspected matching-class bundles"
+    },
+    "rawHex": "00000000c6030000000000000100000001000000400e0000000000000000000000000000f2140000000000008180803b8b8a0a3fbdbc3c3fc8c7473fa7a6a63ee7e5653f0000803fc9c8483fa1a0a03cd9d8d83d9f9e9e3e0000803fbbba3a3ff5f3733f0000803fc9c8483f8180803b8b8a0a3fbdbc3c3fc8c7473f8180803b8b8a0a3fbdbc3c3fc8c7473f8180003f9998183ea7a6a63ec0bf3f3fadac2c3ed1d0d03dcdcc4c3ecdcc4c3fa7a6a63ee7e5653f0000803fc9c8483ff1f0703fc9c8483e9190103e0000803fbbba3a3ff5f3733f0000803fc9c8483fe4e3633fadac2c3fd0cf4f3fc8c7473f00000000f3f2f23ea7a6263fc8c7473f9a99193fb1b0b03dfdfc7c3ec9c8483f00000000acab2b3ff6f5753fc9c8483fb3b2323f9190903d8584843ec9c8483fa1a0a03cd9d8d83d9f9e9e3e0000803fadac2c3ed1d0d03dcdcc4c3ecdcc4c3f000000008988083fb9b8383fc8c7473f8180003f9998183ea7a6a63ec0bf3f3f08000000000000001d000000347a6f6e655f706861736530325f636f6e666c69637430313a484f4d45000000000000001d000000347a6f6e655f706861736530325f636f6e666c69637430323a484f4d45000000000000001d000000347a6f6e655f706861736530315f636f6e666c69637430313a484f4d45000000000000001d000000347a6f6e655f706861736530315f636f6e666c69637430323a484f4d45000000010000001d000000347a6f6e655f706861736530315f636f6e666c69637430313a41574159000000010000001d000000347a6f6e655f706861736530315f636f6e666c69637430323a41574159000000010000001d000000347a6f6e655f706861736530325f636f6e666c69637430313a41574159000000010000001d000000347a6f6e655f706861736530325f636f6e666c69637430323a41574159000000000000004b0f000000000000",
+    "palette": {
+      "_homeSetupPartiallyFullZoneColor": [
+        0.003921568859368563,
+        0.5411764979362488,
+        0.7372549176216125,
+        0.7803921699523926
+      ],
+      "_homeSetupFullZoneColor": [
+        0.32549020648002625,
+        0.8980392813682556,
+        1.0,
+        0.7843137383460999
+      ],
+      "_homeSetupEmptyZoneColor": [
+        0.019607843831181526,
+        0.10588235408067703,
+        0.30980393290519714,
+        1.0
+      ],
+      "_homeFrameFullSetupZoneColor": [
+        0.729411780834198,
+        0.9529412388801575,
+        1.0,
+        0.7843137383460999
+      ],
+      "_homeFramePartiallyFullSetupZoneColor": [
+        0.003921568859368563,
+        0.5411764979362488,
+        0.7372549176216125,
+        0.7803921699523926
+      ],
+      "_homeFrameEmptySetupZoneColor": [
+        0.003921568859368563,
+        0.5411764979362488,
+        0.7372549176216125,
+        0.7803921699523926
+      ],
+      "_awayFrameSetupZoneColor": [
+        0.501960813999176,
+        0.14901961386203766,
+        0.32549020648002625,
+        0.7490196228027344
+      ],
+      "_awaySetupZoneColor": [
+        0.16862745583057404,
+        0.10196078568696976,
+        0.20000000298023224,
+        0.800000011920929
+      ],
+      "_homeOpenZoneColor": [
+        0.32549020648002625,
+        0.8980392813682556,
+        1.0,
+        0.7843137383460999
+      ],
+      "_awayOpenZoneColor": [
+        0.9411764740943909,
+        0.19607843458652496,
+        0.1411764770746231,
+        1.0
+      ],
+      "_homeFrameOpenZoneColor": [
+        0.729411780834198,
+        0.9529412388801575,
+        1.0,
+        0.7843137383460999
+      ],
+      "_awayFrameOpenZoneColor": [
+        0.8901960849761963,
+        0.6745098233222961,
+        0.8117647171020508,
+        0.7803921699523926
+      ],
+      "_homeClosedZoneColor": [
+        0.0,
+        0.4745098054409027,
+        0.6509804129600525,
+        0.7803921699523926
+      ],
+      "_awayClosedZoneColor": [
+        0.6000000238418579,
+        0.08627451211214066,
+        0.24705882370471954,
+        0.7843137383460999
+      ],
+      "_homeFrameClosedZoneColor": [
+        0.0,
+        0.6705882549285889,
+        0.9607843160629272,
+        0.7843137383460999
+      ],
+      "_awayFrameClosedZoneColor": [
+        0.6980392336845398,
+        0.07058823853731155,
+        0.25882354378700256,
+        0.7843137383460999
+      ],
+      "_homeCompleteZoneColor": [
+        0.019607843831181526,
+        0.10588235408067703,
+        0.30980393290519714,
+        1.0
+      ],
+      "_awayCompleteZoneColor": [
+        0.16862745583057404,
+        0.10196078568696976,
+        0.20000000298023224,
+        0.800000011920929
+      ],
+      "_homeFrameCompleteZoneColor": [
+        0.0,
+        0.5333333611488342,
+        0.7215686440467834,
+        0.7803921699523926
+      ],
+      "_awayFrameCompleteZoneColor": [
+        0.501960813999176,
+        0.14901961386203766,
+        0.32549020648002625,
+        0.7490196228027344
+      ]
+    },
+    "zoneSections": [
+      {
+        "IsAwayZone": false,
+        "ZoneId": "4zone_phase02_conflict01:HOME"
+      },
+      {
+        "IsAwayZone": false,
+        "ZoneId": "4zone_phase02_conflict02:HOME"
+      },
+      {
+        "IsAwayZone": false,
+        "ZoneId": "4zone_phase01_conflict01:HOME"
+      },
+      {
+        "IsAwayZone": false,
+        "ZoneId": "4zone_phase01_conflict02:HOME"
+      },
+      {
+        "IsAwayZone": true,
+        "ZoneId": "4zone_phase01_conflict01:AWAY"
+      },
+      {
+        "IsAwayZone": true,
+        "ZoneId": "4zone_phase01_conflict02:AWAY"
+      },
+      {
+        "IsAwayZone": true,
+        "ZoneId": "4zone_phase02_conflict01:AWAY"
+      },
+      {
+        "IsAwayZone": true,
+        "ZoneId": "4zone_phase02_conflict02:AWAY"
+      }
+    ],
+    "mainRenderer": 3915,
+    "materializeComponent": 5362,
+    "types": [
+      {
+        "type": {
+          "index": 2776,
+          "name": "ArenaMapZone",
+          "namespace": "",
+          "image": "Assembly-CSharp.dll",
+          "fieldStart": 18434,
+          "fieldCount": 2,
+          "methodStart": 23516,
+          "methodCount": 1
+        },
+        "module": {
+          "name": "Assembly-CSharp.dll",
+          "rva": "0x4c45840",
+          "methodCount": 61642,
+          "methodPointerArrayRva": "0x56c6dd0"
+        },
+        "methods": [
+          {
+            "index": 23516,
+            "name": ".ctor",
+            "token": "0x6005bdd",
+            "rva": "0xbbb6a0",
+            "function": null
+          }
+        ],
+        "fields": [
+          {
+            "index": 18434,
+            "name": "IsAwayZone",
+            "typeIndex": 23726,
+            "token": "0x4004803"
+          },
+          {
+            "index": 18435,
+            "name": "ZoneId",
+            "typeIndex": 44223,
+            "token": "0x4004804"
+          }
+        ]
+      },
+      {
+        "type": {
+          "index": 2777,
+          "name": "HomeArenaMapComponent",
+          "namespace": "",
+          "image": "Assembly-CSharp.dll",
+          "fieldStart": 18404,
+          "fieldCount": 30,
+          "methodStart": 23505,
+          "methodCount": 11
+        },
+        "module": {
+          "name": "Assembly-CSharp.dll",
+          "rva": "0x4c45840",
+          "methodCount": 61642,
+          "methodPointerArrayRva": "0x56c6dd0"
+        },
+        "methods": [
+          {
+            "index": 23505,
+            "name": "get_MaterializeComponent",
+            "token": "0x6005bd2",
+            "rva": "0xbc0c30",
+            "function": null
+          },
+          {
+            "index": 23506,
+            "name": "Apply",
+            "token": "0x6005bd3",
+            "rva": "0x17d81e0",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d81e0",
+              "endRva": "0x17d8600",
+              "fileOffset": "0x17d73e0",
+              "spanSha256": "34f6ed2c9cd405a33b1347bd009f6b8c5a809137ff6a8ee9140a0ad60f9d9b39",
+              "bytesHex": "405355415441564883ec38803d78983304004d8be1498be8440fb6f2488bd9753a488d0df8c10b04e8c38db8fef0830c2400488d0ddfc10b04e8b28db8fef0830c2400488d0d5e5d0e04e8a18db8fef0830c2400c6052f983304014883bb780100000048897c24687544488b0d375d0e04e87a05bdfe488bf8488b0570c334044885c0751c488d0dd43c4303e8df2cb9fe4885c00f84000300004889054fc33404ffd0488947104889bb780100004c896c24704533ed4c897c2430418bfd4c8bbc248000000048897424600f1f440000488b83680100004885c00f84b40200008d343f3978187e414c8b0529c10b048bd7488bc8e8f757f5014885c0742b4c896c24284c8bc889742420488bd5488bcb4584f6750a4d8bc4e833080000eb4f4d8bc7e8f9020000eb45488b8b800100004885c90f845b0200004863c648ffc03b41180f83cf0200004803c04c896cc1204c896cc1283b71180f83b90200004863c64803c04c896cc1204c896cc128ffc781ff800000000f8c54ffffff44382d0c973304488bbb700100007518488d0d6dc00b04e8588cb8fef044092c24c605eb963304014885ff0f84e7010000488b93780100004533c0488bcfe8b1ced402488b153ac00b04488bb3780100004439aae4000000750f488bcae8024bb8fe488b151bc00b044885f60f84a60100004c8b83800100004d85c00f8496010000488b92b8000000488bce458b48184c896c24208b12e808b9d40244382d39c23404488bab780100007518488d0d294d0604e8bc8bb8fef044092c24c60518c2340401488b77104885f60f84bf010000498bfd4885ed7404488b7d10488b0550c234044885c0751c488d0d544c4303e8ff2ab9fe4885c00f84370100004889052fc23404488bd7488bceffd0488b9b700100004885db0f84fb00000044382d27cd34047529488d0d977b0604e8428bb8fef044092c24488d0d6e7b0604e8318bb8fef044092c24c605fccc340401488b7b104885ff0f8429010000488b05f9cc34044885c0751c488d0d75af4303e8802ab9fe4885c00f84cf000000488905d8cc3404488bcfffd0488b151c7b0604488bc8e8bc875401488bd84885c0747844382dfbcc34047518488d0d8c380c04e8bf8ab8fef044092c24c605e1cc340401488b7b104885ff0f84ac000000488b0547cd34044885c07518488d0d83a84303e80e2ab9fe4885c074784889052acd3404b201488bcf488b7424604c8b6c24704c8b7c2430488b7c24684883c438415e415c5d5b48ffe0e8c7d4b7fecc488d0dbf394303e83a28b9fe488bc833d2e8e010b9fecc488d0d084b4303e82328b9fe488bc833d2e8c910b9fecc488d0d91ae4303e80c28b9fe488bc833d2e8b210b9fecc488d0dfaa74303e8f527b9fe488bc833d2e89b10b9fecc33d2488bcbe8a0f3d902cc33d2488bcbe895f3d902cc33d2488bcfe88af3d902cce854d4b7fecccccccc",
+              "strings": [
+                {
+                  "instructionRva": "0x17d8265",
+                  "stringRva": "0x4c0bf40",
+                  "value": "UnityEngine.MaterialPropertyBlock::CreateImpl()"
+                },
+                {
+                  "instructionRva": "0x17d8445",
+                  "stringRva": "0x4c0d0a0",
+                  "value": "UnityEngine.Renderer::Internal_SetPropertyBlock_Injected(System.IntPtr,System.IntPtr)"
+                },
+                {
+                  "instructionRva": "0x17d84c4",
+                  "stringRva": "0x4c13440",
+                  "value": "UnityEngine.Component::get_gameObject_Injected(System.IntPtr)"
+                },
+                {
+                  "instructionRva": "0x17d8536",
+                  "stringRva": "0x4c12dc0",
+                  "value": "UnityEngine.GameObject::SetActive_Injected(System.IntPtr,System.Boolean)"
+                },
+                {
+                  "instructionRva": "0x17d857a",
+                  "stringRva": "0x4c0bf40",
+                  "value": "UnityEngine.MaterialPropertyBlock::CreateImpl()"
+                },
+                {
+                  "instructionRva": "0x17d8591",
+                  "stringRva": "0x4c0d0a0",
+                  "value": "UnityEngine.Renderer::Internal_SetPropertyBlock_Injected(System.IntPtr,System.IntPtr)"
+                },
+                {
+                  "instructionRva": "0x17d85a8",
+                  "stringRva": "0x4c13440",
+                  "value": "UnityEngine.Component::get_gameObject_Injected(System.IntPtr)"
+                },
+                {
+                  "instructionRva": "0x17d85bf",
+                  "stringRva": "0x4c12dc0",
+                  "value": "UnityEngine.GameObject::SetActive_Injected(System.IntPtr,System.Boolean)"
+                }
+              ],
+              "disassembly": [
+                "017d81e0 4053 push rbx",
+                "017d81e2 55 push rbp",
+                "017d81e3 4154 push r12",
+                "017d81e5 4156 push r14",
+                "017d81e7 4883ec38 sub rsp, 0x38",
+                "017d81eb 803d7898330400 cmp byte ptr [rip + 0x4339878], 0",
+                "017d81f2 4d8be1 mov r12, r9",
+                "017d81f5 498be8 mov rbp, r8",
+                "017d81f8 440fb6f2 movzx r14d, dl",
+                "017d81fc 488bd9 mov rbx, rcx",
+                "017d81ff 753a jne 0x1817d823b",
+                "017d8201 488d0df8c10b04 lea rcx, [rip + 0x40bc1f8]",
+                "017d8208 e8c38db8fe call 0x180360fd0",
+                "017d820d f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8212 488d0ddfc10b04 lea rcx, [rip + 0x40bc1df]",
+                "017d8219 e8b28db8fe call 0x180360fd0",
+                "017d821e f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8223 488d0d5e5d0e04 lea rcx, [rip + 0x40e5d5e]",
+                "017d822a e8a18db8fe call 0x180360fd0",
+                "017d822f f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8234 c6052f98330401 mov byte ptr [rip + 0x433982f], 1",
+                "017d823b 4883bb7801000000 cmp qword ptr [rbx + 0x178], 0",
+                "017d8243 48897c2468 mov qword ptr [rsp + 0x68], rdi",
+                "017d8248 7544 jne 0x1817d828e",
+                "017d824a 488b0d375d0e04 mov rcx, qword ptr [rip + 0x40e5d37]",
+                "017d8251 e87a05bdfe call 0x1803a87d0",
+                "017d8256 488bf8 mov rdi, rax",
+                "017d8259 488b0570c33404 mov rax, qword ptr [rip + 0x434c370]",
+                "017d8260 4885c0 test rax, rax",
+                "017d8263 751c jne 0x1817d8281",
+                "017d8265 488d0dd43c4303 lea rcx, [rip + 0x3433cd4]",
+                "017d826c e8df2cb9fe call 0x18036af50",
+                "017d8271 4885c0 test rax, rax",
+                "017d8274 0f8400030000 je 0x1817d857a",
+                "017d827a 4889054fc33404 mov qword ptr [rip + 0x434c34f], rax",
+                "017d8281 ffd0 call rax",
+                "017d8283 48894710 mov qword ptr [rdi + 0x10], rax",
+                "017d8287 4889bb78010000 mov qword ptr [rbx + 0x178], rdi",
+                "017d828e 4c896c2470 mov qword ptr [rsp + 0x70], r13",
+                "017d8293 4533ed xor r13d, r13d",
+                "017d8296 4c897c2430 mov qword ptr [rsp + 0x30], r15",
+                "017d829b 418bfd mov edi, r13d",
+                "017d829e 4c8bbc2480000000 mov r15, qword ptr [rsp + 0x80]",
+                "017d82a6 4889742460 mov qword ptr [rsp + 0x60], rsi",
+                "017d82ab 0f1f440000 nop dword ptr [rax + rax]",
+                "017d82b0 488b8368010000 mov rax, qword ptr [rbx + 0x168]",
+                "017d82b7 4885c0 test rax, rax",
+                "017d82ba 0f84b4020000 je 0x1817d8574",
+                "017d82c0 8d343f lea esi, [rdi + rdi]",
+                "017d82c3 397818 cmp dword ptr [rax + 0x18], edi",
+                "017d82c6 7e41 jle 0x1817d8309",
+                "017d82c8 4c8b0529c10b04 mov r8, qword ptr [rip + 0x40bc129]",
+                "017d82cf 8bd7 mov edx, edi",
+                "017d82d1 488bc8 mov rcx, rax",
+                "017d82d4 e8f757f501 call 0x18372dad0",
+                "017d82d9 4885c0 test rax, rax",
+                "017d82dc 742b je 0x1817d8309",
+                "017d82de 4c896c2428 mov qword ptr [rsp + 0x28], r13",
+                "017d82e3 4c8bc8 mov r9, rax",
+                "017d82e6 89742420 mov dword ptr [rsp + 0x20], esi",
+                "017d82ea 488bd5 mov rdx, rbp",
+                "017d82ed 488bcb mov rcx, rbx",
+                "017d82f0 4584f6 test r14b, r14b",
+                "017d82f3 750a jne 0x1817d82ff",
+                "017d82f5 4d8bc4 mov r8, r12",
+                "017d82f8 e833080000 call 0x1817d8b30",
+                "017d82fd eb4f jmp 0x1817d834e",
+                "017d82ff 4d8bc7 mov r8, r15",
+                "017d8302 e8f9020000 call 0x1817d8600",
+                "017d8307 eb45 jmp 0x1817d834e",
+                "017d8309 488b8b80010000 mov rcx, qword ptr [rbx + 0x180]",
+                "017d8310 4885c9 test rcx, rcx",
+                "017d8313 0f845b020000 je 0x1817d8574",
+                "017d8319 4863c6 movsxd rax, esi",
+                "017d831c 48ffc0 inc rax",
+                "017d831f 3b4118 cmp eax, dword ptr [rcx + 0x18]",
+                "017d8322 0f83cf020000 jae 0x1817d85f7",
+                "017d8328 4803c0 add rax, rax",
+                "017d832b 4c896cc120 mov qword ptr [rcx + rax*8 + 0x20], r13",
+                "017d8330 4c896cc128 mov qword ptr [rcx + rax*8 + 0x28], r13",
+                "017d8335 3b7118 cmp esi, dword ptr [rcx + 0x18]",
+                "017d8338 0f83b9020000 jae 0x1817d85f7",
+                "017d833e 4863c6 movsxd rax, esi",
+                "017d8341 4803c0 add rax, rax",
+                "017d8344 4c896cc120 mov qword ptr [rcx + rax*8 + 0x20], r13",
+                "017d8349 4c896cc128 mov qword ptr [rcx + rax*8 + 0x28], r13",
+                "017d834e ffc7 inc edi",
+                "017d8350 81ff80000000 cmp edi, 0x80",
+                "017d8356 0f8c54ffffff jl 0x1817d82b0",
+                "017d835c 44382d0c973304 cmp byte ptr [rip + 0x433970c], r13b",
+                "017d8363 488bbb70010000 mov rdi, qword ptr [rbx + 0x170]",
+                "017d836a 7518 jne 0x1817d8384",
+                "017d836c 488d0d6dc00b04 lea rcx, [rip + 0x40bc06d]",
+                "017d8373 e8588cb8fe call 0x180360fd0",
+                "017d8378 f044092c24 lock or dword ptr [rsp], r13d",
+                "017d837d c605eb96330401 mov byte ptr [rip + 0x43396eb], 1",
+                "017d8384 4885ff test rdi, rdi",
+                "017d8387 0f84e7010000 je 0x1817d8574",
+                "017d838d 488b9378010000 mov rdx, qword ptr [rbx + 0x178]",
+                "017d8394 4533c0 xor r8d, r8d",
+                "017d8397 488bcf mov rcx, rdi",
+                "017d839a e8b1ced402 call 0x184525250",
+                "017d839f 488b153ac00b04 mov rdx, qword ptr [rip + 0x40bc03a]",
+                "017d83a6 488bb378010000 mov rsi, qword ptr [rbx + 0x178]",
+                "017d83ad 4439aae4000000 cmp dword ptr [rdx + 0xe4], r13d",
+                "017d83b4 750f jne 0x1817d83c5",
+                "017d83b6 488bca mov rcx, rdx",
+                "017d83b9 e8024bb8fe call 0x18035cec0",
+                "017d83be 488b151bc00b04 mov rdx, qword ptr [rip + 0x40bc01b]",
+                "017d83c5 4885f6 test rsi, rsi",
+                "017d83c8 0f84a6010000 je 0x1817d8574",
+                "017d83ce 4c8b8380010000 mov r8, qword ptr [rbx + 0x180]",
+                "017d83d5 4d85c0 test r8, r8",
+                "017d83d8 0f8496010000 je 0x1817d8574",
+                "017d83de 488b92b8000000 mov rdx, qword ptr [rdx + 0xb8]",
+                "017d83e5 488bce mov rcx, rsi",
+                "017d83e8 458b4818 mov r9d, dword ptr [r8 + 0x18]",
+                "017d83ec 4c896c2420 mov qword ptr [rsp + 0x20], r13",
+                "017d83f1 8b12 mov edx, dword ptr [rdx]",
+                "017d83f3 e808b9d402 call 0x184523d00",
+                "017d83f8 44382d39c23404 cmp byte ptr [rip + 0x434c239], r13b",
+                "017d83ff 488bab78010000 mov rbp, qword ptr [rbx + 0x178]",
+                "017d8406 7518 jne 0x1817d8420",
+                "017d8408 488d0d294d0604 lea rcx, [rip + 0x4064d29]",
+                "017d840f e8bc8bb8fe call 0x180360fd0",
+                "017d8414 f044092c24 lock or dword ptr [rsp], r13d",
+                "017d8419 c60518c2340401 mov byte ptr [rip + 0x434c218], 1",
+                "017d8420 488b7710 mov rsi, qword ptr [rdi + 0x10]",
+                "017d8424 4885f6 test rsi, rsi",
+                "017d8427 0f84bf010000 je 0x1817d85ec",
+                "017d842d 498bfd mov rdi, r13",
+                "017d8430 4885ed test rbp, rbp",
+                "017d8433 7404 je 0x1817d8439",
+                "017d8435 488b7d10 mov rdi, qword ptr [rbp + 0x10]",
+                "017d8439 488b0550c23404 mov rax, qword ptr [rip + 0x434c250]",
+                "017d8440 4885c0 test rax, rax",
+                "017d8443 751c jne 0x1817d8461",
+                "017d8445 488d0d544c4303 lea rcx, [rip + 0x3434c54]",
+                "017d844c e8ff2ab9fe call 0x18036af50",
+                "017d8451 4885c0 test rax, rax",
+                "017d8454 0f8437010000 je 0x1817d8591",
+                "017d845a 4889052fc23404 mov qword ptr [rip + 0x434c22f], rax",
+                "017d8461 488bd7 mov rdx, rdi",
+                "017d8464 488bce mov rcx, rsi",
+                "017d8467 ffd0 call rax",
+                "017d8469 488b9b70010000 mov rbx, qword ptr [rbx + 0x170]",
+                "017d8470 4885db test rbx, rbx",
+                "017d8473 0f84fb000000 je 0x1817d8574",
+                "017d8479 44382d27cd3404 cmp byte ptr [rip + 0x434cd27], r13b",
+                "017d8480 7529 jne 0x1817d84ab",
+                "017d8482 488d0d977b0604 lea rcx, [rip + 0x4067b97]",
+                "017d8489 e8428bb8fe call 0x180360fd0",
+                "017d848e f044092c24 lock or dword ptr [rsp], r13d",
+                "017d8493 488d0d6e7b0604 lea rcx, [rip + 0x4067b6e]",
+                "017d849a e8318bb8fe call 0x180360fd0",
+                "017d849f f044092c24 lock or dword ptr [rsp], r13d",
+                "017d84a4 c605fccc340401 mov byte ptr [rip + 0x434ccfc], 1",
+                "017d84ab 488b7b10 mov rdi, qword ptr [rbx + 0x10]",
+                "017d84af 4885ff test rdi, rdi",
+                "017d84b2 0f8429010000 je 0x1817d85e1",
+                "017d84b8 488b05f9cc3404 mov rax, qword ptr [rip + 0x434ccf9]",
+                "017d84bf 4885c0 test rax, rax",
+                "017d84c2 751c jne 0x1817d84e0",
+                "017d84c4 488d0d75af4303 lea rcx, [rip + 0x343af75]",
+                "017d84cb e8802ab9fe call 0x18036af50",
+                "017d84d0 4885c0 test rax, rax",
+                "017d84d3 0f84cf000000 je 0x1817d85a8",
+                "017d84d9 488905d8cc3404 mov qword ptr [rip + 0x434ccd8], rax",
+                "017d84e0 488bcf mov rcx, rdi",
+                "017d84e3 ffd0 call rax",
+                "017d84e5 488b151c7b0604 mov rdx, qword ptr [rip + 0x4067b1c]",
+                "017d84ec 488bc8 mov rcx, rax",
+                "017d84ef e8bc875401 call 0x182d20cb0",
+                "017d84f4 488bd8 mov rbx, rax",
+                "017d84f7 4885c0 test rax, rax",
+                "017d84fa 7478 je 0x1817d8574",
+                "017d84fc 44382dfbcc3404 cmp byte ptr [rip + 0x434ccfb], r13b",
+                "017d8503 7518 jne 0x1817d851d",
+                "017d8505 488d0d8c380c04 lea rcx, [rip + 0x40c388c]",
+                "017d850c e8bf8ab8fe call 0x180360fd0",
+                "017d8511 f044092c24 lock or dword ptr [rsp], r13d",
+                "017d8516 c605e1cc340401 mov byte ptr [rip + 0x434cce1], 1",
+                "017d851d 488b7b10 mov rdi, qword ptr [rbx + 0x10]",
+                "017d8521 4885ff test rdi, rdi",
+                "017d8524 0f84ac000000 je 0x1817d85d6",
+                "017d852a 488b0547cd3404 mov rax, qword ptr [rip + 0x434cd47]",
+                "017d8531 4885c0 test rax, rax",
+                "017d8534 7518 jne 0x1817d854e",
+                "017d8536 488d0d83a84303 lea rcx, [rip + 0x343a883]",
+                "017d853d e80e2ab9fe call 0x18036af50",
+                "017d8542 4885c0 test rax, rax",
+                "017d8545 7478 je 0x1817d85bf",
+                "017d8547 4889052acd3404 mov qword ptr [rip + 0x434cd2a], rax",
+                "017d854e b201 mov dl, 1",
+                "017d8550 488bcf mov rcx, rdi",
+                "017d8553 488b742460 mov rsi, qword ptr [rsp + 0x60]",
+                "017d8558 4c8b6c2470 mov r13, qword ptr [rsp + 0x70]",
+                "017d855d 4c8b7c2430 mov r15, qword ptr [rsp + 0x30]",
+                "017d8562 488b7c2468 mov rdi, qword ptr [rsp + 0x68]",
+                "017d8567 4883c438 add rsp, 0x38",
+                "017d856b 415e pop r14",
+                "017d856d 415c pop r12",
+                "017d856f 5d pop rbp",
+                "017d8570 5b pop rbx",
+                "017d8571 48ffe0 jmp rax",
+                "017d8574 e8c7d4b7fe call 0x180355a40",
+                "017d8579 cc int3 ",
+                "017d857a 488d0dbf394303 lea rcx, [rip + 0x34339bf]",
+                "017d8581 e83a28b9fe call 0x18036adc0",
+                "017d8586 488bc8 mov rcx, rax",
+                "017d8589 33d2 xor edx, edx",
+                "017d858b e8e010b9fe call 0x180369670",
+                "017d8590 cc int3 ",
+                "017d8591 488d0d084b4303 lea rcx, [rip + 0x3434b08]",
+                "017d8598 e82328b9fe call 0x18036adc0",
+                "017d859d 488bc8 mov rcx, rax",
+                "017d85a0 33d2 xor edx, edx",
+                "017d85a2 e8c910b9fe call 0x180369670",
+                "017d85a7 cc int3 ",
+                "017d85a8 488d0d91ae4303 lea rcx, [rip + 0x343ae91]",
+                "017d85af e80c28b9fe call 0x18036adc0",
+                "017d85b4 488bc8 mov rcx, rax",
+                "017d85b7 33d2 xor edx, edx",
+                "017d85b9 e8b210b9fe call 0x180369670",
+                "017d85be cc int3 ",
+                "017d85bf 488d0dfaa74303 lea rcx, [rip + 0x343a7fa]",
+                "017d85c6 e8f527b9fe call 0x18036adc0",
+                "017d85cb 488bc8 mov rcx, rax",
+                "017d85ce 33d2 xor edx, edx",
+                "017d85d0 e89b10b9fe call 0x180369670",
+                "017d85d5 cc int3 ",
+                "017d85d6 33d2 xor edx, edx",
+                "017d85d8 488bcb mov rcx, rbx",
+                "017d85db e8a0f3d902 call 0x184577980",
+                "017d85e0 cc int3 ",
+                "017d85e1 33d2 xor edx, edx",
+                "017d85e3 488bcb mov rcx, rbx",
+                "017d85e6 e895f3d902 call 0x184577980",
+                "017d85eb cc int3 ",
+                "017d85ec 33d2 xor edx, edx",
+                "017d85ee 488bcf mov rcx, rdi",
+                "017d85f1 e88af3d902 call 0x184577980",
+                "017d85f6 cc int3 ",
+                "017d85f7 e854d4b7fe call 0x180355a50",
+                "017d85fc cc int3 ",
+                "017d85fd cc int3 ",
+                "017d85fe cc int3 ",
+                "017d85ff cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23507,
+            "name": "FillSetupZone",
+            "token": "0x6005bd4",
+            "rva": "0x17d8600",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d8600",
+              "endRva": "0x17d88f0",
+              "fileOffset": "0x17d7800",
+              "spanSha256": "5b28df1299a93a2d1c064392f4b82a30ba70131e544fd8032e58c5487317303f",
+              "bytesHex": "48895c241048896c2418565741574883ec40803d5294330400498bf9488bb180010000498be84c8bfa488bd97529488d0db3bd0b04e89689b8fef0830c2400488d0d92401204e88589b8fef0830c2400c60514943304014c897424600f297424300f297c24204885ff0f8467020000807f10000f57f6f30f103d6eccb8037556488b5718498bcfe8247185fe85c0744083e801741f83e801741a83f8010f848b0000000f57c00f57c90f57d20f28dfe99a000000807f1000751cf30f104358f30f104b5cf30f105360f30f105b64eb7e807f10007422f30f108388000000f30f108b8c000000f30f109390000000f30f109b94000000eb564885ed0f84d50100004c8b05d03f1204488bcd488b5718e8fcd5ec0184c0741cf30f104368f30f104b6cf30f105370f30f105b74eb20807f100075a2f30f109b84000000f30f109380000000f30f104b7cf30f1043784885f60f847f0100004c63b42480000000443b76180f8373010000498d46024803c0803df592330400f30f1104c6f30f114cc604f30f1154c608f30f115cc60c488bb3800100007529488d0d4abc0b04e82d88b8fef0830c2400488d0d293f1204e81c88b8fef0830c2400c605ac92330401807f10007550488b5718498bcfe8de6f85fe85c0743a83e801741983e801741483f8010f84850000000f57c00f57c9e994000000807f1000751cf30f107338f30f10433cf30f104b40f30f107b44eb78807f10007422f30f10b398000000f30f10839c000000f30f108ba0000000f30f10bba4000000eb504885ed0f84950000004c8b05903e1204488bcd488b5718e8bcd4ec0184c0741cf30f107328f30f10432cf30f104b30f30f107b34eb1a807f100075a2f30f107b54f30f104b50f30f10434cf30f1073484885f67449498d46013b461873464c8b7424604883c002488b5c24684803c0488b6c2470f30f1134c60f28742430f30f117cc60c0f287c2420f30f1144c604f30f114cc6084883c440415f5f5ec3e865d1b7fecce86fd1b7fecccccccccccccccccccccccccccccc",
+              "strings": [],
+              "disassembly": [
+                "017d8600 48895c2410 mov qword ptr [rsp + 0x10], rbx",
+                "017d8605 48896c2418 mov qword ptr [rsp + 0x18], rbp",
+                "017d860a 56 push rsi",
+                "017d860b 57 push rdi",
+                "017d860c 4157 push r15",
+                "017d860e 4883ec40 sub rsp, 0x40",
+                "017d8612 803d5294330400 cmp byte ptr [rip + 0x4339452], 0",
+                "017d8619 498bf9 mov rdi, r9",
+                "017d861c 488bb180010000 mov rsi, qword ptr [rcx + 0x180]",
+                "017d8623 498be8 mov rbp, r8",
+                "017d8626 4c8bfa mov r15, rdx",
+                "017d8629 488bd9 mov rbx, rcx",
+                "017d862c 7529 jne 0x1817d8657",
+                "017d862e 488d0db3bd0b04 lea rcx, [rip + 0x40bbdb3]",
+                "017d8635 e89689b8fe call 0x180360fd0",
+                "017d863a f0830c2400 lock or dword ptr [rsp], 0",
+                "017d863f 488d0d92401204 lea rcx, [rip + 0x4124092]",
+                "017d8646 e88589b8fe call 0x180360fd0",
+                "017d864b f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8650 c6051494330401 mov byte ptr [rip + 0x4339414], 1",
+                "017d8657 4c89742460 mov qword ptr [rsp + 0x60], r14",
+                "017d865c 0f29742430 movaps xmmword ptr [rsp + 0x30], xmm6",
+                "017d8661 0f297c2420 movaps xmmword ptr [rsp + 0x20], xmm7",
+                "017d8666 4885ff test rdi, rdi",
+                "017d8669 0f8467020000 je 0x1817d88d6",
+                "017d866f 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8673 0f57f6 xorps xmm6, xmm6",
+                "017d8676 f30f103d6eccb803 movss xmm7, dword ptr [rip + 0x3b8cc6e]",
+                "017d867e 7556 jne 0x1817d86d6",
+                "017d8680 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8684 498bcf mov rcx, r15",
+                "017d8687 e8247185fe call 0x18002f7b0",
+                "017d868c 85c0 test eax, eax",
+                "017d868e 7440 je 0x1817d86d0",
+                "017d8690 83e801 sub eax, 1",
+                "017d8693 741f je 0x1817d86b4",
+                "017d8695 83e801 sub eax, 1",
+                "017d8698 741a je 0x1817d86b4",
+                "017d869a 83f801 cmp eax, 1",
+                "017d869d 0f848b000000 je 0x1817d872e",
+                "017d86a3 0f57c0 xorps xmm0, xmm0",
+                "017d86a6 0f57c9 xorps xmm1, xmm1",
+                "017d86a9 0f57d2 xorps xmm2, xmm2",
+                "017d86ac 0f28df movaps xmm3, xmm7",
+                "017d86af e99a000000 jmp 0x1817d874e",
+                "017d86b4 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d86b8 751c jne 0x1817d86d6",
+                "017d86ba f30f104358 movss xmm0, dword ptr [rbx + 0x58]",
+                "017d86bf f30f104b5c movss xmm1, dword ptr [rbx + 0x5c]",
+                "017d86c4 f30f105360 movss xmm2, dword ptr [rbx + 0x60]",
+                "017d86c9 f30f105b64 movss xmm3, dword ptr [rbx + 0x64]",
+                "017d86ce eb7e jmp 0x1817d874e",
+                "017d86d0 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d86d4 7422 je 0x1817d86f8",
+                "017d86d6 f30f108388000000 movss xmm0, dword ptr [rbx + 0x88]",
+                "017d86de f30f108b8c000000 movss xmm1, dword ptr [rbx + 0x8c]",
+                "017d86e6 f30f109390000000 movss xmm2, dword ptr [rbx + 0x90]",
+                "017d86ee f30f109b94000000 movss xmm3, dword ptr [rbx + 0x94]",
+                "017d86f6 eb56 jmp 0x1817d874e",
+                "017d86f8 4885ed test rbp, rbp",
+                "017d86fb 0f84d5010000 je 0x1817d88d6",
+                "017d8701 4c8b05d03f1204 mov r8, qword ptr [rip + 0x4123fd0]",
+                "017d8708 488bcd mov rcx, rbp",
+                "017d870b 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d870f e8fcd5ec01 call 0x1836a5d10",
+                "017d8714 84c0 test al, al",
+                "017d8716 741c je 0x1817d8734",
+                "017d8718 f30f104368 movss xmm0, dword ptr [rbx + 0x68]",
+                "017d871d f30f104b6c movss xmm1, dword ptr [rbx + 0x6c]",
+                "017d8722 f30f105370 movss xmm2, dword ptr [rbx + 0x70]",
+                "017d8727 f30f105b74 movss xmm3, dword ptr [rbx + 0x74]",
+                "017d872c eb20 jmp 0x1817d874e",
+                "017d872e 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8732 75a2 jne 0x1817d86d6",
+                "017d8734 f30f109b84000000 movss xmm3, dword ptr [rbx + 0x84]",
+                "017d873c f30f109380000000 movss xmm2, dword ptr [rbx + 0x80]",
+                "017d8744 f30f104b7c movss xmm1, dword ptr [rbx + 0x7c]",
+                "017d8749 f30f104378 movss xmm0, dword ptr [rbx + 0x78]",
+                "017d874e 4885f6 test rsi, rsi",
+                "017d8751 0f847f010000 je 0x1817d88d6",
+                "017d8757 4c63b42480000000 movsxd r14, dword ptr [rsp + 0x80]",
+                "017d875f 443b7618 cmp r14d, dword ptr [rsi + 0x18]",
+                "017d8763 0f8373010000 jae 0x1817d88dc",
+                "017d8769 498d4602 lea rax, [r14 + 2]",
+                "017d876d 4803c0 add rax, rax",
+                "017d8770 803df592330400 cmp byte ptr [rip + 0x43392f5], 0",
+                "017d8777 f30f1104c6 movss dword ptr [rsi + rax*8], xmm0",
+                "017d877c f30f114cc604 movss dword ptr [rsi + rax*8 + 4], xmm1",
+                "017d8782 f30f1154c608 movss dword ptr [rsi + rax*8 + 8], xmm2",
+                "017d8788 f30f115cc60c movss dword ptr [rsi + rax*8 + 0xc], xmm3",
+                "017d878e 488bb380010000 mov rsi, qword ptr [rbx + 0x180]",
+                "017d8795 7529 jne 0x1817d87c0",
+                "017d8797 488d0d4abc0b04 lea rcx, [rip + 0x40bbc4a]",
+                "017d879e e82d88b8fe call 0x180360fd0",
+                "017d87a3 f0830c2400 lock or dword ptr [rsp], 0",
+                "017d87a8 488d0d293f1204 lea rcx, [rip + 0x4123f29]",
+                "017d87af e81c88b8fe call 0x180360fd0",
+                "017d87b4 f0830c2400 lock or dword ptr [rsp], 0",
+                "017d87b9 c605ac92330401 mov byte ptr [rip + 0x43392ac], 1",
+                "017d87c0 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d87c4 7550 jne 0x1817d8816",
+                "017d87c6 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d87ca 498bcf mov rcx, r15",
+                "017d87cd e8de6f85fe call 0x18002f7b0",
+                "017d87d2 85c0 test eax, eax",
+                "017d87d4 743a je 0x1817d8810",
+                "017d87d6 83e801 sub eax, 1",
+                "017d87d9 7419 je 0x1817d87f4",
+                "017d87db 83e801 sub eax, 1",
+                "017d87de 7414 je 0x1817d87f4",
+                "017d87e0 83f801 cmp eax, 1",
+                "017d87e3 0f8485000000 je 0x1817d886e",
+                "017d87e9 0f57c0 xorps xmm0, xmm0",
+                "017d87ec 0f57c9 xorps xmm1, xmm1",
+                "017d87ef e994000000 jmp 0x1817d8888",
+                "017d87f4 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d87f8 751c jne 0x1817d8816",
+                "017d87fa f30f107338 movss xmm6, dword ptr [rbx + 0x38]",
+                "017d87ff f30f10433c movss xmm0, dword ptr [rbx + 0x3c]",
+                "017d8804 f30f104b40 movss xmm1, dword ptr [rbx + 0x40]",
+                "017d8809 f30f107b44 movss xmm7, dword ptr [rbx + 0x44]",
+                "017d880e eb78 jmp 0x1817d8888",
+                "017d8810 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8814 7422 je 0x1817d8838",
+                "017d8816 f30f10b398000000 movss xmm6, dword ptr [rbx + 0x98]",
+                "017d881e f30f10839c000000 movss xmm0, dword ptr [rbx + 0x9c]",
+                "017d8826 f30f108ba0000000 movss xmm1, dword ptr [rbx + 0xa0]",
+                "017d882e f30f10bba4000000 movss xmm7, dword ptr [rbx + 0xa4]",
+                "017d8836 eb50 jmp 0x1817d8888",
+                "017d8838 4885ed test rbp, rbp",
+                "017d883b 0f8495000000 je 0x1817d88d6",
+                "017d8841 4c8b05903e1204 mov r8, qword ptr [rip + 0x4123e90]",
+                "017d8848 488bcd mov rcx, rbp",
+                "017d884b 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d884f e8bcd4ec01 call 0x1836a5d10",
+                "017d8854 84c0 test al, al",
+                "017d8856 741c je 0x1817d8874",
+                "017d8858 f30f107328 movss xmm6, dword ptr [rbx + 0x28]",
+                "017d885d f30f10432c movss xmm0, dword ptr [rbx + 0x2c]",
+                "017d8862 f30f104b30 movss xmm1, dword ptr [rbx + 0x30]",
+                "017d8867 f30f107b34 movss xmm7, dword ptr [rbx + 0x34]",
+                "017d886c eb1a jmp 0x1817d8888",
+                "017d886e 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8872 75a2 jne 0x1817d8816",
+                "017d8874 f30f107b54 movss xmm7, dword ptr [rbx + 0x54]",
+                "017d8879 f30f104b50 movss xmm1, dword ptr [rbx + 0x50]",
+                "017d887e f30f10434c movss xmm0, dword ptr [rbx + 0x4c]",
+                "017d8883 f30f107348 movss xmm6, dword ptr [rbx + 0x48]",
+                "017d8888 4885f6 test rsi, rsi",
+                "017d888b 7449 je 0x1817d88d6",
+                "017d888d 498d4601 lea rax, [r14 + 1]",
+                "017d8891 3b4618 cmp eax, dword ptr [rsi + 0x18]",
+                "017d8894 7346 jae 0x1817d88dc",
+                "017d8896 4c8b742460 mov r14, qword ptr [rsp + 0x60]",
+                "017d889b 4883c002 add rax, 2",
+                "017d889f 488b5c2468 mov rbx, qword ptr [rsp + 0x68]",
+                "017d88a4 4803c0 add rax, rax",
+                "017d88a7 488b6c2470 mov rbp, qword ptr [rsp + 0x70]",
+                "017d88ac f30f1134c6 movss dword ptr [rsi + rax*8], xmm6",
+                "017d88b1 0f28742430 movaps xmm6, xmmword ptr [rsp + 0x30]",
+                "017d88b6 f30f117cc60c movss dword ptr [rsi + rax*8 + 0xc], xmm7",
+                "017d88bc 0f287c2420 movaps xmm7, xmmword ptr [rsp + 0x20]",
+                "017d88c1 f30f1144c604 movss dword ptr [rsi + rax*8 + 4], xmm0",
+                "017d88c7 f30f114cc608 movss dword ptr [rsi + rax*8 + 8], xmm1",
+                "017d88cd 4883c440 add rsp, 0x40",
+                "017d88d1 415f pop r15",
+                "017d88d3 5f pop rdi",
+                "017d88d4 5e pop rsi",
+                "017d88d5 c3 ret ",
+                "017d88d6 e865d1b7fe call 0x180355a40",
+                "017d88db cc int3 ",
+                "017d88dc e86fd1b7fe call 0x180355a50",
+                "017d88e1 cc int3 ",
+                "017d88e2 cc int3 ",
+                "017d88e3 cc int3 ",
+                "017d88e4 cc int3 ",
+                "017d88e5 cc int3 ",
+                "017d88e6 cc int3 ",
+                "017d88e7 cc int3 ",
+                "017d88e8 cc int3 ",
+                "017d88e9 cc int3 ",
+                "017d88ea cc int3 ",
+                "017d88eb cc int3 ",
+                "017d88ec cc int3 ",
+                "017d88ed cc int3 ",
+                "017d88ee cc int3 ",
+                "017d88ef cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23508,
+            "name": "GetSetupFrameColorFromZone",
+            "token": "0x6005bd5",
+            "rva": "0x17d88f0",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d88f0",
+              "endRva": "0x17d8a10",
+              "fileOffset": "0x17d7af0",
+              "spanSha256": "9bf43c20d073f6a613a143e145b09ba245c59385192d19c33f1db208ad1eac20",
+              "bytesHex": "405355565741564883ec20803d6991330400498be94d8bf0488bf2488bd97529488d0dd1ba0b04e8b486b8fef0830c2400488d0db03d1204e8a386b8fef0830c2400c6053291330401488b7c24704885ff0f84c2000000807f10007576488b5718498bcee8576e85fe85c0746083e801742b83e801742683f8010f848d00000033c0c7430c0000803f488903894308488bc34883c420415e5f5e5d5bc3807f1000488bc374150f1086880000000f11034883c420415e5f5e5d5bc30f1046580f11034883c420415e5f5e5d5bc3807f100074180f1086880000000f1103488bc34883c420415e5f5e5d5bc34885ed74294c8b05f13c1204488bcd488b5718e81dd3ec0184c0740c0f104668ebcd807f100075c00f104678ebc1e832d0b7fecccc",
+              "strings": [],
+              "disassembly": [
+                "017d88f0 4053 push rbx",
+                "017d88f2 55 push rbp",
+                "017d88f3 56 push rsi",
+                "017d88f4 57 push rdi",
+                "017d88f5 4156 push r14",
+                "017d88f7 4883ec20 sub rsp, 0x20",
+                "017d88fb 803d6991330400 cmp byte ptr [rip + 0x4339169], 0",
+                "017d8902 498be9 mov rbp, r9",
+                "017d8905 4d8bf0 mov r14, r8",
+                "017d8908 488bf2 mov rsi, rdx",
+                "017d890b 488bd9 mov rbx, rcx",
+                "017d890e 7529 jne 0x1817d8939",
+                "017d8910 488d0dd1ba0b04 lea rcx, [rip + 0x40bbad1]",
+                "017d8917 e8b486b8fe call 0x180360fd0",
+                "017d891c f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8921 488d0db03d1204 lea rcx, [rip + 0x4123db0]",
+                "017d8928 e8a386b8fe call 0x180360fd0",
+                "017d892d f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8932 c6053291330401 mov byte ptr [rip + 0x4339132], 1",
+                "017d8939 488b7c2470 mov rdi, qword ptr [rsp + 0x70]",
+                "017d893e 4885ff test rdi, rdi",
+                "017d8941 0f84c2000000 je 0x1817d8a09",
+                "017d8947 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d894b 7576 jne 0x1817d89c3",
+                "017d894d 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8951 498bce mov rcx, r14",
+                "017d8954 e8576e85fe call 0x18002f7b0",
+                "017d8959 85c0 test eax, eax",
+                "017d895b 7460 je 0x1817d89bd",
+                "017d895d 83e801 sub eax, 1",
+                "017d8960 742b je 0x1817d898d",
+                "017d8962 83e801 sub eax, 1",
+                "017d8965 7426 je 0x1817d898d",
+                "017d8967 83f801 cmp eax, 1",
+                "017d896a 0f848d000000 je 0x1817d89fd",
+                "017d8970 33c0 xor eax, eax",
+                "017d8972 c7430c0000803f mov dword ptr [rbx + 0xc], 0x3f800000",
+                "017d8979 488903 mov qword ptr [rbx], rax",
+                "017d897c 894308 mov dword ptr [rbx + 8], eax",
+                "017d897f 488bc3 mov rax, rbx",
+                "017d8982 4883c420 add rsp, 0x20",
+                "017d8986 415e pop r14",
+                "017d8988 5f pop rdi",
+                "017d8989 5e pop rsi",
+                "017d898a 5d pop rbp",
+                "017d898b 5b pop rbx",
+                "017d898c c3 ret ",
+                "017d898d 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8991 488bc3 mov rax, rbx",
+                "017d8994 7415 je 0x1817d89ab",
+                "017d8996 0f108688000000 movups xmm0, xmmword ptr [rsi + 0x88]",
+                "017d899d 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d89a0 4883c420 add rsp, 0x20",
+                "017d89a4 415e pop r14",
+                "017d89a6 5f pop rdi",
+                "017d89a7 5e pop rsi",
+                "017d89a8 5d pop rbp",
+                "017d89a9 5b pop rbx",
+                "017d89aa c3 ret ",
+                "017d89ab 0f104658 movups xmm0, xmmword ptr [rsi + 0x58]",
+                "017d89af 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d89b2 4883c420 add rsp, 0x20",
+                "017d89b6 415e pop r14",
+                "017d89b8 5f pop rdi",
+                "017d89b9 5e pop rsi",
+                "017d89ba 5d pop rbp",
+                "017d89bb 5b pop rbx",
+                "017d89bc c3 ret ",
+                "017d89bd 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d89c1 7418 je 0x1817d89db",
+                "017d89c3 0f108688000000 movups xmm0, xmmword ptr [rsi + 0x88]",
+                "017d89ca 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d89cd 488bc3 mov rax, rbx",
+                "017d89d0 4883c420 add rsp, 0x20",
+                "017d89d4 415e pop r14",
+                "017d89d6 5f pop rdi",
+                "017d89d7 5e pop rsi",
+                "017d89d8 5d pop rbp",
+                "017d89d9 5b pop rbx",
+                "017d89da c3 ret ",
+                "017d89db 4885ed test rbp, rbp",
+                "017d89de 7429 je 0x1817d8a09",
+                "017d89e0 4c8b05f13c1204 mov r8, qword ptr [rip + 0x4123cf1]",
+                "017d89e7 488bcd mov rcx, rbp",
+                "017d89ea 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d89ee e81dd3ec01 call 0x1836a5d10",
+                "017d89f3 84c0 test al, al",
+                "017d89f5 740c je 0x1817d8a03",
+                "017d89f7 0f104668 movups xmm0, xmmword ptr [rsi + 0x68]",
+                "017d89fb ebcd jmp 0x1817d89ca",
+                "017d89fd 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8a01 75c0 jne 0x1817d89c3",
+                "017d8a03 0f104678 movups xmm0, xmmword ptr [rsi + 0x78]",
+                "017d8a07 ebc1 jmp 0x1817d89ca",
+                "017d8a09 e832d0b7fe call 0x180355a40",
+                "017d8a0e cc int3 ",
+                "017d8a0f cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23509,
+            "name": "GetSetupCenterColorFromZone",
+            "token": "0x6005bd6",
+            "rva": "0x17d8a10",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d8a10",
+              "endRva": "0x17d8b30",
+              "fileOffset": "0x17d7c10",
+              "spanSha256": "f2bce9f627101abee26c5b6a42a94a5b9f048af3ba7c131e67b26a9c35314e59",
+              "bytesHex": "405355565741564883ec20803d4a90330400498be94d8bf0488bf2488bd97529488d0db1b90b04e89485b8fef0830c2400488d0d903c1204e88385b8fef0830c2400c6051390330401488b7c24704885ff0f84c2000000807f10007576488b5718498bcee8376d85fe85c0746083e801742b83e801742683f8010f848d00000033c0c7430c0000803f488903894308488bc34883c420415e5f5e5d5bc3807f1000488bc374150f1086980000000f11034883c420415e5f5e5d5bc30f1046380f11034883c420415e5f5e5d5bc3807f100074180f1086980000000f1103488bc34883c420415e5f5e5d5bc34885ed74294c8b05d13b1204488bcd488b5718e8fdd1ec0184c0740c0f104628ebcd807f100075c00f104648ebc1e812cfb7fecccc",
+              "strings": [],
+              "disassembly": [
+                "017d8a10 4053 push rbx",
+                "017d8a12 55 push rbp",
+                "017d8a13 56 push rsi",
+                "017d8a14 57 push rdi",
+                "017d8a15 4156 push r14",
+                "017d8a17 4883ec20 sub rsp, 0x20",
+                "017d8a1b 803d4a90330400 cmp byte ptr [rip + 0x433904a], 0",
+                "017d8a22 498be9 mov rbp, r9",
+                "017d8a25 4d8bf0 mov r14, r8",
+                "017d8a28 488bf2 mov rsi, rdx",
+                "017d8a2b 488bd9 mov rbx, rcx",
+                "017d8a2e 7529 jne 0x1817d8a59",
+                "017d8a30 488d0db1b90b04 lea rcx, [rip + 0x40bb9b1]",
+                "017d8a37 e89485b8fe call 0x180360fd0",
+                "017d8a3c f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8a41 488d0d903c1204 lea rcx, [rip + 0x4123c90]",
+                "017d8a48 e88385b8fe call 0x180360fd0",
+                "017d8a4d f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8a52 c6051390330401 mov byte ptr [rip + 0x4339013], 1",
+                "017d8a59 488b7c2470 mov rdi, qword ptr [rsp + 0x70]",
+                "017d8a5e 4885ff test rdi, rdi",
+                "017d8a61 0f84c2000000 je 0x1817d8b29",
+                "017d8a67 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8a6b 7576 jne 0x1817d8ae3",
+                "017d8a6d 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8a71 498bce mov rcx, r14",
+                "017d8a74 e8376d85fe call 0x18002f7b0",
+                "017d8a79 85c0 test eax, eax",
+                "017d8a7b 7460 je 0x1817d8add",
+                "017d8a7d 83e801 sub eax, 1",
+                "017d8a80 742b je 0x1817d8aad",
+                "017d8a82 83e801 sub eax, 1",
+                "017d8a85 7426 je 0x1817d8aad",
+                "017d8a87 83f801 cmp eax, 1",
+                "017d8a8a 0f848d000000 je 0x1817d8b1d",
+                "017d8a90 33c0 xor eax, eax",
+                "017d8a92 c7430c0000803f mov dword ptr [rbx + 0xc], 0x3f800000",
+                "017d8a99 488903 mov qword ptr [rbx], rax",
+                "017d8a9c 894308 mov dword ptr [rbx + 8], eax",
+                "017d8a9f 488bc3 mov rax, rbx",
+                "017d8aa2 4883c420 add rsp, 0x20",
+                "017d8aa6 415e pop r14",
+                "017d8aa8 5f pop rdi",
+                "017d8aa9 5e pop rsi",
+                "017d8aaa 5d pop rbp",
+                "017d8aab 5b pop rbx",
+                "017d8aac c3 ret ",
+                "017d8aad 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8ab1 488bc3 mov rax, rbx",
+                "017d8ab4 7415 je 0x1817d8acb",
+                "017d8ab6 0f108698000000 movups xmm0, xmmword ptr [rsi + 0x98]",
+                "017d8abd 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8ac0 4883c420 add rsp, 0x20",
+                "017d8ac4 415e pop r14",
+                "017d8ac6 5f pop rdi",
+                "017d8ac7 5e pop rsi",
+                "017d8ac8 5d pop rbp",
+                "017d8ac9 5b pop rbx",
+                "017d8aca c3 ret ",
+                "017d8acb 0f104638 movups xmm0, xmmword ptr [rsi + 0x38]",
+                "017d8acf 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8ad2 4883c420 add rsp, 0x20",
+                "017d8ad6 415e pop r14",
+                "017d8ad8 5f pop rdi",
+                "017d8ad9 5e pop rsi",
+                "017d8ada 5d pop rbp",
+                "017d8adb 5b pop rbx",
+                "017d8adc c3 ret ",
+                "017d8add 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8ae1 7418 je 0x1817d8afb",
+                "017d8ae3 0f108698000000 movups xmm0, xmmword ptr [rsi + 0x98]",
+                "017d8aea 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8aed 488bc3 mov rax, rbx",
+                "017d8af0 4883c420 add rsp, 0x20",
+                "017d8af4 415e pop r14",
+                "017d8af6 5f pop rdi",
+                "017d8af7 5e pop rsi",
+                "017d8af8 5d pop rbp",
+                "017d8af9 5b pop rbx",
+                "017d8afa c3 ret ",
+                "017d8afb 4885ed test rbp, rbp",
+                "017d8afe 7429 je 0x1817d8b29",
+                "017d8b00 4c8b05d13b1204 mov r8, qword ptr [rip + 0x4123bd1]",
+                "017d8b07 488bcd mov rcx, rbp",
+                "017d8b0a 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8b0e e8fdd1ec01 call 0x1836a5d10",
+                "017d8b13 84c0 test al, al",
+                "017d8b15 740c je 0x1817d8b23",
+                "017d8b17 0f104628 movups xmm0, xmmword ptr [rsi + 0x28]",
+                "017d8b1b ebcd jmp 0x1817d8aea",
+                "017d8b1d 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8b21 75c0 jne 0x1817d8ae3",
+                "017d8b23 0f104648 movups xmm0, xmmword ptr [rsi + 0x48]",
+                "017d8b27 ebc1 jmp 0x1817d8aea",
+                "017d8b29 e812cfb7fe call 0x180355a40",
+                "017d8b2e cc int3 ",
+                "017d8b2f cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23510,
+            "name": "FillAttackDefenseZone",
+            "token": "0x6005bd7",
+            "rva": "0x17d8b30",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d8b30",
+              "endRva": "0x17d8ea0",
+              "fileOffset": "0x17d7d30",
+              "spanSha256": "ccb4a146586c04d70c3cd9549bfa7034f0bac895eccd8449e9eac31e6ed0786b",
+              "bytesHex": "48895c2410488974241857415641574883ec40803d238f330400498bf9488bb1800100004d8bf04c8bfa488bd97518488d0d82b80b04e86584b8fef0830c2400c605f68e33040148896c24600f297424300f297c24204885ff0f84f6020000807f1000498bcf488b57187403498bcee80c6c85fe8bc8f30f103d3ec7b8030f57f685c00f84ba00000083e901746b83e901746683f90174110f57c00f57c90f57d20f28dfe9e2000000807f10007425f30f108358010000f30f108b5c010000f30f109360010000f30f109b64010000e9b7000000f30f108348010000f30f108b4c010000f30f109350010000f30f109b54010000e992000000807f10007422f30f1083d8000000f30f108bdc000000f30f1093e0000000f30f109be4000000eb6af30f1083c8000000f30f108bcc000000f30f1093d0000000f30f109bd4000000eb48807f10007422f30f108318010000f30f108b1c010000f30f109320010000f30f109b24010000eb20f30f108308010000f30f108b0c010000f30f109310010000f30f109b140100004885f60f84c10100004863ac24800000003b6e180f83b6010000488d45024803c0803d8b8d330400f30f1104c6f30f114cc604f30f1154c608f30f115cc60c488bb3800100007518488d0ddeb60b04e8c182b8fef0830c2400c605538d330401807f1000498bcf488b57187403498bcee8806a85fe8bc885c00f84b400000083e901746583e901746083f901740b0f57c00f57c9e9e2000000807f10007425f30f10b338010000f30f10833c010000f30f108b40010000f30f10bb44010000e9b7000000f30f10b328010000f30f10832c010000f30f108b30010000f30f10bb34010000e992000000807f10007422f30f10b3b8000000f30f1083bc000000f30f108bc0000000f30f10bbc4000000eb6af30f10b3a8000000f30f1083ac000000f30f108bb0000000f30f10bbb4000000eb48807f10007422f30f10b3f8000000f30f1083fc000000f30f108b00010000f30f10bb04010000eb20f30f10b3e8000000f30f1083ec000000f30f108bf0000000f30f10bbf40000004885f6744a488d45013b46187347488b6c24604883c002488b5c24684803c0f30f1134c60f28742430f30f117cc60c0f287c2420f30f1144c604f30f114cc608488b7424704883c440415f415e5fc3e8b6cbb7fecce8c0cbb7fecccccccccccccccccccccccccccccccc",
+              "strings": [],
+              "disassembly": [
+                "017d8b30 48895c2410 mov qword ptr [rsp + 0x10], rbx",
+                "017d8b35 4889742418 mov qword ptr [rsp + 0x18], rsi",
+                "017d8b3a 57 push rdi",
+                "017d8b3b 4156 push r14",
+                "017d8b3d 4157 push r15",
+                "017d8b3f 4883ec40 sub rsp, 0x40",
+                "017d8b43 803d238f330400 cmp byte ptr [rip + 0x4338f23], 0",
+                "017d8b4a 498bf9 mov rdi, r9",
+                "017d8b4d 488bb180010000 mov rsi, qword ptr [rcx + 0x180]",
+                "017d8b54 4d8bf0 mov r14, r8",
+                "017d8b57 4c8bfa mov r15, rdx",
+                "017d8b5a 488bd9 mov rbx, rcx",
+                "017d8b5d 7518 jne 0x1817d8b77",
+                "017d8b5f 488d0d82b80b04 lea rcx, [rip + 0x40bb882]",
+                "017d8b66 e86584b8fe call 0x180360fd0",
+                "017d8b6b f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8b70 c605f68e330401 mov byte ptr [rip + 0x4338ef6], 1",
+                "017d8b77 48896c2460 mov qword ptr [rsp + 0x60], rbp",
+                "017d8b7c 0f29742430 movaps xmmword ptr [rsp + 0x30], xmm6",
+                "017d8b81 0f297c2420 movaps xmmword ptr [rsp + 0x20], xmm7",
+                "017d8b86 4885ff test rdi, rdi",
+                "017d8b89 0f84f6020000 je 0x1817d8e85",
+                "017d8b8f 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8b93 498bcf mov rcx, r15",
+                "017d8b96 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8b9a 7403 je 0x1817d8b9f",
+                "017d8b9c 498bce mov rcx, r14",
+                "017d8b9f e80c6c85fe call 0x18002f7b0",
+                "017d8ba4 8bc8 mov ecx, eax",
+                "017d8ba6 f30f103d3ec7b803 movss xmm7, dword ptr [rip + 0x3b8c73e]",
+                "017d8bae 0f57f6 xorps xmm6, xmm6",
+                "017d8bb1 85c0 test eax, eax",
+                "017d8bb3 0f84ba000000 je 0x1817d8c73",
+                "017d8bb9 83e901 sub ecx, 1",
+                "017d8bbc 746b je 0x1817d8c29",
+                "017d8bbe 83e901 sub ecx, 1",
+                "017d8bc1 7466 je 0x1817d8c29",
+                "017d8bc3 83f901 cmp ecx, 1",
+                "017d8bc6 7411 je 0x1817d8bd9",
+                "017d8bc8 0f57c0 xorps xmm0, xmm0",
+                "017d8bcb 0f57c9 xorps xmm1, xmm1",
+                "017d8bce 0f57d2 xorps xmm2, xmm2",
+                "017d8bd1 0f28df movaps xmm3, xmm7",
+                "017d8bd4 e9e2000000 jmp 0x1817d8cbb",
+                "017d8bd9 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8bdd 7425 je 0x1817d8c04",
+                "017d8bdf f30f108358010000 movss xmm0, dword ptr [rbx + 0x158]",
+                "017d8be7 f30f108b5c010000 movss xmm1, dword ptr [rbx + 0x15c]",
+                "017d8bef f30f109360010000 movss xmm2, dword ptr [rbx + 0x160]",
+                "017d8bf7 f30f109b64010000 movss xmm3, dword ptr [rbx + 0x164]",
+                "017d8bff e9b7000000 jmp 0x1817d8cbb",
+                "017d8c04 f30f108348010000 movss xmm0, dword ptr [rbx + 0x148]",
+                "017d8c0c f30f108b4c010000 movss xmm1, dword ptr [rbx + 0x14c]",
+                "017d8c14 f30f109350010000 movss xmm2, dword ptr [rbx + 0x150]",
+                "017d8c1c f30f109b54010000 movss xmm3, dword ptr [rbx + 0x154]",
+                "017d8c24 e992000000 jmp 0x1817d8cbb",
+                "017d8c29 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8c2d 7422 je 0x1817d8c51",
+                "017d8c2f f30f1083d8000000 movss xmm0, dword ptr [rbx + 0xd8]",
+                "017d8c37 f30f108bdc000000 movss xmm1, dword ptr [rbx + 0xdc]",
+                "017d8c3f f30f1093e0000000 movss xmm2, dword ptr [rbx + 0xe0]",
+                "017d8c47 f30f109be4000000 movss xmm3, dword ptr [rbx + 0xe4]",
+                "017d8c4f eb6a jmp 0x1817d8cbb",
+                "017d8c51 f30f1083c8000000 movss xmm0, dword ptr [rbx + 0xc8]",
+                "017d8c59 f30f108bcc000000 movss xmm1, dword ptr [rbx + 0xcc]",
+                "017d8c61 f30f1093d0000000 movss xmm2, dword ptr [rbx + 0xd0]",
+                "017d8c69 f30f109bd4000000 movss xmm3, dword ptr [rbx + 0xd4]",
+                "017d8c71 eb48 jmp 0x1817d8cbb",
+                "017d8c73 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8c77 7422 je 0x1817d8c9b",
+                "017d8c79 f30f108318010000 movss xmm0, dword ptr [rbx + 0x118]",
+                "017d8c81 f30f108b1c010000 movss xmm1, dword ptr [rbx + 0x11c]",
+                "017d8c89 f30f109320010000 movss xmm2, dword ptr [rbx + 0x120]",
+                "017d8c91 f30f109b24010000 movss xmm3, dword ptr [rbx + 0x124]",
+                "017d8c99 eb20 jmp 0x1817d8cbb",
+                "017d8c9b f30f108308010000 movss xmm0, dword ptr [rbx + 0x108]",
+                "017d8ca3 f30f108b0c010000 movss xmm1, dword ptr [rbx + 0x10c]",
+                "017d8cab f30f109310010000 movss xmm2, dword ptr [rbx + 0x110]",
+                "017d8cb3 f30f109b14010000 movss xmm3, dword ptr [rbx + 0x114]",
+                "017d8cbb 4885f6 test rsi, rsi",
+                "017d8cbe 0f84c1010000 je 0x1817d8e85",
+                "017d8cc4 4863ac2480000000 movsxd rbp, dword ptr [rsp + 0x80]",
+                "017d8ccc 3b6e18 cmp ebp, dword ptr [rsi + 0x18]",
+                "017d8ccf 0f83b6010000 jae 0x1817d8e8b",
+                "017d8cd5 488d4502 lea rax, [rbp + 2]",
+                "017d8cd9 4803c0 add rax, rax",
+                "017d8cdc 803d8b8d330400 cmp byte ptr [rip + 0x4338d8b], 0",
+                "017d8ce3 f30f1104c6 movss dword ptr [rsi + rax*8], xmm0",
+                "017d8ce8 f30f114cc604 movss dword ptr [rsi + rax*8 + 4], xmm1",
+                "017d8cee f30f1154c608 movss dword ptr [rsi + rax*8 + 8], xmm2",
+                "017d8cf4 f30f115cc60c movss dword ptr [rsi + rax*8 + 0xc], xmm3",
+                "017d8cfa 488bb380010000 mov rsi, qword ptr [rbx + 0x180]",
+                "017d8d01 7518 jne 0x1817d8d1b",
+                "017d8d03 488d0ddeb60b04 lea rcx, [rip + 0x40bb6de]",
+                "017d8d0a e8c182b8fe call 0x180360fd0",
+                "017d8d0f f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8d14 c605538d330401 mov byte ptr [rip + 0x4338d53], 1",
+                "017d8d1b 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8d1f 498bcf mov rcx, r15",
+                "017d8d22 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8d26 7403 je 0x1817d8d2b",
+                "017d8d28 498bce mov rcx, r14",
+                "017d8d2b e8806a85fe call 0x18002f7b0",
+                "017d8d30 8bc8 mov ecx, eax",
+                "017d8d32 85c0 test eax, eax",
+                "017d8d34 0f84b4000000 je 0x1817d8dee",
+                "017d8d3a 83e901 sub ecx, 1",
+                "017d8d3d 7465 je 0x1817d8da4",
+                "017d8d3f 83e901 sub ecx, 1",
+                "017d8d42 7460 je 0x1817d8da4",
+                "017d8d44 83f901 cmp ecx, 1",
+                "017d8d47 740b je 0x1817d8d54",
+                "017d8d49 0f57c0 xorps xmm0, xmm0",
+                "017d8d4c 0f57c9 xorps xmm1, xmm1",
+                "017d8d4f e9e2000000 jmp 0x1817d8e36",
+                "017d8d54 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8d58 7425 je 0x1817d8d7f",
+                "017d8d5a f30f10b338010000 movss xmm6, dword ptr [rbx + 0x138]",
+                "017d8d62 f30f10833c010000 movss xmm0, dword ptr [rbx + 0x13c]",
+                "017d8d6a f30f108b40010000 movss xmm1, dword ptr [rbx + 0x140]",
+                "017d8d72 f30f10bb44010000 movss xmm7, dword ptr [rbx + 0x144]",
+                "017d8d7a e9b7000000 jmp 0x1817d8e36",
+                "017d8d7f f30f10b328010000 movss xmm6, dword ptr [rbx + 0x128]",
+                "017d8d87 f30f10832c010000 movss xmm0, dword ptr [rbx + 0x12c]",
+                "017d8d8f f30f108b30010000 movss xmm1, dword ptr [rbx + 0x130]",
+                "017d8d97 f30f10bb34010000 movss xmm7, dword ptr [rbx + 0x134]",
+                "017d8d9f e992000000 jmp 0x1817d8e36",
+                "017d8da4 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8da8 7422 je 0x1817d8dcc",
+                "017d8daa f30f10b3b8000000 movss xmm6, dword ptr [rbx + 0xb8]",
+                "017d8db2 f30f1083bc000000 movss xmm0, dword ptr [rbx + 0xbc]",
+                "017d8dba f30f108bc0000000 movss xmm1, dword ptr [rbx + 0xc0]",
+                "017d8dc2 f30f10bbc4000000 movss xmm7, dword ptr [rbx + 0xc4]",
+                "017d8dca eb6a jmp 0x1817d8e36",
+                "017d8dcc f30f10b3a8000000 movss xmm6, dword ptr [rbx + 0xa8]",
+                "017d8dd4 f30f1083ac000000 movss xmm0, dword ptr [rbx + 0xac]",
+                "017d8ddc f30f108bb0000000 movss xmm1, dword ptr [rbx + 0xb0]",
+                "017d8de4 f30f10bbb4000000 movss xmm7, dword ptr [rbx + 0xb4]",
+                "017d8dec eb48 jmp 0x1817d8e36",
+                "017d8dee 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8df2 7422 je 0x1817d8e16",
+                "017d8df4 f30f10b3f8000000 movss xmm6, dword ptr [rbx + 0xf8]",
+                "017d8dfc f30f1083fc000000 movss xmm0, dword ptr [rbx + 0xfc]",
+                "017d8e04 f30f108b00010000 movss xmm1, dword ptr [rbx + 0x100]",
+                "017d8e0c f30f10bb04010000 movss xmm7, dword ptr [rbx + 0x104]",
+                "017d8e14 eb20 jmp 0x1817d8e36",
+                "017d8e16 f30f10b3e8000000 movss xmm6, dword ptr [rbx + 0xe8]",
+                "017d8e1e f30f1083ec000000 movss xmm0, dword ptr [rbx + 0xec]",
+                "017d8e26 f30f108bf0000000 movss xmm1, dword ptr [rbx + 0xf0]",
+                "017d8e2e f30f10bbf4000000 movss xmm7, dword ptr [rbx + 0xf4]",
+                "017d8e36 4885f6 test rsi, rsi",
+                "017d8e39 744a je 0x1817d8e85",
+                "017d8e3b 488d4501 lea rax, [rbp + 1]",
+                "017d8e3f 3b4618 cmp eax, dword ptr [rsi + 0x18]",
+                "017d8e42 7347 jae 0x1817d8e8b",
+                "017d8e44 488b6c2460 mov rbp, qword ptr [rsp + 0x60]",
+                "017d8e49 4883c002 add rax, 2",
+                "017d8e4d 488b5c2468 mov rbx, qword ptr [rsp + 0x68]",
+                "017d8e52 4803c0 add rax, rax",
+                "017d8e55 f30f1134c6 movss dword ptr [rsi + rax*8], xmm6",
+                "017d8e5a 0f28742430 movaps xmm6, xmmword ptr [rsp + 0x30]",
+                "017d8e5f f30f117cc60c movss dword ptr [rsi + rax*8 + 0xc], xmm7",
+                "017d8e65 0f287c2420 movaps xmm7, xmmword ptr [rsp + 0x20]",
+                "017d8e6a f30f1144c604 movss dword ptr [rsi + rax*8 + 4], xmm0",
+                "017d8e70 f30f114cc608 movss dword ptr [rsi + rax*8 + 8], xmm1",
+                "017d8e76 488b742470 mov rsi, qword ptr [rsp + 0x70]",
+                "017d8e7b 4883c440 add rsp, 0x40",
+                "017d8e7f 415f pop r15",
+                "017d8e81 415e pop r14",
+                "017d8e83 5f pop rdi",
+                "017d8e84 c3 ret ",
+                "017d8e85 e8b6cbb7fe call 0x180355a40",
+                "017d8e8a cc int3 ",
+                "017d8e8b e8c0cbb7fe call 0x180355a50",
+                "017d8e90 cc int3 ",
+                "017d8e91 cc int3 ",
+                "017d8e92 cc int3 ",
+                "017d8e93 cc int3 ",
+                "017d8e94 cc int3 ",
+                "017d8e95 cc int3 ",
+                "017d8e96 cc int3 ",
+                "017d8e97 cc int3 ",
+                "017d8e98 cc int3 ",
+                "017d8e99 cc int3 ",
+                "017d8e9a cc int3 ",
+                "017d8e9b cc int3 ",
+                "017d8e9c cc int3 ",
+                "017d8e9d cc int3 ",
+                "017d8e9e cc int3 ",
+                "017d8e9f cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23511,
+            "name": "GetAttackDefenseFrameColorFromZone",
+            "token": "0x6005bd8",
+            "rva": "0x17d8ea0",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d8ea0",
+              "endRva": "0x17d8fd0",
+              "fileOffset": "0x17d80a0",
+              "spanSha256": "b91bd4695378880955a818265970f93c47f1a8b24cb18709a30c49fb330d7d8a",
+              "bytesHex": "405355565741564883ec20803dbb8b330400498be94d8bf0488bf2488bd97518488d0d21b50b04e80481b8fef0830c2400c605958b330401488b7c24704885ff0f84e4000000807f1000498bce488b57187403488bcde8b56885fe8bc885c00f849200000083e901745a83e901745583f901741d33c0c7430c0000803f488903894308488bc34883c420415e5f5e5d5bc3807f1000488bc374150f1086580100000f11034883c420415e5f5e5d5bc30f1086480100000f11034883c420415e5f5e5d5bc3807f1000488bc374150f1086d80000000f11034883c420415e5f5e5d5bc30f1086c80000000f11034883c420415e5f5e5d5bc3807f1000488bc374150f1086180100000f11034883c420415e5f5e5d5bc30f1086080100000f11034883c420415e5f5e5d5bc3e871cab7fecc",
+              "strings": [],
+              "disassembly": [
+                "017d8ea0 4053 push rbx",
+                "017d8ea2 55 push rbp",
+                "017d8ea3 56 push rsi",
+                "017d8ea4 57 push rdi",
+                "017d8ea5 4156 push r14",
+                "017d8ea7 4883ec20 sub rsp, 0x20",
+                "017d8eab 803dbb8b330400 cmp byte ptr [rip + 0x4338bbb], 0",
+                "017d8eb2 498be9 mov rbp, r9",
+                "017d8eb5 4d8bf0 mov r14, r8",
+                "017d8eb8 488bf2 mov rsi, rdx",
+                "017d8ebb 488bd9 mov rbx, rcx",
+                "017d8ebe 7518 jne 0x1817d8ed8",
+                "017d8ec0 488d0d21b50b04 lea rcx, [rip + 0x40bb521]",
+                "017d8ec7 e80481b8fe call 0x180360fd0",
+                "017d8ecc f0830c2400 lock or dword ptr [rsp], 0",
+                "017d8ed1 c605958b330401 mov byte ptr [rip + 0x4338b95], 1",
+                "017d8ed8 488b7c2470 mov rdi, qword ptr [rsp + 0x70]",
+                "017d8edd 4885ff test rdi, rdi",
+                "017d8ee0 0f84e4000000 je 0x1817d8fca",
+                "017d8ee6 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8eea 498bce mov rcx, r14",
+                "017d8eed 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d8ef1 7403 je 0x1817d8ef6",
+                "017d8ef3 488bcd mov rcx, rbp",
+                "017d8ef6 e8b56885fe call 0x18002f7b0",
+                "017d8efb 8bc8 mov ecx, eax",
+                "017d8efd 85c0 test eax, eax",
+                "017d8eff 0f8492000000 je 0x1817d8f97",
+                "017d8f05 83e901 sub ecx, 1",
+                "017d8f08 745a je 0x1817d8f64",
+                "017d8f0a 83e901 sub ecx, 1",
+                "017d8f0d 7455 je 0x1817d8f64",
+                "017d8f0f 83f901 cmp ecx, 1",
+                "017d8f12 741d je 0x1817d8f31",
+                "017d8f14 33c0 xor eax, eax",
+                "017d8f16 c7430c0000803f mov dword ptr [rbx + 0xc], 0x3f800000",
+                "017d8f1d 488903 mov qword ptr [rbx], rax",
+                "017d8f20 894308 mov dword ptr [rbx + 8], eax",
+                "017d8f23 488bc3 mov rax, rbx",
+                "017d8f26 4883c420 add rsp, 0x20",
+                "017d8f2a 415e pop r14",
+                "017d8f2c 5f pop rdi",
+                "017d8f2d 5e pop rsi",
+                "017d8f2e 5d pop rbp",
+                "017d8f2f 5b pop rbx",
+                "017d8f30 c3 ret ",
+                "017d8f31 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8f35 488bc3 mov rax, rbx",
+                "017d8f38 7415 je 0x1817d8f4f",
+                "017d8f3a 0f108658010000 movups xmm0, xmmword ptr [rsi + 0x158]",
+                "017d8f41 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8f44 4883c420 add rsp, 0x20",
+                "017d8f48 415e pop r14",
+                "017d8f4a 5f pop rdi",
+                "017d8f4b 5e pop rsi",
+                "017d8f4c 5d pop rbp",
+                "017d8f4d 5b pop rbx",
+                "017d8f4e c3 ret ",
+                "017d8f4f 0f108648010000 movups xmm0, xmmword ptr [rsi + 0x148]",
+                "017d8f56 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8f59 4883c420 add rsp, 0x20",
+                "017d8f5d 415e pop r14",
+                "017d8f5f 5f pop rdi",
+                "017d8f60 5e pop rsi",
+                "017d8f61 5d pop rbp",
+                "017d8f62 5b pop rbx",
+                "017d8f63 c3 ret ",
+                "017d8f64 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8f68 488bc3 mov rax, rbx",
+                "017d8f6b 7415 je 0x1817d8f82",
+                "017d8f6d 0f1086d8000000 movups xmm0, xmmword ptr [rsi + 0xd8]",
+                "017d8f74 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8f77 4883c420 add rsp, 0x20",
+                "017d8f7b 415e pop r14",
+                "017d8f7d 5f pop rdi",
+                "017d8f7e 5e pop rsi",
+                "017d8f7f 5d pop rbp",
+                "017d8f80 5b pop rbx",
+                "017d8f81 c3 ret ",
+                "017d8f82 0f1086c8000000 movups xmm0, xmmword ptr [rsi + 0xc8]",
+                "017d8f89 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8f8c 4883c420 add rsp, 0x20",
+                "017d8f90 415e pop r14",
+                "017d8f92 5f pop rdi",
+                "017d8f93 5e pop rsi",
+                "017d8f94 5d pop rbp",
+                "017d8f95 5b pop rbx",
+                "017d8f96 c3 ret ",
+                "017d8f97 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d8f9b 488bc3 mov rax, rbx",
+                "017d8f9e 7415 je 0x1817d8fb5",
+                "017d8fa0 0f108618010000 movups xmm0, xmmword ptr [rsi + 0x118]",
+                "017d8fa7 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8faa 4883c420 add rsp, 0x20",
+                "017d8fae 415e pop r14",
+                "017d8fb0 5f pop rdi",
+                "017d8fb1 5e pop rsi",
+                "017d8fb2 5d pop rbp",
+                "017d8fb3 5b pop rbx",
+                "017d8fb4 c3 ret ",
+                "017d8fb5 0f108608010000 movups xmm0, xmmword ptr [rsi + 0x108]",
+                "017d8fbc 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d8fbf 4883c420 add rsp, 0x20",
+                "017d8fc3 415e pop r14",
+                "017d8fc5 5f pop rdi",
+                "017d8fc6 5e pop rsi",
+                "017d8fc7 5d pop rbp",
+                "017d8fc8 5b pop rbx",
+                "017d8fc9 c3 ret ",
+                "017d8fca e871cab7fe call 0x180355a40",
+                "017d8fcf cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23512,
+            "name": "GetAttackDefenseCenterColorFromZone",
+            "token": "0x6005bd9",
+            "rva": "0x17d8fd0",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d8fd0",
+              "endRva": "0x17d9100",
+              "fileOffset": "0x17d81d0",
+              "spanSha256": "0bc671245e461cb2dcbb5d3bbdbc7b4fe4184a2379a67091cea25e983d60331c",
+              "bytesHex": "405355565741564883ec20803d8c8a330400498be94d8bf0488bf2488bd97518488d0df1b30b04e8d47fb8fef0830c2400c605668a330401488b7c24704885ff0f84e4000000807f1000498bce488b57187403488bcde8856785fe8bc885c00f849200000083e901745a83e901745583f901741d33c0c7430c0000803f488903894308488bc34883c420415e5f5e5d5bc3807f1000488bc374150f1086380100000f11034883c420415e5f5e5d5bc30f1086280100000f11034883c420415e5f5e5d5bc3807f1000488bc374150f1086b80000000f11034883c420415e5f5e5d5bc30f1086a80000000f11034883c420415e5f5e5d5bc3807f1000488bc374150f1086f80000000f11034883c420415e5f5e5d5bc30f1086e80000000f11034883c420415e5f5e5d5bc3e841c9b7fecc",
+              "strings": [],
+              "disassembly": [
+                "017d8fd0 4053 push rbx",
+                "017d8fd2 55 push rbp",
+                "017d8fd3 56 push rsi",
+                "017d8fd4 57 push rdi",
+                "017d8fd5 4156 push r14",
+                "017d8fd7 4883ec20 sub rsp, 0x20",
+                "017d8fdb 803d8c8a330400 cmp byte ptr [rip + 0x4338a8c], 0",
+                "017d8fe2 498be9 mov rbp, r9",
+                "017d8fe5 4d8bf0 mov r14, r8",
+                "017d8fe8 488bf2 mov rsi, rdx",
+                "017d8feb 488bd9 mov rbx, rcx",
+                "017d8fee 7518 jne 0x1817d9008",
+                "017d8ff0 488d0df1b30b04 lea rcx, [rip + 0x40bb3f1]",
+                "017d8ff7 e8d47fb8fe call 0x180360fd0",
+                "017d8ffc f0830c2400 lock or dword ptr [rsp], 0",
+                "017d9001 c605668a330401 mov byte ptr [rip + 0x4338a66], 1",
+                "017d9008 488b7c2470 mov rdi, qword ptr [rsp + 0x70]",
+                "017d900d 4885ff test rdi, rdi",
+                "017d9010 0f84e4000000 je 0x1817d90fa",
+                "017d9016 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d901a 498bce mov rcx, r14",
+                "017d901d 488b5718 mov rdx, qword ptr [rdi + 0x18]",
+                "017d9021 7403 je 0x1817d9026",
+                "017d9023 488bcd mov rcx, rbp",
+                "017d9026 e8856785fe call 0x18002f7b0",
+                "017d902b 8bc8 mov ecx, eax",
+                "017d902d 85c0 test eax, eax",
+                "017d902f 0f8492000000 je 0x1817d90c7",
+                "017d9035 83e901 sub ecx, 1",
+                "017d9038 745a je 0x1817d9094",
+                "017d903a 83e901 sub ecx, 1",
+                "017d903d 7455 je 0x1817d9094",
+                "017d903f 83f901 cmp ecx, 1",
+                "017d9042 741d je 0x1817d9061",
+                "017d9044 33c0 xor eax, eax",
+                "017d9046 c7430c0000803f mov dword ptr [rbx + 0xc], 0x3f800000",
+                "017d904d 488903 mov qword ptr [rbx], rax",
+                "017d9050 894308 mov dword ptr [rbx + 8], eax",
+                "017d9053 488bc3 mov rax, rbx",
+                "017d9056 4883c420 add rsp, 0x20",
+                "017d905a 415e pop r14",
+                "017d905c 5f pop rdi",
+                "017d905d 5e pop rsi",
+                "017d905e 5d pop rbp",
+                "017d905f 5b pop rbx",
+                "017d9060 c3 ret ",
+                "017d9061 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d9065 488bc3 mov rax, rbx",
+                "017d9068 7415 je 0x1817d907f",
+                "017d906a 0f108638010000 movups xmm0, xmmword ptr [rsi + 0x138]",
+                "017d9071 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d9074 4883c420 add rsp, 0x20",
+                "017d9078 415e pop r14",
+                "017d907a 5f pop rdi",
+                "017d907b 5e pop rsi",
+                "017d907c 5d pop rbp",
+                "017d907d 5b pop rbx",
+                "017d907e c3 ret ",
+                "017d907f 0f108628010000 movups xmm0, xmmword ptr [rsi + 0x128]",
+                "017d9086 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d9089 4883c420 add rsp, 0x20",
+                "017d908d 415e pop r14",
+                "017d908f 5f pop rdi",
+                "017d9090 5e pop rsi",
+                "017d9091 5d pop rbp",
+                "017d9092 5b pop rbx",
+                "017d9093 c3 ret ",
+                "017d9094 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d9098 488bc3 mov rax, rbx",
+                "017d909b 7415 je 0x1817d90b2",
+                "017d909d 0f1086b8000000 movups xmm0, xmmword ptr [rsi + 0xb8]",
+                "017d90a4 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d90a7 4883c420 add rsp, 0x20",
+                "017d90ab 415e pop r14",
+                "017d90ad 5f pop rdi",
+                "017d90ae 5e pop rsi",
+                "017d90af 5d pop rbp",
+                "017d90b0 5b pop rbx",
+                "017d90b1 c3 ret ",
+                "017d90b2 0f1086a8000000 movups xmm0, xmmword ptr [rsi + 0xa8]",
+                "017d90b9 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d90bc 4883c420 add rsp, 0x20",
+                "017d90c0 415e pop r14",
+                "017d90c2 5f pop rdi",
+                "017d90c3 5e pop rsi",
+                "017d90c4 5d pop rbp",
+                "017d90c5 5b pop rbx",
+                "017d90c6 c3 ret ",
+                "017d90c7 807f1000 cmp byte ptr [rdi + 0x10], 0",
+                "017d90cb 488bc3 mov rax, rbx",
+                "017d90ce 7415 je 0x1817d90e5",
+                "017d90d0 0f1086f8000000 movups xmm0, xmmword ptr [rsi + 0xf8]",
+                "017d90d7 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d90da 4883c420 add rsp, 0x20",
+                "017d90de 415e pop r14",
+                "017d90e0 5f pop rdi",
+                "017d90e1 5e pop rsi",
+                "017d90e2 5d pop rbp",
+                "017d90e3 5b pop rbx",
+                "017d90e4 c3 ret ",
+                "017d90e5 0f1086e8000000 movups xmm0, xmmword ptr [rsi + 0xe8]",
+                "017d90ec 0f1103 movups xmmword ptr [rbx], xmm0",
+                "017d90ef 4883c420 add rsp, 0x20",
+                "017d90f3 415e pop r14",
+                "017d90f5 5f pop rdi",
+                "017d90f6 5e pop rsi",
+                "017d90f7 5d pop rbp",
+                "017d90f8 5b pop rbx",
+                "017d90f9 c3 ret ",
+                "017d90fa e841c9b7fe call 0x180355a40",
+                "017d90ff cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23513,
+            "name": "ApplyZoneColorsToRenderer",
+            "token": "0x6005bda",
+            "rva": "0x17d9100",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d9100",
+              "endRva": "0x17d9250",
+              "fileOffset": "0x17d8300",
+              "spanSha256": "272270e55149dfbefea91dfbc5c54925415b9cce01f34c93422d1eb5feddd551",
+              "bytesHex": "48895c2410574883ec30803d5e89330400488bda488bf97518488d0dc0b20b04e8ab7eb8fef0830c2400c6053e8933040148897424404885db0f84e9000000488b97780100004533c0488bcbe8ffc0d402488b1588b20b04488bb77801000083bae400000000750f488bcae8503db8fe488b1569b20b044885f60f84a80000004c8b87800100004d85c00f8498000000488b92b8000000488bce458b481848c7442420000000008b12e852abd402803d83b4340400488bb7780100007518488d0d733f0604e8067eb8fef0830c2400c60562b4340401488b7b104885ff74664885f6750433dbeb04488b5e10488b059db434044885c07518488d0da13e4303e84c1db9fe4885c0742548890580b43404488bd3488bcf488b742440488b5c24484883c4305f48ffe0e813c8b7fecc488d0d6b3e4303e8861bb9fe488bc833d2e82c04b9fecc33d2488bcbe831e7d902cc",
+              "strings": [
+                {
+                  "instructionRva": "0x17d91f8",
+                  "stringRva": "0x4c0d0a0",
+                  "value": "UnityEngine.Renderer::Internal_SetPropertyBlock_Injected(System.IntPtr,System.IntPtr)"
+                },
+                {
+                  "instructionRva": "0x17d922e",
+                  "stringRva": "0x4c0d0a0",
+                  "value": "UnityEngine.Renderer::Internal_SetPropertyBlock_Injected(System.IntPtr,System.IntPtr)"
+                }
+              ],
+              "disassembly": [
+                "017d9100 48895c2410 mov qword ptr [rsp + 0x10], rbx",
+                "017d9105 57 push rdi",
+                "017d9106 4883ec30 sub rsp, 0x30",
+                "017d910a 803d5e89330400 cmp byte ptr [rip + 0x433895e], 0",
+                "017d9111 488bda mov rbx, rdx",
+                "017d9114 488bf9 mov rdi, rcx",
+                "017d9117 7518 jne 0x1817d9131",
+                "017d9119 488d0dc0b20b04 lea rcx, [rip + 0x40bb2c0]",
+                "017d9120 e8ab7eb8fe call 0x180360fd0",
+                "017d9125 f0830c2400 lock or dword ptr [rsp], 0",
+                "017d912a c6053e89330401 mov byte ptr [rip + 0x433893e], 1",
+                "017d9131 4889742440 mov qword ptr [rsp + 0x40], rsi",
+                "017d9136 4885db test rbx, rbx",
+                "017d9139 0f84e9000000 je 0x1817d9228",
+                "017d913f 488b9778010000 mov rdx, qword ptr [rdi + 0x178]",
+                "017d9146 4533c0 xor r8d, r8d",
+                "017d9149 488bcb mov rcx, rbx",
+                "017d914c e8ffc0d402 call 0x184525250",
+                "017d9151 488b1588b20b04 mov rdx, qword ptr [rip + 0x40bb288]",
+                "017d9158 488bb778010000 mov rsi, qword ptr [rdi + 0x178]",
+                "017d915f 83bae400000000 cmp dword ptr [rdx + 0xe4], 0",
+                "017d9166 750f jne 0x1817d9177",
+                "017d9168 488bca mov rcx, rdx",
+                "017d916b e8503db8fe call 0x18035cec0",
+                "017d9170 488b1569b20b04 mov rdx, qword ptr [rip + 0x40bb269]",
+                "017d9177 4885f6 test rsi, rsi",
+                "017d917a 0f84a8000000 je 0x1817d9228",
+                "017d9180 4c8b8780010000 mov r8, qword ptr [rdi + 0x180]",
+                "017d9187 4d85c0 test r8, r8",
+                "017d918a 0f8498000000 je 0x1817d9228",
+                "017d9190 488b92b8000000 mov rdx, qword ptr [rdx + 0xb8]",
+                "017d9197 488bce mov rcx, rsi",
+                "017d919a 458b4818 mov r9d, dword ptr [r8 + 0x18]",
+                "017d919e 48c744242000000000 mov qword ptr [rsp + 0x20], 0",
+                "017d91a7 8b12 mov edx, dword ptr [rdx]",
+                "017d91a9 e852abd402 call 0x184523d00",
+                "017d91ae 803d83b4340400 cmp byte ptr [rip + 0x434b483], 0",
+                "017d91b5 488bb778010000 mov rsi, qword ptr [rdi + 0x178]",
+                "017d91bc 7518 jne 0x1817d91d6",
+                "017d91be 488d0d733f0604 lea rcx, [rip + 0x4063f73]",
+                "017d91c5 e8067eb8fe call 0x180360fd0",
+                "017d91ca f0830c2400 lock or dword ptr [rsp], 0",
+                "017d91cf c60562b4340401 mov byte ptr [rip + 0x434b462], 1",
+                "017d91d6 488b7b10 mov rdi, qword ptr [rbx + 0x10]",
+                "017d91da 4885ff test rdi, rdi",
+                "017d91dd 7466 je 0x1817d9245",
+                "017d91df 4885f6 test rsi, rsi",
+                "017d91e2 7504 jne 0x1817d91e8",
+                "017d91e4 33db xor ebx, ebx",
+                "017d91e6 eb04 jmp 0x1817d91ec",
+                "017d91e8 488b5e10 mov rbx, qword ptr [rsi + 0x10]",
+                "017d91ec 488b059db43404 mov rax, qword ptr [rip + 0x434b49d]",
+                "017d91f3 4885c0 test rax, rax",
+                "017d91f6 7518 jne 0x1817d9210",
+                "017d91f8 488d0da13e4303 lea rcx, [rip + 0x3433ea1]",
+                "017d91ff e84c1db9fe call 0x18036af50",
+                "017d9204 4885c0 test rax, rax",
+                "017d9207 7425 je 0x1817d922e",
+                "017d9209 48890580b43404 mov qword ptr [rip + 0x434b480], rax",
+                "017d9210 488bd3 mov rdx, rbx",
+                "017d9213 488bcf mov rcx, rdi",
+                "017d9216 488b742440 mov rsi, qword ptr [rsp + 0x40]",
+                "017d921b 488b5c2448 mov rbx, qword ptr [rsp + 0x48]",
+                "017d9220 4883c430 add rsp, 0x30",
+                "017d9224 5f pop rdi",
+                "017d9225 48ffe0 jmp rax",
+                "017d9228 e813c8b7fe call 0x180355a40",
+                "017d922d cc int3 ",
+                "017d922e 488d0d6b3e4303 lea rcx, [rip + 0x3433e6b]",
+                "017d9235 e8861bb9fe call 0x18036adc0",
+                "017d923a 488bc8 mov rcx, rax",
+                "017d923d 33d2 xor edx, edx",
+                "017d923f e82c04b9fe call 0x180369670",
+                "017d9244 cc int3 ",
+                "017d9245 33d2 xor edx, edx",
+                "017d9247 488bcb mov rcx, rbx",
+                "017d924a e831e7d902 call 0x184577980",
+                "017d924f cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23514,
+            "name": ".ctor",
+            "token": "0x6005bdb",
+            "rva": "0x17d9250",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d9250",
+              "endRva": "0x17d9470",
+              "fileOffset": "0x17d8450",
+              "spanSha256": "e965b60884d77d00da23a8db320a943faea7b7b84d92a3cd776f42f4d46bc27c",
+              "bytesHex": "40534883ec20803d1388330400488bd97518488d0d67b10b04e8627db8fef0830c2400c605f687330401c743580000803fba00010000c7435c0000803fc743600000803fc743640000803fc743680000803fc7436c0000803fc743700000803fc743740000803fc743780000803fc7437c0000803fc783800000000000803fc783840000000000803fc783880000000000803fc7838c0000000000803fc783900000000000803fc783940000000000803fc783980000000000803fc7839c0000000000803fc783a00000000000803fc783a40000000000803fc783c80000000000803fc783cc0000000000803fc783d00000000000803fc783d40000000000803fc783d80000000000803fc783dc0000000000803fc783e00000000000803fc783e40000000000803fc783080100000000803fc7830c0100000000803fc783100100000000803fc783140100000000803fc783180100000000803fc7831c0100000000803fc783200100000000803fc783240100000000803fc783480100000000803fc7834c0100000000803fc783500100000000803fc783540100000000803fc783580100000000803fc7835c0100000000803fc783600100000000803fc783640100000000803f488b0db0af0b04e8bbdfbcfe803d7fbd340400488983800100007518488d0dc4901004e88f7bb8fef0830c2400c6055ebd340401488b0dac90100483b9e400000000750a4883c4205be9593ab8fe4883c4205bc3cccccc",
+              "strings": [],
+              "disassembly": [
+                "017d9250 4053 push rbx",
+                "017d9252 4883ec20 sub rsp, 0x20",
+                "017d9256 803d1388330400 cmp byte ptr [rip + 0x4338813], 0",
+                "017d925d 488bd9 mov rbx, rcx",
+                "017d9260 7518 jne 0x1817d927a",
+                "017d9262 488d0d67b10b04 lea rcx, [rip + 0x40bb167]",
+                "017d9269 e8627db8fe call 0x180360fd0",
+                "017d926e f0830c2400 lock or dword ptr [rsp], 0",
+                "017d9273 c605f687330401 mov byte ptr [rip + 0x43387f6], 1",
+                "017d927a c743580000803f mov dword ptr [rbx + 0x58], 0x3f800000",
+                "017d9281 ba00010000 mov edx, 0x100",
+                "017d9286 c7435c0000803f mov dword ptr [rbx + 0x5c], 0x3f800000",
+                "017d928d c743600000803f mov dword ptr [rbx + 0x60], 0x3f800000",
+                "017d9294 c743640000803f mov dword ptr [rbx + 0x64], 0x3f800000",
+                "017d929b c743680000803f mov dword ptr [rbx + 0x68], 0x3f800000",
+                "017d92a2 c7436c0000803f mov dword ptr [rbx + 0x6c], 0x3f800000",
+                "017d92a9 c743700000803f mov dword ptr [rbx + 0x70], 0x3f800000",
+                "017d92b0 c743740000803f mov dword ptr [rbx + 0x74], 0x3f800000",
+                "017d92b7 c743780000803f mov dword ptr [rbx + 0x78], 0x3f800000",
+                "017d92be c7437c0000803f mov dword ptr [rbx + 0x7c], 0x3f800000",
+                "017d92c5 c783800000000000803f mov dword ptr [rbx + 0x80], 0x3f800000",
+                "017d92cf c783840000000000803f mov dword ptr [rbx + 0x84], 0x3f800000",
+                "017d92d9 c783880000000000803f mov dword ptr [rbx + 0x88], 0x3f800000",
+                "017d92e3 c7838c0000000000803f mov dword ptr [rbx + 0x8c], 0x3f800000",
+                "017d92ed c783900000000000803f mov dword ptr [rbx + 0x90], 0x3f800000",
+                "017d92f7 c783940000000000803f mov dword ptr [rbx + 0x94], 0x3f800000",
+                "017d9301 c783980000000000803f mov dword ptr [rbx + 0x98], 0x3f800000",
+                "017d930b c7839c0000000000803f mov dword ptr [rbx + 0x9c], 0x3f800000",
+                "017d9315 c783a00000000000803f mov dword ptr [rbx + 0xa0], 0x3f800000",
+                "017d931f c783a40000000000803f mov dword ptr [rbx + 0xa4], 0x3f800000",
+                "017d9329 c783c80000000000803f mov dword ptr [rbx + 0xc8], 0x3f800000",
+                "017d9333 c783cc0000000000803f mov dword ptr [rbx + 0xcc], 0x3f800000",
+                "017d933d c783d00000000000803f mov dword ptr [rbx + 0xd0], 0x3f800000",
+                "017d9347 c783d40000000000803f mov dword ptr [rbx + 0xd4], 0x3f800000",
+                "017d9351 c783d80000000000803f mov dword ptr [rbx + 0xd8], 0x3f800000",
+                "017d935b c783dc0000000000803f mov dword ptr [rbx + 0xdc], 0x3f800000",
+                "017d9365 c783e00000000000803f mov dword ptr [rbx + 0xe0], 0x3f800000",
+                "017d936f c783e40000000000803f mov dword ptr [rbx + 0xe4], 0x3f800000",
+                "017d9379 c783080100000000803f mov dword ptr [rbx + 0x108], 0x3f800000",
+                "017d9383 c7830c0100000000803f mov dword ptr [rbx + 0x10c], 0x3f800000",
+                "017d938d c783100100000000803f mov dword ptr [rbx + 0x110], 0x3f800000",
+                "017d9397 c783140100000000803f mov dword ptr [rbx + 0x114], 0x3f800000",
+                "017d93a1 c783180100000000803f mov dword ptr [rbx + 0x118], 0x3f800000",
+                "017d93ab c7831c0100000000803f mov dword ptr [rbx + 0x11c], 0x3f800000",
+                "017d93b5 c783200100000000803f mov dword ptr [rbx + 0x120], 0x3f800000",
+                "017d93bf c783240100000000803f mov dword ptr [rbx + 0x124], 0x3f800000",
+                "017d93c9 c783480100000000803f mov dword ptr [rbx + 0x148], 0x3f800000",
+                "017d93d3 c7834c0100000000803f mov dword ptr [rbx + 0x14c], 0x3f800000",
+                "017d93dd c783500100000000803f mov dword ptr [rbx + 0x150], 0x3f800000",
+                "017d93e7 c783540100000000803f mov dword ptr [rbx + 0x154], 0x3f800000",
+                "017d93f1 c783580100000000803f mov dword ptr [rbx + 0x158], 0x3f800000",
+                "017d93fb c7835c0100000000803f mov dword ptr [rbx + 0x15c], 0x3f800000",
+                "017d9405 c783600100000000803f mov dword ptr [rbx + 0x160], 0x3f800000",
+                "017d940f c783640100000000803f mov dword ptr [rbx + 0x164], 0x3f800000",
+                "017d9419 488b0db0af0b04 mov rcx, qword ptr [rip + 0x40bafb0]",
+                "017d9420 e8bbdfbcfe call 0x1803a73e0",
+                "017d9425 803d7fbd340400 cmp byte ptr [rip + 0x434bd7f], 0",
+                "017d942c 48898380010000 mov qword ptr [rbx + 0x180], rax",
+                "017d9433 7518 jne 0x1817d944d",
+                "017d9435 488d0dc4901004 lea rcx, [rip + 0x41090c4]",
+                "017d943c e88f7bb8fe call 0x180360fd0",
+                "017d9441 f0830c2400 lock or dword ptr [rsp], 0",
+                "017d9446 c6055ebd340401 mov byte ptr [rip + 0x434bd5e], 1",
+                "017d944d 488b0dac901004 mov rcx, qword ptr [rip + 0x41090ac]",
+                "017d9454 83b9e400000000 cmp dword ptr [rcx + 0xe4], 0",
+                "017d945b 750a jne 0x1817d9467",
+                "017d945d 4883c420 add rsp, 0x20",
+                "017d9461 5b pop rbx",
+                "017d9462 e9593ab8fe jmp 0x18035cec0",
+                "017d9467 4883c420 add rsp, 0x20",
+                "017d946b 5b pop rbx",
+                "017d946c c3 ret ",
+                "017d946d cc int3 ",
+                "017d946e cc int3 ",
+                "017d946f cc int3 "
+              ]
+            }
+          },
+          {
+            "index": 23515,
+            "name": ".cctor",
+            "token": "0x6005bdc",
+            "rva": "0x17d9470",
+            "function": null,
+            "fullBoundedSource": {
+              "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+              "sourceSha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+              "imageBase": "0x180000000",
+              "beginRva": "0x17d9470",
+              "endRva": "0x17d94f0",
+              "fileOffset": "0x17d8670",
+              "spanSha256": "ae5230d9b05f728cd9e885b7c2592e59609f0d9ade91e2508ef19ad90d9010b2",
+              "bytesHex": "4883ec28803df6853304007529488d0d5caf0b04e8477bb8fef0830c2400488d0d43af0b04e8367bb8fef0830c2400c605cb85330401488b0d2baf0b0433d2e8cce4d402488b0d25af0b04488b91b800000089024883c428c3ccccccccccccccf30f104158c3cccccccccccccccccccc48895c2408574883ec20803d81853304",
+              "strings": [],
+              "disassembly": [
+                "017d9470 4883ec28 sub rsp, 0x28",
+                "017d9474 803df685330400 cmp byte ptr [rip + 0x43385f6], 0",
+                "017d947b 7529 jne 0x1817d94a6",
+                "017d947d 488d0d5caf0b04 lea rcx, [rip + 0x40baf5c]",
+                "017d9484 e8477bb8fe call 0x180360fd0",
+                "017d9489 f0830c2400 lock or dword ptr [rsp], 0",
+                "017d948e 488d0d43af0b04 lea rcx, [rip + 0x40baf43]",
+                "017d9495 e8367bb8fe call 0x180360fd0",
+                "017d949a f0830c2400 lock or dword ptr [rsp], 0",
+                "017d949f c605cb85330401 mov byte ptr [rip + 0x43385cb], 1",
+                "017d94a6 488b0d2baf0b04 mov rcx, qword ptr [rip + 0x40baf2b]",
+                "017d94ad 33d2 xor edx, edx",
+                "017d94af e8cce4d402 call 0x184527980",
+                "017d94b4 488b0d25af0b04 mov rcx, qword ptr [rip + 0x40baf25]",
+                "017d94bb 488b91b8000000 mov rdx, qword ptr [rcx + 0xb8]",
+                "017d94c2 8902 mov dword ptr [rdx], eax",
+                "017d94c4 4883c428 add rsp, 0x28",
+                "017d94c8 c3 ret ",
+                "017d94c9 cc int3 ",
+                "017d94ca cc int3 ",
+                "017d94cb cc int3 ",
+                "017d94cc cc int3 ",
+                "017d94cd cc int3 ",
+                "017d94ce cc int3 ",
+                "017d94cf cc int3 ",
+                "017d94d0 f30f104158 movss xmm0, dword ptr [rcx + 0x58]",
+                "017d94d5 c3 ret ",
+                "017d94d6 cc int3 ",
+                "017d94d7 cc int3 ",
+                "017d94d8 cc int3 ",
+                "017d94d9 cc int3 ",
+                "017d94da cc int3 ",
+                "017d94db cc int3 ",
+                "017d94dc cc int3 ",
+                "017d94dd cc int3 ",
+                "017d94de cc int3 ",
+                "017d94df cc int3 ",
+                "017d94e0 48895c2408 mov qword ptr [rsp + 8], rbx",
+                "017d94e5 57 push rdi",
+                "017d94e6 4883ec20 sub rsp, 0x20"
+              ]
+            }
+          }
+        ],
+        "fields": [
+          {
+            "index": 18404,
+            "name": "MaxZones",
+            "typeIndex": 34617,
+            "token": "0x40047e5"
+          },
+          {
+            "index": 18405,
+            "name": "SlotCount",
+            "typeIndex": 34617,
+            "token": "0x40047e6"
+          },
+          {
+            "index": 18406,
+            "name": "ZoneColorsProp",
+            "typeIndex": 34605,
+            "token": "0x40047e7"
+          },
+          {
+            "index": 18407,
+            "name": "_materializeComponent",
+            "typeIndex": 24357,
+            "token": "0x40047e8"
+          },
+          {
+            "index": 18408,
+            "name": "_homeSetupPartiallyFullZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047e9"
+          },
+          {
+            "index": 18409,
+            "name": "_homeSetupFullZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047ea"
+          },
+          {
+            "index": 18410,
+            "name": "_homeSetupEmptyZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047eb"
+          },
+          {
+            "index": 18411,
+            "name": "_homeFrameFullSetupZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047ec"
+          },
+          {
+            "index": 18412,
+            "name": "_homeFramePartiallyFullSetupZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047ed"
+          },
+          {
+            "index": 18413,
+            "name": "_homeFrameEmptySetupZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047ee"
+          },
+          {
+            "index": 18414,
+            "name": "_awayFrameSetupZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047ef"
+          },
+          {
+            "index": 18415,
+            "name": "_awaySetupZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f0"
+          },
+          {
+            "index": 18416,
+            "name": "_homeOpenZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f1"
+          },
+          {
+            "index": 18417,
+            "name": "_awayOpenZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f2"
+          },
+          {
+            "index": 18418,
+            "name": "_homeFrameOpenZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f3"
+          },
+          {
+            "index": 18419,
+            "name": "_awayFrameOpenZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f4"
+          },
+          {
+            "index": 18420,
+            "name": "_homeClosedZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f5"
+          },
+          {
+            "index": 18421,
+            "name": "_awayClosedZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f6"
+          },
+          {
+            "index": 18422,
+            "name": "_homeFrameClosedZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f7"
+          },
+          {
+            "index": 18423,
+            "name": "_awayFrameClosedZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f8"
+          },
+          {
+            "index": 18424,
+            "name": "_homeCompleteZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047f9"
+          },
+          {
+            "index": 18425,
+            "name": "_awayCompleteZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047fa"
+          },
+          {
+            "index": 18426,
+            "name": "_homeFrameCompleteZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047fb"
+          },
+          {
+            "index": 18427,
+            "name": "_awayFrameCompleteZoneColor",
+            "typeIndex": 25668,
+            "token": "0x40047fc"
+          },
+          {
+            "index": 18428,
+            "name": "_zoneSections",
+            "typeIndex": 14992,
+            "token": "0x40047fd"
+          },
+          {
+            "index": 18429,
+            "name": "_mainMeshRenderer",
+            "typeIndex": 41047,
+            "token": "0x40047fe"
+          },
+          {
+            "index": 18430,
+            "name": "_materialPropertyBlock",
+            "typeIndex": 36627,
+            "token": "0x40047ff"
+          },
+          {
+            "index": 18431,
+            "name": "_zoneVectors",
+            "typeIndex": 20296,
+            "token": "0x4004800"
+          },
+          {
+            "index": 18432,
+            "name": "_zoneLookupHomeMap",
+            "typeIndex": 6861,
+            "token": "0x4004801"
+          },
+          {
+            "index": 18433,
+            "name": "_zoneLookupAwayMap",
+            "typeIndex": 6861,
+            "token": "0x4004802"
+          }
+        ]
+      }
+    ],
+    "constructorPhase": {
+      "kind": "native-constructor-not-applied",
+      "zoneVectorCount": 256,
+      "initialValues": "managed-zero-initialized-vector-array",
+      "allocationLengthLiteralRva": "0x17d9281",
+      "fieldStoreRva": "0x17d942c",
+      "applyClearsMissingZonePairsRvas": [
+        "0x17d8328",
+        "0x17d8330",
+        "0x17d8344",
+        "0x17d8349"
+      ],
+      "applyUploadsBeforeSetActiveRvas": [
+        "0x17d83f3",
+        "0x17d8467",
+        "0x17d8553",
+        "0x17d8571"
+      ]
+    }
+  }
+}

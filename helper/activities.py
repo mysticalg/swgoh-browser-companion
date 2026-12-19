@@ -91,9 +91,19 @@ def spend_ally_points(session,progress=lambda result:None,cancelled=lambda:False
    if bronzium_quote(session._initial,profile)['balance']!=expected_balance:error=error or 'Final ally-point balance did not match the purchase receipts. Refresh before resuming.'
   except Exception:error=error or 'Final balance refresh failed. Rewards are retained; refresh before resuming.'
  return profile,dict(cards=cards,spent=spent,budget=budget,error=error,cancelled=cancelled(),running=False,unverifiedCards=received_cards-cards,**totals.snapshot())
-def run_resource_dailies(session,progress=lambda result:None,credit_limit=credit_policy.FULL):
- credit_policy.validate(credit_limit,1)
- profile=session.account();results=[];credit_spent=0;sim_verified=False
+DAILY_ENERGY_TYPES={
+ 'daily_spend_100_energy_pre_episodes':{1,5},'daily_spend_100_energy':{1,5},
+ 'daily_spend_200_energy':{1,5},'daily_spend_300_energy':{1,5},
+ 'daily_spend_400_energy':{1,5,6},'daily_spend_500_energy':{1,3,5,6},
+ 'daily_spend_600_energy_level_85':{1,3,5,6},
+}
+
+def daily_energy_targets(profile):
+ # Native daily descriptions specify which energies count at each level.
+ return [dict(id=d['id'],remaining=max(0,d['target']-d['current']),types=DAILY_ENERGY_TYPES[d['id']]) for d in profile.get('dailies',[]) if d['id'] in DAILY_ENERGY_TYPES and not d['claimed'] and d['current']<d['target']]
+
+def run_resource_dailies(session,progress=lambda result:None):
+ profile=session.account();results=[];credit_budget=30000;sim_verified=False
  while remaining(profile,'purchase_shipments')>0:
   options=credit_shipments(session._initial,profile['serverTime'])
   item=next((x for x in options if x['price']<=credit_policy.remaining(credit_limit,profile,1,credit_spent)),None)
@@ -104,14 +114,18 @@ def run_resource_dailies(session,progress=lambda result:None,credit_limit=credit
   advanced=remaining(profile,'purchase_shipments')<before and debit==item['price'] and wallet.get(2,0)==after.get(2,0);results.append(dict(activity='Shipments',status='completed' if advanced else 'unverified',credits=max(0,debit)));progress(results)
   if not advanced:break
  for _ in range(150):
-  needed=remaining(profile,'spend_600_energy')
-  if not needed:break
-  options=sim_options(session._initial,profile)
+  targets=daily_energy_targets(profile)
+  if not targets:break
+  tickets=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==15),0)
+  if tickets<=0:results.append(dict(activity='Energy daily',status='blocked',reason='No SIM tickets remain'));break
+  options=[(o,t) for t in sorted(targets,key=lambda t:t['remaining']) for o in sim_options(session._initial,profile) if o['energyType'] in t['types']]
   if not options:results.append(dict(activity='Energy daily',status='blocked',reason='No affordable cleared mission with a verified energy cost'));break
-  o=options[0];count=min(20 if sim_verified else 1,o['balance']//o['cost'],math.ceil(needed/o['cost']))
+  o,target=options[0];needed=target['remaining'];count=min(20 if sim_verified else 1,tickets,o['balance']//o['cost'],math.ceil(needed/o['cost']))
   request=field(1,field(1,o['identifier'])+field(2,count))+field(2,1)
-  session.rpc('BattleRpc','RedeemGrindTicketsMulti',request);profile=session.account();advanced=remaining(profile,'spend_600_energy')<needed
-  results.append(dict(activity='Energy daily',status='completed' if advanced else 'unverified',mission=o['mission']['campaign']+':'+o['mission']['map']+':'+o['mission']['mission'],sims=count,energy=count*o['cost']));progress(results)
+  session.rpc('BattleRpc','RedeemGrindTicketsMulti',request);profile=session.account()
+  after=next((d for d in profile.get('dailies',[]) if d['id']==target['id']),None)
+  advanced=bool(after and after['target']-after['current']<needed)
+  results.append(dict(activity='Energy daily',questId=target['id'],status='completed' if advanced else 'unverified',mission=o['mission']['campaign']+':'+o['mission']['map']+':'+o['mission']['mission'],sims=count,energy=count*o['cost']));progress(results)
   if not advanced:break
   sim_verified=True
  return profile,results
@@ -138,19 +152,26 @@ def challenge_options(initial,events,now,fleet=False):
  return sorted(out,key=lambda o:o['mission']['mission'],reverse=True)
 
 def run_challenge_dailies(session,progress=lambda result:None):
- profile=session.account();results=[];events=session.rpc('BattleRpc','GetEvents')
+ profile=session.account();results=[]
+ if not any(remaining(profile,fragment) for fragment in ('complete_challenge_battle','complete_ship_challenge')):return profile,results
+ events=session.rpc('BattleRpc','GetEvents')
  for fleet,fragment,label in ((False,'complete_challenge_battle','Challenges'),(True,'complete_ship_challenge','Fleet challenges')):
   rejected=set()
   for _ in range(8):
    before=remaining(profile,fragment)
    if not before:break
+   tickets=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==15),0)
+   if tickets<=0:
+    results.append(dict(activity=label,status='blocked',reason='No SIM tickets remain; challenge simulation skipped'));progress(results);break
    options=challenge_options(session._initial,events,profile['serverTime'],fleet)
    o=next((x for x in options if x['event'] not in rejected),None)
    if not o:results.append(dict(activity=label,status='blocked',reason='No active cleared challenge available for simulation'));progress(results);break
    request=field(1,field(1,o['identifier'])+field(2,1)+field(3,o['event'])+field(4,o['instance']))+field(2,1)
    try:session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
    except RpcError as error:
-    rejected.add(o['event']);results.append(dict(activity=label,status='not-claimed',reason=f'Server response {error.code}'));progress(results);continue
+    rejected.add(o['event']);results.append(dict(activity=label,status='blocked' if error.code==40 else 'not-claimed',reason='Insufficient challenge resources or attempts (server code 40); no retry attempted' if error.code==40 else f'Server response {error.code}'));progress(results)
+    if error.code==40:break
+    continue
    profile=session.account();advanced=remaining(profile,fragment)<before
    results.append(dict(activity=label,status='completed' if advanced else 'unverified',mission=o['mission']['mission']));progress(results)
    if not advanced:break
@@ -181,35 +202,44 @@ def run_galactic_war_daily(session):
  if war['simAvailable']:
   profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
   if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
+ elif remaining(profile,'complete_galactic_war'):
+  # A lower-level account may legitimately lack server SIM eligibility.
+  # Claim existing free chests before selecting its native unlocked opponent.
+  if war['claimableChests']:
+   profile,result=execute(session,{'warId':war['id']},lambda _:None,'claim');results+=result['results']
+   if result['error'] or any(row.get('status')=='unverified' for row in result['results']):
+    raise RuntimeError(result['error'] or 'Galactic War chest claim could not be confirmed')
+   war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
+   if war['complete'] and war['resetAvailable']:
+    profile,result=execute(session,{'warId':war['id']},lambda _:None,'restart');results+=result['results']
+    if result['error'] or any(row.get('status')=='unverified' for row in result['results']):
+     raise RuntimeError(result['error'] or 'Galactic War restart could not be confirmed')
+    war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
+   if war['simAvailable']:
+    profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
+    if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
+    if remaining(profile,'complete_galactic_war'):
+     results.append(dict(activity='Galactic War daily',status='incomplete',reason='Galactic War daily credit was not returned'))
+    return profile,results
+  from galactic_war_daily import attempt,UnsupportedWarDaily
+  try:profile,result=attempt(session,profile)
+  except UnsupportedWarDaily as error:
+   return profile,results+[dict(activity='Galactic War daily',status='incomplete',reason=str(error))]
+  results+=result['results']
+  if result['error']:raise RuntimeError(result['error'])
+  return profile,results
  if remaining(profile,'complete_galactic_war'):results.append(dict(activity='Galactic War daily',status='incomplete',reason='No eligible remaining simulation or free completed-war restart'))
  return profile,results
 
 def coliseum_plan(initial,now):
- status=decode(first(initial,84,b''));era=ERAS.get(text(status,1));ms=now*1000
- if not era or not int(era['start'])<=ms<int(era['end']):return None
- schedule=next((x for x in era['schedule'] if int(x['startTime'])<=ms<int(x['reviewTime'])),None)
- if not schedule:return None
- boss=era['bosses'][schedule['bossIndex']];i=boss['identifier'];tier=1
- for raw in decode(first(status,2,b'')).get(1,[]):
-  b=decode(raw)
-  if text(b,1)==i['campaignNodeId']:tier=max(1,first(b,2,1))
- mission=f'DIFF{tier:02d}';key=':'.join(str(i[k]) for k in ('campaignId','campaignMapId','campaignNodeId','campaignNodeDifficulty'))+':'+mission
- definition=MISSIONS.get(key)
- if not definition or definition['cost'] or definition['conditionalCost']:return None
- loaned=[u['id']+':LOANED' for u in era['loaned'] if int(u['expireTime'])>ms][:5]
- if not loaned:return None
- squad=b''.join(field(1,field(1,id)+field(2,id)+field(3,index)+field(12,2 if index==0 else 1)) for index,id in enumerate(loaned))+field(4,boss['squadType'])
- identifier=field(1,i['campaignId'])+field(2,i['campaignMapId'])+field(3,i['campaignNodeId'])+field(4,i['campaignNodeDifficulty'])+field(5,mission)
- return field(1,identifier)+field(4,squad)+field(7,11)
+ from coliseum_roster import plan
+ row=plan(initial,now)
+ return row['request'] if row else None
 
 def run_coliseum_daily(session):
- profile=session.account()
- if not remaining(profile,'coliseum_battle'):return profile,[]
- request=coliseum_plan(session._initial,profile['serverTime'])
- if not request:return profile,[dict(activity='Coliseum',status='blocked',reason='No current boss and eligible loaned squad could be verified')]
- from battles import enter_and_retreat
- try:profile=enter_and_retreat(session,request,11)
- except RpcError as failure:
-  profile=session.account()
-  return profile,[dict(activity='Coliseum',status='unverified',reason=f'Battle request returned server code {failure.code}; no automatic retry')]
- return profile,[dict(activity='Coliseum',status='completed' if not remaining(profile,'coliseum_battle') else 'unverified')]
+ from coliseum import daily
+ profile,result=daily(session)
+ rows=result['results']
+ if result.get('error'):
+  rows.append(dict(activity='Coliseum daily',status='unverified',reason=result['error']))
+ return profile,rows

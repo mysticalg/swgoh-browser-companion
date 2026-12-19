@@ -1,0 +1,5638 @@
+{
+  "schema": "smart-run-native-rewards/1",
+  "sources": [
+    {
+      "id": "rewards",
+      "relativePath": "battlepverewardui_view/9b1927c3e69800000000000000000000/__data",
+      "bytes": 100822,
+      "sha256": "6bb6a6a2c6656705c7cfc556b0a3c95fb3f1d4633b35291ed11a00a88a4f5b3b",
+      "cabs": [
+        "CAB-c0a482858558fb579b19c148d95d3208"
+      ],
+      "containers": [
+        "assets/resourcestobundle/base/ui/battleresults/ui.battlepverewardui_view.prefab"
+      ],
+      "externals": {
+        "CAB-c0a482858558fb579b19c148d95d3208": [
+          "archive:/CAB-5c7f37f29e1798d2d3bdc65696be32ac/CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+          "archive:/CAB-c797b49c2536db1be4a521e6ac1ee947/CAB-c797b49c2536db1be4a521e6ac1ee947",
+          "archive:/CAB-ce44cf6c2f620770f26c1d1a4b37aa28/CAB-ce44cf6c2f620770f26c1d1a4b37aa28"
+        ]
+      }
+    },
+    {
+      "id": "victory",
+      "relativePath": "battlepvevictoryui_view/5641fcd698be00000000000000000000/__data",
+      "bytes": 142613,
+      "sha256": "25c05bcffe062e8b9e0c488435f1626afeb6ea2b1cb36ed97d805543d097e5f3",
+      "cabs": [
+        "CAB-cb3525bd8bdbef98779e83ad2fddccd2"
+      ],
+      "containers": [
+        "assets/resourcestobundle/base/ui/battle/ui.battlepvevictoryui_view.prefab"
+      ],
+      "externals": {
+        "CAB-cb3525bd8bdbef98779e83ad2fddccd2": [
+          "archive:/CAB-c797b49c2536db1be4a521e6ac1ee947/CAB-c797b49c2536db1be4a521e6ac1ee947",
+          "archive:/CAB-5c7f37f29e1798d2d3bdc65696be32ac/CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+          "archive:/CAB-ce44cf6c2f620770f26c1d1a4b37aa28/CAB-ce44cf6c2f620770f26c1d1a4b37aa28",
+          "Library/unity default resources"
+        ]
+      }
+    },
+    {
+      "id": "victoryNoStars",
+      "relativePath": "battlenostarvictoryui_view/2248d4cee38400000000000000000000/__data",
+      "bytes": 98199,
+      "sha256": "c1cf79dd5b7a3314d589853f304cca792c182e781cd22baf314c8009cb0fe61e",
+      "cabs": [
+        "CAB-22d01db0b15abe8c34f257e52e4719e0"
+      ],
+      "containers": [
+        "assets/resourcestobundle/base/ui/battle/ui.battlenostarvictoryui_view.prefab"
+      ],
+      "externals": {
+        "CAB-22d01db0b15abe8c34f257e52e4719e0": [
+          "archive:/CAB-c797b49c2536db1be4a521e6ac1ee947/CAB-c797b49c2536db1be4a521e6ac1ee947",
+          "archive:/CAB-5c7f37f29e1798d2d3bdc65696be32ac/CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+          "Library/unity default resources",
+          "archive:/CAB-ce44cf6c2f620770f26c1d1a4b37aa28/CAB-ce44cf6c2f620770f26c1d1a4b37aa28"
+        ]
+      }
+    },
+    {
+      "id": "currencyCell",
+      "relativePath": "ui_currency_tile/0576dc67fc3000000000000000000000/__data",
+      "bytes": 24011,
+      "sha256": "b3845c729eaf614808941dc264a6c12f7b7c6008dd73e3a3ecb83b80b7e9f6c2",
+      "cabs": [
+        "CAB-3f12db63326dd04b8effa1638fd98cc5"
+      ],
+      "containers": [
+        "assets/resourcestobundle/base/ui/tiledetails/ui.ui_currency_tile.prefab"
+      ],
+      "externals": {
+        "CAB-3f12db63326dd04b8effa1638fd98cc5": [
+          "archive:/CAB-5c7f37f29e1798d2d3bdc65696be32ac/CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+          "archive:/CAB-ce44cf6c2f620770f26c1d1a4b37aa28/CAB-ce44cf6c2f620770f26c1d1a4b37aa28"
+        ]
+      }
+    },
+    {
+      "id": "sharedUI",
+      "relativePath": "shared_uicontainer/e4f12010506381000000000000000000/__data",
+      "bytes": 18565396,
+      "sha256": "a178e7449fa59f046ae0844cbe66f6c5bca6c5f2b048f433220eb68e21627c3d",
+      "cabs": [
+        "CAB-5c7f37f29e1798d2d3bdc65696be32ac"
+      ],
+      "containers": [
+        "assets/art/ui/atlases/resourcesshared_atlas.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/rgbaatlas/standard_rgba_atlas.mat",
+        "assets/resourcestobundle/base/ui/battle/atlases/battleuiviewrgbaatlas/battleui_view_rgba_atlas.mat",
+        "assets/resourcestobundle/base/ui/shared/atlases/miscatlas/misc_atlas.mat",
+        "assets/resourcestobundle/base/ui/shared/atlases/unitatlas/unit_atlas.mat",
+        "assets/resourcestobundle/base/ui/animations/uianim_tab_appear_nodelay.asset",
+        "assets/resources/shaders-ngui/unlit - transparent colored.shader",
+        "assets/resourcestobundle/base/ui/shared/atlases/charactermodsatlas/charactermods_datacard_atlas.mat",
+        "assets/resourcestobundle/base/ui/shared/atlases/unit_atlas_ref.asset",
+        "assets/resourcestoshare/ui/shared/atlases/standardatlas/standard_atlas.png",
+        "assets/resourcestobundle/base/ui/shared/atlases/miscatlas/misc_atlas.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/rgbaatlas/standard_rgba_atlas.png",
+        "assets/resourcestobundle/base/ui/shared/atlases/standard_rgba_atlas_ref.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/unitatlas/unit_atlas.asset",
+        "assets/art/ui/atlases/resourcessharedatlas/resourcesshared_atlas.mat",
+        "assets/resourcestoshare/texture/ui/grad_slash_01_tex.png",
+        "assets/resourcestobundle/base/ui/shared/atlases/misc_atlas_ref.asset",
+        "assets/resourcestobundle/base/ui/animations/uianim_standard_press.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/charactermodsatlas/charactermods_datacard_atlas.png",
+        "assets/resourcestobundle/base/ui/animations/uianim_tab_appear_scale_height.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/unitatlas/unit_atlas.png",
+        "assets/resourcestobundle/base/ui/shared/atlases/rgbaatlas/standard_rgba_atlas.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/charactermods_datacard_atlas_ref.asset",
+        "assets/resourcestobundle/base/ui/battle/atlases/battleuiviewrgbaatlas/battleui_view_rgba_atlas.png",
+        "assets/resourcestobundle/base/ui/shared/atlases/charactermodsatlas/charactermods_datacard_atlas.asset",
+        "assets/art/ui/atlases/resourcessharedatlas/resourcesshared_atlas.png",
+        "assets/resourcestobundle/base/ui/battle/atlases/battleui_view_rgba_atlas_ref.asset",
+        "assets/art/ui/atlases/resourcesshared_atlas_ref.asset",
+        "assets/resourcestobundle/base/ui/shared/atlases/miscatlas/misc_atlas.png",
+        "assets/resourcestobundle/base/ui/battle/atlases/battleuiviewrgbaatlas/battleui_view_rgba_atlas.asset",
+        "assets/resourcestobundle/base/ui/shared/ui.shared_uicontainer.prefab"
+      ],
+      "externals": {
+        "CAB-5c7f37f29e1798d2d3bdc65696be32ac": []
+      }
+    },
+    {
+      "id": "resources",
+      "relativePath": "shared_resourcecontainer/6384382a935f51000000000000000000/__data",
+      "bytes": 7329479,
+      "sha256": "c23189d63c073554ab9d01869e735320ae89605ec720f7a0cc4e96aeaf303a81",
+      "cabs": [
+        "CAB-ce44cf6c2f620770f26c1d1a4b37aa28"
+      ],
+      "containers": [
+        "assets/resourcestoshare/vfx/texture/gradient/slash_02_tex.png",
+        "assets/resourcestoshare/vfx/texture/flares/chicagoflare 1.tga",
+        "assets/resourcestobundle/base/unit/character/trooperclone/materials/trooperclone_tex.tga",
+        "assets/resourcestobundle/base/environment/bespin/_shared/bespinbldg02/materials/bespin_bldg_02_tex.tga",
+        "assets/resourcestobundle/base/environment/endor/_shared/endtrunka1/materials/end_trunk_a1_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/pyro/pyro_fire_b4x4.png",
+        "assets/resourcestobundle/base/texture/matcap/matcap_glacier_tex.png",
+        "assets/resourcestobundle/base/texture/matcap/matcap_metal_glossy_tex.png",
+        "assets/resourcestobundle/base/unit/character/jedi/jedi_female_mesh.fbx",
+        "assets/resourcestobundle/base/unit/character/jawa/materials/jawa_mask-orig.tga",
+        "assets/resourcestobundle/base/unit/character/pirate/pirate_mesh.fbx",
+        "assets/resourcestobundle/base/environment/hoth/_shared/hothgenerator02/materials/hoth_generator_02_tex.tga",
+        "assets/resourcestobundle/base/environment/_shared/materials/skybox_01_tex.tga",
+        "assets/resourcestobundle/base/unit/character/ewok/materials/ewok_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/trail_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/liquid/splash02a_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/smoke/dust_impct1x4_02_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/ui/ui_taunt_01.png",
+        "assets/resourcestobundle/base/unit/character/jawa/jawa_mesh.fbx",
+        "assets/resourcestobundle/base/vfx/texture/pyro/pyro_explosion_5x5.tga",
+        "assets/resourcestoshare/vfx/texture/gradient/slash_01_tex.png",
+        "assets/resourcestobundle/base/vfx/texture/pyro/pyro_blastmark_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/shock/shock_02.tga",
+        "assets/resourcestobundle/base/unit/ship/_share/ship_joint_mesh.fbx",
+        "assets/resourcestobundle/base/environment/hoth/_shared/hothcatwalk/materials/hoth_catwalk_tex.tga",
+        "assets/resourcestobundle/base/unit/ship/milleniumfalcon/materials/ship_millenium_falcon_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/debris/debris_grnd_01.tga",
+        "assets/resourcestobundle/base/ui/shared/atlases/unitatlas/source/dooble_flare_tex.tga",
+        "assets/resourcestobundle/base/environment/_shared/cratea1/materials/crate_a1_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/grad_bolt_01_tex.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_skin_tex.png",
+        "assets/resourcestobundle/base/unit/character/pirate/materials/pirate_rodianhead_tex.tga",
+        "assets/resourcestobundle/base/environment/endor/_shared/materials/end_forest_ground_06_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/debris/leavesx4_tex.tga",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_red_mat.mat",
+        "assets/resourcestobundle/base/vfx/texture/smoke/dust_impct1x4_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/flare_lenserainbow_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/hologram_lines_01_tex.png",
+        "assets/resourcestobundle/base/vfx/texture/flares/lf_hoop_03.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_metal_dark_tex.jpg",
+        "assets/resourcestoshare/vfx/texture/ambient/amb_charshadow_tex.png",
+        "assets/resourcestobundle/base/environment/bespin/_shared/bespinintskylight01/materials/bespin_intskylight_01_emis.tga",
+        "assets/resourcestobundle/base/unit/ship/milleniumfalcon/materials/mfalcon_mask.tga",
+        "assets/resourcestobundle/base/unit/character/promostar01/materials/promo_star01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/smoke/smoke_03_mask.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/slash_02_tex.png",
+        "assets/resourcestobundle/base/texture/ui/contextualmessageui_bartender.png",
+        "assets/resourcestobundle/base/prefabs/abilities/templates/ability_char_jumpstrike_fsm.asset",
+        "assets/resourcestobundle/base/unit/character/troopersnow/materials/troopersnow_tex.tga",
+        "assets/resourcestoshare/vfx/texture/gradient/beam_01_tex.tga",
+        "assets/resourcestoshare/vfx/texture/flares/flare_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/props/arrow_tex.tga",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_blue2_mat.mat",
+        "assets/resourcestobundle/base/unit/character/jedi/materials/jedi_femalebody_tex.tga",
+        "assets/resourcestobundle/base/unit/weapon/b1/materials/rfl_b1_tex.tga",
+        "assets/resourcestobundle/base/unit/character/trooperstorm/trooperstorm_mesh.fbx",
+        "assets/resourcestobundle/base/prefabs/abilities/templates/ability_char_fireprojectiles_fsm.asset",
+        "assets/resourcestobundle/base/texture/ui/chip_packopen_mask_tex.tga",
+        "assets/resourcestobundle/base/environment/hoth/_shared/hothioncannon/materials/hoth_ion_cannon_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/electric/electric2x4_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/electric/electric4x2_prpl.tga",
+        "assets/resourcestoshare/vfx/texture/gradient/slash_05_tex.png",
+        "assets/resourcestobundle/base/unit/character/jedi/jedi_male_mesh.fbx",
+        "assets/resourcestobundle/base/texture/ui/ship_shardui_alpha_mask_tex.tga",
+        "assets/resourcestobundle/base/unit/character/pirate/materials/pirate_rodianhead_mask.tga",
+        "assets/resourcestobundle/base/unit/character/pirate/materials/pirate_body_tex.tga",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_oj_mat.mat",
+        "assets/resourcestobundle/base/vfx/texture/electric/electric2x4_no_color_tex.tga",
+        "assets/resourcestobundle/base/environment/hoth/_shared/materials/hoth_ground_snow_02_tex.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_metal_soft_tex.png",
+        "assets/resourcestobundle/base/unit/character/jedi/materials/jedi_malebody_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/shock/halfring01_tex.png",
+        "assets/resources/textures/light_bg.png",
+        "assets/resourcestobundle/base/environment/hoth/combattrench01/props/combattrenchqedit/combattrench_01_hose_01_mesh.asset",
+        "assets/resourcestobundle/base/texture/ui/equip_gear_glow.png",
+        "assets/resourcestobundle/base/environment/tatooine/_shared/materials/tat_ground_clay_02_tex.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_metal_smooth_tex.png",
+        "assets/resourcestobundle/base/vfx/texture/shock/shock_01_half.tga",
+        "assets/resourcestobundle/base/vfx/texture/pyro/fire_4x4r_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/pyro/blaster_burn_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/muzzle/muzzle_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/grad_line_02_tex.tga",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_green_mat.mat",
+        "assets/resourcestoshare/vfx/texture/smoke/smoke_2x2.tga",
+        "assets/resourcestobundle/base/texture/ui/gear_mask_tex.tga",
+        "assets/resourcestobundle/base/texture/ui/shardui_alpha_mask_tex.tga",
+        "assets/resourcestobundle/base/prefabs/ui/journeyguidefocus/sequences/tex/lightbeams01_sliced_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/debris/debris_2x2_tex.tga",
+        "assets/resourcestobundle/base/unit/templates/shipfsm.asset",
+        "assets/resourcestobundle/base/vfx/texture/smoke/smoke_cloud4x4.tga",
+        "assets/resourcestobundle/base/vfx/meshes/vfx_engine_flame_grev.fbx",
+        "assets/resourcestobundle/base/prefabs/abilities/templates/ability_char_genericaoe_fsm.asset",
+        "assets/resourcestobundle/base/vfx/texture/energy/energy01_4x4.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_plastic_gloss_tex.png",
+        "assets/resourcestobundle/base/vfx/texture/debris/bits.tga",
+        "assets/resourcestobundle/base/unit/weapon/lando/materials/pst_lando_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/spark/ember_01_3x2.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/noiseglw01_mat.mat",
+        "assets/resourcestobundle/base/vfx/texture/gradient/grad_radial_01_tex.tga",
+        "assets/resourcestoshare/vfx/texture/display/scan_line.tga",
+        "assets/resourcestoshare/environment/tatooine/_shared/materials/tat_ground_singedirt_tex.tga",
+        "assets/resourcestobundle/base/unit/character/b1/b1_mesh.fbx",
+        "assets/resourcestobundle/base/unit/character/geonosian/materials/geonosian_wing_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/shock/shock_01_tex.tga",
+        "assets/resourcestobundle/base/environment/hoth/_shared/materials/hoth_wall_snow_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/noise/noise_heightmap_01_tex.png",
+        "assets/resourcestobundle/base/environment/bespin/_shared/materials/room01wall_tex.tga",
+        "assets/resourcestobundle/base/environment/tatooine/jabbaspalace/props/tatjpcrowds/materials/crowd_jawa_tex.tga",
+        "assets/resources/fonts/tradegothicltcom-bdcn20.ttf",
+        "assets/resourcestoshare/vfx/texture/gradient/bolt_01_tex.tga",
+        "assets/resourcestobundle/base/unit/character/rebelpilot/materials/rebelpilot_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/flare_sun_tex.tga",
+        "assets/resourcestobundle/base/environment/yaviniv/_shared/materials/yav_sky_01_tex.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_metal_polished_tex.jpg",
+        "assets/resourcestobundle/base/unit/character/rebelpilot/rebelpilot_mesh.fbx",
+        "assets/resources/fonts/futuracom-bold.ttf",
+        "assets/resourcestobundle/base/environment/hoth/_shared/materials/hoth_ground_snow_06_tex.tga",
+        "assets/resourcestobundle/base/unit/character/rebelhoth/rebelhoth_mesh.fbx",
+        "assets/resourcestobundle/base/vfx/texture/spark/spark_sparky_2x2.tga",
+        "assets/resourcestobundle/base/vfx/texture/spark/embers_c_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/flare_02_tex.tga",
+        "assets/resourcestobundle/base/unit/character/promostar01/promo_star01_mesh.fbx",
+        "assets/resourcestobundle/base/texture/ui/packui_alpha_mask.png",
+        "assets/resourcestoshare/texture/matcap/matcap_plastic_soft_tex.png",
+        "assets/resourcestobundle/base/unit/character/geonosian/materials/geonosian_base_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/noise/noise_squares_01_tex.tga",
+        "assets/resourcestobundle/base/environment/_shared/propships/snowspeeder/materials/snow_speeder_prop_tex.tga",
+        "assets/resourcestoshare/environment/homecantina/props/holotable/materials/holotable_02_base_tex.tga",
+        "assets/resourcestobundle/base/prefabs/abilities/templates/ability_ship_fireprojectiles_fsm.asset",
+        "assets/resourcestobundle/base/vfx/texture/gradient/noiseglw01_alpha_tex.tga",
+        "assets/resourcestobundle/base/texture/matcap/matcap_leather_tex.png",
+        "assets/resourcestoshare/unit/character/bartender/materials/bartender_tex.tga",
+        "assets/resourcestoshare/vfx/texture/flares/flare_03_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/beam_02_tex.tga",
+        "assets/resourcestobundle/base/prefabs/abilities/templates/ability_char_melee_fsm.asset",
+        "assets/resourcestobundle/base/vfx/meshes/vfx_engine_flame_falcon.fbx",
+        "assets/resourcestobundle/base/unit/character/jawa/materials/jawa_tex-orig.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/noiseglw01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/pyro/pyro_firering_4x4.tga",
+        "assets/resourcestobundle/base/unit/character/trooperstorm/materials/trooperstorm_tex.tga",
+        "assets/resourcestobundle/base/unit/character/trooperclone/materials/trooperclone_mask.tga",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_yellow_mat.mat",
+        "assets/resourcestobundle/base/vfx/texture/debris/debris_rock_4x4.tga",
+        "assets/resourcestobundle/base/vfx/texture/liquid/refract_8x4_tex.tga",
+        "assets/resourcestobundle/base/environment/hoth/_shared/materials/hoth_wall_snow_03_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/ships/ships_fighters_02_tex.tga",
+        "assets/resourcestobundle/base/unit/character/ewok/ewok_mesh.fbx",
+        "assets/resourcestobundle/base/vfx/diegeticui/journey_guide/flare_01_tex.tga",
+        "assets/resourcestobundle/base/environment/hoth/_shared/hothshieldgenerator/materials/hoth_shield_generator_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/energy/energy02_4x4.tga",
+        "assets/resourcestobundle/base/vfx/texture/ships/ships_fighters_01_tex.tga",
+        "assets/resourcestobundle/base/environment/endor/speederbike/props/amb_envshadow_tex.png",
+        "assets/resourcestobundle/base/environment/hoth/_shared/hothskybox01/materials/hoth_skybox_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/smoke/smoke_cloudb4x4.tga",
+        "assets/resourcestobundle/base/vfx/texture/smoke/smoke_billow_5x5.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/lf_stretch_tex.tga",
+        "assets/resourcestobundle/base/shared/prefab.shared_resourcecontainer.prefab",
+        "assets/resourcestobundle/base/vfx/texture/flares/lf_grad_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/smoke/smoke_wispy_2x2_02_tex.tga",
+        "assets/resourcestobundle/base/unit/ship/at-at/materials/unit_ship_at_at_tex.tga",
+        "assets/resourcestobundle/base/unit/weapon/_pistol/dh17/materials/pst_dh17_tex.tga",
+        "assets/resourcestobundle/base/prefabs/abilities/templates/ability_prop_projectile_fsm.asset",
+        "assets/resourcestobundle/base/vfx/texture/gradient/amb_charshadow_lg_tex.png",
+        "assets/resourcestobundle/base/unit/character/rebelhoth/materials/rebelhoth_tex.tga",
+        "assets/resourcestobundle/base/unit/character/pirate/materials/pirate_body_mask.tga",
+        "assets/resourcestobundle/base/vfx/meshes/vfx_engine_flame.fbx",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_falcon_mat.mat",
+        "assets/resourcestobundle/base/unit/weapon/lando/pst_lando_mesh.fbx",
+        "assets/resourcestobundle/base/texture/ui/eventsui_alpha_mask.png",
+        "assets/resourcestoshare/environment/tatooine/_shared/tatcantinatable/materials/tat_cantina_table_tex.tga",
+        "assets/resourcestobundle/base/texture/vfx_heightmap_01_tex.png",
+        "assets/resourcestobundle/base/unit/weapon/plokoon/materials/swd_plokoon_tex.tga",
+        "assets/resourcestobundle/base/environment/_shared/blastdoor/materials/hoth_blast_door_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/gradient/beam_03_tex.tga",
+        "assets/resourcestobundle/base/unit/character/trooperclone/trooperclone_mesh.fbx",
+        "assets/resourcestobundle/base/unit/ship/milleniumfalcon/ship_millenium_falcon_mesh_test.fbx",
+        "assets/resourcestobundle/base/vfx/texture/gradient/grad_radial_02_tex.tga",
+        "assets/resourcestoshare/vfx/texture/gradient/lightbeams01_tex.tga",
+        "assets/resourcestoshare/environment/tatooine/_shared/materials/tat_ground_clay_04_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/electric/litng3_tex.tga",
+        "assets/resourcestoshare/environment/_shared/druma1/materials/drum_a1_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/spark/sparkler_tex.tga",
+        "assets/resourcestobundle/base/environment/_shared/materials/metalpipe_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/flares/flare_03_half_tex.tga",
+        "assets/resourcestobundle/base/vfx/meshes/materials/engine_flame_blue_mat.mat",
+        "assets/resourcestobundle/base/vfx/texture/muzzle/muzzle_flash_01_tex.tga",
+        "assets/resourcestobundle/base/vfx/texture/spark/spark_add_01_tex.tga",
+        "assets/resourcestobundle/base/unit/character/troopersnow/troopersnow_mesh.fbx",
+        "assets/resourcestobundle/base/vfx/texture/smoke/smoke_tilewispy_tex.tga",
+        "assets/resourcestobundle/base/environment/hoth/_shared/materials/hoth_wall_snow_02_tex.tga",
+        "assets/resourcestobundle/base/environment/_shared/cratea2/materials/crate_a2_tex.tga"
+      ],
+      "externals": {
+        "CAB-ce44cf6c2f620770f26c1d1a4b37aa28": [
+          "Library/unity default resources",
+          "archive:/CAB-c797b49c2536db1be4a521e6ac1ee947/CAB-c797b49c2536db1be4a521e6ac1ee947",
+          "Resources/unity_builtin_extra"
+        ]
+      }
+    }
+  ],
+  "decoder": {
+    "UnityPy": "1.25.4",
+    "spriteCoordinates": "NGUI top-left atlas rectangles, UnityPy top-left decoded RGBA"
+  },
+  "referenceViewport": {
+    "width": 1280,
+    "height": 720,
+    "source": "UIRoot manualWidth/mManualHeight",
+    "fitHeight": true
+  },
+  "screens": {
+    "rewards": {
+      "source": "rewards",
+      "prefab": "prefabs/rewards.json",
+      "layout": "layout/rewards.json",
+      "animation": "animation/rewards.json",
+      "objectCount": 358,
+      "spriteBindings": {
+        "button_64": "button_64:f89c72e141",
+        "button_64_hover": "button_64_hover:a1b2735800",
+        "button_64_down": "button_64_down:9ec6b30871",
+        "button_disabled": "button_disabled:c16b354ccd",
+        "badge_highlight": "badge_highlight:6003cc0daa",
+        "HeaderDeco": "HeaderDeco:bda986ab6a",
+        "btn_circle_idle": "btn_circle_idle:bb078f2ccb",
+        "PressHighlight": "PressHighlight:eda71f16d4",
+        "icon_grind_ticket": "icon_grind_ticket:0e421efa6e",
+        "panel_default": "panel_default:024b1468ae",
+        "CenterGradientScrim": "CenterGradientScrim:6e63ada60f",
+        "icon_badge": "icon_badge:84c587bbab",
+        "icon_favorite_small": "icon_favorite_small:65b21b2cac",
+        "tab_corner": "tab_corner:ffb66f5a85",
+        "pixel": "pixel:8667e71829",
+        "scroll_bar_track": "scroll_bar_track:70d4e0a028",
+        "nav_arrow": "nav_arrow:42b7d856f1",
+        "glow": "glow:511149ff69",
+        "message_bar": "message_bar:b4eb6d1bba",
+        "scanlines_default_button": "scanlines_default_button:6da69a5c13",
+        "scroll_bar_handle": "scroll_bar_handle:b991596610",
+        "green_dot": "green_dot:a61c185228"
+      },
+      "roles": {
+        "window": {
+          "pathId": "-5297404812406499314",
+          "class": "UISprite",
+          "name": "Background",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Background"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            825,
+            660
+          ],
+          "pivot": 4,
+          "authoredRectTopLeft": [
+            227.5,
+            30.0,
+            825.0,
+            660.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "depth": -2,
+          "sprite": "panel_default",
+          "text": null,
+          "fontSize": null,
+          "fontRef": null,
+          "localizationKey": null,
+          "spriteType": 1,
+          "flip": 0,
+          "anchors": {
+            "leftAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": -50
+            },
+            "rightAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": 50
+            },
+            "bottomAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": -330
+            },
+            "topAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": 330
+            }
+          },
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        },
+        "frame": {
+          "pathId": "-5297404812406499314",
+          "class": "UISprite",
+          "name": "Background",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Background"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            825,
+            660
+          ],
+          "pivot": 4,
+          "authoredRectTopLeft": [
+            227.5,
+            30.0,
+            825.0,
+            660.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "depth": -2,
+          "sprite": "panel_default",
+          "text": null,
+          "fontSize": null,
+          "fontRef": null,
+          "localizationKey": null,
+          "spriteType": 1,
+          "flip": 0,
+          "anchors": {
+            "leftAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": -50
+            },
+            "rightAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": 50
+            },
+            "bottomAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": -330
+            },
+            "topAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "5981698268280519847"
+              },
+              "relative": 0.5,
+              "absolute": 330
+            }
+          },
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        },
+        "header": {
+          "pathId": "750686258336565126",
+          "class": "UISprite",
+          "name": "Header",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Header"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            0.0,
+            282.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            777,
+            64
+          ],
+          "pivot": 4,
+          "authoredRectTopLeft": [
+            251.5,
+            46.0,
+            777.0,
+            64.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "depth": 0,
+          "sprite": "message_bar",
+          "text": null,
+          "fontSize": null,
+          "fontRef": null,
+          "localizationKey": null,
+          "spriteType": 1,
+          "flip": 0,
+          "anchors": {
+            "leftAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 0.0,
+              "absolute": 24
+            },
+            "rightAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 1.0,
+              "absolute": -24
+            },
+            "bottomAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 1.0,
+              "absolute": -80
+            },
+            "topAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 1.0,
+              "absolute": -16
+            }
+          },
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        },
+        "title": {
+          "pathId": "-5986248516404815382",
+          "class": "UILocalizedLabel",
+          "name": "Label",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Header",
+            "Label"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            0.0,
+            250.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            777,
+            64
+          ],
+          "pivot": 7,
+          "authoredRectTopLeft": [
+            251.5,
+            46.0,
+            777.0,
+            64.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "depth": 1,
+          "sprite": null,
+          "text": "REWARDS",
+          "fontSize": 48,
+          "fontRef": {
+            "m_FileID": 0,
+            "m_PathID": "-4637502315117887558"
+          },
+          "localizationKey": "BattleVictory_Title",
+          "spriteType": null,
+          "flip": null,
+          "anchors": {
+            "leftAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 0.0,
+              "absolute": 0
+            },
+            "rightAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 1.0,
+              "absolute": 0
+            },
+            "bottomAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 0.0,
+              "absolute": 0
+            },
+            "topAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 1.0,
+              "absolute": 0
+            }
+          },
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        },
+        "description": {
+          "pathId": "4997505475136528764",
+          "class": "UILocalizedLabel",
+          "name": "Reward Description",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Header",
+            "Reward Description"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            0.0,
+            242.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            557,
+            77
+          ],
+          "pivot": 1,
+          "authoredRectTopLeft": [
+            361.5,
+            118.0,
+            557.0,
+            77.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": {
+            "r": 0.6078431606292725,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "depth": 0,
+          "sprite": null,
+          "text": "Collect and obtain Units, Ships, Consumables, Credits, and Gems by completing missions.",
+          "fontSize": 24,
+          "fontRef": {
+            "m_FileID": 0,
+            "m_PathID": "-3054836480932875914"
+          },
+          "localizationKey": "BattleVictory_HelpText",
+          "spriteType": null,
+          "flip": null,
+          "anchors": {
+            "leftAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 0.0,
+              "absolute": 110
+            },
+            "rightAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 1.0,
+              "absolute": -110
+            },
+            "bottomAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 0.0,
+              "absolute": -85
+            },
+            "topAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "8066665139253707213"
+              },
+              "relative": 0.0,
+              "absolute": -8
+            }
+          },
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        },
+        "continueButton": {
+          "pathId": "6440200395349342080",
+          "class": "UIWidget",
+          "name": "Continue Button",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Buttons Container",
+            "Continue Button"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            117.0,
+            -266.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            528,
+            64
+          ],
+          "pivot": 4,
+          "authoredRectTopLeft": [
+            493.0,
+            594.0,
+            528.0,
+            64.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "depth": 10,
+          "sprite": null,
+          "text": null,
+          "fontSize": null,
+          "fontRef": null,
+          "localizationKey": null,
+          "spriteType": null,
+          "flip": null,
+          "anchors": {
+            "leftAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "6710812889728301604"
+              },
+              "relative": 1.0,
+              "absolute": 8
+            },
+            "rightAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 1.0,
+              "absolute": -32
+            },
+            "bottomAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 0.0,
+              "absolute": 32
+            },
+            "topAnchor": {
+              "target": {
+                "m_FileID": 0,
+                "m_PathID": "-9106128423159688973"
+              },
+              "relative": 0.0,
+              "absolute": 96
+            }
+          },
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        },
+        "rewardGrid": {
+          "pathId": "-1036761336670591544",
+          "class": "UIGrid",
+          "name": "UI Grid",
+          "hierarchy": [
+            "ui.battlepverewardui_view",
+            "UI Root",
+            "Scroll Panel",
+            "UI Grid"
+          ],
+          "insideUIRoot": true,
+          "authoredPositionUI": [
+            -275.0,
+            0.0,
+            0.0
+          ],
+          "authoredScale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            0,
+            0
+          ],
+          "pivot": null,
+          "authoredRectTopLeft": [
+            365.0,
+            360.0,
+            0.0,
+            0.0
+          ],
+          "activeSelf": true,
+          "enabled": 1,
+          "color": null,
+          "depth": null,
+          "sprite": null,
+          "text": null,
+          "fontSize": null,
+          "fontRef": null,
+          "localizationKey": null,
+          "spriteType": null,
+          "flip": null,
+          "anchors": {},
+          "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+        }
+      }
+    },
+    "victory": {
+      "source": "victory",
+      "prefab": "prefabs/victory.json",
+      "layout": "layout/victory.json",
+      "animation": "animation/victory.json",
+      "objectCount": 636,
+      "spriteBindings": {
+        "message_bar": "message_bar:b4eb6d1bba",
+        "StarUnlocked": "StarUnlocked:14ab5a81a8",
+        "StarLocked": "StarLocked:d6844b0e6c",
+        "scrim_blur": "scrim_blur:4df0bb702e"
+      }
+    },
+    "victoryNoStars": {
+      "source": "victoryNoStars",
+      "prefab": "prefabs/victoryNoStars.json",
+      "layout": "layout/victoryNoStars.json",
+      "animation": "animation/victoryNoStars.json",
+      "objectCount": 86,
+      "spriteBindings": {
+        "message_bar": "message_bar:b4eb6d1bba"
+      }
+    },
+    "currencyCell": {
+      "source": "currencyCell",
+      "prefab": "prefabs/currencyCell.json",
+      "layout": "layout/currencyCell.json",
+      "animation": "animation/currencyCell.json",
+      "objectCount": 41,
+      "spriteBindings": {
+        "icon_igc": "icon_igc:1c39e325d7",
+        "slot_full": "slot_full:ba3cc1c938",
+        "button_default_rewards_challenges": "button_default_rewards_challenges:6b367d8926",
+        "area_highlight": "area_highlight:e4aff21218"
+      }
+    }
+  },
+  "sprites": [
+    {
+      "id": "button_64",
+      "key": "button_64:f89c72e141",
+      "path": "sprites/button_64-f89c72e141.png",
+      "size": [
+        161,
+        64
+      ],
+      "rgbaSha256": "f89c72e141595bd5a3bb0b0a0789df06ce194f1b565ff2cd91fdf7f88b4e3d5b",
+      "bordersLTRB": [
+        36,
+        36,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            869,
+            709,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64",
+            "x": 869,
+            "y": 709,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            869,
+            709,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64",
+            "x": 869,
+            "y": 709,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            869,
+            709,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64",
+            "x": 869,
+            "y": 709,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            869,
+            709,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64",
+            "x": 869,
+            "y": 709,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "button_64_hover",
+      "key": "button_64_hover:a1b2735800",
+      "path": "sprites/button_64_hover-a1b2735800.png",
+      "size": [
+        161,
+        64
+      ],
+      "rgbaSha256": "a1b27358004addbf2584884d0822c1e56ca9149a3f5115c2aa85f6e30588e453",
+      "bordersLTRB": [
+        36,
+        36,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            706,
+            731,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64_hover",
+            "x": 706,
+            "y": 731,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            706,
+            731,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64_hover",
+            "x": 706,
+            "y": 731,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "button_64_down",
+      "key": "button_64_down:9ec6b30871",
+      "path": "sprites/button_64_down-9ec6b30871.png",
+      "size": [
+        161,
+        64
+      ],
+      "rgbaSha256": "9ec6b30871cc5a4d0a2c7e75f0c8ef3221b98afcd5b691ec38c6eff52e06da2e",
+      "bordersLTRB": [
+        36,
+        36,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            543,
+            665,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64_down",
+            "x": 543,
+            "y": 665,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            543,
+            665,
+            161,
+            64
+          ],
+          "nativeSprite": {
+            "name": "button_64_down",
+            "x": 543,
+            "y": 665,
+            "width": 161,
+            "height": 64,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "button_disabled",
+      "key": "button_disabled:c16b354ccd",
+      "path": "sprites/button_disabled-c16b354ccd.png",
+      "size": [
+        160,
+        65
+      ],
+      "rgbaSha256": "c16b354ccd55a1361a945f049562f0c53ed4aa9d6de2cef45b39c23825dab898",
+      "bordersLTRB": [
+        36,
+        36,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1150,
+            835,
+            160,
+            65
+          ],
+          "nativeSprite": {
+            "name": "button_disabled",
+            "x": 1150,
+            "y": 835,
+            "width": 160,
+            "height": 65,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1150,
+            835,
+            160,
+            65
+          ],
+          "nativeSprite": {
+            "name": "button_disabled",
+            "x": 1150,
+            "y": 835,
+            "width": 160,
+            "height": 65,
+            "borderLeft": 36,
+            "borderRight": 36,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "badge_highlight",
+      "key": "badge_highlight:6003cc0daa",
+      "path": "sprites/badge_highlight-6003cc0daa.png",
+      "size": [
+        94,
+        94
+      ],
+      "rgbaSha256": "6003cc0daa70c157fc019c0299cf36467d417c6521880f9632fbd3b948c38c39",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1950,
+            886,
+            94,
+            94
+          ],
+          "nativeSprite": {
+            "name": "badge_highlight",
+            "x": 1950,
+            "y": 886,
+            "width": 94,
+            "height": 94,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1950,
+            886,
+            94,
+            94
+          ],
+          "nativeSprite": {
+            "name": "badge_highlight",
+            "x": 1950,
+            "y": 886,
+            "width": 94,
+            "height": 94,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "HeaderDeco",
+      "key": "HeaderDeco:bda986ab6a",
+      "path": "sprites/HeaderDeco-bda986ab6a.png",
+      "size": [
+        195,
+        36
+      ],
+      "rgbaSha256": "bda986ab6a5e658535afc33a8abcb1fadbe02f03c8b508607ece0f0282c5e11e",
+      "bordersLTRB": [
+        90,
+        86,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            339,
+            458,
+            195,
+            36
+          ],
+          "nativeSprite": {
+            "name": "HeaderDeco",
+            "x": 339,
+            "y": 458,
+            "width": 195,
+            "height": 36,
+            "borderLeft": 90,
+            "borderRight": 86,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            339,
+            458,
+            195,
+            36
+          ],
+          "nativeSprite": {
+            "name": "HeaderDeco",
+            "x": 339,
+            "y": 458,
+            "width": 195,
+            "height": 36,
+            "borderLeft": 90,
+            "borderRight": 86,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "btn_circle_idle",
+      "key": "btn_circle_idle:bb078f2ccb",
+      "path": "sprites/btn_circle_idle-bb078f2ccb.png",
+      "size": [
+        36,
+        72
+      ],
+      "rgbaSha256": "bb078f2ccb18c355f41f25a6992e209e05d782c17456554151bfa1916da40358",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 1,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            446,
+            1391,
+            36,
+            72
+          ],
+          "nativeSprite": {
+            "name": "btn_circle_idle",
+            "x": 446,
+            "y": 1391,
+            "width": 36,
+            "height": 72,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "PressHighlight",
+      "key": "PressHighlight:eda71f16d4",
+      "path": "sprites/PressHighlight-eda71f16d4.png",
+      "size": [
+        100,
+        77
+      ],
+      "rgbaSha256": "eda71f16d44a8823942a498d5c4e9ee2fc4e2b134e54401a574c0ae101f685ed",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 1,
+        "mirrorVertical": 1,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "2052952322469248454",
+            "serializedSha256": "1f9f3b0fbc0a78f168fe35a9564832675c388b8dcbf9d49954b345195efab95b"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-685504135875322949",
+            "serializedSha256": "e2e699de898a19123ea2775f7ccdc6c860b8b42ebada13b6d8359127791414aa"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "1823588191679190735",
+            "serializedSha256": "2c54edfffc3671c753bd9fc609989c25363998191b8f7766cfe45b8dd193afa1"
+          },
+          "textureSize": [
+            1024,
+            1024
+          ],
+          "rect": [
+            334,
+            569,
+            100,
+            77
+          ],
+          "nativeSprite": {
+            "name": "PressHighlight",
+            "x": 334,
+            "y": 569,
+            "width": 100,
+            "height": 77,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 1,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "icon_grind_ticket",
+      "key": "icon_grind_ticket:0e421efa6e",
+      "path": "sprites/icon_grind_ticket-0e421efa6e.png",
+      "size": [
+        64,
+        64
+      ],
+      "rgbaSha256": "0e421efa6e1fb72934cb6f20298720cff051be7163aa703f01acd39693e5485b",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            66,
+            616,
+            64,
+            64
+          ],
+          "nativeSprite": {
+            "name": "icon_grind_ticket",
+            "x": 66,
+            "y": 616,
+            "width": 64,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "panel_default",
+      "key": "panel_default:024b1468ae",
+      "path": "sprites/panel_default-024b1468ae.png",
+      "size": [
+        128,
+        128
+      ],
+      "rgbaSha256": "024b1468ae2afc131ad462186bd1054708194a8035fb8a9e588f9f45f9242fde",
+      "bordersLTRB": [
+        62,
+        62,
+        62,
+        62
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1694,
+            1383,
+            128,
+            128
+          ],
+          "nativeSprite": {
+            "name": "panel_default",
+            "x": 1694,
+            "y": 1383,
+            "width": 128,
+            "height": 128,
+            "borderLeft": 62,
+            "borderRight": 62,
+            "borderTop": 62,
+            "borderBottom": 62,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "CenterGradientScrim",
+      "key": "CenterGradientScrim:6e63ada60f",
+      "path": "sprites/CenterGradientScrim-6e63ada60f.png",
+      "size": [
+        128,
+        128
+      ],
+      "rgbaSha256": "6e63ada60f66890bb476a8cbcdf3a20324c98c1ba1e2b898602023e0376e681e",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1824,
+            1383,
+            128,
+            128
+          ],
+          "nativeSprite": {
+            "name": "CenterGradientScrim",
+            "x": 1824,
+            "y": 1383,
+            "width": 128,
+            "height": 128,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "icon_badge",
+      "key": "icon_badge:84c587bbab",
+      "path": "sprites/icon_badge-84c587bbab.png",
+      "size": [
+        72,
+        72
+      ],
+      "rgbaSha256": "84c587bbaba16dcdf2d3dbf09da5a9a224dd5a9c2da1d53f8357e8bbf0fbd790",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            328,
+            962,
+            72,
+            72
+          ],
+          "nativeSprite": {
+            "name": "icon_badge",
+            "x": 328,
+            "y": 962,
+            "width": 72,
+            "height": 72,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            328,
+            962,
+            72,
+            72
+          ],
+          "nativeSprite": {
+            "name": "icon_badge",
+            "x": 328,
+            "y": 962,
+            "width": 72,
+            "height": 72,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "icon_favorite_small",
+      "key": "icon_favorite_small:65b21b2cac",
+      "path": "sprites/icon_favorite_small-65b21b2cac.png",
+      "size": [
+        21,
+        21
+      ],
+      "rgbaSha256": "65b21b2cacdd6c8fab50015e7cdb96d93d2a687bc92e3868e46f0efafb0ba975",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "2052952322469248454",
+            "serializedSha256": "1f9f3b0fbc0a78f168fe35a9564832675c388b8dcbf9d49954b345195efab95b"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-685504135875322949",
+            "serializedSha256": "e2e699de898a19123ea2775f7ccdc6c860b8b42ebada13b6d8359127791414aa"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "1823588191679190735",
+            "serializedSha256": "2c54edfffc3671c753bd9fc609989c25363998191b8f7766cfe45b8dd193afa1"
+          },
+          "textureSize": [
+            1024,
+            1024
+          ],
+          "rect": [
+            432,
+            414,
+            21,
+            21
+          ],
+          "nativeSprite": {
+            "name": "icon_favorite_small",
+            "x": 432,
+            "y": 414,
+            "width": 21,
+            "height": 21,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "2052952322469248454",
+            "serializedSha256": "1f9f3b0fbc0a78f168fe35a9564832675c388b8dcbf9d49954b345195efab95b"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-685504135875322949",
+            "serializedSha256": "e2e699de898a19123ea2775f7ccdc6c860b8b42ebada13b6d8359127791414aa"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "1823588191679190735",
+            "serializedSha256": "2c54edfffc3671c753bd9fc609989c25363998191b8f7766cfe45b8dd193afa1"
+          },
+          "textureSize": [
+            1024,
+            1024
+          ],
+          "rect": [
+            432,
+            414,
+            21,
+            21
+          ],
+          "nativeSprite": {
+            "name": "icon_favorite_small",
+            "x": 432,
+            "y": 414,
+            "width": 21,
+            "height": 21,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "2052952322469248454",
+            "serializedSha256": "1f9f3b0fbc0a78f168fe35a9564832675c388b8dcbf9d49954b345195efab95b"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-685504135875322949",
+            "serializedSha256": "e2e699de898a19123ea2775f7ccdc6c860b8b42ebada13b6d8359127791414aa"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "1823588191679190735",
+            "serializedSha256": "2c54edfffc3671c753bd9fc609989c25363998191b8f7766cfe45b8dd193afa1"
+          },
+          "textureSize": [
+            1024,
+            1024
+          ],
+          "rect": [
+            432,
+            414,
+            21,
+            21
+          ],
+          "nativeSprite": {
+            "name": "icon_favorite_small",
+            "x": 432,
+            "y": 414,
+            "width": 21,
+            "height": 21,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "tab_corner",
+      "key": "tab_corner:ffb66f5a85",
+      "path": "sprites/tab_corner-ffb66f5a85.png",
+      "size": [
+        30,
+        21
+      ],
+      "rgbaSha256": "ffb66f5a85dbe253442e6798b2ce2b8d9d5ad6f87bd3f3aff847fd2f9c9f9a48",
+      "bordersLTRB": [
+        21,
+        5,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1475,
+            497,
+            30,
+            21
+          ],
+          "nativeSprite": {
+            "name": "tab_corner",
+            "x": 1475,
+            "y": 497,
+            "width": 30,
+            "height": 21,
+            "borderLeft": 21,
+            "borderRight": 5,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1475,
+            497,
+            30,
+            21
+          ],
+          "nativeSprite": {
+            "name": "tab_corner",
+            "x": 1475,
+            "y": 497,
+            "width": 30,
+            "height": 21,
+            "borderLeft": 21,
+            "borderRight": 5,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "pixel",
+      "key": "pixel:8667e71829",
+      "path": "sprites/pixel-8667e71829.png",
+      "size": [
+        4,
+        4
+      ],
+      "rgbaSha256": "8667e718294e9e0df1d30600ba3eeb201f764aad2dad72748643e4a285e1d1f7",
+      "bordersLTRB": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1586,
+            564,
+            4,
+            4
+          ],
+          "nativeSprite": {
+            "name": "pixel",
+            "x": 1586,
+            "y": 564,
+            "width": 4,
+            "height": 4,
+            "borderLeft": 1,
+            "borderRight": 1,
+            "borderTop": 1,
+            "borderBottom": 1,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1586,
+            564,
+            4,
+            4
+          ],
+          "nativeSprite": {
+            "name": "pixel",
+            "x": 1586,
+            "y": 564,
+            "width": 4,
+            "height": 4,
+            "borderLeft": 1,
+            "borderRight": 1,
+            "borderTop": 1,
+            "borderBottom": 1,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1586,
+            564,
+            4,
+            4
+          ],
+          "nativeSprite": {
+            "name": "pixel",
+            "x": 1586,
+            "y": 564,
+            "width": 4,
+            "height": 4,
+            "borderLeft": 1,
+            "borderRight": 1,
+            "borderTop": 1,
+            "borderBottom": 1,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "scroll_bar_track",
+      "key": "scroll_bar_track:70d4e0a028",
+      "path": "sprites/scroll_bar_track-70d4e0a028.png",
+      "size": [
+        8,
+        10
+      ],
+      "rgbaSha256": "70d4e0a02843adaede912b6dc5afd8164217ba6891dc6ce69080df270b6df191",
+      "bordersLTRB": [
+        2,
+        4,
+        4,
+        4
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1336,
+            427,
+            8,
+            10
+          ],
+          "nativeSprite": {
+            "name": "scroll_bar_track",
+            "x": 1336,
+            "y": 427,
+            "width": 8,
+            "height": 10,
+            "borderLeft": 2,
+            "borderRight": 4,
+            "borderTop": 4,
+            "borderBottom": 4,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "nav_arrow",
+      "key": "nav_arrow:42b7d856f1",
+      "path": "sprites/nav_arrow-42b7d856f1.png",
+      "size": [
+        48,
+        48
+      ],
+      "rgbaSha256": "42b7d856f13397f17cea9eae030a159dba5d433cd03e8e06af5905ae6a71ec54",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            962,
+            529,
+            48,
+            48
+          ],
+          "nativeSprite": {
+            "name": "nav_arrow",
+            "x": 962,
+            "y": 529,
+            "width": 48,
+            "height": 48,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            962,
+            529,
+            48,
+            48
+          ],
+          "nativeSprite": {
+            "name": "nav_arrow",
+            "x": 962,
+            "y": 529,
+            "width": 48,
+            "height": 48,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            962,
+            529,
+            48,
+            48
+          ],
+          "nativeSprite": {
+            "name": "nav_arrow",
+            "x": 962,
+            "y": 529,
+            "width": 48,
+            "height": 48,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            962,
+            529,
+            48,
+            48
+          ],
+          "nativeSprite": {
+            "name": "nav_arrow",
+            "x": 962,
+            "y": 529,
+            "width": 48,
+            "height": 48,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "glow",
+      "key": "glow:511149ff69",
+      "path": "sprites/glow-511149ff69.png",
+      "size": [
+        100,
+        100
+      ],
+      "rgbaSha256": "511149ff694fb1d97c14a18b816a5d5c1db778424b5e66f1fa77a9c180f42778",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 1,
+        "mirrorVertical": 1,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1203,
+            733,
+            100,
+            100
+          ],
+          "nativeSprite": {
+            "name": "glow",
+            "x": 1203,
+            "y": 733,
+            "width": 100,
+            "height": 100,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 1,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "message_bar",
+      "key": "message_bar:b4eb6d1bba",
+      "path": "sprites/message_bar-b4eb6d1bba.png",
+      "size": [
+        256,
+        64
+      ],
+      "rgbaSha256": "b4eb6d1bba8addf2e549b3e1857c8440b4d1749c5ee525efa34f8cd28ea051f2",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 1,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victoryNoStars",
+          "atlas": {
+            "source": "victoryNoStars",
+            "cab": "CAB-22d01db0b15abe8c34f257e52e4719e0",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victoryNoStars",
+            "cab": "CAB-22d01db0b15abe8c34f257e52e4719e0",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victoryNoStars",
+          "atlas": {
+            "source": "victoryNoStars",
+            "cab": "CAB-22d01db0b15abe8c34f257e52e4719e0",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victoryNoStars",
+            "cab": "CAB-22d01db0b15abe8c34f257e52e4719e0",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1124,
+            1266,
+            256,
+            64
+          ],
+          "nativeSprite": {
+            "name": "message_bar",
+            "x": 1124,
+            "y": 1266,
+            "width": 256,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 1,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "scanlines_default_button",
+      "key": "scanlines_default_button:6da69a5c13",
+      "path": "sprites/scanlines_default_button-6da69a5c13.png",
+      "size": [
+        280,
+        117
+      ],
+      "rgbaSha256": "6da69a5c13bc849ad3c193e0363a5f863070f6355ec60df84007338863d7b546",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            916,
+            1613,
+            280,
+            117
+          ],
+          "nativeSprite": {
+            "name": "scanlines_default_button",
+            "x": 916,
+            "y": 1613,
+            "width": 280,
+            "height": 117,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            916,
+            1613,
+            280,
+            117
+          ],
+          "nativeSprite": {
+            "name": "scanlines_default_button",
+            "x": 916,
+            "y": 1613,
+            "width": 280,
+            "height": 117,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "scroll_bar_handle",
+      "key": "scroll_bar_handle:b991596610",
+      "path": "sprites/scroll_bar_handle-b991596610.png",
+      "size": [
+        8,
+        8
+      ],
+      "rgbaSha256": "b9915966102ecfbd3765da178db4976d05ee4ac4e72104a9ee561ea87ed0065a",
+      "bordersLTRB": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1018,
+            519,
+            8,
+            8
+          ],
+          "nativeSprite": {
+            "name": "scroll_bar_handle",
+            "x": 1018,
+            "y": 519,
+            "width": 8,
+            "height": 8,
+            "borderLeft": 3,
+            "borderRight": 3,
+            "borderTop": 3,
+            "borderBottom": 3,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "green_dot",
+      "key": "green_dot:a61c185228",
+      "path": "sprites/green_dot-a61c185228.png",
+      "size": [
+        30,
+        30
+      ],
+      "rgbaSha256": "a61c1852282f0e3c4f204fa379fa46ac55c57b21be526419e1a689fc48bee6ad",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "rewards",
+          "atlas": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "rewards",
+            "cab": "CAB-c0a482858558fb579b19c148d95d3208",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "ca38ecccf4dfec1a5a71ae2de4d5bd33e5e47de401f04fbee621eaaacc3911e1"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            2012,
+            322,
+            30,
+            30
+          ],
+          "nativeSprite": {
+            "name": "green_dot",
+            "x": 2012,
+            "y": 322,
+            "width": 30,
+            "height": 30,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "StarUnlocked",
+      "key": "StarUnlocked:14ab5a81a8",
+      "path": "sprites/StarUnlocked-14ab5a81a8.png",
+      "size": [
+        212,
+        212
+      ],
+      "rgbaSha256": "14ab5a81a8a3875b6492f471fb4961a5eea278ed31a45bdb202d26f23350ab86",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1464,
+            1836,
+            212,
+            212
+          ],
+          "nativeSprite": {
+            "name": "StarUnlocked",
+            "x": 1464,
+            "y": 1836,
+            "width": 212,
+            "height": 212,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1464,
+            1836,
+            212,
+            212
+          ],
+          "nativeSprite": {
+            "name": "StarUnlocked",
+            "x": 1464,
+            "y": 1836,
+            "width": 212,
+            "height": 212,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1464,
+            1836,
+            212,
+            212
+          ],
+          "nativeSprite": {
+            "name": "StarUnlocked",
+            "x": 1464,
+            "y": 1836,
+            "width": 212,
+            "height": 212,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "StarLocked",
+      "key": "StarLocked:d6844b0e6c",
+      "path": "sprites/StarLocked-d6844b0e6c.png",
+      "size": [
+        112,
+        112
+      ],
+      "rgbaSha256": "d6844b0e6c3e18f06f8993b0d8ab75146e7cc0c92637f3b9a304a509ea67cfb4",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1557,
+            738,
+            112,
+            112
+          ],
+          "nativeSprite": {
+            "name": "StarLocked",
+            "x": 1557,
+            "y": 738,
+            "width": 112,
+            "height": 112,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1557,
+            738,
+            112,
+            112
+          ],
+          "nativeSprite": {
+            "name": "StarLocked",
+            "x": 1557,
+            "y": 738,
+            "width": 112,
+            "height": 112,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1557,
+            738,
+            112,
+            112
+          ],
+          "nativeSprite": {
+            "name": "StarLocked",
+            "x": 1557,
+            "y": 738,
+            "width": 112,
+            "height": 112,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "scrim_blur",
+      "key": "scrim_blur:4df0bb702e",
+      "path": "sprites/scrim_blur-4df0bb702e.png",
+      "size": [
+        64,
+        64
+      ],
+      "rgbaSha256": "4df0bb702e608ca129cabb6bc7499d59599e765205488b736024483cd418b2f6",
+      "bordersLTRB": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            0,
+            128,
+            64,
+            64
+          ],
+          "nativeSprite": {
+            "name": "scrim_blur",
+            "x": 0,
+            "y": 128,
+            "width": 64,
+            "height": 64,
+            "borderLeft": 20,
+            "borderRight": 20,
+            "borderTop": 20,
+            "borderBottom": 20,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            0,
+            128,
+            64,
+            64
+          ],
+          "nativeSprite": {
+            "name": "scrim_blur",
+            "x": 0,
+            "y": 128,
+            "width": 64,
+            "height": 64,
+            "borderLeft": 20,
+            "borderRight": 20,
+            "borderTop": 20,
+            "borderBottom": 20,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        },
+        {
+          "screen": "victory",
+          "atlas": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "victory",
+            "cab": "CAB-cb3525bd8bdbef98779e83ad2fddccd2",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "cb20c29ab11cf96c6777ade0e89044aedfe5f949f0b8f1191161f3e13c54419b"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            0,
+            128,
+            64,
+            64
+          ],
+          "nativeSprite": {
+            "name": "scrim_blur",
+            "x": 0,
+            "y": 128,
+            "width": 64,
+            "height": 64,
+            "borderLeft": 20,
+            "borderRight": 20,
+            "borderTop": 20,
+            "borderBottom": 20,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "icon_igc",
+      "key": "icon_igc:1c39e325d7",
+      "path": "sprites/icon_igc-1c39e325d7.png",
+      "size": [
+        64,
+        64
+      ],
+      "rgbaSha256": "1c39e325d7429ca271399c6a723050e7c28ce83f237a49fc185ae58c95cf97ce",
+      "bordersLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "currencyCell",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-3120454744404734663",
+            "serializedSha256": "9926a5f9559f3f0885bee476209d6fa48bfda946796f4747c823c41d18f6b2ce"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-7742981206225809201",
+            "serializedSha256": "60aa2ca44b15b37095cef1616a9ca6b8f35361fef43f301149eb7a7302d0ac05"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "8519479191753854796",
+            "serializedSha256": "a8062cea603e972b5e83e0f260f502fe8af3210c69e567d6b73da2957c4bb52a"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            828,
+            852,
+            64,
+            64
+          ],
+          "nativeSprite": {
+            "name": "icon_igc",
+            "x": 828,
+            "y": 852,
+            "width": 64,
+            "height": 64,
+            "borderLeft": 0,
+            "borderRight": 0,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "slot_full",
+      "key": "slot_full:ba3cc1c938",
+      "path": "sprites/slot_full-ba3cc1c938.png",
+      "size": [
+        120,
+        128
+      ],
+      "rgbaSha256": "ba3cc1c938458d784d8c9dd3e8b20fdbac07ff74a1391a04ec1ceefd5f0b2e45",
+      "bordersLTRB": [
+        114,
+        4,
+        124,
+        2
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "currencyCell",
+          "atlas": {
+            "source": "currencyCell",
+            "cab": "CAB-3f12db63326dd04b8effa1638fd98cc5",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "currencyCell",
+            "cab": "CAB-3f12db63326dd04b8effa1638fd98cc5",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "a98076cc82f921ea754f9030b114b0d92538c02b2b954048e78ddf8854ac5305"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1926,
+            1253,
+            120,
+            128
+          ],
+          "nativeSprite": {
+            "name": "slot_full",
+            "x": 1926,
+            "y": 1253,
+            "width": 120,
+            "height": 128,
+            "borderLeft": 114,
+            "borderRight": 4,
+            "borderTop": 124,
+            "borderBottom": 2,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "button_default_rewards_challenges",
+      "key": "button_default_rewards_challenges:6b367d8926",
+      "path": "sprites/button_default_rewards_challenges-6b367d8926.png",
+      "size": [
+        5,
+        87
+      ],
+      "rgbaSha256": "6b367d892644d07ade060517d9a91c90ac8b9ac6ef23937071a9f18b69a60eed",
+      "bordersLTRB": [
+        2,
+        2,
+        0,
+        0
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "currencyCell",
+          "atlas": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-5383612128047702067",
+            "serializedSha256": "576b6582a72715083e0b725eb531fb8a653873cf17a7d7725d01d7c8fd8342bf"
+          },
+          "material": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-2789233258857770055",
+            "serializedSha256": "46729511bf564f76cef9c3c84c647073339babdcaa5c1caf68948b79ad59d4a9"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-1615550926322172058",
+            "serializedSha256": "12d6a86eafb3a2776ce6f81c698977f26446c18c1f984f890696ba4acbde6f14"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1620,
+            1696,
+            5,
+            87
+          ],
+          "nativeSprite": {
+            "name": "button_default_rewards_challenges",
+            "x": 1620,
+            "y": 1696,
+            "width": 5,
+            "height": 87,
+            "borderLeft": 2,
+            "borderRight": 2,
+            "borderTop": 0,
+            "borderBottom": 0,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 1,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    },
+    {
+      "id": "area_highlight",
+      "key": "area_highlight:e4aff21218",
+      "path": "sprites/area_highlight-e4aff21218.png",
+      "size": [
+        62,
+        62
+      ],
+      "rgbaSha256": "e4aff212187995925cebcb3daf69273c60d57ace9d6349147fa76e48d6236eec",
+      "bordersLTRB": [
+        30,
+        30,
+        30,
+        30
+      ],
+      "paddingLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mirror": {
+        "mirrorHorizontal": 0,
+        "mirrorVertical": 0,
+        "mirrorRotate": 0
+      },
+      "uses": [
+        {
+          "screen": "currencyCell",
+          "atlas": {
+            "source": "currencyCell",
+            "cab": "CAB-3f12db63326dd04b8effa1638fd98cc5",
+            "pathId": "-3876598707914989183",
+            "serializedSha256": "ea6fc91c737daa5498ec3016e0cd2d07b799b314bd9aed7a62abbb4b4a94978b"
+          },
+          "material": {
+            "source": "currencyCell",
+            "cab": "CAB-3f12db63326dd04b8effa1638fd98cc5",
+            "pathId": "-7165061110661572238",
+            "serializedSha256": "a98076cc82f921ea754f9030b114b0d92538c02b2b954048e78ddf8854ac5305"
+          },
+          "texture": {
+            "source": "sharedUI",
+            "cab": "CAB-5c7f37f29e1798d2d3bdc65696be32ac",
+            "pathId": "-8340471856654006876",
+            "serializedSha256": "9d14a45286ba257ac0c6e1694b804aa0d087ec9b9053e841f23f6b0510be3ea4"
+          },
+          "textureSize": [
+            2048,
+            2048
+          ],
+          "rect": [
+            1405,
+            381,
+            62,
+            62
+          ],
+          "nativeSprite": {
+            "name": "area_highlight",
+            "x": 1405,
+            "y": 381,
+            "width": 62,
+            "height": 62,
+            "borderLeft": 30,
+            "borderRight": 30,
+            "borderTop": 30,
+            "borderBottom": 30,
+            "paddingLeft": 0,
+            "paddingRight": 0,
+            "paddingTop": 0,
+            "paddingBottom": 0,
+            "mirrorHorizontal": 0,
+            "mirrorVertical": 0,
+            "mirrorRotate": 0
+          }
+        }
+      ],
+      "reusedExisting": false
+    }
+  ],
+  "fonts": [
+    {
+      "id": "TradeGothicLTCom-BdCn20",
+      "source": {
+        "source": "resources",
+        "cab": "CAB-ce44cf6c2f620770f26c1d1a4b37aa28",
+        "pathId": "-5777418815205038549",
+        "serializedSha256": "59bf46cba8c9041a369d47db7d1ef0a08a7da124dc71eeef59d9ec432939d89d"
+      },
+      "path": "../quest-toast-native/fonts/TradeGothicLTCom-BdCn20.ttf",
+      "sha256": "9326220a68e3b7aa6052b4621d86c2192a4799ae9c1f3ab975e95bfb838f6f2e",
+      "bytes": 143024,
+      "role": "body/count/button",
+      "copied": false
+    },
+    {
+      "id": "FuturaCom-Bold",
+      "source": {
+        "source": "resources",
+        "cab": "CAB-ce44cf6c2f620770f26c1d1a4b37aa28",
+        "pathId": "-3619015168467181621",
+        "serializedSha256": "bf37e2f42463b6c14a2b5c9c4b673e7e67a9f5d54a88864eadb3d4626738da60"
+      },
+      "path": "../quest-toast-native/fonts/FuturaCom-Bold.ttf",
+      "sha256": "7086363bffe008e130b51c218c4d89c3f72273b215355327c085851784d72558",
+      "bytes": 124004,
+      "role": "title",
+      "copied": false
+    }
+  ],
+  "outputs": [
+    {
+      "path": ".gitattributes",
+      "bytes": 76,
+      "sha256": "3a0e8932882a3ca562ce8223b514db29e395c11950d36a3f271258f784a8b628"
+    },
+    {
+      "path": "animation/currencyCell.json",
+      "bytes": 101,
+      "sha256": "3a0e6e1a4b41f5ae5589368334bd17b75ba0d5b61e0e2bd55b42e1ab5db510e7"
+    },
+    {
+      "path": "animation/rewards.json",
+      "bytes": 23341,
+      "sha256": "6b8e5cd6a426168133fca3d9e2d294fb9aabbd987da2df3684531f8977cdd8ad"
+    },
+    {
+      "path": "animation/victory.json",
+      "bytes": 50088,
+      "sha256": "72f1af66cab2555aad4073e4d5e7f33e209d328d8215174e0ea9719abbe54033"
+    },
+    {
+      "path": "animation/victoryNoStars.json",
+      "bytes": 4790,
+      "sha256": "6806ee8cf187a5cdd951a7ae5629f54e74f373b4ddd3809d6f950d21a65e5874"
+    },
+    {
+      "path": "audio/1064260815.wav",
+      "bytes": 2373468,
+      "sha256": "dc943c77f7c1df3500de8fb64086fc36f9a99ffc8a76e6373accd4aaff90e31e"
+    },
+    {
+      "path": "audio/1064260815.wem",
+      "bytes": 50598,
+      "sha256": "e8037eec350081e4007d2274319a654b5afab5cbd10fd758eb3c6ad0a26ef191"
+    },
+    {
+      "path": "audio/1066032944.wav",
+      "bytes": 1836572,
+      "sha256": "9bf0169ca8778abd412d73deadf11d434cbae7243456704b62044e89cac8b68b"
+    },
+    {
+      "path": "audio/1066032944.wem",
+      "bytes": 37200,
+      "sha256": "912ad5d0fa2f2e5f0cf5c138467dd698f591bcb5737c10c7a749b720539d9c7d"
+    },
+    {
+      "path": "audio/33814835.wav",
+      "bytes": 3047596,
+      "sha256": "379d81b6dcd0a5ac6ffca9cb655614560d505decbbd05c62e53a0b73482caffc"
+    },
+    {
+      "path": "audio/33814835.wem",
+      "bytes": 61001,
+      "sha256": "a8e51f32ffcdb1276e099a6ccb4834bbe16f1c1f99c9bfa3c1881e3163bdcc48"
+    },
+    {
+      "path": "audio/366298681.wav",
+      "bytes": 2001444,
+      "sha256": "31d059baed85ef92eede1b14a8ab02f35bdf22cf74341f1ffc5a0458d7a683d0"
+    },
+    {
+      "path": "audio/366298681.wem",
+      "bytes": 40008,
+      "sha256": "477faa97361e9e7d9097e81fe59ba6d3f805c85d460e6ab890dcf239fd8b775e"
+    },
+    {
+      "path": "audio/446565791.wav",
+      "bytes": 1694860,
+      "sha256": "c43cc5a695d73a73fb5213f0bd506daba98694e030a61eee2cdf9b4a02e79847"
+    },
+    {
+      "path": "audio/446565791.wem",
+      "bytes": 33457,
+      "sha256": "f771577caca2fd89e8fbfd211d8576e9462df70bdb06967103bf7d397e2cafd3"
+    },
+    {
+      "path": "audio/484093821.wav",
+      "bytes": 157188,
+      "sha256": "f4fb373cd9c06ac8b0e3b99833e249ced8040d992d225627ead517075655af08"
+    },
+    {
+      "path": "audio/484093821.wem",
+      "bytes": 4093,
+      "sha256": "35ba69ed7941b9190c40f0843f01f0852e6f0be638bcf67e9e467eb4a526f96d"
+    },
+    {
+      "path": "audio/525072611.wav",
+      "bytes": 1270124,
+      "sha256": "5b6758bda77ae9bf934d02af1d3e22d4610596775a268d55dc495996e8ce3f2f"
+    },
+    {
+      "path": "audio/525072611.wem",
+      "bytes": 25134,
+      "sha256": "c3997552d1ab12efb0a3133023b9cd5d3481c0c3bb7d273f4f559f7703d4f5d5"
+    },
+    {
+      "path": "audio/551239909.wav",
+      "bytes": 278012,
+      "sha256": "efa7a7e5296679bd665bceed5f82fa86ecd68d1ac34fd5634a0014664f592809"
+    },
+    {
+      "path": "audio/551239909.wem",
+      "bytes": 8243,
+      "sha256": "aabbab89bcd06ead9a4385324477b1a9cf332fc2e3bc94ae5a2dca9c22256efa"
+    },
+    {
+      "path": "audio/609601481.wav",
+      "bytes": 3032036,
+      "sha256": "67bc579fcfbf9e6d00b68a8c0830a37dc7e653174864f3f49408d8bb334e64cf"
+    },
+    {
+      "path": "audio/609601481.wem",
+      "bytes": 63965,
+      "sha256": "4bdb7ccf4275d5385ad066263b480660af84ffa584f28603d7fd3c69eac09a5a"
+    },
+    {
+      "path": "audio/6782557.wav",
+      "bytes": 634628,
+      "sha256": "cd038fd5a9e5590efd6c6a63f4eea4dbd045178780b9737358f6d25a6e788fb4"
+    },
+    {
+      "path": "audio/6782557.wem",
+      "bytes": 12582,
+      "sha256": "f6be05e6a1972327d60214eaee6431b7f256c9868b6a348bb78dddb796e67c0e"
+    },
+    {
+      "path": "audio/733992453.wav",
+      "bytes": 1322348,
+      "sha256": "fd8ce930f2fa58278c4173b223f7934784d6887f1154d811bc451e582cb5d5e8"
+    },
+    {
+      "path": "audio/733992453.wem",
+      "bytes": 40246,
+      "sha256": "90fd4a304355c592f884c607bb25ecc3c6d57558405efbea8f99a58e4ccfbea0"
+    },
+    {
+      "path": "audio/767585086.wav",
+      "bytes": 37676,
+      "sha256": "c91b0f5b063f39e6f4b29906e86aed295f141a1588d5d296308c31429266026e"
+    },
+    {
+      "path": "audio/767585086.wem",
+      "bytes": 5388,
+      "sha256": "7d29d5dd9ad1ba42800a26ca8f3c44f160b11898bedd1db98d36113b43ecaa1d"
+    },
+    {
+      "path": "audio/910183735.wav",
+      "bytes": 3704436,
+      "sha256": "fd08d91095ff095cf712ea2976161505e7fab1f9783cef02aaf8f7ff3b5f805c"
+    },
+    {
+      "path": "audio/910183735.wem",
+      "bytes": 77107,
+      "sha256": "294e2920740f9f6b623e6a7cdda6f19f966bb4670289bc07476133efcdc9f775"
+    },
+    {
+      "path": "audio/934736382.wav",
+      "bytes": 1078468,
+      "sha256": "c08469c284597c269c1bdaff8fcab541f00d50720d62da5750aa796c5977d6cc"
+    },
+    {
+      "path": "audio/934736382.wem",
+      "bytes": 22871,
+      "sha256": "e9dcde039b26e99057a14826a5ea75cac6889bc508ec8cc5de04338be074874e"
+    },
+    {
+      "path": "audio/951367011.wav",
+      "bytes": 883244,
+      "sha256": "3116ec511808df148579d9cf9662ddc4c5deb2a79ca67e82445be32ab77e31c7"
+    },
+    {
+      "path": "audio/951367011.wem",
+      "bytes": 18051,
+      "sha256": "e950830d5b0be30e16609ec4ee5beae0b299e83348c510614487425abac842f0"
+    },
+    {
+      "path": "audio/992408796.wav",
+      "bytes": 3767260,
+      "sha256": "8de232dc616a4a61de6c4488cf992260f7b5296d362c411ebf04b9490ef10c5a"
+    },
+    {
+      "path": "audio/992408796.wem",
+      "bytes": 77669,
+      "sha256": "61852308d02429ce48947c1fa2c011e92d843a6095b9e3d5442c9eb673b7dec9"
+    },
+    {
+      "path": "audio/graph.json",
+      "bytes": 1416160,
+      "sha256": "52b99c9d9dd3b0085409666f1e27f71ddcd001b3e9164730f8a3d38778188967"
+    },
+    {
+      "path": "audio/source-pins.json",
+      "bytes": 1675,
+      "sha256": "ed505d2fb728c6bde43e1b8e05590f76e70e5fab99ab313c8ff15aaa3c86b74d"
+    },
+    {
+      "path": "curves.mjs",
+      "bytes": 3627,
+      "sha256": "09c892a3ad948d69746b9530d08c74ef7f4e59a2c80d6f7bfa4b76b27221399a"
+    },
+    {
+      "path": "evidence/native-code.json",
+      "bytes": 50933,
+      "sha256": "8cccc13e2ba07a17bab458e9096f58d1320db107bd5413bf1f86bd918d66fc08"
+    },
+    {
+      "path": "evidence/signatures/BaseBasicVictoryView.cs",
+      "bytes": 912,
+      "sha256": "015b4edcfa11775c60e82751fdd9111d0e894a47b1966acf3eae2cd211e5c585"
+    },
+    {
+      "path": "evidence/signatures/BattleCelebrationComponent.cs",
+      "bytes": 1222,
+      "sha256": "698ae3905409dcf31f391ae085b7bb048ada837dbb1e6851230ab4c7cd5d6ceb"
+    },
+    {
+      "path": "evidence/signatures/BattleNoStarVictoryView.cs",
+      "bytes": 145,
+      "sha256": "d75ab062c29d21c79fd7267c5b4cce3db6ede2deb69c7a3f010d2397f007bc62"
+    },
+    {
+      "path": "evidence/signatures/BattlePveRewardView.cs",
+      "bytes": 6434,
+      "sha256": "dd95da5a720ae7619078fa1f758f155ede755a158306e82fce3ec0b632546077"
+    },
+    {
+      "path": "evidence/signatures/BattlePveVictoryView.cs",
+      "bytes": 1038,
+      "sha256": "abe6a77f52cb62be085d17e2484a6aec51a4ab2d3a8acf5bf62177ac8ce9a6d2"
+    },
+    {
+      "path": "evidence/signatures/BattleResultsBaseView.cs",
+      "bytes": 1881,
+      "sha256": "6ee7fda8c1ec7014eb519fd0de30e718206286daa90b847f4d76a9f2c163feb8"
+    },
+    {
+      "path": "evidence/signatures/CinemaActorClipCurve.cs",
+      "bytes": 1444,
+      "sha256": "b5e4361e3c8bef5e3bdf7aba876fa533bc811139fcaf10bbedffdf79ddd9a775"
+    },
+    {
+      "path": "evidence/signatures/UITriggeredAudioEvent.cs",
+      "bytes": 1211,
+      "sha256": "4851218fee957f89d28ad93a257aaf9343dc3630ca51f951de16d173748a317e"
+    },
+    {
+      "path": "layout/currencyCell.json",
+      "bytes": 9142,
+      "sha256": "1f7f0fd580eff3e7274cd02026a278c1dfffbf50f582caab0e75dcfe8e96a9f5"
+    },
+    {
+      "path": "layout/rewards.json",
+      "bytes": 122571,
+      "sha256": "41fcfdc99acfe65cdb1c62c37ec70cb8241cedf81be8bde830c2dc183813cc28"
+    },
+    {
+      "path": "layout/victory.json",
+      "bytes": 37293,
+      "sha256": "c74847c2f8e7ea5d1561eb07fdc38dd15660d08be8250d1d38889a45112e4523"
+    },
+    {
+      "path": "layout/victoryNoStars.json",
+      "bytes": 7326,
+      "sha256": "019dcac711a0ff3597518c6be7892707e92078076186d9fbadd4469e984dde88"
+    },
+    {
+      "path": "manifest.schema.json",
+      "bytes": 1779,
+      "sha256": "42783fd76d6dd1496bf76960c469d7ccd7a4b0dd108e3e17cbd30eea8b294091"
+    },
+    {
+      "path": "prefabs/currencyCell.json",
+      "bytes": 266488,
+      "sha256": "59ef6572fa63523700b607c2b2d50df14a4254b9cf602373790e9703867169fa"
+    },
+    {
+      "path": "prefabs/rewards.json",
+      "bytes": 844617,
+      "sha256": "c4170986b38be9908392916a73f5ee075f7fac9c662776328a6cd656af576f0a"
+    },
+    {
+      "path": "prefabs/victory.json",
+      "bytes": 2837125,
+      "sha256": "bda6880862b40021cc4c923a11c47d68e890f1b9af5835b3e08812ccab5f2857"
+    },
+    {
+      "path": "prefabs/victoryNoStars.json",
+      "bytes": 1126196,
+      "sha256": "cb36180184abe983b5ca3b58dd0490e716b4791a2e83b8b8910ec7cc1a5098d0"
+    },
+    {
+      "path": "source-pins.json",
+      "bytes": 1567,
+      "sha256": "3ce761d41df01c7425f7179750f70a79ab838b8f5961b759d5e94e39262f6976"
+    },
+    {
+      "path": "sprites/area_highlight-e4aff21218.png",
+      "bytes": 2312,
+      "sha256": "1e9d4dc2416d298d272a9d46222f9d588301c69ab9769b095067583c85b5a251"
+    },
+    {
+      "path": "sprites/badge_highlight-6003cc0daa.png",
+      "bytes": 9240,
+      "sha256": "e4261bd5dd58d6561b7cdd8e86b87a7b60c5ab6f0b7c6684ae1abc13b743c57c"
+    },
+    {
+      "path": "sprites/btn_circle_idle-bb078f2ccb.png",
+      "bytes": 2226,
+      "sha256": "72e28d191ac020ee0f54f9c1240073ba9c3e55401b8ad911b3fdb7b2721f3909"
+    },
+    {
+      "path": "sprites/button_64-f89c72e141.png",
+      "bytes": 13229,
+      "sha256": "b8d23a507401c1d2e5a3c0b83f254b5f14af91075b2861e752d68b87ec26c3c6"
+    },
+    {
+      "path": "sprites/button_64_down-9ec6b30871.png",
+      "bytes": 10902,
+      "sha256": "2f9fd8b896e556819d5c9093624b17af1a216cfb977e5541d89fee781278c03d"
+    },
+    {
+      "path": "sprites/button_64_hover-a1b2735800.png",
+      "bytes": 13337,
+      "sha256": "2be2eaae8275ebc1d38cede1e5002691d7655b43f330b8121a27e17cbe2559c3"
+    },
+    {
+      "path": "sprites/button_default_rewards_challenges-6b367d8926.png",
+      "bytes": 509,
+      "sha256": "ff7cd0f80d4bf9486c44da924a8fa837a6871ee38e5ae53fb85d507782b6efd5"
+    },
+    {
+      "path": "sprites/button_disabled-c16b354ccd.png",
+      "bytes": 12925,
+      "sha256": "4d5d4ae6b8128617dd97703e9d4c6e631ac42aa8c8f7bfe4cd14dd43a0dfbd71"
+    },
+    {
+      "path": "sprites/CenterGradientScrim-6e63ada60f.png",
+      "bytes": 3302,
+      "sha256": "2a91913a39f10f047aa52319b097da41fc02d3843bdb93f15a33ec3fc67faa0d"
+    },
+    {
+      "path": "sprites/glow-511149ff69.png",
+      "bytes": 2305,
+      "sha256": "ad3e92c5567aa4b073be25cfa6c8f1f82340fd48342a13af7e5395ec79c3c7a1"
+    },
+    {
+      "path": "sprites/green_dot-a61c185228.png",
+      "bytes": 1958,
+      "sha256": "2595c364bdb3fff44ca9b5a067fb4c7a56fc8b08d12a65b1242f65399da689f1"
+    },
+    {
+      "path": "sprites/HeaderDeco-bda986ab6a.png",
+      "bytes": 6429,
+      "sha256": "2bb80a5cd0973441460c6adb8534d339f88379549c53b5b008268a12828d0847"
+    },
+    {
+      "path": "sprites/icon_badge-84c587bbab.png",
+      "bytes": 9988,
+      "sha256": "1c5563867ce5a3f9ddf3d3240e41851ae16eb757e49d131823a72b8d88cfd53b"
+    },
+    {
+      "path": "sprites/icon_favorite_small-65b21b2cac.png",
+      "bytes": 557,
+      "sha256": "0a28bf2664f2c783a34b4e12df62eab880cee5943c89677987769b4fc6a47b52"
+    },
+    {
+      "path": "sprites/icon_grind_ticket-0e421efa6e.png",
+      "bytes": 7443,
+      "sha256": "025e102e7c37d613cc514722c62b4b31dacb1e005bd1e9225b520e94eade82a3"
+    },
+    {
+      "path": "sprites/icon_igc-1c39e325d7.png",
+      "bytes": 6379,
+      "sha256": "77b9d7772b92bc0df0cae6516ead1f90bbf893575743c408ea62a01395eacea5"
+    },
+    {
+      "path": "sprites/message_bar-b4eb6d1bba.png",
+      "bytes": 7041,
+      "sha256": "d3e651b3102f8d09bb4424e723b4c388557e3f28d0860e1929a1e93c3b18c037"
+    },
+    {
+      "path": "sprites/nav_arrow-42b7d856f1.png",
+      "bytes": 3454,
+      "sha256": "ebdfa200a0fae2100c1fd4f4d98d13c8baf5a14cdba3dd775bcd33d81530b8da"
+    },
+    {
+      "path": "sprites/panel_default-024b1468ae.png",
+      "bytes": 7535,
+      "sha256": "c0849d2ab35cb8837d0fa134c6303097513934b4287db465192b45effb81d0c6"
+    },
+    {
+      "path": "sprites/pixel-8667e71829.png",
+      "bytes": 78,
+      "sha256": "508e92238640e05034d4f6ac7d906a3288e82dbe047b7e8f55ff4d993a7523ef"
+    },
+    {
+      "path": "sprites/PressHighlight-eda71f16d4.png",
+      "bytes": 2290,
+      "sha256": "af8ed7d360698cacd1c251d001db8aa708027f9a1b63c010f06dfa0c848c7177"
+    },
+    {
+      "path": "sprites/scanlines_default_button-6da69a5c13.png",
+      "bytes": 8072,
+      "sha256": "aedcdd74cff376d4253c75e6b29bc39eb9dbd9258e18968ca01e4d94df7fd84b"
+    },
+    {
+      "path": "sprites/scrim_blur-4df0bb702e.png",
+      "bytes": 2365,
+      "sha256": "f4e385afc22089aaae2e045491f4dfcff3da45134b6eda142197cbc87ff50c2e"
+    },
+    {
+      "path": "sprites/scroll_bar_handle-b991596610.png",
+      "bytes": 162,
+      "sha256": "a73ea27e9e83fcabd604d7a08852977f29af5b7f18201054cb05c09da8c0c995"
+    },
+    {
+      "path": "sprites/scroll_bar_track-70d4e0a028.png",
+      "bytes": 198,
+      "sha256": "641179a8353aff61bf5a682e353307f4dfb9eff44bcbe12800b6ecfd0652333b"
+    },
+    {
+      "path": "sprites/slot_full-ba3cc1c938.png",
+      "bytes": 14564,
+      "sha256": "32c819f676974f121384aa11535975b0123952b8a44b459bf884c1fe3d60189c"
+    },
+    {
+      "path": "sprites/StarLocked-d6844b0e6c.png",
+      "bytes": 6952,
+      "sha256": "ccd26e3c7c3fa7fa2c7f95214d6bb3a7343bbeb4065d7b545dee9178d710d694"
+    },
+    {
+      "path": "sprites/StarUnlocked-14ab5a81a8.png",
+      "bytes": 15403,
+      "sha256": "90f0f73115fd602cf85634e80395d0b16dc839fd254da017234be5798cffa98d"
+    },
+    {
+      "path": "sprites/tab_corner-ffb66f5a85.png",
+      "bytes": 364,
+      "sha256": "4b72c86ac2f93e789973dccbec14520635e7d984b10b02dbbc617b61e6700484"
+    }
+  ],
+  "gaps": [
+    "Static source layout and authored curves are proved. Active revision/runtime anchoring/NGUI text rasterization are not measured.",
+    "Reward data, item readiness, reveal staggering and scroll decisions are controller/runtime inputs; no invented per-cell delay.",
+    "Cinema clip duration can exceed enclosing cutscene duration. Enclosing cutscene duration is the playback boundary, not the final key time.",
+    "Native victory stars are battle-result inputs. Smart Complete must not fabricate a star tier.",
+    "Smart Complete successful terminal -> native victory/rewards is a parent adaptation, not a native Smart Complete controller.",
+    "Particle systems/material metadata retained; particle rasterization and VFX programs are not recreated by a generic CSS substitute."
+  ],
+  "rewardCell": {
+    "sourceTemplate": "4036029505398227815",
+    "presentationStates": [
+      {
+        "ID": "consumable",
+        "PrefabKey": "ui.ui_consumable_tile"
+      },
+      {
+        "ID": "mat",
+        "PrefabKey": "ui.ui_material_tile"
+      },
+      {
+        "ID": "unit",
+        "PrefabKey": "ui.ui_unit_tile"
+      },
+      {
+        "ID": "ally",
+        "PrefabKey": "ui.ui_ally_tile"
+      },
+      {
+        "ID": "xp",
+        "PrefabKey": "ui.ui_xp_tile"
+      },
+      {
+        "ID": "energy",
+        "PrefabKey": "ui.ui_energy_tile"
+      },
+      {
+        "ID": "currency",
+        "PrefabKey": "ui.ui_currency_tile"
+      },
+      {
+        "ID": "unitslot",
+        "PrefabKey": "ui.ui_unit_slot_tile"
+      },
+      {
+        "ID": "chip_other",
+        "PrefabKey": "ui.ui_chip_other_tile"
+      },
+      {
+        "ID": "chip_shard",
+        "PrefabKey": "ui.ui_chip_shard_tile"
+      },
+      {
+        "ID": "chip_ship",
+        "PrefabKey": "ui.ui_chip_ship_tile"
+      },
+      {
+        "ID": "chip_unit",
+        "PrefabKey": "ui.ui_chip_unit_tile"
+      },
+      {
+        "ID": "equipment",
+        "PrefabKey": "ui.ui_equipment_tile"
+      },
+      {
+        "ID": "keycard",
+        "PrefabKey": "ui.ui_keycard_tile"
+      },
+      {
+        "ID": "chip_equipment",
+        "PrefabKey": "ui.ui_chip_equipment_tile"
+      },
+      {
+        "ID": "grind_ticket_result",
+        "PrefabKey": "ui.ui_grind_ticket_result_tile"
+      },
+      {
+        "ID": "leaderboard_bracket_currency",
+        "PrefabKey": "ui.ui_leaderboard_bracket_currency_tile"
+      },
+      {
+        "ID": "leaderboard_bracket_material",
+        "PrefabKey": "ui.ui_leaderboard_bracket_material_tile"
+      },
+      {
+        "ID": "leaderboard_bracket_unit",
+        "PrefabKey": "ui.ui_leaderboard_bracket_unit_tile"
+      },
+      {
+        "ID": "mysterybox",
+        "PrefabKey": "ui.ui_mysterybox_tile"
+      },
+      {
+        "ID": "characterstatmod",
+        "PrefabKey": "ui.ui_characterstatmod_tile"
+      },
+      {
+        "ID": "ship",
+        "PrefabKey": "ui.ui_ship_tile"
+      },
+      {
+        "ID": "chip_energy",
+        "PrefabKey": "ui.ui_chip_energy_tile"
+      },
+      {
+        "ID": "player_title",
+        "PrefabKey": "ui.ui_player_title_tile"
+      },
+      {
+        "ID": "player_portrait",
+        "PrefabKey": "ui.ui_player_portrait_tile"
+      },
+      {
+        "ID": "statmoddeftatmoddef",
+        "PrefabKey": "ui.ui_characterstatmod_definition_tile"
+      },
+      {
+        "ID": "mysterystatmod",
+        "PrefabKey": "ui.ui_mysterystatmod_tile"
+      },
+      {
+        "ID": "season_point",
+        "PrefabKey": "ui.ui_seasonpoints_tile"
+      },
+      {
+        "ID": "chip_currency",
+        "PrefabKey": "ui.ui_chip_currency_tile"
+      },
+      {
+        "ID": "chip_statmod_instance",
+        "PrefabKey": "ui.ui_chip_statmod_instance"
+      },
+      {
+        "ID": "challenge_reward_point",
+        "PrefabKey": "ui.ui_leaderboard_bracket_challenge_reward_points_tile"
+      },
+      {
+        "ID": "artifact",
+        "PrefabKey": "ui.ui_artifact_tile"
+      },
+      {
+        "ID": "conquest_point",
+        "PrefabKey": "ui.ui_leaderboard_bracket_conquest_points_tile"
+      },
+      {
+        "ID": "ship-journeyguide",
+        "PrefabKey": "ui.ui_ship_journeyguide_tile"
+      },
+      {
+        "ID": "unit-journeyguide",
+        "PrefabKey": "ui.ui_unit_journeyguide_tile"
+      },
+      {
+        "ID": "battle_pass",
+        "PrefabKey": "ui.ui_battlepass_tile"
+      },
+      {
+        "ID": "login_calendar",
+        "PrefabKey": "ui.ui_login_calendar_tile"
+      },
+      {
+        "ID": "chip_calendar",
+        "PrefabKey": "ui.ui_chip_calendar_tile"
+      },
+      {
+        "ID": "prebattle_ship",
+        "PrefabKey": "ui.ui_battle_ship_tile"
+      },
+      {
+        "ID": "prebattle_opponent_unit",
+        "PrefabKey": "ui.ui_unit_preview_tile"
+      },
+      {
+        "ID": "prebattle_opponent_ship",
+        "PrefabKey": "ui.ui_ship_tile_preview"
+      },
+      {
+        "ID": "prebattle_opponent_reinforcement",
+        "PrefabKey": "ui.ui_ship_tile_reinforcement"
+      },
+      {
+        "ID": "chip_datacron",
+        "PrefabKey": "ui.ui_chip_datacron_tile"
+      },
+      {
+        "ID": "datacron",
+        "PrefabKey": "ui.ui_datacron_item_tile"
+      },
+      {
+        "ID": "prebattle_opponent_datacron",
+        "PrefabKey": "ui.ui_datacron_preview_tile"
+      },
+      {
+        "ID": "characterstatmodshipment",
+        "PrefabKey": "ui.ui_characterstatmodshipment_tile"
+      },
+      {
+        "ID": "material_small",
+        "PrefabKey": "ui.ui_material_tile_variant_small"
+      },
+      {
+        "ID": "territorybattle_deploy_unit",
+        "PrefabKey": "ui.ui_unit_tile_tb_deploy"
+      },
+      {
+        "ID": "chip_battlepass",
+        "PrefabKey": "ui.ui_chip_conquestpass_tile"
+      },
+      {
+        "ID": "baked_unit",
+        "PrefabKey": "ui.ui_baked_unit_tile"
+      },
+      {
+        "ID": "episode_xp",
+        "PrefabKey": "ui.ui_episode_xp_tile"
+      },
+      {
+        "ID": "episode_pass",
+        "PrefabKey": "ui.ui_episodepass_tile"
+      },
+      {
+        "ID": "chip_episodexp",
+        "PrefabKey": "ui.ui_chip_episodexp_tile"
+      },
+      {
+        "ID": "chip_episodepass",
+        "PrefabKey": "ui.ui_chip_episodepass_tile"
+      },
+      {
+        "ID": "lightspeedtoken",
+        "PrefabKey": "standard_lightspeedtoken_tile"
+      },
+      {
+        "ID": "lightspeedtoken_small",
+        "PrefabKey": "ui.ui_lightspeedtoken_item_tile"
+      },
+      {
+        "ID": "chip_lightspeedtoken",
+        "PrefabKey": "ui.ui_chip_lightspeedtoken_tile"
+      },
+      {
+        "ID": "eraunit",
+        "PrefabKey": "ui.ui_eraunit_tile"
+      },
+      {
+        "ID": "prebattle_opponent_eraunit",
+        "PrefabKey": "ui.ui_eraunit_preview_tile"
+      },
+      {
+        "ID": "loaned_unit_era_level_increase",
+        "PrefabKey": "ui.ui_loaned_unit_era_level_increase_tile"
+      },
+      {
+        "ID": "chip_loaned_unit_era_level_increase",
+        "PrefabKey": "ui.ui_chip_loaned_unit_era_level_increase_tile"
+      },
+      {
+        "ID": "overcharge_point",
+        "PrefabKey": "ui.ui_overcharge_point_tile"
+      },
+      {
+        "ID": "chip_overchargepoint",
+        "PrefabKey": "ui.ui_chip_overchargepoint_tile"
+      }
+    ],
+    "currencyExample": "layout/currencyCell.json",
+    "grid": {
+      "arrangement": 0,
+      "sorting": 0,
+      "pivot": 0,
+      "maxPerLine": 5,
+      "cellWidth": 132.0,
+      "cellHeight": 132.0
+    },
+    "reveal": {
+      "_rewardItemStartScale": {
+        "x": 0.009999999776482582,
+        "y": 0.009999999776482582,
+        "z": 0.009999999776482582
+      },
+      "_rewardItemEndScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "_rewardItemStartAlpha": 0.0,
+      "_rewardItemEndAlpha": 1.0,
+      "_rewardItemScaleAnimCurve": {
+        "m_Curve": [
+          {
+            "time": 0.0,
+            "value": 0.0,
+            "inSlope": 0.0,
+            "outSlope": 0.0,
+            "weightedMode": 0,
+            "inWeight": 0.3333333432674408,
+            "outWeight": 0.3333333432674408
+          },
+          {
+            "time": 0.7002913951873779,
+            "value": 1.19976007938385,
+            "inSlope": 1.138746738433838,
+            "outSlope": 1.138746738433838,
+            "weightedMode": 0,
+            "inWeight": 0.3333333432674408,
+            "outWeight": 0.3333333432674408
+          },
+          {
+            "time": 1.0,
+            "value": 1.0,
+            "inSlope": 0.0,
+            "outSlope": 0.0,
+            "weightedMode": 0,
+            "inWeight": 0.3333333432674408,
+            "outWeight": 0.3333333432674408
+          }
+        ],
+        "m_PreInfinity": 2,
+        "m_PostInfinity": 2,
+        "m_RotationOrder": 4
+      },
+      "_rewardItemAnimationTime": 0.15000000596046448,
+      "_rewardItemScrollTime": 0.4000000059604645
+    },
+    "runtimeInputs": [
+      "confirmed reward type/definition/icon/count/order",
+      "cell readiness and controller schedule",
+      "scroll target"
+    ],
+    "exampleCentresTopLeft": [
+      [
+        365,
+        360
+      ],
+      [
+        497,
+        360
+      ],
+      [
+        629,
+        360
+      ],
+      [
+        761,
+        360
+      ],
+      [
+        893,
+        360
+      ],
+      [
+        365,
+        492
+      ],
+      [
+        497,
+        492
+      ],
+      [
+        629,
+        492
+      ],
+      [
+        761,
+        492
+      ],
+      [
+        893,
+        492
+      ]
+    ],
+    "exampleStatus": "Authoring-reference UIGrid origin + row-major cell spacing. Native data-dependent ResetPosition/scroll/anchor execution not measured."
+  },
+  "signatures": [
+    {
+      "path": "evidence/signatures/BattlePveRewardView.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\BattlePveRewardView.cs",
+      "sha256": "dd95da5a720ae7619078fa1f758f155ede755a158306e82fce3ec0b632546077",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/BattleResultsBaseView.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\BattleResultsBaseView.cs",
+      "sha256": "6ee7fda8c1ec7014eb519fd0de30e718206286daa90b847f4d76a9f2c163feb8",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/BattlePveVictoryView.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\BattlePveVictoryView.cs",
+      "sha256": "abe6a77f52cb62be085d17e2484a6aec51a4ab2d3a8acf5bf62177ac8ce9a6d2",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/BattleNoStarVictoryView.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\BattleNoStarVictoryView.cs",
+      "sha256": "d75ab062c29d21c79fd7267c5b4cce3db6ede2deb69c7a3f010d2397f007bc62",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/BaseBasicVictoryView.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\BaseBasicVictoryView.cs",
+      "sha256": "015b4edcfa11775c60e82751fdd9111d0e894a47b1966acf3eae2cd211e5c585",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/BattleCelebrationComponent.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\BattleCelebrationComponent.cs",
+      "sha256": "698ae3905409dcf31f391ae085b7bb048ada837dbb1e6851230ab4c7cd5d6ceb",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/UITriggeredAudioEvent.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\UITriggeredAudioEvent.cs",
+      "sha256": "4851218fee957f89d28ad93a257aaf9343dc3630ca51f951de16d173748a317e",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    },
+    {
+      "path": "evidence/signatures/CinemaActorClipCurve.cs",
+      "originalPath": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs\\Assembly-CSharp\\CinemaDirector\\CinemaActorClipCurve.cs",
+      "sha256": "b5e4361e3c8bef5e3bdf7aba876fa533bc811139fcaf10bbedffdf79ddd9a775",
+      "meaning": "Original recovered type/field/method signatures; empty method bodies do not prove controller flow"
+    }
+  ],
+  "audio": {
+    "graph": "audio/graph.json",
+    "eventCount": 10,
+    "decodedMediaCount": 16,
+    "successStateEvent": 1515293301,
+    "rewardsStartEvent": 569427102,
+    "continueDefaultEvent": 674417274,
+    "displayOnlyVictoryEvent": 3083728376,
+    "missingMedia": []
+  },
+  "nativeCode": "evidence/native-code.json"
+}

@@ -1,0 +1,753 @@
+{
+  "before": {
+    "render": {
+      "frame": 1,
+      "calls": 416,
+      "triangles": 172440,
+      "points": 0,
+      "lines": 0
+    },
+    "memory": {
+      "geometries": 310,
+      "textures": 120
+    },
+    "output": "srgb",
+    "camera": [
+      0.17364805424900032,
+      2.277204816638086e-8,
+      -0.984807889957196,
+      0,
+      -0.271449868018517,
+      0.9612616931899545,
+      -0.047863873541775466,
+      0,
+      0.9466580828172259,
+      0.2756374349485332,
+      0.16692122591871228,
+      0,
+      2.9317605246160525,
+      2.200000047683716,
+      -1.0488343158768874,
+      1
+    ],
+    "parentResources": {
+      "created": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "released": {
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0,
+        "skeletons": 0,
+        "images": 0
+      },
+      "live": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      }
+    }
+  },
+  "after": {
+    "changedMaterials": [
+      "3695",
+      "3723"
+    ],
+    "regions": [
+      {
+        "rendererId": "3695",
+        "left": 561,
+        "right": 917,
+        "top": 253,
+        "bottom": 369
+      },
+      {
+        "rendererId": "3723",
+        "left": 565,
+        "right": 894,
+        "top": 245,
+        "bottom": 338
+      }
+    ],
+    "regionalCounts": [
+      12892,
+      12892
+    ],
+    "changedPixels": 12892,
+    "outsideRegion": 0,
+    "render": {
+      "frame": 2,
+      "calls": 416,
+      "triangles": 172440,
+      "points": 0,
+      "lines": 0
+    },
+    "memory": {
+      "geometries": 310,
+      "textures": 121
+    },
+    "output": "srgb",
+    "camera": [
+      0.17364805424900032,
+      2.277204816638086e-8,
+      -0.984807889957196,
+      0,
+      -0.271449868018517,
+      0.9612616931899545,
+      -0.047863873541775466,
+      0,
+      0.9466580828172259,
+      0.2756374349485332,
+      0.16692122591871228,
+      0,
+      2.9317605246160525,
+      2.200000047683716,
+      -1.0488343158768874,
+      1
+    ],
+    "parentResources": {
+      "created": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "released": {
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0,
+        "skeletons": 0,
+        "images": 0
+      },
+      "live": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      }
+    },
+    "diagnostics": {
+      "baseCommit": "62c7be0242de0be364b8dd7014bdfa59949ff4d2",
+      "disposed": false,
+      "enabled": true,
+      "rendererIds": [
+        "3695",
+        "3723"
+      ],
+      "inputs": {
+        "keywordState": {
+          "softParticles": false,
+          "authority": "authored-quality-default"
+        },
+        "missingColorRGBA": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "nativeMissingColorVerified": false
+      },
+      "requestedPaths": [
+        "assets/cantina-modern-lighting-fx/catalogue.json",
+        "assets/cantina-modern/textures/sharedassets2.assets_278.png"
+      ],
+      "resources": {
+        "createdMaterials": 2,
+        "releasedMaterials": 0,
+        "createdTextures": 1,
+        "releasedTextures": 0,
+        "createdImages": 1,
+        "closedImages": 0,
+        "liveMaterials": 2,
+        "liveTextures": 1,
+        "liveImages": 1
+      },
+      "nativePresentedParity": false,
+      "coverage": "Only original Campaign rim/glow object pass; no postprocess or global material/output/fog changes",
+      "limitations": [
+        "No bloom/blur/tonemap/color-grade implementation is invented from visual glow",
+        "SOFTPARTICLES_ON and native depth fade are unsupported",
+        "Native missing vertex COLOR0 engine filler/current keyword values are not observed",
+        "Campaign/Era content and node animation are untouched",
+        "This shader/presentation comparison is not full native final-output parity"
+      ]
+    }
+  },
+  "numeric": {
+    "input": {
+      "vertex": [
+        0.5,
+        0.6,
+        0.7,
+        0.8
+      ],
+      "texture": [
+        0.2,
+        0.4,
+        0.6,
+        0.7
+      ]
+    },
+    "cases": [
+      {
+        "id": "sharedassets2.assets:53",
+        "expected": [
+          0.1276729464530945,
+          0.4181479167938233,
+          0.84,
+          0.46996078968048094
+        ]
+      },
+      {
+        "id": "sharedassets2.assets:54",
+        "expected": [
+          0,
+          0.30896553039550784,
+          0.84,
+          0.38211765766143796
+        ]
+      }
+    ],
+    "gpu": {
+      "results": [
+        {
+          "id": "sharedassets2.assets:53",
+          "destinations": [
+            [
+              0.03999999910593033,
+              0.07999999821186066,
+              0.11999999731779099,
+              0.4000000059604645
+            ],
+            [
+              0.03999999910593033,
+              0.07999999821186066,
+              0.11999999731779099,
+              0.4000000059604645
+            ]
+          ],
+          "raw": [
+            0.1276729553937912,
+            0.4181479513645172,
+            0.8400000333786011,
+            0.4699608087539673
+          ],
+          "blended": [
+            0.10000128298997879,
+            0.27651315927505493,
+            0.5147671103477478,
+            0.4000000059604645
+          ]
+        },
+        {
+          "id": "sharedassets2.assets:54",
+          "destinations": [
+            [
+              0.03999999910593033,
+              0.07999999821186066,
+              0.11999999731779099,
+              0.4000000059604645
+            ],
+            [
+              0.03999999910593033,
+              0.07999999821186066,
+              0.11999999731779099,
+              0.4000000059604645
+            ]
+          ],
+          "raw": [
+            0,
+            0.3089655339717865,
+            0.8400000333786011,
+            0.38211768865585327
+          ],
+          "blended": [
+            0.03999999910593033,
+            0.19806119799613953,
+            0.44097885489463806,
+            0.4000000059604645
+          ]
+        }
+      ],
+      "presented": [
+        {
+          "transfer": "identity",
+          "destination": [
+            3,
+            5,
+            8,
+            255
+          ],
+          "rgba8": [
+            18,
+            55,
+            109,
+            255
+          ],
+          "canvas2d": [
+            18,
+            55,
+            109,
+            255
+          ],
+          "drawingBufferColorSpace": "srgb",
+          "expected": [
+            18,
+            55,
+            109,
+            255
+          ]
+        },
+        {
+          "transfer": "linear-to-srgb",
+          "destination": [
+            25,
+            39,
+            48,
+            255
+          ],
+          "rgba8": [
+            72,
+            120,
+            159,
+            255
+          ],
+          "canvas2d": [
+            72,
+            120,
+            159,
+            255
+          ],
+          "drawingBufferColorSpace": "srgb",
+          "expected": [
+            72,
+            120,
+            159,
+            255
+          ]
+        }
+      ]
+    },
+    "maxFloatError": 4.969835276646961e-8,
+    "maxPresentedByteError": 0
+  },
+  "lifecycle": {
+    "duplicateRejected": true,
+    "blockedUnknown": true,
+    "aborted": true,
+    "creationAbort": true,
+    "partial": {
+      "createdTextures": 1,
+      "releasedTextures": 1,
+      "createdMaterials": 1,
+      "releasedMaterials": 1,
+      "imageWidthAfterAbort": 0
+    },
+    "restored": 462,
+    "total": 462,
+    "disposed": {
+      "baseCommit": "62c7be0242de0be364b8dd7014bdfa59949ff4d2",
+      "disposed": true,
+      "enabled": false,
+      "rendererIds": [
+        "3695",
+        "3723"
+      ],
+      "inputs": {
+        "keywordState": {
+          "softParticles": false,
+          "authority": "authored-quality-default"
+        },
+        "missingColorRGBA": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "nativeMissingColorVerified": false
+      },
+      "requestedPaths": [
+        "assets/cantina-modern-lighting-fx/catalogue.json",
+        "assets/cantina-modern/textures/sharedassets2.assets_278.png"
+      ],
+      "resources": {
+        "createdMaterials": 2,
+        "releasedMaterials": 2,
+        "createdTextures": 1,
+        "releasedTextures": 1,
+        "createdImages": 1,
+        "closedImages": 1,
+        "liveMaterials": 0,
+        "liveTextures": 0,
+        "liveImages": 0
+      },
+      "nativePresentedParity": false,
+      "coverage": "Only original Campaign rim/glow object pass; no postprocess or global material/output/fog changes",
+      "limitations": [
+        "No bloom/blur/tonemap/color-grade implementation is invented from visual glow",
+        "SOFTPARTICLES_ON and native depth fade are unsupported",
+        "Native missing vertex COLOR0 engine filler/current keyword values are not observed",
+        "Campaign/Era content and node animation are untouched",
+        "This shader/presentation comparison is not full native final-output parity"
+      ]
+    },
+    "parentResources": {
+      "created": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "released": {
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0,
+        "skeletons": 0,
+        "images": 0
+      },
+      "live": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      }
+    },
+    "reentryDisposed": true,
+    "parentDisposed": {
+      "created": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "released": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "live": {
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0,
+        "skeletons": 0,
+        "images": 0
+      }
+    }
+  },
+  "errors": [],
+  "blocked": [],
+  "requests": [
+    "loopback/starwars/assets/cantina-modern-lighting-fx/preview.html",
+    "loopback/starwars/fixture/vendor/three.module.js",
+    "loopback/starwars/assets/cantina-modern-runtime/room.mjs",
+    "loopback/starwars/assets/cantina-modern-engine-globals/inputs.mjs",
+    "loopback/starwars/assets/cantina-modern-lighting-fx/effects.mjs",
+    "loopback/starwars/assets/cantina-modern-runtime/animation.mjs",
+    "loopback/starwars/assets/cantina-modern-runtime/materials.mjs",
+    "loopback/starwars/fixture/vendor/three.core.js",
+    "loopback/starwars/assets/cantina-modern-engine-globals/catalogue.json",
+    "loopback/starwars/assets/cantina-modern-runtime/support.json",
+    "loopback/starwars/assets/cantina-modern/scene-spec.json",
+    "loopback/starwars/assets/cantina-modern/native-animation.json",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_554.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_183.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_306.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_236.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_235.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_502.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_433.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_456.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_198.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_277.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_229.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_299.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_281.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_191.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_207.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_196.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_295.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_224.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_294.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_320.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_275.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_167.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_272.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_325.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_327.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_259.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_173.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_200.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_298.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_416.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_238.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_179.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_254.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_298.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_518.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_202.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_232.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_218.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_210.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_180.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_269.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_307.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_221.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_208.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_199.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_295.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_214.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_283.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_306.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_280.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_260.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_313.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_166.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_248.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_163.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_247.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_188.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_253.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_206.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_278.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_244.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_318.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_246.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_276.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_212.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_168.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_186.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_286.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_178.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_237.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_209.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_315.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_324.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_246.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_215.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_305.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_271.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_287.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_328.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_268.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_257.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_175.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_243.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_230.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_270.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_193.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_301.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_226.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_288.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_220.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_292.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_291.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_285.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_231.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_410.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_289.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_303.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_223.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_255.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_329.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_201.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_189.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_317.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_302.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_177.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_314.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_185.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_190.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_282.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_330.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_256.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_172.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_250.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_266.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_267.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_458.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_260.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_311.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_293.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_234.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_195.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_239.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_213.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_309.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_245.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_174.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_233.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_311.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_304.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_227.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_273.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_176.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_262.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_194.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_279.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_241.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_203.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_512.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_297.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_164.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_204.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_294.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_182.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_457.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_490.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_264.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_211.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_171.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_284.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_184.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_240.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_263.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_310.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_242.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_500.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_242.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_192.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_274.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_238.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_217.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_258.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_254.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_252.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_319.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_316.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_300.png",
+    "loopback/starwars/assets/cantina-modern/textures/resources.assets_479.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_308.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_290.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_251.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_187.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_225.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_219.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_249.png",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_222.png",
+    "loopback/starwars/assets/cantina-modern/meshes/unity%20default%20resources_10210.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/resources.assets_565.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_7.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_8.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_371.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_354.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/unity%20default%20resources_10209.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_410.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_16.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_358.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_345.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_415.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_400.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_359.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_1.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_10.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/unity%20default%20resources_10207.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_347.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_392.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_336.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_377.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_11.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_9.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_2.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_356.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_382.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_416.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_15.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_360.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_369.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_396.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_6.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_352.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_370.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_5.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_335.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_376.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_389.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_368.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_364.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_393.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_13.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_361.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_385.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_338.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_351.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_341.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_374.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_12.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_362.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_355.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_14.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_408.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_342.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_411.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_373.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_340.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_406.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_386.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_4.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/level2_3.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_401.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_384.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_346.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_366.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_372.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_378.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_387.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_409.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_403.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_397.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_390.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_417.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_379.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_394.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_344.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_381.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_404.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_363.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_407.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_353.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_383.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_388.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_418.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_413.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_334.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_399.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_375.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_402.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_391.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_367.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_357.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_398.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_349.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_339.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_333.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_331.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_343.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_348.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_414.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_412.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_337.bin",
+    "loopback/starwars/assets/cantina-modern/meshes/sharedassets2.assets_350.bin",
+    "loopback/starwars/assets/cantina-modern-lighting-fx/catalogue.json",
+    "loopback/starwars/assets/cantina-modern-lighting-fx/catalogue.json",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_278.png",
+    "loopback/starwars/assets/cantina-modern-lighting-fx/catalogue.json",
+    "loopback/starwars/assets/cantina-modern-lighting-fx/catalogue.json",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_278.png",
+    "loopback/starwars/assets/cantina-modern-lighting-fx/catalogue.json",
+    "loopback/starwars/assets/cantina-modern/textures/sharedassets2.assets_278.png"
+  ],
+  "presentation": "Unchanged b904 review-arc10/scene-fog/SRGB fixture before/after only two source 824 meshes. White missing COLOR0 is explicit review input, not observed native engine filler. No screenshot fit or global output/lighting override."
+}

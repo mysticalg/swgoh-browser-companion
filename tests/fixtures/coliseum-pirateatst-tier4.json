@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "battleType": 11,
+  "mission": {
+    "campaign": "ERA",
+    "map": "COLISEUM",
+    "node": "PIRATEATST",
+    "difficulty": 4,
+    "mission": "DIFF04",
+    "nameKey": "COLISEUM_PIRATEATST_NAME",
+    "descKey": "COLISEUM_PIRATEATST_DESC",
+    "grind": false,
+    "cost": [],
+    "conditionalCost": false,
+    "cap": "COLISEUM_PIRATEATST_TIER_4_BATTLE_CAP",
+    "cooldown": ""
+  },
+  "enemyEncounters": [
+    {
+      "id": "1",
+      "cells": [
+        {
+          "id": "pirate-atst",
+          "definition": "PVE_PIRATEATST:COLISEUM_NORMAL",
+          "slot": 0,
+          "role": 2,
+          "inheritedSource": "",
+          "selectable": true,
+          "deathRequiredForEncounter": true,
+          "overkillItem": false,
+          "battleStats": [
+            {
+              "id": 5,
+              "legacyDecimal": 1850000,
+              "unscaled": 18500000000,
+              "scalar": null,
+              "value": "185",
+              "normalizationIssue": null
+            },
+            {
+              "id": 1,
+              "legacyDecimal": 1200000000,
+              "unscaled": 12000000000000,
+              "scalar": null,
+              "value": "120000",
+              "normalizationIssue": null
+            },
+            {
+              "id": 6,
+              "legacyDecimal": 32000000,
+              "unscaled": 320000000000,
+              "scalar": null,
+              "value": "3200",
+              "normalizationIssue": null
+            },
+            {
+              "id": 8,
+              "legacyDecimal": 3250000,
+              "unscaled": 32500000000,
+              "scalar": null,
+              "value": "325",
+              "normalizationIssue": null
+            },
+            {
+              "id": 9,
+              "legacyDecimal": 3250000,
+              "unscaled": 32500000000,
+              "scalar": null,
+              "value": "325",
+              "normalizationIssue": null
+            },
+            {
+              "id": 17,
+              "legacyDecimal": 11500,
+              "unscaled": 115000000,
+              "scalar": null,
+              "value": "1.15",
+              "normalizationIssue": null
+            },
+            {
+              "id": 18,
+              "legacyDecimal": 16500,
+              "unscaled": 165000000,
+              "scalar": null,
+              "value": "1.65",
+              "normalizationIssue": null
+            },
+            {
+              "id": 10,
+              "legacyDecimal": 1750000,
+              "unscaled": 17500000000,
+              "scalar": null,
+              "value": "175",
+              "normalizationIssue": null
+            },
+            {
+              "id": 62,
+              "legacyDecimal": 10000,
+              "unscaled": 100000000,
+              "scalar": null,
+              "value": "1",
+              "normalizationIssue": null
+            },
+            {
+              "id": 21,
+              "legacyDecimal": -1000,
+              "unscaled": -10000000,
+              "scalar": null,
+              "value": "-0.1",
+              "normalizationIssue": null
+            },
+            {
+              "id": 35,
+              "legacyDecimal": 1000,
+              "unscaled": 10000000,
+              "scalar": null,
+              "value": "0.1",
+              "normalizationIssue": null
+            },
+            {
+              "id": 36,
+              "legacyDecimal": 1000,
+              "unscaled": 10000000,
+              "scalar": null,
+              "value": "0.1",
+              "normalizationIssue": null
+            },
+            {
+              "id": 51,
+              "legacyDecimal": -200,
+              "unscaled": -2000000,
+              "scalar": null,
+              "value": "-0.02",
+              "normalizationIssue": null
+            }
+          ],
+          "statControls": {
+            "multiplier": null,
+            "multiplierStats": [],
+            "table": "",
+            "skipOverwrite": false,
+            "eraLevel": 40,
+            "statGroups": false,
+            "equipment": false,
+            "mods": false,
+            "relicTier": 1
+          },
+          "level": 31,
+          "gear": 6,
+          "skills": [],
+          "state": null
+        }
+      ],
+      "targeting": {
+        "tactic": 4,
+        "weightSet": "default_pve",
+        "squadType": 1
+      },
+      "unitStates": []
+    }
+  ],
+  "definitions": [
+    {
+      "id": "PVE_PIRATEATST:COLISEUM_NORMAL",
+      "prefab": "unit.char_atst_boss_pre",
+      "base": "PVE_PIRATEATST",
+      "combatType": 1,
+      "forceAlignment": 3,
+      "unitClass": 6,
+      "squadPositionPriority": 0,
+      "actionCountMin": 1,
+      "actionCountMax": 1,
+      "rarity": 8,
+      "primaryStat": 2,
+      "progression": "standard-stat-table",
+      "categories": [
+        "alignment_dark",
+        "role_attacker",
+        "selftag_pirateatst",
+        "type_vehicle",
+        "profession_pirate",
+        "role_raidboss",
+        "coliseum_boss"
+      ],
+      "baseStats": [
+        {
+          "id": 5,
+          "legacyDecimal": 1000000,
+          "unscaled": 10000000000,
+          "scalar": null,
+          "value": "100",
+          "normalizationIssue": null
+        }
+      ],
+      "tierStats": [],
+      "skillReferences": [],
+      "abilityReferences": [
+        {
+          "kind": "basic",
+          "id": "basicability_pirateatst_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_pirateatst01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "special",
+          "id": "specialability_pirateatst02_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_pirateatst01_coliseum",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        },
+        {
+          "kind": "unique",
+          "id": "uniqueability_coliseumboss01",
+          "requiredTier": 1,
+          "requiredRarity": 1,
+          "requiredSkillTier": -1,
+          "requiredRelicTier": 1,
+          "unlockRecipeId": "",
+          "inheritMappingId": ""
+        }
+      ]
+    }
+  ],
+  "provenance": "Actual Pirate tier4 BattleStart enemy-only native inputs; actor instance ID replaced; no owned/account/session data or RNG seed."
+}

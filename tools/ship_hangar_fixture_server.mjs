@@ -1,0 +1,5 @@
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
+const root=process.cwd(),types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.png':'image/png','.glb':'model/gltf-binary'};
+const mounts={'/assets/ship-hangar/':'assets/ship-hangar/','/ship-hangar/':'ship-hangar/','/three/':'node_modules/three/','/fixture/':'work/ship-hangar/'};
+const server=http.createServer((req,res)=>{if(req.method!=='GET'){res.writeHead(405);res.end();return;}const url=new URL(req.url,'http://127.0.0.1');const mount=Object.keys(mounts).find(p=>url.pathname.startsWith(p));if(!mount){res.writeHead(404);res.end();return;}const base=path.resolve(root,mounts[mount]),file=path.resolve(base,decodeURIComponent(url.pathname.slice(mount.length)));if(!file.startsWith(base+path.sep)){res.writeHead(403);res.end();return;}fs.readFile(file,(err,data)=>{res.writeHead(err?404:200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(err?'':data);});});
+server.listen(5196,'127.0.0.1',()=>console.log('Local original-asset fixture 5196'));process.on('SIGINT',()=>server.close());

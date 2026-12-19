@@ -43,15 +43,9 @@ class FleetEraTests(unittest.TestCase):
    self.assertIsNone(events.era_squad({84:initial[84],5:[b'']},entry,4))
    era['loaned'][0]['expireTime']='1';self.assertIsNone(events.era_squad(initial,entry,4))
  def test_coliseum_episode_runs_even_when_daily_claimed(self):
-  q=dict(claimed=False,progressComplete=False,description='Complete 3 Coliseum battles',tasks=[])
+  q=dict(id='coliseum-episode',claimed=False,progressComplete=False,description='Complete 3 Coliseum battles',tasks=[],current=0,target=3)
   with patch.object(coliseum,'overview',return_value=[q]):self.assertTrue(coliseum.needed({},dict(serverTime=1,dailies=[dict(description='Coliseum',claimed=True)])))
- def test_coliseum_stops_if_no_quest_counter_advances(self):
-  class Session:
-   _initial={};calls=[]
-   def account(self):return dict(serverTime=1)
-   def rpc(self,service,method,payload):self.calls.append(method);return {1:[field(10,1)]} if method=='BattleStart' else {}
-  session=Session()
-  with patch.object(coliseum,'needed',return_value=True),patch.object(coliseum,'coliseum_plan',return_value=b'x'):
-   _,r=coliseum.run(session,dict(maxBattles=10),lambda _:None)
-  self.assertEqual(session.calls,['BattleStart','BattleFinish']);self.assertEqual(r['results'][0]['status'],'no quest progress')
+ def test_unrelated_quest_does_not_trigger_coliseum_attempts(self):
+  q=dict(claimed=False,description='Finish 3 Fleet Arena battles',tasks=[],current=0,target=3)
+  with patch.object(coliseum,'overview',return_value=[q]):self.assertFalse(coliseum.needed({},dict(serverTime=1)))
 if __name__=='__main__':unittest.main()

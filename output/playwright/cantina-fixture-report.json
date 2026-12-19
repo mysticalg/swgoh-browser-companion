@@ -1,0 +1,356 @@
+{
+  "initial": {
+    "actors": [
+      {
+        "key": "111222333:roster:AHSOKATANO",
+        "x": -17.4,
+        "z": 1.45,
+        "yaw": 0.15559482797703053,
+        "phase": "idle",
+        "clip": "hmn_dualsbr_idle_ahsoka"
+      },
+      {
+        "key": "444555666:roster:JEDIKNIGHTCONSULAR",
+        "x": -5.6,
+        "z": -9,
+        "yaw": 3.141592653589793,
+        "phase": "idle",
+        "clip": "hmn_sbr_jediconsular_idle"
+      },
+      {
+        "key": "111222333:roster:JEDIKNIGHTCONSULAR",
+        "x": 0.2,
+        "z": -9,
+        "yaw": -2.9441970937399127,
+        "phase": "idle",
+        "clip": "hmn_sbr_jediconsular_idle"
+      },
+      {
+        "key": "111222333:roster:VADER",
+        "x": -15.2,
+        "z": -10.2,
+        "yaw": -2.3880308636194596,
+        "phase": "idle",
+        "clip": "hmn_homescrn_any01"
+      }
+    ],
+    "placements": [
+      {
+        "location": "Light and dark tables",
+        "allyCode": "111222333",
+        "footprint": {
+          "minX": -12.007193976423485,
+          "maxX": -9.992806023576515,
+          "minZ": -5.906971922880324,
+          "maxZ": -4.293028077119676,
+          "yaw": -1.7206087833677939
+        },
+        "modelKey": "vader",
+        "position": [
+          -11,
+          0,
+          -5.1
+        ]
+      },
+      {
+        "location": "Bar, center",
+        "allyCode": "444555666",
+        "footprint": {
+          "minX": -1.0081786183629766,
+          "maxX": 0.8081786183629766,
+          "minZ": 2.9443026522192244,
+          "maxZ": 3.955697347780776,
+          "yaw": -3.1134310866019006
+        },
+        "modelKey": "jediconsular",
+        "position": [
+          -0.1,
+          0,
+          3.45
+        ]
+      },
+      {
+        "location": "Side table",
+        "allyCode": "111222333",
+        "footprint": {
+          "minX": -18.242885827378885,
+          "maxX": -16.557114172621112,
+          "minZ": 0.21523764225508235,
+          "maxZ": 2.6847623577449173,
+          "yaw": 0.15559482797703053
+        },
+        "modelKey": "ahsoka",
+        "selectionReason": "Confirmed recent owned addition",
+        "phase": "idle",
+        "position": [
+          -17.4,
+          0,
+          1.45
+        ]
+      },
+      {
+        "location": "Campaign table, front",
+        "allyCode": "444555666",
+        "footprint": {
+          "minX": -6.499050111776959,
+          "maxX": -4.7009498882230405,
+          "minZ": -9.484738438389277,
+          "maxZ": -8.515261561610723,
+          "yaw": 3.141592653589793
+        },
+        "modelKey": "jediconsular",
+        "selectionReason": "Owned-roster fallback (recent supported unlock evidence unavailable)",
+        "phase": "idle",
+        "position": [
+          -5.6,
+          0,
+          -9
+        ]
+      },
+      {
+        "location": "Central walkway",
+        "allyCode": "111222333",
+        "footprint": {
+          "minX": -0.7501516735517055,
+          "maxX": 1.1501516735517057,
+          "minZ": -9.625138857042002,
+          "maxZ": -8.374861142957998,
+          "yaw": -2.9441970937399127
+        },
+        "modelKey": "jediconsular",
+        "selectionReason": "Owned-roster fallback (recent supported unlock evidence unavailable)",
+        "phase": "idle",
+        "position": [
+          0.2,
+          0,
+          -9
+        ]
+      },
+      {
+        "location": "Cantina floor",
+        "allyCode": "111222333",
+        "footprint": {
+          "minX": -16.28495351051979,
+          "maxX": -14.115046489480207,
+          "minZ": -11.29568926157911,
+          "maxZ": -9.104310738420889,
+          "yaw": -2.3880308636194596
+        },
+        "modelKey": "vader",
+        "selectionReason": "Owned-roster fallback (recent supported unlock evidence unavailable)",
+        "phase": "idle",
+        "position": [
+          -15.2,
+          0,
+          -10.2
+        ]
+      }
+    ],
+    "graphics": {
+      "pixelRatio": 1,
+      "drawCalls": 111,
+      "triangles": 99669,
+      "frameMeanMs": 38.26880949218945,
+      "staticBatches": 0,
+      "lightmappedMeshes": 98,
+      "nativePatrons": 12
+    }
+  },
+  "phases": [
+    "idle",
+    "turn",
+    "walk",
+    "context"
+  ],
+  "clips": [
+    "hmn_dualsbr_idle_ahsoka",
+    "hmn_sbr_jediconsular_idle",
+    "hmn_homescrn_any01",
+    "hmn_barpatron_walk",
+    "hmn_cantina_standingfidget_lookleft",
+    "hmn_cantina_standingfidget_shoulder"
+  ],
+  "fidgetModels": [
+    "VADER",
+    "AHSOKATANO",
+    "JEDIKNIGHTCONSULAR"
+  ],
+  "maxMoving": 2,
+  "changed": true,
+  "native": [
+    {
+      "name": "cantina_abednedo_pre",
+      "idle": "cantina_tableplayer_idle",
+      "position": [
+        7.657685485655609,
+        1.011758148643735,
+        2.2894208585637754
+      ]
+    },
+    {
+      "name": "unit.char_cantina_keldor_pre",
+      "idle": "hmn_barpatron_sitting_idle",
+      "position": [
+        2.7401098462712534,
+        1.0732048544891812,
+        -4.4593169365292695
+      ]
+    },
+    {
+      "name": "cantina_gran_pre",
+      "idle": "hmn_cantina_counter_idle",
+      "position": [
+        12.277831151035162,
+        1.011758148643735,
+        -0.8294601572683504
+      ]
+    },
+    {
+      "name": "unit.char_cantinahutt_pre",
+      "idle": "gen_cantina_HuttIdle",
+      "position": [
+        -9.743783694234459,
+        0.9780612354979996,
+        5.77742610664774
+      ]
+    },
+    {
+      "name": "unit.char_cantina_trandoshan_pre",
+      "idle": "cantina_tableplayer_idle",
+      "position": [
+        -13.794331762946342,
+        1.0315800325265672,
+        11.234592286980515
+      ]
+    },
+    {
+      "name": "char_protocoldroid_pre",
+      "idle": "hmn_protodrd_idle",
+      "position": [
+        -6.708663147226783,
+        1.0514019164093997,
+        4.120920707449411
+      ]
+    },
+    {
+      "name": "char_barpatron_07_pre",
+      "idle": "hmn_barpatron_sitting_idle",
+      "position": [
+        -13.588518229795314,
+        1.0196861460693118,
+        -0.13428501394360293
+      ]
+    },
+    {
+      "name": "unit.char_cantinahutt_pre",
+      "idle": "gen_cantina_HuttIdle",
+      "position": [
+        -18.171071252315695,
+        0.9523926525141717,
+        10.070842434446092
+      ]
+    },
+    {
+      "name": "unit.char_barpatron_05_pre",
+      "idle": "hmn_barpatron_leanatbar_idle",
+      "position": [
+        -1.5461461975371544,
+        1.0494189718935605,
+        5.315073433812268
+      ]
+    },
+    {
+      "name": "unit.char_bartender_pre",
+      "idle": "hmn_cantina_counter_idle",
+      "position": [
+        -2.971992714782471,
+        1.011758148643735,
+        8.548609603485538
+      ]
+    },
+    {
+      "name": "unit.char_barpatron_01_pre",
+      "idle": "cantina_tableplayer_idle",
+      "position": [
+        2.535838326228566,
+        1.0414909744679837,
+        1.2112024848993972
+      ]
+    },
+    {
+      "name": "unit.char_barpatron_04_pre",
+      "idle": "cantina_tableplayer_idle",
+      "position": [
+        -9.528368438867304,
+        1.0434718994439147,
+        5.132973650010134
+      ]
+    }
+  ],
+  "cupBindings": [
+    {
+      "mesh": "home_cantina_cup_mesh_1",
+      "nativeParent": "home_cantina_cup_mesh",
+      "wrist": "Right_wpnJNT"
+    },
+    {
+      "mesh": "home_cantina_cup_mesh_(1)_1",
+      "nativeParent": "home_cantina_cup_mesh (1)",
+      "wrist": "Right_wpn_offsetJNT"
+    }
+  ],
+  "drinkShot": true,
+  "switched": {
+    "actors": [
+      {
+        "key": "444555666:roster:JEDIKNIGHTCONSULAR",
+        "x": -11,
+        "z": -5.1,
+        "yaw": -1.7206087833677939,
+        "phase": "idle",
+        "clip": "hmn_sbr_jediconsular_idle"
+      }
+    ],
+    "placements": [
+      {
+        "location": "Bar, left",
+        "allyCode": "444555666",
+        "footprint": {
+          "minX": -5.0245769899015285,
+          "maxX": -3.175423010098471,
+          "minZ": 2.9033752685610374,
+          "maxZ": 3.996624731438963,
+          "yaw": -3.0572859210635865
+        },
+        "modelKey": "jediconsular",
+        "position": [
+          -4.1,
+          0,
+          3.45
+        ]
+      },
+      {
+        "location": "Light and dark tables",
+        "allyCode": "444555666",
+        "footprint": {
+          "minX": -11.592786808031049,
+          "maxX": -10.407213191968951,
+          "minZ": -6.0406206795635,
+          "maxZ": -4.159379320436499,
+          "yaw": -1.7206087833677939
+        },
+        "modelKey": "jediconsular",
+        "selectionReason": "Owned-roster fallback (recent supported unlock evidence unavailable)",
+        "phase": "idle",
+        "position": [
+          -11,
+          0,
+          -5.1
+        ]
+      }
+    ]
+  },
+  "errors": [],
+  "mutations": [],
+  "accountRequests": 0
+}

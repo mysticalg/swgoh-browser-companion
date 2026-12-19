@@ -1,0 +1,37 @@
+/* Cantina-only overrides. The owner imports this after existing menu/HUD CSS. */
+body:has(#menu:not([hidden]))>header{position:fixed;top:18px;left:20px;right:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:13px;width:230px;padding:0;background:none;z-index:9;pointer-events:none}
+body:has(#menu:not([hidden]))>header #home{display:block;font-size:17px;line-height:1.3;letter-spacing:1px;pointer-events:auto}
+body:has(#menu:not([hidden]))>header #home span{font-size:10px}
+body:has(#menu:not([hidden]))>header #home small{font-size:7px;letter-spacing:1px}
+body:has(#menu:not([hidden]))>header .topactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px;width:100%;pointer-events:auto}
+body:has(#menu:not([hidden]))>header .topactions>#pad{display:none}
+body:has(#menu:not([hidden]))>header .topactions>#accountswitch,body:has(#menu:not([hidden]))>header .topactions>#runalllabel,body:has(#menu:not([hidden]))>header .topactions>#account{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
+body:has(#menu:not([hidden]))>header .topactions>#runalllabel{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:25px;padding:2px 6px;background:#071b27d9;border:1px solid #4d9bac60;border-radius:4px}
+body:has(#menu:not([hidden]))>header .topactions>#runalllabel[hidden]{display:none}
+body:has(#menu:not([hidden]))>header .topactions>#accountswitch{padding:9px 8px;font-size:12px;background:#0c2635ed;color:#eafcff;border:1px solid #4d9bac96;border-radius:4px}
+body:has(#menu:not([hidden]))>header .topactions button{min-height:35px;padding:8px 10px;font-size:12px;white-space:normal;line-height:1.25}
+body:has(#menu:not([hidden]))>header .cantina-audio>summary{box-sizing:border-box;min-height:35px;padding:9px 10px;text-align:center;line-height:1.2}
+body:has(#menu:not([hidden]))>header .cantina-audio-panel{left:calc(100% + 8px);right:auto;top:0}
+#menu.panel{position:fixed;inset:auto auto 20px 20px;width:230px;padding:0;margin:0;display:flex;justify-content:flex-start;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
+#menu>.intro,#menu>.controls{display:none}
+#menu .cantina-actions{display:grid;grid-template-columns:1fr;gap:6px;margin:0;pointer-events:auto}
+#menu .cantina-actions button{min-height:36px;padding:9px 12px;font-size:12px;text-align:left;line-height:1.25;background:linear-gradient(180deg,#153644ed,#071a26ed);border-color:#4d9bac96}
+/* Preserve the status target if the owner removes the intro markup. */
+#menu>#cantina-roster-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(min-width:1051px) and (max-width:1200px){body:has(#menu:not([hidden]))>header,#menu.panel{width:205px}}
+@media(min-width:601px) and (max-width:1050px){body:has(#menu:not([hidden]))>header{left:12px;top:16px;width:210px}#menu.panel{left:12px;bottom:16px;width:210px}}
+@media(max-width:680px){
+ body:has(#menu:not([hidden]))>header{left:8px;top:142px;width:180px;gap:0;max-height:max(35px,calc(100dvh - 250px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#426578 #10202d}
+ body:has(#menu:not([hidden]))>header #home{display:none}
+ body:has(#menu:not([hidden]))>header .topactions{gap:4px}
+ body:has(#menu:not([hidden]))>header .topactions button{font-size:10px;min-height:31px;padding:7px 8px}
+ body:has(#menu:not([hidden]))>header .topactions>#accountswitch{font-size:10px;padding:7px 6px}
+ body:has(#menu:not([hidden]))>header .topactions>#runalllabel{font-size:11px;min-height:24px;padding:1px 4px}
+ body:has(#menu:not([hidden]))>header .cantina-audio>summary{font-size:10px;min-height:31px;padding:8px}
+ body:has(#menu:not([hidden]))>header .cantina-audio[open]{grid-column:1/-1}
+ body:has(#menu:not([hidden]))>header .cantina-audio-panel{position:static;box-sizing:border-box;width:100%;margin-top:4px;padding:9px}
+ body:has(#menu:not([hidden]))>header .cantina-audio-panel label{grid-template-columns:60px minmax(0,1fr);font-size:10px}
+ .cantina-resource-hud{--cantina-hud-top:8px}
+ #menu.panel{left:8px;bottom:12px;width:180px}
+ #menu .cantina-actions button{font-size:10px;min-height:33px;padding:8px 10px}
+}

@@ -1,5 +1,5 @@
 """Native battle entry and explicitly requested client outcome submissions."""
-from protocol import decode,first,text,field
+from protocol import decode,first,text,field,RpcError
 
 def retreat_payload(battle_data,battle_type):
  data=decode(battle_data)
@@ -7,10 +7,14 @@ def retreat_payload(battle_data,battle_type):
  return field(2,state)+field(3,3)+field(7,battle_type)+field(13,1)
 
 def enter_and_retreat(session,start_payload,battle_type=1):
- response=session.rpc('BattleRpc','BattleStart',start_payload)
+ try:response=session.rpc('BattleRpc','BattleStart',start_payload)
+ except RpcError as failure:
+  failure.battle_started=False;raise
  battle_data=first(response,1,b'')
  if not battle_data:raise RuntimeError('Battle entry returned no battle data. Stopped without submitting an outcome.')
- session.rpc('BattleRpc','BattleFinish',retreat_payload(battle_data,battle_type))
+ try:session.rpc('BattleRpc','BattleFinish',retreat_payload(battle_data,battle_type))
+ except RpcError as failure:
+  failure.battle_started=True;raise
  return session.account()
 
 def win_payload(battle_data,battle_type=1,stars=1):
@@ -21,8 +25,17 @@ def win_payload(battle_data,battle_type=1,stars=1):
  state=field(3,max(0,last-1))+field(4,minimal)
  return field(2,state)+field(3,1)+field(7,battle_type)+field(11,4+stars)+field(13,1)
 
-def enter_and_report_win(session,start_payload,battle_type=1,stars=1):
- response=session.rpc('BattleRpc','BattleStart',start_payload);battle_data=first(response,1,b'')
+def enter_and_report_win(session,start_payload,battle_type=1,stars=1,refresh=True):
+ try:response=session.rpc('BattleRpc','BattleStart',start_payload)
+ except RpcError as failure:
+  failure.battle_started=False;raise
+ battle_data=first(response,1,b'')
  if not battle_data:raise RuntimeError('Battle entry returned no data; no win was submitted.')
+ # Keep the native entry packet available to the caller.  Campaign quest
+ # routing uses the server's returned enemy definitions to learn which
+ # already-cleared node can actually advance a faction-defeat counter; it
+ # never guesses an enemy composition from the node name or reward table.
+ session._last_battle_start_data=battle_data
+ session._last_battle_start_payload=start_payload
  response=session.rpc('BattleRpc','BattleFinish',win_payload(battle_data,battle_type,stars))
- return session.account(),response
+ return (session.account() if refresh else None),response

@@ -1,0 +1,20 @@
+{
+  "questId": "Achievement_TacticalGenius_6",
+  "description": "Gain Retribution 10 times in Grand Arena",
+  "unit": "GENERALKENOBI",
+  "skill": "specialskill_GENERALKENOBI01",
+  "ability": "specialability_generalkenobi01",
+  "nativeTierIndex": 0,
+  "effectPath": [
+    "specialability_generalkenobi01_counter_buff"
+  ],
+  "tag": "featcounter_retribution",
+  "criteriaWire": "BattleFinishRequest10.BattleCriteriaStats3.BattleEffectExecutionStat",
+  "abilityVersion": "0.41.1:e3_sd4ruRxmH3SwIiNsItA",
+  "effectVersion": "0.41.1:e3_sd4ruRxmH3SwIiNsItA",
+  "sourceSha256": {
+    "ability": "b15b8b5bbc20999a125b39c79421ac9f71ddc71d9513d22f7f52b7010f9f0ef1",
+    "effect": "e11500e53c8e7318a95773835a95702f30879823766bfe3c04a748797e51837f"
+  },
+  "liveVerified": false
+}

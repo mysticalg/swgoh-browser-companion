@@ -1,0 +1,1008 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "name": "wwise.audio_data.pck",
+      "path": "C:\\Users\\drhoo\\AppData\\Local\\Temp\\Electronic Arts\\SWGoH\\Progressive\\Audio\\wwise.audio_data.pck",
+      "sha256": "b09468d1442d3c1c327f32afa8c9b104e3cbf37048c5b62c536313cfd5cbe150",
+      "bytes": 1414999,
+      "bank": {
+        "kind": "bank",
+        "id": 1959470013,
+        "offset": 80,
+        "size": 1414919,
+        "blockSize": 1,
+        "language": 0
+      },
+      "bankSha256": "9f0abf4dc3021e21c90e150d9da4d01f82ca521e0049ffa92c44c33f8ccbeaf3",
+      "wwiseVersion": 150
+    },
+    {
+      "name": "wwise.audio_sharedUI.pck",
+      "path": "C:\\Users\\drhoo\\AppData\\Local\\Temp\\Electronic Arts\\SWGoH\\Progressive\\Audio\\wwise.audio_sharedUI.pck",
+      "sha256": "747249a8f0e854d6128f0c18412a55efdb948b583222f49f5fb9649408857d34",
+      "bytes": 3403534,
+      "bank": {
+        "kind": "bank",
+        "id": 3519767056,
+        "offset": 180,
+        "size": 3002371,
+        "blockSize": 1,
+        "language": 0
+      },
+      "bankSha256": "b78b987371049f5fc577f6e23d08c37b08d53defcf431875b6b5d2aa8665545b",
+      "wwiseVersion": 150
+    },
+    {
+      "name": "wwise.audio_Init.pck",
+      "path": "C:\\Users\\drhoo\\AppData\\Local\\Temp\\Electronic Arts\\SWGoH\\Progressive\\Audio\\wwise.audio_Init.pck",
+      "sha256": "55bb74019ec3b5ae7a4c325a979f567f8246f9cc983b4b9b202c6c65688e2af9",
+      "bytes": 5843,
+      "bank": {
+        "kind": "bank",
+        "id": 1355168291,
+        "offset": 80,
+        "size": 5763,
+        "blockSize": 1,
+        "language": 0
+      },
+      "bankSha256": "67746b5eafda92dd5355c780d47ac3c32e8e5168c0a2d48b99aa0838a90ee6ce",
+      "wwiseVersion": 150
+    }
+  ],
+  "unrelatedDuplicateHircIds": [
+    867747913
+  ],
+  "immutableVisualCueFile": {
+    "path": "../sound-cues.json",
+    "sha256": "a65c082add6c79bda8efca4acd9ac7b3916119c0c31b8844cb95f682e8829167"
+  },
+  "tools": {
+    "wwiser": {
+      "version": "v20260808",
+      "sha256": "f4ba1368895adab285f27fa37b142e5da805bcc6fb77e8daba282dac65d89411",
+      "url": "https://github.com/bnnm/wwiser/releases/download/v20260808/wwiser.pyz"
+    },
+    "vgmstream": {
+      "version": "r2168",
+      "exeSha256": "10fb0691538d3133f0115a071f89775fc99f32210b7e5991cfc3c2869247e4b2",
+      "archiveSha256": "692d45070852a35c1fa42726aa3c9de528e44eec925d37d99b1074256b99a229",
+      "url": "https://github.com/vgmstream/vgmstream/releases/download/r2168/vgmstream-win64.zip"
+    }
+  },
+  "events": [
+    {
+      "name": "Play_UI_toaster_complete_01",
+      "id": 3075011753,
+      "actionId": 662258591,
+      "actionType": 1027,
+      "targetId": 893354214,
+      "operation": "play",
+      "layers": [
+        {
+          "soundId": 283560148,
+          "mediaId": 869024121,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -18.0,
+          "staticHierarchyGainDb": -38.0,
+          "staticHierarchyLinearGain": 0.012589254117941675,
+          "gainContributors": [
+            {
+              "nodeId": 283560148,
+              "volumeDb": -18.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 893354214,
+              "volumeDb": -6.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 610.0,
+          "playbackRate": 1.4224060181972815,
+          "highPassParameter": 0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 1,
+          "looping": false,
+          "ancestorNodeIds": [
+            283560148,
+            893354214,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        },
+        {
+          "soundId": 847165680,
+          "mediaId": 422387771,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -19.0,
+          "staticHierarchyGainDb": -39.0,
+          "staticHierarchyLinearGain": 0.011220184543019636,
+          "gainContributors": [
+            {
+              "nodeId": 847165680,
+              "volumeDb": -19.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 893354214,
+              "volumeDb": -6.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 760.0,
+          "playbackRate": 1.5511447618337346,
+          "highPassParameter": 0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 1,
+          "looping": false,
+          "ancestorNodeIds": [
+            847165680,
+            893354214,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        },
+        {
+          "soundId": 984812796,
+          "mediaId": 200517878,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -16.0,
+          "staticHierarchyGainDb": -36.0,
+          "staticHierarchyLinearGain": 0.015848931924611134,
+          "gainContributors": [
+            {
+              "nodeId": 984812796,
+              "volumeDb": -16.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 893354214,
+              "volumeDb": -6.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 300.0,
+          "playbackRate": 1.189207115002721,
+          "highPassParameter": 0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 1,
+          "looping": false,
+          "ancestorNodeIds": [
+            984812796,
+            893354214,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        }
+      ],
+      "timelineUses": [
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Toast_Complete_Claim_Unmet",
+          "timelinePathId": "-1497060602335807607",
+          "trackPathId": "-4340151303054453193",
+          "clipAssetPathId": "9067308460631134551",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.11666666666666667,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Toast_Complete",
+          "timelinePathId": "-1216896003484162778",
+          "trackPathId": "-1035850166009170518",
+          "clipAssetPathId": "2553192367640365071",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.11666666666666667,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Low_Quality_Toast_Complete_Claim_Unmet",
+          "timelinePathId": "3775967317179046051",
+          "trackPathId": "-4719292440268321915",
+          "clipAssetPathId": "-1049675497426350562",
+          "start": 0.03333333333333333,
+          "clipDuration": 0.11666666666666667,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Low_Quality_Toast_Complete",
+          "timelinePathId": "7476714664081410381",
+          "trackPathId": "2885714144132390332",
+          "clipAssetPathId": "8835390367433929563",
+          "start": 0.03333333333333333,
+          "clipDuration": 0.11666666666666667,
+          "trackMuted": 0
+        }
+      ],
+      "note": "Simultaneous layer container"
+    },
+    {
+      "name": "Play_UI_toaster_intro_01",
+      "id": 3785449956,
+      "actionId": 341576699,
+      "actionType": 1027,
+      "targetId": 765636269,
+      "operation": "play",
+      "layers": [
+        {
+          "soundId": 765636269,
+          "mediaId": 29994940,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -20.0,
+          "staticHierarchyGainDb": -34.0,
+          "staticHierarchyLinearGain": 0.0199526231496888,
+          "gainContributors": [
+            {
+              "nodeId": 765636269,
+              "volumeDb": -20.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 0,
+          "playbackRate": 1.0,
+          "highPassParameter": 60.0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 1,
+          "looping": false,
+          "ancestorNodeIds": [
+            765636269,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        }
+      ],
+      "timelineUses": [
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Toast_Intro",
+          "timelinePathId": "-5931971903833611239",
+          "trackPathId": "-2750036452720445389",
+          "clipAssetPathId": "4449445460229049902",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.13333333333333333,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Low_Quality_Toast_Intro",
+          "timelinePathId": "-5453572648157464074",
+          "trackPathId": "-2075680153395535817",
+          "clipAssetPathId": "7930581415212767169",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.2,
+          "trackMuted": 0
+        }
+      ],
+      "note": "Single sound"
+    },
+    {
+      "name": "Play_UI_toaster_outro_01",
+      "id": 712340649,
+      "actionId": 751440888,
+      "actionType": 1027,
+      "targetId": 938614573,
+      "operation": "play",
+      "layers": [
+        {
+          "soundId": 938614573,
+          "mediaId": 29994940,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -29.0,
+          "staticHierarchyGainDb": -43.0,
+          "staticHierarchyLinearGain": 0.00707945784384138,
+          "gainContributors": [
+            {
+              "nodeId": 938614573,
+              "volumeDb": -29.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 0,
+          "playbackRate": 1.0,
+          "highPassParameter": 49.0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 1,
+          "looping": false,
+          "ancestorNodeIds": [
+            938614573,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        }
+      ],
+      "timelineUses": [
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Toast_Outro",
+          "timelinePathId": "-5430837493290108392",
+          "trackPathId": "-2608224835398867624",
+          "clipAssetPathId": "-5027408661553389641",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.08333333333333334,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Low_Quality_Toast_Outro",
+          "timelinePathId": "-1318686953112889992",
+          "trackPathId": "2947102587893294939",
+          "clipAssetPathId": "2286596291393425975",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.06666666666666667,
+          "trackMuted": 0
+        }
+      ],
+      "note": "Single sound"
+    },
+    {
+      "name": "Play_UI_toaster_progress_end_01",
+      "id": 210683367,
+      "actionId": 108483721,
+      "actionType": 259,
+      "targetId": 241837230,
+      "operation": "stop",
+      "layers": [
+        {
+          "soundId": 241837230,
+          "mediaId": 1021069278,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -24.0,
+          "staticHierarchyGainDb": -38.0,
+          "staticHierarchyLinearGain": 0.012589254117941675,
+          "gainContributors": [
+            {
+              "nodeId": 241837230,
+              "volumeDb": -24.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 300.0,
+          "playbackRate": 1.189207115002721,
+          "highPassParameter": 0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 50,
+          "looping": true,
+          "ancestorNodeIds": [
+            241837230,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        }
+      ],
+      "timelineUses": [
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Low_Quality_Toast_Progress",
+          "timelinePathId": "1384172402814421793",
+          "trackPathId": "-4380179809164774138",
+          "clipAssetPathId": "6073464701450053518",
+          "start": 0.18333333333333332,
+          "clipDuration": 0.01666666666666672,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Toast_Progress",
+          "timelinePathId": "5000080231066829787",
+          "trackPathId": "-5092020275774365633",
+          "clipAssetPathId": "-2703884428348011657",
+          "start": 0.25,
+          "clipDuration": 0.01666666666666672,
+          "trackMuted": 0
+        }
+      ],
+      "note": "No separate media: stops the same sound instance used by progress-start"
+    },
+    {
+      "name": "Play_UI_toaster_progress_start_01",
+      "id": 774923230,
+      "actionId": 582406389,
+      "actionType": 1027,
+      "targetId": 241837230,
+      "operation": "play",
+      "layers": [
+        {
+          "soundId": 241837230,
+          "mediaId": 1021069278,
+          "layerOffsetSeconds": 0,
+          "leafVolumeDb": -24.0,
+          "staticHierarchyGainDb": -38.0,
+          "staticHierarchyLinearGain": 0.012589254117941675,
+          "gainContributors": [
+            {
+              "nodeId": 241837230,
+              "volumeDb": -24.0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 417083966,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 1551306167,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            },
+            {
+              "nodeId": 2420281969,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2956659805,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 2520043608,
+              "volumeDb": 0,
+              "busVolumeDb": 0
+            },
+            {
+              "nodeId": 3803692087,
+              "volumeDb": 0,
+              "busVolumeDb": -7.0
+            }
+          ],
+          "pitchCents": 300.0,
+          "playbackRate": 1.189207115002721,
+          "highPassParameter": 0,
+          "lowPassParameter": 0,
+          "nativeLoopCount": 50,
+          "looping": true,
+          "ancestorNodeIds": [
+            241837230,
+            417083966,
+            1551306167,
+            2420281969,
+            2956659805,
+            2520043608,
+            3803692087
+          ],
+          "actionDelayMs": 0,
+          "initialDelayMs": 0
+        }
+      ],
+      "timelineUses": [
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Low_Quality_Toast_Progress",
+          "timelinePathId": "1384172402814421793",
+          "trackPathId": "-4380179809164774138",
+          "clipAssetPathId": "-4287437680259065688",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.016666666666666666,
+          "trackMuted": 0
+        },
+        {
+          "source": "challengetoastui_view/1fff5cbe848d00000000000000000000/__data",
+          "timeline": "Toast_Progress",
+          "timelinePathId": "5000080231066829787",
+          "trackPathId": "-5092020275774365633",
+          "clipAssetPathId": "-7710738620723999371",
+          "start": 0.016666666666666666,
+          "clipDuration": 0.016666666666666666,
+          "trackMuted": 0
+        }
+      ],
+      "note": "Single sound"
+    }
+  ],
+  "media": [
+    {
+      "id": 29994940,
+      "rawPath": "raw/29994940.wem",
+      "pcmPath": "pcm/29994940.wav",
+      "source": "wwise.audio_sharedUI.pck",
+      "sourceBankOffset": 122608,
+      "sourcePackageOffset": 122788,
+      "sourceDataRelativeOffset": 120048,
+      "sourceBytes": 10468,
+      "originalMediaSha256": "ab2a378a7f6cf82ebf3f5897770ebf84c92e103e70a534a9320bef9dd54c2870",
+      "decoderMetadata": {
+        "version": "r2168",
+        "sampleRate": 32000,
+        "channels": 2,
+        "mixingInfo": {
+          "inputChannels": 2,
+          "outputChannels": 2
+        },
+        "channelLayout": 3,
+        "loopingInfo": {
+          "start": 0,
+          "end": 36106
+        },
+        "numberOfSamples": 68104,
+        "encoding": "Custom Vorbis",
+        "layout": "flat",
+        "metadataSource": "Audiokinetic Wwise RIFF header",
+        "bitrate": 38341,
+        "streamInfo": {
+          "index": 0,
+          "name": null,
+          "total": 0
+        },
+        "playSamples": 392212
+      },
+      "wav": {
+        "encoding": "IEEE float32 little-endian",
+        "sampleRate": 32000,
+        "channels": 2,
+        "frames": 68104,
+        "duration": 2.12825,
+        "pcmSha256": "f9f4a0d9f676614c8a66abd16bcf52c811e13acebbc567005c787d43d21810e1",
+        "peak": 1.2460721731185913,
+        "rms": 0.1101169114915711
+      },
+      "processing": "vgmstream -i -W 4: original rate/channels, one source pass, float32 avoids PCM16 clipping; no normalization/gain/filter/pitch baked in"
+    },
+    {
+      "id": 200517878,
+      "rawPath": "raw/200517878.wem",
+      "pcmPath": "pcm/200517878.wav",
+      "source": "wwise.audio_sharedUI.pck",
+      "sourceBankOffset": 591216,
+      "sourcePackageOffset": 591396,
+      "sourceDataRelativeOffset": 588656,
+      "sourceBytes": 1752,
+      "originalMediaSha256": "97f9a62d98d7006b92ea13c1a15fa5c1bd529dba4fd66c1f4d8111237b7e5443",
+      "decoderMetadata": {
+        "version": "r2168",
+        "sampleRate": 44100,
+        "channels": 1,
+        "mixingInfo": {
+          "inputChannels": 1,
+          "outputChannels": 1
+        },
+        "channelLayout": 4,
+        "loopingInfo": null,
+        "numberOfSamples": 2944,
+        "encoding": "Platinum 4-bit ADPCM",
+        "layout": "interleave",
+        "metadataSource": "Audiokinetic Wwise RIFF header",
+        "bitrate": 198450,
+        "streamInfo": {
+          "index": 0,
+          "name": null,
+          "total": 0
+        },
+        "playSamples": 2944
+      },
+      "wav": {
+        "encoding": "IEEE float32 little-endian",
+        "sampleRate": 44100,
+        "channels": 1,
+        "frames": 2944,
+        "duration": 0.06675736961451247,
+        "pcmSha256": "fa2549085223139340e24123139658de8d696980c760468f869dcedbd4450a9b",
+        "peak": 0.7886288166046143,
+        "rms": 0.09776089603413325
+      },
+      "processing": "vgmstream -i -W 4: original rate/channels, one source pass, float32 avoids PCM16 clipping; no normalization/gain/filter/pitch baked in"
+    },
+    {
+      "id": 422387771,
+      "rawPath": "raw/422387771.wem",
+      "pcmPath": "pcm/422387771.wav",
+      "source": "wwise.audio_sharedUI.pck",
+      "sourceBankOffset": 1250416,
+      "sourcePackageOffset": 1250596,
+      "sourceDataRelativeOffset": 1247856,
+      "sourceBytes": 11383,
+      "originalMediaSha256": "a56c149bd156f233356f64c71af254bf0fe15034abe7035b42ccce0af630702d",
+      "decoderMetadata": {
+        "version": "r2168",
+        "sampleRate": 48000,
+        "channels": 2,
+        "mixingInfo": {
+          "inputChannels": 2,
+          "outputChannels": 2
+        },
+        "channelLayout": 3,
+        "loopingInfo": null,
+        "numberOfSamples": 76009,
+        "encoding": "Custom Vorbis",
+        "layout": "flat",
+        "metadataSource": "Audiokinetic Wwise RIFF header",
+        "bitrate": 56911,
+        "streamInfo": {
+          "index": 0,
+          "name": null,
+          "total": 0
+        },
+        "playSamples": 76009
+      },
+      "wav": {
+        "encoding": "IEEE float32 little-endian",
+        "sampleRate": 48000,
+        "channels": 2,
+        "frames": 76009,
+        "duration": 1.5835208333333333,
+        "pcmSha256": "34f809038c1f42e0fd7c55ac727d112a667322be44df88d170f6de27556e25c9",
+        "peak": 0.7248743176460266,
+        "rms": 0.054680494204956284
+      },
+      "processing": "vgmstream -i -W 4: original rate/channels, one source pass, float32 avoids PCM16 clipping; no normalization/gain/filter/pitch baked in"
+    },
+    {
+      "id": 869024121,
+      "rawPath": "raw/869024121.wem",
+      "pcmPath": "pcm/869024121.wav",
+      "source": "wwise.audio_sharedUI.pck",
+      "sourceBankOffset": 2327600,
+      "sourcePackageOffset": 2327780,
+      "sourceDataRelativeOffset": 2325040,
+      "sourceBytes": 6424,
+      "originalMediaSha256": "75df974bcf332af463d11faa66dcdcc058a9d487890530a92c91201fefbd1b53",
+      "decoderMetadata": {
+        "version": "r2168",
+        "sampleRate": 48000,
+        "channels": 2,
+        "mixingInfo": {
+          "inputChannels": 2,
+          "outputChannels": 2
+        },
+        "channelLayout": 3,
+        "loopingInfo": null,
+        "numberOfSamples": 28258,
+        "encoding": "Custom Vorbis",
+        "layout": "flat",
+        "metadataSource": "Audiokinetic Wwise RIFF header",
+        "bitrate": 85692,
+        "streamInfo": {
+          "index": 0,
+          "name": null,
+          "total": 0
+        },
+        "playSamples": 28258
+      },
+      "wav": {
+        "encoding": "IEEE float32 little-endian",
+        "sampleRate": 48000,
+        "channels": 2,
+        "frames": 28258,
+        "duration": 0.5887083333333333,
+        "pcmSha256": "ff14ca80e9fdcae776cfc8b94cf8134b7ee4d52a6eec34535b8780340c3866af",
+        "peak": 0.8586966395378113,
+        "rms": 0.08209889772132109
+      },
+      "processing": "vgmstream -i -W 4: original rate/channels, one source pass, float32 avoids PCM16 clipping; no normalization/gain/filter/pitch baked in"
+    },
+    {
+      "id": 1021069278,
+      "rawPath": "raw/1021069278.wem",
+      "pcmPath": "pcm/1021069278.wav",
+      "source": "wwise.audio_sharedUI.pck",
+      "sourceBankOffset": 2867952,
+      "sourcePackageOffset": 2868132,
+      "sourceDataRelativeOffset": 2865392,
+      "sourceBytes": 1215,
+      "originalMediaSha256": "fbb5ac08ef56ef89b78193365a81f5ac7a1a2b07f0392541358a700eafea7712",
+      "decoderMetadata": {
+        "version": "r2168",
+        "sampleRate": 44100,
+        "channels": 1,
+        "mixingInfo": {
+          "inputChannels": 1,
+          "outputChannels": 1
+        },
+        "channelLayout": 4,
+        "loopingInfo": null,
+        "numberOfSamples": 2893,
+        "encoding": "Custom Vorbis",
+        "layout": "flat",
+        "metadataSource": "Audiokinetic Wwise RIFF header",
+        "bitrate": 133778,
+        "streamInfo": {
+          "index": 0,
+          "name": null,
+          "total": 0
+        },
+        "playSamples": 2893
+      },
+      "wav": {
+        "encoding": "IEEE float32 little-endian",
+        "sampleRate": 44100,
+        "channels": 1,
+        "frames": 2893,
+        "duration": 0.06560090702947846,
+        "pcmSha256": "7846e81391c70f93c9d8540a627c892fd5012490e09da49f1e998243fe2aeebb",
+        "peak": 0.7478111982345581,
+        "rms": 0.09521622011483015
+      },
+      "processing": "vgmstream -i -W 4: original rate/channels, one source pass, float32 avoids PCM16 clipping; no normalization/gain/filter/pitch baked in"
+    }
+  ],
+  "outputs": [
+    {
+      "path": ".gitattributes",
+      "sha256": "adb5b71637ee712a8782fea8561e28cbe532d29d303f483893cae74f746e4536",
+      "bytes": 91
+    },
+    {
+      "path": "graph-evidence.json",
+      "sha256": "e4171d1f9cadbbc68f40434a62fb5d1577cce71bf6a7e3e16109795bea4c37de",
+      "bytes": 145822
+    },
+    {
+      "path": "raw/29994940.wem",
+      "sha256": "ab2a378a7f6cf82ebf3f5897770ebf84c92e103e70a534a9320bef9dd54c2870",
+      "bytes": 10468
+    },
+    {
+      "path": "pcm/29994940.wav",
+      "sha256": "e20c3c58632582988337176f3d1b4274f8bbe99b508c07fb199bd67fb9ccf5ef",
+      "bytes": 544876
+    },
+    {
+      "path": "raw/200517878.wem",
+      "sha256": "97f9a62d98d7006b92ea13c1a15fa5c1bd529dba4fd66c1f4d8111237b7e5443",
+      "bytes": 1752
+    },
+    {
+      "path": "pcm/200517878.wav",
+      "sha256": "fb212db15197c9c6bec2859e513c2f091f40aabd1aeab6f7ade3bd37c12224e5",
+      "bytes": 11820
+    },
+    {
+      "path": "raw/422387771.wem",
+      "sha256": "a56c149bd156f233356f64c71af254bf0fe15034abe7035b42ccce0af630702d",
+      "bytes": 11383
+    },
+    {
+      "path": "pcm/422387771.wav",
+      "sha256": "e321414a2218d3c455a043da3cdcac23cccf0a61e8a1be3c60e024f9c013b546",
+      "bytes": 608116
+    },
+    {
+      "path": "raw/869024121.wem",
+      "sha256": "75df974bcf332af463d11faa66dcdcc058a9d487890530a92c91201fefbd1b53",
+      "bytes": 6424
+    },
+    {
+      "path": "pcm/869024121.wav",
+      "sha256": "05de248d924aab61503ad99005b85cb5a70b33879824b88a79d32e62bf577bf8",
+      "bytes": 226108
+    },
+    {
+      "path": "raw/1021069278.wem",
+      "sha256": "fbb5ac08ef56ef89b78193365a81f5ac7a1a2b07f0392541358a700eafea7712",
+      "bytes": 1215
+    },
+    {
+      "path": "pcm/1021069278.wav",
+      "sha256": "d2a029f70addc352afa848a517a002c7254ee207313a74963d38b6c0871f90f0",
+      "bytes": 11616
+    },
+    {
+      "path": "preview.html",
+      "sha256": "fd4002a94da07612f7059a11e9f3a1fe5503e2ff2ae1942dd06e542fe16ccd3b",
+      "bytes": 946
+    }
+  ],
+  "gaps": [
+    "Dry media decoding is verified; native Wwise HPF mapping, HDR mixing and live RTPC/user volume are not baked into WAVs or claimed as browser parity. No game/account settings were read.",
+    "Configured graph and timeline offsets are verified, not a measured native speaker-output recording."
+  ]
+}

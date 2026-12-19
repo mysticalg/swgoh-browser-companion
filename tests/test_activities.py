@@ -5,6 +5,12 @@ from protocol import field,decode,first
 from activities import bronzium_quote,credit_shipments,ENERGY_IDS,challenge_options,coliseum_plan,spend_ally_points
 from battles import retreat_payload
 class ActivityTest(unittest.TestCase):
+ def test_completed_challenge_dailies_do_not_fetch_events(self):
+  from activities import run_challenge_dailies
+  class Session:
+   def account(self):return dict(dailies=[])
+   def rpc(self,*args):raise AssertionError('No challenge work needs an event request')
+  self.assertEqual(run_challenge_dailies(Session())[1],[])
  def test_server_energy_names_include_fleet_and_cantina(self):
   self.assertEqual(ENERGY_IDS['SHIP_PVE'],3)
   self.assertEqual(ENERGY_IDS['CANTINA_PVE'],5)
@@ -14,11 +20,12 @@ class ActivityTest(unittest.TestCase):
   self.assertEqual(first(request,7),2)
   self.assertEqual(first(decode(first(request,2)),4),battle)
  def test_coliseum_uses_current_boss_and_loaned_identifiers(self):
-  initial={84:[field(1,'ERA11_ROGUEONE')]};plan=decode(coliseum_plan(initial,1796324500))
+  initial={84:[field(1,'ERA11_ROGUEONE')],5:[field(1,field(1,'owned-moroff')+field(2,'MOROFF:THREE_STAR')+field(8,3)+field(9,1))]};plan=decode(coliseum_plan(initial,1796324500))
   self.assertEqual(first(plan,7),11)
   squad=decode(first(plan,4));self.assertEqual(len(squad[1]),5)
   for raw in squad[1]:
-   cell=decode(raw);self.assertEqual(first(cell,1),first(cell,2));self.assertTrue(first(cell,1).endswith(b':LOANED'))
+   cell=decode(raw)
+   if first(cell,1)!=b'owned-moroff':self.assertEqual(first(cell,1),first(cell,2));self.assertTrue(first(cell,1).endswith(b':LOANED'))
   self.assertIsNone(coliseum_plan(initial,1796410550))
   self.assertIsNone(coliseum_plan(initial,1))
  def test_stopping_bronzium_does_not_submit_another_purchase(self):

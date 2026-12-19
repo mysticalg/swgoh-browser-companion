@@ -14,6 +14,12 @@ def catalogue():
  return {'CAP':dict(type=2,capital=True,categories=['capital_required'],crew=['PILOT']),**{'S'+str(i):dict(type=2,capital=False,categories=['allowed_ship'],crew=[]) for i in range(7)}}
 def rule():return dict(categoryId=['allowed_ship'],commanderCategoryId=['capital_required'],matchType=2,minimumUnitRarity=4,maximumAllowedUnitQuantity=4,minimumRequiredUnitQuantity=4,maximumReinforcement=2,minimumReinforcement=2)
 class FleetEventTest(unittest.TestCase):
+ def test_fleet_hard_attempt_scope_includes_individual_mission(self):
+  mission=dict(campaign='C01SP',map='M04',node='SHPH01',mission='Mi03',difficulty=5,cap='hard')
+  initial={33:[field(1,'PVE:C01SP:M04:HARD_DIFF:SHPH01:Mi03')+field(2,5)+field(5,0)]}
+  with patch.dict(events.CATALOGUE,{'dailyCaps':{'hard':{'maxActions':5}}}):
+   self.assertEqual(events.entry_limit(initial,mission,1)['attemptsUsed'],5)
+   self.assertIsNone(events.entry_limit(initial,dict(mission,mission='Mi04'),1))
  def test_four_star_capital_does_not_use_locked_reinforcement_slots(self):
   r=rule();r['maximumReinforcement']=-1
   with patch.object(events,'UNITS',catalogue()):squad=decode(events.event_squad(roster(ships=7),dict(combat=2,requirements=[r]),15))

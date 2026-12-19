@@ -1,11 +1,37 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from protocol import field
+from protocol import field,varint
 from rewards import RewardTotals
 
 def response(credit,debit=b''):return {1:[field(1,credit)+field(2,debit)]}
 class RewardTest(unittest.TestCase):
+ def test_inventory_fallback_counts_only_positive_changes_and_new_units(self):
+  def initial(credits,material,gear,units):
+   return {5:[field(9,field(1,1)+field(2,credits))+field(5,field(1,'unitshard_GREEDO')+field(2,material))+field(10,field(1,'gear')+field(2,gear))+b''.join(field(1,field(2,u)) for u in units)]}
+  r=RewardTotals();r.receive(response(field(36,1)))
+  r.receive_inventory_delta(initial(100,2,8,['GREEDO:THREE_STAR']),initial(150,7,3,['GREEDO:FOUR_STAR','K2SO:THREE_STAR']))
+  rows=r.snapshot()['rewards']
+  self.assertEqual({x['id']:x['quantity'] for x in rows},{'1':50,'unitshard_GREEDO':5,'K2SO':1})
+  self.assertEqual(r.snapshot()['unparsedRewardFields'],[36])
+
+ def test_conquest_keycards_are_parsed_from_native_credit_receipt(self):
+  r=RewardTotals();r.receive(response(field(22,2)+field(22,b'\x04\x03'),field(22,1)))
+  self.assertEqual(r.snapshot()['rewards'][0]['quantity'],9);self.assertEqual(r.snapshot()['rewards'][0]['name'],'Conquest keycards');self.assertEqual(r.snapshot()['unparsedRewardFields'],[])
+ def test_loaned_era_levels_are_signed_packed_or_unpacked_credit_totals(self):
+  r=RewardTotals();packed=b''.join(varint(value) for value in [4,2**64-1,0,3])
+  r.receive(response(field(38,2)+field(38,packed),field(38,100)))
+  before=r.snapshot();self.assertEqual(before['rewards'],[dict(category='Era progress',id='loaned_unit_era_level',name='Loaned Era unit levels',quantity=8,bonus=0)]);self.assertEqual(before['unparsedRewardFields'],[])
+  # Debit-only, negative and zero net credits add no progress. Summation uses
+  # native signed int32 arithmetic, including overflow, before positivity.
+  r.receive(response(b'',field(38,5)));r.receive(response(field(38,2**64-9)));r.receive(response(field(38,0)));r.receive(response(field(38,2**31-1)+field(38,1)))
+  self.assertEqual(r.snapshot()['rewards'],before['rewards'])
+  r.receive(response(field(38,2**64-1)+field(38,2)));self.assertEqual(r.snapshot()['rewards'][0]['quantity'],9);self.assertEqual(before['rewards'][0]['quantity'],8)
+  restored=RewardTotals();restored.restore(r.snapshot());self.assertEqual(restored.snapshot(),r.snapshot())
+ def test_malformed_loaned_era_receipt_is_not_silently_counted(self):
+  r=RewardTotals()
+  with self.assertRaisesRegex(ValueError,'Truncated packed int32'):r.receive(response(field(38,b'\x80')))
+  self.assertEqual(r.snapshot()['rewards'],[])
  def test_credits_are_aggregated_and_debits_excluded(self):
   r=RewardTotals();credit=field(1,field(1,1)+field(2,500))+field(13,field(1,'gear')+field(2,2))
   r.receive(response(credit,field(1,field(1,4)+field(2,250))));r.receive(response(credit))
@@ -20,8 +46,8 @@ class RewardTest(unittest.TestCase):
   r=RewardTotals(['GREEDO']);r.receive(response(field(2,field(2,'GREEDO:SEVEN_STAR')+field(8,7))+field(2,field(2,'K2SO:THREE_STAR')+field(8,3))))
   self.assertEqual({x['category'] for x in r.snapshot()['rewards']},{'Characters unlocked','Character updates'})
  def test_progress_snapshot_is_immutable_and_unknown_rewards_disclosed(self):
-  r=RewardTotals();r.receive(response(field(1,field(2,20))+field(16,field(1,'mod'))));before=r.snapshot();r.receive(response(field(1,field(2,30))))
-  self.assertEqual(before['rewards'][0]['quantity'],20);self.assertEqual(before['unparsedRewardFields'],[16])
+  r=RewardTotals();r.receive(response(field(1,field(2,20))+field(36,field(1,'unknown'))));before=r.snapshot();r.receive(response(field(1,field(2,30))))
+  self.assertEqual(before['rewards'][0]['quantity'],20);self.assertEqual(before['unparsedRewardFields'],[36])
  def test_purchase_rewards_survive_failed_balance_refresh(self):
   from activities import spend_ally_points
   class Session:

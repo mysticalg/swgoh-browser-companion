@@ -5,12 +5,12 @@ from protocol import decode,first,text,field,RpcError
 with gzip.open(Path(__file__).with_name('unlock-catalogue.json.gz'),'rt',encoding='utf8') as f:UNITS=json.load(f)
 CURRENCY_IDS={'GRIND':1,'SHIPGRIND':19}
 
-def unlock_quote(initial,profile):
+def unlock_quote(initial,profile,bases=None):
  inventory=decode(first(initial,5,b''));owned={text(decode(r),2).split(':')[0] for r in inventory.get(1,[])}
  materials={text(decode(r),1):first(decode(r),2) for r in inventory.get(5,[])}
  balances={c['type']:c['quantity'] for c in profile.get('currencies',[])};candidates=[]
  for u in UNITS:
-  if u['base'] in owned or u['unlockLevel']>profile.get('level',0) or u['craftRequirement'] or u['requiredEraLevel']:continue
+  if (bases is not None and u['base'] not in bases) or u['base'] in owned or u['unlockLevel']>profile.get('level',0) or u['craftRequirement'] or u['requiredEraLevel']:continue
   costs=[];shards=[];valid=True
   for ingredient in u['ingredients']:
    id=ingredient['id'];kind=ingredient['type'];quantity=ingredient.get('minQuantity',0)

@@ -1,0 +1,18 @@
+python : Traceback (most recent call last):
+At line:2 char:1
++ python -B tools/roster_room_skin_recovery_export.py mazkanata *> work ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  File "C:\Users\drhoo\Documents\Codex\2026-12-12\swgoh-quest-overlay\tools\roster_room_skin_recovery_export.py", line
+119, in main
+    row=old.export_one(key,basis,prior,scalar,body,pipeline,names);cycleproof=copy.deepcopy(old._recovery_evaluations);
+ptr,states=source.select_clip(s,prior);clip=ptr.read_typetree();held=[]
+  File "pinned-5a-export-one-with-proven-skin-overlay", line 77, in export_one
+    rr=targets[0];component_channels.append(dict(slot=slot,sourceTransformId=str(tid),sourceRendererId=str(rr.path_id),
+renderer=rr.read().m_GameObject.read().m_Name,sourceClass=rr.type.name,property='m_Enabled',pathCrc=b['path'],attribute
+Crc=b['attribute']));slot+=width;continue
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Renderer enabled target has no unique exported renderer
+mazkanata skins 2 pending ValueError: Renderer enabled target has no unique exported renderer

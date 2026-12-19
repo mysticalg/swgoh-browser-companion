@@ -1,0 +1,421 @@
+{
+  "key": "stardestroyer",
+  "prefab": "unit.ship_stardestroyer_pre",
+  "bundle": "ship_stardestroyer_pre",
+  "bundleSha256": "f23b9b31521f7cb9e37d5970f4b4ad7213b5697096c0542753377093313b60e4",
+  "assetFile": "CAB-5be4050c3c25002003896ad8146a6cb1",
+  "file": "models/stardestroyer.glb",
+  "sha256": "5f327b69524ee78b9bbd0e3a964c99f8db27c179dd4a96060608075ac4dce787",
+  "bytes": 322620,
+  "vertices": 8162,
+  "meshes": 5,
+  "bounds": {
+    "min": [
+      -17.365087509155273,
+      0.6899513602256775,
+      -40.75010299682617
+    ],
+    "max": [
+      22.958478927612305,
+      20.49536895751953,
+      31.294742584228516
+    ]
+  },
+  "materialShaders": [
+    "Custom/MatCap/Master Lit Ship",
+    "Custom/Unlit/Texture (Additive)"
+  ],
+  "sourceMaterialCount": 3,
+  "sourceTextureCount": 8,
+  "presentation": [
+    {
+      "type": "UnitComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 3828294329045433643
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 6907970109121684514
+        },
+        "m_Name": "",
+        "_hologramVFX": [],
+        "_persistentHologramVFX": [],
+        "_materializeVFX": [],
+        "_stealthVFX": [],
+        "_locked": [],
+        "_propStates": [],
+        "_unitReferenceAreas": {
+          "_head": {
+            "m_FileID": 0,
+            "m_PathID": 3828294329045433643
+          },
+          "_center": {
+            "m_FileID": 0,
+            "m_PathID": 6833479213817069846
+          },
+          "_hitAreas": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -3332858134880406080
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 1105503055082856305
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 4584208944488757061
+            }
+          ],
+          "_weapon": [
+            {
+              "m_FileID": 0,
+              "m_PathID": -8199324126688811698
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 7552663942710388577
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -2130163156485555886
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -872683987845884995
+            }
+          ],
+          "_offhand": [
+            {
+              "m_FileID": 0,
+              "m_PathID": 2543205550610895128
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 4782209006778067927
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -5469194077159278766
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -815401400156370584
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -1666010189212580749
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -1270691762110995248
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": 3163942603599100685
+            },
+            {
+              "m_FileID": 0,
+              "m_PathID": -1602927552937114638
+            }
+          ],
+          "_feet": {
+            "m_FileID": 0,
+            "m_PathID": 3828294329045433643
+          },
+          "_uiArea": {
+            "m_FileID": 0,
+            "m_PathID": 5983087745381284885
+          },
+          "_opponentUIArea": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "_targetReticle": {
+            "m_FileID": 0,
+            "m_PathID": 6833479213817069846
+          },
+          "_genericAreas": [
+            {
+              "Name": "tie_figher_barrage_player",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -81333610447411590
+              }
+            },
+            {
+              "Name": "tie_figher_barrage_enemy",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -3756517850139904253
+              }
+            },
+            {
+              "Name": "ion_cannon_blue_player",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 7184529119834610226
+              }
+            },
+            {
+              "Name": "ion_cannon_blue_enemy",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -1136317813054687530
+              }
+            },
+            {
+              "Name": "buff_star_destroyer_player",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -2482493014111283554
+              }
+            },
+            {
+              "Name": "buff_star_destroyer_enemy",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 8448805154378227473
+              }
+            },
+            {
+              "Name": "laser_barrage_player",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 1237551971785169900
+              }
+            },
+            {
+              "Name": "laser_barrage_enemy",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -8768018891129146299
+              }
+            },
+            {
+              "Name": "camermakerformations",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 6139660762970379359
+              }
+            },
+            {
+              "Name": "CapShipHitArea",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -8370495306529679878
+              }
+            },
+            {
+              "Name": "HANGAR",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": -4336199672906042900
+              }
+            },
+            {
+              "Name": "ENGINE",
+              "ReferencePoint": {
+                "m_FileID": 0,
+                "m_PathID": 2061116749339312490
+              }
+            }
+          ]
+        },
+        "_mainRenderer": {
+          "m_FileID": 0,
+          "m_PathID": -8020346395925836597
+        },
+        "_weaponRenderer": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "_suppressDeathSequence": 0,
+        "_boundsSizeOverride": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_unitRendererElements": [],
+        "_effectTimelines": []
+      }
+    },
+    {
+      "type": "ShipComponent",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 3828294329045433643
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": -1747606629927779935
+        },
+        "m_Name": "",
+        "_vfxType": 0,
+        "_thrusterSFXKey": "Play_ANM_ship_stardestroyer_thrust",
+        "_laserSFXKey": ""
+      }
+    },
+    {
+      "type": "ShipUnitPresentation",
+      "data": {
+        "m_GameObject": {
+          "m_FileID": 0,
+          "m_PathID": 3828294329045433643
+        },
+        "m_Enabled": 1,
+        "m_Script": {
+          "m_FileID": 0,
+          "m_PathID": 4557537891206319591
+        },
+        "m_Name": "",
+        "_shipDetailPosition": {
+          "x": 0.3700000047683716,
+          "y": -0.5400000214576721,
+          "z": -0.25
+        },
+        "_shipDetailRotation": {
+          "x": -18.621000289916992,
+          "y": -11.741000175476074,
+          "z": 9.121549606323242
+        },
+        "_shipDetailScale": 5.0,
+        "_leftBlueprintPosition": {
+          "x": 9.619999885559082,
+          "y": 0.6399999856948853,
+          "z": 0.4699999988079071
+        },
+        "_leftBlueprintRotation": {
+          "x": 0.0,
+          "y": 180.0,
+          "z": 0.0
+        },
+        "_leftBlueprintScale": 12.0,
+        "_rightBlueprintPosition": {
+          "x": -3.240000009536743,
+          "y": -1.4800000190734863,
+          "z": 0.2529999911785126
+        },
+        "_rightBlueprintRotation": {
+          "x": 0.0,
+          "y": 90.0,
+          "z": 0.0
+        },
+        "_rightBlueprintScale": 12.0,
+        "_unlockCinematicName": "cap",
+        "_unlockScale": 2.0,
+        "_packOpeningPosition": {
+          "x": 0.8899999856948853,
+          "y": 0.6200000047683716,
+          "z": 6.760000228881836
+        },
+        "_packOpeningRotation": {
+          "x": 21.389999389648438,
+          "y": 138.47999572753906,
+          "z": -20.549999237060547
+        },
+        "_packOpeningScale": 5.0,
+        "_preBattlePosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleScale": 1.0,
+        "_preBattleReinforcementPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementRotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "_preBattleReinforcementScale": 1.0
+      }
+    }
+  ],
+  "controllers": [
+    {
+      "animatorId": "-8163231213287356867",
+      "controllerId": "0",
+      "avatarId": "0",
+      "controller": null,
+      "avatarSha256": null,
+      "animationEnabled": false,
+      "reason": "Authored prefab reference skin only; no combat/default-controller execution or landing-gear motion claimed"
+    }
+  ],
+  "pose": "original-prefab-reference-static",
+  "originalSourceUnitScale": 1,
+  "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+  "recipe": 2,
+  "sourceMeshes": [
+    {
+      "rendererId": "-8020346395925836597",
+      "gameObjectId": "7298564337952279473",
+      "name": "ship_stardestroyer_01b_mesh",
+      "meshId": "5771970579054251737",
+      "meshSha256": "27be54b0961b7b472f7b96a16b88917f37a583d14d210ffd8e57a5f4a3c72090",
+      "vertices": 2607,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-7356291710877571985",
+      "gameObjectId": "-2779562392205255127",
+      "name": "ship_stardestroyer_01a_mesh",
+      "meshId": "8174817884912727436",
+      "meshSha256": "859f4408bbcc02e6dc215c73572bd35655e8e5032b3d09ce52364df88033985c",
+      "vertices": 5375,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-3299546024482304995",
+      "gameObjectId": "-3231115684576478689",
+      "name": "vfx_engine_flame1",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "-2515224507721157149",
+      "gameObjectId": "5335725748231865678",
+      "name": "vfx_engine_flame3",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "rendererId": "1159341933913937583",
+      "gameObjectId": "-4250608195581286083",
+      "name": "vfx_engine_flame2",
+      "meshId": "-2580156321931385587",
+      "meshSha256": "9c1d1c14ea2eb6799856f276e78b8f47896389421dd4a54ad5ff0a4e22e75cc4",
+      "vertices": 60,
+      "colorChannels": 0,
+      "boneIds": [],
+      "bindPoseSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+}

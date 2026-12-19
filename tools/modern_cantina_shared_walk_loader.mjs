@@ -1,0 +1,5 @@
+import fs from 'node:fs';import {fileURLToPath,pathToFileURL} from 'node:url';import path from 'node:path';
+import {patchWander,patchPopulation} from './modern_cantina_shared_walk_patch.mjs';
+const root=path.resolve(fileURLToPath(new URL('..',import.meta.url))),parent=path.join(root,'work/modern-cantina-shared-walk/parent-contract');
+export async function resolve(specifier,context,next){if(context.parentURL?.startsWith(pathToFileURL(parent).href)&&specifier.startsWith('./')){const p=path.join(parent,specifier);if(!fs.existsSync(p))return next(pathToFileURL(path.join(root,specifier)).href,context);}return next(specifier,context);}
+export async function load(url,context,next){if(url===pathToFileURL(path.join(parent,'modern-source-wander.js')).href)return {format:'module',source:patchWander(fs.readFileSync(fileURLToPath(url))),shortCircuit:true};if(url===pathToFileURL(path.join(parent,'cantina-confirmed-population.js')).href)return {format:'module',source:patchPopulation(fs.readFileSync(fileURLToPath(url))),shortCircuit:true};return next(url,context);}

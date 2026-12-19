@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Native Modern Cantina – isolated scene review</title>
+<style>html,body{margin:0;background:#17151c;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:100vh}#note{position:absolute;top:8px;left:8px;background:#10101bd9;padding:9px;max-width:700px;pointer-events:none}strong{color:#9ce9ff}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script></head><body>
+<div id="note"><strong>Modern: original installed level2 / env_home_pre</strong><br>Static textured geometry + original lightmap review. Native shader/particle/animation parity and dynamic content selection remain integration work.</div>
+<script type="module">
+import * as THREE from 'three';
+import {loadModernCantina} from './loader.js';
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x17151c);document.body.append(renderer.domElement);
+const scene=new THREE.Scene();
+try{
+ // +10 is reference-guided review framing within the native [-35,+35] arc;
+ // it is not a claim about the live game's current camera pose.
+ const arcYawOffset=new URLSearchParams(location.search).get('view')==='authored'?0:10;
+ const loaded=await loadModernCantina({arcYawOffset});scene.add(loaded.root);const camera=loaded.camera;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.render(scene,camera);
+ window.modernReview={ready:true,loaded,scene,camera,renderer,render(){renderer.render(scene,camera);},stats:{draws:loaded.draws.length,visible:loaded.draws.filter(d=>d.visible).length,textures:loaded.spec.textures.length,source:loaded.spec.nativeScene,root:loaded.spec.nativeRootName,arcYawOffset,exactRuntimePoseVerified:false}};
+}catch(e){window.modernReview={ready:false,error:String(e)};document.getElementById('note').textContent=String(e);throw e;}
+</script></body></html>

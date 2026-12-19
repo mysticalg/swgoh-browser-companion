@@ -1,0 +1,1931 @@
+{
+  "frames": [
+    {
+      "name": "00-baseline",
+      "phase": "baseline",
+      "baselineEvents": 0,
+      "admissions": 0,
+      "controller": {
+        "token": 1,
+        "pending": [],
+        "active": 0,
+        "residents": 0
+      },
+      "geometry": null,
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 96426,
+        "triangles": 231867,
+        "rejections": 259,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2
+        }
+      },
+      "leases": 0,
+      "innerLeases": 0,
+      "logs": []
+    },
+    {
+      "name": "01-entrance",
+      "phase": "Confirmed addition → native Run at safe entrance-area threshold",
+      "baselineEvents": 0,
+      "admissions": 0,
+      "controller": {
+        "token": 1,
+        "pending": [
+          {
+            "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+            "accountId": "fixture-account-A",
+            "state": "moving"
+          }
+        ],
+        "active": 1,
+        "residents": 0
+      },
+      "geometry": {
+        "root": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "native": {
+          "mode": "run",
+          "active": "native_run",
+          "pending": null,
+          "paused": false,
+          "disposed": false,
+          "reason": null,
+          "weights": {
+            "idle": 1,
+            "native_run": 1,
+            "enter_0": 1,
+            "enter_1": 1,
+            "enter_2": 1,
+            "enter_3": 1,
+            "exit": 1
+          },
+          "times": {
+            "idle": 0,
+            "native_run": 0,
+            "enter_0": 0,
+            "enter_1": 0,
+            "enter_2": 0,
+            "enter_3": 0,
+            "exit": 0
+          },
+          "reserved": true,
+          "blending": false
+        },
+        "bounds": {
+          "min": [
+            -20.170846884357456,
+            1.0606071497606733,
+            8.782097843112501
+          ],
+          "max": [
+            -17.415754754328677,
+            4.134624037212012,
+            11.755140024529036
+          ]
+        },
+        "parts": [
+          {
+            "name": "pst_mandalorian_pre_1",
+            "min": [
+              -19.301620740256958,
+              2.4926870775154657,
+              10.58696311290444
+            ],
+            "max": [
+              -18.916734167434708,
+              3.0401228337063664,
+              11.107392895968704
+            ]
+          },
+          {
+            "name": "rfl_mandalorian_pre_1",
+            "min": [
+              -19.922030817783522,
+              3.5673988550527267,
+              8.782097843112501
+            ],
+            "max": [
+              -17.415754754328677,
+              3.876561131257949,
+              11.391377819925024
+            ]
+          },
+          {
+            "name": "mandalorian_mesh",
+            "min": [
+              -19.372349856504172,
+              1.0606071497606733,
+              9.99618739194582
+            ],
+            "max": [
+              -17.762523893613665,
+              4.134624037212012,
+              11.604854424962125
+            ]
+          },
+          {
+            "name": "mandalorian_asym_mesh",
+            "min": [
+              -20.170846884357456,
+              1.2751742312316185,
+              8.81050970631506
+            ],
+            "max": [
+              -17.695130001074812,
+              4.094027503818353,
+              11.525297312982058
+            ]
+          },
+          {
+            "name": "mandalorian_hand_l_mesh",
+            "min": [
+              -18.45212540959537,
+              3.0226061709909153,
+              11.390065255422943
+            ],
+            "max": [
+              -18.15661752679622,
+              3.349400706865837,
+              11.755140024529036
+            ]
+          },
+          {
+            "name": "mandalorian_hand_r_mesh",
+            "min": [
+              -19.05577929970359,
+              3.1097808550166453,
+              10.97700572898377
+            ],
+            "max": [
+              -18.651700460629417,
+              3.3886403911592677,
+              11.195621455670713
+            ]
+          }
+        ]
+      },
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 96999,
+        "triangles": 237357,
+        "rejections": 259,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2
+        }
+      },
+      "leases": 1,
+      "innerLeases": 1,
+      "logs": [
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "queued"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resolving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "loading"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "moving"
+        }
+      ]
+    },
+    {
+      "name": "02-run-a",
+      "phase": "Native Run → reserved assigned spot",
+      "baselineEvents": 0,
+      "admissions": 0,
+      "controller": {
+        "token": 1,
+        "pending": [
+          {
+            "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+            "accountId": "fixture-account-A",
+            "state": "moving"
+          }
+        ],
+        "active": 1,
+        "residents": 0
+      },
+      "geometry": {
+        "root": [
+          -18.990784948093022,
+          1.061649363842256,
+          10.174647475734332
+        ],
+        "native": {
+          "mode": "run",
+          "active": "native_run",
+          "pending": null,
+          "paused": false,
+          "disposed": false,
+          "reason": null,
+          "weights": {
+            "idle": 1,
+            "native_run": 1,
+            "enter_0": 1,
+            "enter_1": 1,
+            "enter_2": 1,
+            "enter_3": 1,
+            "exit": 1
+          },
+          "times": {
+            "idle": 0,
+            "native_run": 0.16666666666666666,
+            "enter_0": 0,
+            "enter_1": 0,
+            "enter_2": 0,
+            "enter_3": 0,
+            "exit": 0
+          },
+          "reserved": true,
+          "blending": false
+        },
+        "bounds": {
+          "min": [
+            -19.866105546621284,
+            1.5983443344567387,
+            9.056440370200782
+          ],
+          "max": [
+            -17.139779117423643,
+            4.237851450417185,
+            12.037306851865294
+          ]
+        },
+        "parts": [
+          {
+            "name": "pst_mandalorian_pre_1",
+            "min": [
+              -18.99065772234321,
+              2.73305395704432,
+              10.904483988438063
+            ],
+            "max": [
+              -18.50414580302189,
+              3.1057309389857433,
+              11.5018019968486
+            ]
+          },
+          {
+            "name": "rfl_mandalorian_pre_1",
+            "min": [
+              -19.643926244592,
+              3.5888374064622397,
+              9.056440370200782
+            ],
+            "max": [
+              -17.139779117423643,
+              4.007126376293171,
+              11.661389476531754
+            ]
+          },
+          {
+            "name": "mandalorian_mesh",
+            "min": [
+              -19.464685206730923,
+              1.5983443344567387,
+              9.793251214586775
+            ],
+            "max": [
+              -17.478582073113454,
+              4.237851450417185,
+              11.960594471381956
+            ]
+          },
+          {
+            "name": "mandalorian_asym_mesh",
+            "min": [
+              -19.866105546621284,
+              1.8947798310342916,
+              9.12949239234768
+            ],
+            "max": [
+              -17.414086582717417,
+              4.18124488423034,
+              11.81458188263575
+            ]
+          },
+          {
+            "name": "mandalorian_hand_l_mesh",
+            "min": [
+              -18.15936436895957,
+              3.134238118887198,
+              11.677837307688364
+            ],
+            "max": [
+              -17.864701514643627,
+              3.465997207195414,
+              12.037306851865294
+            ]
+          },
+          {
+            "name": "mandalorian_hand_r_mesh",
+            "min": [
+              -18.765092372283664,
+              3.1997966160771374,
+              11.260894603583525
+            ],
+            "max": [
+              -18.362904730218034,
+              3.4753796627334674,
+              11.479810476905918
+            ]
+          }
+        ]
+      },
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 101139,
+        "triangles": 262297,
+        "rejections": 260,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2,
+          "reserved-actor": 1
+        }
+      },
+      "leases": 1,
+      "innerLeases": 1,
+      "logs": [
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "queued"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resolving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "loading"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "moving"
+        }
+      ]
+    },
+    {
+      "name": "03-run-b",
+      "phase": "Native Run → reserved assigned spot",
+      "baselineEvents": 0,
+      "admissions": 0,
+      "controller": {
+        "token": 1,
+        "pending": [
+          {
+            "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+            "accountId": "fixture-account-A",
+            "state": "moving"
+          }
+        ],
+        "active": 1,
+        "residents": 0
+      },
+      "geometry": {
+        "root": [
+          -18.692767374133723,
+          1.061649363842256,
+          10.46155101312474
+        ],
+        "native": {
+          "mode": "run",
+          "active": "native_run",
+          "pending": null,
+          "paused": false,
+          "disposed": false,
+          "reason": null,
+          "weights": {
+            "idle": 1,
+            "native_run": 1,
+            "enter_0": 1,
+            "enter_1": 1,
+            "enter_2": 1,
+            "enter_3": 1,
+            "exit": 1
+          },
+          "times": {
+            "idle": 0,
+            "native_run": 0.33333333333333354,
+            "enter_0": 0,
+            "enter_1": 0,
+            "enter_2": 0,
+            "enter_3": 0,
+            "exit": 0
+          },
+          "reserved": true,
+          "blending": false
+        },
+        "bounds": {
+          "min": [
+            -19.587721691148086,
+            1.067418554727166,
+            9.347778327752863
+          ],
+          "max": [
+            -16.836941636200933,
+            4.146848166313889,
+            12.323616992597287
+          ]
+        },
+        "parts": [
+          {
+            "name": "pst_mandalorian_pre_1",
+            "min": [
+              -18.663406307162024,
+              2.3940355118344923,
+              11.199464439834335
+            ],
+            "max": [
+              -18.417398897418977,
+              3.0655316292528156,
+              11.5326670917291
+            ]
+          },
+          {
+            "name": "rfl_mandalorian_pre_1",
+            "min": [
+              -19.345775246941372,
+              3.551700117838633,
+              9.347778327752863
+            ],
+            "max": [
+              -16.836941636200933,
+              3.9067965060406906,
+              11.952111071685074
+            ]
+          },
+          {
+            "name": "mandalorian_mesh",
+            "min": [
+              -18.666142724807955,
+              1.067418554727166,
+              10.700827077619667
+            ],
+            "max": [
+              -17.17863042715628,
+              4.146848166313889,
+              12.169223642767465
+            ]
+          },
+          {
+            "name": "mandalorian_asym_mesh",
+            "min": [
+              -19.587721691148086,
+              1.2674324189373825,
+              9.383174497669717
+            ],
+            "max": [
+              -17.1140764019175,
+              4.096516446174631,
+              12.096298399726045
+            ]
+          },
+          {
+            "name": "mandalorian_hand_l_mesh",
+            "min": [
+              -17.862379074012907,
+              3.0273144393232223,
+              11.96091287729532
+            ],
+            "max": [
+              -17.567166713016434,
+              3.3564069788522057,
+              12.323616992597287
+            ]
+          },
+          {
+            "name": "mandalorian_hand_r_mesh",
+            "min": [
+              -18.467459570776033,
+              3.1008158564274733,
+              11.546870435709343
+            ],
+            "max": [
+              -18.06498886189251,
+              3.377920314722129,
+              11.765316516595034
+            ]
+          }
+        ]
+      },
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 105279,
+        "triangles": 291602,
+        "rejections": 260,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2,
+          "reserved-actor": 1
+        }
+      },
+      "leases": 1,
+      "innerLeases": 1,
+      "logs": [
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "queued"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resolving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "loading"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "moving"
+        }
+      ]
+    },
+    {
+      "name": "04-run-c",
+      "phase": "Native Run → reserved assigned spot",
+      "baselineEvents": 0,
+      "admissions": 0,
+      "controller": {
+        "token": 1,
+        "pending": [
+          {
+            "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+            "accountId": "fixture-account-A",
+            "state": "moving"
+          }
+        ],
+        "active": 1,
+        "residents": 0
+      },
+      "geometry": {
+        "root": [
+          -18.394749800174424,
+          1.061649363842256,
+          10.748454550515143
+        ],
+        "native": {
+          "mode": "run",
+          "active": "native_run",
+          "pending": null,
+          "paused": false,
+          "disposed": false,
+          "reason": null,
+          "weights": {
+            "idle": 1,
+            "native_run": 1,
+            "enter_0": 1,
+            "enter_1": 1,
+            "enter_2": 1,
+            "enter_3": 1,
+            "exit": 1
+          },
+          "times": {
+            "idle": 0,
+            "native_run": 0.5000000000000007,
+            "enter_0": 0,
+            "enter_1": 0,
+            "enter_2": 0,
+            "enter_3": 0,
+            "exit": 0
+          },
+          "reserved": true,
+          "blending": false
+        },
+        "bounds": {
+          "min": [
+            -19.275415924303907,
+            1.3748003854409536,
+            9.633100470378789
+          ],
+          "max": [
+            -16.539155878138235,
+            4.235900494167733,
+            12.610643593020429
+          ]
+        },
+        "parts": [
+          {
+            "name": "pst_mandalorian_pre_1",
+            "min": [
+              -18.329206528938744,
+              2.4843380185673336,
+              11.503361649803
+            ],
+            "max": [
+              -18.102287189461656,
+              3.205766876127093,
+              11.834394100521411
+            ]
+          },
+          {
+            "name": "rfl_mandalorian_pre_1",
+            "min": [
+              -19.048902760256507,
+              3.5934018863501485,
+              9.633100470378789
+            ],
+            "max": [
+              -16.539155878138235,
+              4.002844153990877,
+              12.23202958371161
+            ]
+          },
+          {
+            "name": "mandalorian_mesh",
+            "min": [
+              -19.102917154702713,
+              1.3748003854409536,
+              10.56866832720217
+            ],
+            "max": [
+              -16.878152217404313,
+              4.235900494167733,
+              12.452200603087688
+            ]
+          },
+          {
+            "name": "mandalorian_asym_mesh",
+            "min": [
+              -19.275415924303907,
+              1.6625481838072145,
+              9.721261343432673
+            ],
+            "max": [
+              -16.81371717300551,
+              4.17521767398928,
+              12.38898228631431
+            ]
+          },
+          {
+            "name": "mandalorian_hand_l_mesh",
+            "min": [
+              -17.56046942339185,
+              3.1186134371929244,
+              12.251958318937529
+            ],
+            "max": [
+              -17.265685812997006,
+              3.4500135159155207,
+              12.610643593020429
+            ]
+          },
+          {
+            "name": "mandalorian_hand_r_mesh",
+            "min": [
+              -18.16678295930871,
+              3.183398307977719,
+              11.836206652832882
+            ],
+            "max": [
+              -17.763837869683353,
+              3.459633153933511,
+              12.054526599413482
+            ]
+          }
+        ]
+      },
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 109419,
+        "triangles": 326123,
+        "rejections": 260,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2,
+          "reserved-actor": 1
+        }
+      },
+      "leases": 1,
+      "innerLeases": 1,
+      "logs": [
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "queued"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resolving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "loading"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "moving"
+        }
+      ]
+    },
+    {
+      "name": "05-transition",
+      "phase": "Run → local pre-IK exit bridge → native idle",
+      "baselineEvents": 0,
+      "admissions": 0,
+      "controller": {
+        "token": 1,
+        "pending": [
+          {
+            "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+            "accountId": "fixture-account-A",
+            "state": "settling"
+          }
+        ],
+        "active": 1,
+        "residents": 0
+      },
+      "geometry": {
+        "root": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "native": {
+          "mode": "run",
+          "active": "exit",
+          "pending": "idle",
+          "paused": false,
+          "disposed": false,
+          "reason": null,
+          "weights": {
+            "idle": 1,
+            "native_run": 1,
+            "enter_0": 1,
+            "enter_1": 1,
+            "enter_2": 1,
+            "enter_3": 1,
+            "exit": 1
+          },
+          "times": {
+            "idle": 0,
+            "native_run": 0,
+            "enter_0": 0,
+            "enter_1": 0,
+            "enter_2": 0,
+            "enter_3": 0,
+            "exit": 0.0833320617675782
+          },
+          "reserved": true,
+          "blending": true
+        },
+        "bounds": {
+          "min": [
+            -19.38786232645482,
+            1.0548180059173604,
+            10.189010854108497
+          ],
+          "max": [
+            -16.60952877049619,
+            4.438771689321493,
+            12.573998303440533
+          ]
+        },
+        "parts": [
+          {
+            "name": "pst_mandalorian_pre_1",
+            "min": [
+              -18.289609038100483,
+              2.560550462328659,
+              11.629523451893853
+            ],
+            "max": [
+              -17.858881719377845,
+              3.0513385732718943,
+              12.205718414680506
+            ]
+          },
+          {
+            "name": "rfl_mandalorian_pre_1",
+            "min": [
+              -19.38786232645482,
+              2.8335118530512076,
+              10.189010854108497
+            ],
+            "max": [
+              -16.60952877049619,
+              4.378277097122091,
+              12.025540482672882
+            ]
+          },
+          {
+            "name": "mandalorian_mesh",
+            "min": [
+              -18.23810030564881,
+              1.0548180059173604,
+              11.031491920547257
+            ],
+            "max": [
+              -16.881187474309023,
+              4.438771689321493,
+              12.425611734653831
+            ]
+          },
+          {
+            "name": "mandalorian_asym_mesh",
+            "min": [
+              -19.241646117368706,
+              1.304940567201575,
+              10.206785074285884
+            ],
+            "max": [
+              -16.805833151114985,
+              4.220111536798776,
+              12.341200473414737
+            ]
+          },
+          {
+            "name": "mandalorian_hand_l_mesh",
+            "min": [
+              -17.34186335538227,
+              2.879382152113784,
+              12.12723478544031
+            ],
+            "max": [
+              -17.057907784760488,
+              3.095177722280198,
+              12.573998303440533
+            ]
+          },
+          {
+            "name": "mandalorian_hand_r_mesh",
+            "min": [
+              -18.208962990616232,
+              3.0147418956149403,
+              12.020124561475061
+            ],
+            "max": [
+              -17.82830066548552,
+              3.306554570748426,
+              12.282765075236922
+            ]
+          }
+        ]
+      },
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 112386,
+        "triangles": 352236,
+        "rejections": 260,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2,
+          "reserved-actor": 1
+        }
+      },
+      "leases": 1,
+      "innerLeases": 1,
+      "logs": [
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "queued"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resolving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "loading"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "moving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "settling"
+        }
+      ]
+    },
+    {
+      "name": "06-idle",
+      "phase": "Arrived → original native home idle",
+      "baselineEvents": 0,
+      "admissions": 1,
+      "controller": {
+        "token": 1,
+        "pending": [],
+        "active": 0,
+        "residents": 1
+      },
+      "geometry": {
+        "root": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "native": {
+          "mode": "idle",
+          "active": "idle",
+          "pending": null,
+          "paused": false,
+          "disposed": false,
+          "reason": null,
+          "weights": {
+            "idle": 1,
+            "native_run": 1,
+            "enter_0": 1,
+            "enter_1": 1,
+            "enter_2": 1,
+            "enter_3": 1,
+            "exit": 1
+          },
+          "times": {
+            "idle": 1.4249987284342425,
+            "native_run": 0,
+            "enter_0": 0,
+            "enter_1": 0,
+            "enter_2": 0,
+            "enter_3": 0,
+            "exit": 0
+          },
+          "reserved": true,
+          "blending": false
+        },
+        "bounds": {
+          "min": [
+            -19.40608850848256,
+            1.0690397605607014,
+            11.04641340281598
+          ],
+          "max": [
+            -16.995734813804983,
+            4.743034500219426,
+            12.222805942352839
+          ]
+        },
+        "parts": [
+          {
+            "name": "pst_mandalorian_pre_1",
+            "min": [
+              -18.350733977955073,
+              2.4449536064314836,
+              11.7065539951198
+            ],
+            "max": [
+              -18.126472739654744,
+              3.1141603717585027,
+              12.053569411299904
+            ]
+          },
+          {
+            "name": "rfl_mandalorian_pre_1",
+            "min": [
+              -19.40608850848256,
+              1.6108457770136744,
+              11.080506760465887
+            ],
+            "max": [
+              -17.507540553527175,
+              4.743034500219426,
+              11.511565010090433
+            ]
+          },
+          {
+            "name": "mandalorian_mesh",
+            "min": [
+              -18.536884224080328,
+              1.0690397605607014,
+              11.101085982520877
+            ],
+            "max": [
+              -16.995734813804983,
+              4.725974484078085,
+              12.111227297682662
+            ]
+          },
+          {
+            "name": "mandalorian_asym_mesh",
+            "min": [
+              -18.718484973503923,
+              1.2555213975006347,
+              11.071671835844805
+            ],
+            "max": [
+              -17.28290830089155,
+              4.266006871271755,
+              12.123062385219681
+            ]
+          },
+          {
+            "name": "mandalorian_hand_l_mesh",
+            "min": [
+              -17.511390911001598,
+              2.5786949160718025,
+              11.04641340281598
+            ],
+            "max": [
+              -17.265837962693027,
+              3.005898758374518,
+              11.289935121775526
+            ]
+          },
+          {
+            "name": "mandalorian_hand_r_mesh",
+            "min": [
+              -18.56378897681885,
+              2.6671233272546386,
+              11.96393986040451
+            ],
+            "max": [
+              -18.318601680791563,
+              3.090941475012466,
+              12.222805942352839
+            ]
+          }
+        ]
+      },
+      "modelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+      "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+      "outerScale": 2.0683816992742186,
+      "route": {
+        "reachable": true,
+        "authorship": "app-room-geometry",
+        "points": [
+          [
+            -19.288802522052322,
+            1.061649363842256,
+            9.887743938343924
+          ],
+          [
+            -18.20818388890596,
+            1.061649363842256,
+            10.928062817196409
+          ]
+        ],
+        "headings": [
+          -2.3371958609328045
+        ]
+      },
+      "entry": {
+        "verifiedSafe": true,
+        "position": [
+          -19.288802522052322,
+          1.061649363842256,
+          9.887743938343924
+        ],
+        "yaw": -2.3371958609328045,
+        "sourceDoorMesh": "kad_walldoor_03e_mesh",
+        "kind": "app-authored-safe-inner-threshold"
+      },
+      "destination": {
+        "verifiedSafe": true,
+        "position": [
+          -18.20818388890596,
+          1.061649363842256,
+          10.928062817196409
+        ],
+        "yaw": -2.3371958609328045
+      },
+      "room": {
+        "authorship": "app-room-geometry",
+        "roomScale": 0.72,
+        "roomMatrix": [
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          0,
+          0,
+          0,
+          0.72,
+          0,
+          -4.4035542189947705,
+          3.697358162376645,
+          -5.138077825446004,
+          1
+        ],
+        "floorTriangles": 140,
+        "solidTriangles": 25543,
+        "doorMesh": "kad_walldoor_03e_mesh",
+        "doorBounds": {
+          "min": [
+            -26.07532632699925,
+            1.0115103583457405,
+            6.132237493206404
+          ],
+          "max": [
+            -13.537928271018078,
+            6.753821605113286,
+            19.962065937165573
+          ]
+        },
+        "doorCenter": [
+          -19.806627299008664,
+          1.061649363842256,
+          13.047151715185988
+        ],
+        "normal": [
+          0.7427685362024374,
+          0,
+          -0.6695482817748759
+        ],
+        "tangent": [
+          0.6695482817748759,
+          0,
+          0.7427685362024374
+        ],
+        "camera": "App-authored fixture camera, not a recovered native camera"
+      },
+      "camera": {
+        "position": [
+          -8.789055225210388,
+          6.861649363842256,
+          9.508128340785785
+        ],
+        "target": [
+          -18.748493205479143,
+          1.061649363842256,
+          10.407903377770166
+        ],
+        "authorship": "APP fixture camera"
+      },
+      "checks": {
+        "floor": 112386,
+        "triangles": 352236,
+        "rejections": 260,
+        "reasons": {
+          "geo_misc_01_mesh_(1)": 92,
+          "home_ropepost_mesh_(3)": 42,
+          "kad_walldoor_03b_mesh": 36,
+          "home_ropepost_mesh_(3)_2": 28,
+          "home_ropepost_mesh_(2)": 20,
+          "home_ropepost_mesh_(2)_1": 20,
+          "kad_walldoor_03d_mesh": 15,
+          "holotable_base_mesh_1": 4,
+          "crate_a1_03_dtl_mesh_(1)": 2,
+          "reserved-actor": 1
+        }
+      },
+      "leases": 1,
+      "innerLeases": 1,
+      "logs": [
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "queued"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resolving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "loading"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "moving"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "settling"
+        },
+        {
+          "eventKey": "[\"fixture-account-A\",\"fixture-feed-1\",\"consecutive-complete-owned-addition\",\"fixture-revision-1\",\"fixture-revision-2\",\"THEMANDALORIAN\",\"deterministic-new-instance\"]",
+          "state": "resident"
+        }
+      ]
+    }
+  ],
+  "replay": {
+    "admissions": 1,
+    "residents": 1
+  },
+  "cleanup": {
+    "actors": 0,
+    "leases": 0,
+    "innerLeases": 0,
+    "disposedActors": 1,
+    "sharedTemplateIntact": true
+  },
+  "requests": [
+    "work/cantina-activation-arrivals/fixture.html",
+    "work/cantina-activation-arrivals/fixture.mjs",
+    "node_modules/three/build/three.module.js",
+    "node_modules/three/examples/jsm/loaders/GLTFLoader.js",
+    "node_modules/three/examples/jsm/utils/SkeletonUtils.js",
+    "cantina-activation-arrivals/evidence.js",
+    "cantina-activation-arrivals/controller.js",
+    "assets/cantina/mandalorian-locomotion/player.js",
+    "work/cantina-activation-arrivals/room-proof.mjs",
+    "assets/cantina/mandalorian-locomotion/manifest.json",
+    "assets/cantina/mandalorian-locomotion/rig.js",
+    "cantina-floor.js",
+    "cantina-layout.js",
+    "cantina-navigation.js",
+    "node_modules/three/examples/jsm/utils/BufferGeometryUtils.js",
+    "node_modules/three/build/three.core.js",
+    "assets/cantina/cantina.glb",
+    "assets/cantina/mandalorian-relaxed-walk/donor.json",
+    "assets/roster-room-source-evidence/catalogue.json",
+    "work/cantina-activation-arrivals/motion-bounds.json",
+    "assets/cantina/mandalorian-locomotion/mandalorian.glb",
+    "assets/cantina/mandalorian-locomotion/idle.json",
+    "assets/cantina/mandalorian-locomotion/native_run.json",
+    "assets/cantina/mandalorian-locomotion/enter_0.json",
+    "assets/cantina/mandalorian-locomotion/enter_1.json",
+    "assets/cantina/mandalorian-locomotion/enter_2.json",
+    "assets/cantina/mandalorian-locomotion/enter_3.json",
+    "assets/cantina/mandalorian-locomotion/exit.json"
+  ],
+  "errors": []
+}

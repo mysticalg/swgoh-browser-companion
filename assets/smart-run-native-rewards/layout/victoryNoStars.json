@@ -1,0 +1,343 @@
+{
+  "source": "victoryNoStars",
+  "widgets": [
+    {
+      "pathId": "-8455454560486610847",
+      "class": "UILocalizedLabel",
+      "name": "VictoryLabel",
+      "hierarchy": [
+        "ui.battlenostarvictoryui_view",
+        "UI Root",
+        "VictoryContainer",
+        "VictoryLabel"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        128
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        296.0,
+        512.0,
+        128.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 1,
+      "sprite": null,
+      "text": "Victory",
+      "fontSize": 60,
+      "fontRef": {
+        "m_FileID": 0,
+        "m_PathID": "-4637502315117887558"
+      },
+      "localizationKey": "BattleHudView_Victory",
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-7750477392059041552",
+      "class": "UIWidget",
+      "name": "VictoryContainer",
+      "hierarchy": [
+        "ui.battlenostarvictoryui_view",
+        "UI Root",
+        "VictoryContainer"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        590.0,
+        310.0,
+        100.0,
+        100.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": null,
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": null,
+      "flip": null,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "-610864310902975715",
+      "class": "UISprite",
+      "name": "BackgroundTopSprite",
+      "hierarchy": [
+        "ui.battlenostarvictoryui_view",
+        "UI Root",
+        "VictoryContainer",
+        "BackgroundTopSprite"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        31.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        297.0,
+        512.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 0,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    },
+    {
+      "pathId": "7894815691531171061",
+      "class": "UISprite",
+      "name": "BackgroundBottomSprite",
+      "hierarchy": [
+        "ui.battlenostarvictoryui_view",
+        "UI Root",
+        "VictoryContainer",
+        "BackgroundBottomSprite"
+      ],
+      "insideUIRoot": true,
+      "authoredPositionUI": [
+        0.0,
+        -31.0,
+        0.0
+      ],
+      "authoredScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "size": [
+        512,
+        64
+      ],
+      "pivot": 4,
+      "authoredRectTopLeft": [
+        384.0,
+        359.0,
+        512.0,
+        64.0
+      ],
+      "activeSelf": true,
+      "enabled": 1,
+      "color": {
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
+        "a": 1.0
+      },
+      "depth": 0,
+      "sprite": "message_bar",
+      "text": null,
+      "fontSize": null,
+      "fontRef": null,
+      "localizationKey": null,
+      "spriteType": 0,
+      "flip": 2,
+      "anchors": {
+        "leftAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "rightAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        },
+        "bottomAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 0.0,
+          "absolute": 0
+        },
+        "topAnchor": {
+          "target": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "relative": 1.0,
+          "absolute": 0
+        }
+      },
+      "coordinateStatus": "serialized reference pose; anchors/controller may resize or reposition; no native runtime layout measured"
+    }
+  ]
+}

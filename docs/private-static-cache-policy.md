@@ -1,0 +1,32 @@
+# Private immutable native asset headers — staged only
+
+`tools/prepare_private_static_cache_patch.py` prepares two narrowly scoped nginx files and an exact-byte rollback receipt. It does not access SSH, apply configuration, reload nginx, change the app/helper or send any request. The existing frontend release must finish its atomic boundary first; this is an independent follow-up.
+
+The owner attests that **every published `/starwars/assets/` path is byte-immutable**: each frontend updater rejects changing an existing path's bytes. The mutable index is outside that prefix. The earlier static transport audit found blanket `private, no-store` even on native assets/304s; this patch fixes revisit caching only. It does not claim the entire measured cold-room delay was caused by headers. First-time transfers, decoding and rendering remain separate costs; the status payload optimization is also separate.
+
+The known open-access snippet has exactly two original locations. The transform requires its complete exact original bytes and an independently supplied SHA. It changes **one** `add_header Cache-Control` value inside `location ^~ /starwars/`. The exact `/starwars` entry remains byte-for-byte no-store. All existing X-Robots, auth-off, proxy route, hidden upstream Cache-Control, buffering, limits and proxy-cache-bypass directives remain unchanged. No new location or routing precedence is introduced; add_header inheritance is not changed.
+
+An additional uniquely named HTTP-context map (`swgoh-published-assets-cache-v1.conf`, variable `$swgoh_published_assets_cache_control_v1`) returns:
+
+| Request/response | Cache-Control |
+| --- | --- |
+| GET/HEAD, status200/206/304, normalized URI under `/starwars/assets/`, no query | `private, max-age=31536000, immutable` |
+| Everything else | `private, no-store` |
+
+The map uses nginx's normalized `$uri` (not raw unnormalized request URI), `$is_args`, method and response status. APIs/status/session/history, index, mutable character-models aliases, local-native paths, queries, writes and error responses stay no-store. It does not enable nginx proxy/shared caching or cache request bodies, session data or dynamic responses. The existing `proxy_no_cache 1` and `proxy_cache_bypass 1` remain. The new map's default has no effects on any Laravel/SimCity/SF2 route because only the one existing SWGoH header references its variable. No public-cache directives or login gates are added.
+
+## Root-owned guarded apply plan
+
+1. After the frontend atomic release boundary, acquire the existing `/run/lock/swgoh-companion-install.lock`. Record current frontend index/override SHA, helper PID, open-mode/config/site hashes and eight saved-session metadata without printing credentials. No helper restart, account refresh or game calls are needed.
+2. Copy the actual current SWGoH snippet into a private root0700 work directory; independently hash the original. Run the preparer against that copy with `--snippet`, `--output` (private staging directory), and `--expected-snippet-sha256`. An unexpected/duplicate/absent/ambiguous location or any unrecognized directive fails closed; audit actual changes instead of relaxing the guard.
+3. Audit `nginx -T` privately: the dedicated snippet is included once in the intended existing server; `/etc/nginx/conf.d/*.conf` is included in **http context**; there is no existing map file or definition/reference of this exact variable. Do not put a map inside the existing server-context snippet. Keep nginx output private; it can contain unrelated route configuration. Verify the new map filename is absent, the original snippet is a regular non-symlink owned file, and full original site/snippet bytes match the captured hashes. Other websites/configuration files must not be touched.
+4. Run `nginx -t` on the untouched setup. Back up exact original snippet bytes plus ownership/mode and a receipt outside webroot; no original map exists. Install the new map first and then replace only the dedicated snippet using fsynced temporary files and atomic rename. Preserve original owner/mode. Never edit the actual combined site file or installer to accomplish this bounded update.
+5. Run `nginx -t` **before any reload**. If it fails, restore the exact original snippet and remove only the new map after checking its exact expected SHA; test the restored config. Do not reload an invalid config. If it passes, reload **nginx only**, never helper/systemd unit changes. If reload fails, restore both exact previous states, test and reload the old config.
+6. Read-only HEAD/GET verification should check one known published asset200/304 and an asset with query (no-store), missing asset404 (no-store), index (no-store), mutable manifest alias (no-store), and cached status if root permits (no-store). Confirm exactly one Cache-Control header per response, unchanged X-Robots and existing content encoding/Vary. No game endpoints, spending or refresh. Existing browser cache is reused only after a response with this policy has actually been received; this cannot retroactively cache prior no-store responses.
+7. Verify helper PID, open marker, frontend index/override, existing site/unit/environment bytes and eight saved accounts remain as captured. Active jobs may legitimately append history; this patch does not read/copy/restore their data. Store only a redacted result. A measured bounded revisit can be done separately after the first cache fill; don't promise an unmeasured cold-load speedup.
+
+## Exact rollback
+
+Under the same installation lock, compare current snippet and dedicated map against the receipt's after/map SHA. Refuse to overwrite unexpected concurrent changes. `rollback()` verifies the current transformed snippet and restores the original exact bytes, not a regenerated approximation. Atomically restore the original snippet; remove **only** the new map if its bytes match the receipt. Run `nginx -t`, then reload nginx. Do not remove other maps/configs, touch app assets, reset account state or restart helper. The original private,no-store behavior resumes; already cached immutable asset bytes remain safe because their old paths cannot change.
+
+The included tests prove exact original-installer match, single-header-only mutation, unchanged header inheritance/proxy bypass, denied API/alias/query/error/write cases, malformed/duplicate/ambiguous snippets, repeat preparation collisions and byte-exact guarded rollback. They are offline fixture tests, not a claim of deployed headers or measured browser cache hits.

@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {execFileSync} from 'node:child_process';
+test('approved C1 speaks through the production runtime, native skins, exact receipts and one shared context',{skip:process.env.RUN_CANTINA_APPROVED_C1!=='1'},async()=>{
+ execFileSync(process.execPath,['tools/check_cantina_approved_c1_factory.mjs'],{env:process.env,timeout:240000,maxBuffer:4*1024**2});
+ const mode=process.env.C1_SELECTED_PUBLICATION==='1'?'selected':'legacy',r=JSON.parse(await fs.readFile(`work/cantina-approved-c1/${mode}/report.json`));assert(r.passed);assert.equal(r.checks.generated.length,3);assert.equal(r.checks.contexts,1);assert(r.checks.sameFactoryRuntime);assert(r.checks.muteRestoreNoReplay);assert(r.checks.renderedRootsUnchanged);for(const line of r.checks.generated){assert(line.naturalEnd);assert.equal(line.playbackRate,1);}for(const gap of r.checks.gaps)assert(gap.captionGapMs>=750&&gap.noOverlap);assert.deepEqual(r.errors,[]);assert.deepEqual(r.failures,[]);assert.deepEqual(r.blocked,[]);
+});

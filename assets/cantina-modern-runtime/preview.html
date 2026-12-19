@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modern room runtime fixture</title>
+<style>html,body{margin:0;background:#17151c;color:#fff;font:13px system-ui}canvas{display:block}#note{position:absolute;left:8px;top:8px;max-width:620px;background:#10101cdd;padding:8px;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"/fixture/vendor/three.module.js"}}</script></head><body><div id="note">Loading original Modern room runtime…</div>
+<script type="module">
+import * as THREE from 'three';
+import {createModernCantinaRoom} from './room.mjs';
+const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.setClearColor(0x17151c);document.body.append(renderer.domElement);
+const scene=new THREE.Scene(),packageBase=new URL('../../',import.meta.url);
+const resolveAsset=path=>new URL(path,packageBase);
+try{
+ const room=await createModernCantinaRoom({THREE,resolveAsset});scene.add(room.root);
+ const camera=room.getCameras().find(c=>c.id==='review-arc10').camera;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ function render(time){room.update(time);renderer.render(scene,camera);}
+ render(0);
+ window.fixture={ready:true,THREE,room,scene,camera,renderer,render,resolveAsset,createModernCantinaRoom};
+ const d=room.getDiagnostics();document.getElementById('note').textContent='Original Modern room + native generic bone curves. Review camera +10°. Main shader equations translated; engine lightmap multiplier, unsupported shaders, particles, Humanoid muscles and runtime content remain explicit gaps. Draws '+renderer.info.render.calls+' / tracks '+d.tracksApplied;
+}catch(error){window.fixture={ready:false,error:String(error)};document.getElementById('note').textContent=String(error);throw error;}
+</script></body></html>

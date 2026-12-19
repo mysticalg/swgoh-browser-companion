@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "measuredAt": "2026-12-13T15:05:57.151Z",
+  "destination": "configured private deployment; origin intentionally omitted",
+  "requestCount": 6,
+  "requestBudget": 6,
+  "staticOnly": true,
+  "authenticationSent": false,
+  "apiRequests": 0,
+  "rows": [
+    {
+      "label": "native-model-manifest",
+      "method": "GET",
+      "staticPath": "character-models/manifest.json",
+      "conditionalHeader": null,
+      "status": 200,
+      "ttfbMs": 281.06,
+      "bodyMs": 34.9,
+      "totalMs": 315.96,
+      "decodedBodyBytes": 119812,
+      "declaredContentLength": null,
+      "sha256": "cd402b0b50b6991ac3a2e7c9d668ceeb57373e171f7c5edafe9ad036db5b6a3c",
+      "headers": {
+        "cacheControl": "private, no-store",
+        "etag": null,
+        "lastModified": "Sun, 13 Dec 2026 09:02:54 GMT",
+        "contentEncoding": "br",
+        "contentType": "application/json",
+        "vary": null,
+        "age": null
+      }
+    },
+    {
+      "label": "native-model-manifest-revalidate",
+      "method": "GET",
+      "staticPath": "character-models/manifest.json",
+      "conditionalHeader": "If-Modified-Since",
+      "status": 304,
+      "ttfbMs": 55.25,
+      "bodyMs": 0.07,
+      "totalMs": 55.32,
+      "decodedBodyBytes": 0,
+      "declaredContentLength": null,
+      "sha256": null,
+      "headers": {
+        "cacheControl": "private, no-store",
+        "etag": null,
+        "lastModified": null,
+        "contentEncoding": null,
+        "contentType": null,
+        "vary": null,
+        "age": null
+      }
+    },
+    {
+      "label": "native-original-glb",
+      "method": "GET",
+      "staticPath": "character-models/ahsoka-ab235338257dbbb8.glb",
+      "conditionalHeader": null,
+      "status": 200,
+      "ttfbMs": 131.5,
+      "bodyMs": 113.3,
+      "totalMs": 244.79,
+      "decodedBodyBytes": 451880,
+      "declaredContentLength": 451880,
+      "sha256": "ab235338257dbbb88e118a02e45099f76afc4e14b290076d52bd672640a2854b",
+      "headers": {
+        "cacheControl": "private, no-store",
+        "etag": null,
+        "lastModified": "Sun, 13 Dec 2026 09:02:53 GMT",
+        "contentEncoding": null,
+        "contentType": "model/gltf-binary",
+        "vary": null,
+        "age": null
+      },
+      "matchesPublishedSha256": true
+    },
+    {
+      "label": "native-original-glb-revalidate",
+      "method": "GET",
+      "staticPath": "character-models/ahsoka-ab235338257dbbb8.glb",
+      "conditionalHeader": "If-Modified-Since",
+      "status": 304,
+      "ttfbMs": 49.24,
+      "bodyMs": 0.06,
+      "totalMs": 49.3,
+      "decodedBodyBytes": 0,
+      "declaredContentLength": null,
+      "sha256": null,
+      "headers": {
+        "cacheControl": "private, no-store",
+        "etag": null,
+        "lastModified": null,
+        "contentEncoding": null,
+        "contentType": null,
+        "vary": null,
+        "age": null
+      }
+    },
+    {
+      "label": "native-cycle-gzip",
+      "method": "GET",
+      "staticPath": "assets/roster-room-animated-idles/cycles/ahsoka.f32.gz",
+      "conditionalHeader": null,
+      "status": 200,
+      "ttfbMs": 114.81,
+      "bodyMs": 24.42,
+      "totalMs": 139.22,
+      "decodedBodyBytes": 28632,
+      "declaredContentLength": 28632,
+      "sha256": "b2a978a159f4fb140ed86281c1b955601d308cf33c565c58b7503a30f79b86dc",
+      "headers": {
+        "cacheControl": "private, no-store",
+        "etag": null,
+        "lastModified": "Sun, 13 Dec 2026 14:17:22 GMT",
+        "contentEncoding": null,
+        "contentType": "application/gzip",
+        "vary": null,
+        "age": null
+      },
+      "matchesLocalPinnedSha256": true
+    },
+    {
+      "label": "native-cycle-gzip-revalidate",
+      "method": "GET",
+      "staticPath": "assets/roster-room-animated-idles/cycles/ahsoka.f32.gz",
+      "conditionalHeader": "If-Modified-Since",
+      "status": 304,
+      "ttfbMs": 61.76,
+      "bodyMs": 0.03,
+      "totalMs": 61.79,
+      "decodedBodyBytes": 0,
+      "declaredContentLength": null,
+      "sha256": null,
+      "headers": {
+        "cacheControl": "private, no-store",
+        "etag": null,
+        "lastModified": null,
+        "contentEncoding": null,
+        "contentType": null,
+        "vary": null,
+        "age": null
+      }
+    }
+  ],
+  "localSourceEvidence": {
+    "installerBlanketNoStore": true,
+    "installerHidesUpstreamCacheControl": true,
+    "installerProxyBufferingOff": true,
+    "accessRemovalMentionsCachePolicy": false
+  },
+  "limitations": [
+    "Three asset samples, serial Node transport; no full-renderer or bandwidth benchmark.",
+    "TTFB includes DNS/TLS/connection work where needed; body timing includes decoding/copying.",
+    "Decoded bytes and declared wire Content-Length are distinct when compression is active.",
+    "No status poll or account/game operation; this does not establish the complete cause of the reported 411-second cold roster."
+  ]
+}

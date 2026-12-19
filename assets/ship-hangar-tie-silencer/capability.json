@@ -1,0 +1,184 @@
+{
+  "schema": "exact-tie-silencer-capability/1",
+  "baseCommit": "5ce9bff6fdeec32948d6c858eb5514ac12fda1f1",
+  "definition": {
+    "id": "TIESILENCER",
+    "type": 2,
+    "unitPrefab": "unit.tie_silencer_pre",
+    "nameKey": "UNIT_TIESILENCER_NAME"
+  },
+  "definitionSourceSha256": "74acc1c9cbaf5a3310dae415282b5f4faf43a115bdd1debf7ba3bb2fcc5a12f8",
+  "model": {
+    "key": "tie_silencer",
+    "prefab": "unit.tie_silencer_pre",
+    "bundle": "tie_silencer_pre",
+    "bundleSha256": "5347505661d1b4d5f039d0526667b1a112dc16beb04b920e182071e8297aaa98",
+    "assetFile": "CAB-5ddff847fb2ec3f11d5f9ae44441da80",
+    "file": "models/tie_silencer.glb",
+    "sha256": "ace49c8f3b6914c71f18d02c2a2f3fe137c420c75d7c9376b2d3ffd7aa9dbb61",
+    "bytes": 124216,
+    "vertices": 2648,
+    "meshes": 3,
+    "bounds": {
+      "min": [
+        -0.6857060088431979,
+        -0.3032460335661611,
+        -1.904204364175996
+      ],
+      "max": [
+        0.6857232512744531,
+        0.3736481010843491,
+        1.0300632246569563
+      ]
+    },
+    "hullBounds": {
+      "min": [
+        -0.6857060088431979,
+        -0.3032460335661611,
+        -1.904204364175996
+      ],
+      "max": [
+        0.6857232512744531,
+        0.3736481010843491,
+        1.0300632246569563
+      ]
+    },
+    "materialShaders": [
+      "Custom/MatCap/Master Lit Ship",
+      "Custom/Unlit/Texture (Additive)"
+    ],
+    "pose": "original-prefab-reference-static",
+    "originalSourceUnitScale": 1,
+    "normalization": null
+  },
+  "ready": true,
+  "readiness": "Original complete rigid reference hull with exact pinned Master Lit Ship shader; optional unproved COLOR flames omitted",
+  "ownedAssets": [
+    {
+      "file": "models/tie_silencer.glb",
+      "sha256": "ace49c8f3b6914c71f18d02c2a2f3fe137c420c75d7c9376b2d3ffd7aa9dbb61"
+    },
+    {
+      "file": "textures/34f9ebff8bc4dc901b05fa51e9665bb3c59b1035be7da8ead82fc0eb76c660ca.png",
+      "sha256": "34f9ebff8bc4dc901b05fa51e9665bb3c59b1035be7da8ead82fc0eb76c660ca"
+    },
+    {
+      "file": "textures/4d76d4c65f25308fb3a775af2fca75619fb71b9afe14585b31d5218aa1df7a8d.png",
+      "sha256": "4d76d4c65f25308fb3a775af2fca75619fb71b9afe14585b31d5218aa1df7a8d"
+    }
+  ],
+  "sharedBaseTextures": [
+    {
+      "file": "textures/23fde1e246891cf4d84f0551238cd0f440d10321ab785b326c20b8d9a99d50c8.png",
+      "sha256": "23fde1e246891cf4d84f0551238cd0f440d10321ab785b326c20b8d9a99d50c8",
+      "dependency": {
+        "path": "assets/ship-hangar/textures/23fde1e246891cf4d84f0551238cd0f440d10321ab785b326c20b8d9a99d50c8.png",
+        "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+        "gitBlobSha256": "23fde1e246891cf4d84f0551238cd0f440d10321ab785b326c20b8d9a99d50c8",
+        "workingSha256": "23fde1e246891cf4d84f0551238cd0f440d10321ab785b326c20b8d9a99d50c8",
+        "textNewlinesOnlyMayDiffer": false
+      }
+    },
+    {
+      "file": "textures/f2f706ecfd1323382586a197e80205394043a18509c9aa0292bd76a4cb9070e3.png",
+      "sha256": "f2f706ecfd1323382586a197e80205394043a18509c9aa0292bd76a4cb9070e3",
+      "dependency": {
+        "path": "assets/ship-hangar/textures/f2f706ecfd1323382586a197e80205394043a18509c9aa0292bd76a4cb9070e3.png",
+        "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+        "gitBlobSha256": "f2f706ecfd1323382586a197e80205394043a18509c9aa0292bd76a4cb9070e3",
+        "workingSha256": "f2f706ecfd1323382586a197e80205394043a18509c9aa0292bd76a4cb9070e3",
+        "textNewlinesOnlyMayDiffer": false
+      }
+    },
+    {
+      "file": "textures/1f2b5ac0390db9c8cde63f44792e057621c9b77cf445c121b51ea3f552141bad.png",
+      "sha256": "1f2b5ac0390db9c8cde63f44792e057621c9b77cf445c121b51ea3f552141bad",
+      "dependency": {
+        "path": "assets/ship-hangar/textures/1f2b5ac0390db9c8cde63f44792e057621c9b77cf445c121b51ea3f552141bad.png",
+        "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+        "gitBlobSha256": "1f2b5ac0390db9c8cde63f44792e057621c9b77cf445c121b51ea3f552141bad",
+        "workingSha256": "1f2b5ac0390db9c8cde63f44792e057621c9b77cf445c121b51ea3f552141bad",
+        "textNewlinesOnlyMayDiffer": false
+      }
+    },
+    {
+      "file": "textures/80f594ffca462965798dc9ec93430e7ce3294be666da795b0ac1b406ecba81ca.png",
+      "sha256": "80f594ffca462965798dc9ec93430e7ce3294be666da795b0ac1b406ecba81ca",
+      "dependency": {
+        "path": "assets/ship-hangar/textures/80f594ffca462965798dc9ec93430e7ce3294be666da795b0ac1b406ecba81ca.png",
+        "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+        "gitBlobSha256": "80f594ffca462965798dc9ec93430e7ce3294be666da795b0ac1b406ecba81ca",
+        "workingSha256": "80f594ffca462965798dc9ec93430e7ce3294be666da795b0ac1b406ecba81ca",
+        "textNewlinesOnlyMayDiffer": false
+      }
+    }
+  ],
+  "prefabSourceFile": "source/prefab.json",
+  "prefabSourceSha256": "350e1e3e011ce473fa2647adf286fdeeb4bbac358d7d1efae7e908086fb32203",
+  "definitionProofFile": "source/unitdef.json",
+  "definitionProofSha256": "4ff8737eda162c1de5ac13f3f92c5fa78494d3bfbbb9f931bb5ff1c9ebe24411",
+  "dependencies": {
+    "tools/ship_hangar_export.py": {
+      "path": "tools/ship_hangar_export.py",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "72adc7828b8abff4e406a7b0cf22dec7657103c363631c5de6be0841108efa10",
+      "workingSha256": "72adc7828b8abff4e406a7b0cf22dec7657103c363631c5de6be0841108efa10",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "tools/ship_hangar_source.py": {
+      "path": "tools/ship_hangar_source.py",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "8bd4e9496d534d296a9b00c3b4f2954c3e93202bff034ea6b0f39b0f97005fab",
+      "workingSha256": "8bd4e9496d534d296a9b00c3b4f2954c3e93202bff034ea6b0f39b0f97005fab",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "tools/extract_cantina_assets.py": {
+      "path": "tools/extract_cantina_assets.py",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "b758b6b9857c3f00674d7a02df9a35aaf525fb65415237e9d16aea719a201978",
+      "workingSha256": "ff07c9dcde6f76454368e9a40b83f43fc0fcf31c8640d22ce404572e81120ffc",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "ship-hangar/view.mjs": {
+      "path": "ship-hangar/view.mjs",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "4c7ebf2b94dbcfe3fc4e6afbf93f13fbaa9b0562e263e3b7c9c9a162e8c6eb08",
+      "workingSha256": "4c7ebf2b94dbcfe3fc4e6afbf93f13fbaa9b0562e263e3b7c9c9a162e8c6eb08",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "ship-hangar/materials.mjs": {
+      "path": "ship-hangar/materials.mjs",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "e552652cf0cbe214c743610e6ff039850390dd6b8903c3920448390e2d8b3368",
+      "workingSha256": "e552652cf0cbe214c743610e6ff039850390dd6b8903c3920448390e2d8b3368",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "ship-hangar/projection.mjs": {
+      "path": "ship-hangar/projection.mjs",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "0b4e75a3739079a0d455fc21a4dabed2484dacd7a4acb08a70828d55c0772292",
+      "workingSha256": "0b4e75a3739079a0d455fc21a4dabed2484dacd7a4acb08a70828d55c0772292",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "assets/ship-hangar/catalogue.json": {
+      "path": "assets/ship-hangar/catalogue.json",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "fd5612b6ba6bd6f0b9bcccf80485d38eb511d6592d23025ecb2e1969f8eb13ec",
+      "workingSha256": "fd5612b6ba6bd6f0b9bcccf80485d38eb511d6592d23025ecb2e1969f8eb13ec",
+      "textNewlinesOnlyMayDiffer": true
+    },
+    "assets/ship-hangar/shader-source/catalogue.json": {
+      "path": "assets/ship-hangar/shader-source/catalogue.json",
+      "commit": "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae",
+      "gitBlobSha256": "2a5e17b566516c5bad1f3e84fdf18415c08def9657804b723e2a8de8446fec9d",
+      "workingSha256": "2a5e17b566516c5bad1f3e84fdf18415c08def9657804b723e2a8de8446fec9d",
+      "textNewlinesOnlyMayDiffer": true
+    }
+  },
+  "upstreamCommits": [
+    "c3b8aeb6b881648fc38e6c14e2c5af177bc084db",
+    "f96d4f14cb53b23a1bc1d1a92783e0266d3db3ae"
+  ],
+  "runtime": "Inject original createHangarCache/native material factory; no renderer/context/timer/account source created",
+  "sourceDomain": "Original Unity prefab units, Fz once, native UV numbers; old raw/Gamma texture/shader/output contract unchanged"
+}

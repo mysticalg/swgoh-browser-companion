@@ -1,0 +1,151 @@
+{
+  "schema": "cantina-modern-matcap-context/1",
+  "sceneSpecSha256": "aa715118ac31d1cc748de516a9422d5859a219970299edff22589d33e4e6acd1",
+  "engineGlobalsCatalogueSha256": "4a7cbaf82e274fb83d6a6f83d9fce0aaadf0ef0d23f7c4db9b95c8502c1858d6",
+  "homeStateCatalogueSha256": "399460e1fe78b6ca948458f4ffdd739cda5b808ef4c020d461796cd2524947e5",
+  "projectColorSpace": {
+    "object": "1",
+    "type": "PlayerSettings",
+    "field": "m_ActiveColorSpace",
+    "value": 0,
+    "domain": "UnityEngine.ColorSpace.Gamma",
+    "objectSha256": "e5c870e720d2d739c4b092e4a186017ea8d7158b8bfc7af98d8bdea4fdcf5c73",
+    "fieldObjectByteOffset": 272,
+    "fieldFileByteOffset": 1584,
+    "fieldBytesHex": "00000000",
+    "parser": "UnityPy 1.25.4 version schema, prefix through selected int field only"
+  },
+  "authoredAmbient": {
+    "m_AmbientSkyColor": {
+      "r": 0.15533395111560822,
+      "g": 0.15533395111560822,
+      "b": 0.21383637189865112,
+      "a": 1.0
+    },
+    "m_AmbientEquatorColor": {
+      "r": 0.11400000005960464,
+      "g": 0.125,
+      "b": 0.13300000131130219,
+      "a": 1.0
+    },
+    "m_AmbientGroundColor": {
+      "r": 0.04699999839067459,
+      "g": 0.0430000014603138,
+      "b": 0.03500000014901161,
+      "a": 1.0
+    },
+    "m_AmbientIntensity": 1.0,
+    "m_AmbientMode": 3,
+    "m_AmbientProbe": {
+      "sh[ 0]": 0.0,
+      "sh[ 1]": 0.0,
+      "sh[ 2]": 0.0,
+      "sh[ 3]": 0.0,
+      "sh[ 4]": 0.0,
+      "sh[ 5]": 0.0,
+      "sh[ 6]": 0.0,
+      "sh[ 7]": 0.0,
+      "sh[ 8]": 0.0,
+      "sh[ 9]": 0.0,
+      "sh[10]": 0.0,
+      "sh[11]": 0.0,
+      "sh[12]": 0.0,
+      "sh[13]": 0.0,
+      "sh[14]": 0.0,
+      "sh[15]": 0.0,
+      "sh[16]": 0.0,
+      "sh[17]": 0.0,
+      "sh[18]": 0.0,
+      "sh[19]": 0.0,
+      "sh[20]": 0.0,
+      "sh[21]": 0.0,
+      "sh[22]": 0.0,
+      "sh[23]": 0.0,
+      "sh[24]": 0.0,
+      "sh[25]": 0.0,
+      "sh[26]": 0.0
+    },
+    "m_UseRadianceAmbientProbe": false
+  },
+  "homeEnvironmentPolicy": {
+    "setupRva": "0x1c700b0",
+    "handleTypeTestSlotRva": "0x5862770",
+    "sceneHandleClass": "RC.SceneResourceHandle",
+    "sceneHandleTypeIndex": 14007,
+    "sceneBranchRva": "0x1c70782",
+    "sceneLookupCallRva": "0x1c7079c",
+    "transferCallRva": "0x1c707bc",
+    "transferMethod": "SceneUtil.TransferToMainGlobalSettings",
+    "transferRva": "0xcb72f0",
+    "mainSceneName": {
+      "slotRva": "0x5900890",
+      "encodedUsage": "0xa000d0c9",
+      "literalIndex": 26724,
+      "metadataByteOffset": 1026634,
+      "utf8Hex": "6d61696e",
+      "value": "main"
+    },
+    "order": [
+      "remember caller active scene",
+      "lazily snapshot original main fog/ambient",
+      "read requested scene fog/ambient",
+      "apply that snapshot to main",
+      "restore caller active scene"
+    ],
+    "sceneFogProfile": "scene-authored",
+    "sceneBranchCallsEnvironmentApplyFog": false,
+    "prefabBranchApplyFogCallRva": "0x1c70725",
+    "prefabFogProfile": "environment-authored",
+    "snapshotRva": "0xcb76e0",
+    "applySnapshotRva": "0xcb7900",
+    "copiedFields": [
+      "fog",
+      "fogColor",
+      "fogMode",
+      "fogDensity",
+      "fogStartDistance",
+      "fogEndDistance",
+      "ambientLight"
+    ],
+    "restoreApi": "SceneUtil.RestoreOriginalMainGlobalSettings",
+    "restoreRva": "0xcb7230",
+    "homeReleaseRestoreOrdering": "HomeBaseView.OnRelease restores cached prefab EnvironmentComponent/ShadowComponent when present; no direct SceneUtil restore call found in that method. Broader view/scene cleanup ordering remains unproved.",
+    "profiles": {
+      "scene-authored": {
+        "enabled": true,
+        "mode": 1,
+        "start": 6.0,
+        "end": 60.0,
+        "density": 0.009999999776482582,
+        "color": [
+          0.16057655215263367,
+          0.1426960676908493,
+          0.24528300762176514
+        ]
+      },
+      "environment-authored": {
+        "enabled": true,
+        "mode": 1,
+        "start": 0.0,
+        "end": 80.0,
+        "density": 1.0,
+        "color": [
+          0.16470588743686676,
+          0.21176472306251526,
+          0.16862745583057404
+        ]
+      }
+    },
+    "ambientLightSceneAuthored": {
+      "r": 0.15533395111560822,
+      "g": 0.15533395111560822,
+      "b": 0.21383637189865112,
+      "a": 1.0
+    }
+  },
+  "limits": [
+    "Authored ambientLight and transfer ordering do not prove currently packed unity_SH* vectors, forward key/point lights or runtime overrides.",
+    "Shader712 has no compiled fog path in these selected variants. Do not inject another fog stage.",
+    "Fixed review SH/key values in fixture are explicitly APP inputs. Final native backbuffer/output transfer is not established."
+  ]
+}

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {build,preview} from 'vite';
+import {chromium} from './browser-test-support.js';
+test('native adapter uses injected context/settings and actual WAV graph offline without speaker playback',{timeout:120000},async()=>{
+ const root=fileURLToPath(new URL('../',import.meta.url)),work=new URL('../work/quest-toast-audio-runtime/',import.meta.url);await fs.mkdir(work,{recursive:true});
+ await build({configFile:false,root,base:'/',logLevel:'error',build:{outDir:'work/quest-toast-audio-runtime-build',emptyOutDir:true,rollupOptions:{input:fileURLToPath(new URL('./fixtures/quest-toast-audio-runtime/index.html',import.meta.url))}}});
+ const server=await preview({configFile:false,root,build:{outDir:'work/quest-toast-audio-runtime-build'},preview:{host:'127.0.0.1',port:0},logLevel:'error'}),base=server.resolvedUrls.local[0].replace(/\/$/,'');let browser;const errors=[],blocked=[];
+ try{
+  browser=await chromium.launch({channel:process.env.QUEST_TOAST_AUDIO_RUNTIME_BROWSER||'msedge',headless:true,args:['--renderer-process-limit=1']});const page=await browser.newPage();
+  page.on('pageerror',e=>errors.push(String(e)));page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
+  await page.route('**/*',route=>{const r=route.request();if(r.method()!=='GET'||!r.url().startsWith(base+'/')||r.url().includes('/api/')){blocked.push(r.url());return route.abort();}return route.continue();});
+  await page.goto(base+'/tests/fixtures/quest-toast-audio-runtime/');await page.waitForFunction(()=>questAudioFixture?.ready);
+  assert.equal(await page.evaluate(async()=>{questAudioFixture.context(false);return questAudioFixture.play(3785449956);}),false);
+  assert.equal((await page.evaluate(()=>questAudioFixture.state())).snapshot.voices,0);
+  assert.equal((await page.evaluate(()=>questAudioFixture.state())).liveContexts,0);
+  await page.evaluate(()=>{questAudioFixture.context(true);questAudioFixture.dispatch(3785449956,'bridge');});await page.waitForFunction(()=>questAudioFixture.state().snapshot.voices===1);
+  await page.evaluate(()=>questAudioFixture.enabled(false));assert.equal((await page.evaluate(()=>questAudioFixture.state())).snapshot.voices,0);
+  await page.evaluate(()=>questAudioFixture.enabled(true));assert.equal(await page.evaluate(()=>questAudioFixture.play(3785449956,'bridge')),false);
+  await page.evaluate(()=>questAudioFixture.session());
+  await page.evaluate(async()=>{await questAudioFixture.play(3075011753,'complete');await questAudioFixture.play(3785449956,'intro');await questAudioFixture.play(712340649,'outro');await questAudioFixture.play(774923230,'progress');questAudioFixture.time(.25);await questAudioFixture.play(210683367,'progress');});
+  const graph=await page.evaluate(()=>questAudioFixture.state());assert.equal(graph.sources.length,6);assert.equal(graph.master,.44999998807907104);assert.ok(graph.sources.slice(0,3).every(s=>s.starts[0][0]===.05&&s.stops.length===0));assert.equal(graph.sources[5].stops.at(-1)[0],.25);assert.equal(graph.sources[3].stops.length,0);assert.equal(graph.sources[4].stops.length,0);
+  const rendered=await page.evaluate(()=>questAudioFixture.render());assert.equal(rendered.finite,true);assert.ok(rendered.rms>0&&rendered.peak>0&&rendered.peak<1&&rendered.tail>0);assert.equal(rendered.length,144000);
+  await page.evaluate(()=>questAudioFixture.session());await page.evaluate(()=>questAudioFixture.play(3075011753,'visible'));await page.evaluate(()=>questAudioFixture.hidden(true));assert.equal((await page.evaluate(()=>questAudioFixture.state())).snapshot.voices,0);
+  assert.equal(await page.evaluate(()=>questAudioFixture.play(3785449956,'hidden')),false);await page.evaluate(()=>questAudioFixture.hidden(false));assert.equal(await page.evaluate(()=>questAudioFixture.play(3785449956,'hidden')),false);
+  await page.evaluate(()=>questAudioFixture.play(3785449956,'before-modal'));await page.evaluate(()=>questAudioFixture.modal(true));await page.waitForFunction(()=>questAudioFixture.state().snapshot.voices===0);await page.evaluate(()=>questAudioFixture.modal(false));
+  await page.evaluate(()=>questAudioFixture.play(3785449956,'before-mode'));await page.evaluate(()=>questAudioFixture.mode('battle'));assert.equal((await page.evaluate(()=>questAudioFixture.state())).snapshot.voices,0);
+  await page.evaluate(()=>{questAudioFixture.mode('menu');questAudioFixture.volume(.2);});assert.ok(Math.abs((await page.evaluate(()=>questAudioFixture.state())).master-.2)<.000001);
+  await page.evaluate(()=>{questAudioFixture.destroy();questAudioFixture.dispatch(3785449956,'after-destroy');});const final=await page.evaluate(()=>questAudioFixture.state());assert.equal(final.snapshot.voices,0);assert.equal(final.snapshot.destroyed,true);assert.equal(final.liveContexts,0);assert.equal(final.resumeCalls,0);
+  await page.evaluate(async()=>{questAudioFixture.session();await questAudioFixture.displayedBurst();});
+  await page.waitForFunction(()=>document.querySelectorAll('.questtoast').length===3);
+  await page.waitForFunction(()=>questAudioFixture.state().sources.filter(s=>Math.abs(s.pitch-1.422406)<.0001).length===2&&questAudioFixture.state().sources.filter(s=>Math.abs(s.pitch-1.551145)<.0001).length===2);
+  await page.waitForFunction(()=>questAudioFixture.state().sources.some(s=>s.mediaDuration<.066&&s.stops.length===2));
+  const displayed=await page.evaluate(()=>({states:[...document.querySelectorAll('.questtoast')].map(n=>({kind:n.dataset.state,phase:n.dataset.phase,visible:n.checkVisibility()})),audio:questAudioFixture.state()}));assert.deepEqual(displayed.states.map(x=>x.kind),['progress','complete','claim-unmet']);assert.ok(displayed.states.every(x=>x.visible));assert.equal(displayed.audio.liveContexts,0);assert.equal(displayed.audio.resumeCalls,0);assert.ok(displayed.audio.sources.some(s=>s.mediaDuration<.066&&s.stops.length===2));await page.evaluate(()=>questAudioFixture.destroy());
+  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
+  await fs.writeFile(new URL('browser-report.json',work),JSON.stringify({passed:true,graph,rendered,final,displayed,errors,blocked,scope:'OfflineAudioContext only; no new/resumed live context or speaker output'},null,2));
+ }finally{await browser?.close();server.httpServer.closeAllConnections();await new Promise(resolve=>server.httpServer.close(resolve));}
+});

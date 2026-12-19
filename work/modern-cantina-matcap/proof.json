@@ -1,0 +1,459 @@
+{
+  "sourceManifest": {
+    "tests/fixtures/modern-cantina-matcap.html": "ad434023ac52ebdab3cf694cbe262d32b21ee7d5abc65d1a3cefbb28eb1e5508",
+    "tests/fixtures/modern-cantina-matcap.mjs": "2e95d15b40e08302f3018e859fc5c588d22d5e604a3230d86b7e94f9a2b66227",
+    "tools/check_modern_cantina_matcap.mjs": "6560cab70481ca5d7514c793eedaf81ef2fcaaeeeac3be901f50fb541f8216fb",
+    "modern-cantina-matcap.js": "cf846581d44781859a3bc21cc6cb876be93b4baca26aba9534ff657b43601e04",
+    "modern-cantina-cached-room.js": "716d892bef92cbd31e979b4fc31ec8d2cf9fc2259d96504c27e20e7160b37892",
+    "assets/cantina-modern-matcap/adapter.mjs": "c203e27581fdcd00c064f3aad32433891570dedbd7abee1091201abc0e731846",
+    "assets/cantina-modern-matcap/source.json": "1dbdadd43f88fea55a830ffd4d56f127e83f6adfbb38b6df8e8763f23362efd6",
+    "assets/cantina-modern-matcap/programs.json": "5f9a7ccf31b92f5fb6ae092fe8e5a6260c700509be4be7e91538961dbd60ddbb",
+    "assets/cantina-modern-runtime/room.mjs": "a03f9aa545e37ac7f59c4b286e445f0e48f648e38bbd0eba2fc4288990f61e43",
+    "assets/cantina-modern-npc-playback/playback.mjs": "5739d72f77de97388240d9dfa1d93e465ca61e053ee1cd0db58de9e85b319b60"
+  },
+  "native": {
+    "matcap": {
+      "disposed": false,
+      "time": 0,
+      "admitted": [
+        "3523",
+        "3578",
+        "3633",
+        "3662",
+        "3696",
+        "3834",
+        "4477",
+        "4478",
+        "4479",
+        "4480",
+        "4482",
+        "4483",
+        "4484",
+        "4485"
+      ],
+      "unavailable": [
+        {
+          "supported": false,
+          "rendererId": "4481",
+          "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+        }
+      ],
+      "sourceSkinProofs": [
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "da328414f16c6262d5a915180f5e11f66bb801e2d521c8f162250e2bcf79387f",
+          "rendererId": "4477",
+          "meshId": "sharedassets2.assets:339",
+          "weights": "pinned original rigid single-index proof",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "092233609b3a0e8dd159d85b09be945398b8f780ab624ff7bd99165350ed8dd8",
+          "rendererId": "4478",
+          "meshId": "sharedassets2.assets:333",
+          "weights": "pinned original rigid single-index proof",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "e12d718bfd7d0af84b31c481516734ea8b49ed40231710c9b9724d38c3588105",
+          "rendererId": "4479",
+          "meshId": "sharedassets2.assets:331",
+          "weights": "original weighted payload",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "16377397bc21c3d5c56d6cc0b7fb7c5e1d9b16b62c25277fc5078d8b01778709",
+          "rendererId": "4480",
+          "meshId": "sharedassets2.assets:343",
+          "weights": "original weighted payload",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "9a301eadd3aaa8858710c11839e9b1d2e8e0ff8d8cb906b86bbf502db24aa886",
+          "rendererId": "4482",
+          "meshId": "sharedassets2.assets:414",
+          "weights": "original weighted payload",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "56a6c0078df15cfb32cada80ce5f374fdd328bee32e59408b20711c4ac538899",
+          "rendererId": "4483",
+          "meshId": "sharedassets2.assets:412",
+          "weights": "original weighted payload",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "09b67beb24b323d42a20d5db5571c09f1f3d118d650f14b5b141378864bd1099",
+          "rendererId": "4484",
+          "meshId": "sharedassets2.assets:337",
+          "weights": "original weighted payload",
+          "newMixer": false,
+          "newSkeleton": false
+        },
+        {
+          "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+          "meshSha256": "99036d2fe8527b8a2183f34d340d43d0a1692853e8c6efaf6a23cfdcfae75685",
+          "rendererId": "4485",
+          "meshId": "sharedassets2.assets:350",
+          "weights": "pinned original rigid single-index proof",
+          "newMixer": false,
+          "newSkeleton": false
+        }
+      ],
+      "textureRefs": 51,
+      "ownedTextures": 13,
+      "reads": 30,
+      "newMixer": false,
+      "newRenderer": false,
+      "nativeActiveLightingVerified": false,
+      "framePolicy": "explicit APP review SH .18/key .45",
+      "output": "raw-Gamma-no-encoding",
+      "support": {
+        "active": 14,
+        "pending": 0,
+        "disposed": false
+      }
+    },
+    "room": {
+      "nodes": 1723,
+      "renderers": 462,
+      "skinned": 9
+    },
+    "gonkVertex": [
+      -0.23909950256347656,
+      0.7699966430664062,
+      -0.38918304443359397
+    ],
+    "sameGeometryAndSkeleton": true,
+    "visibilityUnchanged": true,
+    "nonTargetsIntact": true,
+    "gpu": {
+      "geometries": 310,
+      "textures": 134
+    },
+    "delta": {
+      "pixels": 17836,
+      "max": 199
+    }
+  },
+  "motion": {
+    "before": {
+      "matcap": {
+        "disposed": false,
+        "time": 0,
+        "admitted": [
+          "3523",
+          "3578",
+          "3633",
+          "3662",
+          "3696",
+          "3834",
+          "4477",
+          "4478",
+          "4479",
+          "4480",
+          "4482",
+          "4483",
+          "4484",
+          "4485"
+        ],
+        "unavailable": [
+          {
+            "supported": false,
+            "rendererId": "4481",
+            "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+          }
+        ],
+        "sourceSkinProofs": [
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "da328414f16c6262d5a915180f5e11f66bb801e2d521c8f162250e2bcf79387f",
+            "rendererId": "4477",
+            "meshId": "sharedassets2.assets:339",
+            "weights": "pinned original rigid single-index proof",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "092233609b3a0e8dd159d85b09be945398b8f780ab624ff7bd99165350ed8dd8",
+            "rendererId": "4478",
+            "meshId": "sharedassets2.assets:333",
+            "weights": "pinned original rigid single-index proof",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "e12d718bfd7d0af84b31c481516734ea8b49ed40231710c9b9724d38c3588105",
+            "rendererId": "4479",
+            "meshId": "sharedassets2.assets:331",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "16377397bc21c3d5c56d6cc0b7fb7c5e1d9b16b62c25277fc5078d8b01778709",
+            "rendererId": "4480",
+            "meshId": "sharedassets2.assets:343",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "9a301eadd3aaa8858710c11839e9b1d2e8e0ff8d8cb906b86bbf502db24aa886",
+            "rendererId": "4482",
+            "meshId": "sharedassets2.assets:414",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "56a6c0078df15cfb32cada80ce5f374fdd328bee32e59408b20711c4ac538899",
+            "rendererId": "4483",
+            "meshId": "sharedassets2.assets:412",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "09b67beb24b323d42a20d5db5571c09f1f3d118d650f14b5b141378864bd1099",
+            "rendererId": "4484",
+            "meshId": "sharedassets2.assets:337",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "99036d2fe8527b8a2183f34d340d43d0a1692853e8c6efaf6a23cfdcfae75685",
+            "rendererId": "4485",
+            "meshId": "sharedassets2.assets:350",
+            "weights": "pinned original rigid single-index proof",
+            "newMixer": false,
+            "newSkeleton": false
+          }
+        ],
+        "textureRefs": 51,
+        "ownedTextures": 13,
+        "reads": 30,
+        "newMixer": false,
+        "newRenderer": false,
+        "nativeActiveLightingVerified": false,
+        "framePolicy": "explicit APP review SH .18/key .45",
+        "output": "raw-Gamma-no-encoding",
+        "support": {
+          "active": 14,
+          "pending": 0,
+          "disposed": false
+        }
+      },
+      "room": {
+        "nodes": 1723,
+        "renderers": 462,
+        "skinned": 9
+      },
+      "gonkVertex": [
+        -0.23909950256347656,
+        0.7699966430664062,
+        -0.38918304443359397
+      ],
+      "sameGeometryAndSkeleton": true,
+      "visibilityUnchanged": true,
+      "nonTargetsIntact": true,
+      "gpu": {
+        "geometries": 310,
+        "textures": 134
+      }
+    },
+    "after": {
+      "matcap": {
+        "disposed": false,
+        "time": 1.5,
+        "admitted": [
+          "3523",
+          "3578",
+          "3633",
+          "3662",
+          "3696",
+          "3834",
+          "4477",
+          "4478",
+          "4479",
+          "4480",
+          "4482",
+          "4483",
+          "4484",
+          "4485"
+        ],
+        "unavailable": [
+          {
+            "supported": false,
+            "rendererId": "4481",
+            "reason": "Unresolved original keyword selection sharedassets2.assets:135"
+          }
+        ],
+        "sourceSkinProofs": [
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "da328414f16c6262d5a915180f5e11f66bb801e2d521c8f162250e2bcf79387f",
+            "rendererId": "4477",
+            "meshId": "sharedassets2.assets:339",
+            "weights": "pinned original rigid single-index proof",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "092233609b3a0e8dd159d85b09be945398b8f780ab624ff7bd99165350ed8dd8",
+            "rendererId": "4478",
+            "meshId": "sharedassets2.assets:333",
+            "weights": "pinned original rigid single-index proof",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "e12d718bfd7d0af84b31c481516734ea8b49ed40231710c9b9724d38c3588105",
+            "rendererId": "4479",
+            "meshId": "sharedassets2.assets:331",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "16377397bc21c3d5c56d6cc0b7fb7c5e1d9b16b62c25277fc5078d8b01778709",
+            "rendererId": "4480",
+            "meshId": "sharedassets2.assets:343",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "9a301eadd3aaa8858710c11839e9b1d2e8e0ff8d8cb906b86bbf502db24aa886",
+            "rendererId": "4482",
+            "meshId": "sharedassets2.assets:414",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "56a6c0078df15cfb32cada80ce5f374fdd328bee32e59408b20711c4ac538899",
+            "rendererId": "4483",
+            "meshId": "sharedassets2.assets:412",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "09b67beb24b323d42a20d5db5571c09f1f3d118d650f14b5b141378864bd1099",
+            "rendererId": "4484",
+            "meshId": "sharedassets2.assets:337",
+            "weights": "original weighted payload",
+            "newMixer": false,
+            "newSkeleton": false
+          },
+          {
+            "source": "hash-verified original mesh + ordered native bone objects + exact source bind poses",
+            "meshSha256": "99036d2fe8527b8a2183f34d340d43d0a1692853e8c6efaf6a23cfdcfae75685",
+            "rendererId": "4485",
+            "meshId": "sharedassets2.assets:350",
+            "weights": "pinned original rigid single-index proof",
+            "newMixer": false,
+            "newSkeleton": false
+          }
+        ],
+        "textureRefs": 51,
+        "ownedTextures": 13,
+        "reads": 30,
+        "newMixer": false,
+        "newRenderer": false,
+        "nativeActiveLightingVerified": false,
+        "framePolicy": "explicit APP review SH .18/key .45",
+        "output": "raw-Gamma-no-encoding",
+        "support": {
+          "active": 14,
+          "pending": 0,
+          "disposed": false
+        }
+      },
+      "room": {
+        "nodes": 1723,
+        "renderers": 462,
+        "skinned": 9
+      },
+      "gonkVertex": [
+        -0.25796852021146677,
+        0.7404871336262973,
+        -0.38918304443359397
+      ],
+      "sameGeometryAndSkeleton": true,
+      "visibilityUnchanged": true,
+      "nonTargetsIntact": true,
+      "gpu": {
+        "geometries": 310,
+        "textures": 134
+      }
+    },
+    "delta": {
+      "pixels": 21574,
+      "max": 169
+    }
+  },
+  "lifecycle": {
+    "restored": true
+  },
+  "cleanup": {
+    "resources": {
+      "created": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "released": {
+        "geometries": 354,
+        "materials": 401,
+        "textures": 175,
+        "skeletons": 9,
+        "images": 175
+      },
+      "live": {
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0,
+        "skeletons": 0,
+        "images": 0
+      }
+    },
+    "gpu": {
+      "geometries": 0,
+      "textures": 0
+    }
+  },
+  "requests": 394,
+  "errors": [],
+  "blocked": [],
+  "qualification": "CURRENT cached room/holograms/Minimap plus original MatCap programs and proven original borrowed skins; APP review SH/key not active native Home lighting or final HDR parity."
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "cantina-owned-social-roster/v1",
+  "baseCommit": "246ec1ecceb5b039806743d864e70c2678173f46",
+  "dependency": {
+    "commit": "246ec1ecceb5b039806743d864e70c2678173f46",
+    "catalogue": "assets/cantina-owned-interactions/catalogue.json",
+    "catalogueSha256": "167dd8155c1c1f8371264cd21d607b9fce0dbe7f0d3a62a4c2fbb8f8d48cbc0b",
+    "runtime": "assets/cantina-owned-interactions/player.js",
+    "runtimeSha256": "49420d018fa8edb4f009a18a9d95a4959070aa934750a4bf564c113a245018ff",
+    "nativeSampler": "tools/cantina_owned_interactions_native.py",
+    "nativeSamplerSha256": "4c81628bcbeea37312de2855da546d159e25786fe2346c14ed66fb5489c72df2",
+    "sourceClips": {
+      "912": {
+        "file": "assets/cantina-owned-interactions/source/clips/hmn_cantina_pairedstanding_idle_left_01_female.json",
+        "treeSha256": "3fbd8f47c78da75ec2dda461c06ff0376b989e464009577cc913e79177f9be2b"
+      },
+      "913": {
+        "file": "assets/cantina-owned-interactions/source/clips/hmn_cantina_pairedstanding_idle_right_01_male.json",
+        "treeSha256": "3ef797ab3fe4b072d9e953ad431464a1bdb3ebb3f417ababf12c304c41e5f595"
+      },
+      "914": {
+        "file": "assets/cantina-owned-interactions/source/clips/hmn_cantina_pairedstanding_interact_left_01_female.json",
+        "treeSha256": "260a37cfed935e2483f420ad53ebb703bd857f0c33eb1e6a07be131548248cbd"
+      },
+      "918": {
+        "file": "assets/cantina-owned-interactions/source/clips/hmn_cantina_pairedstanding_interact_right_01_male.json",
+        "treeSha256": "3faa2e868088c7f8c27f002c1fb7b77a50fba2869fbce4687784bd0cc5222388"
+      }
+    }
+  },
+  "records": {
+    "luke_ep4": {
+      "definition": "LUKESKYWALKER",
+      "modelKey": "luke_ep4",
+      "role": "left",
+      "modelSha256": "6686d8210114cb255c883f2ddd952a7ff726348cea8c1c0b0af35ba3751a7050",
+      "sourceBundleSha256": "0d88b5ac425133dbdba43f32d19c9f7d7086e5a460c4c6b82a612d8b7671265a",
+      "avatarTreeSha256": "b21057b20b6bbe3f5a30bb2137cb2e54ae2f5e09d4eda5c3af2132b527c69ff0",
+      "sourceSkinReceiptSha256": "bbdf92474c9dce122b6a0e6fc08c2e21cd911fc97829622e05fb824f8be7fa9d",
+      "enabled": true,
+      "file": "luke_ep4.json",
+      "sha256": "4909237c1719123d956542b29ef1e6dae6a4185cee0589afbc40f817fa08bf86"
+    },
+    "luke_jediknight": {
+      "definition": "JEDIKNIGHTLUKE",
+      "modelKey": "luke_jediknight",
+      "role": "right",
+      "modelSha256": "66c7c7851979f33fc94c472033da839fd377ec9f9710d4d4a0cd380ce516cce5",
+      "sourceBundleSha256": "8a46549fa61f7ee3a89f5d90c5881c04eb3bc7eb5ae9edde7b15909e6eeab1cf",
+      "avatarTreeSha256": "0a7aa60783bc0d1e576d0e07524df48eb1f1b0c1bc2fc88af362b2dba334e10e",
+      "sourceSkinReceiptSha256": "d50c2bbc4ae1afc24525d499b63a56d49c62498f58b14115dd0387110d382b1a",
+      "enabled": true,
+      "file": "luke_jediknight.json",
+      "sha256": "9fb734f84ae5b7f4bca5aae199afabfa830653994ebdc4d7036330e90ffc1b04"
+    }
+  },
+  "evidence": {
+    "source/luke_ep4-avatar.json": "2c669f4ee6c2d8adf248140c7dfd0cf34afd12d6953f4c38ce7ee580cd9cf99e",
+    "source/luke_ep4-native-goldens.json": "0a70000ee5ec1f91dbed1b3719ef402fd0081c59b0f7b9cb9800d3e09a476a97",
+    "source/luke_jediknight-avatar.json": "91278f2001a799ac4195b6c650fb1e511e59e1c64061a9c26a870171c2398ca1",
+    "source/luke_jediknight-native-goldens.json": "f6486021114e8bc103b989ff2f2c6e6d9a3f373cfd3c04eb46f7b13cd96dbd80",
+    "source/rejections.json": "7aa5d8cb21a7b42579416cb6666a167bce8631c8132d39eb6671afb6a5c4079f"
+  },
+  "unitBindings": {
+    "JEDIKNIGHTCONSULAR": "jediconsular",
+    "LUKESKYWALKER": "luke_ep4",
+    "JEDIKNIGHTLUKE": "luke_jediknight"
+  },
+  "ownership": "Source capability is not account membership. Caller must separately prove current confirmed ownership for every actor; JEDIKNIGHTLUKE ownership is not asserted by this fixture.",
+  "coordination": "Immutable 246 player: opposite original source roles; app-authored 1s idle / full 6.166666985s interaction01 / 1s idle. No native pair FSM or transition-blend parity.",
+  "limitations": [
+    "No table, sitting, drink, hand contact or clip-driven fingers claim.",
+    "Original source state feetIK=false; native foot overlap retained without floor fitting.",
+    "Consular/Han unavailable for shared Human path; corrected Mando tested but disabled for standing contact.",
+    "No source/target species height normalization or outer room scaling applied here."
+  ]
+}

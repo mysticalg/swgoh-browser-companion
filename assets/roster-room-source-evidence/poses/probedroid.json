@@ -1,0 +1,1277 @@
+{
+  "modelKey": "probedroid",
+  "modelSha256": "67f3fb056e627d55779aa3f4455cd52521a829418860648ae00e38cc344a823d",
+  "poseSha256": "b12f88b8256ac7e8dd5b8960caa5d101c467b05506d07c915e5c6f2e97916cee",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_probedroid_pre",
+  "avatarPathId": "-5057514591593972001",
+  "avatarTreeSha256": "cafb40b4a53005ccd03f40aedcaf312a99e72083d9a44784b732bdc9bfd9ca67",
+  "controllerPathId": "-7548160770922685229",
+  "controllerTreeSha256": "6b69eb7d405fc3dd549974babcb86b27cfa79c3cf45e8abe8b0f3fd75eaad6be",
+  "clipPathId": "1951145110877312494",
+  "clipAssetsFile": "CAB-37387b6b27f75cb01b26fd10e37103fa",
+  "clipName": "gen_viperprobedroid_body_idle",
+  "clipTreeSha256": "bff1cf8f91bb09ec1158c693eefee55abb3273f1997094465ad854a0da35f34e",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "BodyLoop",
+      "feetIK": false,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "q": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "root_JNT",
+        "bone": "root_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          1.0659857988357544,
+          0.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT",
+        "bone": "root_rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0005201604217290878,
+          0.0,
+          1.0000007152557373
+        ]
+      },
+      {
+        "path": "root_JNT/head_JNT",
+        "bone": "head_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0010650791227817535,
+          0.0,
+          1.000110387802124
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT",
+        "bone": "root_rot_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT",
+        "bone": "arm1_jnt1_JNT",
+        "property": "position",
+        "value": [
+          0.007848024368286133,
+          -0.21871185302734375,
+          0.17594760656356812
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT/arm1_jnt2_JNT",
+        "bone": "arm1_jnt2_JNT",
+        "property": "position",
+        "value": [
+          -0.12679696083068848,
+          -0.25643491744995117,
+          4.463527875486761e-05
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT",
+        "bone": "arm3_jnt1_JNT",
+        "property": "position",
+        "value": [
+          0.007848024368286133,
+          -0.21871185302734375,
+          -0.18003013730049133
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT/arm3_jnt2_JNT",
+        "bone": "arm3_jnt2_JNT",
+        "property": "position",
+        "value": [
+          0.21764636039733887,
+          -0.20090234279632568,
+          -0.0016354111721739173
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm2_jnt1_JNT",
+        "bone": "arm2_jnt1_JNT",
+        "property": "position",
+        "value": [
+          0.2645721435546875,
+          -0.3585472106933594,
+          0.0006350737530738115
+        ]
+      },
+      {
+        "path": "root_JNT/head_JNT",
+        "bone": "head_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.16718292236328125,
+          0.0
+        ]
+      },
+      {
+        "path": "root_JNT",
+        "bone": "root_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT",
+        "bone": "arm1_jnt1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.036865394562482834,
+          0.9993202686309814
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT/arm1_jnt2_JNT",
+        "bone": "arm1_jnt2_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          -0.2430650144815445,
+          0.9700101017951965
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT",
+        "bone": "arm3_jnt1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          -0.2645946741104126,
+          0.9643596410751343
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT/arm3_jnt2_JNT",
+        "bone": "arm3_jnt2_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.19370469450950623,
+          0.9810599088668823
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm2_jnt1_JNT",
+        "bone": "arm2_jnt1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.2123013138771057,
+          0.9772042632102966
+        ]
+      },
+      {
+        "path": "root_JNT",
+        "bone": "root_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT",
+        "bone": "root_rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT",
+        "bone": "arm1_jnt1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT/arm1_jnt2_JNT",
+        "bone": "arm1_jnt2_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT",
+        "bone": "arm3_jnt1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT/arm3_jnt2_JNT",
+        "bone": "arm3_jnt2_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm2_jnt1_JNT",
+        "bone": "arm2_jnt1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/head_JNT",
+        "bone": "head_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": []
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "root_JNT",
+        "bone": "root_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          1.0659857988357544,
+          0.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT",
+        "bone": "root_rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0005201604217290878,
+          0.0,
+          1.0000007152557373
+        ]
+      },
+      {
+        "path": "root_JNT/head_JNT",
+        "bone": "head_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0010650791227817535,
+          0.0,
+          1.000110387802124
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT",
+        "bone": "root_rot_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT",
+        "bone": "arm1_jnt1_JNT",
+        "property": "position",
+        "value": [
+          0.007848024368286133,
+          -0.21871185302734375,
+          0.17594760656356812
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT/arm1_jnt2_JNT",
+        "bone": "arm1_jnt2_JNT",
+        "property": "position",
+        "value": [
+          -0.12679696083068848,
+          -0.25643491744995117,
+          4.463527875486761e-05
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT",
+        "bone": "arm3_jnt1_JNT",
+        "property": "position",
+        "value": [
+          0.007848024368286133,
+          -0.21871185302734375,
+          -0.18003013730049133
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT/arm3_jnt2_JNT",
+        "bone": "arm3_jnt2_JNT",
+        "property": "position",
+        "value": [
+          0.21764636039733887,
+          -0.20090234279632568,
+          -0.0016354111721739173
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm2_jnt1_JNT",
+        "bone": "arm2_jnt1_JNT",
+        "property": "position",
+        "value": [
+          0.2645721435546875,
+          -0.3585472106933594,
+          0.0006350737530738115
+        ]
+      },
+      {
+        "path": "root_JNT/head_JNT",
+        "bone": "head_JNT",
+        "property": "position",
+        "value": [
+          0.0,
+          0.16718292236328125,
+          0.0
+        ]
+      },
+      {
+        "path": "root_JNT",
+        "bone": "root_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT",
+        "bone": "arm1_jnt1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.036865394562482834,
+          0.9993202686309814
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT/arm1_jnt2_JNT",
+        "bone": "arm1_jnt2_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          -0.2430650144815445,
+          0.9700101017951965
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT",
+        "bone": "arm3_jnt1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          -0.2645946741104126,
+          0.9643596410751343
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT/arm3_jnt2_JNT",
+        "bone": "arm3_jnt2_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.19370469450950623,
+          0.9810599088668823
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm2_jnt1_JNT",
+        "bone": "arm2_jnt1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          0.0,
+          0.2123013138771057,
+          0.9772042632102966
+        ]
+      },
+      {
+        "path": "root_JNT",
+        "bone": "root_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT",
+        "bone": "root_rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT",
+        "bone": "arm1_jnt1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm1_jnt1_JNT/arm1_jnt2_JNT",
+        "bone": "arm1_jnt2_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT",
+        "bone": "arm3_jnt1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm3_jnt1_JNT/arm3_jnt2_JNT",
+        "bone": "arm3_jnt2_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/root_rot_JNT/arm2_jnt1_JNT",
+        "bone": "arm2_jnt1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "root_JNT/head_JNT",
+        "bone": "head_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": true
+  },
+  "clipCandidates": [
+    {
+      "pathId": "1951145110877312494",
+      "treeSha256": "bff1cf8f91bb09ec1158c693eefee55abb3273f1997094465ad854a0da35f34e"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "probedroid_mesh",
+      "meshPathId": "-3382176532736978446",
+      "originalPositionsSha256": "674115a2bc1c069b4e3e4d355e0adb2f6735a73c118f3bfabfd990a1d5a78a5c",
+      "originalNormalsSha256": "3963deaeec01a7abacd2e03390faac5a6fabf7be02e3b1af44b2bb71c860af73",
+      "sourcePositionRecoveryMaxError": 1.1154874979268925e-07,
+      "bones": [
+        {
+          "name": "root_JNT",
+          "referenceActorMatrix": [
+            -1.3435885648505064e-07,
+            0.0,
+            0.9999999657714511,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            0.0008457888772149706,
+            1.135276198387146,
+            -0.1077713779333064,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.8538970947265625,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "root_rot_JNT",
+          "referenceActorMatrix": [
+            -1.3435885648505064e-07,
+            0.0,
+            0.9999999657714511,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            0.0008457888772149706,
+            1.135276198387146,
+            -0.1077713779333064,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.8538970947265625,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "arm1_jnt1_JNT",
+          "referenceActorMatrix": [
+            -1.3399365371123333e-07,
+            0.07368067199473494,
+            0.9972818512319932,
+            0.0,
+            9.899650834262682e-09,
+            0.997281885367505,
+            -0.07368066947275245,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            -0.17510181271837347,
+            0.9165643453598022,
+            -0.09992337747376598,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.007848024368286133,
+            -0.6351852416992188,
+            -0.17594760656356812,
+            1.0
+          ]
+        },
+        {
+          "name": "arm1_jnt2_JNT",
+          "referenceActorMatrix": [
+            -1.2282899446103723e-07,
+            -0.405294775118513,
+            0.9141860348479929,
+            0.0,
+            -5.445494252428916e-08,
+            0.9141860661392553,
+            0.405294761245861,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            -0.17514643354422862,
+            0.6514839621303592,
+            -0.20748138891368023,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.11894893646240234,
+            -0.3787503242492676,
+            -0.1759922355413437,
+            1.0
+          ]
+        },
+        {
+          "name": "arm3_jnt1_JNT",
+          "referenceActorMatrix": [
+            -1.1554583761475077e-07,
+            -0.5103288814531624,
+            0.859979287428965,
+            0.0,
+            -6.856720494334186e-08,
+            0.8599793168648091,
+            0.5103288639853453,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            0.18087591896108438,
+            0.9165643453598022,
+            -0.09992332964500338,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.007848024368286133,
+            -0.6351852416992188,
+            0.18003013730049133,
+            1.0
+          ]
+        },
+        {
+          "name": "arm3_jnt2_JNT",
+          "referenceActorMatrix": [
+            -1.3293539168515702e-07,
+            -0.1451783583236344,
+            0.9894054669165961,
+            0.0,
+            -1.9505998210740453e-08,
+            0.9894055007825108,
+            0.1451783533543899,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            0.18251131870446266,
+            0.6327212493766621,
+            -0.01527823947499618,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.225494384765625,
+            -0.4342828691005707,
+            0.1816655397415161,
+            1.0
+          ]
+        },
+        {
+          "name": "arm2_jnt1_JNT",
+          "referenceActorMatrix": [
+            -1.2224724920463474e-07,
+            0.41492358156591536,
+            0.9098562478007586,
+            0.0,
+            5.574865794787802e-08,
+            0.9098562789438187,
+            -0.41492356736368324,
+            0.0,
+            -0.9999999657714511,
+            0.0,
+            -1.3435885648505064e-07,
+            0.0,
+            0.0002106795400604873,
+            0.7767289876937866,
+            0.15680075648013272,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.2645721435546875,
+            -0.4953498840332031,
+            -0.0006350738112814724,
+            1.0
+          ]
+        },
+        {
+          "name": "head_JNT",
+          "referenceActorMatrix": [
+            0.5735762792839686,
+            0.0,
+            0.8191521041225116,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.8191521041225116,
+            0.0,
+            0.5735762792839686,
+            0.0,
+            0.0008457888772149706,
+            1.3024591207504272,
+            -0.1077713779333064,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -1.0210800170898438,
+            0.0,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "root_rot_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        -0.0005202,
+        0,
+        1.0000007
+      ]
+    },
+    {
+      "bone": "head_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        -0.0010651,
+        0,
+        1.0001104
+      ]
+    },
+    {
+      "bone": "root_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "arm1_jnt1_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0.0368654,
+        0.9993203
+      ]
+    },
+    {
+      "bone": "arm1_jnt2_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        -0.243065,
+        0.9700101
+      ]
+    },
+    {
+      "bone": "arm3_jnt1_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        -0.2645947,
+        0.9643596
+      ]
+    },
+    {
+      "bone": "arm3_jnt2_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0.1937047,
+        0.9810599
+      ]
+    },
+    {
+      "bone": "arm2_jnt1_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0.2123013,
+        0.9772043
+      ]
+    },
+    {
+      "bone": "root_JNT",
+      "property": "position",
+      "value": [
+        0,
+        1.0659858,
+        0
+      ]
+    },
+    {
+      "bone": "root_rot_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "arm1_jnt1_JNT",
+      "property": "position",
+      "value": [
+        0.007848,
+        -0.2187119,
+        0.1759476
+      ]
+    },
+    {
+      "bone": "arm1_jnt2_JNT",
+      "property": "position",
+      "value": [
+        -0.126797,
+        -0.2564349,
+        4.46e-05
+      ]
+    },
+    {
+      "bone": "arm3_jnt1_JNT",
+      "property": "position",
+      "value": [
+        0.007848,
+        -0.2187119,
+        -0.1800301
+      ]
+    },
+    {
+      "bone": "arm3_jnt2_JNT",
+      "property": "position",
+      "value": [
+        0.2176464,
+        -0.2009023,
+        -0.0016354
+      ]
+    },
+    {
+      "bone": "arm2_jnt1_JNT",
+      "property": "position",
+      "value": [
+        0.2645721,
+        -0.3585472,
+        0.0006351
+      ]
+    },
+    {
+      "bone": "head_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0.1671829,
+        0
+      ]
+    },
+    {
+      "bone": "root_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "root_rot_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "arm1_jnt1_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "arm1_jnt2_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "arm3_jnt1_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "arm3_jnt2_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "arm2_jnt1_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "head_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

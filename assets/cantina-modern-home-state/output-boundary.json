@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "source": {
+    "path": "C:\\Program Files\\EA Games\\SWGoH\\UnityPlayer.dll",
+    "sha256": "3b2f029955ee8fe5db452ef46ac61284a1fd805f9406cb9346f6ddccdc90a324"
+  },
+  "metadataSha256": "9218503a79be217b31f544fc04a100470f6656f67348a9b85f775280c331a2fb",
+  "graphicsSettings": {
+    "sourcePath": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\globalgamemanagers",
+    "sourceSha256": "032b271e9b083fb5ff09867eee7652918904554434170b177cb43cae58d0f453",
+    "pathId": "7",
+    "objectByteOffset": 436848,
+    "objectByteLength": 796,
+    "objectSha256": "965462b4abc180fa4e9668f42865d104ce0e64289a46200777af47c038c9bc0e",
+    "selected": {
+      "m_CustomRenderPipeline": {
+        "m_FileID": 0,
+        "m_PathID": 0
+      },
+      "m_TierSettings_Tier1": {
+        "renderingPath": 1,
+        "hdrMode": 1,
+        "realtimeGICPUUsage": 25,
+        "useCascadedShadowMaps": true,
+        "prefer32BitShadowMaps": false,
+        "enableLPPV": true,
+        "useHDR": true
+      },
+      "m_TierSettings_Tier2": {
+        "renderingPath": 1,
+        "hdrMode": 1,
+        "realtimeGICPUUsage": 25,
+        "useCascadedShadowMaps": true,
+        "prefer32BitShadowMaps": false,
+        "enableLPPV": true,
+        "useHDR": true
+      },
+      "m_TierSettings_Tier3": {
+        "renderingPath": 1,
+        "hdrMode": 1,
+        "realtimeGICPUUsage": 50,
+        "useCascadedShadowMaps": true,
+        "prefer32BitShadowMaps": false,
+        "enableLPPV": true,
+        "useHDR": true
+      },
+      "m_CurrentRenderPipelineGlobalSettings": {
+        "m_FileID": 0,
+        "m_PathID": 0
+      }
+    },
+    "claim": "Full GraphicsSettings object passes UnityPy read-size check; authored tiers, not an active tier observation"
+  },
+  "projectColorSpaceEvidence": "Reuse f712 projectColorSpace: original PlayerSettings m_ActiveColorSpace=0/Gamma; native getter reads +0x1fc. This is not a current engine snapshot.",
+  "graphicsFormatEnum": {
+    "R8G8B8A8_SRGB": {
+      "fieldIndex": 116653,
+      "metadataByteOffset": 13080762,
+      "byteHex": "08",
+      "value": 4
+    },
+    "R8G8B8A8_UNorm": {
+      "fieldIndex": 116657,
+      "metadataByteOffset": 13080766,
+      "byteHex": "10",
+      "value": 8
+    }
+  },
+  "icallArrays": {
+    "namesRva": "0x1d2c470",
+    "functionsRva": "0x1d24840",
+    "entries": 3973,
+    "selected": [
+      {
+        "name": "UnityEngine.Camera::get_allowHDR_Injected",
+        "index": 498,
+        "namePointerRva": "0x1d2d400",
+        "functionPointerRva": "0x1d257d0",
+        "nameRva": "0x1cf1070",
+        "functionRva": "0x74f80"
+      },
+      {
+        "name": "UnityEngine.Display::RequiresSrgbBlitToBackbufferImpl",
+        "index": 878,
+        "namePointerRva": "0x1d2dfe0",
+        "functionPointerRva": "0x1d263b0",
+        "nameRva": "0x1cf6018",
+        "functionRva": "0x60de0"
+      },
+      {
+        "name": "UnityEngine.GL::get_sRGBWrite",
+        "index": 1002,
+        "namePointerRva": "0x1d2e3c0",
+        "functionPointerRva": "0x1d26790",
+        "nameRva": "0x1cf7a00",
+        "functionRva": "0x82bb0"
+      },
+      {
+        "name": "UnityEngine.GL::set_sRGBWrite",
+        "index": 1003,
+        "namePointerRva": "0x1d2e3c8",
+        "functionPointerRva": "0x1d26798",
+        "nameRva": "0x1cf79e0",
+        "functionRva": "0x82bd0"
+      },
+      {
+        "name": "UnityEngine.QualitySettings::get_activeColorSpace",
+        "index": 1202,
+        "namePointerRva": "0x1d2ea00",
+        "functionPointerRva": "0x1d26dd0",
+        "nameRva": "0x1cfa4f8",
+        "functionRva": "0x88db0"
+      }
+    ]
+  },
+  "nativeNumeric": {
+    "method": "Exact original UnityPlayer target initializer prefix in Unicorn; synthetic state, no OS/D3D calls",
+    "rva": "0x93cc50..0x93ccdd",
+    "cases": [
+      {
+        "activeColorSpace": 0,
+        "nativeTargetFormatField78": 8
+      },
+      {
+        "activeColorSpace": 1,
+        "nativeTargetFormatField78": 4
+      }
+    ]
+  },
+  "d3d11FormatTable": [
+    {
+      "graphicsFormat": 4,
+      "tableRva": "0x1e340a0",
+      "bytesHex": "1d0000001c0000001b00000000000000",
+      "dxgiFields": [
+        29,
+        28,
+        27,
+        0
+      ]
+    },
+    {
+      "graphicsFormat": 8,
+      "tableRva": "0x1e340e0",
+      "bytesHex": "1c0000001c0000001b00000000000000",
+      "dxgiFields": [
+        28,
+        28,
+        27,
+        0
+      ]
+    }
+  ],
+  "d3d11BackbufferViewCreation": {
+    "rva": "0x93d790",
+    "normalViewCall": "0x93db13",
+    "secondaryViewCall": "0x93db92",
+    "normalFormatSource": "format table +0",
+    "secondaryFormatSource": "format table +4",
+    "runtimeBackbufferFormatSource": "runtime global +0x3c8; not recovered active value",
+    "claim": "Both views are created. This alone does not establish which view a Home draw binds or the final present path."
+  },
+  "srgbWriteBoundary": {
+    "getterRva": "0x82bb0",
+    "getterVirtualOffset": "0xe0",
+    "setterRva": "0x82bd0",
+    "setterVirtualOffset": "0xd8",
+    "claim": "Native GL getter/setter delegate to active graphics device. Active device/state and actual Home draw binding are not file-backed values."
+  },
+  "requiresSrgbBlitWindowsImpl": {
+    "rva": "0x60de0",
+    "bytesHex": "32c0c3",
+    "result": false,
+    "claim": "This registered Windows Display helper returns false; it does not rule out every image-effect/render-texture/custom blit."
+  },
+  "shaderPrograms": [
+    {
+      "id": "resources.assets:796",
+      "serializedSha256": "8d444ca3b86d44fe1bacaeb513a608c3ade6113736f182e41b1f33d107891625",
+      "keywords": [
+        "STEREO_INSTANCING_ON",
+        "UNITY_SINGLE_PASS_STEREO",
+        "STEREO_MULTIVIEW_ON",
+        "STEREO_CUBEMAP_RENDER_ON",
+        "LIGHTMAP_ON",
+        "FOG_LINEAR",
+        "FOG_EXP",
+        "FOG_EXP2"
+      ],
+      "claim": "Recorded original DXBC arithmetic is source-domain and has no final output transfer; not a live program/target observation"
+    },
+    {
+      "id": "resources.assets:808",
+      "serializedSha256": "0d8398ed97e28e8367f41a9259e66754f255d3b9eeaac9e525fc31e072c937ab",
+      "keywords": [
+        "STEREO_INSTANCING_ON",
+        "UNITY_SINGLE_PASS_STEREO",
+        "STEREO_MULTIVIEW_ON",
+        "STEREO_CUBEMAP_RENDER_ON",
+        "LIGHTMAP_ON",
+        "FOG_LINEAR",
+        "FOG_EXP",
+        "FOG_EXP2"
+      ],
+      "claim": "Recorded original DXBC arithmetic is source-domain and has no final output transfer; not a live program/target observation"
+    }
+  ],
+  "unsupported": [
+    "Original active GraphicsTier/device/API and target descriptor/view/sRGB-write at the Home draw",
+    "Runtime replacement camera target or HDR enable, later image effects/blits/compositor/output transfer",
+    "PlayerSettings HDR fields beyond the proven prefix: generic UnityPy schema exceeds the 920-byte object and is rejected; no HDR-display field value claimed"
+  ],
+  "recommendation": "Retain the parent labelled review pipeline by default. If original pass state independently confirms Gamma source arithmetic, non-HDR UNorm target, sRGB-write=false and no later transfer, pass source-domain bytes through unchanged; never apply another linear-to-sRGB encoding to those bytes. Do not globally change unrelated materials/UI based on this conditional result."
+}

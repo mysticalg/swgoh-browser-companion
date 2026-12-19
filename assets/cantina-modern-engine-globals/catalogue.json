@@ -1,0 +1,997 @@
+{
+  "schema": 1,
+  "baseRuntimeCommit": "b9040af366bb75357cfdc731f08c863859b8fe28",
+  "baseSceneCommit": "1e21851b8f3f6ac8711b7c41db4c126d496114c5",
+  "unityVersion": "6000.3.27f2",
+  "unityPlayer": {
+    "path": "C:\\Program Files\\EA Games\\SWGoH\\UnityPlayer.dll",
+    "sha256": "3b2f029955ee8fe5db452ef46ac61284a1fd805f9406cb9346f6ddccdc90a324",
+    "imageBase": "0x180000000"
+  },
+  "sources": [
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\level2",
+      "sha256": "593a38839dc94023ce60c446a4d54ad8696169f38ab1defcbb29373a9d5cb58d",
+      "bytes": 11223732
+    },
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\sharedassets2.assets",
+      "sha256": "3c7193e57ffe713dff71b80eec1ec2372861007d5f07fd8f9365706804809917",
+      "bytes": 4437368
+    },
+    {
+      "path": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\globalgamemanagers",
+      "sha256": "032b271e9b083fb5ff09867eee7652918904554434170b177cb43cae58d0f453",
+      "bytes": 2036036
+    }
+  ],
+  "sceneSpecSha256": "aa715118ac31d1cc748de516a9422d5859a219970299edff22589d33e4e6acd1",
+  "projectColorSpace": {
+    "object": "1",
+    "type": "PlayerSettings",
+    "field": "m_ActiveColorSpace",
+    "value": 0,
+    "domain": "UnityEngine.ColorSpace.Gamma",
+    "objectSha256": "e5c870e720d2d739c4b092e4a186017ea8d7158b8bfc7af98d8bdea4fdcf5c73",
+    "fieldObjectByteOffset": 272,
+    "fieldFileByteOffset": 1584,
+    "fieldBytesHex": "00000000",
+    "parser": "UnityPy 1.25.4 version schema, prefix through selected int field only"
+  },
+  "colorSpaceEnum": {
+    "metadataPath": "C:\\Program Files\\EA Games\\SWGoH\\SWGoH_Data\\il2cpp_data\\Metadata\\global-metadata.dat",
+    "metadataSha256": "9218503a79be217b31f544fc04a100470f6656f67348a9b85f775280c331a2fb",
+    "typeIndex": 20909,
+    "typeRecordByteOffset": 20689626,
+    "fields": [
+      {
+        "name": "Uninitialized",
+        "value": -1,
+        "fieldIndex": 114544,
+        "defaultByteOffset": 13079119,
+        "defaultByteHex": "01"
+      },
+      {
+        "name": "Gamma",
+        "value": 0,
+        "fieldIndex": 114545,
+        "defaultByteOffset": 13079120,
+        "defaultByteHex": "00"
+      },
+      {
+        "name": "Linear",
+        "value": 1,
+        "fieldIndex": 114546,
+        "defaultByteOffset": 13079121,
+        "defaultByteHex": "02"
+      }
+    ]
+  },
+  "serializedSettings": [
+    {
+      "id": "level2:4395",
+      "type": "RenderSettings",
+      "byteOffset": 8774000,
+      "byteLength": 333,
+      "serializedSha256": "39e93562f45831b974bdd0d5a3b927545234aa615391803c165e6148fa0a90f5",
+      "data": {
+        "m_Fog": true,
+        "m_FogColor": {
+          "r": 0.16057655215263367,
+          "g": 0.1426960676908493,
+          "b": 0.24528300762176514,
+          "a": 1.0
+        },
+        "m_FogMode": 1,
+        "m_FogDensity": 0.009999999776482582,
+        "m_LinearFogStart": 6.0,
+        "m_LinearFogEnd": 60.0,
+        "m_AmbientSkyColor": {
+          "r": 0.15533395111560822,
+          "g": 0.15533395111560822,
+          "b": 0.21383637189865112,
+          "a": 1.0
+        },
+        "m_AmbientEquatorColor": {
+          "r": 0.11400000005960464,
+          "g": 0.125,
+          "b": 0.13300000131130219,
+          "a": 1.0
+        },
+        "m_AmbientGroundColor": {
+          "r": 0.04699999839067459,
+          "g": 0.0430000014603138,
+          "b": 0.03500000014901161,
+          "a": 1.0
+        },
+        "m_AmbientIntensity": 1.0,
+        "m_AmbientMode": 3,
+        "m_SubtractiveShadowColor": {
+          "r": 0.41999998688697815,
+          "g": 0.4779999852180481,
+          "b": 0.6269999742507935,
+          "a": 1.0
+        },
+        "m_SkyboxMaterial": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "m_HaloStrength": 0.5,
+        "m_FlareStrength": 1.0,
+        "m_FlareFadeSpeed": 3.0,
+        "m_HaloTexture": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "m_SpotCookie": {
+          "m_FileID": 4,
+          "m_PathID": 10001
+        },
+        "m_DefaultReflectionMode": 1,
+        "m_DefaultReflectionResolution": 128,
+        "m_ReflectionBounces": 1,
+        "m_ReflectionIntensity": 1.0,
+        "m_CustomReflection": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "m_AmbientProbe": {
+          "sh[ 0]": 0.0,
+          "sh[ 1]": 0.0,
+          "sh[ 2]": 0.0,
+          "sh[ 3]": 0.0,
+          "sh[ 4]": 0.0,
+          "sh[ 5]": 0.0,
+          "sh[ 6]": 0.0,
+          "sh[ 7]": 0.0,
+          "sh[ 8]": 0.0,
+          "sh[ 9]": 0.0,
+          "sh[10]": 0.0,
+          "sh[11]": 0.0,
+          "sh[12]": 0.0,
+          "sh[13]": 0.0,
+          "sh[14]": 0.0,
+          "sh[15]": 0.0,
+          "sh[16]": 0.0,
+          "sh[17]": 0.0,
+          "sh[18]": 0.0,
+          "sh[19]": 0.0,
+          "sh[20]": 0.0,
+          "sh[21]": 0.0,
+          "sh[22]": 0.0,
+          "sh[23]": 0.0,
+          "sh[24]": 0.0,
+          "sh[25]": 0.0,
+          "sh[26]": 0.0
+        },
+        "m_GeneratedSkyboxReflection": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "m_Sun": {
+          "m_FileID": 0,
+          "m_PathID": 0
+        },
+        "m_IndirectSpecularColor": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0,
+          "a": 1.0
+        },
+        "m_UseRadianceAmbientProbe": false
+      }
+    },
+    {
+      "id": "level2:4486",
+      "type": "LightmapSettings",
+      "byteOffset": 8799792,
+      "byteLength": 112,
+      "serializedSha256": "185a15581eb86d95e70197088c46813d28aedd2c2f2c6d90d7174f9383f8f6a7",
+      "data": {
+        "m_EnlightenSceneMapping": {
+          "m_Renderers": [],
+          "m_Systems": [],
+          "m_Probesets": [],
+          "m_SystemAtlases": [],
+          "m_TerrainChunks": []
+        },
+        "m_BakeOnSceneLoad": 0,
+        "m_LightProbes": {
+          "m_FileID": 2,
+          "m_PathID": 447
+        },
+        "m_Lightmaps": [
+          {
+            "m_Lightmap": {
+              "m_FileID": 2,
+              "m_PathID": 222
+            },
+            "m_DirLightmap": {
+              "m_FileID": 0,
+              "m_PathID": 0
+            },
+            "m_ShadowMask": {
+              "m_FileID": 0,
+              "m_PathID": 0
+            }
+          }
+        ],
+        "m_LightmapsMode": 0,
+        "m_GISettings": {
+          "m_BounceScale": 1.0,
+          "m_IndirectOutputScale": 1.0,
+          "m_AlbedoBoost": 1.0,
+          "m_EnvironmentLightingMode": 1,
+          "m_EnableBakedLightmaps": true,
+          "m_EnableRealtimeLightmaps": false
+        },
+        "m_LightingSettings": {
+          "m_FileID": 2,
+          "m_PathID": 702
+        }
+      }
+    }
+  ],
+  "environmentComponent": {
+    "id": "5092",
+    "script": "EnvironmentComponent",
+    "header": {
+      "m_GameObject": {
+        "m_FileID": 0,
+        "m_PathID": "18"
+      },
+      "m_Enabled": 1,
+      "m_Script": {
+        "m_FileID": 1,
+        "m_PathID": "2145"
+      },
+      "m_Name": ""
+    },
+    "bytes": 248,
+    "nativeSha256": "6f9477fc0c0a5b427218f578e7f44aab847cfa8265e2a11868a87ad7a0f9d332",
+    "data": {
+      "m_GameObject": {
+        "m_FileID": 0,
+        "m_PathID": "18"
+      },
+      "m_Enabled": 1,
+      "m_Script": {
+        "m_FileID": 1,
+        "m_PathID": "2145"
+      },
+      "m_Name": "",
+      "_wiseAudioClip": "",
+      "_wiseFlippedAudioClip": "",
+      "_wiseAlternate1AudioClip": "",
+      "_wiseAlternate2AudioClip": "",
+      "_battleLayouts": [
+        {
+          "Marker": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "Layout": 0
+        },
+        {
+          "Marker": {
+            "m_FileID": 0,
+            "m_PathID": "0"
+          },
+          "Layout": 1
+        }
+      ],
+      "_layoutExclusiveProps": [
+        {
+          "Props": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "0"
+            }
+          ],
+          "Layout": 0
+        },
+        {
+          "Props": [
+            {
+              "m_FileID": 0,
+              "m_PathID": "0"
+            }
+          ],
+          "Layout": 1
+        }
+      ],
+      "_initiallyEnabledProps": [],
+      "_initiallyDisabledProps": [],
+      "_cinematicReferences": [],
+      "_homebaseLayout": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "_defaultIntroCinematicPrefabName": "",
+      "_environmentFogSettings": {
+        "FogEnabled": 1,
+        "FogColor": {
+          "r": 0.16470588743686676,
+          "g": 0.21176472306251526,
+          "b": 0.16862745583057404,
+          "a": 1.0
+        },
+        "FogMode": 1,
+        "FogDensity": 1.0,
+        "LinearFogStart": 0.0,
+        "LinearFogEnd": 80.0,
+        "AmbientLightColor": {
+          "r": 0.036764681339263916,
+          "g": 0.036764681339263916,
+          "b": 0.036764681339263916,
+          "a": 1.0
+        }
+      },
+      "_savedAmbientLightColor": {
+        "r": 0.003921568859368563,
+        "g": 0.003921568859368563,
+        "b": 0.027450980618596077,
+        "a": 1.0
+      },
+      "_environmentShadowSettings": {
+        "IsReflection": 0,
+        "Color": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0,
+          "a": 1.0
+        },
+        "YOffset": 0.0
+      }
+    },
+    "decode": "matching cached class schema; full byte consumption checked"
+  },
+  "environmentControllerNative": {
+    "gameAssemblyPath": "C:\\Program Files\\EA Games\\SWGoH\\GameAssembly.dll",
+    "sha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+    "codeGenModuleRva": "0x4c45840",
+    "moduleName": "Assembly-CSharp.dll",
+    "methodPointerArrayRva": "0x56c6dd0",
+    "codeGenModuleHeaderHex": "c858c48401000000caf0000000000000d06d6c8501000000",
+    "verifiedBehavior": "ApplyFogSettings caches the previous RenderSettings at this+0xbc..0xe0, then sends authored values at this+0x78..0xa0 to RenderSettings setters. RestoreFogSettings sends the cached values back.",
+    "activationBoundary": "Initialize inspected; actual caller/order of ApplyFogSettings versus RestoreFogSettings for current home state not proved",
+    "methods": [
+      {
+        "name": "Initialize",
+        "methodIndex": 6285,
+        "token": "0x600188e",
+        "methodPointerRva": "0x56d3238",
+        "functionRva": "0xf9d480",
+        "boundInternalCalls": [
+          {
+            "instructionRva": "0xf9d642",
+            "stringRva": "0x4c12dc0",
+            "name": "UnityEngine.GameObject::SetActive_Injected(System.IntPtr,System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9d7a2",
+            "stringRva": "0x4c12dc0",
+            "name": "UnityEngine.GameObject::SetActive_Injected(System.IntPtr,System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9dadc",
+            "stringRva": "0x4c12dc0",
+            "name": "UnityEngine.GameObject::SetActive_Injected(System.IntPtr,System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9db23",
+            "stringRva": "0x4c12dc0",
+            "name": "UnityEngine.GameObject::SetActive_Injected(System.IntPtr,System.Boolean)"
+          }
+        ]
+      },
+      {
+        "name": "ApplyFogSettings",
+        "methodIndex": 6289,
+        "token": "0x6001892",
+        "methodPointerRva": "0x56d3258",
+        "functionRva": "0xf9e8e0",
+        "boundInternalCalls": [
+          {
+            "instructionRva": "0xf9e8f5",
+            "stringRva": "0x4c0d760",
+            "name": "UnityEngine.RenderSettings::get_fog()"
+          },
+          {
+            "instructionRva": "0xf9e92d",
+            "stringRva": "0x4c0da50",
+            "name": "UnityEngine.RenderSettings::get_fogColor_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9e968",
+            "stringRva": "0x4c0d7c8",
+            "name": "UnityEngine.RenderSettings::get_fogMode()"
+          },
+          {
+            "instructionRva": "0xf9e998",
+            "stringRva": "0x4c0d930",
+            "name": "UnityEngine.RenderSettings::get_fogDensity()"
+          },
+          {
+            "instructionRva": "0xf9e9ca",
+            "stringRva": "0x4c0d6f0",
+            "name": "UnityEngine.RenderSettings::get_fogStartDistance()"
+          },
+          {
+            "instructionRva": "0xf9e9fc",
+            "stringRva": "0x4c0d838",
+            "name": "UnityEngine.RenderSettings::get_fogEndDistance()"
+          },
+          {
+            "instructionRva": "0xf9ea36",
+            "stringRva": "0x4c0d9b0",
+            "name": "UnityEngine.RenderSettings::get_ambientLight_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9ea7a",
+            "stringRva": "0x4c0d728",
+            "name": "UnityEngine.RenderSettings::set_fog(System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9eab1",
+            "stringRva": "0x4c0da00",
+            "name": "UnityEngine.RenderSettings::set_fogColor_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9eae6",
+            "stringRva": "0x4c0d788",
+            "name": "UnityEngine.RenderSettings::set_fogMode(UnityEngine.FogMode)"
+          },
+          {
+            "instructionRva": "0xf9eb1f",
+            "stringRva": "0x4c0d8f0",
+            "name": "UnityEngine.RenderSettings::set_fogDensity(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9eb54",
+            "stringRva": "0x4c0d6b0",
+            "name": "UnityEngine.RenderSettings::set_fogStartDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9eb89",
+            "stringRva": "0x4c0d7f8",
+            "name": "UnityEngine.RenderSettings::set_fogEndDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ebc2",
+            "stringRva": "0x4c0d960",
+            "name": "UnityEngine.RenderSettings::set_ambientLight_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9ebf5",
+            "stringRva": "0x4c0d760",
+            "name": "UnityEngine.RenderSettings::get_fog()"
+          },
+          {
+            "instructionRva": "0xf9ec0c",
+            "stringRva": "0x4c0da50",
+            "name": "UnityEngine.RenderSettings::get_fogColor_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9ec23",
+            "stringRva": "0x4c0d7c8",
+            "name": "UnityEngine.RenderSettings::get_fogMode()"
+          },
+          {
+            "instructionRva": "0xf9ec3a",
+            "stringRva": "0x4c0d930",
+            "name": "UnityEngine.RenderSettings::get_fogDensity()"
+          },
+          {
+            "instructionRva": "0xf9ec51",
+            "stringRva": "0x4c0d6f0",
+            "name": "UnityEngine.RenderSettings::get_fogStartDistance()"
+          },
+          {
+            "instructionRva": "0xf9ec68",
+            "stringRva": "0x4c0d838",
+            "name": "UnityEngine.RenderSettings::get_fogEndDistance()"
+          },
+          {
+            "instructionRva": "0xf9ec7f",
+            "stringRva": "0x4c0d9b0",
+            "name": "UnityEngine.RenderSettings::get_ambientLight_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9ec96",
+            "stringRva": "0x4c0d728",
+            "name": "UnityEngine.RenderSettings::set_fog(System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9ecad",
+            "stringRva": "0x4c0da00",
+            "name": "UnityEngine.RenderSettings::set_fogColor_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9ecc4",
+            "stringRva": "0x4c0d788",
+            "name": "UnityEngine.RenderSettings::set_fogMode(UnityEngine.FogMode)"
+          },
+          {
+            "instructionRva": "0xf9ecdb",
+            "stringRva": "0x4c0d8f0",
+            "name": "UnityEngine.RenderSettings::set_fogDensity(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ecf2",
+            "stringRva": "0x4c0d6b0",
+            "name": "UnityEngine.RenderSettings::set_fogStartDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ed09",
+            "stringRva": "0x4c0d7f8",
+            "name": "UnityEngine.RenderSettings::set_fogEndDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ed20",
+            "stringRva": "0x4c0d960",
+            "name": "UnityEngine.RenderSettings::set_ambientLight_Injected(UnityEngine.Color&)"
+          }
+        ]
+      },
+      {
+        "name": "RestoreFogSettings",
+        "methodIndex": 6290,
+        "token": "0x6001893",
+        "methodPointerRva": "0x56d3260",
+        "functionRva": "0xf9ed40",
+        "boundInternalCalls": [
+          {
+            "instructionRva": "0xf9ed60",
+            "stringRva": "0x4c0d728",
+            "name": "UnityEngine.RenderSettings::set_fog(System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9ed9a",
+            "stringRva": "0x4c0da00",
+            "name": "UnityEngine.RenderSettings::set_fogColor_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9edcf",
+            "stringRva": "0x4c0d788",
+            "name": "UnityEngine.RenderSettings::set_fogMode(UnityEngine.FogMode)"
+          },
+          {
+            "instructionRva": "0xf9ee08",
+            "stringRva": "0x4c0d8f0",
+            "name": "UnityEngine.RenderSettings::set_fogDensity(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ee3d",
+            "stringRva": "0x4c0d6b0",
+            "name": "UnityEngine.RenderSettings::set_fogStartDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ee72",
+            "stringRva": "0x4c0d7f8",
+            "name": "UnityEngine.RenderSettings::set_fogEndDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9eeab",
+            "stringRva": "0x4c0d960",
+            "name": "UnityEngine.RenderSettings::set_ambientLight_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9eede",
+            "stringRva": "0x4c0d728",
+            "name": "UnityEngine.RenderSettings::set_fog(System.Boolean)"
+          },
+          {
+            "instructionRva": "0xf9eef5",
+            "stringRva": "0x4c0da00",
+            "name": "UnityEngine.RenderSettings::set_fogColor_Injected(UnityEngine.Color&)"
+          },
+          {
+            "instructionRva": "0xf9ef0c",
+            "stringRva": "0x4c0d788",
+            "name": "UnityEngine.RenderSettings::set_fogMode(UnityEngine.FogMode)"
+          },
+          {
+            "instructionRva": "0xf9ef23",
+            "stringRva": "0x4c0d8f0",
+            "name": "UnityEngine.RenderSettings::set_fogDensity(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ef3a",
+            "stringRva": "0x4c0d6b0",
+            "name": "UnityEngine.RenderSettings::set_fogStartDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ef51",
+            "stringRva": "0x4c0d7f8",
+            "name": "UnityEngine.RenderSettings::set_fogEndDistance(System.Single)"
+          },
+          {
+            "instructionRva": "0xf9ef68",
+            "stringRva": "0x4c0d960",
+            "name": "UnityEngine.RenderSettings::set_ambientLight_Injected(UnityEngine.Color&)"
+          }
+        ]
+      }
+    ]
+  },
+  "lightmap": {
+    "id": "sharedassets2.assets:222",
+    "path": "textures/sharedassets2.assets_222.png",
+    "name": "Lightmap-0_comp_light",
+    "size": [
+      1024,
+      1024
+    ],
+    "rgbaSha256": "5b794cb8a7e2fbc2c41f09fe47807f9616c2bbe753031b691da15ab2a9afe3ca",
+    "pngSha256": "26d47dfc2cadc7984fc4c0972a543cbcf52eb79ae9a4edc6ffea6d7e8ee89a01",
+    "nativeSerializedSha256": "416a38eddbf1db2f99718cc039a992d418d494ab738ed063142fcd52aaa4eec3",
+    "metadata": {
+      "m_Name": "Lightmap-0_comp_light",
+      "m_IsAlphaChannelOptional": false,
+      "m_Width": 1024,
+      "m_Height": 1024,
+      "m_CompleteImageSize": 1398128,
+      "m_MipsStripped": 0,
+      "m_TextureFormat": 25,
+      "m_MipCount": 11,
+      "m_IsReadable": false,
+      "m_IsPreProcessed": false,
+      "m_IgnoreMipmapLimit": false,
+      "m_MipmapLimitGroupName": "",
+      "m_StreamingMipmaps": true,
+      "m_StreamingMipmapsPriority": 0,
+      "m_ImageCount": 1,
+      "m_TextureDimension": 2,
+      "m_TextureSettings": {
+        "m_FilterMode": 1,
+        "m_Aniso": 3,
+        "m_MipBias": 0.0,
+        "m_WrapU": 1,
+        "m_WrapV": 1,
+        "m_WrapW": 1
+      },
+      "m_LightmapFormat": 2,
+      "m_ColorSpace": 1,
+      "m_StreamData": {
+        "offset": 2348224,
+        "size": 1398128,
+        "path": "sharedassets2.assets.resS"
+      }
+    }
+  },
+  "bakedLightmapHDR": {
+    "value": [
+      5,
+      1,
+      0,
+      1
+    ],
+    "validWhen": "pinned source, authored Gamma project, first baked lightmap format 2; no parent replacement",
+    "formulaThisShader": "decodedRGB = sampledRGB * sampledAlpha * unity_Lightmap_HDR.x",
+    "cacheBuilderRva": "0x1347920",
+    "cacheWriteRva": "0x1347c9c",
+    "decodeFunctionRva": "0x41b5f0",
+    "switchRva": "0x41b6ac",
+    "switchTargetsEncoding1Through9": [
+      "0x41b638",
+      "0x41b64c",
+      "0x41b67c",
+      "0x41b66b",
+      "0x41b64c",
+      "0x41b67c",
+      "0x41b638",
+      "0x41b67c",
+      "0x41b64c"
+    ],
+    "uploadRva": "0x3be32c",
+    "propertyIdStorageRva": "0x2156d50",
+    "cacheBoundary": "LightmapSettings singleton [0x21f3bc8] -> +0x20 -> vector +0x10",
+    "scope": "baked lightmap only; not unity_DynamicLightmap_HDR or reflection probes"
+  },
+  "fogProfiles": {
+    "scene-authored": {
+      "enabled": true,
+      "mode": 1,
+      "start": 6.0,
+      "end": 60.0,
+      "density": 0.009999999776482582,
+      "color": [
+        0.16057655215263367,
+        0.1426960676908493,
+        0.24528300762176514
+      ]
+    },
+    "environment-authored": {
+      "enabled": true,
+      "mode": 1,
+      "start": 0.0,
+      "end": 80.0,
+      "density": 1.0,
+      "color": [
+        0.16470588743686676,
+        0.21176472306251526,
+        0.16862745583057404
+      ]
+    }
+  },
+  "fogSelection": "UNPROVEN: no automatic current-state profile; parent must choose authored profile or supply confirmed state",
+  "fogPacking": {
+    "formula": "[density*sqrt(log2(e)), density*log2(e), -1/(end-start), end/(end-start)]",
+    "nativeRva": "0x317e60",
+    "packedBufferOffset": "0x594",
+    "rangeEpsilon": 9.999999747378752e-05,
+    "coefficientsFloat32": [
+      1.2011224031448364,
+      1.4426950216293335
+    ],
+    "zeroRangePolicy": "reciprocal zero when abs(range)<=native epsilon",
+    "color": "Gamma project passes authored RGB unchanged; Linear branch invokes original GammaToLinear helper 0x53d40"
+  },
+  "internalCalls": [
+    {
+      "name": "UnityEngine.LightmapSettings::get_lightmaps",
+      "nameRva": "0x1cf7eb0",
+      "functionRva": "0x836d0",
+      "namePointerRva": "0x1d2e4d8",
+      "functionPointerRva": "0x1d268a8"
+    },
+    {
+      "name": "UnityEngine.LightmapSettings::set_lightmaps",
+      "nameRva": "0x1cf8020",
+      "functionRva": "0x836f0",
+      "namePointerRva": "0x1d2e4e0",
+      "functionPointerRva": "0x1d268b0"
+    },
+    {
+      "name": "UnityEngine.QualitySettings::get_activeColorSpace",
+      "nameRva": "0x1cfa4f8",
+      "functionRva": "0x88db0",
+      "namePointerRva": "0x1d2ea00",
+      "functionPointerRva": "0x1d26dd0"
+    },
+    {
+      "name": "UnityEngine.RenderSettings::get_fog",
+      "nameRva": "0x1cfdb50",
+      "functionRva": "0x90340",
+      "namePointerRva": "0x1d2f168",
+      "functionPointerRva": "0x1d27538"
+    },
+    {
+      "name": "UnityEngine.RenderSettings::set_fog",
+      "nameRva": "0x1cfdb28",
+      "functionRva": "0x90350",
+      "namePointerRva": "0x1d2f170",
+      "functionPointerRva": "0x1d27540"
+    },
+    {
+      "name": "UnityEngine.RenderSettings::set_fogColor_Injected",
+      "nameRva": "0x1cfdc98",
+      "functionRva": "0x90450",
+      "namePointerRva": "0x1d2f1b0",
+      "functionPointerRva": "0x1d27580"
+    }
+  ],
+  "nativeNumericalChecks": {
+    "bakedDecode": [
+      {
+        "encoding": 0,
+        "textureSpaceArgument": 0,
+        "result": [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "instructions": 25,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      {
+        "encoding": 1,
+        "textureSpaceArgument": 0,
+        "result": [
+          2.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "instructions": 33,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      {
+        "encoding": 2,
+        "textureSpaceArgument": 0,
+        "result": [
+          5.0,
+          1.0,
+          0.0,
+          1.0
+        ],
+        "instructions": 32,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      {
+        "encoding": 3,
+        "textureSpaceArgument": 0,
+        "result": [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "instructions": 30,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      {
+        "encoding": 4,
+        "textureSpaceArgument": 0,
+        "result": [
+          2.0,
+          1.0,
+          -1.0,
+          0.0
+        ],
+        "instructions": 32,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      }
+    ],
+    "fog": {
+      "scene-authored": {
+        "input": {
+          "enabled": true,
+          "mode": 1,
+          "start": 6.0,
+          "end": 60.0,
+          "density": 0.009999999776482582,
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514
+          ]
+        },
+        "result": {
+          "packed": [
+            0.01201122347265482,
+            0.014426949433982372,
+            -0.018518518656492233,
+            1.1111111640930176
+          ],
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514,
+            1.0
+          ]
+        },
+        "instructions": 75,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      "environment-authored": {
+        "input": {
+          "enabled": true,
+          "mode": 1,
+          "start": 0.0,
+          "end": 80.0,
+          "density": 1.0,
+          "color": [
+            0.16470588743686676,
+            0.21176472306251526,
+            0.16862745583057404
+          ]
+        },
+        "result": {
+          "packed": [
+            1.2011224031448364,
+            1.4426950216293335,
+            -0.012500000186264515,
+            1.0
+          ],
+          "color": [
+            0.16470588743686676,
+            0.21176472306251526,
+            0.16862745583057404,
+            1.0
+          ]
+        },
+        "instructions": 75,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      "test-mode-1": {
+        "input": {
+          "enabled": true,
+          "mode": 1,
+          "start": 6.0,
+          "end": 60.0,
+          "density": 0.009999999776482582,
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514
+          ]
+        },
+        "result": {
+          "packed": [
+            0.01201122347265482,
+            0.014426949433982372,
+            -0.018518518656492233,
+            1.1111111640930176
+          ],
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514,
+            1.0
+          ]
+        },
+        "instructions": 75,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      "test-mode-2": {
+        "input": {
+          "enabled": true,
+          "mode": 2,
+          "start": 6.0,
+          "end": 60.0,
+          "density": 0.009999999776482582,
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514
+          ]
+        },
+        "result": {
+          "packed": [
+            0.01201122347265482,
+            0.014426949433982372,
+            0.0,
+            0.0
+          ],
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514,
+            1.0
+          ]
+        },
+        "instructions": 68,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      },
+      "test-mode-3": {
+        "input": {
+          "enabled": true,
+          "mode": 3,
+          "start": 6.0,
+          "end": 60.0,
+          "density": 0.009999999776482582,
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514
+          ]
+        },
+        "result": {
+          "packed": [
+            0.01201122347265482,
+            0.014426949433982372,
+            0.0,
+            0.0
+          ],
+          "color": [
+            0.16057655215263367,
+            0.1426960676908493,
+            0.24528300762176514,
+            1.0
+          ]
+        },
+        "instructions": 68,
+        "method": "original x64 bytes in Unicorn; synthetic Gamma data; no DLL/OS execution"
+      }
+    }
+  },
+  "unknowns": [
+    "EnvironmentComponent invocation/override precedence and live fog/keyword selection",
+    "active render target/HDR/tone mapping/output-transfer configuration; project Gamma does not alone prove swapchain format",
+    "runtime shader-global mutations after native setup; no live process or account requests performed",
+    "all unsupported shaders/particles/dynamic room content remain b904 limitations"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "anakinknight": {
+    "definitions": [
+      "ANAKINKNIGHT"
+    ],
+    "modelSha256": "fe129891367a3448c93e2fbe844ff281a951335696050a57eb232528f426fc7d",
+    "clipName": "knightanakin_idle",
+    "clipId": "2702975279193962759",
+    "avatarPathId": "-96536648343819454",
+    "controllerPathId": "6763148770938360214",
+    "sourceTime": {
+      "start": 0.0,
+      "stop": 3.9333338737487793,
+      "duration": 3.9333338737487793,
+      "rate": 30.0,
+      "frames": 120,
+      "loop": true,
+      "evaluation": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+      "loopBlendApplied": false
+    },
+    "generic": true,
+    "avatarSlots": 44,
+    "matchedGraphSlots": 35,
+    "sourceGraphAnchor": "Scaler",
+    "absentSourceTargets": 9,
+    "retainedUnboundChannels": 18,
+    "maxWeightedError": 1.7435593346881717e-07,
+    "maxDisplacement": 0.03304997827363103,
+    "startEndWeightedDisplacement": 2.9852549574475004e-08,
+    "limits": [
+      "Single own source idle cycle, not full Animator FSM/transitions",
+      "Direct Generic channels only; no Humanoid retarget",
+      "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+      "Bounds are five sampled source poses, not swept collision bounds"
+    ]
+  },
+  "leia_princess": {
+    "definitions": [
+      "PRINCESSLEIA"
+    ],
+    "modelSha256": "dcdc71cb3f393d9551b4cf14c63cdaa41ef5b406d25c070124a695e3ae83696e",
+    "clipName": "hmn_pst_princessleia_homescreen_idle",
+    "clipId": "8269490945666503232",
+    "avatarPathId": "6490477365356316041",
+    "controllerPathId": "-4415192198276328702",
+    "sourceTime": {
+      "start": 0.0,
+      "stop": 2.4000000953674316,
+      "duration": 2.4000000953674316,
+      "rate": 30.0,
+      "frames": 74,
+      "loop": true,
+      "evaluation": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+      "loopBlendApplied": false
+    },
+    "generic": true,
+    "avatarSlots": 49,
+    "matchedGraphSlots": 49,
+    "sourceGraphAnchor": "Scaler",
+    "absentSourceTargets": 0,
+    "retainedUnboundChannels": 1,
+    "maxWeightedError": 1.6757041110260218e-07,
+    "maxDisplacement": 0.04281461851684602,
+    "startEndWeightedDisplacement": 0.0,
+    "limits": [
+      "Single own source idle cycle, not full Animator FSM/transitions",
+      "Direct Generic channels only; no Humanoid retarget",
+      "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+      "Bounds are five sampled source poses, not swept collision bounds"
+    ]
+  }
+}

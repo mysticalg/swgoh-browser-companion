@@ -1,0 +1,47 @@
+# Managed by swgoh-private-service installer v1
+[Unit]
+Description=Private SWGoH browser companion
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=swgoh-companion
+Group=swgoh-companion
+WorkingDirectory=/opt/swgoh-companion/current/app
+EnvironmentFile=/etc/swgoh-companion/service.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/swgoh-companion/current/venv/bin/python /opt/swgoh-companion/current/app/helper/server.py --no-browser --no-auto-connect --saved-only
+Restart=on-failure
+RestartSec=3
+Nice=5
+CPUWeight=50
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/swgoh-companion /var/lib/swgoh-companion/keys
+ReadWritePaths=/var/lib/swgoh-companion
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SocketBindDeny=any
+SocketBindAllow=ipv4:tcp:18865
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

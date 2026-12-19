@@ -1,0 +1,67 @@
+.swgoh-scene-controls {
+  display: grid;
+  gap: 5px;
+  width: min(100%, 232px);
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid #8aa9b344;
+  border-radius: 4px;
+  background: #101c2be8;
+  color: #eaf4ff;
+  font-family: var(--game-ui-font, inherit);
+  font-synthesis: none;
+  text-align: left;
+  box-sizing: border-box;
+}
+.swgoh-scene-controls *,
+.swgoh-scene-controls *::before,
+.swgoh-scene-controls *::after { box-sizing: border-box; }
+.swgoh-scene-controls__row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  font-family: var(--game-ui-font, inherit);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.swgoh-scene-controls select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 30px;
+  margin: 0;
+  padding: 3px 5px;
+  border: 1px solid #8a9dad99;
+  border-radius: 3px;
+  background: #172b3c;
+  color: #f1f6ff;
+  font-family: var(--game-ui-font, inherit);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.swgoh-scene-controls select:focus-visible { outline: 2px solid #efd28c; outline-offset: 2px; }
+.swgoh-scene-controls select:disabled { color: #b2c2ce; cursor: default; opacity: .8; }
+.swgoh-scene-controls__status {
+  margin: 0;
+  min-height: 15px;
+  font-family: var(--game-ui-font, inherit);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: #b9d0df;
+}
+.swgoh-scene-controls__status[data-state="attention"] { color: #e8c58a; }
+.swgoh-scene-controls[aria-busy="true"] { border-color: #bdc9aa88; }
+@media (max-width: 600px) {
+  .swgoh-scene-controls { width: min(100%, 216px); padding: 6px 7px; gap: 4px; }
+  .swgoh-scene-controls select { min-height: 32px; }
+}
+@media (forced-colors: active) {
+  .swgoh-scene-controls, .swgoh-scene-controls select { background: Canvas; color: CanvasText; border-color: ButtonText; }
+}

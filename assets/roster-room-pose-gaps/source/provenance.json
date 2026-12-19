@@ -1,0 +1,55 @@
+{
+  "baseCommit": "4958ec83079fcf0995979e5b15b799c4ec595301",
+  "inputSha256": "91b6df75937cbdd6d13ea4e54c719fd7de65ddba9f6c85e8555aa7a66b17b9da",
+  "overlayCatalogueSha256": "5cbef08c8aff04a27dc0fa26e238010d0f203a38dd09669a47c860e999f99a2d",
+  "readOnlyImports": {
+    "tools/roster_room_source_evidence_pose.py": "dca9c7c548358b5b4009aa2eca6299c612a3dfc55e9c18049f75179d32cf1164",
+    "tools/export_cantina_mandalorian_slow_walk.py": "29fb8c225689a70269bbf02b35731dbaab5e297fd07874b73c10c18667f71f4b",
+    "tools/export_cantina_mandalorian_locomotion.py": "525d957601737734bf355322b5441c6593ed009728a8fb1c8d4c7e89dd935d7a",
+    "tools/export_cantina_mandalorian_grounded.py": "75c7667bc40dba992c090bc668af8d09102a812eca34c669ad737743fb5527c1",
+    "tools/extract_cantina_assets.py": "ff07c9dcde6f76454368e9a40b83f43fc0fcf31c8640d22ce404572e81120ffc",
+    "tools/export_roster_room_source_evidence.py": "eea729d32192f131bf5708e177205366747ed359d1d37a63f8f98518170f8a70"
+  },
+  "engineSha256": "3b2f029955ee8fe5db452ef46ac61284a1fd805f9406cb9346f6ddccdc90a324",
+  "scope": {
+    "requested": 43,
+    "priorGenericGapModels": 39,
+    "priorOwnControllerGaps": 2,
+    "priorSampleGaps": 2,
+    "sourceInputsReady": 43,
+    "exactGlbSourceGeometryReplays": 43,
+    "remainingModelGaps": {}
+  },
+  "previouslyUnresolvedChannels": {
+    "total": 773,
+    "exactOwnTargets": 16,
+    "provenNoOwnTarget": 757
+  },
+  "nonzeroSourceSamples": {
+    "ENFYSNEST": 6.083332061767578,
+    "NIGHTSISTERZOMBIE": 3.4583334922790527
+  },
+  "newOwnClipReceipts": {
+    "CALKESTIS": {
+      "clip": "hmn_sbr_calkestisscrapper_detailscreen_idle",
+      "clipTreeSha256": "4872eae425e7c1214cc58742240fb2070fee12e02e409d29ecfbf14230d0d070",
+      "legacyPoseSha256": "85aec8aa53096438fa3dbc4981f2ffd38f7fefc270a35f322de2a1ffec4364f3"
+    },
+    "IG11": {
+      "clip": "gen_rfl_ig11nurse_homescreen_idle",
+      "clipTreeSha256": "6d7bb4b90bbbd20e47bfd2a4f3ea2280caff4d3e344f323f1f03e84c4ebcf094",
+      "legacyPoseSha256": "f8ff1acdcd2b23cfdde47e8036a049a2440a35dde70b630c7c4f2a97e75d5aca"
+    }
+  },
+  "maxSourceGeometryReplayError": 1.798155457866102e-07,
+  "sourcePoseSoleY": {
+    "min": -0.01968384978770242,
+    "max": 0.01936550543866743,
+    "meaning": "Original chosen pose/source floor readout, no fitted floor correction"
+  },
+  "limitations": [
+    "Original authoring names of stripped, unbound foreign clip channels remain unknown; they have no own Animator/Avatar/weighted target and are not retargeted.",
+    "Native Human body/default fingers only; original 95 muscle inputs preserved. Full Animator graph/blends, loop wrapping and clip-driven fingers are not certified.",
+    "Geometry comparison verifies exact skin/pose input reconstruction, not all 43 artistic pose contacts or production room behavior."
+  ]
+}

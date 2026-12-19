@@ -6,6 +6,9 @@ from protocol import field
 import questcombat,questcomplete,objectives
 
 class QuestSpeedTests(unittest.TestCase):
+ def test_passive_energy_regeneration_is_not_quest_progress(self):
+  with patch.object(questcomplete.objectives,'overview',return_value=[]):
+   self.assertEqual(questcomplete.signature({},dict(serverTime=1,energy=[dict(type=3,current=1)])),questcomplete.signature({},dict(serverTime=2,energy=[dict(type=3,current=2)])))
  def rows(self):
   units=[b for b,m in questcombat.DATA['units'].items() if 'alignment_light' in m['categories']][:2]
   return [dict(id=str(i),base=b,kind='squad-win',available=True,description='Win with '+b,current=0,target=1,remaining=1,category='selftag_'+b.lower()) for i,b in enumerate(units)]
@@ -20,7 +23,9 @@ class QuestSpeedTests(unittest.TestCase):
     # Only the first goal advances. The second must stay incomplete.
     self._initial={21:[field(1,'0')+field(2,1)+field(3,1),field(1,'1')+field(2,0)+field(3,1)]};return {}
   session=Session();plan=dict(identifier=b'',squad=b'',id='mission')
-  with patch.object(questcombat,'conditions',return_value=rows),patch.object(questcombat,'battle_plan',return_value=plan):
+  # The GAC eligibility preflight and campaign selector inspect the same
+  # pre-battle rows; the final inspection sees no further available route.
+  with patch.object(questcombat,'conditions',side_effect=[rows,rows,[]]),patch.object(questcombat,'battle_plan',return_value=plan):
    _,r=questcombat.run(session,dict(maxBattles=1),lambda _:None)
   self.assertEqual(session.calls,[])
   self.assertTrue(all(v['status']=='blocked' for v in r['results']))

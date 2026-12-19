@@ -1,0 +1,112 @@
+{
+  "baseCommit": "0f6230b1ec5cd2b30cf830855604af03cc9ffdcf",
+  "pendingPatchSha256": "c07a255dc915a0e8665940fd8f63b53aff6c3e22d118a3b7f714efa809c67f4d",
+  "nativeBinarySha256": "be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6",
+  "sourceSha256": {
+    "ProtoOutput/Protos/BattleStartRequest.cs": "fc57fc9ce919bd915a62b22ccacf93b6d13bf528a00a09d14e52fd1cd515df9d",
+    "ProtoOutput/Protos/BattleData.cs": "21d637456456dd2e27cf7a276f4ca4c58a84bad9da1243104cc727ce4426f938",
+    "ProtoOutput/Protos/BattleEncounter.cs": "6bd75237b12c04e234364a159f8b6ef7a10bd13eb60a1973bb56c045440ea80c",
+    "ProtoOutput/Protos/BattleStartResponse.cs": "31f872930416b288581ec74f07e2425c99a83448421598f0dd4c79d25b09f156",
+    "ProtoOutput/Protos/BattleFinishRequest.cs": "0133e71785683465d184b6d90981bb7f6d57b5bea578375a85554c8b6d921fa2",
+    "ProtoOutput/Protos/BattleCriteriaStats.cs": "64affaf403c6b10086953d3b6283ece1b8b23c6da3d7cf26dba3d4b91d485605",
+    "ProtoOutput/Protos/TerritoryTournamentEventStatus.cs": "74bd78d580201b8fca05050c2b288196791799635ac2b8ed803069bf29df9d8b",
+    "ProtoOutput/Protos/TerritoryTournamentMatchStatus.cs": "6e4aab065cf3cc8d1d87058eaa503bd1a6b2f36e31710ae8c6b1f0d7f55111fb",
+    "ProtoOutput/Protos/TerritoryTournamentPlayerStatus.cs": "46db1022e3fa632cc4a31542b42e3e982471aca99420f5c911c37e8daadd0e8f",
+    "ProtoOutput/Protos/TerritoryPlayerUnitStatus.cs": "d65e9c282aa928e61c1285689fab5cc11b7311ff68c5d60018a5a406973a5a2d",
+    "ProtoOutput/Protos/UnitBattleStat.cs": "cee3adc9b47e5c8a89350d01f0b4fcc330d611342d8d098edb07a4afc2478fdf",
+    "Assembly-CSharp/IBattleController.cs": "7ff10ce8265402d6697c9f08ae045295eb6ebeb0ddfbf110ea20d68298f652a1",
+    "Assembly-CSharp/IBattleDomainController.cs": "8b5f548fdf5db01f92ce76572df8bcf282fedc07684c7b0b7f663ee53ac337d3",
+    "Assembly-CSharp/BattleService.cs": "da6b3f803636949db3f2e424771c4024280ef5ef36bf1164e8ecec298e66706d",
+    "Assembly-CSharp/BattleGameState.cs": "2423c126ff0ae39f17cfc008554a75ced531d0b3d597bc9c18bd15310af187a7",
+    "Assembly-CSharp/TerritoryTournamentPreBattleState.cs": "e70f63f50b78429bf5663f2e76298de31808dcb2f38af0f24f2468b0c32c424e",
+    "Assembly-CSharp/BattleController.cs": "d8783c96d023898aa3d1f53a0f4ec2f7da920058087331e579df8c9d167aa633"
+  },
+  "nativeMethods": [
+    {
+      "name": "SendBattleStartRequest",
+      "owner": "BattleControllerTerritoryTournamentModule",
+      "length": "0x483",
+      "rva": "0x199E8B0"
+    },
+    {
+      "name": "CreateBattleStartRequest",
+      "owner": "BattleService",
+      "length": "0x67D",
+      "rva": "0xF91360"
+    },
+    {
+      "name": "SendBattleStartRequest",
+      "owner": "BattleService",
+      "length": "0x26B",
+      "rva": "0xF91AC0"
+    },
+    {
+      "name": "GetAvailableUnits",
+      "owner": "TerritoryTournamentPreBattleController",
+      "length": "0x308",
+      "rva": "0x1A448C0"
+    },
+    {
+      "name": "EnterBattle",
+      "owner": "TerritoryTournamentPreBattleController",
+      "length": "0x32C",
+      "rva": "0x1A46140"
+    },
+    {
+      "name": "UpdateCachedUsedRoster",
+      "owner": "TerritoryTournamentPreBattleController",
+      "length": "0x31B",
+      "rva": "0x1A46470"
+    },
+    {
+      "name": "GetTerritoryMapStatuses",
+      "owner": "TerritoryService",
+      "length": "0x29F",
+      "rva": "0x1E463F0"
+    },
+    {
+      "name": "GetTournamentMatchSquadStats",
+      "owner": "TerritoryService",
+      "length": "0x282",
+      "rva": "0x1E4C030"
+    },
+    {
+      "name": "GetTournamentMatchAwayStatus",
+      "owner": "TerritoryService",
+      "length": "0x251",
+      "rva": "0x1E4C400"
+    },
+    {
+      "name": "GetTournamentMatchAwayStatusSucceeded",
+      "owner": "TerritoryService",
+      "length": "0x9A",
+      "rva": "0x1E4C660"
+    }
+  ],
+  "nativeControllerMethods": [
+    {
+      "length": "0x8",
+      "owner": "BattleController",
+      "name": "get_EventId",
+      "rva": "0xC87E80"
+    },
+    {
+      "length": "0x8",
+      "owner": "BattleController",
+      "name": "get_EventInstanceId",
+      "rva": "0xC86BA0"
+    },
+    {
+      "length": "0x397",
+      "owner": "BattleController",
+      "name": "Initialize",
+      "rva": "0x184AF40"
+    },
+    {
+      "length": "0x773",
+      "owner": "BattleController",
+      "name": "Initialize",
+      "rva": "0x184B2E0"
+    }
+  ]
+}

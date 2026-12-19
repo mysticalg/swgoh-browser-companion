@@ -1,0 +1,13 @@
+# Original Modern lighting FX handoff
+
+Branch `codex/cantina-modern-lighting-fx`, base `62c7be0242de0be364b8dd7014bdfa59949ff4d2`. The final handoff/`git log -1 --format=%H` identifies the commit containing this report without a self-referential hash.
+
+Delivered: standalone original shader824 Campaign planet rim/glow adapter, pinned catalogue and serial exporter, source shader disassembly, scoped Main/Home/rig attachment inventory, seven focused tests and fixed-camera before/after numeric/render/lifecycle evidence. Exact parent contract and source boundaries: `docs/cantina-modern-lighting-fx.md`; exact owned paths/hashes: `owned-files.json`.
+
+Verified source: enabled renderers3695/3723, nodes283/823, native materials53/54 and original gradient278. Original VS2/PS6 equations use raw UV/ST and2×COLOR0×Tint×texture, SrcAlpha/One RGB blending, no depth write and ColorMask14; destination alpha is preserved by equivalent Zero/One alpha blending. Original sole Fastest quality defaults to softParticles=false. No authored bloom/blur/tonemap/color-grade attachment or RenderTexture in inspected Main/Home/selected rig; runtime additions remain unobserved, not ruled out universally.
+
+Conditional inputs: explicit SOFTPARTICLES_OFF selection and missing-COLOR0 RGBA are required. The meshes lack an exported color stream; native engine filler is not recovered. White is an explicitly labelled fixture input, not current-native evidence. Parent color-space/fog/output policy is unchanged; full presented-native parity is not claimed. Soft-depth branch rejects with exact required scene-depth/projection/fade inputs. No fake bloom or exposure fit.
+
+Checks:3JS+3Python+1browser passed. Only two material references change.12891RGBpixels change within original projected mesh regions, zero outside; other material references, camera, output policy and parent-owned resource counters unchanged.416calls/172440triangles before and after. Native instruction/GPU maxerror4.97e-8; actual presentedRGBA8/Canvas2D diagnostics have zero-byte error. Duplicate/unknown input rejection, loading/construction abort, restoration, reentry and disposal pass. Parent resources remain live until parent disposal; all room live counters then zero. Owned browser/server/profile closed; no helper/API/external traffic. `git diff --cached --check` and only-NEW path validation are required before committing.
+
+Existing immutable packages and all primary/actor files remain unchanged; four historical untracked quest-overlay reports retain recorded SHA256 values. No extra agents, other checkout writes, game/account/credential calls, manual battle, deployment or push. This milestone does not assign the next task.

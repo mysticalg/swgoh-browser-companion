@@ -1,0 +1,2022 @@
+{
+  "modelKey": "chopper",
+  "modelSha256": "22271a8237f8ecc96a2ba6febb00955686581359ba57052b6d422ce665ab86d1",
+  "poseSha256": "a9b0ec8ec6efb5780ca95161dacc4006b49449dac6a531a9335114733f10e73f",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_chopper_pre",
+  "avatarPathId": "8042143364861134889",
+  "avatarTreeSha256": "de3aa3832c2d9f3fd17b7ef2d23137c7581fba1218d6121f49b1b6c152497cc5",
+  "controllerPathId": "-376983889535843219",
+  "controllerTreeSha256": "43e93243858ea8a3b34d9dfbabc403b3813acbe7facc9c167cc36693ea99f740",
+  "clipPathId": "-819479181240690533",
+  "clipAssetsFile": "CAB-52b12caf74508105d2726c243aa96de4",
+  "clipName": "gen_chopper_idle",
+  "clipTreeSha256": "ce94bc8575843a8decde055f29e7d060a485086a036ae00c18527ab8de5a474a",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "Idle",
+      "feetIK": true,
+      "speed": 1.0
+    },
+    {
+      "name": "Run",
+      "feetIK": false,
+      "speed": 1.0
+    },
+    {
+      "name": "Homescreen Idle",
+      "feetIK": false,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "q": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "RootIKJNT",
+        "bone": "RootIKJNT",
+        "property": "position",
+        "value": [
+          -0.0010423377389088273,
+          0.06744391471147537,
+          0.06688102334737778
+        ]
+      },
+      {
+        "path": "RootIKJNT",
+        "bone": "RootIKJNT",
+        "property": "quaternion",
+        "value": [
+          -0.15731081366539001,
+          1.7779271388462803e-09,
+          -0.0010477358009666204,
+          0.9875485897064209
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT",
+        "bone": "chopper_headRot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -6.1595929867506076e-18,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT",
+        "bone": "chopper_rtshldr_JNT",
+        "property": "quaternion",
+        "value": [
+          1.0,
+          0.0,
+          0.0,
+          -6.123234262925839e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT",
+        "bone": "chopper_chestarm1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT/chopper_chestarm2_JNT",
+        "bone": "chopper_chestarm2_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT",
+        "bone": "legs_Rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.2812405824661255,
+          0.00011960248957620934,
+          0.0011217575520277023,
+          0.9596366882324219
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT/feet_JNT",
+        "bone": "feet_JNT",
+        "property": "quaternion",
+        "value": [
+          -0.0896453708410263,
+          0.08964527398347855,
+          0.7013418674468994,
+          0.7014607191085815
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT",
+        "bone": "Torso_Root_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.4914422035217285,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT",
+        "bone": "chopper_headRot_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.2257845252752304,
+          -1.3877787807814457e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT",
+        "bone": "chopper_lftshldr_JNT",
+        "property": "position",
+        "value": [
+          0.14175190031528473,
+          -0.01813863031566143,
+          0.00012632682046387345
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT",
+        "bone": "chopper_lftelbw_JNT",
+        "property": "position",
+        "value": [
+          -0.15175531804561615,
+          -1.1102230246251565e-16,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT/chopper_lfthnd_JNT",
+        "bone": "chopper_lfthnd_JNT",
+        "property": "position",
+        "value": [
+          -0.15245066583156586,
+          -0.000635269214399159,
+          1.3877787807814457e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT",
+        "bone": "chopper_rtshldr_JNT",
+        "property": "position",
+        "value": [
+          -0.18354037404060364,
+          -0.01981096900999546,
+          -0.00014008684956934303
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT",
+        "bone": "chopper_rtelbw_JNT",
+        "property": "position",
+        "value": [
+          0.15175600349903107,
+          2.220446049250313e-16,
+          8.326672684688674e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT/chopper_rthnd_JNT",
+        "bone": "chopper_rthnd_JNT",
+        "property": "position",
+        "value": [
+          0.15244999527931213,
+          0.0006350000039674342,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT",
+        "bone": "chopper_chestarm1_JNT",
+        "property": "position",
+        "value": [
+          0.13137395679950714,
+          0.030011644586920738,
+          0.21252134442329407
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT/chopper_chestarm2_JNT",
+        "bone": "chopper_chestarm2_JNT",
+        "property": "position",
+        "value": [
+          -0.13636857271194458,
+          2.220446049250313e-16,
+          0.03503240644931793
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT",
+        "bone": "legs_Rot_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT",
+        "bone": "legs_aimIK_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.4100475311279297,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT/feet_JNT",
+        "bone": "feet_JNT",
+        "property": "position",
+        "value": [
+          -6.776263578034403e-21,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT",
+        "bone": "Torso_Root_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT",
+        "bone": "chopper_lftshldr_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT",
+        "bone": "chopper_lftelbw_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT/chopper_lfthnd_JNT",
+        "bone": "chopper_lfthnd_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT",
+        "bone": "chopper_rtelbw_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT/chopper_rthnd_JNT",
+        "bone": "chopper_rthnd_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT",
+        "bone": "legs_aimIK_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT",
+        "bone": "RootIKJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT",
+        "bone": "Torso_Root_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT",
+        "bone": "chopper_headRot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT",
+        "bone": "chopper_lftshldr_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT",
+        "bone": "chopper_lftelbw_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT/chopper_lfthnd_JNT",
+        "bone": "chopper_lfthnd_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT",
+        "bone": "chopper_rtshldr_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT",
+        "bone": "chopper_rtelbw_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT/chopper_rthnd_JNT",
+        "bone": "chopper_rthnd_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT",
+        "bone": "chopper_chestarm1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT/chopper_chestarm2_JNT",
+        "bone": "chopper_chestarm2_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT",
+        "bone": "legs_Rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT",
+        "bone": "legs_aimIK_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT/feet_JNT",
+        "bone": "feet_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": []
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "RootIKJNT",
+        "bone": "RootIKJNT",
+        "property": "position",
+        "value": [
+          -0.0010423377389088273,
+          0.06744391471147537,
+          0.06688102334737778
+        ]
+      },
+      {
+        "path": "RootIKJNT",
+        "bone": "RootIKJNT",
+        "property": "quaternion",
+        "value": [
+          -0.15731081366539001,
+          1.7779271388462803e-09,
+          -0.0010477358009666204,
+          0.9875485897064209
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT",
+        "bone": "chopper_headRot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -6.1595929867506076e-18,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT",
+        "bone": "chopper_rtshldr_JNT",
+        "property": "quaternion",
+        "value": [
+          1.0,
+          0.0,
+          0.0,
+          -6.123234262925839e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT",
+        "bone": "chopper_chestarm1_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT/chopper_chestarm2_JNT",
+        "bone": "chopper_chestarm2_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT",
+        "bone": "legs_Rot_JNT",
+        "property": "quaternion",
+        "value": [
+          0.2812405824661255,
+          0.00011960248957620934,
+          0.0011217575520277023,
+          0.9596366882324219
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT/feet_JNT",
+        "bone": "feet_JNT",
+        "property": "quaternion",
+        "value": [
+          -0.0896453708410263,
+          0.08964527398347855,
+          0.7013418674468994,
+          0.7014607191085815
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT",
+        "bone": "Torso_Root_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.4914422035217285,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT",
+        "bone": "chopper_headRot_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.2257845252752304,
+          -1.3877787807814457e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT",
+        "bone": "chopper_lftshldr_JNT",
+        "property": "position",
+        "value": [
+          0.14175190031528473,
+          -0.01813863031566143,
+          0.00012632682046387345
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT",
+        "bone": "chopper_lftelbw_JNT",
+        "property": "position",
+        "value": [
+          -0.15175531804561615,
+          -1.1102230246251565e-16,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT/chopper_lfthnd_JNT",
+        "bone": "chopper_lfthnd_JNT",
+        "property": "position",
+        "value": [
+          -0.15245066583156586,
+          -0.000635269214399159,
+          1.3877787807814457e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT",
+        "bone": "chopper_rtshldr_JNT",
+        "property": "position",
+        "value": [
+          -0.18354037404060364,
+          -0.01981096900999546,
+          -0.00014008684956934303
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT",
+        "bone": "chopper_rtelbw_JNT",
+        "property": "position",
+        "value": [
+          0.15175600349903107,
+          2.220446049250313e-16,
+          8.326672684688674e-17
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT/chopper_rthnd_JNT",
+        "bone": "chopper_rthnd_JNT",
+        "property": "position",
+        "value": [
+          0.15244999527931213,
+          0.0006350000039674342,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT",
+        "bone": "chopper_chestarm1_JNT",
+        "property": "position",
+        "value": [
+          0.13137395679950714,
+          0.030011644586920738,
+          0.21252134442329407
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT/chopper_chestarm2_JNT",
+        "bone": "chopper_chestarm2_JNT",
+        "property": "position",
+        "value": [
+          -0.13636857271194458,
+          2.220446049250313e-16,
+          0.03503240644931793
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT",
+        "bone": "legs_Rot_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT",
+        "bone": "legs_aimIK_JNT",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.4100475311279297,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT/feet_JNT",
+        "bone": "feet_JNT",
+        "property": "position",
+        "value": [
+          -6.776263578034403e-21,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT",
+        "bone": "Torso_Root_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT",
+        "bone": "chopper_lftshldr_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT",
+        "bone": "chopper_lftelbw_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT/chopper_lfthnd_JNT",
+        "bone": "chopper_lfthnd_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT",
+        "bone": "chopper_rtelbw_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT/chopper_rthnd_JNT",
+        "bone": "chopper_rthnd_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT",
+        "bone": "legs_aimIK_JNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT",
+        "bone": "RootIKJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT",
+        "bone": "Torso_Root_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT",
+        "bone": "chopper_headRot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT",
+        "bone": "chopper_lftshldr_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT",
+        "bone": "chopper_lftelbw_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_lftshldr_JNT/chopper_lftelbw_JNT/chopper_lfthnd_JNT",
+        "bone": "chopper_lfthnd_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT",
+        "bone": "chopper_rtshldr_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT",
+        "bone": "chopper_rtelbw_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_headRot_JNT/chopper_rtshldr_JNT/chopper_rtelbw_JNT/chopper_rthnd_JNT",
+        "bone": "chopper_rthnd_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT",
+        "bone": "chopper_chestarm1_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/chopper_chestarm1_JNT/chopper_chestarm2_JNT",
+        "bone": "chopper_chestarm2_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT",
+        "bone": "legs_Rot_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT",
+        "bone": "legs_aimIK_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootIKJNT/Torso_Root_JNT/legs_Rot_JNT/legs_aimIK_JNT/feet_JNT",
+        "bone": "feet_JNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": true
+  },
+  "clipCandidates": [
+    {
+      "pathId": "-819479181240690533",
+      "treeSha256": "ce94bc8575843a8decde055f29e7d060a485086a036ae00c18527ab8de5a474a"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "chopper_mesh",
+      "meshPathId": "-1750449046680409841",
+      "originalPositionsSha256": "35ef98fd112375d537e6e31db103ee97123d3c625eacef177315089bf2715405",
+      "originalNormalsSha256": "f7a6e1a10b7bd8a4932b7e3a015fdd3276ab67bf3288eebb9d9b4eb842fd0d8d",
+      "sourcePositionRecoveryMaxError": 8.30235686866132e-08,
+      "bones": [
+        {
+          "name": "RootIKJNT",
+          "referenceActorMatrix": [
+            0.9998717258916353,
+            -0.01601530148983951,
+            0.00020466182099078412,
+            0.0,
+            0.01576316468767539,
+            0.9817053744599554,
+            -0.18975268435810222,
+            0.0,
+            0.0028380287702295254,
+            0.1897315701201724,
+            0.9818318989075274,
+            0.0,
+            8.5642677731812e-06,
+            0.07286427170038223,
+            0.09848415851593018,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0011891700560227036,
+            -0.06744150072336197,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Torso_Root_JNT",
+          "referenceActorMatrix": [
+            0.9998717258916353,
+            -0.01601530148983951,
+            0.00020466182099078412,
+            0.0,
+            0.01576316468767539,
+            0.9817053744599554,
+            -0.18975268435810222,
+            0.0,
+            0.0028380287702295254,
+            0.1897315701201724,
+            0.9818318989075274,
+            0.0,
+            0.007755248186581357,
+            0.5553156948770063,
+            0.005231686845892064,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0011891700560227036,
+            -0.5588840246200562,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_headRot_JNT",
+          "referenceActorMatrix": [
+            0.9996355583401569,
+            -0.019632477875733363,
+            -0.018528797778931676,
+            0.0,
+            0.01576316468767539,
+            0.9817053744599554,
+            -0.18975268435810222,
+            0.0,
+            0.02191513565509092,
+            0.18939145808458607,
+            0.9816570700987344,
+            0.0,
+            0.01131432684242342,
+            0.7769695768095897,
+            -0.037611532911602685,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0011891700560227036,
+            -0.7846680283546448,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_lftshldr_JNT",
+          "referenceActorMatrix": [
+            0.9980596177968806,
+            -0.0612645679654689,
+            -0.011119896970591821,
+            0.0,
+            0.030679652188127494,
+            0.32845584646734777,
+            0.9440209503480809,
+            0.0,
+            -0.054182639544639706,
+            -0.9425303434869875,
+            0.32969809218524054,
+            0.0,
+            -0.22943709607495344,
+            0.8285187700851852,
+            -0.0409756689543731,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.24265900254249573,
+            -0.765736997127533,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_lftelbw_JNT",
+          "referenceActorMatrix": [
+            0.12137264016514478,
+            -0.333951474397994,
+            -0.9347433758486596,
+            0.0,
+            0.9911271209178172,
+            -0.010630533814850851,
+            0.13249176997430115,
+            0.0,
+            -0.054182639544639706,
+            -0.9425303434869875,
+            0.32969809218524054,
+            0.0,
+            -0.3808979508022051,
+            0.8378159940817121,
+            -0.03928816545296635,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.3944140076637268,
+            -0.765736997127533,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_lfthnd_JNT",
+          "referenceActorMatrix": [
+            -0.4181576173955631,
+            -0.2784186696718675,
+            -0.8646544670190156,
+            0.0,
+            0.9067571400808373,
+            -0.18471502842066778,
+            -0.3790407830226755,
+            0.0,
+            -0.054182639544639706,
+            -0.9425303434869875,
+            0.32969809218524054,
+            0.0,
+            -0.40003092315659167,
+            0.8887338719599847,
+            0.1031299166341815,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.5468649864196777,
+            -0.7651010155677795,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_rtshldr_JNT",
+          "referenceActorMatrix": [
+            0.9996355583401569,
+            -0.019632477875733363,
+            -0.018528797778931676,
+            0.0,
+            0.01576316468767539,
+            0.9817053744599554,
+            -0.18975268435810222,
+            0.0,
+            0.02191513565509092,
+            0.18939145808458607,
+            0.9816570700987344,
+            0.0,
+            -0.17247451102905542,
+            0.761097863139175,
+            -0.030589083133660648,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            -0.002177129965275526,
+            2.6662143038085506e-19,
+            0.0,
+            -0.002177129965275526,
+            -0.9999979734420776,
+            1.2246439409094117e-16,
+            0.0,
+            -5.256593545928856e-34,
+            -1.224647249631862e-16,
+            -1.0,
+            0.0,
+            -0.24023400247097015,
+            0.765736997127533,
+            -9.377569918734833e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_rtelbw_JNT",
+          "referenceActorMatrix": [
+            -0.2923912242760467,
+            -0.9377478482916802,
+            0.1874475631824039,
+            0.0,
+            0.9560477717631264,
+            -0.2911358513087608,
+            0.03482552892395294,
+            0.0,
+            0.021915135655090803,
+            0.189391458084586,
+            0.9816570700987344,
+            0.0,
+            -0.0207738137398307,
+            0.7581185167579706,
+            -0.03340093943423304,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            -0.002177129965275526,
+            2.6662143038085506e-19,
+            0.0,
+            -0.002177129965275526,
+            -0.9999979734420776,
+            1.2246439409094117e-16,
+            0.0,
+            -5.256593545928856e-34,
+            -1.224647249631862e-16,
+            -1.0,
+            0.0,
+            -0.3919900059700012,
+            0.765736997127533,
+            -9.377569918734833e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_rthnd_JNT",
+          "referenceActorMatrix": [
+            -0.451780596646606,
+            -0.8740453253568009,
+            0.17871572165405117,
+            0.0,
+            0.8918600035917871,
+            -0.447410196099871,
+            0.06640856399550986,
+            0.0,
+            0.02191513565509081,
+            0.18939145808458602,
+            0.9816570700987344,
+            0.0,
+            -0.06474176416156366,
+            0.6149739904459827,
+            -0.0048024451009521275,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            -0.002177129965275526,
+            2.6662143038085506e-19,
+            0.0,
+            -0.002177129965275526,
+            -0.9999979734420776,
+            1.2246439409094117e-16,
+            0.0,
+            -5.256593545928856e-34,
+            -1.224647249631862e-16,
+            -1.0,
+            0.0,
+            -0.544439971446991,
+            0.7651020288467407,
+            -9.369793759232345e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_chestarm1_JNT",
+          "referenceActorMatrix": [
+            0.9998717258916353,
+            -0.01601530148983951,
+            0.00020466182099078412,
+            0.0,
+            0.01576316468767539,
+            0.9817053744599554,
+            -0.18975268435810222,
+            0.0,
+            0.0028380287702295254,
+            0.1897315701201724,
+            0.9818318989075274,
+            0.0,
+            0.1401885732948505,
+            0.6229963024997927,
+            0.20822401911025537,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.13018499314785004,
+            -0.5888950228691101,
+            -0.2125210016965866,
+            1.0
+          ]
+        },
+        {
+          "name": "chopper_chestarm2_JNT",
+          "referenceActorMatrix": [
+            0.9998717258916353,
+            -0.01601530148983951,
+            0.00020466182099078412,
+            0.0,
+            0.01576316468767539,
+            0.9817053744599554,
+            -0.18975268435810222,
+            0.0,
+            0.0028380287702295254,
+            0.1897315701201724,
+            0.9818318989075274,
+            0.0,
+            0.0039369161173730405,
+            0.6318270397862308,
+            0.24259204381727234,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9999979734420776,
+            0.002177129965275526,
+            -0.0,
+            0.0,
+            -0.002177129965275526,
+            0.9999979734420776,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.006183779798448086,
+            -0.5888950228691101,
+            -0.2475540041923523,
+            1.0
+          ]
+        },
+        {
+          "name": "legs_Rot_JNT",
+          "referenceActorMatrix": [
+            0.9999047784970878,
+            -0.013799780505894912,
+            1.7003428446048049e-06,
+            0.0,
+            0.013749581962395748,
+            0.9962779773704973,
+            0.08509493594044704,
+            0.0,
+            -0.0011759855726585558,
+            -0.08508680969253805,
+            0.9963728514911905,
+            0.0,
+            0.007755248186581357,
+            0.5553156948770063,
+            0.005231686845892064,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -3.0015900847502053e-05,
+            -1.7398700435933279e-07,
+            0.0,
+            3.0015900847502053e-05,
+            1.0,
+            -1.2444726054864604e-26,
+            0.0,
+            1.7398700435933279e-07,
+            -5.222376350810798e-12,
+            1.0,
+            0.0,
+            -4.4372700358508155e-05,
+            -0.5588849782943726,
+            5.6545549686242126e-27,
+            1.0
+          ]
+        },
+        {
+          "name": "feet_JNT",
+          "referenceActorMatrix": [
+            0.013879881704426377,
+            0.9999001303099553,
+            -0.0027004006391506395,
+            0.0,
+            -0.9999037723249162,
+            0.013879936865063221,
+            1.5561465088154636e-06,
+            0.0,
+            3.904644378667532e-05,
+            0.0027001275711022376,
+            0.9999963579424859,
+            0.0,
+            0.0021172660488598663,
+            0.14679436993910644,
+            -0.029661281547977578,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0840400364031666e-06,
+            -1.0,
+            -1.7398700435933279e-07,
+            0.0,
+            1.0,
+            1.0840400364031666e-06,
+            8.620792667973716e-24,
+            0.0,
+            1.8860886702269652e-13,
+            -1.7398700435933279e-07,
+            1.0,
+            0.0,
+            -0.14883700013160706,
+            3.974380160798319e-05,
+            -1.2838897600860826e-24,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "RootIKJNT",
+      "property": "quaternion",
+      "value": [
+        -0.1573108,
+        0,
+        -0.0010477,
+        0.9875486
+      ]
+    },
+    {
+      "bone": "chopper_headRot_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_rtshldr_JNT",
+      "property": "quaternion",
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_chestarm1_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_chestarm2_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "legs_Rot_JNT",
+      "property": "quaternion",
+      "value": [
+        0.2812406,
+        0.0001196,
+        0.0011218,
+        0.9596367
+      ]
+    },
+    {
+      "bone": "feet_JNT",
+      "property": "quaternion",
+      "value": [
+        -0.0896454,
+        0.0896453,
+        0.7013419,
+        0.7014607
+      ]
+    },
+    {
+      "bone": "Torso_Root_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_lftshldr_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_lftelbw_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_lfthnd_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_rtelbw_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_rthnd_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "legs_aimIK_JNT",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "RootIKJNT",
+      "property": "position",
+      "value": [
+        -0.0010423,
+        0.0674439,
+        0.066881
+      ]
+    },
+    {
+      "bone": "Torso_Root_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0.4914422,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_headRot_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0.2257845,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_lftshldr_JNT",
+      "property": "position",
+      "value": [
+        0.1417519,
+        -0.0181386,
+        0.0001263
+      ]
+    },
+    {
+      "bone": "chopper_lftelbw_JNT",
+      "property": "position",
+      "value": [
+        -0.1517553,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_lfthnd_JNT",
+      "property": "position",
+      "value": [
+        -0.1524507,
+        -0.0006353,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_rtshldr_JNT",
+      "property": "position",
+      "value": [
+        -0.1835404,
+        -0.019811,
+        -0.0001401
+      ]
+    },
+    {
+      "bone": "chopper_rtelbw_JNT",
+      "property": "position",
+      "value": [
+        0.151756,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_rthnd_JNT",
+      "property": "position",
+      "value": [
+        0.15245,
+        0.000635,
+        0
+      ]
+    },
+    {
+      "bone": "chopper_chestarm1_JNT",
+      "property": "position",
+      "value": [
+        0.131374,
+        0.0300116,
+        0.2125213
+      ]
+    },
+    {
+      "bone": "chopper_chestarm2_JNT",
+      "property": "position",
+      "value": [
+        -0.1363686,
+        0,
+        0.0350324
+      ]
+    },
+    {
+      "bone": "legs_Rot_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "legs_aimIK_JNT",
+      "property": "position",
+      "value": [
+        0,
+        -0.4100475,
+        0
+      ]
+    },
+    {
+      "bone": "feet_JNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "RootIKJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "Torso_Root_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_headRot_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_lftshldr_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_lftelbw_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_lfthnd_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_rtshldr_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_rtelbw_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_rthnd_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_chestarm1_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "chopper_chestarm2_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "legs_Rot_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "legs_aimIK_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "feet_JNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

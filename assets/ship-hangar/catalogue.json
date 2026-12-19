@@ -1,0 +1,3682 @@
+{
+  "schema": "original-ship-hangar/v1",
+  "baseCommit": "f15192b719275a01b3f59ba4a8bf950639652b6a",
+  "room": {
+    "bundle": "env_empire_hangar_pre",
+    "bundleSha256": "72dfdb6cd01b6d3c093d01c9fd08291561871375c0f197052043c783f3c25b98",
+    "builtinResourceSha256": "32b58bdb9cf090212b46a8ca7436dcdae89e4ef43e9d55a835233c21d1347734",
+    "floor": {
+      "gameObjectId": "1218079085136896265",
+      "meshId": "10210",
+      "meshName": "Quad",
+      "source": "Original prefab MeshFilter -> installed unity default resources; original source transform unchanged",
+      "colorInput": "APP display COLOR white where native engine absent-channel default is unproved; not native backbuffer parity"
+    },
+    "file": "room/imperial-hangar.glb",
+    "sha256": "7ad948425e1ff25de5e047c8cc87d2fd2edc57311abef9d3aad31f0f0be37939",
+    "bytes": 1460508,
+    "vertices": 40992,
+    "meshes": 61,
+    "bounds": {
+      "min": [
+        -47.92285919189453,
+        -29.155117542271846,
+        -74.33339544054405
+      ],
+      "max": [
+        34.65587615966797,
+        37.1322490377915,
+        34.725059049676915
+      ]
+    },
+    "materialShaders": [
+      "Custom/Unlit/Haze Skybox",
+      "Custom/Unlit/Texture (Lightmap)",
+      "Custom/Unlit/Texture (Lightmap, Tile, Tint, Emissive)",
+      "Custom/Unlit/Texture (No Fog)",
+      "Legacy Shaders/Particles/Additive",
+      "Unlit/Transparent Tint"
+    ]
+  },
+  "models": {
+    "unit.ship_arc170_02_pre": {
+      "key": "arc170_02",
+      "prefab": "unit.ship_arc170_02_pre",
+      "bundle": "ship_arc170_02_pre",
+      "bundleSha256": "7602c2f8b5d61df5ca338b8cf31045031f3ee855dc0b5dae6a03f9a3ba42a449",
+      "assetFile": "CAB-2d0393f4b237a742efd34ca08f3e065e",
+      "file": "models/arc170_02.glb",
+      "sha256": "711f44005aafd27c48ff31f0a8007280a445da6d4c5b48ca8e62cf9cfa777085",
+      "bytes": 112964,
+      "vertices": 2428,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.3917020559310913,
+          -0.3332992196083069,
+          -0.8921036124229431
+        ],
+        "max": [
+          1.3917020559310913,
+          0.2663208246231079,
+          0.9235292673110962
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_arc170_pre": {
+      "key": "arc170",
+      "prefab": "unit.ship_arc170_pre",
+      "bundle": "ship_arc170_pre",
+      "bundleSha256": "3f547edfc347c0f8c48070d7862b374dadd1e7dc535a9be6afb097b6c3e98abe",
+      "assetFile": "CAB-8c1772bffda323e42861171bbede1d93",
+      "file": "models/arc170.glb",
+      "sha256": "d875fa17c26c8c7e2c4f5f38c7aad0a4947dfe4ffd06218d34671ea767614fc5",
+      "bytes": 112948,
+      "vertices": 2428,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.3917020559310913,
+          -0.3332992196083069,
+          -0.8921036124229431
+        ],
+        "max": [
+          1.3917020559310913,
+          0.2663208246231079,
+          0.9235292673110962
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_awing_pre": {
+      "key": "awing",
+      "prefab": "unit.ship_awing_pre",
+      "bundle": "ship_awing_pre",
+      "bundleSha256": "2b5f2010854881514af892d7b66dff15f4c1ad1029026ee83a50ff57c4de85f7",
+      "assetFile": "CAB-5818d94dfb3ceb84862561d7f0ceff52",
+      "file": "models/awing.glb",
+      "sha256": "068785e6064cd5beeda29c8f6d73563256de2058117b75cc36a623005edae097",
+      "bytes": 87012,
+      "vertices": 1720,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5870321989059448,
+          -0.2513371706008911,
+          -0.8945922255516052
+        ],
+        "max": [
+          0.5872328281402588,
+          0.32477444410324097,
+          0.9773887395858765
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_b28extinctionclassbomber_pre": {
+      "key": "b28extinctionclassbomber",
+      "prefab": "unit.ship_b28extinctionclassbomber_pre",
+      "bundle": "ship_b28extinctionclassbomber_pre",
+      "bundleSha256": "07abdfb180975cb599ece76c9bda272232076df6f85d9505a75509a3034acfde",
+      "assetFile": "CAB-0b7e47eb0f2273bd5dd29ad55335404f",
+      "file": "models/b28extinctionclassbomber.glb",
+      "sha256": "721e59e3fd853df00189315c96a7901ce49c5ba1f67ccad771c25266de230680",
+      "bytes": 151964,
+      "vertices": 3551,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.112431526184082,
+          -0.3372686505317688,
+          -0.8522106409072876
+        ],
+        "max": [
+          1.112431526184082,
+          0.42058008909225464,
+          0.8533309698104858
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_belbullab_grievous_pre": {
+      "key": "belbullab_grievous",
+      "prefab": "unit.ship_belbullab_grievous_pre",
+      "bundle": "ship_belbullab_grievous_pre",
+      "bundleSha256": "a7b94228c21d991d794220146a6c41dae106a73aab226eb9db6ba4e5c614240e",
+      "assetFile": "CAB-3e4eda85a29bbc876738647831451729",
+      "file": "models/belbullab_grievous.glb",
+      "sha256": "f42f048df8052e36bf365e8164c343e19593c31443e4fabab337edf9f75ac8ef",
+      "bytes": 80100,
+      "vertices": 1526,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.6302245855331421,
+          -0.2935605049133301,
+          -1.0156359672546387
+        ],
+        "max": [
+          0.6304229497909546,
+          0.22929194569587708,
+          1.066591739654541
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_blockaderunner_pre": {
+      "key": "blockaderunner",
+      "prefab": "unit.ship_blockaderunner_pre",
+      "bundle": "ship_blockaderunner_pre",
+      "bundleSha256": "1fc54bf5eca8bc418e4cfd51c98de561745bb9332664ddc3e20bcc95279c8399",
+      "assetFile": "CAB-8e46964e165e6b966b5e3676401fe0cf",
+      "file": "models/blockaderunner.glb",
+      "sha256": "b79171f67bc2ed18d4abfb6d8e77427d71bcb516477e1b145033b1f48293569a",
+      "bytes": 166028,
+      "vertices": 7948,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.4681263267993927,
+          -0.003238654462620616,
+          -1.4532302618026733
+        ],
+        "max": [
+          0.46702346205711365,
+          0.6228817701339722,
+          1.2957875728607178
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_btl_b_y_wing_pre": {
+      "key": "btl_b_y_wing",
+      "prefab": "unit.ship_btl_b_y_wing_pre",
+      "bundle": "ship_btl_b_y_wing_pre",
+      "bundleSha256": "b325b8bba54b7d676b2a35cfaf6595bd64c46b362121586595b4b30f4903abd6",
+      "assetFile": "CAB-4b09ffe4bc3d764f5f4eda783ec17bbf",
+      "file": "models/btl_b_y_wing.glb",
+      "sha256": "08397009fc75475f2f10eb3ac11efb80fbdf49fb3a5a3ac591bdfa3cf912f149",
+      "bytes": 106000,
+      "vertices": 2260,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.8125767707824707,
+          -0.048579052090644836,
+          -1.6101757287979126
+        ],
+        "max": [
+          0.8202829360961914,
+          0.40024080872535706,
+          2.2368483543395996
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_bwing_pre": {
+      "key": "bwing",
+      "prefab": "unit.ship_bwing_pre",
+      "bundle": "ship_bwing_pre",
+      "bundleSha256": "c7ad70e969ad73eaacd9a6b447912b36ce2ae40a5353432a4bd55478617c0b90",
+      "assetFile": "CAB-22251dbf5af9954c535b40496d29cc5a",
+      "file": "models/bwing.glb",
+      "sha256": "766ffab420d8f0f0effc481a3e9cc72ea0a08328e7ae74124c55d65efa27d658",
+      "bytes": 111060,
+      "vertices": 2400,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.8944352269172668,
+          -1.4068316221237183,
+          -0.3381526470184326
+        ],
+        "max": [
+          0.894216001033783,
+          1.2015185356140137,
+          0.6711733937263489
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_bwingrebel_pre": {
+      "key": "bwingrebel",
+      "prefab": "unit.ship_bwingrebel_pre",
+      "bundle": "ship_bwingrebel_pre",
+      "bundleSha256": "a2cffa2ac062c2c1af1a835bf3739d94fa828a43853d4c2235388b28ae07d61f",
+      "assetFile": "CAB-dedc274cfb564ddc4d73393aaed7a93d",
+      "file": "models/bwingrebel.glb",
+      "sha256": "9fb05cb4695c8636e20e377ab4f3628e8a43abe15ea844b881a709b0aa4b9bcb",
+      "bytes": 219012,
+      "vertices": 5257,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.8474740982055664,
+          -1.188996434211731,
+          -0.4725324213504791
+        ],
+        "max": [
+          0.8474740982055664,
+          1.188996434211731,
+          0.543126106262207
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_chimaera_pre": {
+      "key": "chimaera",
+      "prefab": "unit.ship_chimaera_pre",
+      "bundle": "ship_chimaera_pre",
+      "bundleSha256": "28ebe4d1cc486ed5b994890959febcffe7f257d7581b03ba128546134ad343f2",
+      "assetFile": "CAB-3d29eaa6e597e367d945d3efe4a3daa4",
+      "file": "models/chimaera.glb",
+      "sha256": "229f232fa3f4ebfe694f7bfa10239dbb4505665b9f8b8b41b33168f39c2e6209",
+      "bytes": 318004,
+      "vertices": 7824,
+      "meshes": 6,
+      "bounds": {
+        "min": [
+          -21.3201904296875,
+          0.32456159591674805,
+          -41.59648513793945
+        ],
+        "max": [
+          26.668174743652344,
+          20.49884605407715,
+          31.905221939086914
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 9,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_cr90corvette_pre": {
+      "key": "cr90corvette",
+      "prefab": "unit.ship_cr90corvette_pre",
+      "bundle": "ship_cr90corvette_pre",
+      "bundleSha256": "56649b9a8de36c6e7d0fcf27fcd5b62da2ae6971ffdbe87d8dc97fab5a3786c2",
+      "assetFile": "CAB-03b31d23a385c91213aaca804bf1843f",
+      "file": "models/cr90corvette.glb",
+      "sha256": "59ce6936cfb3ff410c0a8b2c62bdb27051fbe4d272d30d8ec09c43bf3f31beed",
+      "bytes": 195272,
+      "vertices": 8171,
+      "meshes": 12,
+      "bounds": {
+        "min": [
+          -0.6056788563728333,
+          -0.037498459219932556,
+          -1.4532302618026733
+        ],
+        "max": [
+          0.39667099714279175,
+          0.6678513884544373,
+          1.3959604501724243
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 8,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_deathtrooper_shuttle_pre": {
+      "key": "deathtrooper_shuttle",
+      "prefab": "unit.ship_deathtrooper_shuttle_pre",
+      "bundle": "ship_deathtrooper_shuttle_pre",
+      "bundleSha256": "6cb243448be934b6fd88d06bac50e2228a64fff9abb81b1ba0740d236e76e5d3",
+      "assetFile": "CAB-d8687170e2aeb9501ef0cb854f138bf0",
+      "file": "models/deathtrooper_shuttle.glb",
+      "sha256": "e249d640ea5a90301339ecba7ed6609b9e9c0be0b621eb8341d50cc7f2ba5025",
+      "bytes": 114408,
+      "vertices": 2767,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -1.2717379331588745,
+          -0.25325310230255127,
+          -2.2099194526672363
+        ],
+        "max": [
+          1.2660183906555176,
+          0.566813588142395,
+          1.5631214380264282
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_delta7b_jedi_starfighter_pre": {
+      "key": "delta7b_jedi_starfighter",
+      "prefab": "unit.ship_delta7b_jedi_starfighter_pre",
+      "bundle": "ship_delta7b_jedi_starfighter_pre",
+      "bundleSha256": "a65bf717476ce031cd5cc276d960eb6f86381d88267ca2186470b82963461ff6",
+      "assetFile": "CAB-de4d5f44ebbe7443a15b7325051eed3b",
+      "file": "models/delta7b_jedi_starfighter.glb",
+      "sha256": "c9ca8900e7825ebb5ce22a4e5f4d77dc9e233491d64e8032ccdc3231ef4affc4",
+      "bytes": 95412,
+      "vertices": 1925,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5039644837379456,
+          -0.22619876265525818,
+          -1.1483564376831055
+        ],
+        "max": [
+          0.5045481324195862,
+          0.29702049493789673,
+          0.9308856725692749
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_droid_starfighter_alt_pre": {
+      "key": "droid_starfighter_alt",
+      "prefab": "unit.ship_droid_starfighter_alt_pre",
+      "bundle": "ship_droid_starfighter_alt_pre",
+      "bundleSha256": "58f2de8d74d9afaa01066f0bc1ef43c241fe56f9d49c6a0f0fc86c3e167a75ae",
+      "assetFile": "CAB-4567e9c5f739820e54ab3a25bc87a464",
+      "file": "models/droid_starfighter_alt.glb",
+      "sha256": "a69d7dede1dc8d568771dbff2b7df2df0b7c84de3115150a411dec30a9e0440a",
+      "bytes": 80768,
+      "vertices": 1738,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.506859302520752,
+          -0.22656328976154327,
+          -0.9312616586685181
+        ],
+        "max": [
+          0.5071588754653931,
+          0.25796273350715637,
+          0.8062711358070374
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_droid_starfighter_pre": {
+      "key": "droid_starfighter",
+      "prefab": "unit.ship_droid_starfighter_pre",
+      "bundle": "ship_droid_starfighter_pre",
+      "bundleSha256": "97d6304e1d8eaa80b8624ce4068ebd545ae004e4daf0812151b2e10e0e91c8bd",
+      "assetFile": "CAB-dcc523b0f604207e0d852b5d5f18ed4b",
+      "file": "models/droid_starfighter.glb",
+      "sha256": "41074069d6d78ca85025be461cd26a55c0eb08a8998baba63af451992ced540f",
+      "bytes": 79096,
+      "vertices": 1738,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.506859302520752,
+          -0.22656328976154327,
+          -0.9312616586685181
+        ],
+        "max": [
+          0.5071588754653931,
+          0.25796273350715637,
+          0.8062711358070374
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 4,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ebonhawk_pre": {
+      "key": "ebonhawk",
+      "prefab": "unit.ship_ebonhawk_pre",
+      "bundle": "ship_ebonhawk_pre",
+      "bundleSha256": "248fef6d95dcdf0693df55065bbeccb2047b6a30609495cdd04a2f08a8ab440a",
+      "assetFile": "CAB-900be28d25a2a0a4f7f1540650c900f1",
+      "file": "models/ebonhawk.glb",
+      "sha256": "8412a78e7f7a08c0018bed08bf6ca0176f078e0db4e2ea6f0f77e4b5be45ba4a",
+      "bytes": 141524,
+      "vertices": 3178,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.4452561140060425,
+          -0.35527777671813965,
+          -1.6375981569290161
+        ],
+        "max": [
+          1.4452461004257202,
+          0.30315932631492615,
+          1.5281059741973877
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_executor_pre": {
+      "key": "executor",
+      "prefab": "unit.ship_executor_pre",
+      "bundle": "ship_executor_pre",
+      "bundleSha256": "be14a289a1fb67c0e48b20321affcf2bc2d63568ed7944bf42f381711175185a",
+      "assetFile": "CAB-60ba6cdd83e36a566041e500e623d0ca",
+      "file": "models/executor.glb",
+      "sha256": "7da16b6dc6a571fd379ff615fcfd6d7379976b270ad7653f0ddff60195e6e1c5",
+      "bytes": 570716,
+      "vertices": 10157,
+      "meshes": 25,
+      "bounds": {
+        "min": [
+          -23.045759201049805,
+          -4.923981666564941,
+          -70.15335083007812
+        ],
+        "max": [
+          25.236953735351562,
+          11.087883949279785,
+          69.5916748046875
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 4,
+      "sourceTextureCount": 11,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_finalizer_pre": {
+      "key": "finalizer",
+      "prefab": "unit.ship_finalizer_pre",
+      "bundle": "ship_finalizer_pre",
+      "bundleSha256": "a22a0cf5ce8075502b8f35912cdc76208021880cd19055bbbcd1d90f55b9c055",
+      "assetFile": "CAB-4f83caf7526d26e7d083986a0fc0feab",
+      "file": "models/finalizer.glb",
+      "sha256": "15e3af43708ab800a87fe06a9175fa783a93026e7e047cd5d87d975c15fcb1d0",
+      "bytes": 519952,
+      "vertices": 13270,
+      "meshes": 13,
+      "bounds": {
+        "min": [
+          -49.525604248046875,
+          -10.846665382385254,
+          -71.05135345458984
+        ],
+        "max": [
+          14.52540111541748,
+          11.306028366088867,
+          54.692588806152344
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 8,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_first_order_special_forces_tie_fighter_pre": {
+      "key": "first_order_special_forces_tie_fighter",
+      "prefab": "unit.ship_first_order_special_forces_tie_fighter_pre",
+      "bundle": "ship_first_order_special_forces_tie_fighter_pre",
+      "bundleSha256": "dd099cc901ddb540fd8b8cd1657033b6be79793ae551ed144088b48e7e4b792e",
+      "assetFile": "CAB-1b00bb18d8120900f3fbe790764b6218",
+      "file": "models/first_order_special_forces_tie_fighter.glb",
+      "sha256": "f5c95fe68555138d5abf081a1ae570ee25722c46cbd7d8cac6a25d0423c34b73",
+      "bytes": 109540,
+      "vertices": 2454,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5692178010940552,
+          -0.7036972045898438,
+          -0.6259135603904724
+        ],
+        "max": [
+          0.5692182779312134,
+          0.703697681427002,
+          0.6259130239486694
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 4,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_firstorder_tiefighter_pre": {
+      "key": "firstorder_tiefighter",
+      "prefab": "unit.ship_firstorder_tiefighter_pre",
+      "bundle": "ship_firstorder_tiefighter_pre",
+      "bundleSha256": "71b42e7b0fda3c25798ee29531a8e1c245b24e7047dd83d5f6d904d5e83c763a",
+      "assetFile": "CAB-96c347ca213aacfff252bdbcfc26f045",
+      "file": "models/firstorder_tiefighter.glb",
+      "sha256": "9ee804102ea4372e536da98772a24a2a0502fdaa512c8d75d7c544a8dc0e4a27",
+      "bytes": 101944,
+      "vertices": 2142,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5801489949226379,
+          -0.7036974430084229,
+          -0.6259132027626038
+        ],
+        "max": [
+          0.5801489949226379,
+          0.7036974430084229,
+          0.6259132027626038
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_gauntlet_pre": {
+      "key": "gauntlet",
+      "prefab": "unit.ship_gauntlet_pre",
+      "bundle": "ship_gauntlet_pre",
+      "bundleSha256": "717623c35fc29690fc2f34526e880c69de6bb19614a5f8fe6f18c830c59c11cf",
+      "assetFile": "CAB-1b168229a13b7f1f031c451c39ab2fbc",
+      "file": "models/gauntlet.glb",
+      "sha256": "be2b7c11548dfd41a04523adbade15be03a9e405d557183d0b41acd8428b56ea",
+      "bytes": 81968,
+      "vertices": 1539,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -1.53058922290802,
+          0.010219445452094078,
+          -2.0337204933166504
+        ],
+        "max": [
+          1.5305782556533813,
+          0.5498559474945068,
+          1.1539299488067627
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_geonosis_fighter_soldier_pre": {
+      "key": "geonosis_fighter_soldier",
+      "prefab": "unit.ship_geonosis_fighter_soldier_pre",
+      "bundle": "ship_geonosis_fighter_soldier_pre",
+      "bundleSha256": "05a9b8778dd8ab039df453b1e1f6906675bc539e7d94ab4732a55f31cda37462",
+      "assetFile": "CAB-6b0068d2403bbc65940daaa7c1de0be7",
+      "file": "models/geonosis_fighter_soldier.glb",
+      "sha256": "a64e8fa5edaeb365a7a5c719a1a4c25569ca7d1c3d4400af6a6a4baed90e1ab5",
+      "bytes": 77248,
+      "vertices": 1354,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.2792629897594452,
+          -0.3009529411792755,
+          -1.5976306200027466
+        ],
+        "max": [
+          0.2792636454105377,
+          0.37709230184555054,
+          1.4230215549468994
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_geonosis_fighter_spy_pre": {
+      "key": "geonosis_fighter_spy",
+      "prefab": "unit.ship_geonosis_fighter_spy_pre",
+      "bundle": "ship_geonosis_fighter_spy_pre",
+      "bundleSha256": "13e9ab39de5cb771cb817c20e4d7cd701673f35e31ddf2b5f2ea2806a63923d3",
+      "assetFile": "CAB-04856c36f06a2b553d5d645a5a6ce9ee",
+      "file": "models/geonosis_fighter_spy.glb",
+      "sha256": "13e340a0c48930dd2e571f3efa06d83eff21eac473f392d434c5e512fcb43ac7",
+      "bytes": 77216,
+      "vertices": 1354,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.2792629897594452,
+          -0.3009529411792755,
+          -1.5976306200027466
+        ],
+        "max": [
+          0.2792636454105377,
+          0.37709230184555054,
+          1.4230215549468994
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_geonosis_fighter_sunfac_pre": {
+      "key": "geonosis_fighter_sunfac",
+      "prefab": "unit.ship_geonosis_fighter_sunfac_pre",
+      "bundle": "ship_geonosis_fighter_sunfac_pre",
+      "bundleSha256": "1f29666ea1c953eeeefc2040b1e491d376e5d8adb30c55e15f602808985f97c1",
+      "assetFile": "CAB-d4f432819d7ad0181e21b5100f01a5aa",
+      "file": "models/geonosis_fighter_sunfac.glb",
+      "sha256": "dd4909be020bc4a802444da4440b7f101c38927b12c443776e62dfe7c5030b47",
+      "bytes": 77212,
+      "vertices": 1354,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.2792629897594452,
+          -0.3009529411792755,
+          -1.5976306200027466
+        ],
+        "max": [
+          0.2792636454105377,
+          0.37709230184555054,
+          1.4230215549468994
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ghost_pre": {
+      "key": "ghost",
+      "prefab": "unit.ship_ghost_pre",
+      "bundle": "ship_ghost_pre",
+      "bundleSha256": "7de52caf170251cead0003964592fcf4ec45e80ff21028e91d8f9448bf38d22c",
+      "assetFile": "CAB-fc6d0ec518473e98683614a4a251b43f",
+      "file": "models/ghost.glb",
+      "sha256": "d0ed4c6400c8a8d354765fd8606ebdfde1e3bdf8da6ad0792020881d4bd36021",
+      "bytes": 104988,
+      "vertices": 2182,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -1.499746561050415,
+          -0.5315906405448914,
+          -1.9234408140182495
+        ],
+        "max": [
+          1.499746561050415,
+          0.6391738653182983,
+          2.047150135040283
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_hmp_droid_gunship_pre": {
+      "key": "hmp_droid_gunship",
+      "prefab": "unit.ship_hmp_droid_gunship_pre",
+      "bundle": "ship_hmp_droid_gunship_pre",
+      "bundleSha256": "a6fe967190bb9b3b27179166bcdc0487d283547928357a99cbc92ad6ce6b8570",
+      "assetFile": "CAB-8e469fc461a0a75f602223f2ee870a9d",
+      "file": "models/hmp_droid_gunship.glb",
+      "sha256": "89e990c83951b7c78ff71b5f6e0195d596245e205f383c25180328e0855636e2",
+      "bytes": 202400,
+      "vertices": 4814,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -1.4309860467910767,
+          -0.3929058611392975,
+          -1.7623779773712158
+        ],
+        "max": [
+          1.4427621364593506,
+          0.39344900846481323,
+          1.8285744190216064
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 8,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_houndstooth_pre": {
+      "key": "houndstooth",
+      "prefab": "unit.ship_houndstooth_pre",
+      "bundle": "ship_houndstooth_pre",
+      "bundleSha256": "ec3d8d9a41d0a1f3fd7359c1ca14401b6c65b1c7a91decaff576fee28881aeb1",
+      "assetFile": "CAB-5675ce27bad855dcf85bcae167cb44ac",
+      "file": "models/houndstooth.glb",
+      "sha256": "e94bd06321540c02034ad8a54c549fa0c158174124db2b6573f1090694303736",
+      "bytes": 91564,
+      "vertices": 1823,
+      "meshes": 4,
+      "bounds": {
+        "min": [
+          -1.6655125617980957,
+          -0.5446767210960388,
+          -2.4095468521118164
+        ],
+        "max": [
+          1.6655445098876953,
+          0.7214425802230835,
+          1.8867605924606323
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_hyenabomber_pre": {
+      "key": "hyenabomber",
+      "prefab": "unit.ship_hyenabomber_pre",
+      "bundle": "ship_hyenabomber_pre",
+      "bundleSha256": "5ff7237164cf121910b3b3b4e61af1ce7ff48dd2696451552ef12d8c7e35469c",
+      "assetFile": "CAB-bcfe854223940c6b3f8357c22fe0a41b",
+      "file": "models/hyenabomber.glb",
+      "sha256": "452e58a2a9f5e72e4dc743b20bd742a219ca0cfeac97e0c1dcc5acdc7dda3216",
+      "bytes": 71124,
+      "vertices": 1250,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.8360910415649414,
+          -0.3241760730743408,
+          -1.2451707124710083
+        ],
+        "max": [
+          0.845854640007019,
+          0.32303544878959656,
+          1.288883924484253
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ig2000_pre": {
+      "key": "ig2000",
+      "prefab": "unit.ship_ig2000_pre",
+      "bundle": "ship_ig2000_pre",
+      "bundleSha256": "f6eacb79ea99075ab9f57369967e36500160aed0150a65ac47e9dff8bc132201",
+      "assetFile": "CAB-7a223757e23b0602aca966a1381ddeb2",
+      "file": "models/ig2000.glb",
+      "sha256": "e8b3764b7b52250f6b1b0a307748cbdee762f1cbfa82bdfc712ebdd6ede79dab",
+      "bytes": 122672,
+      "vertices": 2733,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -1.4325339794158936,
+          -0.29828304052352905,
+          -1.8682842254638672
+        ],
+        "max": [
+          1.4691916704177856,
+          0.29830795526504517,
+          1.8595561981201172
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_imperialshuttle_pre": {
+      "key": "imperialshuttle",
+      "prefab": "unit.ship_imperialshuttle_pre",
+      "bundle": "ship_imperialshuttle_pre",
+      "bundleSha256": "d01906033a73ca0cd53161ba6298e7acdc952b4240c662f5b47c4a584d831648",
+      "assetFile": "CAB-a9a895e3b5cf48bea94f14b8948e88b3",
+      "file": "models/imperialshuttle.glb",
+      "sha256": "9b24271519c8857d81b4ad42f79de988b43676096ad81761657a2a46dce58b56",
+      "bytes": 106212,
+      "vertices": 2271,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.2995896339416504,
+          -1.1660982370376587,
+          -1.0331757068634033
+        ],
+        "max": [
+          1.301600456237793,
+          1.503395438194275,
+          0.769666314125061
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_interceptor_fury_class_pre": {
+      "key": "interceptor_fury_class",
+      "prefab": "unit.ship_interceptor_fury_class_pre",
+      "bundle": "ship_interceptor_fury_class_pre",
+      "bundleSha256": "8d96ec7a46a7533c8fbb796e0078fcea6f147052b079b8e0f94a4abd7de1822f",
+      "assetFile": "CAB-56ae4cd8694e2438dc95d36bcf327445",
+      "file": "models/interceptor_fury_class.glb",
+      "sha256": "262de1c56ec6cbee9086769452bf33a20820d4c9a6563dc84dfdefad685a40e8",
+      "bytes": 289540,
+      "vertices": 7386,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -1.7002825736999512,
+          -0.35185250639915466,
+          -1.9387657642364502
+        ],
+        "max": [
+          1.7002825736999512,
+          0.3456636667251587,
+          1.940761685371399
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 7,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_interceptor_prototype_pre": {
+      "key": "interceptor_prototype",
+      "prefab": "unit.ship_interceptor_prototype_pre",
+      "bundle": "ship_interceptor_prototype_pre",
+      "bundleSha256": "f0c5eabbb2235d366d7b1c643b05bc1a1e9926f45e139c3622d23dad38a7b1ec",
+      "assetFile": "CAB-1ed96136d33a739912045055d256a164",
+      "file": "models/interceptor_prototype.glb",
+      "sha256": "8922a10a83a8ffacb77132408f1f9a3b525fd77a4eeff5f0a980b960d88ed912",
+      "bytes": 85932,
+      "vertices": 1973,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.5921322107315063,
+          -0.45680543780326843,
+          -0.8764289617538452
+        ],
+        "max": [
+          0.5921284556388855,
+          0.45140111446380615,
+          0.34931039810180664
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 4,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_jedi_fighter_ahsoka_pre": {
+      "key": "jedi_fighter_ahsoka",
+      "prefab": "unit.ship_jedi_fighter_ahsoka_pre",
+      "bundle": "ship_jedi_fighter_ahsoka_pre",
+      "bundleSha256": "0def6de8c95ddfe057584a078679b741a78745a6f24ca837fc8fbc85abcdfeb6",
+      "assetFile": "CAB-4ecdc3d18a5780476e9658630cc2bd19",
+      "file": "models/jedi_fighter_ahsoka.glb",
+      "sha256": "41600267b1e9af7a843b977cef0b11e3ca16eabf56a30d7499b8f944d276c804",
+      "bytes": 99112,
+      "vertices": 2052,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.7374039888381958,
+          -0.4329351484775543,
+          -1.0402634143829346
+        ],
+        "max": [
+          0.7385476231575012,
+          0.4329339563846588,
+          1.1352050304412842
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_jedi_fighter_anakin_pre": {
+      "key": "jedi_fighter_anakin",
+      "prefab": "unit.ship_jedi_fighter_anakin_pre",
+      "bundle": "ship_jedi_fighter_anakin_pre",
+      "bundleSha256": "eabce5e57eacbc7c4a769cb840c2da747404709a3529c53bfe9d4427b8b86a71",
+      "assetFile": "CAB-649d75d3398c174c23e255b3889cc02e",
+      "file": "models/jedi_fighter_anakin.glb",
+      "sha256": "bed73ff2c0a0238fa194531a45f1bd76f936484e633ed9d9cd1d5e6d453d233a",
+      "bytes": 99092,
+      "vertices": 2050,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.7414134740829468,
+          -0.45236000418663025,
+          -0.8991780281066895
+        ],
+        "max": [
+          0.7425514459609985,
+          0.41819873452186584,
+          1.2857050895690918
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_jedi_fighter_bladeofdorin_pre": {
+      "key": "jedi_fighter_bladeofdorin",
+      "prefab": "unit.ship_jedi_fighter_bladeofdorin_pre",
+      "bundle": "ship_jedi_fighter_bladeofdorin_pre",
+      "bundleSha256": "a67b3edcb1a9512d4414564e3aabe578185f1d0231fdf6baef4ac0074b88f8e0",
+      "assetFile": "CAB-23101d15c1584f762add3cfe2e9e28ac",
+      "file": "models/jedi_fighter_bladeofdorin.glb",
+      "sha256": "3c2aebc51d0724674b6efd8aa735c8767f94f06971b9f4d508edddaf1cc8cf64",
+      "bytes": 71472,
+      "vertices": 1250,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5841049551963806,
+          -0.19059030711650848,
+          -1.3597642183303833
+        ],
+        "max": [
+          0.6025623679161072,
+          0.34277012944221497,
+          1.0867782831192017
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_jedi_fighter_pre": {
+      "key": "jedi_fighter",
+      "prefab": "unit.ship_jedi_fighter_pre",
+      "bundle": "ship_jedi_fighter_pre",
+      "bundleSha256": "b14bb5b88c1c8378e7d73fd5b26938a0e9c01275a250fcda271973b5e9f1706e",
+      "assetFile": "CAB-aa908b75b1cbc746624a840053d2f34e",
+      "file": "models/jedi_fighter.glb",
+      "sha256": "6c6740b3cfe6777e75e3bbe0d9eaefabe6f88eadd4dc275d0c27338599a29b7d",
+      "bytes": 68368,
+      "vertices": 1158,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5848055481910706,
+          -0.15757736563682556,
+          -1.360743522644043
+        ],
+        "max": [
+          0.6018617749214172,
+          0.3429654836654663,
+          1.1009050607681274
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_leviathan_pre": {
+      "key": "leviathan",
+      "prefab": "unit.ship_leviathan_pre",
+      "bundle": "ship_leviathan_pre",
+      "bundleSha256": "42502c5813dd07804494a5ac83dd207271778e422d6bd908b4e5985a6f5bb9ef",
+      "assetFile": "CAB-f3f052ba36a41a7e2ad82a5a90d7089e",
+      "file": "models/leviathan.glb",
+      "sha256": "af621a3e6e66ce51afd2bd756fbd88249833f731683c00ccce73a9b6ea3b1daa",
+      "bytes": 315132,
+      "vertices": 8303,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -10.982915878295898,
+          -6.013549327850342,
+          -33.230472564697266
+        ],
+        "max": [
+          10.98290729522705,
+          14.75537109375,
+          33.230472564697266
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_marauder_pre": {
+      "key": "marauder",
+      "prefab": "unit.ship_marauder_pre",
+      "bundle": "ship_marauder_pre",
+      "bundleSha256": "296981015323982ab295123632635c894efe7f04035e6ccdcde200d686fe2d05",
+      "assetFile": "CAB-440df1da4937cd991fff28c52ec48d4c",
+      "file": "models/marauder.glb",
+      "sha256": "b1a1ec7e3b94242dbb812a59ccb5c4ab97df42919d2bb9d6cf3c18dde9736862",
+      "bytes": 221164,
+      "vertices": 5753,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -1.8185865879058838,
+          -0.8889632225036621,
+          -1.5167236328125
+        ],
+        "max": [
+          1.8171297311782837,
+          1.0059715509414673,
+          1.5167236328125
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_mark_vi_supremacy_pre": {
+      "key": "mark_vi_supremacy",
+      "prefab": "unit.ship_mark_vi_supremacy_pre",
+      "bundle": "ship_mark_vi_supremacy_pre",
+      "bundleSha256": "9c1a8724010ffef433d7d847fb4a7d4be674e0e143a6ffd3e1686b3167e9aec3",
+      "assetFile": "CAB-a0e0e1c3d081905f13babc18c05afb55",
+      "file": "models/mark_vi_supremacy.glb",
+      "sha256": "2e27d05d1404e7da3b78e04b3c6aa8866ed977b81840ab39035267a950050c33",
+      "bytes": 211908,
+      "vertices": 5208,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.222135305404663,
+          -0.5406031608581543,
+          -1.4686055183410645
+        ],
+        "max": [
+          1.222135305404663,
+          0.5406031608581543,
+          0.623605489730835
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_mfalcon_ep7_pre": {
+      "key": "mfalcon_ep7",
+      "prefab": "unit.ship_mfalcon_ep7_pre",
+      "bundle": "ship_mfalcon_ep7_pre",
+      "bundleSha256": "72d65d543c152c1466d14557423c06e521ca1a98444fef6b202e1e41eb81a07f",
+      "assetFile": "CAB-12b4d5ffc4d2427404892b38e59bad77",
+      "file": "models/mfalcon_ep7.glb",
+      "sha256": "ef09ffaf45346024fcda408adce1e0180387aecba404f4618983282372dd19cf",
+      "bytes": 137260,
+      "vertices": 3124,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -1.4647494554519653,
+          -0.5190883278846741,
+          -2.5271034240722656
+        ],
+        "max": [
+          1.5604768991470337,
+          0.4794943332672119,
+          2.0682501792907715
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_mfalcon_pre": {
+      "key": "mfalcon",
+      "prefab": "unit.ship_mfalcon_pre",
+      "bundle": "ship_mfalcon_pre",
+      "bundleSha256": "1935a78315de2654217eaaa2d4c6a6365553baa3d85fc4fa6e33d988a66ab04c",
+      "assetFile": "CAB-275e7bedd728e7c0e9b243944f2f94ae",
+      "file": "models/mfalcon.glb",
+      "sha256": "d0d7c158f272848a4461ccd44657e4c5b63290027e9e8d15de3e44982e8ad932",
+      "bytes": 136456,
+      "vertices": 3075,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -1.4648735523223877,
+          -0.5191527605056763,
+          -2.527103900909424
+        ],
+        "max": [
+          1.5605502128601074,
+          0.6116024851799011,
+          2.0682501792907715
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_mill_fal_pristine_pre": {
+      "key": "mill_fal_pristine",
+      "prefab": "unit.ship_mill_fal_pristine_pre",
+      "bundle": "ship_mill_fal_pristine_pre",
+      "bundleSha256": "5eaefc6af977f80d22a481acd5e0d4a1775828b38f35e8473e8f3e16398853c1",
+      "assetFile": "CAB-1655f64a9392d7fe33d7a0cc0eda80a2",
+      "file": "models/mill_fal_pristine.glb",
+      "sha256": "5fecd5bb6ed27e55c60da82d401712a6ce6d0c42b624252f4cfb12d585b38fd4",
+      "bytes": 124628,
+      "vertices": 2799,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -1.47043776512146,
+          -0.39679059386253357,
+          -2.954862117767334
+        ],
+        "max": [
+          1.4704928398132324,
+          0.3288220763206482,
+          2.1224169731140137
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_moncalamarilibertycruiser_pre": {
+      "key": "moncalamarilibertycruiser",
+      "prefab": "unit.ship_moncalamarilibertycruiser_pre",
+      "bundle": "ship_moncalamarilibertycruiser_pre",
+      "bundleSha256": "b1b77643034b96753a7d875be8cd2100fb422188c07dda0667b1808c1325cf8a",
+      "assetFile": "CAB-8028d35eafe53ac5936a685aeb43566a",
+      "file": "models/moncalamarilibertycruiser.glb",
+      "sha256": "80dd6e367fc40c2fe334bcdf31d40385613f62141f64decd7bd744a9512b6240",
+      "bytes": 209472,
+      "vertices": 4355,
+      "meshes": 12,
+      "bounds": {
+        "min": [
+          -6.610557556152344,
+          0.0988083928823471,
+          -39.128292083740234
+        ],
+        "max": [
+          11.712921142578125,
+          12.503179550170898,
+          38.936458587646484
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 8,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_negotiator_pre": {
+      "key": "negotiator",
+      "prefab": "unit.ship_negotiator_pre",
+      "bundle": "ship_negotiator_pre",
+      "bundleSha256": "59b47a9fdca9ce433c22395d6a68c05bf8dc6fe78e83b9ed4abaf412f4d271c3",
+      "assetFile": "CAB-ddf69715ceea2ffb514414dd691b8805",
+      "file": "models/negotiator.glb",
+      "sha256": "47b313ef59ecbc1435357ff4c687d922c41e88ff6b2987df20b5e84c86b5ecc5",
+      "bytes": 297388,
+      "vertices": 7173,
+      "meshes": 6,
+      "bounds": {
+        "min": [
+          -19.706815719604492,
+          -4.524914741516113,
+          -39.75
+        ],
+        "max": [
+          19.707515716552734,
+          20.078327178955078,
+          40.359375
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 8,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_outrider_pre": {
+      "key": "outrider",
+      "prefab": "unit.ship_outrider_pre",
+      "bundle": "ship_outrider_pre",
+      "bundleSha256": "43128596764e52ca7dd26f561cd03217d54b4e3798fc67776efe9b68207f6c37",
+      "assetFile": "CAB-42c53aa20197b0ac2c771f19ea5f7693",
+      "file": "models/outrider.glb",
+      "sha256": "82e84c1f84f6f5e1dd1a4968cdb4d9b2c81ae3fcaf62e7a2ad730602ff55af50",
+      "bytes": 465004,
+      "vertices": 8464,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -2.1658072471618652,
+          -0.6980027556419373,
+          -1.4150042533874512
+        ],
+        "max": [
+          2.1658072471618652,
+          0.678960919380188,
+          1.5034741163253784
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_phantom2_pre": {
+      "key": "phantom2",
+      "prefab": "unit.ship_phantom2_pre",
+      "bundle": "ship_phantom2_pre",
+      "bundleSha256": "799da671917574682cdf802a4cfdd4201b6b8ff741a0de60f45db9f6c11455d8",
+      "assetFile": "CAB-ab4402b4b7ab20f2a918eef746d02431",
+      "file": "models/phantom2.glb",
+      "sha256": "d6a6c60d6865f3980e4f7f12425303408c6f0fca7b0bc1e68e8b3a22135699a0",
+      "bytes": 57284,
+      "vertices": 1139,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.4505150020122528,
+          -0.3213585317134857,
+          -0.8606890439987183
+        ],
+        "max": [
+          0.45050784945487976,
+          0.47852739691734314,
+          0.9143524169921875
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_profundity_pre": {
+      "key": "profundity",
+      "prefab": "unit.ship_profundity_pre",
+      "bundle": "ship_profundity_pre",
+      "bundleSha256": "df0daafe3601f39864dea640774bac48defda568782a49dfab0080e1c12ea285",
+      "assetFile": "CAB-603d17c3d7846a13d078bf9164f6d06c",
+      "file": "models/profundity.glb",
+      "sha256": "f3d32e07d03c2513837b799182515a56766ab8c0227fec685bb7c89d1279c3a3",
+      "bytes": 385488,
+      "vertices": 9151,
+      "meshes": 7,
+      "bounds": {
+        "min": [
+          -9.393689155578613,
+          -22.008012771606445,
+          -41.37342071533203
+        ],
+        "max": [
+          9.393692970275879,
+          8.78509521484375,
+          41.37895584106445
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 4,
+      "sourceTextureCount": 10,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_punishing_one_pre": {
+      "key": "punishing_one",
+      "prefab": "unit.ship_punishing_one_pre",
+      "bundle": "ship_punishing_one_pre",
+      "bundleSha256": "40734698eb7085d6930aae4b30b73d4c314a66a4bb29368b211b437b3624fca4",
+      "assetFile": "CAB-9eb6a50716320b194c6dae415ac9f7a8",
+      "file": "models/punishing_one.glb",
+      "sha256": "fd9fab8755f88abf99fdf18c0b784c29c7e64de0415751d8d885ff036388576d",
+      "bytes": 278072,
+      "vertices": 7026,
+      "meshes": 4,
+      "bounds": {
+        "min": [
+          -1.471954107284546,
+          -0.12645882368087769,
+          -1.451341152191162
+        ],
+        "max": [
+          1.477307677268982,
+          0.44777756929397583,
+          1.4401371479034424
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_raddus_pre": {
+      "key": "raddus",
+      "prefab": "unit.ship_raddus_pre",
+      "bundle": "ship_raddus_pre",
+      "bundleSha256": "6000fc6bf9e32b8d3671ccb068b8fc79157736007d46aacaa2bc2c2b50d04a26",
+      "assetFile": "CAB-a5527e9766436bb676c4c212292bad99",
+      "file": "models/raddus.glb",
+      "sha256": "83775c76b78efc13625cd21b95aaafe39001efb5a66f5b839e111afdd6543f44",
+      "bytes": 236660,
+      "vertices": 5655,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -9.133010864257812,
+          -7.4922566413879395,
+          -43.93636703491211
+        ],
+        "max": [
+          9.133035659790039,
+          6.085631847381592,
+          45.76504898071289
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ravensclaw_pre": {
+      "key": "ravensclaw",
+      "prefab": "unit.ship_ravensclaw_pre",
+      "bundle": "ship_ravensclaw_pre",
+      "bundleSha256": "4d407470453fd5fd2144765da3bc1f1acea572aa03061712484df3480352e667",
+      "assetFile": "CAB-efd7d0f17cdee00bce4b708bd2f5e05b",
+      "file": "models/ravensclaw.glb",
+      "sha256": "a647526a7fa3c1c08bb156a7822cd4237439fc6f36635505fd0abca8564d1991",
+      "bytes": 260224,
+      "vertices": 6394,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.0003281831741333,
+          -0.19983945786952972,
+          -1.5889723300933838
+        ],
+        "max": [
+          1.0003308057785034,
+          0.309963196516037,
+          1.9055360555648804
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_razorcrest_pre": {
+      "key": "razorcrest",
+      "prefab": "unit.ship_razorcrest_pre",
+      "bundle": "ship_razorcrest_pre",
+      "bundleSha256": "d5e6450f3cb93d93acfcc0a3dba1ae032ed6b2a201ace46a106d0a61773eff88",
+      "assetFile": "CAB-5ac966b5929be574bd437d13eb20e8f2",
+      "file": "models/razorcrest.glb",
+      "sha256": "369531b4ac0ed48b7cf78f8d1956c12afab501e911c417f93e2e33ba381e28cb",
+      "bytes": 250256,
+      "vertices": 6232,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.419211745262146,
+          -0.11737951636314392,
+          -1.9140249490737915
+        ],
+        "max": [
+          1.420987606048584,
+          1.1644595861434937,
+          1.9140249490737915
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 4,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_scythe_pre": {
+      "key": "scythe",
+      "prefab": "unit.ship_scythe_pre",
+      "bundle": "ship_scythe_pre",
+      "bundleSha256": "764a44302a8bac11553a15530087a5218961174707f949133deebd159c577df5",
+      "assetFile": "CAB-b1bcc68af8d0b1c5c684a947f6fee6b0",
+      "file": "models/scythe.glb",
+      "sha256": "a1e8f58dd658adb52f1db020da9107d7585d72b33a0ad852290d5405d67e67d0",
+      "bytes": 313972,
+      "vertices": 8274,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -1.0691972970962524,
+          -0.3829669952392578,
+          -1.292160153388977
+        ],
+        "max": [
+          1.0687687397003174,
+          0.5237484574317932,
+          1.2421845197677612
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_shieldgate_pre": {
+      "key": "shieldgate",
+      "prefab": "unit.ship_shieldgate_pre",
+      "bundle": "ship_shieldgate_pre",
+      "bundleSha256": "7b08f106e0558cf4118409b7571d117301e3b76ebd6793de445fda28a4ebf672",
+      "assetFile": "CAB-9c2b67d0eb7e93b462f90014b5e1cf25",
+      "file": "models/shieldgate.glb",
+      "sha256": "0e2bff2b2209ee4a927186b52a81f01c88349a6fd87a1f489cf3b1584f705723",
+      "bytes": 416376,
+      "vertices": 31650,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -23.081453323364258,
+          -3.587440013885498,
+          -20.915451049804688
+        ],
+        "max": [
+          23.081453323364258,
+          1.7824387550354004,
+          20.915451049804688
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 9,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_sith_fighter_pre": {
+      "key": "sith_fighter",
+      "prefab": "unit.ship_sith_fighter_pre",
+      "bundle": "ship_sith_fighter_pre",
+      "bundleSha256": "5c20e1d9335beed8740813245f823ceb661c50f27e149d3bddf117b4b55a8da6",
+      "assetFile": "CAB-65a05ba3db4cde5359c070bd62d93093",
+      "file": "models/sith_fighter.glb",
+      "sha256": "5c63dcd3447b0e8a4b2212d6fe772d39d8d81f1b108a2deb3f11ec34e70c1b62",
+      "bytes": 102736,
+      "vertices": 2231,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.8741455674171448,
+          -0.271790474653244,
+          -1.3737525939941406
+        ],
+        "max": [
+          0.874162495136261,
+          0.4055459499359131,
+          0.7175970077514648
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_sithinfiltrator_pre": {
+      "key": "sithinfiltrator",
+      "prefab": "unit.ship_sithinfiltrator_pre",
+      "bundle": "ship_sithinfiltrator_pre",
+      "bundleSha256": "9691a5166771da56b5c0f4b6338e33eaebdd2b16d8f67e20c992198eb01de5ff",
+      "assetFile": "CAB-d5cd6e818a9729e32b700a829f69c850",
+      "file": "models/sithinfiltrator.glb",
+      "sha256": "1a843f94ea9592378df31fd13deee5065c8de322a5a23a64a943993d7c851f8c",
+      "bytes": 104300,
+      "vertices": 2220,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.269779086112976,
+          -0.7854576110839844,
+          -2.256296396255493
+        ],
+        "max": [
+          1.2697877883911133,
+          0.801385223865509,
+          1.4963644742965698
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_slave1_pre": {
+      "key": "slave1",
+      "prefab": "unit.ship_slave1_pre",
+      "bundle": "ship_slave1_pre",
+      "bundleSha256": "85b9e312a002fcb9e4482a2b2a5b8bec1cd8430f73aa8da119762d8369d6697b",
+      "assetFile": "CAB-845a401177e5a11f92f09719982851db",
+      "file": "models/slave1.glb",
+      "sha256": "b552e3abe78797ad3826646f1d09792e4545e7a7f061f3a3227a87f55e8621c2",
+      "bytes": 106436,
+      "vertices": 2256,
+      "meshes": 4,
+      "bounds": {
+        "min": [
+          -1.3389915227890015,
+          -1.6217455863952637,
+          -0.7314324378967285
+        ],
+        "max": [
+          1.3412026166915894,
+          1.1972033977508545,
+          0.5761046409606934
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_stardestroyer_pre": {
+      "key": "stardestroyer",
+      "prefab": "unit.ship_stardestroyer_pre",
+      "bundle": "ship_stardestroyer_pre",
+      "bundleSha256": "f23b9b31521f7cb9e37d5970f4b4ad7213b5697096c0542753377093313b60e4",
+      "assetFile": "CAB-5be4050c3c25002003896ad8146a6cb1",
+      "file": "models/stardestroyer.glb",
+      "sha256": "5f327b69524ee78b9bbd0e3a964c99f8db27c179dd4a96060608075ac4dce787",
+      "bytes": 322620,
+      "vertices": 8162,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -17.365087509155273,
+          0.6899513602256775,
+          -40.75010299682617
+        ],
+        "max": [
+          22.958478927612305,
+          20.49536895751953,
+          31.294742584228516
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 3,
+      "sourceTextureCount": 8,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tie_defender_pre": {
+      "key": "tie_defender",
+      "prefab": "unit.ship_tie_defender_pre",
+      "bundle": "ship_tie_defender_pre",
+      "bundleSha256": "24f10c61ed4d559b12f28a643ea1744ff56a82a100b0d35cbad39525635a2a11",
+      "assetFile": "CAB-16c00b412a4eeaedaa1e851558accca6",
+      "file": "models/tie_defender.glb",
+      "sha256": "004eb316f610211659c76ecbbdb43d1017098b469ebce70513e0bc93b3c9fdba",
+      "bytes": 91360,
+      "vertices": 2059,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.7999331951141357,
+          -0.7302669882774353,
+          -0.6957567930221558
+        ],
+        "max": [
+          0.7999331951141357,
+          0.6928589940071106,
+          0.6403186917304993
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tie_echelon_pre": {
+      "key": "tie_echelon",
+      "prefab": "unit.ship_tie_echelon_pre",
+      "bundle": "ship_tie_echelon_pre",
+      "bundleSha256": "2a82558a4f52f855fbfa39007fd2dca0978473d099522db4bd352865b59928aa",
+      "assetFile": "CAB-d6b30aa6591b6886b2eb3e4ed1b12d12",
+      "file": "models/tie_echelon.glb",
+      "sha256": "1132cb6d280d22dad3f13dd2ee949a951f51f942ab11073400ec21bbb8d2edec",
+      "bytes": 331960,
+      "vertices": 8523,
+      "meshes": 7,
+      "bounds": {
+        "min": [
+          -0.7856721878051758,
+          -0.4863200783729553,
+          -0.8611061573028564
+        ],
+        "max": [
+          0.7856698632240295,
+          1.0701797008514404,
+          0.8435022234916687
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tieadvanced_pre": {
+      "key": "tieadvanced",
+      "prefab": "unit.ship_tieadvanced_pre",
+      "bundle": "ship_tieadvanced_pre",
+      "bundleSha256": "65f700b2bf9819a0d431d183ff29dc315d8eac0c5c6d1a22e6b1533d7a979c16",
+      "assetFile": "CAB-092626f30b14c5ac5d3a09b71b520658",
+      "file": "models/tieadvanced.glb",
+      "sha256": "99bc5bd51a35fdd994e399c63d1c496d5607777c50386cf305e92c2421dc39ef",
+      "bytes": 71112,
+      "vertices": 1517,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.5548392534255981,
+          -0.38695207238197327,
+          -0.6994174718856812
+        ],
+        "max": [
+          0.5549104809761047,
+          0.38198789954185486,
+          0.5946882367134094
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tiebomber_pre": {
+      "key": "tiebomber",
+      "prefab": "unit.ship_tiebomber_pre",
+      "bundle": "ship_tiebomber_pre",
+      "bundleSha256": "11aab507b86ef92ced149909ef98a10e87684afaaa39f9147f29828d309c7cd9",
+      "assetFile": "CAB-81b0a9454113ae1736382d16a0a58bf3",
+      "file": "models/tiebomber.glb",
+      "sha256": "2589423b63ef5aa83c4d4675b0f744953840c2c0094a421c76fdc2ba4539ef09",
+      "bytes": 95532,
+      "vertices": 1956,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.8973278999328613,
+          -0.4844781160354614,
+          -0.6631975769996643
+        ],
+        "max": [
+          0.8857294321060181,
+          0.4883880317211151,
+          0.6695176959037781
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tiedagger_pre": {
+      "key": "tiedagger",
+      "prefab": "unit.ship_tiedagger_pre",
+      "bundle": "ship_tiedagger_pre",
+      "bundleSha256": "0808091beb327802533b09955f19004fb55847d88661923ce46efbe46de9bd42",
+      "assetFile": "CAB-4527fd0dc4d80dc2261dac2e58e0a95e",
+      "file": "models/tiedagger.glb",
+      "sha256": "c483e642e3fc23eca54bff5543ad8eb0edb6d74ee69c4ca403fbb2ba59e8dd72",
+      "bytes": 175784,
+      "vertices": 4224,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.6384590864181519,
+          -0.6117976307868958,
+          -1.237524151802063
+        ],
+        "max": [
+          0.6384590864181519,
+          0.6117976307868958,
+          0.2742242217063904
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tiefighter_pre": {
+      "key": "tiefighter",
+      "prefab": "unit.ship_tiefighter_pre",
+      "bundle": "ship_tiefighter_pre",
+      "bundleSha256": "2319a642b4b1e886113344f98236e6812a77ca394462791f25ba023c8a51c881",
+      "assetFile": "CAB-ba13b4ff31ad090e427a34704b3b7c37",
+      "file": "models/tiefighter.glb",
+      "sha256": "146aff9b96043e1e6d3fbbc1eb47badca016237f11a12753b988734cc01422a6",
+      "bytes": 99608,
+      "vertices": 2085,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.5796918272972107,
+          -0.7063971161842346,
+          -0.6344881653785706
+        ],
+        "max": [
+          0.5806277394294739,
+          0.7009977698326111,
+          0.617338240146637
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_tradefederationbattleship_pre": {
+      "key": "tradefederationbattleship",
+      "prefab": "unit.ship_tradefederationbattleship_pre",
+      "bundle": "ship_tradefederationbattleship_pre",
+      "bundleSha256": "3239334690fe76f432f594486d43aa6891c0a9f6aab9993f2a2507482d98d257",
+      "assetFile": "CAB-d3e31b5a30e0405b713c1ee494fea688",
+      "file": "models/tradefederationbattleship.glb",
+      "sha256": "8da2cbd60b760980a7367df1080372f67e63c8d841da6b008b52ffb950e93d18",
+      "bytes": 264468,
+      "vertices": 10000,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -32.10975646972656,
+          0.6163011193275452,
+          -19.80160903930664
+        ],
+        "max": [
+          21.221567153930664,
+          14.493997573852539,
+          31.062898635864258
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 4,
+      "sourceTextureCount": 9,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_umbaran_star_fighter_pre": {
+      "key": "umbaran_star_fighter",
+      "prefab": "unit.ship_umbaran_star_fighter_pre",
+      "bundle": "ship_umbaran_star_fighter_pre",
+      "bundleSha256": "d62b02c2c181e3baf67e5871ae0d362d0e8b1b2bd7d193378db5a5849f12bb67",
+      "assetFile": "CAB-7c8e2ebf3dc5f7b38040c5b54425f441",
+      "file": "models/umbaran_star_fighter.glb",
+      "sha256": "c8b9d660eae379d40d06e48b38cadc7852bbc57abcb2cdfb996f388b6373fac4",
+      "bytes": 73752,
+      "vertices": 1307,
+      "meshes": 4,
+      "bounds": {
+        "min": [
+          -1.1067864894866943,
+          -1.1157736778259277,
+          -0.8460928797721863
+        ],
+        "max": [
+          1.1067910194396973,
+          0.9293860793113708,
+          0.8489710092544556
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_upsilon_shuttle_kylo_pre": {
+      "key": "upsilon_shuttle_kylo",
+      "prefab": "unit.ship_upsilon_shuttle_kylo_pre",
+      "bundle": "ship_upsilon_shuttle_kylo_pre",
+      "bundleSha256": "f714321ff88b3b2388ca11d6afd1357d6f2cdd6784536bed62548329cf989b81",
+      "assetFile": "CAB-cdd11093a78eca0bdd4e1c59c2d87b66",
+      "file": "models/upsilon_shuttle_kylo.glb",
+      "sha256": "39f541c4257404711cd575cac558889a1b1aba4560b299316711678cb99bf70f",
+      "bytes": 113740,
+      "vertices": 2510,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.6750246286392212,
+          -0.814170241355896,
+          -1.0308949947357178
+        ],
+        "max": [
+          1.675025463104248,
+          1.5222535133361816,
+          0.6226338744163513
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ut60d_uwing_hero_pre": {
+      "key": "ut60d_uwing_hero",
+      "prefab": "unit.ship_ut60d_uwing_hero_pre",
+      "bundle": "ship_ut60d_uwing_hero_pre",
+      "bundleSha256": "b09f71ea1e5f7b7d4e48401c35b25bf86b66d4f14f93265e8942ebbb5fab1016",
+      "assetFile": "CAB-04f24ade3ed78418b2d7e6d6679b3a62",
+      "file": "models/ut60d_uwing_hero.glb",
+      "sha256": "256f3830142ff8d4e10dbfd4b41366b3de07206975cdf8d62e4d1b5e2d8635b7",
+      "bytes": 207500,
+      "vertices": 4949,
+      "meshes": 7,
+      "bounds": {
+        "min": [
+          -0.6542490720748901,
+          -0.24938590824604034,
+          -2.438537836074829
+        ],
+        "max": [
+          0.6542490720748901,
+          0.24959997832775116,
+          1.5288515090942383
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ut60d_uwing_partisan_pre": {
+      "key": "ut60d_uwing_partisan",
+      "prefab": "unit.ship_ut60d_uwing_partisan_pre",
+      "bundle": "ship_ut60d_uwing_partisan_pre",
+      "bundleSha256": "2574b4be8cae1163145151248307eb89783aff439791294f9a7e7938b5e7195f",
+      "assetFile": "CAB-53978edf5319a9ea5691047a8bc84e35",
+      "file": "models/ut60d_uwing_partisan.glb",
+      "sha256": "42cf56e96dd0ac6ea4f662d609c89563da6cbd1af5d93540caaaf0d0e7e10c41",
+      "bytes": 207504,
+      "vertices": 4949,
+      "meshes": 7,
+      "bounds": {
+        "min": [
+          -0.6542490720748901,
+          -0.24938590824604034,
+          -2.438537836074829
+        ],
+        "max": [
+          0.6542490720748901,
+          0.24959997832775116,
+          1.5288515090942383
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ut60d_uwing_pre": {
+      "key": "ut60d_uwing",
+      "prefab": "unit.ship_ut60d_uwing_pre",
+      "bundle": "ship_ut60d_uwing_pre",
+      "bundleSha256": "2c53c87914fd1608d62c27b340381b301598fd030650ee5b21d3fa00861baa56",
+      "assetFile": "CAB-75e4fc3f014ffafb5e9566faa9f18319",
+      "file": "models/ut60d_uwing.glb",
+      "sha256": "db212966d5780540891be606fe11b6de3fcf8a8885ae596a1f35db4793b7165f",
+      "bytes": 207424,
+      "vertices": 4949,
+      "meshes": 7,
+      "bounds": {
+        "min": [
+          -0.6542490720748901,
+          -0.24938590824604034,
+          -2.438537836074829
+        ],
+        "max": [
+          0.6542490720748901,
+          0.24959997832775116,
+          1.5288515090942383
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_uwing_hero_pre": {
+      "key": "uwing_hero",
+      "prefab": "unit.ship_uwing_hero_pre",
+      "bundle": "ship_uwing_hero_pre",
+      "bundleSha256": "33fd2bb51265a29422ef0fd4862a9b84d273f0483ce30c6461af0d7d640e7ff8",
+      "assetFile": "CAB-bfcb9e01e7bfe48dde17d02fc9708072",
+      "file": "models/uwing_hero.glb",
+      "sha256": "ee8a55868245ecc6fc7d3bd2dd7f5c420aa894ad714e74948e3aea602ce2a47d",
+      "bytes": 105080,
+      "vertices": 2181,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.6292077302932739,
+          -0.25086739659309387,
+          -2.373851776123047
+        ],
+        "max": [
+          0.6292144656181335,
+          0.25179633498191833,
+          1.4738514423370361
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_uwing_pre": {
+      "key": "uwing",
+      "prefab": "unit.ship_uwing_pre",
+      "bundle": "ship_uwing_pre",
+      "bundleSha256": "25323ba325c3e7ebe650325980bb114428d05f55942eb5418ec131fd39e5f4c3",
+      "assetFile": "CAB-291ca5f448c1278a021dccfdf9bc1960",
+      "file": "models/uwing.glb",
+      "sha256": "bb8da0ec585f0018e2f4baf49958da5886307f548206c3d32b9ceed7f867415a",
+      "bytes": 105048,
+      "vertices": 2181,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.6292077302932739,
+          -0.25086739659309387,
+          -2.373851776123047
+        ],
+        "max": [
+          0.6292144656181335,
+          0.25179633498191833,
+          1.4738514423370361
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_v19_torrentfighter_pre": {
+      "key": "v19_torrentfighter",
+      "prefab": "unit.ship_v19_torrentfighter_pre",
+      "bundle": "ship_v19_torrentfighter_pre",
+      "bundleSha256": "ba837dbc0fba3fbeb35212e02f0e27852cc3b56769b2d660d86dd0126c53f0bf",
+      "assetFile": "CAB-0b64cdcf089c090c69031300d20a434f",
+      "file": "models/v19_torrentfighter.glb",
+      "sha256": "3d38017d8d4897816147bfb0a1f36c9531aa6d41b4f4c20cac325e746e3d07fc",
+      "bytes": 89556,
+      "vertices": 1756,
+      "meshes": 4,
+      "bounds": {
+        "min": [
+          -0.907220184803009,
+          -0.6796227693557739,
+          -0.43923407793045044
+        ],
+        "max": [
+          0.9071086049079895,
+          0.20964334905147552,
+          0.746407151222229
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_venator_pre": {
+      "key": "venator",
+      "prefab": "unit.ship_venator_pre",
+      "bundle": "ship_venator_pre",
+      "bundleSha256": "d6ea2a160ad7f01b0591ad6b9806a6ffbf5d146a3803e50628a318b9657f9c20",
+      "assetFile": "CAB-10826ab28b98d0585c2889e973e4c5b1",
+      "file": "models/venator.glb",
+      "sha256": "bf040a24737a9d8a307a9d29d60c4b5a401d4393d3d2dd2da7e3d8efd5b017bc",
+      "bytes": 156428,
+      "vertices": 3629,
+      "meshes": 2,
+      "bounds": {
+        "min": [
+          -17.084163665771484,
+          -0.08339811116456985,
+          -38.09803771972656
+        ],
+        "max": [
+          21.97723388671875,
+          19.80065155029297,
+          41.30005645751953
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 7,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_xanadublood_pre": {
+      "key": "xanadublood",
+      "prefab": "unit.ship_xanadublood_pre",
+      "bundle": "ship_xanadublood_pre",
+      "bundleSha256": "8f789e22b35933b6faad341695ae51d375ad3813ae465cd31dd902e1615ed274",
+      "assetFile": "CAB-321b0579456c17a63ceac3cd175b67f5",
+      "file": "models/xanadublood.glb",
+      "sha256": "62440996c8a8ad6273daa7d96d08b7c0d9b7f62e86f6cf54e6e93be009ac5174",
+      "bytes": 99068,
+      "vertices": 2204,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.9782639741897583,
+          -0.1955122947692871,
+          -1.0088610649108887
+        ],
+        "max": [
+          0.9782665967941284,
+          0.1822340190410614,
+          0.9512171149253845
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_xwing_blackone_pre": {
+      "key": "xwing_blackone",
+      "prefab": "unit.ship_xwing_blackone_pre",
+      "bundle": "ship_xwing_blackone_pre",
+      "bundleSha256": "54be2e3388bfad2047916b200cb82b623655b63c1b92d5ea7f36512d76e1ff46",
+      "assetFile": "CAB-0102701f8378d3aa3f9fdcfba09d827a",
+      "file": "models/xwing_blackone.glb",
+      "sha256": "131818db256b342045db86075aed1b1807e512e2a992d0c06c9996472751c270",
+      "bytes": 109536,
+      "vertices": 2261,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.9828439354896545,
+          -0.12719585001468658,
+          -1.5284595489501953
+        ],
+        "max": [
+          0.9828589558601379,
+          0.41162216663360596,
+          1.077451467514038
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_xwing_pre": {
+      "key": "xwing",
+      "prefab": "unit.ship_xwing_pre",
+      "bundle": "ship_xwing_pre",
+      "bundleSha256": "c2735b8fcc2cbff0035bf9ff3245531bc9242a22bc7841c4bad45100908f3770",
+      "assetFile": "CAB-87a8189a4ee65f4393ae6a1e4ea943b0",
+      "file": "models/xwing.glb",
+      "sha256": "c7a9732b5984106e3a3364284dfc54287b896e3fccfb027b06109868b0dba398",
+      "bytes": 117624,
+      "vertices": 2568,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.9533856511116028,
+          -0.3472711145877838,
+          -1.1074038743972778
+        ],
+        "max": [
+          0.9620935916900635,
+          0.31849583983421326,
+          1.210170030593872
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_xwing_red2_pre": {
+      "key": "xwing_red2",
+      "prefab": "unit.ship_xwing_red2_pre",
+      "bundle": "ship_xwing_red2_pre",
+      "bundleSha256": "29bf59603f409674936a310ff9885cc0fd9a426b21b6961f22b98b95c920c174",
+      "assetFile": "CAB-4e26e349bed64be61a76334c57bb1611",
+      "file": "models/xwing_red2.glb",
+      "sha256": "b3800883f3efd89c2cd73caec2207c574be253364b131cfd57b3ddc803a90e9f",
+      "bytes": 103080,
+      "vertices": 2110,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.9778968095779419,
+          -0.2602328062057495,
+          -1.1059361696243286
+        ],
+        "max": [
+          0.9778887033462524,
+          0.2521481513977051,
+          1.2164700031280518
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_xwing_red3_pre": {
+      "key": "xwing_red3",
+      "prefab": "unit.ship_xwing_red3_pre",
+      "bundle": "ship_xwing_red3_pre",
+      "bundleSha256": "45597cd8e48884df0ed3735f8dee867f1accfc38c2a2405f301da9d29c982ea2",
+      "assetFile": "CAB-105df814c095f360eb002daa891d498c",
+      "file": "models/xwing_red3.glb",
+      "sha256": "66d57557ae8b5c5f43caf15bb87ce32165cc3cd41593db12cf26f689090a5a68",
+      "bytes": 103088,
+      "vertices": 2110,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.9791445732116699,
+          -0.26005133986473083,
+          -1.10939359664917
+        ],
+        "max": [
+          0.9791448712348938,
+          0.2529766261577606,
+          1.2164700031280518
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_xwing_resistance_pre": {
+      "key": "xwing_resistance",
+      "prefab": "unit.ship_xwing_resistance_pre",
+      "bundle": "ship_xwing_resistance_pre",
+      "bundleSha256": "0dc5d8dc0705a0b8854d5b173bd4e89f7c361aab3fdf630e0ecda3aef49641b6",
+      "assetFile": "CAB-9d7e807dd8c01500217fb9f6ac85ced8",
+      "file": "models/xwing_resistance.glb",
+      "sha256": "9388d96cd221f99bdd4f1c22d81475d6330959ccaf83bdaed947855f0bdf6317",
+      "bytes": 108936,
+      "vertices": 2245,
+      "meshes": 5,
+      "bounds": {
+        "min": [
+          -0.9828439354896545,
+          -0.12719585001468658,
+          -1.5284595489501953
+        ],
+        "max": [
+          0.9828589558601379,
+          0.41162216663360596,
+          1.077451467514038
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_yt1300_pre": {
+      "key": "yt1300",
+      "prefab": "unit.ship_yt1300_pre",
+      "bundle": "ship_yt1300_pre",
+      "bundleSha256": "246eea81ae9ede4a3cd1625c7971a20dcaf05585d04d8153c509166875e8d51f",
+      "assetFile": "CAB-93ab4e2ae690881eedfd40737ba1a37f",
+      "file": "models/yt1300.glb",
+      "sha256": "25e57c98e9b7a63972e0ba5ac939b5de61e599783e921a6049b35edc7c721ee4",
+      "bytes": 194472,
+      "vertices": 4532,
+      "meshes": 10,
+      "bounds": {
+        "min": [
+          -1.3376063108444214,
+          -0.472942978143692,
+          -2.2940423488616943
+        ],
+        "max": [
+          1.337551236152649,
+          0.4127291738986969,
+          1.936806559562683
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ywing_comeuppance_pre": {
+      "key": "ywing_comeuppance",
+      "prefab": "unit.ship_ywing_comeuppance_pre",
+      "bundle": "ship_ywing_comeuppance_pre",
+      "bundleSha256": "7080c4f2a5a0b1fdb3f5495882b63078113fc10fe610eadeb7ed23d9fb7a97ce",
+      "assetFile": "CAB-0618bea11640aded551ca0bdb0b1dbbc",
+      "file": "models/ywing_comeuppance.glb",
+      "sha256": "aacaf753bafe28c3a01cd2c5357ec43456291129f85e31282f8c7cb2171a3008",
+      "bytes": 296848,
+      "vertices": 5400,
+      "meshes": 1,
+      "bounds": {
+        "min": [
+          -0.695443868637085,
+          -0.1680920273065567,
+          -1.4853954315185547
+        ],
+        "max": [
+          0.6953979134559631,
+          0.20392543077468872,
+          1.4558056592941284
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship"
+      ],
+      "sourceMaterialCount": 1,
+      "sourceTextureCount": 5,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_ywing_pre": {
+      "key": "ywing",
+      "prefab": "unit.ship_ywing_pre",
+      "bundle": "ship_ywing_pre",
+      "bundleSha256": "f9b815060279b4b599c969e65678e3f6a87f5ecd73d54eb0ab4ba577a43a0a42",
+      "assetFile": "CAB-cc515f3d91bc2b9564539167b8fc9878",
+      "file": "models/ywing.glb",
+      "sha256": "d1bb2e02dd53be514ead265203fbbda6a4eddfe240ba0d82aa3bf842d0963433",
+      "bytes": 122056,
+      "vertices": 2765,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -0.74778813123703,
+          -0.185898095369339,
+          -1.5977017879486084
+        ],
+        "max": [
+          0.7502067685127258,
+          0.24253299832344055,
+          1.5026992559432983
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    },
+    "unit.ship_zeta_class_heavy_cargo_shuttle_pre": {
+      "key": "zeta_class_heavy_cargo_shuttle",
+      "prefab": "unit.ship_zeta_class_heavy_cargo_shuttle_pre",
+      "bundle": "ship_zeta_class_heavy_cargo_shuttle_pre",
+      "bundleSha256": "85a49a8c3642630cd44b3210d2fab5ac15ed602105d6ccfac0faf8e286e88179",
+      "assetFile": "CAB-2cbb302b2e17f787cda866c39894efc2",
+      "file": "models/zeta_class_heavy_cargo_shuttle.glb",
+      "sha256": "bc31b23602ecaef8ee26d32b8353b1874e7bc4fcd65bcfef1dca78e28296468f",
+      "bytes": 269044,
+      "vertices": 6717,
+      "meshes": 3,
+      "bounds": {
+        "min": [
+          -1.167790174484253,
+          -0.5186032056808472,
+          -0.9127846360206604
+        ],
+        "max": [
+          1.167790174484253,
+          0.27960067987442017,
+          0.799232542514801
+        ]
+      },
+      "materialShaders": [
+        "Custom/MatCap/Master Lit Ship",
+        "Custom/Unlit/Texture (Additive)"
+      ],
+      "sourceMaterialCount": 2,
+      "sourceTextureCount": 6,
+      "pose": "original-prefab-reference-static",
+      "originalSourceUnitScale": 1,
+      "ownership": "Not ownership evidence; join only verified UnitDef.unitPrefab from injected root data",
+      "recipe": 2,
+      "vertexColorPolicy": "Original COLOR_0 when serialized; absent channel remains absent, optional additive draw not admitted without it"
+    }
+  },
+  "unavailableNativeBundles": {},
+  "shipDefinitions": {
+    "GEONOSIANSTARFIGHTER2": {
+      "name": "Geonosian Soldier's Starfighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_geonosis_fighter_soldier",
+      "categories": [
+        "role_attacker",
+        "affiliation_separatist"
+      ]
+    },
+    "YWINGREBEL": {
+      "name": "Rebel Y-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_ywing",
+      "categories": [
+        "role_tank",
+        "affiliation_rebels"
+      ]
+    },
+    "EMPERORSSHUTTLE": {
+      "name": "Emperor's Shuttle",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_imperialshuttle",
+      "categories": [
+        "role_support",
+        "affiliation_empire",
+        "profession_sith"
+      ]
+    },
+    "GEONOSIANSTARFIGHTER3": {
+      "name": "Geonosian Spy's Starfighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_geonosis_fighter_spy",
+      "categories": [
+        "role_attacker",
+        "affiliation_separatist"
+      ]
+    },
+    "BWINGREBEL": {
+      "name": "Rebel B-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_bwingrebel",
+      "categories": [
+        "role_attacker",
+        "affiliation_rebels"
+      ]
+    },
+    "CAPITALEXECUTOR": {
+      "name": "Executor",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_executor",
+      "categories": [
+        "role_capital",
+        "affiliation_empire"
+      ]
+    },
+    "GEONOSIANSTARFIGHTER1": {
+      "name": "Sun Fac's Geonosian Starfighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_geonosis_fighter_sunfac",
+      "categories": [
+        "role_tank",
+        "affiliation_separatist"
+      ]
+    },
+    "CAPITALCHIMAERA": {
+      "name": "Chimaera",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_chimaera",
+      "categories": [
+        "role_capital",
+        "affiliation_empire"
+      ]
+    },
+    "OUTRIDER": {
+      "name": "Outrider",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_outrider",
+      "categories": [
+        "role_support",
+        "affiliation_rebels",
+        "profession_scoundrel",
+        "profession_smuggler"
+      ]
+    },
+    "EBONHAWK": {
+      "name": "Ebon Hawk",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_ebonhawk",
+      "categories": [
+        "role_support",
+        "affiliation_oldrepublic"
+      ]
+    },
+    "XWINGRESISTANCE": {
+      "name": "Resistance X-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_xwing_resistance",
+      "categories": [
+        "role_support",
+        "affiliation_resistance",
+        "affiliation_resistancexwings"
+      ]
+    },
+    "BLADEOFDORIN": {
+      "name": "Plo Koon's Jedi Starfighter",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_jedi_fighter_bladeofdorin",
+      "categories": [
+        "role_support",
+        "affiliation_republic",
+        "profession_jedi"
+      ]
+    },
+    "CAPITALNEGOTIATOR": {
+      "name": "Negotiator",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_negotiator",
+      "categories": [
+        "role_capital",
+        "affiliation_republic",
+        "profession_jedi"
+      ]
+    },
+    "MILLENNIUMFALCONPRISTINE": {
+      "name": "Lando's Millennium Falcon",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_mil_fal_pristine",
+      "categories": [
+        "role_attacker",
+        "profession_scoundrel",
+        "affiliation_millennium"
+      ]
+    },
+    "RAVENSCLAW": {
+      "name": "Raven's Claw",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_ravensclaw",
+      "categories": [
+        "role_support",
+        "profession_jedi",
+        "affiliation_rebels"
+      ]
+    },
+    "FIRSTORDERTIEECHELON": {
+      "name": "TIE Echelon",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_firstordertieechelon",
+      "categories": [
+        "role_tank",
+        "affiliation_firstorder"
+      ]
+    },
+    "SCYTHE": {
+      "name": "Scythe",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_scythe",
+      "categories": [
+        "role_support",
+        "affiliation_empire",
+        "profession_inquisitorius"
+      ]
+    },
+    "PUNISHINGONE": {
+      "name": "Punishing One",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_punishingone",
+      "categories": [
+        "role_attacker",
+        "profession_bountyhunter",
+        "profession_scoundrel"
+      ]
+    },
+    "TIEFIGHTERFIRSTORDER": {
+      "name": "First Order TIE Fighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_firstorder_tiefighter",
+      "categories": [
+        "role_attacker",
+        "affiliation_firstorder",
+        "affiliation_foties"
+      ]
+    },
+    "YWINGCLONEWARS": {
+      "name": "BTL-B Y-wing Starfighter",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_ywing_btlb",
+      "categories": [
+        "role_tank",
+        "affiliation_republic"
+      ]
+    },
+    "ARC170REX": {
+      "name": "Rex's ARC-170",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_arc170_02",
+      "categories": [
+        "role_tank",
+        "affiliation_republic",
+        "profession_clonetrooper"
+      ]
+    },
+    "JEDISTARFIGHTERCONSULAR": {
+      "name": "Jedi Consular's Starfighter",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_jedi_fighter",
+      "categories": [
+        "role_support",
+        "affiliation_republic",
+        "profession_jedi"
+      ]
+    },
+    "GAUNTLETSTARFIGHTER": {
+      "name": "Gauntlet Starfighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_gauntlet",
+      "categories": [
+        "role_support",
+        "affiliation_empire"
+      ]
+    },
+    "HOUNDSTOOTH": {
+      "name": "Hound's Tooth",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_houndstooth",
+      "categories": [
+        "role_tank",
+        "profession_bountyhunter",
+        "profession_scoundrel"
+      ]
+    },
+    "UWINGROGUEONE": {
+      "name": "Cassian's U-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_uwing_hero",
+      "categories": [
+        "role_support",
+        "affiliation_rebels",
+        "affiliation_rogue_one"
+      ]
+    },
+    "MILLENNIUMFALCONEP7": {
+      "name": "Rey's Millennium Falcon",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_mfalcon_ep7",
+      "categories": [
+        "role_attacker",
+        "affiliation_resistance",
+        "affiliation_millennium"
+      ]
+    },
+    "MG100STARFORTRESSSF17": {
+      "name": "MG-100 StarFortress SF-17",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_mg100",
+      "categories": [
+        "role_tank",
+        "affiliation_resistance"
+      ]
+    },
+    "ARC170CLONESERGEANT": {
+      "name": "Clone Sergeant's ARC-170",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_arc170",
+      "categories": [
+        "role_tank",
+        "affiliation_republic",
+        "profession_clonetrooper"
+      ]
+    },
+    "TIEBOMBERIMPERIAL": {
+      "name": "Imperial TIE Bomber",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tiebomber",
+      "categories": [
+        "role_tank",
+        "affiliation_empire"
+      ]
+    },
+    "COMEUPPANCE": {
+      "name": "Comeuppance",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_comeuppance",
+      "categories": [
+        "role_support",
+        "affiliation_resistance",
+        "profession_scoundrel",
+        "profession_smuggler"
+      ]
+    },
+    "CAPITALMALEVOLENCE": {
+      "name": "Malevolence",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_malevolence",
+      "categories": [
+        "role_capital",
+        "affiliation_separatist"
+      ]
+    },
+    "SITHFIGHTER": {
+      "name": "Sith Fighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_sithfighter",
+      "categories": [
+        "role_attacker",
+        "profession_sith",
+        "affiliation_sithempire"
+      ]
+    },
+    "UMBARANSTARFIGHTER": {
+      "name": "Umbaran Starfighter",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_umbaran_star_fighter",
+      "categories": [
+        "role_tank",
+        "affiliation_republic",
+        "profession_clonetrooper"
+      ]
+    },
+    "MILLENNIUMFALCON": {
+      "name": "Han's Millennium Falcon",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_mfalcon",
+      "categories": [
+        "role_attacker",
+        "affiliation_rebels",
+        "profession_scoundrel",
+        "affiliation_millennium"
+      ]
+    },
+    "CAPITALPROFUNDITY": {
+      "name": "Profundity",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_profundity",
+      "categories": [
+        "role_capital",
+        "affiliation_rebels"
+      ]
+    },
+    "XANADUBLOOD": {
+      "name": "Xanadu Blood",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_xanadublood",
+      "categories": [
+        "role_support",
+        "profession_bountyhunter",
+        "profession_scoundrel"
+      ]
+    },
+    "FURYCLASSINTERCEPTOR": {
+      "name": "Fury-class Interceptor",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_furyclassinterceptor",
+      "categories": [
+        "role_support",
+        "profession_sith",
+        "affiliation_sithempire"
+      ]
+    },
+    "SLAVE1": {
+      "name": "Slave I",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_slave1",
+      "categories": [
+        "role_attacker",
+        "profession_bountyhunter",
+        "profession_scoundrel"
+      ]
+    },
+    "TIEDEFENDER": {
+      "name": "TIE Defender",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tiedefender",
+      "categories": [
+        "role_attacker",
+        "affiliation_empire"
+      ]
+    },
+    "TIEDAGGER": {
+      "name": "TIE Dagger",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tiedagger",
+      "categories": [
+        "role_attacker",
+        "affiliation_firstorder",
+        "profession_sith"
+      ]
+    },
+    "XWINGRED3": {
+      "name": "Biggs Darklighter's X-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_xwing_red3",
+      "categories": [
+        "role_tank",
+        "affiliation_rebels"
+      ]
+    },
+    "XWINGRED2": {
+      "name": "Wedge Antilles's X-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_xwing_red2",
+      "categories": [
+        "role_attacker",
+        "affiliation_rebels"
+      ]
+    },
+    "RAZORCREST": {
+      "name": "Razor Crest",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_razorcrest",
+      "categories": [
+        "role_attacker",
+        "profession_bountyhunter",
+        "profession_scoundrel"
+      ]
+    },
+    "SITHSUPREMACYCLASS": {
+      "name": "Mark VI Interceptor",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_sithsupremacyclass",
+      "categories": [
+        "role_attacker",
+        "profession_sith",
+        "affiliation_sithempire"
+      ]
+    },
+    "SITHBOMBER": {
+      "name": "B-28 Extinction-class Bomber",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_b28extinctionclassbomber",
+      "categories": [
+        "role_tank",
+        "profession_sith",
+        "affiliation_sithempire"
+      ]
+    },
+    "UWINGSCARIF": {
+      "name": "Bistan's U-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_uwing",
+      "categories": [
+        "role_support",
+        "affiliation_rebels",
+        "affiliation_rogue_one"
+      ]
+    },
+    "CAPITALLEVIATHAN": {
+      "name": "Leviathan",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_leviathan",
+      "categories": [
+        "role_capital",
+        "profession_sith",
+        "affiliation_sithempire"
+      ]
+    },
+    "TIEFIGHTERIMPERIAL": {
+      "name": "Imperial TIE Fighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tiefighter",
+      "categories": [
+        "role_attacker",
+        "affiliation_empire"
+      ]
+    },
+    "TIESILENCER": {
+      "name": "TIE Silencer",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tie_silencer",
+      "categories": [
+        "role_attacker",
+        "affiliation_firstorder"
+      ]
+    },
+    "TIEREAPER": {
+      "name": "TIE Reaper",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tiereaper",
+      "categories": [
+        "role_support",
+        "affiliation_empire"
+      ]
+    },
+    "COMMANDSHUTTLE": {
+      "name": "Kylo Ren's Command Shuttle",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_upsilon_shuttle_kylo",
+      "categories": [
+        "role_support",
+        "affiliation_firstorder"
+      ]
+    },
+    "PHANTOM2": {
+      "name": "Phantom II",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_phantom2",
+      "categories": [
+        "role_attacker",
+        "affiliation_rebels",
+        "affiliation_phoenix"
+      ]
+    },
+    "JEDISTARFIGHTERAHSOKATANO": {
+      "name": "Ahsoka Tano's Jedi Starfighter",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_jedi_fighter_ahsoka",
+      "categories": [
+        "role_attacker",
+        "affiliation_republic",
+        "profession_jedi"
+      ]
+    },
+    "CAPITALMONCALAMARICRUISER": {
+      "name": "Home One",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_moncalamarilibertycruiser",
+      "categories": [
+        "role_capital",
+        "affiliation_rebels"
+      ]
+    },
+    "TIEFIGHTERFOSF": {
+      "name": "First Order SF TIE Fighter",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_fosf_tie_fighter",
+      "categories": [
+        "role_attacker",
+        "affiliation_firstorder",
+        "affiliation_foties"
+      ]
+    },
+    "VULTUREDROID": {
+      "name": "Vulture Droid",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_vulturedroid",
+      "categories": [
+        "role_attacker",
+        "affiliation_separatist",
+        "affiliation_separatist_droid"
+      ]
+    },
+    "MARAUDER": {
+      "name": "Marauder",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_marauder",
+      "categories": [
+        "role_support",
+        "profession_clonetrooper",
+        "affiliation_republic"
+      ]
+    },
+    "SITHINFILTRATOR": {
+      "name": "Scimitar",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_sithinfiltrator",
+      "categories": [
+        "role_support",
+        "profession_sith"
+      ]
+    },
+    "XWINGBLACKONE": {
+      "name": "Poe Dameron's X-wing",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_xwing_blackone",
+      "categories": [
+        "role_attacker",
+        "affiliation_resistance",
+        "affiliation_resistancexwings"
+      ]
+    },
+    "CAPITALJEDICRUISER": {
+      "name": "Endurance",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_venator",
+      "categories": [
+        "role_capital",
+        "affiliation_republic",
+        "profession_jedi"
+      ]
+    },
+    "GHOST": {
+      "name": "Ghost",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_ghost",
+      "categories": [
+        "role_attacker",
+        "affiliation_rebels",
+        "affiliation_phoenix"
+      ]
+    },
+    "CAPITALRADDUS": {
+      "name": "Raddus",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_raddus",
+      "categories": [
+        "role_capital",
+        "affiliation_resistance"
+      ]
+    },
+    "JEDISTARFIGHTERANAKIN": {
+      "name": "Anakin's Eta-2 Starfighter",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_jedi_fighter_anakin",
+      "categories": [
+        "role_attacker",
+        "affiliation_republic",
+        "profession_jedi"
+      ]
+    },
+    "IG2000": {
+      "name": "IG-2000",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_ig2000",
+      "categories": [
+        "role_attacker",
+        "profession_bountyhunter",
+        "profession_scoundrel"
+      ]
+    },
+    "TIEADVANCED": {
+      "name": "TIE Advanced x1",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tieadvanced",
+      "categories": [
+        "role_attacker",
+        "affiliation_empire",
+        "profession_sith"
+      ]
+    },
+    "HYENABOMBER": {
+      "name": "Hyena Bomber",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_hyenabomber",
+      "categories": [
+        "role_tank",
+        "affiliation_separatist",
+        "affiliation_separatist_droid"
+      ]
+    },
+    "CAPITALSTARDESTROYER": {
+      "name": "Executrix",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_stardestroyer",
+      "categories": [
+        "role_capital",
+        "affiliation_empire"
+      ]
+    },
+    "ROGUEONESHIP": {
+      "name": "Rogue One",
+      "type": 2,
+      "alignment": 2,
+      "portrait": "tex.charui_rogueoneship",
+      "categories": [
+        "role_support",
+        "affiliation_rebels",
+        "affiliation_rogue_one"
+      ]
+    },
+    "TIEINTERCEPTOR": {
+      "name": "TIE/IN Interceptor Prototype",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_tie_interceptor_prototype",
+      "categories": [
+        "role_attacker",
+        "affiliation_empire",
+        "profession_inquisitorius"
+      ]
+    },
+    "CAPITALFINALIZER": {
+      "name": "Finalizer",
+      "type": 2,
+      "alignment": 3,
+      "portrait": "tex.charui_finalizer",
+      "categories": [
+        "role_capital",
+        "affiliation_firstorder"
+      ]
+    }
+  },
+  "definitionBinding": "Injected source-proven UnitDef.unitPrefab required; thumbnail/name similarity never binds an owned model",
+  "ownership": "87 supplied ownerships is not unique count; no real accounts included",
+  "presentation": "Native reference shapes/relative authoring units; no canonical metre claim, no equal-size normalization. Capital classification comes from exact UnitDef category, kept in separate outer-preview berths."
+}

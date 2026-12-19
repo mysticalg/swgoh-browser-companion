@@ -1,0 +1,544 @@
+{
+  "schema": "cantina-owned-interactions/v1",
+  "baseCommit": "4ce3db146ef686a6695f0ac9c78a9cdb4db70d52",
+  "records": {
+    "ahsoka": {
+      "definition": "AHSOKATANO",
+      "modelKey": "ahsoka",
+      "role": "left",
+      "file": "ahsoka.json",
+      "sha256": "0bef30f5fea36ab55f0bc1e919e8193458d0dbe512b6a60f39d2260055f1ea10",
+      "modelSha256": "ab235338257dbbb88e118a02e45099f76afc4e14b290076d52bd672640a2854b",
+      "avatarTreeSha256": "d4ff035f48758cceb3b2bf8a6286d1109d318f1eb8564512cd10436e2cf4310a",
+      "sourceBundleSha256": "09999eb3b0e10c7ce5ec511d39d71b7fc0d367e17aba4c0e2e1b4a16b37c385b",
+      "sourceSkinReceiptSha256": "5b3f02166a5e45e113c5c1dff9e3a1ecd73787219d824ce55f27f020841aa1f9",
+      "enabled": true
+    },
+    "vader": {
+      "definition": "VADER",
+      "modelKey": "vader",
+      "role": "right",
+      "file": "vader.json",
+      "sha256": "5eb2c592521a9aec7d738a96ed298e32fe7d84059167329e95539652e1782d5a",
+      "modelSha256": "8a75cc76d67cd88d39c41977eb62ca976f58c4542740493e6acb643117f8ae8b",
+      "avatarTreeSha256": "ec530b19a0e115dea90da7b104eff5e8830297de96152e98fb97bcb22d468ef5",
+      "sourceBundleSha256": "7902bec4cca9fe50247005c4fb6209a9a8c0b9ebcc47ecfa72544a5902f00885",
+      "sourceSkinReceiptSha256": "c3c2c540cbf4613a41dbefcb8dd873e19fb0933b40b5c71e460fe3f5141c72a2",
+      "enabled": true
+    }
+  },
+  "sourceAssetSha256": "83f0811ad9222b45c80dcdbd022dbea468d106127a62a68efea34fe3ebb121b2",
+  "controllerTreeSha256": "368b09d6f516360c5c08eb6313ce6c99858f3ec0f60cd5ff41ec1cd65e4c0b6f",
+  "sourceStates": [
+    {
+      "index": 8,
+      "name": "PairedStanding Idle Facing Left",
+      "raw": {
+        "m_TransitionConstantArray": [
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 148494652,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 19,
+              "m_FullPathID": 2889290266,
+              "m_ID": 1349287709,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.7954564094543457,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9349547624588013,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": true,
+              "m_InterruptionSource": 0,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          },
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 2446362758,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 18,
+              "m_FullPathID": 2637711770,
+              "m_ID": 2145202881,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.1501535177230835,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9175212979316711,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 0,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          },
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 3872897040,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 21,
+              "m_FullPathID": 3930028300,
+              "m_ID": 148505175,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.2500002384185791,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.8826541304588318,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 0,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          },
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 2025008563,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 20,
+              "m_FullPathID": 1952181423,
+              "m_ID": 2529073140,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.19769948720932007,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9016726613044739,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 0,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          }
+        ],
+        "m_BlendTreeConstantIndexArray": [
+          0
+        ],
+        "m_BlendTreeConstantArray": [
+          {
+            "data": {
+              "m_NodeArray": [
+                {
+                  "data": {
+                    "m_BlendType": 0,
+                    "m_BlendEventID": 4294967295,
+                    "m_BlendEventYID": 4294967295,
+                    "m_ChildIndices": [],
+                    "m_Blend1dData": {
+                      "data": {
+                        "m_ChildThresholdArray": []
+                      }
+                    },
+                    "m_Blend2dData": {
+                      "data": {
+                        "m_ChildPositionArray": [],
+                        "m_ChildMagnitudeArray": [],
+                        "m_ChildPairVectorArray": [],
+                        "m_ChildPairAvgMagInvArray": [],
+                        "m_ChildNeighborListArray": []
+                      }
+                    },
+                    "m_BlendDirectData": {
+                      "data": {
+                        "m_ChildBlendEventIDArray": [],
+                        "m_NormalizedBlendValues": false
+                      }
+                    },
+                    "m_ClipID": 8,
+                    "m_Duration": 1.0,
+                    "m_CycleOffset": 0.0,
+                    "m_Mirror": false
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "m_NameID": 2812077916,
+        "m_PathID": 3020534177,
+        "m_FullPathID": 3020534177,
+        "m_TagID": 0,
+        "m_SpeedParamID": 0,
+        "m_MirrorParamID": 0,
+        "m_CycleOffsetParamID": 0,
+        "m_TimeParamID": 0,
+        "m_Speed": 1.0,
+        "m_CycleOffset": 0.0,
+        "m_IKOnFeet": false,
+        "m_WriteDefaultValues": true,
+        "m_Loop": true,
+        "m_Mirror": false
+      }
+    },
+    {
+      "index": 9,
+      "name": "PairedStanding Idle Facing Right",
+      "raw": {
+        "m_TransitionConstantArray": [
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 148494652,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 10,
+              "m_FullPathID": 3618594965,
+              "m_ID": 3450557888,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.11891835927963257,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9571428298950195,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 2,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          },
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 2446362758,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 11,
+              "m_FullPathID": 2198669088,
+              "m_ID": 1575759668,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.12241395562887192,
+              "m_TransitionOffset": 0.04629149287939072,
+              "m_ExitTime": 0.9518994688987732,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 2,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          },
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 3872897040,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 12,
+              "m_FullPathID": 4094310326,
+              "m_ID": 720052130,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.09270201623439789,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9571428298950195,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 2,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          },
+          {
+            "data": {
+              "m_ConditionConstantArray": [
+                {
+                  "data": {
+                    "m_ConditionMode": 1,
+                    "m_EventID": 2025008563,
+                    "m_EventThreshold": 0.0,
+                    "m_ExitTime": 0.0
+                  }
+                }
+              ],
+              "m_DestinationState": 13,
+              "m_FullPathID": 1785635349,
+              "m_ID": 3029305857,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.09969305992126465,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9571428298950195,
+              "m_HasExitTime": false,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 2,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          }
+        ],
+        "m_BlendTreeConstantIndexArray": [
+          0
+        ],
+        "m_BlendTreeConstantArray": [
+          {
+            "data": {
+              "m_NodeArray": [
+                {
+                  "data": {
+                    "m_BlendType": 0,
+                    "m_BlendEventID": 4294967295,
+                    "m_BlendEventYID": 4294967295,
+                    "m_ChildIndices": [],
+                    "m_Blend1dData": {
+                      "data": {
+                        "m_ChildThresholdArray": []
+                      }
+                    },
+                    "m_Blend2dData": {
+                      "data": {
+                        "m_ChildPositionArray": [],
+                        "m_ChildMagnitudeArray": [],
+                        "m_ChildPairVectorArray": [],
+                        "m_ChildPairAvgMagInvArray": [],
+                        "m_ChildNeighborListArray": []
+                      }
+                    },
+                    "m_BlendDirectData": {
+                      "data": {
+                        "m_ChildBlendEventIDArray": [],
+                        "m_NormalizedBlendValues": false
+                      }
+                    },
+                    "m_ClipID": 9,
+                    "m_Duration": 1.0,
+                    "m_CycleOffset": 0.0,
+                    "m_Mirror": false
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "m_NameID": 2510518945,
+        "m_PathID": 1455186262,
+        "m_FullPathID": 1455186262,
+        "m_TagID": 0,
+        "m_SpeedParamID": 0,
+        "m_MirrorParamID": 0,
+        "m_CycleOffsetParamID": 0,
+        "m_TimeParamID": 0,
+        "m_Speed": 1.0,
+        "m_CycleOffset": 0.0,
+        "m_IKOnFeet": false,
+        "m_WriteDefaultValues": true,
+        "m_Loop": true,
+        "m_Mirror": false
+      }
+    },
+    {
+      "index": 10,
+      "name": "PairedStandingIdle - Facing Right -Fidget01",
+      "raw": {
+        "m_TransitionConstantArray": [
+          {
+            "data": {
+              "m_ConditionConstantArray": [],
+              "m_DestinationState": 9,
+              "m_FullPathID": 3404050142,
+              "m_ID": 1934665735,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.09048512578010559,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9594594836235046,
+              "m_HasExitTime": true,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 2,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          }
+        ],
+        "m_BlendTreeConstantIndexArray": [
+          0
+        ],
+        "m_BlendTreeConstantArray": [
+          {
+            "data": {
+              "m_NodeArray": [
+                {
+                  "data": {
+                    "m_BlendType": 0,
+                    "m_BlendEventID": 4294967295,
+                    "m_BlendEventYID": 4294967295,
+                    "m_ChildIndices": [],
+                    "m_Blend1dData": {
+                      "data": {
+                        "m_ChildThresholdArray": []
+                      }
+                    },
+                    "m_Blend2dData": {
+                      "data": {
+                        "m_ChildPositionArray": [],
+                        "m_ChildMagnitudeArray": [],
+                        "m_ChildPairVectorArray": [],
+                        "m_ChildPairAvgMagInvArray": [],
+                        "m_ChildNeighborListArray": []
+                      }
+                    },
+                    "m_BlendDirectData": {
+                      "data": {
+                        "m_ChildBlendEventIDArray": [],
+                        "m_NormalizedBlendValues": false
+                      }
+                    },
+                    "m_ClipID": 10,
+                    "m_Duration": 1.0,
+                    "m_CycleOffset": 0.0,
+                    "m_Mirror": false
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "m_NameID": 3237060899,
+        "m_PathID": 941057191,
+        "m_FullPathID": 941057191,
+        "m_TagID": 0,
+        "m_SpeedParamID": 0,
+        "m_MirrorParamID": 0,
+        "m_CycleOffsetParamID": 0,
+        "m_TimeParamID": 0,
+        "m_Speed": 1.0,
+        "m_CycleOffset": 0.0,
+        "m_IKOnFeet": false,
+        "m_WriteDefaultValues": true,
+        "m_Loop": false,
+        "m_Mirror": false
+      }
+    },
+    {
+      "index": 19,
+      "name": "PairedStandingIdle- Facing Left - Fidget01",
+      "raw": {
+        "m_TransitionConstantArray": [
+          {
+            "data": {
+              "m_ConditionConstantArray": [],
+              "m_DestinationState": 8,
+              "m_FullPathID": 1404253087,
+              "m_ID": 2829533285,
+              "m_UserID": 0,
+              "m_TransitionDuration": 0.1750400960445404,
+              "m_TransitionOffset": 0.0,
+              "m_ExitTime": 0.9129843711853027,
+              "m_HasExitTime": true,
+              "m_HasFixedDuration": false,
+              "m_InterruptionSource": 0,
+              "m_OrderedInterruption": true,
+              "m_CanTransitionToSelf": true
+            }
+          }
+        ],
+        "m_BlendTreeConstantIndexArray": [
+          0
+        ],
+        "m_BlendTreeConstantArray": [
+          {
+            "data": {
+              "m_NodeArray": [
+                {
+                  "data": {
+                    "m_BlendType": 0,
+                    "m_BlendEventID": 4294967295,
+                    "m_BlendEventYID": 4294967295,
+                    "m_ChildIndices": [],
+                    "m_Blend1dData": {
+                      "data": {
+                        "m_ChildThresholdArray": []
+                      }
+                    },
+                    "m_Blend2dData": {
+                      "data": {
+                        "m_ChildPositionArray": [],
+                        "m_ChildMagnitudeArray": [],
+                        "m_ChildPairVectorArray": [],
+                        "m_ChildPairAvgMagInvArray": [],
+                        "m_ChildNeighborListArray": []
+                      }
+                    },
+                    "m_BlendDirectData": {
+                      "data": {
+                        "m_ChildBlendEventIDArray": [],
+                        "m_NormalizedBlendValues": false
+                      }
+                    },
+                    "m_ClipID": 19,
+                    "m_Duration": 1.0,
+                    "m_CycleOffset": 0.0,
+                    "m_Mirror": false
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "m_NameID": 1758269098,
+        "m_PathID": 3970360183,
+        "m_FullPathID": 3970360183,
+        "m_TagID": 0,
+        "m_SpeedParamID": 0,
+        "m_MirrorParamID": 0,
+        "m_CycleOffsetParamID": 0,
+        "m_TimeParamID": 0,
+        "m_Speed": 1.0,
+        "m_CycleOffset": 0.0,
+        "m_IKOnFeet": false,
+        "m_WriteDefaultValues": true,
+        "m_Loop": false,
+        "m_Mirror": false
+      }
+    }
+  ],
+  "coordination": "Application-authored opposite-role variant01 simultaneous window; no original shared pair FSM proved. Native source controller transition data retained but not reproduced by matrix sample player.",
+  "tableModes": {
+    "enabled": false,
+    "reason": "Original controller has feet IK and prop/table generic channels; target/table contact/height not verified."
+  },
+  "ownership": "Caller must prove confirmed owned UnitDef; source capability is not account membership.",
+  "selection": "Only exact AHSOKATANO and VADER model/Avatar/source/skin receipts. Han and Jedi Consular current generic Avatars rejected. Luke rifle/floor conflict disabled. Mando and all other variants unsupported.",
+  "playerSampling": "Native frames at 120Hz, zero-order hold, no edited curves or invented interpolated joints. Complete source cycles available; entry/exit is explicit caller adapter restoration policy."
+}

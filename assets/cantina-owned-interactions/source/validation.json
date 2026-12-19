@@ -1,0 +1,38 @@
+{
+  "baseCommit": "4ce3db146ef686a6695f0ac9c78a9cdb4db70d52",
+  "catalogueSha256": "167dd8155c1c1f8371264cd21d607b9fce0dbe7f0d3a62a4c2fbb8f8d48cbc0b",
+  "importedReadOnlyProofTools": {
+    "tools/export_cantina_mandalorian_locomotion.py": "525d957601737734bf355322b5441c6593ed009728a8fb1c8d4c7e89dd935d7a",
+    "tools/export_cantina_mandalorian_grounded.py": "75c7667bc40dba992c090bc668af8d09102a812eca34c669ad737743fb5527c1",
+    "tools/export_cantina_mandalorian_slow_walk.py": "29fb8c225689a70269bbf02b35731dbaab5e297fd07874b73c10c18667f71f4b",
+    "tools/roster_room_pose_gaps_recover.py": "f66a33b9a53124cd597f31e8140ca600e949c644b172d14dc7cacffc50ae3f49",
+    "tools/roster_room_pose_remaining15_recover.py": "d8906faf83bcbd9e3e4471e00fd5d530f058e2f322780aca717abb04b23f707b",
+    "tools/roster_room_pose_remaining15_native.py": "92e9c464e20cd1cb6c55cede07b79a09e1a60ed5f8565f40d9e7a23b1746f4e6",
+    "tools/extract_cantina_assets.py": "ff07c9dcde6f76454368e9a40b83f43fc0fcf31c8640d22ce404572e81120ffc",
+    "tools/export_roster_room_source_evidence.py": "eea729d32192f131bf5708e177205366747ed359d1d37a63f8f98518170f8a70",
+    "work/roster-room-source-evidence/binding-names.json": "73bcfa7f08a505f707c24bd468901d0a8f9b48f6512bdb384fddcb65cfdda59d"
+  },
+  "primaryUnitModelMapSha256": "bd78e1d25d83f353557a594c85c5f3316ae447e5562af121d734661ee16d0e77",
+  "unitBindings": {
+    "AHSOKATANO": "ahsoka",
+    "VADER": "vader"
+  },
+  "frames": 2886,
+  "nativeScalarComparisons": 432900,
+  "maxScalarUlpError": 0,
+  "nativeGoldenReplays": 28,
+  "browserMaxSourceBoundsError": 6.050593448492236e-08,
+  "browserProofSha256": "0cc9968673cabd0b7d4f00725c486bfc5104f6f545ecb7f20d62f8b2b68d7de3",
+  "disabled": {
+    "HANSOLO": "Exact current Avatar HumanBoneIndex all -1; generic rig, no valid target Human mapping",
+    "JEDIKNIGHTCONSULAR": "Exact current Avatar not supported by this native body/default-hand path; no substitution",
+    "LUKESKYWALKER": {
+      "reason": "Original rifle below Y=0 stage with unchanged native role motion; diagnostic only",
+      "probeSamplesPerClip": 13,
+      "correctedHeldObjectYMin": -0.35874766889774645
+    },
+    "tableModes": "Feet IK, original prop/target-height/contact policy not certified",
+    "pairVariants02to04": "Inventory only; not tested on these target skins"
+  },
+  "scope": "Two exact Humanoid body capabilities; no ownership, contact, fingers, full Animator graph or live app claim"
+}

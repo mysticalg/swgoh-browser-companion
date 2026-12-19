@@ -1,0 +1,373 @@
+{
+  "sourceModelSha256": "89e990c83951b7c78ff71b5f6e0195d596245e205f383c25180328e0855636e2",
+  "sourceShaderSha256": "665ceb1db87150877f558de5fa1b62b56cfb09742935c1c55010a2952e1450ce",
+  "maxGpuError": 4.632589023501055e-8,
+  "maxPresentedByteError": 1,
+  "cases": [
+    {
+      "materialIndex": 0,
+      "rgba": [
+        [
+          0.34509803921568627,
+          0.5019607843137255,
+          0.6901960784313725,
+          0.4
+        ],
+        [
+          0.3215686274509804,
+          0.4196078431372549,
+          0.6039215686274509,
+          1
+        ],
+        [
+          0.7098039215686275,
+          0.3411764705882353,
+          0.27058823529411763,
+          0.45098039215686275
+        ],
+        [
+          0.2901960784313726,
+          0.6392156862745098,
+          0.4392156862745098,
+          0.34901960784313724
+        ]
+      ],
+      "light": [
+        0.5271127925487022,
+        0.5271127925487022,
+        0.5271127925487022
+      ],
+      "requestedBackground": [
+        0.08,
+        0.13,
+        0.21,
+        0.6
+      ],
+      "background": [
+        0.04800000041723251,
+        0.07800000160932541,
+        0.12600000202655792,
+        0.6000000238418579
+      ],
+      "clearStateOrigin": "Actual GL COLOR_CLEAR_VALUE; Three premultiplies clear RGB when premultipliedAlpha context is true. Shader/native blend equation unchanged.",
+      "gpu": [
+        0.1061762124300003,
+        0.1935136318206787,
+        0.22777390480041504,
+        0.5100644826889038
+      ],
+      "presented": [
+        27,
+        49,
+        58,
+        130
+      ],
+      "native586": {
+        "raw": [
+          0.23686596751213074,
+          0.4530088007450104,
+          0.45640355348587036,
+          0.3080289959907532
+        ],
+        "blend": [
+          0.10617619463829664,
+          0.19351358549478848,
+          0.22777387625434908,
+          0.5100644812744939
+        ]
+      },
+      "native618": {
+        "raw": [
+          0.23686596751213074,
+          0.4530088007450104,
+          0.45640355348587036,
+          0.3080289959907532
+        ],
+        "blend": [
+          0.10617619463829664,
+          0.19351358549478848,
+          0.22777387625434908,
+          0.5100644812744939
+        ]
+      }
+    },
+    {
+      "materialIndex": 1,
+      "rgba": [
+        [
+          0.34509803921568627,
+          0.5019607843137255,
+          0.6901960784313725,
+          0.4
+        ],
+        [
+          0.3215686274509804,
+          0.4196078431372549,
+          0.6039215686274509,
+          1
+        ],
+        [
+          0.7098039215686275,
+          0.3411764705882353,
+          0.27058823529411763,
+          0.45098039215686275
+        ],
+        [
+          0.2901960784313726,
+          0.6392156862745098,
+          0.4392156862745098,
+          0.34901960784313724
+        ]
+      ],
+      "light": [
+        0.5271127925487022,
+        0.5271127925487022,
+        0.5271127925487022
+      ],
+      "requestedBackground": [
+        0.08,
+        0.13,
+        0.21,
+        0.6
+      ],
+      "background": [
+        0.04800000041723251,
+        0.07800000160932541,
+        0.12600000202655792,
+        0.6000000238418579
+      ],
+      "clearStateOrigin": "Actual GL COLOR_CLEAR_VALUE; Three premultiplies clear RGB when premultipliedAlpha context is true. Shader/native blend equation unchanged.",
+      "gpu": [
+        0.0787041112780571,
+        0.14097294211387634,
+        0.17483948171138763,
+        0.5100644826889038
+      ],
+      "presented": [
+        20,
+        36,
+        44,
+        130
+      ],
+      "native586": {
+        "raw": [
+          0.14767926931381226,
+          0.2824382483959198,
+          0.28455477952957153,
+          0.3080289959907532
+        ],
+        "blend": [
+          0.07870410553653828,
+          0.1409729095091099,
+          0.17483947095034846,
+          0.5100644812744939
+        ]
+      },
+      "native618": {
+        "raw": [
+          0.14767926931381226,
+          0.2824382483959198,
+          0.28455477952957153,
+          0.3080289959907532
+        ],
+        "blend": [
+          0.07870410553653828,
+          0.1409729095091099,
+          0.17483947095034846,
+          0.5100644812744939
+        ]
+      }
+    }
+  ],
+  "lifecycle": {
+    "beforeTextureOwnerDestroy": {
+      "refs": 0,
+      "textureDisposed": 0
+    },
+    "nonTargetsUnchanged": true,
+    "mismatchRejected": true,
+    "materialInfo": [
+      {
+        "shader": "Custom/MatCap/Master Lit",
+        "transparent": true,
+        "depthWrite": true,
+        "src": 204,
+        "dst": 205
+      },
+      {
+        "shader": "Custom/MatCap/Master Lit",
+        "transparent": true,
+        "depthWrite": true,
+        "src": 204,
+        "dst": 205
+      }
+    ],
+    "afterTextureOwnerDestroy": 7,
+    "cache": {
+      "entries": 0,
+      "textures": 0,
+      "leases": 0,
+      "loads": 0
+    },
+    "capability": "unit.ship_hmp_droid_gunship_pre"
+  },
+  "errors": [],
+  "requests": [
+    {
+      "url": "http://127.0.0.1:5197/fixture/fixture.html",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/three/build/three.module.js",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar-hmp-shader/adapter.mjs",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/ship-hangar/view.mjs",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/fixture/gpu-check.mjs",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/ship-hangar/materials.mjs",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/ship-hangar/projection.mjs",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/three/build/three.core.js",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar-hmp-shader/source.json",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar-hmp-shader/equivalence.json",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar-hmp-shader/manifest.json",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/catalogue.json",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/room/imperial-hangar.glb",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/a5e06b0d83b3078b6a57320cfc150d662d2f27612da09936f33cfc6e4569dc07.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/9ddef23003b22b7344758742a41759c03c2cfd477405cf1ae241110ae4d15ccb.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/12b1f389dfa0ce16159c9465a262d5ffad30ad476c081662112a88babd847347.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/fec337f1259d586026703137abf774652b9b25d85a27e0fde54a3b720a8a4363.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/67db831472a163da50d37f1195d7f184035c252de9e0a7d61c05cd2414d31f2a.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/346b040cfb61bb284feb1595ed483efb634ed1324a7b9039b36f570e8eea7654.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/63a35592295b2f63c5d8030c8a6d98e40693860bf6c1bcb4c5b6b760837a81d4.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/9895b9bc32e2896a3b69b9327a9bee22674520c8f3dbccc5f9c75622ce2b2e61.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/08f19985d3b1be15c8969dd14cd35ea613cbda04dc0158bd769028baefa88fff.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/e3bdd1d0a239290e30a3de1fab77684c27c46bc27ea5b044e198b9d428d58d70.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/7485339c0a27b8adb5a5b9f5fe72f67357ebcaa95b4bce69cb4e857018a5518d.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/71efd00aef821e13a29cb661e7ad426429cc0abdab6703ec7fcb8e7113d5ddc8.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/1494d6c7621db698695de6f14037a60b2c672b36b3d778ed63c6f1c5144b753d.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/c81375e7826219c501519d396edb5b4e78537de15cefe217ce288dd885f34775.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/bca39d8ba477b3fbb6962bb4a74398d18eaf1b249adc920ee300ac4e4968f832.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/33612e270f19a0668e138c4212c41b83354064cad5b79ac2adac8bc65accb8dd.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/01491f3f1d5a3a745e5d46a1c1d28be456c4280f0e21948a21869bc347731ee1.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/797f1a63b563e7dba72f51d1a4863443fdeaba57af4cc43bb1a6d4e30f16e754.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/models/hmp_droid_gunship.glb",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/864d8055bbff6dc461415d7e75f37900459b067131bd7e440ba013f49d8b476f.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/12b4f0879a55f84b22f72b5d6bc78a7326567048d23cf244a34fa5e717d03514.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/a12e3e4c129e49a44d6bd0ec427863fe0ae637f6f54090eabb7b8ae9b894e054.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/1f2b5ac0390db9c8cde63f44792e057621c9b77cf445c121b51ea3f552141bad.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/7cb62cf8c3b411b59491854185b41c4882282f87675dd336ad81caf65d84f7b5.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/8e252aafa076245e246bbe025314448c55515989896b420f6b4a50741b760e50.png",
+      "method": "GET"
+    },
+    {
+      "url": "http://127.0.0.1:5197/assets/ship-hangar/textures/3409e7fcf33d7eff081b5337b5ad2fcaa277e18dc9036b114d53b0fef10e888e.png",
+      "method": "GET"
+    }
+  ]
+}

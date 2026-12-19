@@ -1,0 +1,37 @@
+# These exports have SHA-256 receipts. Checkout must preserve their exact bytes.
+assets/cantina/animations/** -text
+assets/cantina/locomotion/** -text
+assets/cantina/poses/** -text
+assets/cantina/owned-poses-v2/** -text
+assets/cantina/representative-motion/** -text
+assets/cantina/gesture-playback/** -text
+assets/quest-toast-native/** -text
+assets/manual-battle/** -text
+
+assets/cantina/rig-native-axes/** -text
+
+assets/cantina/mandalorian-grounded/** -text
+
+assets/cantina/mandalorian-locomotion/** -text
+
+assets/cantina-modern/** -text
+
+assets/cantina-modern-runtime/** -text
+
+assets/roster-room-source-evidence/** -text
+
+deploy/private-service/*.sh text eol=lf
+
+deploy/private-service/*.service text eol=lf
+
+deploy/private-service/*.txt text eol=lf
+
+# Runtime receipts and reference fixtures must survive checkout byte-for-byte.
+character-models/** -text whitespace=cr-at-eol
+assets/cantina-custom-interactions/** -text whitespace=cr-at-eol
+work/cantina-modern-runtime/shader-evidence* -text whitespace=cr-at-eol
+work/cantina-modern-runtime/shader-evidence/** -text whitespace=cr-at-eol
+work/cantina-modern-home-state/native-numerical-checks.json -text whitespace=cr-at-eol
+work/cantina-modern-npc-playback/*goldens.json -text whitespace=cr-at-eol
+work/modern-cantina-shared-walk/** -text whitespace=cr-at-eol
+work/shared-humanoid-walk/*.json -text whitespace=cr-at-eol

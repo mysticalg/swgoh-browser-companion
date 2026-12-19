@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "sourceRoot": "C:\\Users\\drhoo\\Documents\\Codex\\2026-12-04\\pleas\\work\\analysis\\signatures\\DiffableCs",
+  "files": [
+    {
+      "path": "ProtoOutput/Protos/SlotEquipmentRequest.cs",
+      "sha256": "8e84b79c957b57e4b0ec1033dd25921f0896553aeb1d9b18ae10e27cab098875"
+    },
+    {
+      "path": "ProtoOutput/Protos/SlotEquipmentResponse.cs",
+      "sha256": "3db788a9f20083bfc535b8c48cd3a2f5a63f0b00ba169fb21e5833868ffb9b03"
+    },
+    {
+      "path": "ProtoOutput/Protos/CraftItemRequest.cs",
+      "sha256": "6aeb77213a237e5ec945d8c13684a4f50d1d6b0263e54a66e7ff65b7ed3cb32f"
+    },
+    {
+      "path": "ProtoOutput/Protos/CraftItemResponse.cs",
+      "sha256": "4aaf4724349ea40bdbc116b80da81e2294ef7f911789bfabe81faa6bf212f401"
+    },
+    {
+      "path": "ProtoOutput/Protos/TierUpUnitRequest.cs",
+      "sha256": "d6ce87766484ebe21dfde5521006d7e3789d1604a0cdfb720a825791eeac2c23"
+    },
+    {
+      "path": "ProtoOutput/Protos/TierUpUnitResponse.cs",
+      "sha256": "bf7a7032a6e2121c1b5a39032c5cdc6e34507f99545b4948bd78b39b4c558d37"
+    },
+    {
+      "path": "ProtoOutput/Protos/InventoryDelta.cs",
+      "sha256": "f79cea09f804035ed49a9c146f2618f00b61e57ae54ba85eac3f5196959aa46f"
+    },
+    {
+      "path": "ProtoOutput/Protos/InventoryDeltaSegment.cs",
+      "sha256": "b1fab22533936ffb48db79c10a7f9892054c89083ce53bcf78201551a20c144c"
+    },
+    {
+      "path": "ProtoOutput/Protos/Unit.cs",
+      "sha256": "3fa7922529e0f17c90dcfc972d9d7d3efcc9b4b0e1e5e70b4654733d52aca5ee"
+    },
+    {
+      "path": "ProtoOutput/Protos/Equipment.cs",
+      "sha256": "c0b06981cd85a76c47d201f9ff8b6e31bf2aa04c5afed9a526b47b124f8f33ef"
+    },
+    {
+      "path": "ProtoOutput/Protos/CraftingMaterial.cs",
+      "sha256": "39d5ebf901ea4853a11d0193847bad569d639f5eda45da69f44213d80536df75"
+    },
+    {
+      "path": "Assembly-CSharp/CraftingService.cs",
+      "sha256": "9e29babf0fb38d195d1a442084ade012a9e29f42b019fbd61ee3cc0fa52494f9"
+    },
+    {
+      "path": "Assembly-CSharp/UnitService.cs",
+      "sha256": "be0a3f6cff0955d125d2f13f81fa51d31ae172e701f931ee4c4310e5c4ca9978"
+    },
+    {
+      "path": "Assembly-CSharp/CraftingDomainController.cs",
+      "sha256": "974acc9a46229bdaa45dc5c240950337c1b3ba9e843fe2fa2d54a4ce0a74a41f"
+    },
+    {
+      "path": "Assembly-CSharp/CharacterDetailsGearUpgradeController.cs",
+      "sha256": "80fcb4e7038329f6b238886949ade04f9d82c01e5bd1345fcf2260d6f9b5e024"
+    }
+  ],
+  "claims": {
+    "slotEquipment": "field 2 repeated EquipmentSlot",
+    "craft": "field 1 repeated recipe_id strings; CraftRecipes(IEnumerable<RecipeDO>)",
+    "tierUp": "one unit and target tier; retained serial",
+    "inventoryDelta": "not used as authoritative full Unit merge",
+    "upgradeAllEndpoint": "not established",
+    "sameGroupDuplicateRecipeSemantics": "not established; distinct ready recipes only"
+  },
+  "live380MatchesWorking": [
+    "helper/upgrades.py",
+    "helper/traincraft.py",
+    "helper/protocol.py"
+  ]
+}

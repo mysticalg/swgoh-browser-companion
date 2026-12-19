@@ -1,37 +1,107 @@
-name: Deploy browser game
+name: Companion source checks
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: companion-source-checks
   cancel-in-progress: true
 jobs:
-  build:
+  backend:
+    name: Backend checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify private service data boundaries
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r deploy/private-service/requirements.txt
+          python -m unittest discover -s tests -p 'test_private*.py' -q
+          python -m unittest discover -s tests -p test_prepare_private_migration.py -q
+          python -m unittest discover -s tests -p test_runtime_config.py -q
+          python -m unittest discover -s tests -p test_daily_reset.py -q
+          python -m unittest discover -s tests -p test_maintenance_gate.py -q
+      - name: Verify objective player input and shared native turn loop
+        run: |
+          python -m unittest discover -s tests -p test_protocol_reload.py -q
+          python -m unittest discover -s tests -p test_free_rewards.py -q
+          python -m unittest discover -s tests -p test_cascading_free_offers.py -q
+          python -m unittest discover -s tests -p test_rewards.py -q
+          python -m unittest discover -s tests -p test_training_lesson_runs.py -q
+          python -m unittest discover -s tests -p test_quest_upgrade_priority.py -q
+          python -m unittest discover -s tests -p test_quest_upgrade_conditions.py -q
+          python -m unittest discover -s tests -p test_native_vulnerable.py -q
+          python -m unittest discover -s tests -p test_native_critical_modifiers.py -q
+          python -m unittest discover -s tests -p test_native_health_steal_modifiers.py -q
+          python -m unittest discover -s tests -p test_native_heal_over_time.py -q
+          python -m unittest discover -s tests -p test_native_conditional_planning.py -q
+          python -m unittest discover -s tests -p test_native_event_filtered_dots.py -q
+          python -m unittest discover -s tests -p test_native_immunity_battle_effects.py -q
+          python -m unittest discover -s tests -p test_native_immunity_qualification.py -q
+          python -m unittest discover -s tests -p test_native_damage_context.py -q
+          python -m unittest discover -s tests -p test_native_kill_turn_meter.py -q
+          python -m unittest discover -s tests -p test_native_resistible_recovery.py -q
+          python -m unittest discover -s tests -p test_native_filtered_dispel.py -q
+          python -m unittest discover -s tests -p test_native_unit_values.py -q
+          python -m unittest discover -s tests -p test_native_cooldown_queries.py -q
+          python -m unittest discover -s tests -p test_native_level_queries.py -q
+          python -m unittest discover -s tests -p test_journey_timed_combat.py -q
+          python -m unittest discover -s tests -p test_native_death_asset_bindings.py -q
+          python -m unittest discover -s tests -p 'test_thermal*.py' -q
+          python -m unittest discover -s tests -p test_journey_player_policy.py -q
+          python -m unittest discover -s tests -p test_journey_effect_objectives.py -q
+          python -m unittest discover -s tests -p test_native_opponent_specials.py -q
+          python -m unittest discover -s tests -p test_native_summon_availability.py -q
+          python -m unittest discover -s tests -p test_native_reinforcement_availability.py -q
+          python -m unittest discover -s tests -p test_journey_target_rules.py -q
+          python -m unittest discover -s tests -p test_journey_role_targets.py -q
+          python -m unittest discover -s tests -p test_native_alignment_targets.py -q
+          python -m unittest discover -s tests -p test_native_class_targets.py -q
+          python -m unittest discover -s tests -p test_native_multiple_target_rules.py -q
+          python -m unittest discover -s tests -p test_native_speed_removal_runtime.py -q
+          python -m unittest discover -s tests -p test_native_dispel_groups.py -q
+          python -m unittest discover -s tests -p test_native_stat_target_ranges.py -q
+          python -m unittest discover -s tests -p test_seeded_random_effects.py -q
+          python -m unittest discover -s tests -p test_seeded_survivability_effects.py -q
+          python -m unittest discover -s tests -p test_seeded_previous_targets.py -q
+          python -m unittest discover -s tests -p test_journey_combat_update.py -q
+          python -m unittest discover -s tests -p test_journey_rounds.py -q
+          python -m unittest discover -s tests -p test_journey_defense.py -q
+      - name: Verify Coliseum combat and Smart snapshot boundaries
+        env:
+          PYTHONPATH: helper
+        run: |
+          python -m unittest discover -s tests -p test_native_creator_damage.py -q
+          python -m unittest discover -s tests -p test_journey_blackboard_loop.py -q
+          python -m unittest discover -s tests -p test_native_context_filter.py -q
+          python -m unittest discover -s tests -p test_coliseum_pirate_qualification.py -q
+          python -m unittest discover -s tests -p test_coliseum_pirate_runtime.py -q
+          python -m unittest discover -s tests -p test_coliseum_data_qualification.py -q
+          python -m unittest discover -s tests -p test_coliseum_combat_plan.py -q
+          python -m unittest discover -s tests -p test_coliseum_combat_environment.py -q
+          python -m unittest discover -s tests -p test_coliseum_enemy_inputs.py -q
+          python -m unittest discover -s tests -p test_smart_daily_first.py -q
+          python -m unittest discover -s tests -p test_smart_two_snapshots.py -q
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm ci
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

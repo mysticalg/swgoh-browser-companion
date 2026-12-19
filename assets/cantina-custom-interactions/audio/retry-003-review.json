@@ -1,0 +1,26 @@
+{
+  "schema": "cantina-audio-batch-review/v1",
+  "generated": 2,
+  "admitted": 1,
+  "pending": [
+    {
+      "id": "816b6383ec2ca473e9059dd9bc37e282c4fcfe292cd6f40071181182609da9a6",
+      "speaker": "OLDBENKENOBI",
+      "text": "Still watching the horizon, Luke?",
+      "reason": "ASR word mismatch",
+      "actual": "Still watching the horizon look."
+    }
+  ],
+  "newAudio": [
+    {
+      "id": "434add78dc61b3a712ee1a527590f82ea29d09a2d04e4a63f616e8d00bc947df",
+      "file": "generated/434add78dc61b3a712ee1a527590f82ea29d09a2d04e4a63f616e8d00bc947df.mp3",
+      "sha256": "80d905afed8262f4e3c3fa7a9353514e47b772eb89a7c15150de8330f4689869",
+      "duration": 2.72,
+      "speaker": "OLDBENKENOBI",
+      "text": "Walls can serve both purposes."
+    }
+  ],
+  "publicationRevision": "a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70",
+  "reviewLimitation": "ASR/signal checks do not prove accent/timbre quality; same user-selected reference/settings retained."
+}

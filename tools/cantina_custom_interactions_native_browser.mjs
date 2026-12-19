@@ -1,0 +1,11 @@
+import {createRequire} from 'node:module';import fs from 'node:fs';import path from 'node:path';
+const root=process.env.CANTINA_PRIMARY_ROOT||'C:/Users/drhoo/Documents/Codex/2026-12-04/pleas/outputs/swgoh-browser';const {chromium}=createRequire(path.join(root,'package.json'))('playwright');
+const out=process.argv[2]||'work/cantina-custom-interactions/browser';fs.mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1100,height:750}}),errors=[];
+page.on('pageerror',e=>{errors.push(String(e));console.log(String(e));});
+await page.goto('http://127.0.0.1:5197/cantina-custom-interactions/native-fixture.html');await page.waitForFunction(()=>window.nativeFixture?.ready,null,{timeout:120000});
+await page.evaluate(()=>{for(let i=0;i<80;i++)window.nativeFixture.step(.025);});const active=await page.evaluate(()=>window.nativeFixture.inspect());console.log(JSON.stringify(active));
+if(active.mode!=='verified-native-standing'||active.reservations!==1||!active.gates.every(g=>g.held)||!active.frames.every(f=>['914','918'].includes(String(f.clipPathId))))throw Error('Exact native gesture did not play');
+await page.screenshot({path:path.join(out,'native-standing-conversation.png')});await page.evaluate(()=>window.nativeFixture.cancel());const canceled=await page.evaluate(()=>window.nativeFixture.inspect());
+if(canceled.reservations!==0||canceled.gates.some(g=>g.held)||canceled.releases!==1)throw Error('Native conversation did not release');
+await page.evaluate(()=>window.nativeFixture.dispose());fs.writeFileSync(path.join(out,'native-qa.json'),JSON.stringify({active,canceled,errors},null,2));await browser.close();if(errors.length)throw Error(errors.join('\n'));

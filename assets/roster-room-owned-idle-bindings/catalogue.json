@@ -1,0 +1,68 @@
+{
+  "schema": "roster-owned-idle-bindings/1",
+  "baseCommit": "c3b8b0e6962dae6e836c8281b92e4b8475ec7fc9",
+  "models": {
+    "anakinknight": {
+      "status": "source-cycle-ready",
+      "modelSha256": "fe129891367a3448c93e2fbe844ff281a951335696050a57eb232528f426fc7d",
+      "definitions": [
+        "ANAKINKNIGHT"
+      ],
+      "sourceBundleSha256": "49672b1c419ca6de3a76ee3132956314d5c3908cc0d77c244141773b9f2729f7",
+      "file": "models/anakinknight.json",
+      "sha256": "02535ae6fa341aded7c5f80edb15a40347a427d45756b5eb655523f1dcba8c90",
+      "proofFile": "proofs/anakinknight.json",
+      "proofSha256": "01c5f97a4af7935a49e002509b1d710648ccea517119e413335648f1f844d1a8"
+    },
+    "leia_princess": {
+      "status": "source-cycle-ready",
+      "modelSha256": "dcdc71cb3f393d9551b4cf14c63cdaa41ef5b406d25c070124a695e3ae83696e",
+      "definitions": [
+        "PRINCESSLEIA"
+      ],
+      "sourceBundleSha256": "08b2a1e299b1a1f67bb5dcbf3e15103e553ed45e99ed4f69217971b8846dc9cf",
+      "file": "models/leia_princess.json",
+      "sha256": "bd3930f982cce8d7d1dd31dfc81d47282dae44eb74c7c622b14103dcf49cb525",
+      "proofFile": "proofs/leia_princess.json",
+      "proofSha256": "54c1aefff67acfd9f1c47e5769156be8fcd13b8194307fe516694259d38d280c"
+    }
+  },
+  "importPins": {
+    "roster_room_cycle_boundaries_source.py": {
+      "commit": "5ce9bff6fdeec32948d6c858eb5514ac12fda1f1",
+      "textSha256": "30f45a33bfd351675444a20df60e9658fdb5afa55b30f4658db5f5b0c6c32278"
+    },
+    "roster_room_cycle_boundaries_export.py": {
+      "commit": "5ce9bff6fdeec32948d6c858eb5514ac12fda1f1",
+      "textSha256": "6be676008308a9475bcaa43e15a9f8d8d468f16555388189f554da0ac8babce9"
+    },
+    "roster_room_skin_recovery_source.py": {
+      "commit": "6c01ab393c66a859ea7c108982014b199073c9f3",
+      "textSha256": "7698239c3dddd08e68b23250b9465bb299053d4a78d764aaf4fe50f085030c52"
+    },
+    "roster_room_skin_recovery_export.py": {
+      "commit": "6c01ab393c66a859ea7c108982014b199073c9f3",
+      "textSha256": "dddce852eda9d8c61dab493da11d1d76fdd9fd0bccef52d131369a3a03d84e4b"
+    },
+    "roster_room_skin_recovery_native.py": {
+      "commit": "6c01ab393c66a859ea7c108982014b199073c9f3",
+      "textSha256": "bc8a64594bb30a2306933849681fa487c6a2c77e84f9d9e1fb8e17808685bc2f"
+    },
+    "roster_room_animated_idles_source.py": {
+      "commit": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+      "textSha256": "cb800058eaeb4f0fddc250086289ef15e68af9f303fbb03fbeabae2b5ce14e78"
+    },
+    "roster_room_animated_idles_export.py": {
+      "commit": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+      "textSha256": "bba8e1e5024854e9552589c3a3c4fbc461aed6e18118859476900d1277d72d10"
+    },
+    "assets/roster-room-animated-idles/player.mjs": {
+      "commit": "5a96f383914fbd2970eb9daa7c3cd7a3d1ef69ea",
+      "textSha256": "89d7946b04aa4f650babd1155b298e5ea28d8e5e60be9574245a42c8d77c5783"
+    }
+  },
+  "coverage": {
+    "requested": 2,
+    "ready": 2
+  }
+}

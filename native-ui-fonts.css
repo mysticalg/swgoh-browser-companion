@@ -1,0 +1,52 @@
+/* Original installed SWGoH faces; native UIFont references and byte hashes are
+   documented in docs/native-ui-fonts.md. Only the actual bold faces exist here:
+   do not synthesize a regular/italic face or replace widget-specific toast fonts. */
+@font-face {
+  font-family: 'SWGoHNativeUI';
+  src: url('./assets/quest-toast-native/fonts/TradeGothicLTCom-BdCn20.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SWGoHNativeHeading';
+  src: url('./assets/quest-toast-native/fonts/FuturaCom-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+:root {
+  --game-ui-font: 'SWGoHNativeUI', sans-serif;
+  --game-ui-heading-font: 'SWGoHNativeHeading', sans-serif;
+}
+
+html,
+body {
+  font-family: var(--game-ui-font);
+  font-synthesis: none;
+}
+
+/* Form controls otherwise retain the browser's own UI face. Keep every
+   existing size, weight, line-height and responsive rule intact. */
+:where(button, input, select, textarea, optgroup, option) {
+  font-family: var(--game-ui-font);
+  font-synthesis: none;
+}
+
+:where(h1, h2, h3, h4, h5, h6, [data-game-font='heading']) {
+  font-family: var(--game-ui-heading-font);
+}
+
+/* Overrides the existing ID-specific Consolas font shorthand by family only. */
+#operationdock {
+  font-family: var(--game-ui-font);
+}
+
+/* Presentation attributes on chart text must not select a system font. Native
+   quest-toast text has its own exact font rules and is deliberately excluded. */
+svg text:not(#cantinaquesttoasts *) {
+  font-family: var(--game-ui-font);
+  font-synthesis: none;
+}

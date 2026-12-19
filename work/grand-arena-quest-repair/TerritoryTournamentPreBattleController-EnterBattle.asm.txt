@@ -1,0 +1,175 @@
+{'name': 'EnterBattle', 'owner': 'TerritoryTournamentPreBattleController', 'length': '0x32C', 'rva': '0x1A46140'}
+1a46140 mov qword ptr [rsp + 0x20], rsi
+1a46145 push r14
+1a46147 sub rsp, 0x30
+1a4614b cmp byte ptr [rip + 0x40cc88d], 0
+1a46152 mov r14d, edx
+1a46155 mov rsi, rcx
+1a46158 jne 0x1a461a5
+1a4615a lea rcx, [rip + 0x3df322f]
+1a46161 call 0x360fd0
+1a46166 lock or dword ptr [rsp], 0
+1a4616b lea rcx, [rip + 0x3e4a1e6]
+1a46172 call 0x360fd0
+1a46177 lock or dword ptr [rsp], 0
+1a4617c lea rcx, [rip + 0x3df24e5]
+1a46183 call 0x360fd0
+1a46188 lock or dword ptr [rsp], 0
+1a4618d lea rcx, [rip + 0x3df320c]
+1a46194 call 0x360fd0
+1a46199 lock or dword ptr [rsp], 0
+1a4619e mov byte ptr [rip + 0x40cc83a], 1
+1a461a5 xor edx, edx
+1a461a7 mov rcx, rsi
+1a461aa call 0x1a469d0
+1a461af xor edx, edx
+1a461b1 mov rcx, rsi
+1a461b4 test al, al
+1a461b6 jne 0x1a46457
+1a461bc mov qword ptr [rsp + 0x48], rbp
+1a461c1 mov qword ptr [rsp + 0x40], rbx
+1a461c6 call 0x1a46470
+1a461cb mov rcx, qword ptr [rip + 0x3df31ce]
+1a461d2 call 0x3a87d0
+1a461d7 xor edx, edx
+1a461d9 mov rcx, rax
+1a461dc mov rbp, rax
+1a461df call 0x1ade5a0
+1a461e4 mov rcx, qword ptr [rsi + 0x1d0]
+1a461eb test rcx, rcx
+1a461ee je 0x1a46467
+1a461f4 test rbp, rbp
+1a461f7 je 0x1a46467
+1a461fd mov rcx, qword ptr [rcx + 0x60]
+1a46201 mov qword ptr [rbp + 0xc0], rcx
+1a46208 mov rcx, qword ptr [rip + 0x3e4a149]
+1a4620f mov qword ptr [rsp + 0x50], rdi
+1a46214 mov rdi, qword ptr [rsi + 0x158]
+1a4621b call 0x3a87d0
+1a46220 xor r8d, r8d
+1a46223 mov rdx, rdi
+1a46226 mov rcx, rax
+1a46229 mov rbx, rax
+1a4622c call 0x1066640
+1a46231 mov rdi, qword ptr [rsp + 0x50]
+1a46236 mov qword ptr [rbp + 0x28], rbx
+1a4623a mov rax, qword ptr [rsi + 0x1d0]
+1a46241 test rax, rax
+1a46244 je 0x1a46467
+1a4624a mov rax, qword ptr [rax + 0x88]
+1a46251 test rax, rax
+1a46254 je 0x1a4625c
+1a46256 mov rcx, qword ptr [rax + 0x30]
+1a4625a jmp 0x1a4625e
+1a4625c xor ecx, ecx
+1a4625e mov qword ptr [rbp + 0x38], rcx
+1a46262 mov dword ptr [rbp + 0x40], r14d
+1a46266 mov rax, qword ptr [rsi + 0x170]
+1a4626d mov qword ptr [rbp + 0x20], rax
+1a46271 mov rax, qword ptr [rsi + 0x1d0]
+1a46278 test rax, rax
+1a4627b je 0x1a46467
+1a46281 mov rax, qword ptr [rax + 0x38]
+1a46285 mov qword ptr [rbp + 0x60], rax
+1a46289 mov byte ptr [rbp + 0x18], 7
+1a4628d mov rax, qword ptr [rsi + 0x1d0]
+1a46294 test rax, rax
+1a46297 je 0x1a46467
+1a4629d movzx eax, byte ptr [rax + 0x68]
+1a462a1 mov byte ptr [rbp + 0x19], al
+1a462a4 mov rcx, qword ptr [rip + 0x40c2745]
+1a462ab mov rbx, qword ptr [rip + 0x3df23b6]
+1a462b2 cmp dword ptr [rcx + 0xe4], 0
+1a462b9 jne 0x1a462c7
+1a462bb call 0x35cec0
+1a462c0 mov rcx, qword ptr [rip + 0x40c2729]
+1a462c7 test rbx, rbx
+1a462ca je 0x1a462ef
+1a462cc cmp dword ptr [rcx + 0xe4], 0
+1a462d3 jne 0x1a462da
+1a462d5 call 0x35cec0
+1a462da mov dl, 1
+1a462dc mov rcx, rbx
+1a462df call 0x3aedb0
+1a462e4 lea rcx, [rax + 0x20]
+1a462e8 call 0x3ab320
+1a462ed jmp 0x1a462f1
+1a462ef xor eax, eax
+1a462f1 mov qword ptr [rbp + 0x128], rax
+1a462f8 mov rax, qword ptr [rsi + 0x1d0]
+1a462ff test rax, rax
+1a46302 je 0x1a46467
+1a46308 mov rax, qword ptr [rax + 0x38]
+1a4630c mov qword ptr [rbp + 0x80], rax
+1a46313 mov rax, qword ptr [rsi + 0x1d0]
+1a4631a test rax, rax
+1a4631d je 0x1a46467
+1a46323 mov rax, qword ptr [rax + 0x48]
+1a46327 mov qword ptr [rbp + 0x88], rax
+1a4632e mov rax, qword ptr [rsi + 0x1d0]
+1a46335 test rax, rax
+1a46338 je 0x1a46467
+1a4633e mov rax, qword ptr [rax + 0x58]
+1a46342 mov qword ptr [rbp + 0x98], rax
+1a46349 mov rax, qword ptr [rsi + 0x1d0]
+1a46350 test rax, rax
+1a46353 je 0x1a46467
+1a46359 mov eax, dword ptr [rax + 0x80]
+1a4635f mov dword ptr [rbp + 0x90], eax
+1a46365 mov rax, qword ptr [rsi + 0x1d0]
+1a4636c test rax, rax
+1a4636f je 0x1a46467
+1a46375 mov rax, qword ptr [rax + 0x50]
+1a46379 mov qword ptr [rbp + 0xc8], rax
+1a46380 mov rax, qword ptr [rsi + 0x1d0]
+1a46387 test rax, rax
+1a4638a je 0x1a46467
+1a46390 mov rax, qword ptr [rax + 0x88]
+1a46397 mov qword ptr [rbp + 0xd0], rax
+1a4639e mov rax, qword ptr [rsi + 0x1d0]
+1a463a5 test rax, rax
+1a463a8 je 0x1a46467
+1a463ae mov eax, dword ptr [rax + 0x40]
+1a463b1 mov dword ptr [rbp + 0xd8], eax
+1a463b7 mov rax, qword ptr [rsi + 0x1d0]
+1a463be test rax, rax
+1a463c1 je 0x1a46467
+1a463c7 movzx eax, byte ptr [rax + 0x90]
+1a463ce xor r8d, r8d
+1a463d1 mov byte ptr [rbp + 0xdc], al
+1a463d7 mov rcx, rsi
+1a463da mov rdx, qword ptr [rsi + 0x158]
+1a463e1 call 0x1bbbb30
+1a463e6 test al, al
+1a463e8 jne 0x1a463fd
+1a463ea mov rcx, qword ptr [rsi + 0xb8]
+1a463f1 test rcx, rcx
+1a463f4 je 0x1a46467
+1a463f6 xor edx, edx
+1a463f8 call 0x1bc2ba0
+1a463fd mov rcx, qword ptr [rsi + 0x1c0]
+1a46404 test rcx, rcx
+1a46407 je 0x1a46467
+1a46409 xor r9d, r9d
+1a4640c mov qword ptr [rsp + 0x20], 0
+1a46415 xor r8d, r8d
+1a46418 mov rdx, rbp
+1a4641b call 0x1848db0
+1a46420 mov qword ptr [rbp + 0x70], rax
+1a46424 mov rcx, qword ptr [rsi + 0x58]
+1a46428 test rcx, rcx
+1a4642b je 0x1a46467
+1a4642d mov r9, qword ptr [rip + 0x3df2f5c]
+1a46434 mov r8d, 3
+1a4643a mov rdx, rbp
+1a4643d mov rbx, qword ptr [rsp + 0x40]
+1a46442 mov rbp, qword ptr [rsp + 0x48]
+1a46447 mov rsi, qword ptr [rsp + 0x58]
+1a4644c add rsp, 0x30
+1a46450 pop r14
+1a46452 jmp 0x2c2d780
+1a46457 mov rsi, qword ptr [rsp + 0x58]
+1a4645c add rsp, 0x30
+1a46460 pop r14
+1a46462 jmp 0x1a46a70
+1a46467 call 0x355a40

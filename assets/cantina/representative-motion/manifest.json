@@ -1,0 +1,2470 @@
+{
+  "version": 1,
+  "baseCommit": "1d459c98db53c7411807049820e814bc18b24f0d",
+  "scope": "vanity-representative-only",
+  "ownershipEvidence": false,
+  "sourceBundle": "env_home_screen_cantina_01_pre",
+  "sourceSha256": "6742c75957d633202d054174914d110ba9df789fdc54fe8c1dec8868765e961b",
+  "dependencies": {
+    "shared_resourcecontainer": "c23189d63c073554ab9d01869e735320ae89605ec720f7a0cc4e96aeaf303a81",
+    "shared_shadercontainer": "d387622baa1ac16d2d3d937bcea4818e3679cbf582e4c72f3e0f23d330c68433",
+    "shared_animationcontainer": "72a2da2a9a2d5b72a732a18c45089831e26ca1b349c64db704349eb8db78ddca"
+  },
+  "pipelineHashEncoding": "UTF-8 with LF newlines",
+  "pipelineSha256": {
+    "tools/representative-convert.mjs": "322711bcd73a3555ec705e71648fd87e779db6a6488aedfb07f772bc9e67c59f",
+    "tools/extract_cantina_assets.py": "b758b6b9857c3f00674d7a02df9a35aaf525fb65415237e9d16aea719a201978",
+    "tools/export_cantina_representatives.py": "efc78020dd067b30ddb5b163c0ce3338bf9dfdb3c8a7618749d322bc0862fecd",
+    "tools/representative-normalize.mjs": "b5739a781a4397219cbf0a56f233293b7bcbc00a6356bee27dbf173b4b22d0ef",
+    "tools/owned-pose-rig.mjs": "a462adf3e2e8ace353857f1ed6cd2e8bc68f8aeb13ec660acad1903ec8bd6d08"
+  },
+  "actors": [
+    {
+      "name": "cantina_abednedo_pre",
+      "avatar": "-3552785399523145510",
+      "controller": "6949920019743677217",
+      "active": true,
+      "clips": [
+        {
+          "name": "cantina_tableplayer_play2",
+          "pathId": "-6464718177432755530"
+        },
+        {
+          "name": "cantina_tableplayer_play3",
+          "pathId": "-8049448266978592263"
+        },
+        {
+          "name": "cantina_tableplayer_play1",
+          "pathId": "1051704772812809239"
+        },
+        {
+          "name": "cantina_tableplayer_idle",
+          "pathId": "-2429068979492435451"
+        }
+      ],
+      "matrix": [
+        2.333170234415861,
+        0.0,
+        -1.4612321367932655,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        1.4612318158502722,
+        0.0,
+        2.3331698817554893,
+        0.0,
+        16.751721812014416,
+        -3.7300000190734863,
+        10.315970394458027,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_cantina_keldor_pre",
+      "avatar": "-3221122753211764340",
+      "controller": "2694262104590122764",
+      "active": true,
+      "clips": [
+        {
+          "name": "hmn_barpatron_sitting_idle",
+          "pathId": "-4341305415592816996"
+        },
+        {
+          "name": "hmn_barpatron_sitting_lookovershoulder",
+          "pathId": "560341875027391323"
+        },
+        {
+          "name": "hmn_barpatron_sitting_talk",
+          "pathId": "-7621513056736063041"
+        }
+      ],
+      "matrix": [
+        1.1911692995672392,
+        0.0,
+        -2.48193434069881,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        2.481934257892703,
+        0.0,
+        1.191168829974972,
+        0.0,
+        9.921755646202811,
+        -3.6446573720659217,
+        0.9427234568287997,
+        1.0
+      ]
+    },
+    {
+      "name": "cantina_gran_pre",
+      "avatar": "3821986253239750481",
+      "controller": "5459786525022557558",
+      "active": true,
+      "clips": [
+        {
+          "name": "hmn_cantina_counter_idle",
+          "pathId": "-6060192250452441500"
+        },
+        {
+          "name": "hmn_cantina_counter_dialogue1",
+          "pathId": "219319825924736935"
+        },
+        {
+          "name": "hmn_cantina_counter_dialogue2",
+          "pathId": "-8603114299852670789"
+        },
+        {
+          "name": "hmn_cantina_counter_whisper",
+          "pathId": "-6617943883652455617"
+        },
+        {
+          "name": "hmn_cantina_counter_cleanbar",
+          "pathId": "-5345319690461241100"
+        },
+        {
+          "name": "hmn_cantina_counter_celebrate",
+          "pathId": "6734240354977257811"
+        },
+        {
+          "name": "hmn_cantina_counter_gestureattable",
+          "pathId": "4880837899680184079"
+        },
+        {
+          "name": "hmn_cantina_counter_revealtable",
+          "pathId": "5755842108752904496"
+        },
+        {
+          "name": "hmn_barpatron_walk",
+          "pathId": "-613430701424065626"
+        },
+        {
+          "name": "hmn_cantina_counter_shakehead",
+          "pathId": "7264284174621055287"
+        },
+        {
+          "name": "hmn_cantina_counter_watchout",
+          "pathId": "1172783107152301900"
+        },
+        {
+          "name": "hmn_cantina_standingfidget_shoulder",
+          "pathId": "-5526934274623804961"
+        },
+        {
+          "name": "hmn_cantina_standingfidget_lookleft",
+          "pathId": "-1701464592980311718"
+        }
+      ],
+      "matrix": [
+        1.6693522361954913,
+        0.0,
+        -2.1890970454835426,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        2.189096869245995,
+        0.0,
+        1.6693517931220478,
+        0.0,
+        23.168590791708237,
+        -3.7300000190734863,
+        5.984191205802297,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_cantinahutt_pre",
+      "avatar": "8702585342701429669",
+      "controller": "-7716399658407935713",
+      "active": true,
+      "clips": [
+        {
+          "name": "gen_cantina_HuttIdle",
+          "pathId": "-2837647936778788721"
+        }
+      ],
+      "matrix": [
+        2.496262807325713,
+        0.0,
+        1.1608416804470654,
+        0.0,
+        0.0,
+        2.7529765034324583,
+        0.0,
+        0.0,
+        -1.1608420169690634,
+        0.0,
+        2.4962630530410292,
+        0.0,
+        -7.416985382277339,
+        -3.776801287331452,
+        15.160422127907978,
+        1.0
+      ]
+    },
+    {
+      "name": "cantina_r5_head_mesh",
+      "avatar": "0",
+      "controller": "-6254450036163109712",
+      "active": true,
+      "clips": [
+        {
+          "name": "r5_head_rotation",
+          "pathId": "2950212612990950444"
+        }
+      ],
+      "matrix": [
+        -1.6193426287630683,
+        0.0,
+        2.226344643624841,
+        0.0,
+        -1.0280116075595662,
+        2.4419198365306634,
+        -0.747729103182942,
+        0.0,
+        -1.9747916138468182,
+        -1.2711832069174478,
+        -1.4363740171185921,
+        0.0,
+        -32.49445453760417,
+        -1.6150395372876005,
+        9.510765924616706,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_cantina_trandoshan_pre",
+      "avatar": "-247533371527039372",
+      "controller": "1248369459447069898",
+      "active": true,
+      "clips": [
+        {
+          "name": "cantina_tableplayer_idle",
+          "pathId": "-2429068979492435451"
+        },
+        {
+          "name": "cantina_tableplayer_play1",
+          "pathId": "1051704772812809239"
+        },
+        {
+          "name": "cantina_tableplayer_play2",
+          "pathId": "-6464718177432755530"
+        },
+        {
+          "name": "cantina_tableplayer_play3",
+          "pathId": "-8049448266978592263"
+        }
+      ],
+      "matrix": [
+        1.9551064584425533,
+        0.0,
+        1.9381535575394768,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        -1.9381539741339469,
+        0.0,
+        1.9551066904399679,
+        0.0,
+        -13.042746588821629,
+        -3.7024696247917745,
+        22.739819600592387,
+        1.0
+      ]
+    },
+    {
+      "name": "char_protocoldroid_pre",
+      "avatar": "-5620666522372244773",
+      "controller": "-7921070168026223090",
+      "active": true,
+      "clips": [
+        {
+          "name": "hmn_protodrd_idle",
+          "pathId": "-6432768343863501833"
+        },
+        {
+          "name": "hmn_protodrd_idle",
+          "pathId": "-6432768343863501833"
+        },
+        {
+          "name": "hmn_protodrd_run",
+          "pathId": "-4257022426622671471"
+        },
+        {
+          "name": "hmn_dth_01",
+          "pathId": "-1414035757376003321"
+        },
+        {
+          "name": "hmn_protodrd_idle",
+          "pathId": "-6432768343863501833"
+        },
+        {
+          "name": "hmn_protocalldroid_malfuction2",
+          "pathId": "-1784646529941530658"
+        },
+        {
+          "name": "hmn_hit_01",
+          "pathId": "-6234430718897645586"
+        },
+        {
+          "name": "hmn_hit_01",
+          "pathId": "-6234430718897645586"
+        },
+        {
+          "name": "hmn_protocalldroid_malfuction1",
+          "pathId": "3933728498303681312"
+        },
+        {
+          "name": "hmn_protodrd_action1",
+          "pathId": "2770338479769696913"
+        }
+      ],
+      "matrix": [
+        2.657226831493508,
+        -0.005174411635842538,
+        -0.9897242080814546,
+        0.0,
+        0.0027927838677447117,
+        2.8355547907469627,
+        -0.00732655999219325,
+        0.0,
+        0.9897333969834482,
+        0.005890973759547643,
+        2.657221479934365,
+        0.0,
+        -3.201540178100018,
+        -3.6749392305100628,
+        12.859720184576961,
+        1.0
+      ]
+    },
+    {
+      "name": "char_barpatron_07_pre",
+      "avatar": "-6044196550915763167",
+      "controller": "-3392656478839796844",
+      "active": true,
+      "clips": [
+        {
+          "name": "hmn_barpatron_sitting_lookovershoulder",
+          "pathId": "560341875027391323"
+        },
+        {
+          "name": "hmn_barpatron_sitting_idle",
+          "pathId": "-4341305415592816996"
+        },
+        {
+          "name": "hmn_barpatron_sitting_talk",
+          "pathId": "-7621513056736063041"
+        },
+        {
+          "name": "hmn_barpatron_sitting_takedrink",
+          "pathId": "1930574174834820503"
+        }
+      ],
+      "matrix": [
+        1.3510588138407051,
+        0.0,
+        2.398649373671154,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        -2.3986497110121423,
+        0.0,
+        1.351059150849248,
+        0.0,
+        -12.756894459445206,
+        -3.718988911537963,
+        6.94971223819778,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_cantinahutt_pre",
+      "avatar": "8702585342701429669",
+      "controller": "-7716399658407935713",
+      "active": true,
+      "clips": [
+        {
+          "name": "gen_cantina_HuttIdle",
+          "pathId": "-2837647936778788721"
+        }
+      ],
+      "matrix": [
+        3.038250710742648,
+        0.0,
+        0.6682105952671187,
+        0.0,
+        0.0,
+        3.1108634963750936,
+        0.0,
+        0.0,
+        -0.6682111878257077,
+        0.0,
+        3.0382516316800277,
+        0.0,
+        -19.121551435167945,
+        -3.812452097031213,
+        21.123500360961245,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_barpatron_05_pre",
+      "avatar": "967194091658367447",
+      "controller": "1597959987126951963",
+      "active": true,
+      "clips": [
+        {
+          "name": "hmn_barpatron_leanatbar_takedrink",
+          "pathId": "-1987139650620119467"
+        },
+        {
+          "name": "hmn_barpatron_leanatbar_lookaround",
+          "pathId": "-4591505881891270087"
+        },
+        {
+          "name": "hmn_barpatron_leanatbar_idle",
+          "pathId": "-4399567080263273821"
+        },
+        {
+          "name": "hmn_barpatron_walk",
+          "pathId": "-613430701424065626"
+        }
+      ],
+      "matrix": [
+        -2.7526259178388237,
+        0.0,
+        -0.04395071085970975,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        0.04395117204089565,
+        0.0,
+        -2.7526257966545082,
+        0.0,
+        3.968622252024474,
+        -3.677693320115395,
+        14.518265637858711,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_bartender_pre",
+      "avatar": "-136057172487943574",
+      "controller": "5459786525022557558",
+      "active": true,
+      "clips": [
+        {
+          "name": "hmn_cantina_counter_idle",
+          "pathId": "-6060192250452441500"
+        },
+        {
+          "name": "hmn_cantina_counter_dialogue1",
+          "pathId": "219319825924736935"
+        },
+        {
+          "name": "hmn_cantina_counter_dialogue2",
+          "pathId": "-8603114299852670789"
+        },
+        {
+          "name": "hmn_cantina_counter_whisper",
+          "pathId": "-6617943883652455617"
+        },
+        {
+          "name": "hmn_cantina_counter_cleanbar",
+          "pathId": "-5345319690461241100"
+        },
+        {
+          "name": "hmn_cantina_counter_celebrate",
+          "pathId": "6734240354977257811"
+        },
+        {
+          "name": "hmn_cantina_counter_gestureattable",
+          "pathId": "4880837899680184079"
+        },
+        {
+          "name": "hmn_cantina_counter_revealtable",
+          "pathId": "5755842108752904496"
+        },
+        {
+          "name": "hmn_barpatron_walk",
+          "pathId": "-613430701424065626"
+        },
+        {
+          "name": "hmn_cantina_counter_shakehead",
+          "pathId": "7264284174621055287"
+        },
+        {
+          "name": "hmn_cantina_counter_watchout",
+          "pathId": "1172783107152301900"
+        },
+        {
+          "name": "hmn_cantina_standingfidget_shoulder",
+          "pathId": "-5526934274623804961"
+        },
+        {
+          "name": "hmn_cantina_standingfidget_lookleft",
+          "pathId": "-1701464592980311718"
+        }
+      ],
+      "matrix": [
+        2.752380371312093,
+        0.0,
+        0.0573103964322669,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        -0.057310858196236485,
+        0.0,
+        2.752380252367595,
+        0.0,
+        1.988279866961527,
+        -3.7300000190734863,
+        19.009288095738253,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_barpatron_01_pre",
+      "avatar": "-7633469593964205602",
+      "controller": "6949920019743677217",
+      "active": true,
+      "clips": [
+        {
+          "name": "cantina_tableplayer_play2",
+          "pathId": "-6464718177432755530"
+        },
+        {
+          "name": "cantina_tableplayer_play3",
+          "pathId": "-8049448266978592263"
+        },
+        {
+          "name": "cantina_tableplayer_play1",
+          "pathId": "1051704772812809239"
+        },
+        {
+          "name": "cantina_tableplayer_idle",
+          "pathId": "-2429068979492435451"
+        }
+      ],
+      "matrix": [
+        1.6601018369443317,
+        0.0,
+        -2.1961199476728877,
+        0.0,
+        0.0,
+        2.752976417541504,
+        0.0,
+        0.0,
+        2.1961197733061635,
+        0.0,
+        1.660101393131375,
+        0.0,
+        9.638045201699079,
+        -3.6887044276509187,
+        8.818444875479724,
+        1.0
+      ]
+    },
+    {
+      "name": "shiproom_patron_theelin_pre",
+      "avatar": "8090026123004274175",
+      "controller": "-4488386984619170364",
+      "active": false,
+      "clips": [
+        {
+          "name": "hmn_thrawn_idle",
+          "pathId": "-8338764027496898769"
+        },
+        {
+          "name": "hmn_com_thrawn_nodleft",
+          "pathId": "-8562874598634430909"
+        },
+        {
+          "name": "hmn_com_issuecommand_02",
+          "pathId": "-6207115985727937157"
+        },
+        {
+          "name": "hmn_com_thrawn_point",
+          "pathId": "-1939690372353446676"
+        },
+        {
+          "name": "hmn_com_victory_01",
+          "pathId": "-5016654847156106285"
+        },
+        {
+          "name": "hmn_com_defeat",
+          "pathId": "-8200029574465793711"
+        },
+        {
+          "name": "hmn_com_thrawn_failure",
+          "pathId": "-2227605331924935399"
+        },
+        {
+          "name": "hmn_com_defeat",
+          "pathId": "-8200029574465793711"
+        }
+      ],
+      "matrix": [
+        2.1047500599889624,
+        1.9329506426208647e-09,
+        -1.7745170693389558,
+        0.0,
+        -1.3146352816323876e-09,
+        2.752976417541504,
+        1.4394853050771173e-09,
+        0.0,
+        1.7745168011224368,
+        -2.531489687715396e-10,
+        2.1047496657381926,
+        0.0,
+        14.967587622238042,
+        -3.7602818775176274,
+        -3.0919927677021377,
+        1.0
+      ]
+    },
+    {
+      "name": "unit.char_barpatron_04_pre",
+      "avatar": "6983277836376688533",
+      "controller": "6949920019743677217",
+      "active": true,
+      "clips": [
+        {
+          "name": "cantina_tableplayer_play2",
+          "pathId": "-6464718177432755530"
+        },
+        {
+          "name": "cantina_tableplayer_play3",
+          "pathId": "-8049448266978592263"
+        },
+        {
+          "name": "cantina_tableplayer_play1",
+          "pathId": "1051704772812809239"
+        },
+        {
+          "name": "cantina_tableplayer_idle",
+          "pathId": "-2429068979492435451"
+        }
+      ],
+      "matrix": [
+        2.514161705779666,
+        0.0,
+        1.1215508406230383,
+        0.0,
+        0.0,
+        2.7529765034324583,
+        0.0,
+        0.0,
+        -1.121550773592213,
+        0.0,
+        2.5141610330040636,
+        0.0,
+        -7.117797527600735,
+        -3.6859531429621253,
+        14.265349271466858,
+        1.0
+      ]
+    }
+  ],
+  "contacts": [
+    {
+      "name": "home_dump_barstool_01_mesh (1)",
+      "pathId": "-7182505718086974767",
+      "parentPathId": "6884714222339020464",
+      "ancestors": [
+        "Background",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        -0.025930897140388157,
+        3.100166628035362e-08,
+        1.027031415977119,
+        0.0,
+        1.0270312968058002,
+        -9.797594196607795e-08,
+        0.02593082638436461,
+        0.0,
+        4.0055576173292825e-09,
+        0.13273946326107014,
+        -1.265894299506009e-08,
+        0.0,
+        -14.851240158081055,
+        -8.6899995803833,
+        -10.559659004211426,
+        1.0
+      ],
+      "sceneMatrix": [
+        -0.0713869266674391,
+        8.534685617430515e-08,
+        -2.8273936909047004,
+        0.0,
+        2.8273935067419114,
+        -2.697254577190276e-07,
+        -0.0713872001450211,
+        0.0,
+        -1.1027204939628657e-08,
+        -0.36542861203484295,
+        -3.484977589955977e-08,
+        0.0,
+        -0.22144266948406255,
+        -3.6749392305100628,
+        14.424312480560666,
+        1.0
+      ]
+    },
+    {
+      "name": "home_dump_barstool_01_mesh (3)",
+      "pathId": "-3310172606781925544",
+      "parentPathId": "6884714222339020464",
+      "ancestors": [
+        "Background",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        -0.025930897140388157,
+        3.100166628035362e-08,
+        1.0270314779804515,
+        0.0,
+        1.0270313588091255,
+        -1.584335502212814e-07,
+        0.02593076592675818,
+        0.0,
+        4.005557167670513e-09,
+        0.1327394561713083,
+        -2.047034216118438e-08,
+        0.0,
+        -13.395660400390625,
+        -8.6899995803833,
+        -10.110745429992676,
+        1.0
+      ],
+      "sceneMatrix": [
+        -0.07138692666742485,
+        8.534685617430515e-08,
+        -2.8273938615984386,
+        0.0,
+        2.827393677435624,
+        -4.3616382750656527e-07,
+        -0.07138703370664534,
+        0.0,
+        -1.1027201908279032e-08,
+        -0.3654285925168958,
+        -5.635437685174327e-08,
+        0.0,
+        3.7857349748843205,
+        -3.6749392305100628,
+        13.188463475690131,
+        1.0
+      ]
+    },
+    {
+      "name": "home_dump_barstool_01_mesh",
+      "pathId": "2212459136157116230",
+      "parentPathId": "6884714222339020464",
+      "ancestors": [
+        "Background",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        -0.7698562587723851,
+        -3.042898975643034e-07,
+        -0.6802853794397797,
+        0.0,
+        -0.6802848268828765,
+        -2.004679910157519e-08,
+        0.7698555434032865,
+        0.0,
+        -2.3471438284276975e-08,
+        0.13273942144035797,
+        -4.444818092513332e-08,
+        0.0,
+        -16.395570755004883,
+        -8.6899995803833,
+        -11.239060401916504,
+        1.0
+      ],
+      "sceneMatrix": [
+        -2.119396701712412,
+        -8.377029120906472e-07,
+        1.8728100674458088,
+        0.0,
+        -1.8728082801991417,
+        -5.518836517382871e-08,
+        -2.1193943209884285,
+        0.0,
+        6.461633909930727e-08,
+        -0.36542849690340856,
+        -1.2236481782744806e-07,
+        0.0,
+        -4.472949382662229,
+        -3.6749392305100628,
+        16.294689144582964,
+        1.0
+      ]
+    },
+    {
+      "name": "home_cantina_cup_mesh",
+      "pathId": "3200575496964784463",
+      "parentPathId": "-3859560132701195324",
+      "ancestors": [
+        "Right_wpnJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wrstJNT",
+        "Right_elbwJNT",
+        "Right_shldrJNT",
+        "Right_clavJNT",
+        "spine2JNT",
+        "spine1JNT",
+        "pelvicJNT",
+        "cantina_keldor_mesh",
+        "Scaler",
+        "unit.char_cantina_keldor_pre",
+        "Characters",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        0.8501561880111694,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.8501552939414978,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.3874654173851013,
+        0.0,
+        0.061000000685453415,
+        0.023399999365210533,
+        -0.02539999969303608,
+        1.0
+      ],
+      "sceneMatrix": [
+        -2.063960807012625,
+        0.11769702005104359,
+        1.0972551623808278,
+        0.0,
+        1.0972945982210762,
+        -0.028508880599642624,
+        2.0670933697741254,
+        0.0,
+        0.05346758491356205,
+        1.0652543086296675,
+        -0.013690917156776899,
+        0.0,
+        8.60984150540235,
+        -1.4057654878149086,
+        0.22136461582235112,
+        1.0
+      ]
+    },
+    {
+      "name": "home_dump_barstool_01_mesh (6)",
+      "pathId": "3320714856129541501",
+      "parentPathId": "1233876627738237470",
+      "ancestors": [
+        "modstable_grp",
+        "Landmarks",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        -0.3391234932870665,
+        -5.581394984358134e-08,
+        -0.9697747156375413,
+        0.0,
+        -0.9697744905826075,
+        -2.2999032659923873e-07,
+        0.3391233303989486,
+        0.0,
+        -2.0162847468278718e-08,
+        0.13273951008878024,
+        -1.1466290481406647e-08,
+        0.0,
+        -0.6610000133514404,
+        0.015000343322753906,
+        0.7670000195503235,
+        1.0
+      ],
+      "sceneMatrix": [
+        -0.07138693505701899,
+        -1.5365448768922375e-07,
+        -2.827396062169549,
+        0.0,
+        2.827395467928658,
+        -6.331579453903727e-07,
+        -0.07138760353382519,
+        0.0,
+        -4.074879840076412e-08,
+        -0.36542874095042455,
+        4.916398473295152e-08,
+        0.0,
+        18.129963538047967,
+        -3.6749392305100628,
+        10.545088783492352,
+        1.0
+      ]
+    },
+    {
+      "name": "home_dump_barstool_01_mesh (4)",
+      "pathId": "4286800571965992672",
+      "parentPathId": "6884714222339020464",
+      "ancestors": [
+        "Background",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        -0.025930785169211962,
+        -2.945596083672986e-08,
+        1.0270318322047567,
+        0.0,
+        1.0270317130334412,
+        -9.797598744053335e-08,
+        0.025930776416518204,
+        0.0,
+        1.181696102716355e-08,
+        0.13273948505227745,
+        3.363287286202967e-09,
+        0.0,
+        -11.880908012390137,
+        -8.6899995803833,
+        -9.802706718444824,
+        1.0
+      ],
+      "sceneMatrix": [
+        -0.07138661841327489,
+        -8.109156553954341e-08,
+        -2.8273948367697708,
+        0.0,
+        2.827394652607007,
+        -2.6972558290913087e-07,
+        -0.07138706258479302,
+        0.0,
+        -3.253182225726525e-08,
+        -0.36542867202552276,
+        9.259054700997134e-09,
+        0.0,
+        7.95581347501556,
+        -3.6749392305100628,
+        12.340439690780965,
+        1.0
+      ]
+    },
+    {
+      "name": "home_dump_barstool_01_mesh (5)",
+      "pathId": "4492487758698032894",
+      "parentPathId": "-3390848188044429987",
+      "ancestors": [
+        "event_key_grp",
+        "Landmarks",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": false,
+      "nativeLocalMatrix": [
+        0.8657257375289958,
+        -4.704000944969054e-08,
+        -0.22664908497869624,
+        0.0,
+        -0.22664906988282577,
+        -1.8779898340464748e-07,
+        -0.8657257976650653,
+        0.0,
+        3.588949162411196e-09,
+        0.11562550844839446,
+        -2.550889986326675e-08,
+        0.0,
+        -0.5750026702880859,
+        -0.029999732971191406,
+        -0.4080352783203125,
+        1.0
+      ],
+      "sceneMatrix": [
+        -0.5419900089172666,
+        -1.2950003669592755e-07,
+        -2.403289226983692,
+        0.0,
+        2.403289557486806,
+        -5.170061725512627e-07,
+        -0.5419904975121758,
+        0.0,
+        -5.7814880385589144e-08,
+        -0.31831429802467587,
+        4.106906764405471e-08,
+        0.0,
+        15.250027625281849,
+        -3.6749392305100628,
+        -2.28319479002723,
+        1.0
+      ]
+    },
+    {
+      "name": "home_cantina_cup_mesh (1)",
+      "pathId": "9204267583121261761",
+      "parentPathId": "199072972959583009",
+      "ancestors": [
+        "Right_wpn_offsetJNT",
+        "Right_wrstJNT",
+        "Right_elbwJNT",
+        "Right_shldrJNT",
+        "Right_clavJNT",
+        "spine2JNT",
+        "spine1JNT",
+        "pelvicJNT",
+        "Scaler",
+        "char_barpatron_07_pre",
+        "Characters",
+        "Art Assets",
+        "env.env_home_screen_cantina_01_pre"
+      ],
+      "active": true,
+      "nativeLocalMatrix": [
+        -0.2768517454809796,
+        0.8002558297498245,
+        -0.07558042257136909,
+        0.0,
+        -0.8026711243187774,
+        -0.27949553121851634,
+        -0.01914552059319726,
+        0.0,
+        -0.019538061575329713,
+        0.02968085237967003,
+        0.3858329745012176,
+        0.0,
+        0.14800000190734863,
+        0.00800000037997961,
+        -0.014000000432133675,
+        1.0
+      ],
+      "sceneMatrix": [
+        -2.075790368090233,
+        0.11837898696057547,
+        1.074645236256193,
+        0.0,
+        1.0746607111366497,
+        -0.028445466289541303,
+        2.0789540233230204,
+        0.0,
+        0.053876352783882475,
+        1.0652402748834109,
+        -0.013274607826725862,
+        0.0,
+        -11.414329791322933,
+        -1.5126227268147863,
+        6.3005178242077635,
+        1.0
+      ]
+    }
+  ],
+  "nativeClips": [
+    {
+      "name": "hmn_cantina_counter_dialogue2",
+      "pathId": "-8603114299852670789",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "8e8fac9c20b9181fb5713736c696b192489c3b0eb709dda275e1ce1369394f36",
+      "start": 0.0,
+      "stop": 1.8666677474975586
+    },
+    {
+      "name": "hmn_cantina_counter_whisper",
+      "pathId": "-6617943883652455617",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "df3433416a089540dec85c32adabd744bb21b879e6aaafcd93094ce8bf8d7831",
+      "start": 0.0,
+      "stop": 2.466668128967285
+    },
+    {
+      "name": "hmn_cantina_counter_idle",
+      "pathId": "-6060192250452441500",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "5cb819e80df04948f5516339b51ef2cc9be012093582402a7d53aad85c12d07d",
+      "start": 0.0,
+      "stop": 4.600000381469727
+    },
+    {
+      "name": "hmn_cantina_standingfidget_shoulder",
+      "pathId": "-5526934274623804961",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 24.0,
+      "treeSha256": "0974c89e9e084b8e8da14c39efbd199fda0e0cebf312ba9e48909664eb135f3e",
+      "start": 0.0,
+      "stop": 3.0833358764648438
+    },
+    {
+      "name": "hmn_cantina_counter_cleanbar",
+      "pathId": "-5345319690461241100",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "d547aa63bc984f00ada9dfbe4b235058e562a27be1744f183f293b739877c434",
+      "start": 0.0,
+      "stop": 4.166667461395264
+    },
+    {
+      "name": "gen_cantina_HuttIdle",
+      "pathId": "-2837647936778788721",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 24.0,
+      "treeSha256": "23a273bf48a6139f3588a11464ec491432c8c1305575bfd0d5f204b959b88d54",
+      "start": 0.0,
+      "stop": 3.0833332538604736
+    },
+    {
+      "name": "hmn_cantina_standingfidget_lookleft",
+      "pathId": "-1701464592980311718",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 24.0,
+      "treeSha256": "a553218cc8b77b6dcb04c30a4cc13866438951220da57b6c8a8e773cf024e25a",
+      "start": 0.0,
+      "stop": 4.583335876464844
+    },
+    {
+      "name": "hmn_barpatron_walk",
+      "pathId": "-613430701424065626",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "95dd3d5b32e5bd168b5c834f39784288fdddf71a633b100788e2fb57825e5400",
+      "start": 0.0,
+      "stop": 1.3333334922790527
+    },
+    {
+      "name": "hmn_cantina_counter_dialogue1",
+      "pathId": "219319825924736935",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "9bd1528243c22ce154b93fa88e1e2e254221f2f3f6121ed122d9e869f68420aa",
+      "start": 0.0,
+      "stop": 1.8666677474975586
+    },
+    {
+      "name": "hmn_cantina_counter_watchout",
+      "pathId": "1172783107152301900",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "18813b383b3518dfcec69b66a35e507793822f3875e5e3e35ff18cb49daff5a5",
+      "start": 0.0,
+      "stop": 3.5333337783813477
+    },
+    {
+      "name": "hmn_cantina_counter_gestureattable",
+      "pathId": "4880837899680184079",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "99238fe4b3313fb1e98667b927ed15864a684bab80f71a8225d32cb20a23ac62",
+      "start": 0.0,
+      "stop": 1.9666671752929688
+    },
+    {
+      "name": "hmn_cantina_counter_revealtable",
+      "pathId": "5755842108752904496",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "7967548e96f3c67c2266af0c1d5fcfe9f74cfb4ed5f363bf32f38a94301a5e44",
+      "start": 0.0,
+      "stop": 2.1333351135253906
+    },
+    {
+      "name": "hmn_cantina_counter_celebrate",
+      "pathId": "6734240354977257811",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "e0100f59cb3707e393265f7e66f303b9d1a439ac2d04e6243d7145c849cba6bf",
+      "start": 0.0,
+      "stop": 2.733335494995117
+    },
+    {
+      "name": "hmn_cantina_counter_shakehead",
+      "pathId": "7264284174621055287",
+      "assetsFile": "CAB-dc2e25d9818516f1d2adc9088239fa07",
+      "sampleRate": 30.0,
+      "treeSha256": "f8972d0e293961ff5888d81b9a98b7936afc2bf2542202095dd823e54b4f8997",
+      "start": 0.0,
+      "stop": 2.4666671752929688
+    },
+    {
+      "name": "hmn_cantina_counter_dialogue2",
+      "pathId": "-8603114299852670789",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "8e8fac9c20b9181fb5713736c696b192489c3b0eb709dda275e1ce1369394f36",
+      "start": 0.0,
+      "stop": 1.8666677474975586
+    },
+    {
+      "name": "cantina_spectator_talk2",
+      "pathId": "-8506241284305489854",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "0cf6178b78131c284f6dbbf39e6a25af933b64edb0cc584787e4b612c28ddce7",
+      "start": 0.0,
+      "stop": 2.033334732055664
+    },
+    {
+      "name": "cantina_spectator_idle",
+      "pathId": "-8297871872075126774",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "e80e4d78e79b9ef79491c9d46526217972b0a3631f6b494140b387dfd69946fd",
+      "start": 0.0,
+      "stop": 4.5333333015441895
+    },
+    {
+      "name": "cantina_tableplayer_play3",
+      "pathId": "-8049448266978592263",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "f5fdbc01f9b86b84b05632d9ba89487a7ac05e2695797393b0f263a448de930a",
+      "start": 0.0,
+      "stop": 0.766667366027832
+    },
+    {
+      "name": "hmn_barpatron_sitting_talk",
+      "pathId": "-7621513056736063041",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "e8e7f4c9d6d2f5693e0bd9d7b28a3ef08d301b6a7513eea9e24dacf66834d1b0",
+      "start": 0.0,
+      "stop": 1.7666666507720947
+    },
+    {
+      "name": "hmn_cantina_counter_whisper",
+      "pathId": "-6617943883652455617",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "df3433416a089540dec85c32adabd744bb21b879e6aaafcd93094ce8bf8d7831",
+      "start": 0.0,
+      "stop": 2.466668128967285
+    },
+    {
+      "name": "cantina_tableplayer_play2",
+      "pathId": "-6464718177432755530",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "6a1df84e8ededde8fe8522766ec72842d296bcd7c4c627ff1ca056190b025ac8",
+      "start": 0.0,
+      "stop": 1.2000012397766113
+    },
+    {
+      "name": "hmn_cantina_counter_idle",
+      "pathId": "-6060192250452441500",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "5cb819e80df04948f5516339b51ef2cc9be012093582402a7d53aad85c12d07d",
+      "start": 0.0,
+      "stop": 4.600000381469727
+    },
+    {
+      "name": "hmn_cantina_counter_cleanbar",
+      "pathId": "-5345319690461241100",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "d547aa63bc984f00ada9dfbe4b235058e562a27be1744f183f293b739877c434",
+      "start": 0.0,
+      "stop": 4.166667461395264
+    },
+    {
+      "name": "hmn_barpatron_leanatbar_lookaround",
+      "pathId": "-4591505881891270087",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "43d4f15414d2b26f67fda7fda37b68266f244755256a23f5411cc2175b5bf37f",
+      "start": 0.0,
+      "stop": 2.4000000953674316
+    },
+    {
+      "name": "hmn_barpatron_leanatbar_idle",
+      "pathId": "-4399567080263273821",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "a06f5cf98eae242451eccc064fb903583e53cc577a9668e193f8e70ca4cbb120",
+      "start": 0.0,
+      "stop": 3.200000286102295
+    },
+    {
+      "name": "hmn_barpatron_sitting_idle",
+      "pathId": "-4341305415592816996",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "543d718fa410518585dbf055779733be06a67b1e0d0877cedd627f68945547cd",
+      "start": 0.0,
+      "stop": 3.2333335876464844
+    },
+    {
+      "name": "cantina_spectator_talk1",
+      "pathId": "-3118098806315339983",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "6d63f0bb55ef102628c6b5bfc13af2d889067f446459717f8edc175b6ccbe623",
+      "start": 0.0,
+      "stop": 1.833333969116211
+    },
+    {
+      "name": "gen_cantina_HuttIdle",
+      "pathId": "-2837647936778788721",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 24.0,
+      "treeSha256": "23a273bf48a6139f3588a11464ec491432c8c1305575bfd0d5f204b959b88d54",
+      "start": 0.0,
+      "stop": 3.0833332538604736
+    },
+    {
+      "name": "cantina_tableplayer_idle",
+      "pathId": "-2429068979492435451",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "4e1fe9f15c99f39d85426344161bf1d6e0f9c1912252ccc20e0d6920d6c8ecf1",
+      "start": 0.0,
+      "stop": 4.1666669845581055
+    },
+    {
+      "name": "cantina_spectator_cheer",
+      "pathId": "-2195048885075991774",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "bff2aae9d06373a64092f4fb2b27cf45499344cb9bc3cbb70770c18d534727e0",
+      "start": 0.0,
+      "stop": 1.6666667461395264
+    },
+    {
+      "name": "hmn_barpatron_leanatbar_takedrink",
+      "pathId": "-1987139650620119467",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "8ab4003ec84a3c8ff09adc67e28ab2c867ed95a9351d5bac6a20b6da472a5bd7",
+      "start": 0.0,
+      "stop": 3.0333335399627686
+    },
+    {
+      "name": "hmn_barpatron_walk",
+      "pathId": "-613430701424065626",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "95dd3d5b32e5bd168b5c834f39784288fdddf71a633b100788e2fb57825e5400",
+      "start": 0.0,
+      "stop": 1.3333334922790527
+    },
+    {
+      "name": "hmn_cantina_counter_dialogue1",
+      "pathId": "219319825924736935",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "9bd1528243c22ce154b93fa88e1e2e254221f2f3f6121ed122d9e869f68420aa",
+      "start": 0.0,
+      "stop": 1.8666677474975586
+    },
+    {
+      "name": "hmn_barpatron_sitting_lookovershoulder",
+      "pathId": "560341875027391323",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "168aafd17779a3a9087a672aa6bdacf2b60665f4826e4a11c6bb11fc06a47847",
+      "start": 0.0,
+      "stop": 3.366666793823242
+    },
+    {
+      "name": "cantina_tableplayer_play1",
+      "pathId": "1051704772812809239",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "5b9977f382cc17ba5ae2a8a00aeb928082d075dcd8e8a0d0f22f785daa99ad22",
+      "start": 0.0,
+      "stop": 2.6666667461395264
+    },
+    {
+      "name": "hmn_cantina_counter_watchout",
+      "pathId": "1172783107152301900",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "18813b383b3518dfcec69b66a35e507793822f3875e5e3e35ff18cb49daff5a5",
+      "start": 0.0,
+      "stop": 3.5333337783813477
+    },
+    {
+      "name": "hmn_barpatron_sitting_takedrink",
+      "pathId": "1930574174834820503",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "03b8fa4f6eb157258fd2198e1a7f531bc75f659ec9a13a6516e5d9990ce5ee83",
+      "start": 0.0,
+      "stop": 3.100001335144043
+    },
+    {
+      "name": "cantina_spectator_disappointed",
+      "pathId": "4755812552233602650",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "f8987135ed2782e813dd3db53d39d30497e7ae52d38931f784d97064d27dbdae",
+      "start": 0.0,
+      "stop": 2.100001335144043
+    },
+    {
+      "name": "hmn_cantina_counter_gestureattable",
+      "pathId": "4880837899680184079",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "99238fe4b3313fb1e98667b927ed15864a684bab80f71a8225d32cb20a23ac62",
+      "start": 0.0,
+      "stop": 1.9666671752929688
+    },
+    {
+      "name": "hmn_cantina_counter_revealtable",
+      "pathId": "5755842108752904496",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "7967548e96f3c67c2266af0c1d5fcfe9f74cfb4ed5f363bf32f38a94301a5e44",
+      "start": 0.0,
+      "stop": 2.1333351135253906
+    },
+    {
+      "name": "hmn_cantina_counter_celebrate",
+      "pathId": "6734240354977257811",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "e0100f59cb3707e393265f7e66f303b9d1a439ac2d04e6243d7145c849cba6bf",
+      "start": 0.0,
+      "stop": 2.733335494995117
+    },
+    {
+      "name": "hmn_cantina_counter_shakehead",
+      "pathId": "7264284174621055287",
+      "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19",
+      "sampleRate": 30.0,
+      "treeSha256": "f8972d0e293961ff5888d81b9a98b7936afc2bf2542202095dd823e54b4f8997",
+      "start": 0.0,
+      "stop": 2.4666671752929688
+    }
+  ],
+  "rigs": {
+    "visas_marr": {
+      "portraitId": "PLAYERPORTRAIT_VISAS",
+      "appearanceOnly": true,
+      "definition": "VISASMARR",
+      "bundle": "char_visas_marr_pre",
+      "bundleSha256": "d142a3df9501c5d7425f8ebb9d6b18eaa99cfd0929693f49975d84af0e66be4d",
+      "avatar": "545065041599138601",
+      "actor": "unit.char_visas_marr_pre",
+      "modelFile": "assets/cantina/representative-motion/visas_marr.glb",
+      "modelSha256": "3c9953fc0b926701fd001c97dcc3b33085d023a9735bab9d9142fa7d84e4ebb8",
+      "previousModelSha256": "eb648e2d608b10bd33f16ce22a5402eefedfe9d7d35f2a2870c670831baa7adc",
+      "excludedSiblingGameObjects": [],
+      "controller": "-2054613575084602584",
+      "controllerClips": [
+        {
+          "name": "hmn_sbr_visasmarr_atk",
+          "pathId": "-3304694956050602292"
+        },
+        {
+          "name": "hmn_hurt_idle",
+          "pathId": "8095517517281013844"
+        },
+        {
+          "name": "hmn_sbr_visasmarr_idle",
+          "pathId": "3478133946915254274"
+        },
+        {
+          "name": "hmn_sbr_var01_run",
+          "pathId": "8329005646469379661"
+        },
+        {
+          "name": "hmn_dth_01",
+          "pathId": "-1414035757376003321"
+        },
+        {
+          "name": "hmn_homescrn_any01",
+          "pathId": "-7311000309501844792"
+        },
+        {
+          "name": "hmn_sbr_visasmarr_special02",
+          "pathId": "-4282914671627660713"
+        },
+        {
+          "name": "hmn_sbr_visasmarr_special01",
+          "pathId": "-1699011870654670949"
+        },
+        {
+          "name": "hmn_hit_01",
+          "pathId": "-6234430718897645586"
+        }
+      ],
+      "contactPolicy": {
+        "seated": false,
+        "drinking": false,
+        "fallback": "native-idle-standing",
+        "reason": "No exact representative-rig authored chair/pelvis/foot contact or wrist-to-cup/mouth binding in installed prefab; native room contacts belong to different Avatar identities; no verified sit-down/stand-up entry/exit pair."
+      },
+      "clips": {
+        "hmn_barpatron_walk": {
+          "file": "visas_marr-hmn_barpatron_walk.json",
+          "sha256": "1a3389c25e24a0f60aa5bf63ac4bb6dfda0bb55787c9d91e83488e310502cd71",
+          "duration": 1.3333334922790527,
+          "tracks": 22,
+          "contact": {
+            "mode": "standing-skinned-sole",
+            "soleVertexCount": 169,
+            "soles": [
+              {
+                "mesh": "visas_marr_mesh",
+                "vertices": [
+                  310,
+                  311,
+                  312,
+                  314,
+                  317,
+                  319,
+                  321,
+                  323,
+                  324,
+                  325,
+                  326,
+                  327,
+                  328,
+                  329,
+                  330,
+                  331,
+                  332,
+                  333,
+                  334,
+                  335,
+                  336,
+                  337,
+                  338,
+                  339,
+                  340,
+                  341,
+                  342,
+                  343,
+                  344,
+                  345,
+                  346,
+                  347,
+                  348,
+                  349,
+                  350,
+                  351,
+                  352,
+                  353,
+                  354,
+                  355,
+                  356,
+                  357,
+                  358,
+                  359,
+                  360,
+                  361,
+                  362,
+                  363,
+                  364,
+                  365,
+                  366,
+                  367,
+                  368,
+                  369,
+                  370,
+                  371,
+                  372,
+                  373,
+                  374,
+                  375,
+                  376,
+                  377,
+                  378,
+                  379,
+                  380,
+                  381,
+                  382,
+                  383,
+                  735,
+                  737,
+                  738,
+                  740,
+                  743,
+                  745,
+                  747,
+                  749,
+                  750,
+                  751,
+                  752,
+                  753,
+                  754,
+                  755,
+                  756,
+                  757,
+                  758,
+                  759,
+                  760,
+                  761,
+                  762,
+                  763,
+                  764,
+                  765,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  790,
+                  791,
+                  792,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  798,
+                  799,
+                  800,
+                  801,
+                  802,
+                  803,
+                  804,
+                  805,
+                  806,
+                  807,
+                  808,
+                  809,
+                  907,
+                  908,
+                  912,
+                  913,
+                  917,
+                  930,
+                  931,
+                  933,
+                  934,
+                  1020,
+                  1021,
+                  1023,
+                  1024,
+                  1027,
+                  1031,
+                  1032,
+                  1039,
+                  1077,
+                  1078,
+                  1079,
+                  1080,
+                  1538,
+                  1540,
+                  1541,
+                  1543,
+                  1547,
+                  1550,
+                  1551,
+                  1554,
+                  1558,
+                  1559,
+                  1562,
+                  1580
+                ]
+              }
+            ],
+            "floorY": -9.321114287046082e-09,
+            "maxVerticalCorrection": 0.0829722834795443,
+            "maxSampledSoleError": 1.521643454175209e-16,
+            "pelvisY": [
+              0.885037284304286,
+              0.9865890285486337
+            ],
+            "minWeaponHeadDistance": 0.5383902975201998,
+            "headExclusionRadius": 0.14,
+            "bounds": {
+              "min": [
+                -0.281397287641554,
+                -9.321114398451284e-09,
+                -0.4985118852508175
+              ],
+              "max": [
+                0.4239170870619807,
+                1.7523250766170895,
+                0.6116608981573464
+              ]
+            },
+            "clearanceRadius": 0.8642007464641288,
+            "interpolationTolerance": 0.015,
+            "blendSeconds": 0.35,
+            "chair": null,
+            "prop": null
+          }
+        },
+        "hmn_cantina_standingfidget_lookleft": {
+          "file": "visas_marr-hmn_cantina_standingfidget_lookleft.json",
+          "sha256": "85ac801944f5bfaa835cbab1b93459e82f5b710cf32eac07c9f5e6633d99cb34",
+          "duration": 4.583335876464844,
+          "tracks": 22,
+          "contact": {
+            "mode": "standing-skinned-sole",
+            "soleVertexCount": 169,
+            "soles": [
+              {
+                "mesh": "visas_marr_mesh",
+                "vertices": [
+                  310,
+                  311,
+                  312,
+                  314,
+                  317,
+                  319,
+                  321,
+                  323,
+                  324,
+                  325,
+                  326,
+                  327,
+                  328,
+                  329,
+                  330,
+                  331,
+                  332,
+                  333,
+                  334,
+                  335,
+                  336,
+                  337,
+                  338,
+                  339,
+                  340,
+                  341,
+                  342,
+                  343,
+                  344,
+                  345,
+                  346,
+                  347,
+                  348,
+                  349,
+                  350,
+                  351,
+                  352,
+                  353,
+                  354,
+                  355,
+                  356,
+                  357,
+                  358,
+                  359,
+                  360,
+                  361,
+                  362,
+                  363,
+                  364,
+                  365,
+                  366,
+                  367,
+                  368,
+                  369,
+                  370,
+                  371,
+                  372,
+                  373,
+                  374,
+                  375,
+                  376,
+                  377,
+                  378,
+                  379,
+                  380,
+                  381,
+                  382,
+                  383,
+                  735,
+                  737,
+                  738,
+                  740,
+                  743,
+                  745,
+                  747,
+                  749,
+                  750,
+                  751,
+                  752,
+                  753,
+                  754,
+                  755,
+                  756,
+                  757,
+                  758,
+                  759,
+                  760,
+                  761,
+                  762,
+                  763,
+                  764,
+                  765,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  790,
+                  791,
+                  792,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  798,
+                  799,
+                  800,
+                  801,
+                  802,
+                  803,
+                  804,
+                  805,
+                  806,
+                  807,
+                  808,
+                  809,
+                  907,
+                  908,
+                  912,
+                  913,
+                  917,
+                  930,
+                  931,
+                  933,
+                  934,
+                  1020,
+                  1021,
+                  1023,
+                  1024,
+                  1027,
+                  1031,
+                  1032,
+                  1039,
+                  1077,
+                  1078,
+                  1079,
+                  1080,
+                  1538,
+                  1540,
+                  1541,
+                  1543,
+                  1547,
+                  1550,
+                  1551,
+                  1554,
+                  1558,
+                  1559,
+                  1562,
+                  1580
+                ]
+              }
+            ],
+            "floorY": -9.321114287046082e-09,
+            "maxVerticalCorrection": 0.052102075929161225,
+            "maxSampledSoleError": 1.5527628083388239e-09,
+            "pelvisY": [
+              0.915907491854669,
+              0.9253268091143777
+            ],
+            "minWeaponHeadDistance": 0.4673051953431864,
+            "headExclusionRadius": 0.14,
+            "bounds": {
+              "min": [
+                -0.3254287699802554,
+                -8.049069063553114e-09,
+                -0.4201098303608243
+              ],
+              "max": [
+                0.35652824457513,
+                1.692477893010108,
+                0.4509534820687915
+              ]
+            },
+            "clearanceRadius": 0.6948664472464814,
+            "interpolationTolerance": 0.015,
+            "blendSeconds": 0.35,
+            "chair": null,
+            "prop": null
+          }
+        },
+        "hmn_cantina_standingfidget_shoulder": {
+          "file": "visas_marr-hmn_cantina_standingfidget_shoulder.json",
+          "sha256": "3e257de39ede2421d1c3befcd8b44352b0e05096447195207601d8fdd925b93a",
+          "duration": 3.0833358764648438,
+          "tracks": 22,
+          "contact": {
+            "mode": "standing-skinned-sole",
+            "soleVertexCount": 169,
+            "soles": [
+              {
+                "mesh": "visas_marr_mesh",
+                "vertices": [
+                  310,
+                  311,
+                  312,
+                  314,
+                  317,
+                  319,
+                  321,
+                  323,
+                  324,
+                  325,
+                  326,
+                  327,
+                  328,
+                  329,
+                  330,
+                  331,
+                  332,
+                  333,
+                  334,
+                  335,
+                  336,
+                  337,
+                  338,
+                  339,
+                  340,
+                  341,
+                  342,
+                  343,
+                  344,
+                  345,
+                  346,
+                  347,
+                  348,
+                  349,
+                  350,
+                  351,
+                  352,
+                  353,
+                  354,
+                  355,
+                  356,
+                  357,
+                  358,
+                  359,
+                  360,
+                  361,
+                  362,
+                  363,
+                  364,
+                  365,
+                  366,
+                  367,
+                  368,
+                  369,
+                  370,
+                  371,
+                  372,
+                  373,
+                  374,
+                  375,
+                  376,
+                  377,
+                  378,
+                  379,
+                  380,
+                  381,
+                  382,
+                  383,
+                  735,
+                  737,
+                  738,
+                  740,
+                  743,
+                  745,
+                  747,
+                  749,
+                  750,
+                  751,
+                  752,
+                  753,
+                  754,
+                  755,
+                  756,
+                  757,
+                  758,
+                  759,
+                  760,
+                  761,
+                  762,
+                  763,
+                  764,
+                  765,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  790,
+                  791,
+                  792,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  798,
+                  799,
+                  800,
+                  801,
+                  802,
+                  803,
+                  804,
+                  805,
+                  806,
+                  807,
+                  808,
+                  809,
+                  907,
+                  908,
+                  912,
+                  913,
+                  917,
+                  930,
+                  931,
+                  933,
+                  934,
+                  1020,
+                  1021,
+                  1023,
+                  1024,
+                  1027,
+                  1031,
+                  1032,
+                  1039,
+                  1077,
+                  1078,
+                  1079,
+                  1080,
+                  1538,
+                  1540,
+                  1541,
+                  1543,
+                  1547,
+                  1550,
+                  1551,
+                  1554,
+                  1558,
+                  1559,
+                  1562,
+                  1580
+                ]
+              }
+            ],
+            "floorY": -9.321114287046082e-09,
+            "maxVerticalCorrection": 0.04590678073630987,
+            "maxSampledSoleError": 1.3681287195375767e-09,
+            "pelvisY": [
+              0.9221027870475205,
+              0.9400762051574069
+            ],
+            "minWeaponHeadDistance": 0.46060363261778353,
+            "headExclusionRadius": 0.14,
+            "bounds": {
+              "min": [
+                -0.3341749593080482,
+                -8.488635229383752e-09,
+                -0.36168451901610077
+              ],
+              "max": [
+                0.4213565733788571,
+                1.7153539110738285,
+                0.4486803000515725
+              ]
+            },
+            "clearanceRadius": 0.7355122854857906,
+            "interpolationTolerance": 0.015,
+            "blendSeconds": 0.35,
+            "chair": null,
+            "prop": null
+          }
+        }
+      },
+      "avatarSha256": "079dcb5a80697d2d10c81f22901d02cd2a59090ba3da4fb4776569d68e1387cf",
+      "prefabContactTransforms": [],
+      "nativeWeaponTransforms": [
+        {
+          "name": "swd_visas_marr_mesh_shadow",
+          "pathId": "-7460824202674433471",
+          "ancestors": [
+            "swd_visas_marr_pre",
+            "Right_wpnJNT",
+            "Right_wpn_offsetJNT",
+            "Right_wrstJNT",
+            "Right_elbwJNT",
+            "Right_shldrJNT",
+            "Right_clavJNT",
+            "spine2JNT",
+            "spine1JNT",
+            "pelvicJNT",
+            "Scaler",
+            "unit.char_visas_marr_pre"
+          ],
+          "nativeLocalMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "swd_visas_marr_pre",
+          "pathId": "931373088336661214",
+          "ancestors": [
+            "Right_wpnJNT",
+            "Right_wpn_offsetJNT",
+            "Right_wrstJNT",
+            "Right_elbwJNT",
+            "Right_shldrJNT",
+            "Right_clavJNT",
+            "spine2JNT",
+            "spine1JNT",
+            "pelvicJNT",
+            "Scaler",
+            "unit.char_visas_marr_pre"
+          ],
+          "nativeLocalMatrix": [
+            -1.0,
+            0.0,
+            8.742277657347586e-08,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            -8.742277657347586e-08,
+            0.0,
+            -1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "idle": {
+        "file": "visas_marr-idle.json",
+        "sha256": "5688765c16665bf40028c90437c5d547c58d8631130380331ca73997ea38134a",
+        "name": "hmn_sbr_visasmarr_idle",
+        "contact": {
+          "mode": "standing-skinned-sole",
+          "soleVertexCount": 169,
+          "soles": [
+            {
+              "mesh": "visas_marr_mesh",
+              "vertices": [
+                310,
+                311,
+                312,
+                314,
+                317,
+                319,
+                321,
+                323,
+                324,
+                325,
+                326,
+                327,
+                328,
+                329,
+                330,
+                331,
+                332,
+                333,
+                334,
+                335,
+                336,
+                337,
+                338,
+                339,
+                340,
+                341,
+                342,
+                343,
+                344,
+                345,
+                346,
+                347,
+                348,
+                349,
+                350,
+                351,
+                352,
+                353,
+                354,
+                355,
+                356,
+                357,
+                358,
+                359,
+                360,
+                361,
+                362,
+                363,
+                364,
+                365,
+                366,
+                367,
+                368,
+                369,
+                370,
+                371,
+                372,
+                373,
+                374,
+                375,
+                376,
+                377,
+                378,
+                379,
+                380,
+                381,
+                382,
+                383,
+                735,
+                737,
+                738,
+                740,
+                743,
+                745,
+                747,
+                749,
+                750,
+                751,
+                752,
+                753,
+                754,
+                755,
+                756,
+                757,
+                758,
+                759,
+                760,
+                761,
+                762,
+                763,
+                764,
+                765,
+                766,
+                767,
+                768,
+                769,
+                770,
+                771,
+                772,
+                773,
+                774,
+                775,
+                776,
+                777,
+                778,
+                779,
+                780,
+                781,
+                782,
+                783,
+                784,
+                785,
+                786,
+                787,
+                788,
+                789,
+                790,
+                791,
+                792,
+                793,
+                794,
+                795,
+                796,
+                797,
+                798,
+                799,
+                800,
+                801,
+                802,
+                803,
+                804,
+                805,
+                806,
+                807,
+                808,
+                809,
+                907,
+                908,
+                912,
+                913,
+                917,
+                930,
+                931,
+                933,
+                934,
+                1020,
+                1021,
+                1023,
+                1024,
+                1027,
+                1031,
+                1032,
+                1039,
+                1077,
+                1078,
+                1079,
+                1080,
+                1538,
+                1540,
+                1541,
+                1543,
+                1547,
+                1550,
+                1551,
+                1554,
+                1558,
+                1559,
+                1562,
+                1580
+              ]
+            }
+          ],
+          "floorY": -9.321114287046082e-09,
+          "maxVerticalCorrection": 0.0387266515785429,
+          "maxSampledSoleError": 1.1541441174586307e-09,
+          "pelvisY": [
+            0.9292829162052874,
+            0.9396617032110128
+          ],
+          "minWeaponHeadDistance": 0.38908617719603367,
+          "headExclusionRadius": 0.14,
+          "bounds": {
+            "min": [
+              -0.3450894385552737,
+              -8.476282120639667e-09,
+              -0.660620128278868
+            ],
+            "max": [
+              0.5731563902929,
+              1.6266882894576449,
+              0.4751384686815187
+            ]
+          },
+          "clearanceRadius": 0.9946011671732293,
+          "interpolationTolerance": 0.015,
+          "blendSeconds": 0.35,
+          "chair": null,
+          "prop": null
+        },
+        "pathId": "3478133946915254274",
+        "assetsFile": "CAB-b30e528b39b7b7fe364e2e2a381783cb",
+        "treeSha256": "f71b880238a6dfd5c71c16fec23c44db5b07fbcf8788625fe528b1344739d118"
+      }
+    }
+  },
+  "sourceAvatar": "967194091658367447",
+  "sourceActor": "unit.char_barpatron_05_pre",
+  "identityEvidence": {
+    "catalogueSha256": "bd78e1d25d83f353557a594c85c5f3316ae447e5562af121d734661ee16d0e77",
+    "portraitCatalogueSha256": "1a03456434ab4841b69ae72301a8ace7702261f710136080a59ac889663d4795",
+    "excludedPortraits": {
+      "PLAYERPORTRAIT_KELDOR": "No direct portrait-to-UnitDef/prefab mapping in the inspected catalogue; native room Kel Dor is not identity proof. No substitute exported.",
+      "PLAYERPORTRAIT_JEDICONSULAR": "Already supported; excluded from this independent milestone."
+    },
+    "bindings": [
+      {
+        "portraitId": "PLAYERPORTRAIT_VISAS",
+        "texture": "tex.vanity_visas",
+        "definition": "VISASMARR",
+        "prefab": "char_visas_marr_pre"
+      }
+    ]
+  }
+}

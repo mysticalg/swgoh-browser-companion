@@ -1,0 +1,411 @@
+{
+  "passed": true,
+  "changedPixels": 21720,
+  "draw": {
+    "frame": 4,
+    "calls": 24,
+    "triangles": 35792,
+    "points": 0,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 24,
+    "textures": 41
+  },
+  "actors": [
+    {
+      "definition": "HANSOLO",
+      "height": 1.8543589894784511,
+      "animation": {
+        "modelKey": "han",
+        "elapsed": 1.0976667666435242,
+        "sourceFrame": 2,
+        "framesApplied": 2,
+        "disposed": false,
+        "paused": false,
+        "visible": true,
+        "reducedMotion": false,
+        "humanoid": false,
+        "limitations": [
+          "Single own source idle cycle, not full Animator FSM/transitions",
+          "Direct Generic channels only; no Humanoid retarget",
+          "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+          "Bounds are five sampled source poses, not swept collision bounds"
+        ],
+        "matrixPolicy": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "phase": 0.6541461895685643,
+        "phaseProvenance": "application-authored",
+        "gpuResources": 0,
+        "originalWeightedSkinRestored": true,
+        "envelope": {
+          "min": [
+            -0.457971968209352,
+            -0.00025202064099302644,
+            -0.21492799463681625
+          ],
+          "max": [
+            0.4544716298053264,
+            1.7437847019755741,
+            0.4715844465055047
+          ],
+          "body": {
+            "min": [
+              -0.457971968209352,
+              -0.00025202064099302644,
+              -0.21492799463681625
+            ],
+            "max": [
+              0.40884650575376985,
+              1.7437847019755741,
+              0.4715844465055047
+            ]
+          },
+          "space": "export-local",
+          "coverage": "conservative-positive-weight-envelope-at-every-emitted-source-frame",
+          "frames": 91,
+          "continuousAnimatorClaim": false
+        },
+        "wrapSeamMaxVertexDisplacement": 0,
+        "normals": "regenerated-from-restored-source-positions"
+      }
+    },
+    {
+      "definition": "BB8",
+      "height": 0.8449627475207739,
+      "animation": {
+        "modelKey": "bb8",
+        "elapsed": 1.295,
+        "sourceFrame": 37,
+        "framesApplied": 2,
+        "disposed": false,
+        "paused": false,
+        "visible": true,
+        "reducedMotion": false,
+        "humanoid": false,
+        "limitations": [
+          "Single own source idle cycle, not full Animator FSM/transitions",
+          "Direct Generic channels only; no Humanoid retarget",
+          "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+          "Bounds are five sampled source poses, not swept collision bounds"
+        ],
+        "matrixPolicy": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "phase": 0.07601086958311498,
+        "phaseProvenance": "application-authored",
+        "gpuResources": 0,
+        "originalWeightedSkinRestored": true,
+        "envelope": {
+          "min": [
+            -0.5925742608028198,
+            -0.07791836207206213,
+            -0.7049460944036645
+          ],
+          "max": [
+            0.6200109977205998,
+            1.7673298729040154,
+            0.6486931211041571
+          ],
+          "body": {
+            "min": [
+              -0.5925742608028198,
+              -0.07791836207206213,
+              -0.7049460944036645
+            ],
+            "max": [
+              0.6200109977205998,
+              1.7673298729040154,
+              0.6486931211041571
+            ]
+          },
+          "space": "export-local",
+          "coverage": "conservative-positive-weight-envelope-at-every-emitted-source-frame",
+          "frames": 85,
+          "continuousAnimatorClaim": false
+        },
+        "wrapSeamMaxVertexDisplacement": 0.0030546797990416877,
+        "normals": "regenerated-from-restored-source-positions"
+      }
+    },
+    {
+      "definition": "THEMANDALORIAN",
+      "height": 1.8471435977641146,
+      "animation": {
+        "modelKey": "mandalorian",
+        "elapsed": 3.1573338508605957,
+        "sourceFrame": 114,
+        "framesApplied": 2,
+        "disposed": false,
+        "paused": false,
+        "visible": true,
+        "reducedMotion": false,
+        "humanoid": true,
+        "limitations": [
+          "Single own source idle cycle, not full Animator FSM/transitions",
+          "Original full 95 input muscles retained in source; native body/default-finger subset only; clip-driven finger pack not certified",
+          "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+          "Bounds are five sampled source poses, not swept collision bounds"
+        ],
+        "matrixPolicy": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "phase": 0.0774533599615097,
+        "phaseProvenance": "application-authored",
+        "gpuResources": 0,
+        "originalWeightedSkinRestored": true,
+        "envelope": {
+          "min": [
+            -0.3782819463530487,
+            -0.016594750257464687,
+            -0.6890361516599747
+          ],
+          "max": [
+            0.7646235839602669,
+            1.8031335066286862,
+            0.5751232039776314
+          ],
+          "body": {
+            "min": [
+              -0.3782819463530487,
+              -0.016594750257464687,
+              -0.6890361516599747
+            ],
+            "max": [
+              0.6598133479966196,
+              1.8006852197777468,
+              0.09606524661710814
+            ]
+          },
+          "space": "export-local",
+          "coverage": "conservative-positive-weight-envelope-at-every-emitted-source-frame",
+          "frames": 258,
+          "continuousAnimatorClaim": false
+        },
+        "wrapSeamMaxVertexDisplacement": 0.00010204509919395992,
+        "normals": "regenerated-from-restored-source-positions"
+      }
+    },
+    {
+      "definition": "B1BATTLEDROIDV2",
+      "height": 1.9094010713113319,
+      "animation": {
+        "modelKey": "b1_battledroid",
+        "elapsed": 2.2570004940032957,
+        "sourceFrame": 77,
+        "framesApplied": 2,
+        "disposed": false,
+        "paused": false,
+        "visible": true,
+        "reducedMotion": false,
+        "humanoid": false,
+        "limitations": [
+          "Single own source idle cycle, not full Animator FSM/transitions",
+          "Direct Generic channels only; no Humanoid retarget",
+          "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+          "Bounds are five sampled source poses, not swept collision bounds"
+        ],
+        "matrixPolicy": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "phase": 0.054758639074862,
+        "phaseProvenance": "application-authored",
+        "gpuResources": 0,
+        "originalWeightedSkinRestored": true,
+        "envelope": {
+          "min": [
+            -0.39162165135483684,
+            -0.0007185366226458129,
+            -0.29632741041755156
+          ],
+          "max": [
+            0.3659963854730502,
+            1.7510092534141173,
+            0.3181849586872459
+          ],
+          "body": {
+            "min": [
+              -0.39162165135483684,
+              -0.0007185366226458129,
+              -0.29632741041755156
+            ],
+            "max": [
+              0.3659963854730502,
+              1.7510092534141173,
+              0.3181849586872459
+            ]
+          },
+          "space": "export-local",
+          "coverage": "conservative-positive-weight-envelope-at-every-emitted-source-frame",
+          "frames": 185,
+          "continuousAnimatorClaim": false
+        },
+        "wrapSeamMaxVertexDisplacement": 0.009111903660214167,
+        "normals": "regenerated-from-restored-source-positions"
+      }
+    },
+    {
+      "definition": "CAPTAINREX",
+      "height": 1.8273291452702884,
+      "animation": {
+        "modelKey": "captainrex",
+        "elapsed": 2.0473336744308472,
+        "sourceFrame": 0,
+        "framesApplied": 2,
+        "disposed": false,
+        "paused": false,
+        "visible": true,
+        "reducedMotion": false,
+        "humanoid": true,
+        "limitations": [
+          "Single own source idle cycle, not full Animator FSM/transitions",
+          "Original full 95 input muscles retained in source; native body/default-finger subset only; clip-driven finger pack not certified",
+          "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+          "Bounds are five sampled source poses, not swept collision bounds"
+        ],
+        "matrixPolicy": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "phase": 0.6303215785883367,
+        "phaseProvenance": "application-authored",
+        "gpuResources": 0,
+        "originalWeightedSkinRestored": true,
+        "envelope": {
+          "min": [
+            -0.5585230727049493,
+            -0.025562077349637453,
+            -0.19711861653536503
+          ],
+          "max": [
+            0.543798304942017,
+            1.7356146388701674,
+            0.4803344996955295
+          ],
+          "body": {
+            "min": [
+              -0.5368107990880844,
+              -0.025562077349637453,
+              -0.19711861653536503
+            ],
+            "max": [
+              0.543798304942017,
+              1.6972501233320034,
+              0.4803344996955295
+            ]
+          },
+          "space": "export-local",
+          "coverage": "conservative-positive-weight-envelope-at-every-emitted-source-frame",
+          "frames": 168,
+          "continuousAnimatorClaim": false
+        },
+        "wrapSeamMaxVertexDisplacement": 0.002319986587247317,
+        "normals": "regenerated-from-restored-source-positions"
+      }
+    },
+    {
+      "definition": "SEVENTHSISTER",
+      "height": 1.9034359230667504,
+      "animation": {
+        "modelKey": "seventhsister",
+        "elapsed": 3.1820008468627927,
+        "sourceFrame": 163,
+        "framesApplied": 2,
+        "disposed": false,
+        "paused": false,
+        "visible": true,
+        "reducedMotion": false,
+        "humanoid": true,
+        "limitations": [
+          "Single own source idle cycle, not full Animator FSM/transitions",
+          "Original full 95 input muscles retained in source; native body/default-finger subset only; clip-driven finger pack not certified",
+          "Native loop-pose correction/blend and dynamic IK globals not reproduced; wrap is parent/application policy",
+          "Bounds are five sampled source poses, not swept collision bounds"
+        ],
+        "matrixPolicy": "left sample hold at original sample grid; app playback policy, no interpolated matrices",
+        "phase": 0.26431985618546605,
+        "phaseProvenance": "application-authored",
+        "gpuResources": 0,
+        "originalWeightedSkinRestored": true,
+        "envelope": {
+          "min": [
+            -0.2609343863440322,
+            0.2652152943899963,
+            -0.4167471505688984
+          ],
+          "max": [
+            0.28527508953949826,
+            1.8038451133342701,
+            0.38773752134928097
+          ],
+          "body": {
+            "min": [
+              -0.2609343863440322,
+              0.2652152943899963,
+              -0.4167471505688984
+            ],
+            "max": [
+              0.28527508953949826,
+              1.8038451133342701,
+              0.38773752134928097
+            ]
+          },
+          "space": "export-local",
+          "coverage": "conservative-positive-weight-envelope-at-every-emitted-source-frame",
+          "frames": 260,
+          "continuousAnimatorClaim": false
+        },
+        "wrapSeamMaxVertexDisplacement": 0.00005317394582242339,
+        "normals": "regenerated-from-restored-source-positions"
+      }
+    }
+  ],
+  "cleanup": {
+    "rendererBaseline": {
+      "geometries": 0,
+      "textures": 1
+    },
+    "provider": {
+      "templates": 0,
+      "activeLeases": 0,
+      "loading": 0,
+      "acquiring": 0,
+      "loadHighWater": 1,
+      "maxTemplates": 0,
+      "retainedBytes": 0,
+      "maxBytes": 402653184,
+      "animatedTemplates": 0,
+      "animatedLeases": 0,
+      "destroyed": true,
+      "idlePayload": {
+        "models": 0,
+        "bytes": 0,
+        "loads": 4,
+        "maxBytes": 134217728,
+        "activeLeases": 0,
+        "gpuResources": 0,
+        "concurrentLoads": 1,
+        "recoveredCycles": {
+          "models": 0,
+          "bytes": 0,
+          "loads": 2,
+          "maxBytes": 33554432,
+          "activeLeases": 0,
+          "gpuResources": 0,
+          "concurrentLoads": 1
+        },
+        "recoveredSkins": {
+          "models": 0,
+          "bytes": 0,
+          "maxBytes": 8388608,
+          "loads": 2,
+          "leases": 0,
+          "concurrentLoads": 1,
+          "gpuResources": 0
+        },
+        "destroyed": true,
+        "allowLoopSeams": false
+      },
+      "totalBudgetBytes": 536870912,
+      "estimatedCombinedBytes": 0
+    },
+    "gpu": {
+      "geometries": 0,
+      "textures": 1
+    }
+  },
+  "errors": [],
+  "blocked": [],
+  "requests": 39,
+  "qualification": "Original weighted skin/local source cycles and textures; authored display lights/camera/regenerated normals; no whole Animator/FSM/finger/native-lighting claim; renderer-owned DFG LUT retained to renderer/context teardown"
+}

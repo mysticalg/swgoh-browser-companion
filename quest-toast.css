@@ -1,0 +1,24 @@
+/* Lossless native crop files and unconverted native font bytes. No procedural frame substitute. */
+@font-face{font-family:SWGoHToastTrade;src:url('./assets/quest-toast-native/fonts/TradeGothicLTCom-BdCn20.ttf') format('truetype');font-weight:700;font-display:block}
+@font-face{font-family:SWGoHToastFutura;src:url('./assets/quest-toast-native/fonts/FuturaCom-Bold.ttf') format('truetype');font-weight:700;font-display:block}
+#cantinaquesttoasts{position:fixed;right:18px;top:112px;z-index:9;display:grid;gap:calc(8px * var(--quest-toast-scale,1));width:min(410px,calc(100vw - 40px));pointer-events:none;contain:layout style}
+#cantinaquesttoasts[hidden]{display:none}
+#cantinaquesttoasts .questtoastslot{height:calc(142px * var(--quest-toast-scale,1));position:relative;min-width:0}
+#cantinaquesttoasts .questtoast{position:absolute;right:0;top:0;width:410px;height:142px;box-sizing:border-box;transform:scale(var(--quest-toast-scale,1)) translateX(var(--quest-toast-x,0px));transform-origin:top right;font:700 18px/1 SWGoHToastTrade,sans-serif;color:white;isolation:isolate}
+#cantinaquesttoasts .questtoastvisual{position:absolute;inset:0}
+#cantinaquesttoasts .questtoastnative{position:absolute;display:block;box-sizing:border-box;border-style:solid;border-color:transparent;border-image-repeat:stretch;pointer-events:none}
+#cantinaquesttoasts .questtoastnative[hidden],#cantinaquesttoasts [hidden]{display:none!important}
+#cantinaquesttoasts .questtoaststandard{z-index:1}
+#cantinaquesttoasts .questtoastcompleted{z-index:2}
+#cantinaquesttoasts .questtoastcheck{z-index:3;border:0}
+#cantinaquesttoasts .questtoastframe,#cantinaquesttoasts .questtoastfull{z-index:4}
+#cantinaquesttoasts .questtoastfillclip{position:absolute;display:block;z-index:6;overflow:hidden}
+#cantinaquesttoasts .questtoastfill{z-index:6}
+#cantinaquesttoasts .questtoastburst{z-index:10}
+#cantinaquesttoasts .questtoasttitle{display:block;position:absolute;left:32px;top:20px;width:354px;height:40px;z-index:4;font:700 24px/1 SWGoHToastTrade,sans-serif;font-synthesis:none;margin:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere}
+#cantinaquesttoasts .questtoastdescription{position:absolute;left:32px;top:88px;width:282px;min-height:18px;max-height:43px;z-index:4;font:700 18px/1.1 SWGoHToastTrade,sans-serif;font-synthesis:none;margin:0;color:rgb(155,255,255);overflow:hidden;overflow-wrap:anywhere}
+#cantinaquesttoasts .questtoastcount{position:absolute;right:32px;top:88px;width:64px;height:20px;z-index:4;text-align:right;white-space:nowrap;font:700 20px/1 SWGoHToastTrade,sans-serif;font-synthesis:none;font-variant-numeric:tabular-nums}
+/* Account context is a clearly separated local extension, not a recovered native corner widget. */
+#cantinaquesttoasts .questtoastcorner{position:absolute;top:3px;right:30px;max-width:350px;z-index:11;color:#b9e8ef;font:700 14px/1 SWGoHToastTrade,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){#cantinaquesttoasts{right:16px}}
+@media(prefers-reduced-motion:reduce){#cantinaquesttoasts .questtoast{transform:scale(var(--quest-toast-scale,1))}}

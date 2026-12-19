@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Original Campaign glow pass fixture</title><style>body{margin:0;background:#17151c}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../fixture/vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {createModernCantinaRoom} from '../cantina-modern-runtime/room.mjs';
+import {loadEngineInputCatalogue,createModernEngineInputs,RUNTIME_COMMIT} from '../cantina-modern-engine-globals/inputs.mjs';
+import {attachModernLightingFx,loadModernLightingFxCatalogue} from './effects.mjs';
+const base=new URL('../../',import.meta.url),resolveAsset=path=>new URL(path,base);
+try{
+ const globals=await loadEngineInputCatalogue({resolveAsset}),room=await createModernCantinaRoom({THREE,resolveAsset,nativeGlobals:createModernEngineInputs(globals,{runtimeCommit:RUNTIME_COMMIT,fogProfile:'scene-authored'}).nativeGlobals});
+ const catalogue=await loadModernLightingFxCatalogue({resolveAsset}),scene=new THREE.Scene();scene.add(room.root);
+ const camera=room.getCameras().find(c=>c.id==='review-arc10').camera;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x17151c);document.body.append(renderer.domElement);
+ function render(){room.update(0);renderer.render(scene,camera);}render();
+ window.fixture={ready:true,THREE,room,scene,camera,renderer,render,resolveAsset,catalogue,attachModernLightingFx};
+}catch(error){window.fixture={ready:false,error:String(error)};throw error;}
+</script>

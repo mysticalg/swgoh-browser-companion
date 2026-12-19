@@ -1,0 +1,1984 @@
+{
+  "modelKey": "astromech_r5d4",
+  "modelSha256": "7147122d91783721e80a76845d0f84e145a1fd00f12b53ef38e74888e7d0af86",
+  "poseSha256": "73d70ea7938ef45e6501bfa5bf8746cef8c2ab1f53008271db15a6b27ebfcdb2",
+  "ownAnimatorVerified": true,
+  "animator": "unit.char_astromech_r5d4_pre",
+  "avatarPathId": "-7820008850128044947",
+  "avatarTreeSha256": "b04900ef353b2d7178aab6d989161c311611cf39ec96bb461ec01d2c52b16583",
+  "controllerPathId": "5189802734066165170",
+  "controllerTreeSha256": "b4936409d208ee27b9a0bc487b0b141b16acf2dc873967003d2244a644095697",
+  "clipPathId": "5781532758017983745",
+  "clipAssetsFile": "CAB-e766f489e82ebf720c3ef6bc55d1a252",
+  "clipName": "gen_astromech_bt1_idle",
+  "clipTreeSha256": "b088d9fd1cfe3f7f2919b87f46a7144d9e42a90f616d6b267be0a7f7b5b21af3",
+  "legacyHumanoid": false,
+  "states": [
+    {
+      "name": "Idle",
+      "feetIK": true,
+      "speed": 1.0
+    }
+  ],
+  "sourceTime": 0,
+  "sourceZero": {
+    "method": "Original streamed keys exactly at zero/held constants; native-proved float32 dense branch; no interpolation reconstruction",
+    "body": {
+      "t": {
+        "x": 9.613061457969252e-09,
+        "y": 0.6400983333587646,
+        "z": 0.07690000534057617
+      },
+      "q": {
+        "x": -0.0,
+        "y": -0.0,
+        "z": 1.4551915228366852e-11,
+        "w": 1.0000001192092896
+      },
+      "s": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      }
+    },
+    "muscles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "goals": [
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      {
+        "t": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "q": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1
+        },
+        "s": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    ],
+    "direct": [
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "position",
+        "value": [
+          9.613061457969252e-09,
+          0.6400983333587646,
+          0.07690000534057617
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost",
+        "bone": "TorsoMidFootRIG_deletePost",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost/MiddleFootRIG_deletePost",
+        "bone": "MiddleFootRIG_deletePost",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "position",
+        "value": [
+          9.619983032393975e-09,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.02556767128407955,
+          0.1397004872560501
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "position",
+        "value": [
+          8.131516293641283e-20,
+          -0.28186294436454773,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/RightChestgunsJNT",
+        "bone": "RightChestgunsJNT",
+        "property": "position",
+        "value": [
+          0.22196198999881744,
+          -0.2046002298593521,
+          0.09193989634513855
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "quaternion",
+        "value": [
+          -0.26001569628715515,
+          -0.0008518111426383257,
+          -0.00022937382163945585,
+          0.9656040072441101
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost",
+        "bone": "TorsoMidFootRIG_deletePost",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost/MiddleFootRIG_deletePost",
+        "bone": "MiddleFootRIG_deletePost",
+        "property": "quaternion",
+        "value": [
+          0.2600158154964447,
+          -0.0,
+          -0.0,
+          0.9656043648719788
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "quaternion",
+        "value": [
+          0.5024722814559937,
+          3.88870580181333e-09,
+          2.5887096910537366e-09,
+          0.8645933270454407
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "quaternion",
+        "value": [
+          -0.2603815197944641,
+          0.0,
+          -0.0,
+          0.965505838394165
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "quaternion",
+        "value": [
+          0.2600158154964447,
+          -0.0,
+          -0.0,
+          0.9656043648719788
+        ]
+      },
+      {
+        "path": "RootJNT/RightChestgunsJNT",
+        "bone": "RightChestgunsJNT",
+        "property": "quaternion",
+        "value": [
+          0.958142876625061,
+          -1.7530233581044402e-17,
+          0.2862904369831085,
+          5.866933342743019e-17
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost",
+        "bone": "TorsoMidFootRIG_deletePost",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost/MiddleFootRIG_deletePost",
+        "bone": "MiddleFootRIG_deletePost",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/RightChestgunsJNT",
+        "bone": "RightChestgunsJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "unresolvedDirect": [
+      {
+        "pathCrc": 2996591274,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2632680014,
+        "attribute": 1,
+        "value": [
+          -0.29559746384620667,
+          -0.2354879528284073,
+          -3.914612634048353e-09
+        ]
+      },
+      {
+        "pathCrc": 960402831,
+        "attribute": 1,
+        "value": [
+          0.29382455348968506,
+          -0.23548822104930878,
+          -3.914612634048353e-09
+        ]
+      },
+      {
+        "pathCrc": 2996591274,
+        "attribute": 1,
+        "value": [
+          -5.421010862427522e-20,
+          0.1289070099592209,
+          0.0
+        ]
+      },
+      {
+        "pathCrc": 2852332467,
+        "attribute": 1,
+        "value": [
+          -0.12335988879203796,
+          0.08941183239221573,
+          -0.0231678057461977
+        ]
+      },
+      {
+        "pathCrc": 2929025809,
+        "attribute": 1,
+        "value": [
+          -2.7755575615628914e-17,
+          0.12659043073654175,
+          -0.057159747928380966
+        ]
+      },
+      {
+        "pathCrc": 3440000589,
+        "attribute": 1,
+        "value": [
+          -0.0,
+          0.16842377185821533,
+          0.02146587148308754
+        ]
+      },
+      {
+        "pathCrc": 1952101254,
+        "attribute": 1,
+        "value": [
+          0.16455398499965668,
+          0.1304827630519867,
+          -0.11905700713396072
+        ]
+      },
+      {
+        "pathCrc": 2372388528,
+        "attribute": 1,
+        "value": [
+          -0.16455355286598206,
+          0.1304825246334076,
+          -0.11905701458454132
+        ]
+      },
+      {
+        "pathCrc": 1396594309,
+        "attribute": 1,
+        "value": [
+          0.14870919287204742,
+          0.14790861308574677,
+          -0.02316780388355255
+        ]
+      },
+      {
+        "pathCrc": 4075672965,
+        "attribute": 1,
+        "value": [
+          1.1102230246251565e-16,
+          -0.061364516615867615,
+          0.04428382217884064
+        ]
+      },
+      {
+        "pathCrc": 1025499994,
+        "attribute": 1,
+        "value": [
+          -0.0,
+          -0.10259192436933517,
+          -0.059093233197927475
+        ]
+      },
+      {
+        "pathCrc": 3067286943,
+        "attribute": 1,
+        "value": [
+          -1.923996606478795e-08,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "pathCrc": 2258705158,
+        "attribute": 1,
+        "value": [
+          -1.923996606478795e-08,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "pathCrc": 2181233833,
+        "attribute": 1,
+        "value": [
+          -0.22196198999881744,
+          -0.20459996163845062,
+          0.09193991869688034
+        ]
+      },
+      {
+        "pathCrc": 2632680014,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 960402831,
+        "attribute": 2,
+        "value": [
+          1.0,
+          -0.0,
+          0.0,
+          6.123234262925839e-17
+        ]
+      },
+      {
+        "pathCrc": 2852332467,
+        "attribute": 2,
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2929025809,
+        "attribute": 2,
+        "value": [
+          0.7163145542144775,
+          0.0,
+          0.0,
+          0.697777509689331
+        ]
+      },
+      {
+        "pathCrc": 3440000589,
+        "attribute": 2,
+        "value": [
+          0.5258539915084839,
+          -0.0,
+          -0.0,
+          0.8505748510360718
+        ]
+      },
+      {
+        "pathCrc": 1952101254,
+        "attribute": 2,
+        "value": [
+          0.9550622701644897,
+          0.1550128012895584,
+          -0.2515562176704407,
+          -0.023380504921078682
+        ]
+      },
+      {
+        "pathCrc": 2372388528,
+        "attribute": 2,
+        "value": [
+          0.023380490019917488,
+          -0.2515562176704407,
+          -0.1550128012895584,
+          0.9550622701644897
+        ]
+      },
+      {
+        "pathCrc": 1396594309,
+        "attribute": 2,
+        "value": [
+          0.6367823481559753,
+          0.771043598651886,
+          -8.221131386844053e-18,
+          -8.620447533598107e-17
+        ]
+      },
+      {
+        "pathCrc": 4075672965,
+        "attribute": 2,
+        "value": [
+          0.5177939534187317,
+          -0.0,
+          -0.0,
+          0.8555053472518921
+        ]
+      },
+      {
+        "pathCrc": 1025499994,
+        "attribute": 2,
+        "value": [
+          -0.043585605919361115,
+          0.0,
+          -0.0,
+          0.999049723148346
+        ]
+      },
+      {
+        "pathCrc": 3067286943,
+        "attribute": 2,
+        "value": [
+          0.5024722814559937,
+          -0.0,
+          -0.0,
+          0.8645933270454407
+        ]
+      },
+      {
+        "pathCrc": 2258705158,
+        "attribute": 2,
+        "value": [
+          0.5024722814559937,
+          -0.0,
+          -0.0,
+          0.8645933270454407
+        ]
+      },
+      {
+        "pathCrc": 2181233833,
+        "attribute": 2,
+        "value": [
+          0.0,
+          0.2862904369831085,
+          -0.0,
+          0.958142876625061
+        ]
+      },
+      {
+        "pathCrc": 2632680014,
+        "attribute": 3,
+        "value": [
+          0.19177314639091492,
+          0.7023574709892273,
+          0.18014726042747498
+        ]
+      },
+      {
+        "pathCrc": 960402831,
+        "attribute": 3,
+        "value": [
+          0.1818980574607849,
+          0.5798195004463196,
+          0.5798195004463196
+        ]
+      },
+      {
+        "pathCrc": 2996591274,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2852332467,
+        "attribute": 3,
+        "value": [
+          0.6239495277404785,
+          0.6239495277404785,
+          0.6239495277404785
+        ]
+      },
+      {
+        "pathCrc": 2929025809,
+        "attribute": 3,
+        "value": [
+          0.4295080304145813,
+          0.4295080304145813,
+          0.4295080304145813
+        ]
+      },
+      {
+        "pathCrc": 3440000589,
+        "attribute": 3,
+        "value": [
+          0.2956604063510895,
+          0.2956604063510895,
+          0.2956604063510895
+        ]
+      },
+      {
+        "pathCrc": 1952101254,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2372388528,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 1396594309,
+        "attribute": 3,
+        "value": [
+          1.0354688167572021,
+          0.7315457463264465,
+          0.6165522933006287
+        ]
+      },
+      {
+        "pathCrc": 4075672965,
+        "attribute": 3,
+        "value": [
+          1.0354688167572021,
+          0.7315457463264465,
+          0.6165522933006287
+        ]
+      },
+      {
+        "pathCrc": 1025499994,
+        "attribute": 3,
+        "value": [
+          0.3227125108242035,
+          0.20040398836135864,
+          0.21860626339912415
+        ]
+      },
+      {
+        "pathCrc": 3067286943,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2258705158,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "pathCrc": 2181233833,
+        "attribute": 3,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  "nativeEvaluation": {
+    "method": "Original direct-bone source local TRS at exact zero; root normalization must be preserved separately",
+    "bones": [
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "position",
+        "value": [
+          9.613061457969252e-09,
+          0.6400983333587646,
+          0.07690000534057617
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost",
+        "bone": "TorsoMidFootRIG_deletePost",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost/MiddleFootRIG_deletePost",
+        "bone": "MiddleFootRIG_deletePost",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "position",
+        "value": [
+          9.619983032393975e-09,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "position",
+        "value": [
+          -9.619983032393975e-09,
+          0.02556767128407955,
+          0.1397004872560501
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "position",
+        "value": [
+          8.131516293641283e-20,
+          -0.28186294436454773,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "position",
+        "value": [
+          -0.0,
+          -0.5656806230545044,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "position",
+        "value": [
+          -0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "path": "RootJNT/RightChestgunsJNT",
+        "bone": "RightChestgunsJNT",
+        "property": "position",
+        "value": [
+          0.22196198999881744,
+          -0.2046002298593521,
+          0.09193989634513855
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "quaternion",
+        "value": [
+          -0.26001569628715515,
+          -0.0008518111426383257,
+          -0.00022937382163945585,
+          0.9656040072441101
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost",
+        "bone": "TorsoMidFootRIG_deletePost",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost/MiddleFootRIG_deletePost",
+        "bone": "MiddleFootRIG_deletePost",
+        "property": "quaternion",
+        "value": [
+          0.2600158154964447,
+          -0.0,
+          -0.0,
+          0.9656043648719788
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "quaternion",
+        "value": [
+          0.5024722814559937,
+          3.88870580181333e-09,
+          2.5887096910537366e-09,
+          0.8645933270454407
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "quaternion",
+        "value": [
+          -0.2603815197944641,
+          0.0,
+          -0.0,
+          0.965505838394165
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "quaternion",
+        "value": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "quaternion",
+        "value": [
+          0.2600158154964447,
+          -0.0,
+          -0.0,
+          0.9656043648719788
+        ]
+      },
+      {
+        "path": "RootJNT/RightChestgunsJNT",
+        "bone": "RightChestgunsJNT",
+        "property": "quaternion",
+        "value": [
+          0.958142876625061,
+          -1.7530233581044402e-17,
+          0.2862904369831085,
+          5.866933342743019e-17
+        ]
+      },
+      {
+        "path": "RootJNT",
+        "bone": "RootJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost",
+        "bone": "TorsoMidFootRIG_deletePost",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/TorsoMidFootRIG_deletePost/MiddleFootRIG_deletePost",
+        "bone": "MiddleFootRIG_deletePost",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT",
+        "bone": "ArmsRotOuterJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/ArmsRotOuterJNT/LeftRightFeetJNT",
+        "bone": "LeftRightFeetJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT",
+        "bone": "armPivotOneJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/armPivotOneJNT/armPivotTwoJNT",
+        "bone": "armPivotTwoJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul",
+        "bone": "midLeg_OffsetNul",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND",
+        "bone": "r2WheelMountBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/midLeg_OffsetNul/r2WheelMountBND/r2WheelBND",
+        "bone": "r2WheelBND",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "path": "RootJNT/RightChestgunsJNT",
+        "bone": "RightChestgunsJNT",
+        "property": "scale",
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "completeDirectBindings": false
+  },
+  "clipCandidates": [
+    {
+      "pathId": "5781532758017983745",
+      "treeSha256": "b088d9fd1cfe3f7f2919b87f46a7144d9e42a90f616d6b267be0a7f7b5b21af3"
+    }
+  ],
+  "originalSkinInputs": [
+    {
+      "renderer": "r5d4_mesh",
+      "meshPathId": "-7893443762429869875",
+      "originalPositionsSha256": "9b9c35ea0ba891d81914a60d053d7c498f94ed50209e6362514064b88b33cdae",
+      "originalNormalsSha256": "129a970bfc3735c62a8db54415bbd59488b34fc609916edb748d67f25ac02dd5",
+      "sourcePositionRecoveryMaxError": 8.747068758196974e-08,
+      "bones": [
+        {
+          "name": "RootJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.0,
+            0.3867474523082777,
+            0.9221856677030402,
+            0.0,
+            9.619983032393975e-09,
+            0.6800507307052612,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "ArmsRotOuterJNT",
+          "referenceActorMatrix": [
+            1.0,
+            1.2494320403794746e-09,
+            -6.398021817601069e-09,
+            0.0,
+            1.249431909923716e-09,
+            0.926530074943139,
+            0.3762206942953003,
+            0.0,
+            6.398021851101073e-09,
+            -0.3762206942953003,
+            0.926530074943139,
+            0.0,
+            0.0,
+            0.6800507307052612,
+            3.914612634048353e-09,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.7212152481079102,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "LeftRightFeetJNT",
+          "referenceActorMatrix": [
+            1.0,
+            1.2494320403794746e-09,
+            -6.398021817601069e-09,
+            0.0,
+            -1.2494322875108036e-09,
+            0.9999999992748014,
+            -4.608614709161035e-08,
+            0.0,
+            6.398021803797636e-09,
+            4.608614708574456e-08,
+            0.9999999992748015,
+            0.0,
+            8.913203611124147e-09,
+            0.1559306206326897,
+            -0.21282075284035112,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "RightLegGunDoorJNT",
+          "referenceActorMatrix": [
+            1.0,
+            1.2494320403794746e-09,
+            -6.398021817601069e-09,
+            0.0,
+            -1.2494319099237153e-09,
+            -0.926530074943139,
+            -0.3762206942953002,
+            0.0,
+            -6.398021851101073e-09,
+            0.3762206942953002,
+            -0.926530074943139,
+            0.0,
+            0.32107400887050386,
+            0.6272912172093571,
+            -0.021423182772749422,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.0,
+            1.2246468525851679e-16,
+            0.0,
+            -0.0,
+            -1.2246468525851679e-16,
+            -1.0,
+            0.0,
+            -0.3210740089416504,
+            0.664272129535675,
+            -8.134987143491556e-17,
+            1.0
+          ]
+        },
+        {
+          "name": "LeftLegGunDoorJNT",
+          "referenceActorMatrix": [
+            1.0,
+            1.2494320403794746e-09,
+            -6.398021817601069e-09,
+            0.0,
+            1.249431909923716e-09,
+            0.926530074943139,
+            0.3762206942953003,
+            0.0,
+            6.398021851101073e-09,
+            -0.3762206942953003,
+            0.926530074943139,
+            0.0,
+            -0.3210737109895727,
+            0.6272914718249561,
+            -0.021423074950957913,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.3210737109184265,
+            -0.6642723679542542,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "NeckRotateJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.0,
+            0.3867474523082777,
+            0.9221856677030402,
+            0.0,
+            9.619983032393975e-09,
+            0.7989269277561077,
+            -0.04985445377179382,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.8501222133636475,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "r2WheelBND",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9999999975838456,
+            -2.1856230120952702e-17,
+            0.0,
+            0.0,
+            -2.1856230120952702e-17,
+            0.9999999975838456,
+            0.0,
+            9.619983032393975e-09,
+            0.1583881676270713,
+            0.21877554370110136,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -9.619983032393975e-09,
+            -0.15553461015224457,
+            -3.914612634048353e-09,
+            1.0
+          ]
+        },
+        {
+          "name": "RightChestgunsJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.0,
+            0.3867474523082777,
+            0.9221856677030402,
+            0.0,
+            0.14885207482555707,
+            0.6715808833440039,
+            0.21639574395129668,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.14885208010673523,
+            -0.6297139525413513,
+            -0.19628135859966278,
+            1.0
+          ]
+        },
+        {
+          "name": "ChestGunsJNT_ctrl",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.0,
+            0.3867474523082777,
+            0.9221856677030402,
+            0.0,
+            0.09958310642221768,
+            0.6075174935579474,
+            0.06394431052202638,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.09958310425281525,
+            -0.6295958161354065,
+            -0.030916482210159302,
+            1.0
+          ]
+        },
+        {
+          "name": "HeadRotateJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.0,
+            0.3867474523082777,
+            0.9221856677030402,
+            0.0,
+            0.0,
+            0.8748005461566091,
+            -0.08163927610003335,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.0,
+            -0.9323844909667969,
+            -3.24249267578125e-05,
+            1.0
+          ]
+        },
+        {
+          "name": "antennaJNT",
+          "referenceActorMatrix": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.0,
+            0.3867474523082777,
+            0.9221856677030402,
+            0.0,
+            0.022534696385264397,
+            1.0033281630271542,
+            -0.04248847127351359,
+            1.0
+          ],
+          "originalBindMatrix": [
+            1.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            -0.022534696385264397,
+            -1.0357693433761597,
+            -0.08584446460008621,
+            1.0
+          ]
+        },
+        {
+          "name": "antennaCoverJNT",
+          "referenceActorMatrix": [
+            0.9678587620764918,
+            -0.09726480655313935,
+            -0.2319245027727208,
+            0.0,
+            0.0,
+            0.9221856677030402,
+            -0.3867474523082777,
+            0.0,
+            0.25149436918749046,
+            0.3743169104273267,
+            0.8925454787477475,
+            0.0,
+            0.01502954587340355,
+            1.145161062821037,
+            -0.1342009758722253,
+            1.0
+          ],
+          "originalBindMatrix": [
+            0.9678587317466736,
+            -1.133639138782619e-19,
+            0.2514943778514862,
+            0.0,
+            -1.585140930731282e-34,
+            1.0,
+            4.507612180652327e-19,
+            0.0,
+            -0.2514943778514862,
+            -4.362732013351547e-19,
+            0.9678587317466736,
+            0.0,
+            -0.0004321052401792258,
+            -1.2020351886749268,
+            -0.05809803307056427,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "skinLimit": "Current GLB uses baked vertices/inverse-reference matrices. Native dynamic deformation is not certified until original skin is restored; source inputs above support per-vertex weighted-matrix unbake.",
+  "legacyFirstKeySnapshot": [
+    {
+      "bone": "RootJNT",
+      "property": "quaternion",
+      "value": [
+        -0.2600157,
+        -0.0008518,
+        -0.0002294,
+        0.965604
+      ]
+    },
+    {
+      "bone": "ArmsRotOuterJNT",
+      "property": "quaternion",
+      "value": [
+        0.5024723,
+        0,
+        0,
+        0.8645933
+      ]
+    },
+    {
+      "bone": "LeftRightFeetJNT",
+      "property": "quaternion",
+      "value": [
+        -0.2603815,
+        0,
+        0,
+        0.9655058
+      ]
+    },
+    {
+      "bone": "midLeg_OffsetNul",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelMountBND",
+      "property": "quaternion",
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelBND",
+      "property": "quaternion",
+      "value": [
+        0.2600158,
+        0,
+        0,
+        0.9656044
+      ]
+    },
+    {
+      "bone": "RightChestgunsJNT",
+      "property": "quaternion",
+      "value": [
+        0.9581429,
+        0,
+        0.2862904,
+        0
+      ]
+    },
+    {
+      "bone": "RootJNT",
+      "property": "position",
+      "value": [
+        0,
+        0.6400983,
+        0.0769
+      ]
+    },
+    {
+      "bone": "ArmsRotOuterJNT",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "LeftRightFeetJNT",
+      "property": "position",
+      "value": [
+        0,
+        -0.5656806,
+        0
+      ]
+    },
+    {
+      "bone": "midLeg_OffsetNul",
+      "property": "position",
+      "value": [
+        0,
+        -0.5656806,
+        0
+      ]
+    },
+    {
+      "bone": "r2WheelMountBND",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "r2WheelBND",
+      "property": "position",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bone": "RightChestgunsJNT",
+      "property": "position",
+      "value": [
+        0.221962,
+        -0.2046002,
+        0.0919399
+      ]
+    },
+    {
+      "bone": "RootJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "ArmsRotOuterJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "LeftRightFeetJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "midLeg_OffsetNul",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelMountBND",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "r2WheelBND",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "bone": "RightChestgunsJNT",
+      "property": "scale",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

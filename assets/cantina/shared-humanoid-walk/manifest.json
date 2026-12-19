@@ -1,0 +1,2361 @@
+{
+  "schema": "shared-humanoid-walk/1",
+  "base": "6b6243d88c83219cfa6a14901549983d76f5633d",
+  "definition": "THEMANDALORIAN",
+  "modelKey": "mandalorian",
+  "prefab": "unit.char_mandalorian_pre",
+  "model": {
+    "path": "assets/cantina/mandalorian-locomotion/mandalorian.glb",
+    "sha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20"
+  },
+  "source": {
+    "bundle": "char_mandalorian_pre",
+    "bundleSha256": "5ffc55905af3a99e4aa37fd8d8cd0d55fd705ad58f5e9415d4ea438b7c87351c",
+    "animator": "unit.char_mandalorian_pre",
+    "avatar": "-1418653098093040224",
+    "avatarSha256": "be0263ba487c47458b5a97d3fd9014c85efd6a75093033126a0a963941a7f5f3",
+    "controller": "3161179701736615174",
+    "controllerTreeSha256": "851c8cf46e1978d64745f5eb7d7fe596b456126d79d12f33578ba0ce427c9803",
+    "controllerClips": [
+      {
+        "name": "hmn_hurt_idle",
+        "pathId": "8095517517281013844",
+        "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19"
+      },
+      {
+        "name": "hmn_pst_mandalorian_idle",
+        "pathId": "-7317484289143856621",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_run",
+        "pathId": "-5257989826055437004",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_hipshot",
+        "pathId": "6125611116953311678",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_homescreen_idle",
+        "pathId": "7887617724267976189",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_dth_01",
+        "pathId": "-1414035757376003321",
+        "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19"
+      },
+      {
+        "name": "hmn_pst_mandalorian_shockstrike_end",
+        "pathId": "8958804373803576407",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_disintegrate",
+        "pathId": "-5408353076105634812",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_pst_mandalorian_shockstrike_start",
+        "pathId": "-1332351239388767775",
+        "assetsFile": "CAB-fa99d5bda3a17ec3aeed72c29bd2ca59"
+      },
+      {
+        "name": "hmn_hit_01",
+        "pathId": "-6234430718897645586",
+        "assetsFile": "CAB-a9c7a4e1290c491a6f9463783fb7ed19"
+      }
+    ],
+    "hasNativeSlowWalk": false,
+    "homeTransitions": [
+      {
+        "label": "Idle -> Homescreen Idle",
+        "sourceState": "Idle",
+        "sourceStateSpeed": 1,
+        "raw": {
+          "m_ConditionConstantArray": [
+            {
+              "data": {
+                "m_ConditionMode": 1,
+                "m_EventID": 1056518016,
+                "m_EventThreshold": 0,
+                "m_ExitTime": 0
+              }
+            }
+          ],
+          "m_DestinationState": 3,
+          "m_FullPathID": 507619474,
+          "m_ID": 256171660,
+          "m_UserID": 0,
+          "m_TransitionDuration": 0.0165135245770216,
+          "m_TransitionOffset": 0,
+          "m_ExitTime": 0.8999999761581421,
+          "m_HasExitTime": false,
+          "m_HasFixedDuration": false,
+          "m_InterruptionSource": 0,
+          "m_OrderedInterruption": true,
+          "m_CanTransitionToSelf": false
+        },
+        "conditions": [
+          {
+            "parameter": "HomeScreenIdle",
+            "raw": {
+              "m_ConditionMode": 1,
+              "m_EventID": 1056518016,
+              "m_EventThreshold": 0,
+              "m_ExitTime": 0
+            }
+          }
+        ]
+      },
+      {
+        "label": "Homescreen Idle -> Idle",
+        "sourceState": "Homescreen Idle",
+        "sourceStateSpeed": 1,
+        "raw": {
+          "m_ConditionConstantArray": [
+            {
+              "data": {
+                "m_ConditionMode": 1,
+                "m_EventID": 2081823275,
+                "m_EventThreshold": 0,
+                "m_ExitTime": 0
+              }
+            }
+          ],
+          "m_DestinationState": 0,
+          "m_FullPathID": 2787621051,
+          "m_ID": 3812473336,
+          "m_UserID": 0,
+          "m_TransitionDuration": 0.021208563819527626,
+          "m_TransitionOffset": 0.010456585325300694,
+          "m_ExitTime": 0.8999999761581421,
+          "m_HasExitTime": false,
+          "m_HasFixedDuration": false,
+          "m_InterruptionSource": 0,
+          "m_OrderedInterruption": true,
+          "m_CanTransitionToSelf": false
+        },
+        "conditions": [
+          {
+            "parameter": "Idle",
+            "raw": {
+              "m_ConditionMode": 1,
+              "m_EventID": 2081823275,
+              "m_EventThreshold": 0,
+              "m_ExitTime": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sharedWalk": {
+    "name": "hmn_barpatron_walk",
+    "poseFileSha256": "5b63f5f52651f08dd40b73f64b101ab8bab927f857c9d3954a495b995b71b6a1",
+    "originalClipTreeFileSha256": "e0db4eb3208104fde7b5af7183296b25bd0439781538e81bf10f0afe3b69158a",
+    "ownControllerMembershipRequired": false,
+    "nativeSharedHumanoidRetarget": true,
+    "nativeOwnWalk": false
+  },
+  "files": {
+    "walk": {
+      "path": "assets/cantina/mandalorian-locomotion/walk.json",
+      "sha256": "5b63f5f52651f08dd40b73f64b101ab8bab927f857c9d3954a495b995b71b6a1"
+    },
+    "idle": {
+      "path": "assets/cantina/mandalorian-locomotion/idle.json",
+      "sha256": "86f451570bef9b9f7bc2c085dc446cfca12744872b82c22da621c50960f3310b"
+    },
+    "native_run": {
+      "path": "assets/cantina/mandalorian-locomotion/native_run.json",
+      "sha256": "b1694addbf083ad1d9f69b3bac3aee02b931fc950d05b8766fa1caa491ce385e"
+    },
+    "enter_0": {
+      "path": "assets/cantina/shared-humanoid-walk/enter_0.json",
+      "sha256": "e30d940a4fc69bbe0f78555c6c793d7b420eaf5a083e74dd91d7871d2f6fd5a9"
+    },
+    "enter_1": {
+      "path": "assets/cantina/shared-humanoid-walk/enter_1.json",
+      "sha256": "a708473e08254e06f826888f0411daa24b4bd93c5588214c33d723fe40cb8457"
+    },
+    "enter_2": {
+      "path": "assets/cantina/shared-humanoid-walk/enter_2.json",
+      "sha256": "fd26de717edee050836862c1a241d24c648ef334922fa0e2780124664e5c18a7"
+    },
+    "enter_3": {
+      "path": "assets/cantina/shared-humanoid-walk/enter_3.json",
+      "sha256": "1b6a0617fa3a0349409c3b664d1ae57f973371001032a89f742dd8896118b62d"
+    },
+    "exit": {
+      "path": "assets/cantina/shared-humanoid-walk/exit.json",
+      "sha256": "c49d62ce06ee6dc355b532f0a1a9025f7affd8921db6f12004c4db30df9bd5f7"
+    }
+  },
+  "dependencies": {
+    "assets/cantina/mandalorian-locomotion/manifest.json": "deaee3d2aff4a6cb2f991c16d5dae49d29bdb94b3bdd70c03b362833f7433a51",
+    "assets/cantina/mandalorian-locomotion/source/avatar.json": "2a05008dc9477fa83cef25f74f9abe253e5aa23bfbc5c376e371578e6faa3d93",
+    "assets/cantina/mandalorian-locomotion/source/native-skin.json": "b235429dd0af196775184c3b648d089ecc13ceaa909d71c5024aa542998d6be8",
+    "assets/cantina/mandalorian-locomotion/source/idle-curves.json": "84362788e4cf7e8d2f53a36a3269f5c12f0f4017407957d2d67aefc17e5af383",
+    "assets/cantina/mandalorian-locomotion/source/walk-curves.json": "e61dfc6cd2e0f80bc773e7c220353e2975d4cd49208440c5e0c93b1ddd0ab2bc",
+    "tools/export_cantina_mandalorian_locomotion.py": "525d957601737734bf355322b5441c6593ed009728a8fb1c8d4c7e89dd935d7a",
+    "tools/convert_cantina_mandalorian_locomotion.mjs": "0db297fdcc112857ca4cf92f4a638cb524958a2a1faef7215d5aacc095e2e239",
+    "tools/owned-pose-rig.mjs": "a462adf3e2e8ace353857f1ed6cd2e8bc68f8aeb13ec660acad1903ec8bd6d08",
+    "assets/cantina/mandalorian-motion/source/walk-clip.json": "e0db4eb3208104fde7b5af7183296b25bd0439781538e81bf10f0afe3b69158a",
+    "assets/cantina/mandalorian-motion/source/idle-clip.json": "f13ee923f7ffa9673743684d388e14ccc0987e5e2ea25bcce3fb77b5296ab271",
+    "assets/cantina/mandalorian-relaxed-walk/summary.json": "bda8a92e0b58fdb579f1d2d6e06b87adaaff296397f6ad55a0c221f0a31c492a",
+    "assets/cantina/mandalorian-relaxed-walk/target-native.f32": "6d4d724b7008d79f8ad54253cfbe2a1ef0e350c416782ae4f538e26e1f2e8be0",
+    "assets/cantina/mandalorian-relaxed-walk/target-goldens.json": "1802a52cdaa400d10404bd9ca71420219ae596211a7f2f32675178202808cae1"
+  },
+  "parts": [
+    {
+      "name": "pst_mandalorian_pre",
+      "attributes": {
+        "POSITION": {
+          "sha256": "bea3859c9fbcdee78cd5f92216ce1d923bc3fe5fba63c9462836ba3a231d0293",
+          "count": 246,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "NORMAL": {
+          "sha256": "2f8297a62f507618071479a2ec05629d6d7254e036d38556f8766b04c6025d1f",
+          "count": 246,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "TEXCOORD_0": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "count": 246,
+          "type": "VEC2",
+          "componentType": 5126
+        },
+        "JOINTS_0": {
+          "sha256": "ad03396ba1f4627e67e662a75714170df3466d9aca8a4c3a8485f906fa8ebfe6",
+          "count": 246,
+          "type": "VEC4",
+          "componentType": 5123
+        },
+        "WEIGHTS_0": {
+          "sha256": "6420274e772bb8872b84b705adf308322b06598101c24e256e4ee93b47d4fcaa",
+          "count": 246,
+          "type": "VEC4",
+          "componentType": 5126
+        }
+      },
+      "inverseBindsSha256": "b1655106df228ae62d5b90f95befce421ec7034af9c2e3a3942484b23d189037",
+      "bones": [
+        "pst_mandalorian_pre"
+      ]
+    },
+    {
+      "name": "rfl_mandalorian_pre",
+      "attributes": {
+        "POSITION": {
+          "sha256": "d257e2df7ecc377f99f4aa14a96e8a48e6f4d95bae43b5f666b62d7ad8ea288c",
+          "count": 325,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "NORMAL": {
+          "sha256": "e6a402851d95a325a802fe531c2e4023ddc854320c41fd4e35e691a5470f8f30",
+          "count": 325,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "TEXCOORD_0": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "count": 325,
+          "type": "VEC2",
+          "componentType": 5126
+        },
+        "JOINTS_0": {
+          "sha256": "8bffbf88a5b1e8bb4ac2bc48957d26c4c5e294774dad81758f2c0cbfaf6f8d52",
+          "count": 325,
+          "type": "VEC4",
+          "componentType": 5123
+        },
+        "WEIGHTS_0": {
+          "sha256": "e919f7c3eb37c6a470ca88c1d18ea7c35373b25a629bf60700623869d434c13b",
+          "count": 325,
+          "type": "VEC4",
+          "componentType": 5126
+        }
+      },
+      "inverseBindsSha256": "ce23b544d2dd84004a1fd4fab13f26f8ad1061c4492c58d804a65c26e91d1b71",
+      "bones": [
+        "rfl_mandalorian_pre"
+      ]
+    },
+    {
+      "name": "mandalorian_mesh",
+      "attributes": {
+        "POSITION": {
+          "sha256": "413fcf7fcdafd913c11ab2858dc074255e8f4922c41b48bfc9fb1efe746f8e42",
+          "count": 2257,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "NORMAL": {
+          "sha256": "05f409a239c8fd722cbcd1a81a2131f9cdf46b8388e22f2fa25b7b8dedda58c2",
+          "count": 2257,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "TEXCOORD_0": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "count": 2257,
+          "type": "VEC2",
+          "componentType": 5126
+        },
+        "JOINTS_0": {
+          "sha256": "36f21cdd98c97cf1a40e5605fd43e22f53cf186972e19f92c1ca793d0551e5c3",
+          "count": 2257,
+          "type": "VEC4",
+          "componentType": 5123
+        },
+        "WEIGHTS_0": {
+          "sha256": "d3ebfdd7ec0db5f06fca7e810af67dcc8fa4f66151e8e62413ba4f8d22bfc2bc",
+          "count": 2257,
+          "type": "VEC4",
+          "componentType": 5126
+        }
+      },
+      "inverseBindsSha256": "cc56d97698e5c6d3c9fdd8c6b0ca7895b425013591ea266dd01f923d4fede5d6",
+      "bones": [
+        "pelvicJNT",
+        "spine1JNT",
+        "spine2JNT",
+        "neckJNT",
+        "headJNT",
+        "Left_clavJNT",
+        "Left_shldrJNT",
+        "Left_elbwJNT",
+        "Left_wrstJNT",
+        "Left_wpn_offsetJNT",
+        "Left_wpnJNT",
+        "Right_clavJNT",
+        "Right_shldrJNT",
+        "Right_elbwJNT",
+        "Right_wrstJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wpnJNT",
+        "cape_top_JNT",
+        "cape_mid_JNT",
+        "cape_low_JNT",
+        "Left_hipJNT",
+        "Left_kneeJNT",
+        "Left_ankleJNT",
+        "Left_ballJNT",
+        "Right_hipJNT",
+        "Right_kneeJNT",
+        "Right_ankleJNT",
+        "Right_ballJNT"
+      ]
+    },
+    {
+      "name": "mandalorian_asym_mesh",
+      "attributes": {
+        "POSITION": {
+          "sha256": "b0eebfa4038a4a7b0c58541e1d753e1a9a873d82949c2f2cf0c32370564493e4",
+          "count": 2156,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "NORMAL": {
+          "sha256": "53f2219f500503b90752333885048243cb55f9a619cb86e9549e91fe5d7cea1b",
+          "count": 2156,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "TEXCOORD_0": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "count": 2156,
+          "type": "VEC2",
+          "componentType": 5126
+        },
+        "JOINTS_0": {
+          "sha256": "f527d23f32a2453e7db195c69a588c694aede41c506da0255f4016641a521b2b",
+          "count": 2156,
+          "type": "VEC4",
+          "componentType": 5123
+        },
+        "WEIGHTS_0": {
+          "sha256": "3ec62cd28471cf1ec55748151d8eb75a7c015b51e5c27548e0409091778f49f6",
+          "count": 2156,
+          "type": "VEC4",
+          "componentType": 5126
+        }
+      },
+      "inverseBindsSha256": "cc56d97698e5c6d3c9fdd8c6b0ca7895b425013591ea266dd01f923d4fede5d6",
+      "bones": [
+        "pelvicJNT",
+        "spine1JNT",
+        "spine2JNT",
+        "neckJNT",
+        "headJNT",
+        "Left_clavJNT",
+        "Left_shldrJNT",
+        "Left_elbwJNT",
+        "Left_wrstJNT",
+        "Left_wpn_offsetJNT",
+        "Left_wpnJNT",
+        "Right_clavJNT",
+        "Right_shldrJNT",
+        "Right_elbwJNT",
+        "Right_wrstJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wpnJNT",
+        "cape_top_JNT",
+        "cape_mid_JNT",
+        "cape_low_JNT",
+        "Left_hipJNT",
+        "Left_kneeJNT",
+        "Left_ankleJNT",
+        "Left_ballJNT",
+        "Right_hipJNT",
+        "Right_kneeJNT",
+        "Right_ankleJNT",
+        "Right_ballJNT"
+      ]
+    },
+    {
+      "name": "mandalorian_hand_l_mesh",
+      "attributes": {
+        "POSITION": {
+          "sha256": "ba7140b50a7569dc7d7a2cec64b805e9aa78a48a8150c650b07f89b4deb147be",
+          "count": 294,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "NORMAL": {
+          "sha256": "402633c48382dc17b4cd7353f07fb26ded5968ab7d7272d138684de60472b771",
+          "count": 294,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "TEXCOORD_0": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "count": 294,
+          "type": "VEC2",
+          "componentType": 5126
+        },
+        "JOINTS_0": {
+          "sha256": "3a2c4b15e5955721baad6b5e299787dac803e0b4a009626d69851659468c6594",
+          "count": 294,
+          "type": "VEC4",
+          "componentType": 5123
+        },
+        "WEIGHTS_0": {
+          "sha256": "70ec3561f7cb2844313399adf07a8c0706f3f9b77b935536910050febe178ef2",
+          "count": 294,
+          "type": "VEC4",
+          "componentType": 5126
+        }
+      },
+      "inverseBindsSha256": "5fcf6d3ec5cf30957bdb13ea52247bbd9d65bf573439178bd492d74c9244cf01",
+      "bones": [
+        "Left_shldrJNT",
+        "Left_elbwJNT",
+        "Left_wrstJNT",
+        "Left_wpn_offsetJNT",
+        "Left_wpnJNT"
+      ]
+    },
+    {
+      "name": "mandalorian_hand_r_mesh",
+      "attributes": {
+        "POSITION": {
+          "sha256": "0b540da6b5b33ddce7e29db4ce108f125bc8e5e2d3eefdc97761f552f6f82ca7",
+          "count": 294,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "NORMAL": {
+          "sha256": "858736eec9cbf5adab65a6039e4ae7dbe20da1a2b384ba5daedd86d5cc9a4e84",
+          "count": 294,
+          "type": "VEC3",
+          "componentType": 5126
+        },
+        "TEXCOORD_0": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "count": 294,
+          "type": "VEC2",
+          "componentType": 5126
+        },
+        "JOINTS_0": {
+          "sha256": "33e74b0b785adc95ba74b29a7f06208ec850bcfca78511e979e42e860d6ad9be",
+          "count": 294,
+          "type": "VEC4",
+          "componentType": 5123
+        },
+        "WEIGHTS_0": {
+          "sha256": "363e246ef9af4d37cc3505aaaf9c655bef73080b5e271e30a71f586abe0ed583",
+          "count": 294,
+          "type": "VEC4",
+          "componentType": 5126
+        }
+      },
+      "inverseBindsSha256": "bb0c1c2b048f235acf6f8ae288b034be79e02eebbe6a9f10a5ecd2daac7e34dc",
+      "bones": [
+        "Right_shldrJNT",
+        "Right_elbwJNT",
+        "Right_wrstJNT",
+        "Right_wpn_offsetJNT",
+        "Right_wpnJNT"
+      ]
+    }
+  ],
+  "bindings": {
+    "Right_clavJNT": {
+      "position": [
+        -0.2257540673017504,
+        -0.007752895355224609,
+        -0.03500000014901161
+      ],
+      "quaternion": [
+        0.41541626403774723,
+        0.42351628798566293,
+        -0.6024049736072967,
+        0.5340145936899418
+      ],
+      "scale": [
+        1.0000000556655542,
+        1.0000000549679735,
+        1.0000000361281154
+      ],
+      "parent": "spine2JNT"
+    },
+    "cape_low_JNT": {
+      "position": [
+        -0.4066865146160127,
+        5.551115123125783e-16,
+        4.163336342344337e-17
+      ],
+      "quaternion": [
+        -0.03625922012030139,
+        0.0025887226987860845,
+        -0.053440423391711886,
+        0.9979091585005222
+      ],
+      "scale": [
+        1.000000000338758,
+        1.00000000049355,
+        1.0000000001563785
+      ],
+      "parent": "cape_mid_JNT"
+    },
+    "rfl_mandalorian_pre": {
+      "position": [
+        -0.21299999952316329,
+        -0.2169999927282333,
+        0.06100000068545346
+      ],
+      "quaternion": [
+        -0.5663013638547859,
+        0.6127740788869908,
+        -0.46609075344361023,
+        0.2942279998142335
+      ],
+      "scale": [
+        0.9999999591726525,
+        0.9999999629469147,
+        0.9999999520465725
+      ],
+      "parent": "spine2JNT"
+    },
+    "Left_hipJNT": {
+      "position": [
+        0.048776809126138576,
+        -0.012522954493761035,
+        -0.0939999967813492
+      ],
+      "quaternion": [
+        0.1080655388339496,
+        -0.2452469325670115,
+        0.933701219800124,
+        0.2374401262149959
+      ],
+      "scale": [
+        0.999999988163708,
+        0.9999999887792818,
+        0.9999999990877859
+      ],
+      "parent": "pelvicJNT"
+    },
+    "Right_wpn_offsetJNT": {
+      "position": [
+        1.1102230246251565e-16,
+        5.551115123125783e-16,
+        -1.1102230246251565e-16
+      ],
+      "quaternion": [
+        -6.999908435158489e-18,
+        6.999908441041005e-18,
+        0.13174587642106753,
+        0.9912835235421018
+      ],
+      "scale": [
+        1.0000000008403704,
+        1.0000000008403704,
+        1
+      ],
+      "parent": "Right_wrstJNT"
+    },
+    "Left_shldrJNT": {
+      "position": [
+        -0.16197219491004938,
+        1.0011717677116394e-8,
+        1.7535058405293569e-9
+      ],
+      "quaternion": [
+        0.07265004285680524,
+        0.4451161859644862,
+        0.2878655741365543,
+        0.844823627394651
+      ],
+      "scale": [
+        0.9999999766063129,
+        0.9999999926616931,
+        0.9999999830657961
+      ],
+      "parent": "Left_clavJNT"
+    },
+    "Right_kneeJNT": {
+      "position": [
+        0.41112661361694325,
+        5.9604644719879474e-8,
+        -4.9360096426864786e-8
+      ],
+      "quaternion": [
+        0.9128017658492916,
+        0.4002859696796471,
+        0.027034820470699515,
+        -0.07637537061564918
+      ],
+      "scale": [
+        0.9999999833699224,
+        0.9999999138389918,
+        0.9999998973599398
+      ],
+      "parent": "Right_hipJNT"
+    },
+    "headJNT": {
+      "position": [
+        -0.08697697520256042,
+        -7.450580596923828e-9,
+        2.7755575615628914e-17
+      ],
+      "quaternion": [
+        0.4234123885562436,
+        -0.5543152771506364,
+        0.3749926471918715,
+        0.6106038447883169
+      ],
+      "scale": [
+        1.000000024315674,
+        1.0000000173672388,
+        1.000000026414448
+      ],
+      "parent": "neckJNT"
+    },
+    "Left_wrstJNT": {
+      "position": [
+        -0.2500000298023224,
+        -4.2564351820928437e-8,
+        -5.820770254683083e-11
+      ],
+      "quaternion": [
+        -0.01649246419994013,
+        -0.11292598005622746,
+        -0.16997145632648467,
+        0.9788183824072082
+      ],
+      "scale": [
+        1.0000000053640636,
+        1.0000000037564543,
+        1.0000000016776835
+      ],
+      "parent": "Left_elbwJNT"
+    },
+    "Left_ballJNT": {
+      "position": [
+        -0.11951994895935063,
+        1.4901161221603232e-8,
+        1.4901161273644936e-8
+      ],
+      "quaternion": [
+        1.4532410822257128e-9,
+        -1.935133295778626e-8,
+        -0.3744694536744249,
+        0.9272392508219102
+      ],
+      "scale": [
+        1.0000000508349054,
+        1.0000000508349054,
+        1
+      ],
+      "parent": "Left_ankleJNT"
+    },
+    "Left_ankleJNT": {
+      "position": [
+        -0.42300018668174744,
+        1.192092896062924e-7,
+        -8.56816768403379e-8
+      ],
+      "quaternion": [
+        0.8084008494070142,
+        0.5879830572443299,
+        -0.018735536999183972,
+        0.020321680703524938
+      ],
+      "scale": [
+        1.0000000342246227,
+        1.0000000646628802,
+        1.0000000988180735
+      ],
+      "parent": "Left_kneeJNT"
+    },
+    "spine1JNT": {
+      "position": [
+        -0.09885853528976418,
+        7.450580624679404e-9,
+        -4.163336342344337e-17
+      ],
+      "quaternion": [
+        0.0452947287856899,
+        0.02754760800669081,
+        0.023289481574952114,
+        0.9983221508543781
+      ],
+      "scale": [
+        1.0000000005055003,
+        1.0000000010076873,
+        1.000000001091779
+      ],
+      "parent": "pelvicJNT"
+    },
+    "Left_wpnJNT": {
+      "position": [
+        -0.0880568027496339,
+        2.5882800347432067e-9,
+        -6.250527873064016e-11
+      ],
+      "quaternion": [
+        1.3999816870316978e-17,
+        -2.799963376416402e-17,
+        -0.13174587642106753,
+        0.9912835235421018
+      ],
+      "scale": [
+        1.0000000008403704,
+        1.0000000008403704,
+        1
+      ],
+      "parent": "Left_wpn_offsetJNT"
+    },
+    "spine2JNT": {
+      "position": [
+        -0.17100292444229126,
+        -1.4901161179969868e-8,
+        1.3877787807814457e-17
+      ],
+      "quaternion": [
+        0.9918996709600144,
+        0.09885697263168404,
+        -0.04703542234172013,
+        -0.06442057708126409
+      ],
+      "scale": [
+        1.0000000028178055,
+        1.0000002318370071,
+        1.0000002336145284
+      ],
+      "parent": "spine1JNT"
+    },
+    "cape_mid_JNT": {
+      "position": [
+        -0.43329828977584883,
+        -3.885780586188048e-16,
+        -3.5388358909926865e-16
+      ],
+      "quaternion": [
+        -0.025680512474692888,
+        -0.012748553553456403,
+        -0.012078844090584327,
+        0.999515926429811
+      ],
+      "scale": [
+        1.0000000001033011,
+        1.0000000002697502,
+        1.0000000002753193
+      ],
+      "parent": "cape_top_JNT"
+    },
+    "Right_elbwJNT": {
+      "position": [
+        0.2860020697116852,
+        0.0000013131648302078247,
+        7.088871711857792e-10
+      ],
+      "quaternion": [
+        -0.05144486893122576,
+        0.7152524032693317,
+        0.34781105083644803,
+        0.6039825409783787
+      ],
+      "scale": [
+        1.000000042884088,
+        1.0000000083807146,
+        1.0000000348622216
+      ],
+      "parent": "Right_shldrJNT"
+    },
+    "Right_shldrJNT": {
+      "position": [
+        0.1619721949100495,
+        -8.381902949494702e-9,
+        3.725290353973065e-9
+      ],
+      "quaternion": [
+        0.3210594356119944,
+        -0.021966004744683087,
+        0.32054498792286,
+        0.8908923864074804
+      ],
+      "scale": [
+        1.0000000000093314,
+        1.0000000000186053,
+        1.0000000000093612
+      ],
+      "parent": "Right_clavJNT"
+    },
+    "pelvicJNT": {
+      "position": [
+        -0.14249162375926971,
+        0.9032579660415649,
+        -0.1737080514431
+      ],
+      "quaternion": [
+        -0.5424862804712975,
+        0.4885764967428936,
+        -0.4427106661851441,
+        0.5205852373130281
+      ],
+      "scale": [
+        1.000000292989978,
+        1.0000002999679367,
+        1.0000000669116111
+      ],
+      "parent": "Scaler"
+    },
+    "Left_elbwJNT": {
+      "position": [
+        -0.28599998354911815,
+        -9.222278496423542e-10,
+        1.1548844103259626e-9
+      ],
+      "quaternion": [
+        0.08726063553262974,
+        0.3930212314171888,
+        0.03452213155889156,
+        0.9147284382296493
+      ],
+      "scale": [
+        1.0000000125232331,
+        1.0000000007084917,
+        1.000000013039959
+      ],
+      "parent": "Left_shldrJNT"
+    },
+    "cape_top_JNT": {
+      "position": [
+        -0.1825578957796099,
+        -0.1576254069805145,
+        -1.942890293094024e-16
+      ],
+      "quaternion": [
+        0.016942033006169175,
+        0.003301014243552171,
+        0.9975950395580978,
+        0.06712829412147023
+      ],
+      "scale": [
+        1.0000001297991434,
+        1.0000001298351582,
+        1.0000000000388571
+      ],
+      "parent": "spine2JNT"
+    },
+    "Left_kneeJNT": {
+      "position": [
+        -0.41112661361694336,
+        5.960464466436832e-8,
+        4.563480622207794e-8
+      ],
+      "quaternion": [
+        0.9020115180441982,
+        0.4315954182313083,
+        -0.006080985108463343,
+        -0.00797733635845
+      ],
+      "scale": [
+        1.0000000456713218,
+        1.0000001994562255,
+        1.0000002451094092
+      ],
+      "parent": "Left_hipJNT"
+    },
+    "pst_mandalorian_pre": {
+      "position": [
+        -0.06880000233650208,
+        0.008100000210106373,
+        0.12569999694824222
+      ],
+      "quaternion": [
+        0.689285411192736,
+        -0.017981319187292996,
+        0.7196772835129296,
+        -0.08140578416850128
+      ],
+      "scale": [
+        0.9999999589484693,
+        0.9999999213400322,
+        0.9999999623403428
+      ],
+      "parent": "Right_hipJNT"
+    },
+    "Left_wpn_offsetJNT": {
+      "position": [
+        -4.3021142204224816e-16,
+        -4.440892098500626e-16,
+        2.7755575615628914e-17
+      ],
+      "quaternion": [
+        -2.0999725323123013e-17,
+        -1.3999816870316978e-17,
+        0.13174587642106755,
+        0.9912835235421018
+      ],
+      "scale": [
+        1.0000000008403704,
+        1.0000000008403702,
+        1
+      ],
+      "parent": "Left_wrstJNT"
+    },
+    "neckJNT": {
+      "position": [
+        -0.3314890265464785,
+        -2.7755575615628914e-17,
+        -1.3877787807814457e-17
+      ],
+      "quaternion": [
+        0.9942875224493516,
+        -0.10194843109207559,
+        0.003223665835227535,
+        -0.031439594112176304
+      ],
+      "scale": [
+        1.000000003673922,
+        1.0000003491108083,
+        1.0000003527773893
+      ],
+      "parent": "spine2JNT"
+    },
+    "unit.char_mandalorian_pre": {
+      "position": [
+        0.09462610541083265,
+        0.014264830573804798,
+        -0.3148876619739749
+      ],
+      "quaternion": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "scale": [
+        -0.9583063303619814,
+        0.9583063303619814,
+        0.9583063303619814
+      ],
+      "parent": null
+    },
+    "Right_ankleJNT": {
+      "position": [
+        0.4230003058910371,
+        1.788139343122941e-7,
+        1.9371509540899723e-7
+      ],
+      "quaternion": [
+        0.8715704605591253,
+        0.48753684344366116,
+        0.030671728088782022,
+        0.041617347966550776
+      ],
+      "scale": [
+        1.0000000081261253,
+        1.000000025899755,
+        1.0000000339618094
+      ],
+      "parent": "Right_kneeJNT"
+    },
+    "Scaler": {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "quaternion": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parent": "unit.char_mandalorian_pre"
+    },
+    "Right_hipJNT": {
+      "position": [
+        0.04877680912613869,
+        -0.012522954493761035,
+        0.09399999678134917
+      ],
+      "quaternion": [
+        -0.1601350785820614,
+        -0.09467251043778006,
+        -0.17715537887576657,
+        0.9664418473066873
+      ],
+      "scale": [
+        1.0000000033005512,
+        1.000000004665076,
+        1.0000000028309302
+      ],
+      "parent": "pelvicJNT"
+    },
+    "Right_wrstJNT": {
+      "position": [
+        0.24999797344207753,
+        -9.400537237663764e-7,
+        -0.000001367181539757567
+      ],
+      "quaternion": [
+        -0.22235413027778259,
+        -0.38236119091171716,
+        -0.4674839892690865,
+        0.7653870266456284
+      ],
+      "scale": [
+        1.0000000869810148,
+        1.0000000639066593,
+        1.0000000466552272
+      ],
+      "parent": "Right_elbwJNT"
+    },
+    "Right_ballJNT": {
+      "position": [
+        0.1195199936628342,
+        4.470348358154297e-8,
+        -8.940696716308594e-8
+      ],
+      "quaternion": [
+        2.790012541325295e-8,
+        1.3857515578131062e-8,
+        -0.3744695074272308,
+        0.9272392291136125
+      ],
+      "scale": [
+        0.9999999766136105,
+        0.9999999766136103,
+        0.9999999999999999
+      ],
+      "parent": "Right_ankleJNT"
+    },
+    "Left_clavJNT": {
+      "position": [
+        -0.2257540673017504,
+        -0.007752895355224609,
+        0.0350000001490116
+      ],
+      "quaternion": [
+        -0.447960561058863,
+        0.43442743970608666,
+        0.5145367121825962,
+        0.5880953923225158
+      ],
+      "scale": [
+        1.0000000926674812,
+        1.000000095107714,
+        1.0000000795728883
+      ],
+      "parent": "spine2JNT"
+    },
+    "Right_wpnJNT": {
+      "position": [
+        0.08805678784847304,
+        -5.414727863861657e-7,
+        2.103522973584404e-7
+      ],
+      "quaternion": [
+        -0.054115929411053504,
+        -0.407179539536989,
+        -0.12011845642683364,
+        0.9037963517615077
+      ],
+      "scale": [
+        1.000000013378274,
+        1.0000000012884347,
+        1.000000012524618
+      ],
+      "parent": "Right_wpn_offsetJNT"
+    }
+  },
+  "normalizationMatrix": [
+    0.9583063303619814,
+    0,
+    0,
+    0,
+    0,
+    0.9583063303619814,
+    0,
+    0,
+    0,
+    0,
+    -0.9583063303619814,
+    0,
+    0.09462610541083265,
+    0.014264830573804798,
+    -0.3148876619739749,
+    1
+  ],
+  "probe": {
+    "mandalorian_mesh": {
+      "vertices": [
+        515,
+        516,
+        517,
+        518,
+        519,
+        521,
+        522,
+        529,
+        532,
+        533,
+        534,
+        535,
+        539,
+        540,
+        541,
+        542,
+        545,
+        546,
+        547,
+        548,
+        550,
+        551,
+        552,
+        553,
+        554,
+        555,
+        556,
+        557,
+        558,
+        559,
+        560,
+        561,
+        562,
+        563,
+        564,
+        565,
+        566,
+        568,
+        569,
+        570,
+        572,
+        573,
+        577,
+        578,
+        582,
+        583,
+        584,
+        585,
+        586,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        593,
+        594,
+        595,
+        596,
+        597,
+        598,
+        599,
+        600,
+        601,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1561,
+        1562,
+        1563,
+        1564,
+        1565,
+        1566,
+        1567,
+        1568,
+        1569,
+        1573,
+        1575,
+        1576,
+        1578,
+        1579,
+        1580,
+        1581,
+        1584,
+        1585,
+        1586,
+        1587,
+        1589,
+        1590,
+        1591,
+        1592,
+        1593,
+        1594,
+        1595,
+        1596,
+        1597,
+        1598,
+        1599,
+        1600,
+        1601,
+        1602,
+        1603,
+        1604,
+        1605,
+        1606,
+        1607,
+        1608,
+        1609,
+        1610,
+        1611,
+        1612,
+        1613,
+        1614,
+        1615,
+        1616,
+        1617,
+        1618,
+        1619,
+        1620,
+        1623,
+        1624,
+        1625,
+        1628,
+        1629,
+        1630,
+        1631,
+        1632,
+        1633,
+        1634,
+        1635,
+        1636,
+        1637,
+        1638,
+        1639,
+        1640,
+        1641,
+        1642,
+        1643,
+        1644,
+        1645,
+        1646,
+        1647,
+        1648,
+        1649,
+        1650,
+        1651,
+        1652,
+        1653,
+        1654,
+        1655,
+        1656,
+        1657,
+        1658,
+        1659,
+        1660,
+        1661,
+        1662,
+        1663,
+        1664,
+        1665,
+        1666,
+        1667,
+        1668,
+        1669,
+        1670,
+        1671,
+        1672,
+        1673,
+        1674,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2106,
+        2107,
+        2108,
+        2109,
+        2110,
+        2111,
+        2112,
+        2113,
+        2114,
+        2115,
+        2116,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "Left": [
+        1561,
+        1562,
+        1563,
+        1564,
+        1565,
+        1566,
+        1567,
+        1568,
+        1569,
+        1573,
+        1575,
+        1576,
+        1578,
+        1579,
+        1580,
+        1581,
+        1584,
+        1585,
+        1586,
+        1587,
+        1589,
+        1590,
+        1591,
+        1592,
+        1593,
+        1594,
+        1595,
+        1596,
+        1597,
+        1598,
+        1599,
+        1600,
+        1601,
+        1602,
+        1603,
+        1604,
+        1605,
+        1606,
+        1607,
+        1608,
+        1609,
+        1610,
+        1611,
+        1612,
+        1613,
+        1614,
+        1615,
+        1616,
+        1617,
+        1618,
+        1619,
+        1620,
+        1623,
+        1624,
+        1625,
+        1628,
+        1629,
+        1630,
+        1631,
+        1632,
+        1633,
+        1634,
+        1635,
+        1636,
+        1637,
+        1638,
+        1639,
+        1640,
+        1641,
+        1642,
+        1643,
+        1644,
+        1645,
+        1646,
+        1647,
+        1648,
+        1649,
+        1650,
+        1651,
+        1652,
+        1653,
+        1654,
+        1655,
+        1656,
+        1657,
+        1658,
+        1659,
+        1660,
+        1661,
+        1662,
+        1663,
+        1664,
+        1665,
+        1666,
+        1667,
+        1668,
+        1669,
+        1670,
+        1671,
+        1672,
+        1673,
+        1674,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027
+      ],
+      "Right": [
+        515,
+        516,
+        517,
+        518,
+        519,
+        521,
+        522,
+        529,
+        532,
+        533,
+        534,
+        535,
+        539,
+        540,
+        541,
+        542,
+        545,
+        546,
+        547,
+        548,
+        550,
+        551,
+        552,
+        553,
+        554,
+        555,
+        556,
+        557,
+        558,
+        559,
+        560,
+        561,
+        562,
+        563,
+        564,
+        565,
+        566,
+        568,
+        569,
+        570,
+        572,
+        573,
+        577,
+        578,
+        582,
+        583,
+        584,
+        585,
+        586,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        593,
+        594,
+        595,
+        596,
+        597,
+        598,
+        599,
+        600,
+        601,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        2106,
+        2107,
+        2108,
+        2109,
+        2110,
+        2111,
+        2112,
+        2113,
+        2114,
+        2115,
+        2116,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ]
+    },
+    "mandalorian_asym_mesh": {
+      "vertices": [
+        846,
+        847,
+        849,
+        850,
+        852,
+        854,
+        857,
+        859,
+        860,
+        862,
+        1851,
+        1852,
+        1853,
+        1854,
+        1855,
+        1856,
+        1857,
+        1858,
+        1859,
+        1860
+      ],
+      "Left": [
+        846,
+        847,
+        849,
+        850,
+        852,
+        854,
+        857,
+        859,
+        860,
+        862,
+        1851,
+        1852,
+        1853,
+        1854,
+        1855,
+        1856,
+        1857,
+        1858,
+        1859,
+        1860
+      ],
+      "Right": []
+    }
+  },
+  "measurements": {
+    "walk": {
+      "duration": 1.3333334922790527,
+      "samples": 346,
+      "sourceSoleRange": [
+        -0.042197266584796646,
+        0.0037361181244235206
+      ],
+      "rootLiftRange": [
+        0,
+        0.042197266584796646
+      ],
+      "supportedSoleRange": [
+        0,
+        0.0037361181244235206
+      ],
+      "maxLiftVelocity": 0.9625221416286983,
+      "seamMaxVertexComponent": 2.432124253104462e-7,
+      "rawBounds": {
+        "min": [
+          -0.2418218413081427,
+          -0.042197266584796646,
+          -0.7954854712998974
+        ],
+        "max": [
+          0.6416536255072465,
+          1.7937613509071901,
+          0.3902722126746683
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.2418218413081427,
+          0,
+          -0.7954854712998974
+        ],
+        "max": [
+          0.6416536255072465,
+          1.8301342855206708,
+          0.3902722126746683
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.21695279085020713,
+          0.29496933497080197,
+          -0.43849259945730384
+        ],
+        "max": [
+          0.6416536255072465,
+          1.7937613509071901,
+          0.3902722126746683
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.21695279085020713,
+          0.29749576480193957,
+          -0.43849259945730384
+        ],
+        "max": [
+          0.6416536255072465,
+          1.8301342855206708,
+          0.3902722126746683
+        ]
+      }
+    },
+    "idle": {
+      "duration": 8.533334732055664,
+      "samples": 2454,
+      "sourceSoleRange": [
+        0.001563178440038049,
+        0.004112286972748432
+      ],
+      "rootLiftRange": [
+        0,
+        0
+      ],
+      "supportedSoleRange": [
+        0.001563178440038049,
+        0.004112286972748432
+      ],
+      "maxLiftVelocity": 0,
+      "seamMaxVertexComponent": 0.00007202880885215368,
+      "rawBounds": {
+        "min": [
+          -0.2624844081138972,
+          0.001563178440038049,
+          -0.6826921544103394
+        ],
+        "max": [
+          0.617870181257753,
+          1.7798917494376865,
+          0.23170271589821712
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.2624844081138972,
+          0.001563178440038049,
+          -0.6826921544103394
+        ],
+        "max": [
+          0.617870181257753,
+          1.7798917494376865,
+          0.23170271589821712
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.18306802264770994,
+          0.2457495887236487,
+          -0.40481959299728176
+        ],
+        "max": [
+          0.617870181257753,
+          1.7798917494376865,
+          0.23170271589821712
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.18306802264770994,
+          0.2457495887236487,
+          -0.40481959299728176
+        ],
+        "max": [
+          0.617870181257753,
+          1.7798917494376865,
+          0.23170271589821712
+        ]
+      }
+    },
+    "native_run": {
+      "duration": 0.6666679382324219,
+      "samples": 171,
+      "sourceSoleRange": [
+        -0.01729216207007992,
+        0.27522276240414034
+      ],
+      "rootLiftRange": [
+        0,
+        0.01729216207007992
+      ],
+      "supportedSoleRange": [
+        0,
+        0.27522276240414034
+      ],
+      "maxLiftVelocity": 1.9103359252813974,
+      "seamMaxVertexComponent": 0.018865128759171568,
+      "rawBounds": {
+        "min": [
+          -0.25757348194876123,
+          -0.01729216207007992,
+          -1.131680216509173
+        ],
+        "max": [
+          0.373988157157435,
+          1.5363745294233384,
+          0.5850949228404293
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.25757348194876123,
+          0,
+          -1.131680216509173
+        ],
+        "max": [
+          0.373988157157435,
+          1.5363745294233384,
+          0.5850949228404293
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.20962399436983703,
+          0.643969783114862,
+          -1.131680216509173
+        ],
+        "max": [
+          0.3156740001369796,
+          1.4256028218379617,
+          0.5850949228404293
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.20962399436983703,
+          0.643969783114862,
+          -1.131680216509173
+        ],
+        "max": [
+          0.3156740001369796,
+          1.4256028218379617,
+          0.5850949228404293
+        ]
+      }
+    },
+    "enter_0": {
+      "duration": 0.25,
+      "samples": 61,
+      "sourceSoleRange": [
+        -0.038356276967488265,
+        0.0033854502582158375
+      ],
+      "rootLiftRange": [
+        0,
+        0.038356276967488265
+      ],
+      "supportedSoleRange": [
+        0,
+        0.0033854502582158375
+      ],
+      "maxLiftVelocity": 0.9050068445331985,
+      "seamMaxVertexComponent": 0.29001200405362937,
+      "rawBounds": {
+        "min": [
+          -0.24991529422411568,
+          -0.038356276967488265,
+          -0.6775524293514489
+        ],
+        "max": [
+          0.6231998223960252,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.24991529422411568,
+          0,
+          -0.6775524293514489
+        ],
+        "max": [
+          0.6231998223960252,
+          1.8260418485156882,
+          0.3222855005438411
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.2458482348338799,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6231998223960252,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.2458482348338799,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6231998223960252,
+          1.8260418485156882,
+          0.3222855005438411
+        ]
+      }
+    },
+    "enter_1": {
+      "duration": 0.25,
+      "samples": 61,
+      "sourceSoleRange": [
+        -0.038249639979712,
+        0.004052435415589662
+      ],
+      "rootLiftRange": [
+        0,
+        0.038249639979712
+      ],
+      "supportedSoleRange": [
+        0,
+        0.004052435415589662
+      ],
+      "maxLiftVelocity": 0.9047075413672961,
+      "seamMaxVertexComponent": 0.2547212612648274,
+      "rawBounds": {
+        "min": [
+          -0.24043109429546122,
+          -0.038249639979712,
+          -0.6799728282997112
+        ],
+        "max": [
+          0.6207581609425368,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.24043109429546122,
+          0,
+          -0.6799728282997112
+        ],
+        "max": [
+          0.6207581609425368,
+          1.8263150911999135,
+          0.3222855005438411
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.2570834072590974,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6207581609425368,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.2570834072590974,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6207581609425368,
+          1.8263150911999135,
+          0.3222855005438411
+        ]
+      }
+    },
+    "enter_2": {
+      "duration": 0.25,
+      "samples": 61,
+      "sourceSoleRange": [
+        -0.037948107600499395,
+        0.0023487404754241395
+      ],
+      "rootLiftRange": [
+        0,
+        0.037948107600499395
+      ],
+      "supportedSoleRange": [
+        0,
+        0.0023487404754241395
+      ],
+      "maxLiftVelocity": 0.9033622640230445,
+      "seamMaxVertexComponent": 0.30601149270264427,
+      "rawBounds": {
+        "min": [
+          -0.2620037162591689,
+          -0.037948107600499395,
+          -0.6811289172489029
+        ],
+        "max": [
+          0.6252328223005552,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.2620037162591689,
+          0,
+          -0.6811289172489029
+        ],
+        "max": [
+          0.6252328223005552,
+          1.8255400685348815,
+          0.3222855005438411
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.24824752034940217,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6252328223005552,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.24824752034940217,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6252328223005552,
+          1.8255400685348815,
+          0.3222855005438411
+        ]
+      }
+    },
+    "enter_3": {
+      "duration": 0.25,
+      "samples": 61,
+      "sourceSoleRange": [
+        -0.03834689352347789,
+        0.003909251729597408
+      ],
+      "rootLiftRange": [
+        0,
+        0.03834689352347789
+      ],
+      "supportedSoleRange": [
+        0,
+        0.003909251729597408
+      ],
+      "maxLiftVelocity": 0.904975989701707,
+      "seamMaxVertexComponent": 0.2591675855425115,
+      "rawBounds": {
+        "min": [
+          -0.23980275000654694,
+          -0.03834689352347789,
+          -0.6757531245739057
+        ],
+        "max": [
+          0.6208220902162611,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.23980275000654694,
+          0,
+          -0.6757531245739057
+        ],
+        "max": [
+          0.6208220902162611,
+          1.8264272141146767,
+          0.3222855005438411
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.2588374213225989,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6208220902162611,
+          1.7918401679269131,
+          0.3222855005438411
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.1972153457294573,
+          0.2588374213225989,
+          -0.4166800377126106
+        ],
+        "max": [
+          0.6208220902162611,
+          1.8264272141146767,
+          0.3222855005438411
+        ]
+      }
+    },
+    "exit": {
+      "duration": 0.25,
+      "samples": 61,
+      "sourceSoleRange": [
+        -0.015918171466418853,
+        0.002932233350495648
+      ],
+      "rootLiftRange": [
+        0,
+        0.015918171466418853
+      ],
+      "supportedSoleRange": [
+        0,
+        0.002932233350495648
+      ],
+      "maxLiftVelocity": 0.29958973339840883,
+      "seamMaxVertexComponent": 0.3229291187553266,
+      "rawBounds": {
+        "min": [
+          -0.24833996258612526,
+          -0.015918171466418853,
+          -0.6770665267125798
+        ],
+        "max": [
+          0.6416536255072463,
+          1.7796020016213396,
+          0.290889347114877
+        ]
+      },
+      "supportedBounds": {
+        "min": [
+          -0.24833996258612526,
+          0,
+          -0.6770665267125798
+        ],
+        "max": [
+          0.6416536255072463,
+          1.7955201730877586,
+          0.290889347114877
+        ]
+      },
+      "weaponRawBounds": {
+        "min": [
+          -0.18867742041974647,
+          0.24904960050093414,
+          -0.40242647439120793
+        ],
+        "max": [
+          0.6416536255072463,
+          1.7796020016213396,
+          0.290889347114877
+        ]
+      },
+      "weaponSupportedBounds": {
+        "min": [
+          -0.18867742041974647,
+          0.24904960050093414,
+          -0.40242647439120793
+        ],
+        "max": [
+          0.6416536255072463,
+          1.7955201730877586,
+          0.290889347114877
+        ]
+      }
+    }
+  },
+  "endpoints": {
+    "enter_0": {
+      "fromVertexError": 8.881784197001252e-16,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "enter_1": {
+      "fromVertexError": 8.68079906568564e-8,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "enter_2": {
+      "fromVertexError": 8.549617575015489e-8,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "enter_3": {
+      "fromVertexError": 7.75572799316393e-8,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "exit": {
+      "fromVertexError": 4.996003610813204e-16,
+      "toVertexError": 8.881784197001252e-16
+    }
+  },
+  "nativeComparison": {
+    "walk": {
+      "maxError": 9.808171893896249e-9,
+      "partErrors": {
+        "mandalorian_asym_mesh": 9.808171739788707e-9,
+        "mandalorian_hand_l_mesh": 9.808171766898054e-9,
+        "mandalorian_hand_r_mesh": 9.808171893896249e-9,
+        "mandalorian_mesh": 9.808171691024684e-9
+      },
+      "worst": {
+        "time": 0.125,
+        "part": "mandalorian_hand_r_mesh",
+        "vertex": 157,
+        "sourcePoint": [
+          0.3102256613145161,
+          0.8089337708746003,
+          -0.5457099954849869
+        ],
+        "exportedPoint": [
+          0.31022565849443806,
+          0.8089337704494748,
+          -0.5457099861006028
+        ],
+        "weights": [
+          [
+            "Right_wrstJNT",
+            0.9032257795333862
+          ],
+          [
+            "Right_elbwJNT",
+            0.09677419066429138
+          ]
+        ]
+      }
+    },
+    "idle": {
+      "maxError": 9.80817175674659e-9,
+      "partErrors": {
+        "mandalorian_asym_mesh": 9.808171719135451e-9,
+        "mandalorian_hand_l_mesh": 9.808171680757864e-9,
+        "mandalorian_hand_r_mesh": 9.808171740476516e-9,
+        "mandalorian_mesh": 9.80817175674659e-9
+      },
+      "worst": {
+        "time": 3.25,
+        "part": "mandalorian_mesh",
+        "vertex": 1630,
+        "sourcePoint": [
+          -0.1194095157366422,
+          0.029271129796993832,
+          -0.6779237450547335
+        ],
+        "exportedPoint": [
+          -0.11940951855671984,
+          0.029271129371868744,
+          -0.6779237356703495
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.9677419066429138
+          ],
+          [
+            "Left_ankleJNT",
+            0.032258063554763794
+          ]
+        ]
+      }
+    }
+  },
+  "placement": {
+    "sourceNormalization": "Unchanged existing0a9b nominal1.75 model placement, not a new universal normalization",
+    "forward": [
+      0,
+      0,
+      -1
+    ],
+    "outerScale": "Caller positive uniform only; all distance, clearance, support scale coherently",
+    "support": "APP-derived external root-only max(0,floorY-baseY-scale*measuredSourceSole); no source-local bone edits; requires verified flat plane at baseY"
+  },
+  "cadence": {
+    "policy": "APP distance-coupled; sum of target ball-joint forward travel over APP selected alternating half-cycle stance windows",
+    "nativeGoalExcursions": [
+      0.4864007454454884,
+      0.4763303047956281
+    ],
+    "stanceHalfCycles": [
+      {
+        "side": "Left",
+        "from": 0,
+        "to": 0.6666667461395264,
+        "start": [
+          0.05113757731666221,
+          0.024499120861302168,
+          -0.4838037702180074
+        ],
+        "end": [
+          0.05131181333280505,
+          0.02460637797305046,
+          -0.10863623950467674
+        ]
+      },
+      {
+        "side": "Right",
+        "from": 0.6666667461395264,
+        "to": 1.3333334922790527,
+        "start": [
+          0.16595644750770838,
+          0.024508887598647874,
+          -0.4863613279155046
+        ],
+        "end": [
+          0.1661333528148647,
+          0.024905036100984823,
+          -0.090114710954551
+        ]
+      }
+    ],
+    "stanceBallSlipProxy": {
+      "median": 0.22047365587838175,
+      "p95": 0.4847747551302244,
+      "units": "nominal m/s; ball-joint proxy including native heel/toe roll, not zero-slip contact proof"
+    },
+    "stridePerCycle": 0.7714141476742843,
+    "sourceDuration": 1.3333334922790527,
+    "recommendedNominalSpeed": 0.5785605417859221,
+    "nativeAverageSpeed": 0
+  },
+  "envelope": {
+    "raw": {
+      "min": [
+        -0.2624844081138972,
+        -0.042197266584796646,
+        -0.7954854712998974
+      ],
+      "max": [
+        0.6416536255072465,
+        1.7937613509071901,
+        0.3902722126746683
+      ]
+    },
+    "supported": {
+      "min": [
+        -0.2624844081138972,
+        0,
+        -0.7954854712998974
+      ],
+      "max": [
+        0.6416536255072465,
+        1.8301342855206708,
+        0.3902722126746683
+      ]
+    },
+    "radius": 1.1420159050503145,
+    "margin": 0.12,
+    "measuredMaxSupport": 0.042197266584796646,
+    "supportBudget": 0.04419726658479665
+  },
+  "nativeLimits": [
+    "Original shared retarget, not own-controller walk or native Cantina scheduling.",
+    "APP pre-Avatar source-input transitions, not original clips.",
+    "APP root support, not recovered native foot IK.",
+    "No complete Animator/live graph/finger parity. Raw toe overlap and loop endpoints retained."
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "nativeComparison": {
+    "walk": {
+      "maxError": 9.808171893896249e-9,
+      "partErrors": {
+        "mandalorian_asym_mesh": 9.808171739788707e-9,
+        "mandalorian_hand_l_mesh": 9.808171766898054e-9,
+        "mandalorian_hand_r_mesh": 9.808171893896249e-9,
+        "mandalorian_mesh": 9.808171691024684e-9
+      },
+      "worst": {
+        "time": 0.125,
+        "part": "mandalorian_hand_r_mesh",
+        "vertex": 157,
+        "sourcePoint": [
+          0.3102256613145161,
+          0.8089337708746003,
+          -0.5457099954849869
+        ],
+        "exportedPoint": [
+          0.31022565849443806,
+          0.8089337704494748,
+          -0.5457099861006028
+        ],
+        "weights": [
+          [
+            "Right_wrstJNT",
+            0.9032257795333862
+          ],
+          [
+            "Right_elbwJNT",
+            0.09677419066429138
+          ]
+        ]
+      }
+    },
+    "idle": {
+      "maxError": 9.80817175674659e-9,
+      "partErrors": {
+        "mandalorian_asym_mesh": 9.808171719135451e-9,
+        "mandalorian_hand_l_mesh": 9.808171680757864e-9,
+        "mandalorian_hand_r_mesh": 9.808171740476516e-9,
+        "mandalorian_mesh": 9.80817175674659e-9
+      },
+      "worst": {
+        "time": 3.25,
+        "part": "mandalorian_mesh",
+        "vertex": 1630,
+        "sourcePoint": [
+          -0.1194095157366422,
+          0.029271129796993832,
+          -0.6779237450547335
+        ],
+        "exportedPoint": [
+          -0.11940951855671984,
+          0.029271129371868744,
+          -0.6779237356703495
+        ],
+        "weights": [
+          [
+            "Left_ballJNT",
+            0.9677419066429138
+          ],
+          [
+            "Left_ankleJNT",
+            0.032258063554763794
+          ]
+        ]
+      }
+    }
+  },
+  "endpoints": {
+    "enter_0": {
+      "fromVertexError": 8.881784197001252e-16,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "enter_1": {
+      "fromVertexError": 8.68079906568564e-8,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "enter_2": {
+      "fromVertexError": 8.549617575015489e-8,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "enter_3": {
+      "fromVertexError": 7.75572799316393e-8,
+      "toVertexError": 7.771561172376096e-16
+    },
+    "exit": {
+      "fromVertexError": 4.996003610813204e-16,
+      "toVertexError": 8.881784197001252e-16
+    }
+  },
+  "unchangedModelSha256": "9b73f9379f02e08381a8b26acb89d16ffdcfd2e1fdbbabf604c595c4f5d26d20",
+  "dependencies": {
+    "assets/cantina/mandalorian-locomotion/manifest.json": "deaee3d2aff4a6cb2f991c16d5dae49d29bdb94b3bdd70c03b362833f7433a51",
+    "assets/cantina/mandalorian-locomotion/source/avatar.json": "2a05008dc9477fa83cef25f74f9abe253e5aa23bfbc5c376e371578e6faa3d93",
+    "assets/cantina/mandalorian-locomotion/source/native-skin.json": "b235429dd0af196775184c3b648d089ecc13ceaa909d71c5024aa542998d6be8",
+    "assets/cantina/mandalorian-locomotion/source/idle-curves.json": "84362788e4cf7e8d2f53a36a3269f5c12f0f4017407957d2d67aefc17e5af383",
+    "assets/cantina/mandalorian-locomotion/source/walk-curves.json": "e61dfc6cd2e0f80bc773e7c220353e2975d4cd49208440c5e0c93b1ddd0ab2bc",
+    "tools/export_cantina_mandalorian_locomotion.py": "525d957601737734bf355322b5441c6593ed009728a8fb1c8d4c7e89dd935d7a",
+    "tools/convert_cantina_mandalorian_locomotion.mjs": "0db297fdcc112857ca4cf92f4a638cb524958a2a1faef7215d5aacc095e2e239",
+    "tools/owned-pose-rig.mjs": "a462adf3e2e8ace353857f1ed6cd2e8bc68f8aeb13ec660acad1903ec8bd6d08",
+    "assets/cantina/mandalorian-motion/source/walk-clip.json": "e0db4eb3208104fde7b5af7183296b25bd0439781538e81bf10f0afe3b69158a",
+    "assets/cantina/mandalorian-motion/source/idle-clip.json": "f13ee923f7ffa9673743684d388e14ccc0987e5e2ea25bcce3fb77b5296ab271",
+    "assets/cantina/mandalorian-relaxed-walk/summary.json": "bda8a92e0b58fdb579f1d2d6e06b87adaaff296397f6ad55a0c221f0a31c492a",
+    "assets/cantina/mandalorian-relaxed-walk/target-native.f32": "6d4d724b7008d79f8ad54253cfbe2a1ef0e350c416782ae4f538e26e1f2e8be0",
+    "assets/cantina/mandalorian-relaxed-walk/target-goldens.json": "1802a52cdaa400d10404bd9ca71420219ae596211a7f2f32675178202808cae1"
+  }
+}

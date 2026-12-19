@@ -1,0 +1,1602 @@
+{
+  "schema": 1,
+  "version": "0.41.1u2jN6QwBRbOQ6pG9gTnhpg_ZFUcTlojRiCT6tJj6d2c8w",
+  "scope": "M01 only; Light Side / Dark Side / Cantina; difficulty enums 4 and 5",
+  "notice": "Static campaign metadata, not unlocks or playable native combat. Enemy previews are not wave rosters. Local outcomes never affect server quests or accounts.",
+  "sources": [
+    {
+      "path": "installed GameData/0.41.1u2jN6QwBRbOQ6pG9gTnhpg_ZFUcTlojRiCT6tJj6d2c8w_001BFFC000000000",
+      "sha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+      "bytes": 15572729
+    },
+    {
+      "path": "installed GameData/0.41.1u2jN6QwBRbOQ6pG9gTnhpg_ZFUcTlojRiCT6tJj6d2c8w_0000003000000000",
+      "sha256": "74acc1c9cbaf5a3310dae415282b5f4faf43a115bdd1debf7ba3bb2fcc5a12f8",
+      "bytes": 15585259
+    },
+    {
+      "path": "helper/localization.json.gz",
+      "sha256": "6d2430ae1ce2e9ac5e24799edb261e2f336730129bc945e06b86fb22a69be766"
+    }
+  ],
+  "modelUnits": [
+    {
+      "baseId": "AHSOKATANO",
+      "definitionId": "AHSOKATANO:ONE_STAR",
+      "prefab": "unit.char_ahsoka_pre",
+      "name": "Ahsoka Tano (Snips)",
+      "sha256": "2c2f9b71363600f9a32e4096f976422780c3a137fd162aebd4bc6690172afced"
+    },
+    {
+      "baseId": "ANAKINKNIGHT",
+      "definitionId": "ANAKINKNIGHT:ONE_STAR",
+      "prefab": "unit.char_anakinknight_pre",
+      "name": "Jedi Knight Anakin",
+      "sha256": "7ba17f846a5146985278548f478a1805ea01f065229c4f920158ca033cb573bb"
+    },
+    {
+      "baseId": "ASAJVENTRESS",
+      "definitionId": "ASAJVENTRESS:ONE_STAR",
+      "prefab": "unit.char_ventress_pre",
+      "name": "Asajj Ventress",
+      "sha256": "540e575ceafb7866b086d5cef35a399db1ae85f633def2ca0fffd8c6c6dd531f"
+    },
+    {
+      "baseId": "DROIDEKA",
+      "definitionId": "DROIDEKA:ONE_STAR",
+      "prefab": "unit.char_droideka_pre",
+      "name": "Droideka",
+      "sha256": "8a03d2139fd34e57cec49f77d1c30d36815dd2257b547e5142d0c9fbd51bce5b"
+    }
+  ],
+  "missions": [
+    {
+      "id": "C01D:M01:N01:4:Mi01",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi01",
+      "nameKey": "SHORT_C01D_M01_Mi01_NAME",
+      "label": "1-A",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1A_DESC",
+      "description": "Jedi on a diplomatic mission are ambushed on a Trade Federation ship.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_MASTERQUIGON:ELITE",
+          "portrait": "tex.charui_masterquigon",
+          "prefab": "unit.char_masterquigon_pre"
+        },
+        {
+          "definitionId": "PVE_PADAWANOBIWAN:ELITE",
+          "portrait": "tex.charui_padawanobiwan",
+          "prefab": "unit.char_padawanobiwan_pre"
+        },
+        {
+          "definitionId": "PVE_JEDIKNIGHTGUARDIAN",
+          "portrait": "tex.charui_jedi_guardian_01",
+          "prefab": "unit.char_jediknightguardian_pre"
+        },
+        {
+          "definitionId": "PVE_JEDIKNIGHTCONSULAR",
+          "portrait": "tex.charui_jedi_consular_03",
+          "prefab": "unit.char_jediconsular_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "976e6596e2ff7271e07fc8fb41797aead19032df2f43ad47a901db9e587184df",
+        "wirePath": "4001[C01D]/6[M01]/6[4]/2[N01]/4[Mi01]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:4:Mi02",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi02",
+      "nameKey": "SHORT_C01D_M01_Mi02_NAME",
+      "label": "1-B",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1B_DESC",
+      "description": "Naboo security forces defend against an invasion of the capital city of Theed.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_NABOOSECURITY",
+          "portrait": "tex.charui_nabooroyalsecurity",
+          "prefab": "unit.char_nabooroyalsecurity_pre"
+        },
+        {
+          "definitionId": "PVE_R2D2_LEGENDARY:CAMPAIGN_ELITE",
+          "portrait": "tex.charui_astromech_r2d2",
+          "prefab": "unit.char_astromech_r2d2_pre"
+        },
+        {
+          "definitionId": "PVE_NABOOSECURITY:ELITE",
+          "portrait": "tex.charui_nabooroyalsecurity",
+          "prefab": "unit.char_nabooroyalsecurity_pre"
+        },
+        {
+          "definitionId": "PVE_NABOOSECURITY:OFFICER_NORMAL",
+          "portrait": "tex.charui_nabooroyalofficer",
+          "prefab": "unit.char_nabooroyalofficer_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "ffa3343919a3cc7dbffdb6bd4ef338a8b7c1dea77e8ae03e1abe9e5ebb7f30b0",
+        "wirePath": "4001[C01D]/6[M01]/6[4]/2[N01]/4[Mi02]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:4:Mi03",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi03",
+      "nameKey": "SHORT_C01D_M01_Mi03_NAME",
+      "label": "1-C",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1C_DESC",
+      "description": "The Jedi Council gathers to discuss the discovery of a vergence in the Force.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_DEPABILLABA:CAMPAIGN",
+          "portrait": "tex.charui_depabillaba",
+          "prefab": "unit.char_depabillaba_pre"
+        },
+        {
+          "definitionId": "PVE_KIADIMUNDI_V2",
+          "portrait": "tex.charui_kiadimundi",
+          "prefab": "unit.char_kiadimundi_pve_pre"
+        },
+        {
+          "definitionId": "PVE_EETHKOTH",
+          "portrait": "tex.charui_eethkoth",
+          "prefab": "unit.char_eethkoth_pre"
+        },
+        {
+          "definitionId": "PVE_MASTERQUIGON:ELITE",
+          "portrait": "tex.charui_masterquigon",
+          "prefab": "unit.char_masterquigon_pre"
+        },
+        {
+          "definitionId": "PVE_MACEWINDU:ELITE",
+          "portrait": "tex.charui_macewindu",
+          "prefab": "unit.char_macewindu_pre"
+        },
+        {
+          "definitionId": "PVE_PLOKOON:ELITE",
+          "portrait": "tex.charui_plokoon",
+          "prefab": "unit.char_plokoon_pre"
+        },
+        {
+          "definitionId": "PVE_GRANDMASTERYODA:BOSS",
+          "portrait": "tex.charui_yodagrandmaster",
+          "prefab": "unit.char_yodagrandmaster_pre"
+        },
+        {
+          "definitionId": "PVE_SAESEETIIN",
+          "portrait": "tex.charui_saeseetiin",
+          "prefab": "unit.char_saeseetiin_pre"
+        },
+        {
+          "definitionId": "PVE_EVENPIELL:ELITE",
+          "portrait": "tex.charui_evenpiell",
+          "prefab": "unit.char_evenpiell_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "f2f7c15183aaaf112f1bb44abfe65d3a51f7136f1bd109d13a4d7cf3381bf49b",
+        "wirePath": "4001[C01D]/6[M01]/6[4]/2[N01]/4[Mi03]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:4:Mi04",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi04",
+      "nameKey": "SHORT_C01D_M01_Mi04_NAME",
+      "label": "1-D",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1D_DESC",
+      "description": "Queen Amidala and Boss Nass form an alliance in the face of invasion.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_QUEENAMIDALA:ELITE",
+          "portrait": "tex.charui_queenamidala",
+          "prefab": "unit.char_queenamidala_pre"
+        },
+        {
+          "definitionId": "PVE_BOSSNASS:ELITE",
+          "portrait": "tex.charui_bossnass",
+          "prefab": "unit.char_bossnass_pre"
+        },
+        {
+          "definitionId": "PVE_GUNGANPHALANX",
+          "portrait": "tex.charui_gunganphalanx",
+          "prefab": "unit.char_gunganphalanx_pre"
+        },
+        {
+          "definitionId": "PVE_BOOMADIER",
+          "portrait": "tex.charui_gunganboomadier",
+          "prefab": "unit.char_gunganboomadier_pre"
+        },
+        {
+          "definitionId": "PVE_NABOOSECURITY:OFFICER_NORMAL",
+          "portrait": "tex.charui_nabooroyalofficer",
+          "prefab": "unit.char_nabooroyalofficer_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "3ac7c37088c75d67955ccad9442f54f6b346ec67cedfca9104aeab1451703cc2",
+        "wirePath": "4001[C01D]/6[M01]/6[4]/2[N01]/4[Mi04]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:4:Mi05",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi05",
+      "nameKey": "SHORT_C01D_M01_Mi05_NAME",
+      "label": "1-E",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1E_DESC_V2",
+      "description": "Captain Tarpals rallies the Gungans on the Great Grass Plains of Naboo.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_JARJARBINKS",
+          "portrait": "tex.charui_jarjarbinks",
+          "prefab": "unit.char_jarjarbinks_pre"
+        },
+        {
+          "definitionId": "PVE_GUNGANPHALANX",
+          "portrait": "tex.charui_gunganphalanx",
+          "prefab": "unit.char_gunganphalanx_pre"
+        },
+        {
+          "definitionId": "PVE_CAPTAINTARPALS:ELITE",
+          "portrait": "tex.charui_captaintarpals",
+          "prefab": "unit.char_captaintarpals_pre"
+        },
+        {
+          "definitionId": "PVE_BOOMADIER",
+          "portrait": "tex.charui_gunganboomadier",
+          "prefab": "unit.char_gunganboomadier_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "17c1dafd96060da5859916d9892c3b02cb4736f9a8273f7a5f6597362a931ba3",
+        "wirePath": "4001[C01D]/6[M01]/6[4]/2[N01]/4[Mi05]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:4:Mi06",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi06",
+      "nameKey": "SHORT_C01D_M01_Mi06_NAME",
+      "label": "1-F",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_NORMAL_1F_DESC",
+      "description": "Master Qui-Gon and his Padawan deal with a malicious infiltrator in the Naboo palace.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_QUIGONJINN:BOSS",
+          "portrait": "tex.charui_quigon",
+          "prefab": "unit.char_quigon_pre"
+        },
+        {
+          "definitionId": "PVE_PADAWANOBIWAN:BOSS",
+          "portrait": "tex.charui_padawanobiwan",
+          "prefab": "unit.char_padawanobiwan_pre"
+        },
+        {
+          "definitionId": "PVE_QUEENAMIDALA:ELITE",
+          "portrait": "tex.charui_queenamidala",
+          "prefab": "unit.char_queenamidala_pre"
+        },
+        {
+          "definitionId": "PVE_NABOOSECURITY",
+          "portrait": "tex.charui_nabooroyalsecurity",
+          "prefab": "unit.char_nabooroyalsecurity_pre"
+        },
+        {
+          "definitionId": "PVE_NABOOSECURITY:OFFICER_NORMAL",
+          "portrait": "tex.charui_nabooroyalofficer",
+          "prefab": "unit.char_nabooroyalofficer_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "0666f61d0375172a1b30874333e4c0cc08b48a12ee20f009057363eae7f7bef4",
+        "wirePath": "4001[C01D]/6[M01]/6[4]/2[N01]/4[Mi06]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:5:Mi02",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi02",
+      "nameKey": "SHORT_C01D_M01_Mi01_NAME",
+      "label": "1-A",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_HARD_1A_DESC",
+      "description": "Padme Amidala oversees the Galactic Republic effort to track Separatist leaders.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_PADMEAMIDALA:ELITE",
+          "portrait": "tex.charui_padme_geonosis",
+          "prefab": "unit.char_padmegeonosis_pre"
+        },
+        {
+          "definitionId": "PVE_TB_CLONETROOPER:RED",
+          "portrait": "tex.charui_trooperclonered",
+          "prefab": "unit.char_trooperclonered_pre"
+        },
+        {
+          "definitionId": "PVE_C3POLEGENDARY:CAMPAIGN",
+          "portrait": "tex.charui_c3p0",
+          "prefab": "unit.char_c3p0_pre"
+        },
+        {
+          "definitionId": "PVE_TB_CLONETROOPER",
+          "portrait": "tex.charui_trooperclone",
+          "prefab": "unit.char_trooperclone_pve_pre"
+        },
+        {
+          "definitionId": "PVE_JARJARBINKS:ELITE",
+          "portrait": "tex.charui_jarjarbinks",
+          "prefab": "unit.char_jarjarbinks_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "75320875ec550089e72da7395e9ad49044a67610ddf38c0b83324b2446451148",
+        "wirePath": "4001[C01D]/6[M01]/6[5]/2[N01]/4[Mi02]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:5:Mi03",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi03",
+      "nameKey": "SHORT_C01D_M01_Mi02_NAME",
+      "label": "1-B",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_HARD_1B_DESC",
+      "description": "Outnumbered Jedi negotiate their own terms of release with an overbearing pirate warlord.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_JARJARBINKS",
+          "portrait": "tex.charui_jarjarbinks",
+          "prefab": "unit.char_jarjarbinks_pre"
+        },
+        {
+          "definitionId": "PVE_CARTELBRUISER:WEEQUAY_VARIANT_PIRATE",
+          "portrait": "tex.charui_jabbasenforcer",
+          "prefab": "unit.char_weequay_enforcer_pre"
+        },
+        {
+          "definitionId": "PVE_ANAKINKNIGHT",
+          "portrait": "tex.charui_anakinknight",
+          "prefab": "unit.char_anakinknight_pre"
+        },
+        {
+          "definitionId": "PVE_CARTELSABOTEUR:WEEQUAY_VARIANT_PIRATE",
+          "portrait": "tex.charui_weequaysaboteur",
+          "prefab": "unit.char_weequay_femalepirate_pre"
+        },
+        {
+          "definitionId": "PVE_HONDO:ELITE",
+          "portrait": "tex.charui_hondoohnaka",
+          "prefab": "unit.char_hondoohnaka_pre"
+        },
+        {
+          "definitionId": "PVE_GENERALKENOBI",
+          "portrait": "tex.charui_obiwangeneral",
+          "prefab": "unit.char_obiwangeneral_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "febdaa50901a50615ef6b8b4cf357c2e5227964dec15835185006a9a646852db",
+        "wirePath": "4001[C01D]/6[M01]/6[5]/2[N01]/4[Mi03]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:5:Mi05",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi05",
+      "nameKey": "SHORT_C01D_M01_Mi03_NAME",
+      "label": "1-C",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_HARD_1C_DESC",
+      "description": "The attempted heist of a holocron is uncovered in the Jedi Temple Archives.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_AHSOKATANO",
+          "portrait": "tex.charui_ahsoka",
+          "prefab": "unit.char_ahsoka_pre"
+        },
+        {
+          "definitionId": "PVE_TEMPLEGUARD",
+          "portrait": "tex.charui_templeguard",
+          "prefab": "unit.char_templeguard_pre"
+        },
+        {
+          "definitionId": "PVE_ANAKINKNIGHT",
+          "portrait": "tex.charui_anakinknight",
+          "prefab": "unit.char_anakinknight_pre"
+        },
+        {
+          "definitionId": "PVE_JEDIKNIGHTGUARDIAN",
+          "portrait": "tex.charui_jedi_guardian_01",
+          "prefab": "unit.char_jediknightguardian_pre"
+        },
+        {
+          "definitionId": "PVE_JEDIKNIGHTCONSULAR",
+          "portrait": "tex.charui_jedi_consular_03",
+          "prefab": "unit.char_jediconsular_pre"
+        },
+        {
+          "definitionId": "PVE_JOCASTANU:ELITE",
+          "portrait": "tex.charui_jocastanu",
+          "prefab": "unit.char_jocastanu_conquest_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "abc0f22d27796eab1baca26703ef303cc8c19ebf8de7a4e664b0ff332f682bd1",
+        "wirePath": "4001[C01D]/6[M01]/6[5]/2[N01]/4[Mi05]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01D:M01:N01:5:Mi06",
+      "campaign": "C01D",
+      "mode": "Dark Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi06",
+      "nameKey": "SHORT_C01D_M01_Mi04_NAME",
+      "label": "1-D",
+      "descriptionKey": "MISSION_TU40_DARKSIDEBATTLE_HARD_1D_DESC",
+      "description": "Generations of Jedi have traveled to Ilum to find Kyber crystals for their lightsabers.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_HUYANG:ELITE",
+          "portrait": "tex.charui_huyang",
+          "prefab": "unit.char_huyang_pre"
+        },
+        {
+          "definitionId": "PVE_BARRISSOFFEE:BOSS",
+          "portrait": "tex.charui_barriss_light",
+          "prefab": "unit.char_barriss_light_pre"
+        },
+        {
+          "definitionId": "PVE_AHSOKATANO:ELITE",
+          "portrait": "tex.charui_ahsoka",
+          "prefab": "unit.char_ahsoka_pre"
+        },
+        {
+          "definitionId": "PVE_JEDIKNIGHTSENTINEL:CAMPAIGN",
+          "portrait": "tex.charui_jedi_sentinel_01",
+          "prefab": "unit.char_jedi_sentinel_01_pre"
+        },
+        {
+          "definitionId": "PVE_R2D2_LEGENDARY:CAMPAIGN_ELITE",
+          "portrait": "tex.charui_astromech_r2d2",
+          "prefab": "unit.char_astromech_r2d2_pre"
+        },
+        {
+          "definitionId": "PVE_HONDO",
+          "portrait": "tex.charui_hondoohnaka",
+          "prefab": "unit.char_hondoohnaka_pre"
+        },
+        {
+          "definitionId": "PVE_LUMINARAUNDULI:BOSS",
+          "portrait": "tex.charui_luminara",
+          "prefab": "unit.char_luminara_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "764a2803e58b72956a945614a5991fb561ccfad9e7b74b494bbd476c93c38971",
+        "wirePath": "4001[C01D]/6[M01]/6[5]/2[N01]/4[Mi06]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi01",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi01",
+      "nameKey": "SHORT_C01L_M01_Mi01_NAME",
+      "label": "1-A",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1A_DESC",
+      "description": "A former Jedi seeks refuge after he is discovered by the Inquisitorius.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_HAXIONBOUNTYDROID:SILVER_NO_STACKS",
+          "portrait": "tex.charui_haxionbroodbountydroid_d",
+          "prefab": "unit.char_haxionbroodbountydroid_d_pre"
+        },
+        {
+          "definitionId": "PVE_HAXIONBOUNTYDROID:NO_STACKS",
+          "portrait": "tex.charui_haxionbroodbountydroid_a",
+          "prefab": "unit.char_haxionbroodbountydroid_a_pre"
+        },
+        {
+          "definitionId": "PVE_CEREJUNDA",
+          "portrait": "tex.charui_cerejunda",
+          "prefab": "unit.char_cerejunda_pre"
+        },
+        {
+          "definitionId": "PVE_CALKESTIS:ELITE",
+          "portrait": "tex.charui_calkestis",
+          "prefab": "unit.char_calkestisscrapper_pre"
+        },
+        {
+          "definitionId": "PVE_PURGETROOPER",
+          "portrait": "tex.charui_purgetrooper",
+          "prefab": "unit.char_purgetrooper_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "e07be7044a40d80e13cba03a8d2488604e83b20094be5ee2df4eca816697eff0",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi01]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi02",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi02",
+      "nameKey": "SHORT_C01L_M01_Mi02_NAME",
+      "label": "1-B",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1B_DESC",
+      "description": "The unrelenting Second Sister hunts a rogue Force user through an Imperial excavation.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_SECONDSISTER:ELITE",
+          "portrait": "tex.charui_secondsister",
+          "prefab": "unit.char_secondsister_pre"
+        },
+        {
+          "definitionId": "PVE_KXSECURITYDROID",
+          "portrait": "tex.charui_kxsecuritydroid",
+          "prefab": "unit.char_kxsecuritydroid_pre"
+        },
+        {
+          "definitionId": "PVE_STORMTROOPER",
+          "portrait": "tex.charui_trooperstorm",
+          "prefab": "unit.char_trooperstorm_pre"
+        },
+        {
+          "definitionId": "PVE_PURGETROOPER",
+          "portrait": "tex.charui_purgetrooper",
+          "prefab": "unit.char_purgetrooper_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "8a9aecfc02c4b648a4286e6b12b3166ca01282f1fa08f7871ac8049498d21d17",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi02]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi03",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi03",
+      "nameKey": "SHORT_C01L_M01_Mi03_NAME",
+      "label": "1-C",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1C_DESC",
+      "description": "One of the last surviving Nightsisters animates an army of zombies against interlopers.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_NIGHTSISTERZOMBIE",
+          "portrait": "tex.charui_nightsisters_zombie",
+          "prefab": "unit.char_nightsister_zombie_pre"
+        },
+        {
+          "definitionId": "PVE_HAXIONBOUNTYDROID:SILVER_NO_STACKS",
+          "portrait": "tex.charui_haxionbroodbountydroid_d",
+          "prefab": "unit.char_haxionbroodbountydroid_d_pre"
+        },
+        {
+          "definitionId": "PVE_MERRIN:ELITE",
+          "portrait": "tex.charui_merrin",
+          "prefab": "unit.char_nightsistermerrin_pre"
+        },
+        {
+          "definitionId": "PVE_HAXIONBOUNTYDROID:NO_STACKS",
+          "portrait": "tex.charui_haxionbroodbountydroid_a",
+          "prefab": "unit.char_haxionbroodbountydroid_a_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "09351141c6f72234b1aedf68a26b5d09affc0ba777faae0da9fea6acf5653210",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi03]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi04",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi04",
+      "nameKey": "SHORT_C01L_M01_Mi04_NAME",
+      "label": "1-D",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1D_DESC",
+      "description": "A fallen Jedi seeks ancient knowledge in the tomb of a Zeffo Sage.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_NIGHTSISTERZOMBIE",
+          "portrait": "tex.charui_nightsisters_zombie",
+          "prefab": "unit.char_nightsister_zombie_pre"
+        },
+        {
+          "definitionId": "PVE_MERRIN:ELITE",
+          "portrait": "tex.charui_merrin",
+          "prefab": "unit.char_nightsistermerrin_pre"
+        },
+        {
+          "definitionId": "PVE_TARONMALICOS:BOSS",
+          "portrait": "tex.charui_taronmalicos",
+          "prefab": "unit.char_taronmalicos_pre"
+        },
+        {
+          "definitionId": "PVE_CALKESTIS:ELITE",
+          "portrait": "tex.charui_calkestis",
+          "prefab": "unit.char_calkestisscrapper_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "1bed0b56ba2aa402eea30353a7b0f55164b8e16f583fbc8a99b07f5d130ea135",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi04]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi05",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi05",
+      "nameKey": "SHORT_C01L_M01_Mi05_NAME",
+      "label": "1-E",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1E_DESC",
+      "description": "The Wookiee chieftain Tarfful assists Rebel partisans in the defense of his homeworld.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_CALKESTIS",
+          "portrait": "tex.charui_calkestis",
+          "prefab": "unit.char_calkestisscrapper_pre"
+        },
+        {
+          "definitionId": "PVE_TARFFUL:ELITE",
+          "portrait": "tex.charui_tarfful",
+          "prefab": "unit.char_tarfful_pre"
+        },
+        {
+          "definitionId": "PVE_PARTISANFIGHTER:CAMPAIGN",
+          "portrait": "tex.charui_partisanfighter",
+          "prefab": "unit.char_partisantrooper_pre_variant_01"
+        },
+        {
+          "definitionId": "PVE_REBELTROOPER:CAMPAIGN_PARTISAN",
+          "portrait": "tex.charui_rebelsoldier",
+          "prefab": "unit.char_rebelsoldier_pre"
+        },
+        {
+          "definitionId": "PVE_SAWGERRERA",
+          "portrait": "tex.charui_sawgerrera",
+          "prefab": "unit.char_sawgerrera_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "cdffac290ecee782d443435d435836ef39c62e95ac1e820c2befa2ba1bf724ce",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi05]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi06",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi06",
+      "nameKey": "SHORT_C01L_M01_Mi06_NAME",
+      "label": "1-F",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1F_DESC",
+      "description": "The Ninth Sister leads the Imperial forces from their enormous refinery complex.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_STORMTROOPER",
+          "portrait": "tex.charui_trooperstorm",
+          "prefab": "unit.char_trooperstorm_pre"
+        },
+        {
+          "definitionId": "PVE_NINTHSISTER:ELITE",
+          "portrait": "tex.charui_ninthsister",
+          "prefab": "unit.char_ninthsister_pre"
+        },
+        {
+          "definitionId": "PVE_PURGETROOPER",
+          "portrait": "tex.charui_purgetrooper",
+          "prefab": "unit.char_purgetrooper_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "8fd01928644f6867d7958f6ab62e4140fdaf1b6dd1de5b25b817e3d0784ed7bf",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi06]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01H:M01:N01:4:Mi07",
+      "campaign": "C01H",
+      "mode": "Cantina",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi07",
+      "nameKey": "SHORT_C01L_M01_Mi07_NAME",
+      "label": "1-G",
+      "descriptionKey": "MISSION_TU40_CANTINABATTLE_1G_DESC",
+      "description": "Darth Vader tears through Fortress Inquisitorius in pursuit of infiltrating Jedi.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_SECONDSISTER:ELITE",
+          "portrait": "tex.charui_secondsister",
+          "prefab": "unit.char_secondsister_pre"
+        },
+        {
+          "definitionId": "PVE_CALKESTIS",
+          "portrait": "tex.charui_calkestis",
+          "prefab": "unit.char_calkestisscrapper_pre"
+        },
+        {
+          "definitionId": "PVE_SCOUTTROOPER_V3",
+          "portrait": "tex.charui_trooperscout",
+          "prefab": "unit.char_trooperscout_pre"
+        },
+        {
+          "definitionId": "PVE_VADER:CAMPAIGN_BOSS_CB_1G",
+          "portrait": "tex.charui_vader",
+          "prefab": "unit.char_vader_pre"
+        },
+        {
+          "definitionId": "PVE_CEREJUNDA:ELITE",
+          "portrait": "tex.charui_cerejunda",
+          "prefab": "unit.char_cerejunda_pre"
+        },
+        {
+          "definitionId": "PVE_STORMTROOPER",
+          "portrait": "tex.charui_trooperstorm",
+          "prefab": "unit.char_trooperstorm_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "58077c2629d0c8e15bbc6e3c10a0ed61e576a69b5a861261d5ea488a88bf4f01",
+        "wirePath": "4001[C01H]/6[M01]/6[4]/2[N01]/4[Mi07]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:4:Mi01",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi01",
+      "nameKey": "SHORT_C01L_M01_Mi01_NAME",
+      "label": "1-A",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1A_DESC",
+      "description": "The Trade Federation sets an ambush for a diplomatic mission.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_DROIDEKA:ONBOARDING",
+          "portrait": "tex.charui_droideka",
+          "prefab": "unit.char_droideka_pre"
+        },
+        {
+          "definitionId": "PVE_OOMSECURITYBATTLEDROID:ONBOARDING",
+          "portrait": "tex.charui_b1security",
+          "prefab": "unit.char_b1security_pre"
+        },
+        {
+          "definitionId": "PVE_OOMCOMMANDBATTLEDROID:ONBOARDING",
+          "portrait": "tex.charui_b1commander",
+          "prefab": "unit.char_b1commander_pre"
+        },
+        {
+          "definitionId": "PVE_B1BATTLEDROID:ONBOARDING",
+          "portrait": "tex.charui_b1",
+          "prefab": "unit.char_b1_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "39231d40e9d4ba8713b5a1fef949dade54face94131bb6242395a7985f82e65a",
+        "wirePath": "4001[C01L]/6[M01]/6[4]/2[N01]/4[Mi01]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:4:Mi02",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi02",
+      "nameKey": "SHORT_C01L_M01_Mi02_NAME",
+      "label": "1-B",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1B_DESC",
+      "description": "Naboo is invaded by Trade Federation battle droids.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_STAP:ELITE",
+          "portrait": "tex.charui_stap",
+          "prefab": "unit.char_STAP_pre"
+        },
+        {
+          "definitionId": "PVE_B1BATTLEDROID",
+          "portrait": "tex.charui_b1",
+          "prefab": "unit.char_b1_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "e32f42de12bf7fb6dbcfd5f6a90718e42fb31c5aa42bdb307401532526cb7429",
+        "wirePath": "4001[C01L]/6[M01]/6[4]/2[N01]/4[Mi02]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:4:Mi03",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi03",
+      "nameKey": "SHORT_C01L_M01_Mi03_NAME",
+      "label": "1-C",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1C_DESC",
+      "description": "A menacing Sith agent hunts for his Jedi quarry.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_CARTELSABOTEUR:WEEQUAY_VARIANT",
+          "portrait": "tex.charui_weequaysaboteur",
+          "prefab": "unit.char_weequay_femalepirate_pre"
+        },
+        {
+          "definitionId": "PVE_KLATOOINIAN:BRUISER",
+          "portrait": "tex.charui_klat_raider",
+          "prefab": "unit.char_klat_raider_01_pre"
+        },
+        {
+          "definitionId": "PVE_CARTELBRUISER:WEEQUAY_VARIANT_ELITE",
+          "portrait": "tex.charui_jabbasenforcer",
+          "prefab": "unit.char_weequay_enforcer_pre"
+        },
+        {
+          "definitionId": "PVE_KLATOOINIAN:BANDIT",
+          "portrait": "tex.charui_klat_raider_captain",
+          "prefab": "unit.char_klat_raider_capt_pre"
+        },
+        {
+          "definitionId": "PVE_MAUL:BOSS",
+          "portrait": "tex.charui_maul",
+          "prefab": "unit.char_maul_pre"
+        },
+        {
+          "definitionId": "PVE_CARTELSPY",
+          "portrait": "tex.charui_thug_medium_01",
+          "prefab": "unit.char_thug_medium_01_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "12c4e874a0888b73a1fe76d47fdeabbfa08e3c4d54c92ec9bdd68bbfc387782d",
+        "wirePath": "4001[C01L]/6[M01]/6[4]/2[N01]/4[Mi03]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:4:Mi04",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi04",
+      "nameKey": "SHORT_C01L_M01_Mi04_NAME",
+      "label": "1-D",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1D_DESC",
+      "description": "Nute Gunray occupies the city of Theed with his battle droid army.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_DROIDEKA",
+          "portrait": "tex.charui_droideka",
+          "prefab": "unit.char_droideka_pre"
+        },
+        {
+          "definitionId": "PVE_NUTEGUNRAY:ELITE",
+          "portrait": "tex.charui_nutegunray",
+          "prefab": "unit.char_nutegunray_pve_pre"
+        },
+        {
+          "definitionId": "PVE_OOMSECURITYBATTLEDROID",
+          "portrait": "tex.charui_b1security",
+          "prefab": "unit.char_b1security_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "04766b9318afbcc0c556979e88e5b842b51217974623f67dd90c941145f0fa72",
+        "wirePath": "4001[C01L]/6[M01]/6[4]/2[N01]/4[Mi04]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:4:Mi05",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi05",
+      "nameKey": "SHORT_C01L_M01_Mi05_NAME",
+      "label": "1-E",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1E_DESC",
+      "description": "The Trade Federation army stands in the way of Naboo's liberation.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_B1BATTLEDROID",
+          "portrait": "tex.charui_b1",
+          "prefab": "unit.char_b1_pre"
+        },
+        {
+          "definitionId": "PVE_STAP",
+          "portrait": "tex.charui_stap",
+          "prefab": "unit.char_STAP_pre"
+        },
+        {
+          "definitionId": "PVE_OOMCOMMANDBATTLEDROID:ELITE",
+          "portrait": "tex.charui_b1commander",
+          "prefab": "unit.char_b1commander_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "b7f2470412abf4136a41ea2ef768bccebb5aee13614323c24fdc01a0e74f0898",
+        "wirePath": "4001[C01L]/6[M01]/6[4]/2[N01]/4[Mi05]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:4:Mi06",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 4,
+      "mission": "Mi06",
+      "nameKey": "SHORT_C01L_M01_Mi06_NAME",
+      "label": "1-F",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_NORMAL_1F_DESC",
+      "description": "Darth Sidious sends his apprentice to deal with the situation personally.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_DROIDEKA:ELITE",
+          "portrait": "tex.charui_droideka",
+          "prefab": "unit.char_droideka_pre"
+        },
+        {
+          "definitionId": "PVE_MAUL:BOSS",
+          "portrait": "tex.charui_maul",
+          "prefab": "unit.char_maul_pre"
+        },
+        {
+          "definitionId": "PVE_OOMPILOTBATTLEDROID",
+          "portrait": "tex.charui_b1pilot",
+          "prefab": "unit.char_b1pilot_pre"
+        },
+        {
+          "definitionId": "PVE_OOMSECURITYBATTLEDROID",
+          "portrait": "tex.charui_b1security",
+          "prefab": "unit.char_b1security_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "799e2bc458979ec8995eec65ba70d8a4fac240d58ab1e713a4ada6c6e9bb3204",
+        "wirePath": "4001[C01L]/6[M01]/6[4]/2[N01]/4[Mi06]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:5:Mi02",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi02",
+      "nameKey": "SHORT_C01L_M01_Mi02_HARD_NAME",
+      "label": "1-A",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_HARD_1A_DESC",
+      "description": "Asajj Ventress returns to her home, seeking redemption.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_ASAJVENTRESS:ELITE",
+          "portrait": "tex.charui_ventress",
+          "prefab": "unit.char_ventress_pre"
+        },
+        {
+          "definitionId": "PVE_TALIA",
+          "portrait": "tex.charui_nightsister_talia",
+          "prefab": "unit.char_nightsister_talia_pre"
+        },
+        {
+          "definitionId": "PVE_NIGHTSISTERACOLYTE",
+          "portrait": "tex.charui_nightsister_acolyte",
+          "prefab": "unit.char_nightsister_acolyte_pre"
+        },
+        {
+          "definitionId": "PVE_NIGHTSISTERINITIATE",
+          "portrait": "tex.charui_nightsister_initiate",
+          "prefab": "unit.char_nightsister_initiate_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "9bfe47a97ad333e0d22ac4571f27a7c393d8b4447712ce2c0975da132da167a6",
+        "wirePath": "4001[C01L]/6[M01]/6[5]/2[N01]/4[Mi02]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:5:Mi03",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi03",
+      "nameKey": "SHORT_C01L_M01_Mi03_HARD_NAME",
+      "label": "1-B",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_HARD_1B_DESC",
+      "description": "General Grievous spearheads the Separatist purge of the Nightsisters.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_GRIEVOUS:ELITE",
+          "portrait": "tex.charui_grievous",
+          "prefab": "unit.char_grievous_pre"
+        },
+        {
+          "definitionId": "PVE_BXSERIESCOMMANDODROID",
+          "portrait": "tex.charui_bx_commando",
+          "prefab": "unit.char_bx_generic_pre"
+        },
+        {
+          "definitionId": "PVE_MAGNAGUARD",
+          "portrait": "tex.charui_magnaguard",
+          "prefab": "unit.char_magnaguard_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "49095e8e45fcd8afb6a479ad7c754bbca71a776c364754cccb204b3f1ea57551",
+        "wirePath": "4001[C01L]/6[M01]/6[5]/2[N01]/4[Mi03]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:5:Mi05",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi05",
+      "nameKey": "SHORT_C01L_M01_Mi05_HARD_NAME",
+      "label": "1-C",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_HARD_1C_DESC",
+      "description": "Mysterious Nightsister witches resurrect their fallen sisters.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_MERRIN:CAMPAIGN_ELITE",
+          "portrait": "tex.charui_merrin",
+          "prefab": "unit.char_nightsistermerrin_pre"
+        },
+        {
+          "definitionId": "PVE_DAKA:ELITE",
+          "portrait": "tex.charui_daka",
+          "prefab": "unit.char_daka_pre"
+        },
+        {
+          "definitionId": "PVE_NIGHTSISTERZOMBIE",
+          "portrait": "tex.charui_nightsisters_zombie",
+          "prefab": "unit.char_nightsister_zombie_pre"
+        },
+        {
+          "definitionId": "PVE_NIGHTSISTERSPIRIT",
+          "portrait": "tex.charui_nightsisters_wraith",
+          "prefab": "unit.char_nightsister_wraith_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "0c7e26c9b03d8cdd30dc9621d6d0d1edf81f4d39562797d62a4d9be2f1af84be",
+        "wirePath": "4001[C01L]/6[M01]/6[5]/2[N01]/4[Mi05]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    },
+    {
+      "id": "C01L:M01:N01:5:Mi06",
+      "campaign": "C01L",
+      "mode": "Light Side",
+      "map": "M01",
+      "node": "N01",
+      "difficulty": 5,
+      "mission": "Mi06",
+      "nameKey": "SHORT_C01L_M01_Mi06_HARD_NAME",
+      "label": "1-D",
+      "descriptionKey": "MISSION_TU40_LIGHTSIDEBATTLE_HARD_1D_DESC",
+      "description": "Mother Talzin leads the Nightsisters in defense of their homeworld.",
+      "waves": [
+        {
+          "id": "1",
+          "units": null
+        },
+        {
+          "id": "2",
+          "units": null
+        }
+      ],
+      "enemyPreviews": [
+        {
+          "definitionId": "PVE_MOTHERTALZIN:BOSS",
+          "portrait": "tex.charui_nightsisters_talzin",
+          "prefab": "unit.char_mothertalzin_pre"
+        },
+        {
+          "definitionId": "PVE_ASAJVENTRESS:BOSS",
+          "portrait": "tex.charui_ventress",
+          "prefab": "unit.char_ventress_pre"
+        },
+        {
+          "definitionId": "PVE_NIGHTSISTERACOLYTE",
+          "portrait": "tex.charui_nightsister_acolyte",
+          "prefab": "unit.char_nightsister_acolyte_pre"
+        },
+        {
+          "definitionId": "PVE_TALIA:ELITE",
+          "portrait": "tex.charui_nightsister_talia",
+          "prefab": "unit.char_nightsister_talia_pre"
+        },
+        {
+          "definitionId": "PVE_MORGANELSBETH:ELITE",
+          "portrait": "tex.charui_morganelsbeth",
+          "prefab": "unit.char_morganelsbeth_pre"
+        },
+        {
+          "definitionId": "PVE_NIGHTSISTERINITIATE",
+          "portrait": "tex.charui_nightsister_initiate",
+          "prefab": "unit.char_nightsister_initiate_pre"
+        }
+      ],
+      "nativePlayable": false,
+      "blockers": [
+        "Per-wave enemy squad cells are absent from this static cache.",
+        "Native stats, ability/effect execution, targeting, AI and entry eligibility are unimplemented.",
+        "Campaign environments and most exact unit models are unavailable."
+      ],
+      "provenance": {
+        "sourceSha256": "aa18a91010475c715079dd0a148bb60ea1cb35fe224672c9f0de302a2d6559b0",
+        "missionSha256": "c61f6520ab1964c74b7d0c355c96dedf085923af39c23372b70b2a1e45736f64",
+        "wirePath": "4001[C01L]/6[M01]/6[5]/2[N01]/4[Mi06]",
+        "labelSource": "helper/localization.json.gz (separately pinned; version not established)"
+      }
+    }
+  ]
+}
