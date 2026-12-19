@@ -7,6 +7,15 @@ def offense_win_requirement(description,owned,resolve_unit):
  name=match[2].strip();base=resolve_unit(name)
  return dict(mode='grand-arena',outcome='win',side='offense',wins=int(match[1].replace(',','')),unitName=name,unitDefinition=base,owned=bool(base and base in owned),supported=bool(base))
 
+def native_effect_requirement(description):
+ # BattleCriteriaStats already has an admitted native scalar for turn-meter
+ # removal. Route this GAC variant through the locked-roster attack planner.
+ match=re.fullmatch(r'Remove Turn Meter ([\d,]+) times? in (?:the )?Grand Arena\.?',description,re.I)
+ if match:
+  return dict(mode='grand-arena',outcome='win',nativeEffect='turn_meter_removal',
+              count=int(match[1].replace(',','')),supported=True)
+ return None
+
 def blocked_reason(requirement):
  # Participation transport exists, but recording a retreat cannot satisfy wins.
  limitation='Grand Arena battle execution for this criterion needs an eligible tournament attack. Retreats and campaign battles cannot advance this quest.'

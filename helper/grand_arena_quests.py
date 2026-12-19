@@ -23,10 +23,12 @@ def related_reward(row):
 
 def requirement(description,owned):
  import questcombat as qc
- from gac_quest_requirements import offense_win_requirement
+ from gac_quest_requirements import offense_win_requirement,native_effect_requirement
  row=offense_win_requirement(description,owned,qc.resolve_unit)
  if row:
   row['supported']=bool(row['unitDefinition']);return row
+ row=native_effect_requirement(description)
+ if row:return row
  if re.fullmatch(r'Gain Protection Up [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
   return dict(mode='grand-arena',outcome='win',effect='featcounter_shield_buff',supported=True)
  if re.fullmatch(r'Gain Retribution [\d,]+ times in (?:the )?Grand Arena\.?',description,re.I):
@@ -65,8 +67,13 @@ def select_squad(match,rows,excluded=()):
   req=row['gacRequirement'];base=req.get('unitDefinition');selected_provider=None;native_proof=None
   if req.get('nativeEffect'):
    chosen,native_proof=effect_criteria.choose(pool,selected,req['nativeEffect'],qc.DATA['abilities'],qc.DATA['units'])
-   if not chosen:continue
-   base=chosen['base']
+   if chosen:base=chosen['base']
+   elif req['nativeEffect']=='turn_meter_removal' and pool:
+    # Turn-meter removal is represented by the admitted scalar criterion;
+    # choose a valid locked-roster attacker even when no provider catalogue is
+    # needed for the scalar itself.
+    base=pool[0]['base']
+   else:continue
   elif req.get('participation'):
    if not pool:continue
    base=min(pool,key=lambda u:(u.get('level',0),u.get('gear',0),u['id']))['base']
@@ -128,7 +135,9 @@ def criteria(targets,squad,max_size=5):
  for row in targets:
   req=row['gacRequirement']
   tags=req.get('effectTags') or [req.get('effect')]
-  for tag in tags:ordinary.append(dict(row,kind='effect-attempt' if req.get('nativeEffect') else 'buff-gain' if tag else 'squad-win',tag=tag,category=None))
+  for tag in tags:
+   kind='turn-meter-removal' if req.get('nativeEffect')=='turn_meter_removal' else 'effect-attempt' if req.get('nativeEffect') else 'buff-gain' if tag else 'squad-win'
+   ordinary.append(dict(row,kind=kind,tag=tag,category=None))
  counters={};scalars={}
  for row in ordinary:
   if row['gacRequirement'].get('nativeEffect')=='bonus_move':scalars[21]=max(scalars.get(21,0),min(row['remaining'],20))
