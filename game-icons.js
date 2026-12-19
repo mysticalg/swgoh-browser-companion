@@ -9,6 +9,8 @@ Object.assign(aliases,{'episode xp':'icon_episode_xp','overcharge points':'icon_
 const names=new Map(Object.entries(catalogue.names));for(const u of Object.values(roster.units))if(u.portrait)names.set(u.name.toLowerCase(),`portrait:${u.portrait}`);
 export function gameIcon(texture){let src;if(texture?.startsWith('playerportrait:')){const definition=playerPortraitCatalogue.definitions[texture.slice(15)];if(definition?.available)src=playerPortraits[`./assets/player-portraits/${definition.texture}.webp`];}else if(texture?.startsWith('portrait:'))src=portraits[`./assets/roster/${texture.slice(9)}.webp`];else src=files[`./assets/icons/${catalogue.textures[texture]||texture+'.webp'}`];if(!src)return null;const image=document.createElement('img');image.src=src;image.alt='';image.className='gameicon';image.loading='eager';image.width=32;image.height=32;return image;}
 export function iconForText(text,fallback){const clean=text.trim().toLowerCase().split(' × ')[0].replace(/ shards$/,'');return gameIcon(aliases[clean]||names.get(clean)||fallback);}
+export function unitName(base){return roster.units[base]?.name||String(base||'Unknown unit');}
+export function unitIcon(base){const unit=roster.units[base];return unit?.portrait?gameIcon(`portrait:${unit.portrait}`):null;}
 export function rewardIcon(reward){
  const key=typeof reward.icon==='string'?reward.icon:typeof reward.iconId==='string'?reward.iconId:null,direct=key?gameIcon(key):null;if(direct)return direct;
  const base=String(reward.id||'').replace(/^unitshard_/,'').split(':')[0],unit=roster.units[base];
