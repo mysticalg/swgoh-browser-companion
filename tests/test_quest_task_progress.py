@@ -161,11 +161,12 @@ class TaskProgressTests(unittest.TestCase):
   quests=[
    dict(id='present',claimed=False,ready=False,target=1,current=0,description='Win with Mace Windu in your squad',shardRequirements=[]),
    dict(id='battle-present',claimed=False,ready=False,target=1,current=0,description='Win a battle with Jedi Knight Anakin on your squad',shardRequirements=[]),
+   dict(id='complete-present',claimed=False,ready=False,target=1,current=0,description='Complete the battle with Darth Vader in your squad',shardRequirements=[]),
   ]
   with patch.object(questcombat,'overview',return_value=quests):
    rows=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition='MACEWINDU'),dict(definition='ANAKINKNIGHT')]))
-  self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win'])
-  self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT'])
+  self.assertEqual([row['kind'] for row in rows],['squad-win','squad-win','squad-win'])
+  self.assertEqual([row['base'] for row in rows],['MACEWINDU','ANAKINKNIGHT','VADER'])
   self.assertTrue(all(row['available'] for row in rows),rows)
 
  def test_category_presence_quests_use_a_native_category_rule(self):

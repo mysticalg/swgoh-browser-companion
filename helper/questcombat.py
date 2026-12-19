@@ -228,7 +228,10 @@ def conditions(initial,profile):
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
   desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;enemy_mission=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None;minimum_unit_rarity=None
-  match=re.fullmatch(r'Win (?:(?:a battle|\d+ battles) )?with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
+  # Character objectives are emitted with both “Win ... with” and
+  # “Complete the battle with” wording.  Keep both forms on the same native
+  # squad-selection path so the named unit/category remains mandatory.
+  match=re.fullmatch(r'(?:Win|Complete) (?:(?:(?:a|the) battle|\d+ battles) )?with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
   present_match=re.fullmatch(r'Win with (.+?) present\.?',desc,re.I)
   generic_battle=re.fullmatch(r'(?:Complete|Win) the battle\.?',desc,re.I)
   star_match=re.fullmatch(r'Win (?:the battle )?with a (\d+)-star (.+?) on your squad\.?',desc,re.I)
