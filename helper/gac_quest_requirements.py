@@ -8,12 +8,22 @@ def offense_win_requirement(description,owned,resolve_unit):
  return dict(mode='grand-arena',outcome='win',side='offense',wins=int(match[1].replace(',','')),unitName=name,unitDefinition=base,owned=bool(base and base in owned),supported=bool(base))
 
 def native_effect_requirement(description):
- # BattleCriteriaStats already has an admitted native scalar for turn-meter
- # removal. Route this GAC variant through the locked-roster attack planner.
- match=re.fullmatch(r'Remove Turn Meter ([\d,]+) times? in (?:the )?Grand Arena\.?',description,re.I)
- if match:
-  return dict(mode='grand-arena',outcome='win',nativeEffect='turn_meter_removal',
-              count=int(match[1].replace(',','')),supported=True)
+ # These are the admitted BattleCriteriaStats scalar counters.  They can be
+ # reported by the native GAC attack route; unlike revive, each has a known
+ # wire field in questcombat.stats().
+ patterns=(
+  (r'Remove Turn Meter ([\d,]+) times?', 'turn_meter_removal'),
+  (r'(?:Complete|Win) the battle after scoring at least ([\d,]+) critical hits', 'critical_hits'),
+  (r'Win after scoring ([\d,]+) critical hits in a row during ally turns', 'critical_streak'),
+  (r'Complete the battle after attacking out of turn ([\d,]+) or more times', 'out_of_turn'),
+  (r'Win after evading ([\d,]+) attacks', 'evasion'),
+  (r'Win after defeating ([\d,]+) enemies in the same turn', 'multi_kill_turn'),
+ )
+ for expression,effect in patterns:
+  match=re.fullmatch(expression+r' in (?:the )?Grand Arena\.?',description,re.I)
+  if match:
+   return dict(mode='grand-arena',outcome='win',nativeEffect=effect,
+               count=int(match[1].replace(',','')),supported=True)
  return None
 
 def blocked_reason(requirement):

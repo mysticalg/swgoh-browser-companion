@@ -2,7 +2,7 @@ import sys,unittest
 from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-from gac_quest_requirements import offense_win_requirement,blocked_reason
+from gac_quest_requirements import offense_win_requirement,blocked_reason,native_effect_requirement
 
 class GacQuestRequirementTests(unittest.TestCase):
  def row(self,owned=()):return offense_win_requirement('Win 10 battles on offense in Grand Arena with Darth Traya in your squad',set(owned),lambda name:'DARTHTRAYA' if name=='Darth Traya' else None)
@@ -22,5 +22,19 @@ class GacQuestRequirementTests(unittest.TestCase):
   self.assertIsNone(offense_win_requirement('Win 10 battles with Darth Traya in your squad',set(),lambda name:None))
   row=offense_win_requirement('Win 10 battles on offense in the Grand Arena with Unknown in your squad.',set(),lambda name:None)
   self.assertIsNone(row['unitDefinition']);self.assertIn('could not be resolved',blocked_reason(row))
+ def test_native_scalar_gac_quests_use_only_admitted_battle_counters(self):
+  cases={
+   'Remove Turn Meter 15 times in Grand Arena':'turn_meter_removal',
+   'Complete the battle after scoring at least 12 critical hits in Grand Arena':'critical_hits',
+   'Win after scoring 4 critical hits in a row during ally turns in Grand Arena':'critical_streak',
+   'Complete the battle after attacking out of turn 3 or more times in Grand Arena':'out_of_turn',
+   'Win after evading 5 attacks in Grand Arena':'evasion',
+   'Win after defeating 3 enemies in the same turn in Grand Arena':'multi_kill_turn',
+  }
+  for description,effect in cases.items():
+   row=native_effect_requirement(description)
+   self.assertEqual(row['nativeEffect'],effect,description);self.assertTrue(row['supported'])
+ def test_revive_remains_explicitly_unmapped_without_a_native_wire_field(self):
+  self.assertIsNone(native_effect_requirement('Revive an ally 1 time in Grand Arena'))
 
 if __name__=='__main__':unittest.main()

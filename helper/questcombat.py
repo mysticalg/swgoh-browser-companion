@@ -284,9 +284,11 @@ def conditions(initial,profile):
   # Grand Arena achievements use a separate PvP criteria stream.  They must
   # never be sent through the ordinary campaign BattleStart/BattleFinish
   # path: that can consume energy while leaving the achievement unchanged.
+  # The scalar criteria listed here are admitted by the native GAC route;
+  # other combat-shaped GAC rows remain explicit official-only blockers.
   # Keep them visible as an explicit official-battle requirement until the
   # native GAC battle transport and result schema are captured.
-  gac_condition=re.fullmatch(r'(?:Inflict \d+ debuffs|Gain \d+ bonus moves or assists|Remove Turn Meter \d+ times|(?:Stun|Daze) enemies \d+ times|Dispel allies \d+ times|Gain (?:Protection Up|Retribution|Unique buffs) \d+ times) in Grand Arena\.?',desc,re.I)
+  gac_condition=re.fullmatch(r'(?:Inflict \d+ debuffs|Gain \d+ bonus moves or assists|Remove Turn Meter \d+ times|(?:Complete|Win) the battle after scoring at least \d+ critical hits|Win after scoring \d+ critical hits in a row during ally turns|Complete the battle after attacking out of turn \d+ or more times|Win after evading \d+ attacks|Win after defeating \d+ enemies in the same turn|(?:Stun|Daze) enemies \d+ times|Dispel allies \d+ times|Gain (?:Protection Up|Retribution|Unique buffs) \d+ times) in Grand Arena\.?',desc,re.I)
   # GAC has many rotating feat phrasings, including squad composition,
   # offense, territory and ability variants.  Until the native PvP battle
   # transport/result schema is captured, guard every combat-shaped GAC row so

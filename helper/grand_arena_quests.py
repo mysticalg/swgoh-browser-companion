@@ -18,6 +18,15 @@ importlib.reload(frozen_abilities)
 import gac_effect_criteria as effect_criteria
 importlib.reload(effect_criteria)
 
+SCALAR_EFFECT_KINDS={
+ 'turn_meter_removal':'turn-meter-removal',
+ 'critical_hits':'critical-hits',
+ 'critical_streak':'critical-streak',
+ 'out_of_turn':'out-of-turn',
+ 'evasion':'evasion',
+ 'multi_kill_turn':'multi-kill-turn',
+}
+
 def related_reward(row):
  return row.get('id')=='Achievement_Prestigious_TacticalGenius' or 'grand arena' in (row.get('description','')+' '+row.get('name','')).lower()
 
@@ -68,7 +77,7 @@ def select_squad(match,rows,excluded=()):
   if req.get('nativeEffect'):
    chosen,native_proof=effect_criteria.choose(pool,selected,req['nativeEffect'],qc.DATA['abilities'],qc.DATA['units'])
    if chosen:base=chosen['base']
-   elif req['nativeEffect']=='turn_meter_removal' and pool:
+   elif req['nativeEffect'] in SCALAR_EFFECT_KINDS and pool:
     # Turn-meter removal is represented by the admitted scalar criterion;
     # choose a valid locked-roster attacker even when no provider catalogue is
     # needed for the scalar itself.
@@ -136,7 +145,7 @@ def criteria(targets,squad,max_size=5):
   req=row['gacRequirement']
   tags=req.get('effectTags') or [req.get('effect')]
   for tag in tags:
-   kind='turn-meter-removal' if req.get('nativeEffect')=='turn_meter_removal' else 'effect-attempt' if req.get('nativeEffect') else 'buff-gain' if tag else 'squad-win'
+   kind=SCALAR_EFFECT_KINDS.get(req.get('nativeEffect'),'effect-attempt') if req.get('nativeEffect') else 'buff-gain' if tag else 'squad-win'
    ordinary.append(dict(row,kind=kind,tag=tag,category=None))
  counters={};scalars={}
  for row in ordinary:
