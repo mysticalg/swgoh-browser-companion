@@ -261,7 +261,7 @@ def marquee_quests(initial,profile):
  import re
  return {q['id']:q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q.get('claimBlocked') and re.fullmatch(r'Complete \d+ Marquee battles\.?',q['description'],re.I) and q['target']>0}
 
-def event_plan(initial,events,profile,excluded=()):
+def event_plan(initial,events,profile,excluded=(),allow_refills=False):
  cleared=[];balances={e['type']:e['current'] for e in profile.get('energy',[])}
  marquee_needed=any(q['current']<q['target'] for q in marquee_quests(initial,profile).values())
  for raw in initial.get(62,[]):
@@ -337,8 +337,8 @@ def scan_events(session):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
  return profile,dict(events=public_events(rows),eligible=sum('identifier' in r and r.get('mode')=='sim' for r in rows),checkedAt=profile['serverTime'])
 
-def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True):
- profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
+def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True,crystal_limit=0):
+ profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals();refill_spent=0
  token=job_control.current();job_id=token['id'] if token else None
  if not job_id or getattr(session,'_event_declined_job',None)!=job_id:
   session._event_declined_job=job_id;session._event_declined_entries=set()
@@ -349,7 +349,7 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
   attempts=attempt_usage(session._initial,MISSIONS[mission_key(decode(row['identifier']))],profile['serverTime'])
   return row['event'],row['instance'],row['identifier'],row.get('squad'),row['progress'],profile.get('level'),roster,attempts
  for _ in range(max_battles):
-  rows=event_plan(session._initial,events,profile,seen,allow_refills=crystal_limit!=0);row=next((r for r in rows if 'identifier' in r and r.get('mode')=='sim' and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
+  rows=event_plan(session._initial,events,profile,seen,allow_refills=crystal_limit!=0);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
   if not row:break
   seen.add((row['event'],row['mission']))
   key=entry_state(row)
