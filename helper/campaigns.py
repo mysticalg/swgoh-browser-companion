@@ -1,3 +1,4 @@
+import refill_policy
 """Three-star campaign progression, using current server unlocks and an explicit refill budget."""
 import gzip,json
 from pathlib import Path
@@ -26,8 +27,8 @@ def options(session,profile):
 
 def run(session,payload,progress):
  if set(payload)-{'crystalLimit','maxBattles'}:raise ValueError('Unknown campaign option')
- budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
- if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
+ budget=refill_policy.limit(payload.get('crystalLimit',refill_policy.AUTO));maximum=payload.get('maxBattles',100)
+ if type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
  profile=session.account();seen=set();results=[];spent=0;totals=RewardTotals();error=None
  for _ in range(maximum):
   row=next((r for r in options(session,profile) if not r['reason'] and r['id'] not in seen),None)
@@ -35,10 +36,10 @@ def run(session,payload,progress):
   seen.add(row['id']);kind=row['energyType'];available=energy(profile,kind)
   if available<row['cost']:
    quote=refill_quote(session._initial,kind,profile['serverTime'])
-   if not quote or quote['price']>min(budget-spent,balance(profile,2)):results.append(dict(activity=row['id'],status='blocked',reason='Energy exhausted or next refill exceeds remaining crystal limit'));continue
+   if not quote or not refill_policy.within(budget,spent,quote['price']) or quote['price']>balance(profile,2):results.append(dict(activity=row['id'],status='blocked',reason='Energy exhausted or next refill exceeds remaining crystal limit'));continue
    before=balance(profile,2)
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=session.account();debit=before-balance(profile,2);spent+=max(0,debit)
+    refill_policy.purchase(session,kind);profile=session.account();debit=before-balance(profile,2);spent+=max(0,debit)
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Campaign refill cost or energy did not match the preview; stopped without retrying';break
    except Exception:error='Campaign refill could not be confirmed; stopped without retrying';break
   try:

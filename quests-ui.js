@@ -1,4 +1,7 @@
+import {refillBudget} from './refill-ui.js';
+import {bindCreditBudget,budgetValue} from './credit-budget-ui.js';
 import {iconForText} from './game-icons.js';
+import {unitBadge} from './game-visuals.js';
 
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 
@@ -22,13 +25,14 @@ export function renderQuests(data,request){
 
  if(!box){box=el('section');box.id='questscontrols';box.className='activitycard';box.hidden=true;
 
- box.innerHTML='<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete">Complete all</button><button id="questsback">Back</button></div><p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p><details class="helperdrawer"><summary>Spending and upgrades</summary><label>Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label>Upgrade credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="0"></label><label><input id="questupgrades" type="checkbox"> Unlock and upgrade required characters using available resources</label><p>Default: no crystals or upgrade credits. Supported battles can use available energy.</p></details><details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>';
+ box.innerHTML='<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete">Complete all</button><button id="questsback">Back</button><button id="questsrefresh">Refresh progress after official gameplay</button></div><p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p><details class="helperdrawer"><summary>Spending and upgrades</summary><label>Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label>Upgrade credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="0"></label><label><input id="questupgrades" type="checkbox"> Unlock and upgrade required characters using available resources</label><p>Default: full available ordinary credits; no crystals. Supported battles can use available energy.</p></details><details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>';
 
  document.querySelector('#activities').append(box);
 
+ box.querySelector('#questsrefresh').onclick=()=>send('/api/refresh');
  box.querySelector('#questsback').onclick=()=>showQuests(false);
 
- box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:Number(box.querySelector('#questcredits').value),autoUpgrades:box.querySelector('#questupgrades').checked,maxPasses:3});
+ box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{crystalLimit:refillBudget('#questcrystals'),creditLimit:budgetValue('#questcredits'),autoUpgrades:box.querySelector('#questupgrades').checked,maxPasses:3});
 
  box.querySelector('#questsclaim').onclick=()=>send('/api/action/quests.run');
 
@@ -40,11 +44,12 @@ export function renderQuests(data,request){
 
  }
 
- for(const b of box.querySelectorAll('#questscomplete,#questsclaim'))b.disabled=data.busy;
+ bindCreditBudget(box.querySelector('#questcredits'),1);
+ for(const b of box.querySelectorAll('#questscomplete,#questsclaim,#questsrefresh'))b.disabled=data.busy;
 
  const objectives=data.profile.objectives||[];box.querySelector('#questsummary').textContent=`${objectives.filter(q=>!q.claimed).length} unfinished · ${objectives.filter(q=>q.ready).length} ready to claim`;
 
- const result=data.actionResults?.['quests.complete'];box.querySelector('#questsstatus').textContent=data.busy?'An account action is running…':result?`${result.running?'Completing…':result.error?'Stopped for review':'Quest run finished'} · ${result.crystalsSpent||0} crystals · ${result.creditsSpent||0} upgrade credits${result.error?' · '+result.error:result.reason?' · '+result.reason:''}`:'Completes supported quests and claims available rewards.';
+ const result=data.actionResults?.['quests.complete'];box.querySelector('#questsstatus').textContent=data.busy?'An account action is running…':result?`${result.running?'Completing…':result.cancelled?'Stopped':result.error?'Stopped for review':result.complete?'All quests complete':'Quests remain incomplete'} · ${result.crystalsSpent||0} crystals · ${result.creditsSpent||0} upgrade credits${result.error?' · '+result.error:result.reason?' · '+result.reason:''}`:'Completes supported quests and claims available rewards.';
 
  const log=box.querySelector('#questslog');log.replaceChildren();
 
@@ -68,7 +73,7 @@ function rows(){
 
  const target=box.querySelector('#questrows');target.replaceChildren();box.querySelector('#questmore').hidden=list.length<=visible;if(!box.querySelector('#questlistdrawer').open)return;
 
- for(const q of list.slice(0,visible)){const c=conditions.get(q.id),card=el('article');card.className='questcard';const title=el('h4',q.name);const icon=c?.base?iconForText(latest.profile.roster?.find(u=>u.definition===c.base)?.name||''):null;if(icon)title.prepend(icon);card.append(title,el('p',q.description),el('strong',`${q.current} / ${q.target} · ${q.claimed?'Claimed':q.ready?'Ready to claim':c?.available?'Eligible combat objective':q.claimBlocked||c?.reason||'Requires further progress'}`));
+ for(const q of list.slice(0,visible)){const c=conditions.get(q.id),card=el('article');card.className='questcard';const title=el('h4',q.name);if(c?.base)card.append(unitBadge(c.base,'Required unit or eligible category member'));card.append(title,el('p',q.description),el('strong',`${q.current} / ${q.target} · ${q.claimed?'Claimed':q.ready?'Ready to claim':c?.available?'Eligible combat objective':q.claimBlocked||c?.reason||'Requires further progress'}`));
 
  const bar=el('progress');bar.max=Math.max(1,q.target);bar.value=q.current;bar.setAttribute('aria-label',q.description||q.name);card.append(bar);for(const t of q.tasks||[])if(t.target>0)card.append(el('p',`${t.description}: ${t.current} / ${t.target}`));
 

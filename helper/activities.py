@@ -1,3 +1,4 @@
+import credit_policy
 """Account activity helpers. Mutation functions are invoked only by explicit API actions."""
 import gzip,json,math
 from pathlib import Path
@@ -90,15 +91,17 @@ def spend_ally_points(session,progress=lambda result:None,cancelled=lambda:False
    if bronzium_quote(session._initial,profile)['balance']!=expected_balance:error=error or 'Final ally-point balance did not match the purchase receipts. Refresh before resuming.'
   except Exception:error=error or 'Final balance refresh failed. Rewards are retained; refresh before resuming.'
  return profile,dict(cards=cards,spent=spent,budget=budget,error=error,cancelled=cancelled(),running=False,unverifiedCards=received_cards-cards,**totals.snapshot())
-def run_resource_dailies(session,progress=lambda result:None):
- profile=session.account();results=[];credit_budget=30000;sim_verified=False
+def run_resource_dailies(session,progress=lambda result:None,credit_limit=credit_policy.FULL):
+ credit_policy.validate(credit_limit,1)
+ profile=session.account();results=[];credit_spent=0;sim_verified=False
  while remaining(profile,'purchase_shipments')>0:
   options=credit_shipments(session._initial,profile['serverTime'])
-  item=next((x for x in options if x['price']<=credit_budget),None)
-  if not item:results.append(dict(activity='Shipments',status='blocked',reason='No suitable credit shipment available within the 30,000-credit batch limit'));break
-  before=remaining(profile,'purchase_shipments')
-  session.rpc('StoreRpc','BuyShipmentItem',field(1,2)+field(2,item['id']));profile=session.account();credit_budget-=item['price']
-  advanced=remaining(profile,'purchase_shipments')<before;results.append(dict(activity='Shipments',status='completed' if advanced else 'unverified',credits=item['price']));progress(results)
+  item=next((x for x in options if x['price']<=credit_policy.remaining(credit_limit,profile,1,credit_spent)),None)
+  if not item:results.append(dict(activity='Shipments',status='blocked',reason='No suitable credit shipment available within the configured available-credit limit'));break
+  before=remaining(profile,'purchase_shipments');wallet={c['type']:c['quantity'] for c in profile.get('currencies',[])}
+  session.rpc('StoreRpc','BuyShipmentItem',field(1,2)+field(2,item['id']));profile=session.account()
+  after={c['type']:c['quantity'] for c in profile.get('currencies',[])};debit=wallet.get(1,0)-after.get(1,0);credit_spent+=max(0,debit)
+  advanced=remaining(profile,'purchase_shipments')<before and debit==item['price'] and wallet.get(2,0)==after.get(2,0);results.append(dict(activity='Shipments',status='completed' if advanced else 'unverified',credits=max(0,debit)));progress(results)
   if not advanced:break
  for _ in range(150):
   needed=remaining(profile,'spend_600_energy')

@@ -56,7 +56,7 @@ class EventTest(unittest.TestCase):
   request=decode(win_payload(data));state=decode(first(request,2));minimal=decode(first(state,4))
   self.assertEqual(first(state,3),2);self.assertEqual(first(minimal,10),3);self.assertEqual(first(minimal,1),123)
   self.assertEqual(first(request,11),5);self.assertNotIn(4,minimal)
- def test_explicit_win_uses_start_finish_and_checks_server_progress(self):
+ def test_uncleared_event_never_submits_an_invented_win(self):
   class Session:
    def __init__(self):
     self._initial,self.event,self.profile=fixture(progress=3);self.calls=[]
@@ -71,7 +71,7 @@ class EventTest(unittest.TestCase):
      self.assertOutcome=first(decode(payload),3);self._initial[62]=[field(1,PARENT+field(5,'DIFF02'))+field(2,4)];return {}
     raise AssertionError(method)
   session=Session();_,result,_=events.run_events(session)
-  self.assertEqual(session.assertOutcome,1);self.assertEqual(session.calls,['GetEvents','BattleStart','BattleFinish','GetEvents']);self.assertEqual(result['results'][0]['status'],'completed')
+  self.assertFalse(hasattr(session,'assertOutcome'));self.assertEqual(session.calls,['GetEvents']);self.assertEqual(result['results'],[]);self.assertIn('real combat',result['unavailable'][0]['reason'])
  def test_only_active_three_star_events_are_selected(self):
   initial,event,profile=fixture();self.assertIn('identifier',events.event_plan(initial,event,profile)[0])
   initial,event,profile=fixture(progress=6);self.assertNotIn('identifier',events.event_plan(initial,event,profile)[0])

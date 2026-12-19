@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createBattleCamera} from './battle-camera.js';
 import './style.css';
 import './roster.css';
 import './inbox.css';
@@ -51,7 +52,7 @@ function setupBattleModels(){clearUnits();const positions={ally:[[-3.1,1.5],[-3.
 }
 function updateMenu(){document.body.classList.add('menu');$('#missions').innerHTML=MISSIONS.map((m,i)=>`<button data-mission="${i}" ${i>0&&!progress[i-1]?'disabled':''} class="${i===selectedMission?'selected':''}"><span class="missionnum">0${i+1}</span><span class="missionname">${m.name}<small>${i>0&&!progress[i-1]?'Complete the previous mission':m.place}</small></span><span class="missionstars">${progress[i]?'★'.repeat(progress[i]):i>0&&!progress[i-1]?'LOCKED':'PLAY'}</span></button>`).join('');$('#missions').querySelectorAll('button').forEach(b=>b.onclick=()=>startMission(Number(b.dataset.mission)));}
 function showMenu(){battle=null;mode='menu';action=null;busy=false;paused=false;$('#menu').hidden=false;$('#battlehud').hidden=true;$('#overlay').hidden=true;updateMenu();demo();}
-function startMission(i){if(i>0&&!progress[i-1])return;resumeAudio();selectedMission=i;battle=new Battle(i);mode='battle';paused=false;auto=false;busy=false;action=null;targetIndex=0;document.body.classList.remove('menu');$('#menu').hidden=true;$('#battlehud').hidden=false;$('#overlay').hidden=true;setupBattleModels();log('Select a target, then choose an ability.');nextTurn();}
+function startMission(i){orbit.reset();if(i>0&&!progress[i-1])return;resumeAudio();selectedMission=i;battle=new Battle(i);mode='battle';paused=false;auto=false;busy=false;action=null;targetIndex=0;document.body.classList.remove('menu');$('#menu').hidden=true;$('#battlehud').hidden=false;$('#overlay').hidden=true;setupBattleModels();log('Select a target, then choose an ability.');nextTurn();}
 function nextTurn(){if(!battle||mode!=='battle')return;const oldWave=battle.wave;const actor=battle.next();if(battle.result){finish();return;}if(oldWave!==battle.wave){setupBattleModels();targetIndex=0;log(`Wave ${battle.wave+1}: reinforcements incoming.`);}targetIndex=Math.max(0,Math.min(targetIndex,battle.alive('enemy').length-1));busy=false;updateHud();if(actor.side==='enemy'||auto)timeline=.6;}
 function abilityDescription(kind){return kind==='anakin'?['Deft Bladework','Overpowering Assault','Damage all enemies']:['Energetic Slash','Protective Maneuver','Attack + heal your team'];}
 function updateHud(){if(!battle)return;const a=battle.actor;$('#location').textContent=MISSIONS[battle.mission].place;$('#missiontitle').textContent=MISSIONS[battle.mission].name;$('#wave').textContent=`WAVE ${Math.min(battle.wave+1,2)} / 2`;$('#auto').textContent=auto?'Auto on':'Auto off';$('#speed').textContent=speed+'×';const t=battle.alive('enemy')[targetIndex];
@@ -83,12 +84,21 @@ addEventListener('keydown',e=>{if($('#accountdialog').open)return;if(['ArrowLeft
 const previousButtons=new Map();let axisHeld=false;
 function gamepad(){if($('#accountdialog').open)return;const p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(!p){$('#pad').textContent='Keyboard / mouse';previousButtons.clear();return;}$('#pad').textContent=p.id.replace(/\(.*$/,'').slice(0,32);const down=i=>p.buttons[i]?.pressed;const edge=i=>down(i)&&!previousButtons.get(i);
  if(edge(0)){resumeAudio();advance();}if(edge(2)){resumeAudio();perform(true);}if(edge(3)&&battle&&mode==='battle'){auto=!auto;timeline=.4;updateHud();}if(edge(9)||edge(1)&&mode==='pause')togglePause();if(edge(4)||edge(14)||edge(12))choose(-1);if(edge(5)||edge(15)||edge(13))choose(1);const ax=Math.abs(p.axes[0]||0)>.55?p.axes[0]:p.axes[1]||0;if(Math.abs(ax)>.55&&!axisHeld)choose(ax>0?1:-1);axisHeld=Math.abs(ax)>.55;p.buttons.forEach((b,i)=>previousButtons.set(i,b.pressed));}
-function render(now){requestAnimationFrame(render);let dt=Math.min(.05,(now-last)/1000);last=now;gamepad();const modal=$('#accountdialog').open;const scale=paused||modal?0:dt*(mode==='battle'?speed:1);
+let animationFrame;
+const orbit=createBattleCamera(camera,canvas,{active:()=>mode==='battle'&&!$('#accountdialog').open&&$('#overlay').hidden});
+$('#resetcamera').onclick=()=>orbit.reset();
+function render(now){animationFrame=requestAnimationFrame(render);let dt=Math.min(.05,(now-last)/1000);last=now;step(dt);}
+function step(dt){gamepad();const modal=$('#accountdialog').open;const scale=paused||modal?0:dt*(mode==='battle'?speed:1);
  if(mode==='battle'&&!paused&&!modal){if(action)tickAction(scale);else if(battle?.actor&&(battle.actor.side==='enemy'||auto)){timeline-=scale;if(timeline<=0)perform(battle.actor.cooldown===0&&battle.turn%3===0);}}
  for(const m of units.values()){m.sample(scale);if(m.unit){m.label.hidden=m.unit.hp<=0;const p=m.group.position.clone().add(new THREE.Vector3(0,m.kind==='droideka'?1.7:2.25,0)).project(camera);m.label.style.left=((p.x*.5+.5)*innerWidth)+'px';m.label.style.top=((-p.y*.5+.5)*innerHeight)+'px';}}
- const desired=mode==='menu'?new THREE.Vector3(10,5,12):new THREE.Vector3(8.4,6.5,12);camera.position.lerp(desired,Math.min(1,dt*3));camera.lookAt(mode==='menu'?2:0,.6,0);if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;}renderer.render(scene,camera);
+ if(mode==='menu'){camera.position.lerp(new THREE.Vector3(10,5,12),Math.min(1,dt*3));camera.lookAt(2,.6,0);}else orbit.apply();if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;}renderer.render(scene,camera);
 }
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<750?75:36;camera.updateProjectionMatrix();});
+function resizeView(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<750?75:36;camera.updateProjectionMatrix();}
+addEventListener('resize',resizeView);
+function disposeView(){orbit.dispose();cancelAnimationFrame(animationFrame);removeEventListener('resize',resizeView);clearUnits();renderer.dispose();}
+addEventListener('pagehide',e=>{if(!e.persisted)disposeView();});
+window.render_game_to_text=()=>JSON.stringify({mode,paused,target:battle?.alive('enemy')[targetIndex]?.id,camera:orbit.snapshot(),coordinates:'origin at battlefield center; Y up; X/Z ground plane',units:[...units.values()].filter(m=>m.unit).map(m=>({id:m.unit.id,hp:m.unit.hp,side:m.unit.side}))});
+window.advanceTime=ms=>{for(let left=Math.max(0,Math.min(ms,10000));left>0;left-=1000/60)step(Math.min(left,1000/60)/1000);};
 async function init(){try{const keys=['anakin','ahsoka','b1','droideka','ventress','geo_rock_03_mesh','geo_rock_04_mesh','geo_battleground_02_ground_mesh'];await Promise.all(keys.map(async k=>{const response=await fetch(asset(k+'.json'));if(!response.ok)throw Error(`${k}: ${response.status}`);models.set(k,await response.json());}));
  const groundTex=tex('geo_mountainside_dunes_ground_01_tex.png');groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(10,10);const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshStandardMaterial({map:groundTex,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  for(let i=0;i<16;i++){const d=models.get(i%2?'geo_rock_03_mesh':'geo_rock_04_mesh'),g=geometry(d);g.computeBoundingBox();const size=g.boundingBox.getSize(new THREE.Vector3()),center=g.boundingBox.getCenter(new THREE.Vector3());g.translate(-center.x,-g.boundingBox.min.y,-center.z);g.scale(1/Math.max(size.x,size.y,size.z),1/Math.max(size.x,size.y,size.z),1/Math.max(size.x,size.y,size.z));const rock=new THREE.Mesh(g,material(d));rock.position.set(-25+i*3.3,-.2,-10-i%3*3);rock.scale.setScalar(6+i%4*2);rock.rotation.y=i*1.7;rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);}
@@ -96,5 +106,5 @@ async function init(){try{const keys=['anakin','ahsoka','b1','droideka','ventres
  // Complete texture decoding before dismissing the load screen.
  await Promise.all([...textures.values()].map(t=>t.image?.complete?Promise.resolve():new Promise(resolve=>{const timer=setInterval(()=>{if(t.image?.complete){clearInterval(timer);resolve();}},30);setTimeout(()=>{clearInterval(timer);resolve();},10000);})));$('#loading').hidden=true;showMenu();requestAnimationFrame(render);
  }catch(e){console.error(e);$('#loadstatus').textContent=`Unable to load game: ${e.message}. Please reload.`;$('#loading .spinner').hidden=true;}}
-window.__game={get battle(){return battle;},get mode(){return mode;},get units(){return units;},get renderer(){return renderer;},get scene(){return scene;},startMission,perform,advance,choose,showMenu,get progress(){return progress;}};
+window.__game={get battle(){return battle;},get mode(){return mode;},get units(){return units;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},orbit,dispose:disposeView,startMission,perform,advance,choose,showMenu,get progress(){return progress;}};
 init();

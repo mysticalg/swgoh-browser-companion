@@ -9,6 +9,7 @@ ALLOWED_METHODS.update({('BattleRpc','BattleStart'),('BattleRpc','BattleFinish')
 ALLOWED_METHODS.add(('MatchMakingRpc','FindPlayer'))
 ALLOWED_METHODS.add(('GuildRpc','ClaimImmediateReward'))
 ALLOWED_METHODS.add(('CraftingRpc','Craft'))
+ALLOWED_METHODS.add(('StatModRpc','SellMod'))
 class RpcError(RuntimeError):
  def __init__(self,code):self.code=code;super().__init__(f'Game server returned response code {code}')
 def varint(n):
@@ -59,6 +60,10 @@ class Session:
   self.endpoint=endpoint.geturl();self._authid=session['authid'];self._token=session['token'];self._request_token=''
   self.connection_source='linked-client-session';self.saved_session=False
  def rpc(self,service,method,payload=b''):
+  control=getattr(self,'_run_control',None)
+  if control:return control.rpc(self._rpc,service,method,payload)
+  return self._rpc(service,method,payload)
+ def _rpc(self,service,method,payload=b''):
   if (service,method) not in ALLOWED_METHODS:raise ValueError('Helper does not allow this method')
   log_operation(f'{service}.{method}: requesting')
   now=int(time.time()*1000)

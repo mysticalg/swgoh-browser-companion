@@ -12,9 +12,10 @@ from protocol import Session,ALLOWED_HOSTS
 from urllib.parse import urlparse
 import session_store
 import operation_log
+from run_control import Control,Cancelled
 from web_origin import trusted
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=5185;ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
-state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{}};lock=threading.Lock();ally_cancel=threading.Event()
+state={'connected':False,'busy':False,'profile':None,'session':None,'error':None,'claimResult':None,'freeResult':None,'dailyResult':None,'allyResult':None,'unlockResult':None,'eventPreview':None,'eventResult':None,'actionResults':{},'runControl':None};lock=threading.Lock();ally_cancel=threading.Event()
 def connect(force_native=False):
  try:
   from connection import connect_account
@@ -35,7 +36,12 @@ def refresh():
  except Exception:
   with lock:state.update(busy=False,error='Could not refresh account data. Reconnect if the game session has expired.')
 class Handler(SimpleHTTPRequestHandler):
+ native_combat_guard=True
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
+ def guess_type(self,path):
+  # Windows registry associations can incorrectly label JS as text/plain.
+  fixed={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm'}
+  return fixed.get(Path(path).suffix.lower()) or super().guess_type(path)
  def log_message(self,*args):pass
  def allowed(self):return self.headers.get('Host')==f'127.0.0.1:{PORT}'
  def end_headers(self):
@@ -57,7 +63,8 @@ class Handler(SimpleHTTPRequestHandler):
   if not self.allowed():return self.reply({'error':'Invalid host'},403)
   if self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Untrusted origin'},403)
   if self.path=='/api/status':
-   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,operationLog=operation_log.snapshot(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults']))
+   from native_combat import public as native_public
+   with lock:self.reply(dict(connected=state['connected'],busy=state['busy'],error=state['error'],profile=state['profile'],nonce=NONCE,nativeCombat=native_public(state['session']) if state['session'] else None,nativeDriverConnected=bool(state['session'] and __import__('time').time()-getattr(state['session'],'_native_driver_seen',0)<30),operationLog=operation_log.snapshot(),claimResult=state['claimResult'],freeResult=state['freeResult'],dailyResult=state['dailyResult'],allyResult=state['allyResult'],unlockResult=state['unlockResult'],eventPreview=state['eventPreview'],eventResult=state['eventResult'],actionResults=state['actionResults'],operation=state['runControl'].public() if state['runControl'] else None))
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
@@ -66,8 +73,19 @@ class Handler(SimpleHTTPRequestHandler):
  def do_POST(self):
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
   size=int(self.headers.get('Content-Length','0'))
-  if size>(1048576 if self.path=='/api/results/restore' else 262144 if self.path=='/api/bronzium/resume' else 1024):return self.reply({'error':'Request too large'},413)
-  if self.path=='/api/results/restore':
+  from native_combat import active as native_active
+  if state['session'] and native_active(state['session']) and not self.path.startswith('/api/action/native.') and self.path!='/api/refresh':return self.reply({'error':'Official-client combat owns the account. Stop that run before another account operation.'},409)
+  if size>(1048576 if self.path=='/api/results/restore' else 16384 if self.path=='/api/action/mods.sell' else 262144 if self.path=='/api/bronzium/resume' else 1024):return self.reply({'error':'Request too large'},413)
+  if self.path=='/api/operation/cancel':
+   try:payload=json.loads(self.rfile.read(size) or b'{}')
+   except ValueError:return self.reply({'error':'Invalid cancellation request'},400)
+   with lock:
+    control=state['runControl']
+    if not isinstance(payload,dict) or not control or payload.get('id')!=control.id or not state['busy'] or control.status not in ('running','cancelling'):return self.reply({'error':'That run is no longer active'},409)
+    control.request_cancel()
+   operation_log.emit('Cancellation requested; waiting for the current request to settle.','warning')
+   return self.reply({'cancelling':True},202)
+  elif self.path=='/api/results/restore':
    try:
     saved=json.loads(self.rfile.read(size));results=saved['results'];allowed={'allyResult','eventResult','eventPreview','dailyResult','freeResult','claimResult','unlockResult','actionResults'}
     if not isinstance(results,dict) or any(k not in allowed or v is not None and not isinstance(v,dict) for k,v in results.items()):raise ValueError()
@@ -90,7 +108,9 @@ class Handler(SimpleHTTPRequestHandler):
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
     if state['busy']:return self.reply({'error':'Another operation is running'},409)
-    state.update(busy=True,error=None);state['actionResults'][id]={'running':True,'results':[]};threading.Thread(target=action_worker,args=(id,payload),daemon=True).start()
+    state.update(busy=True,error=None);state['actionResults'][id]={'running':True,'results':[]}
+    state['runControl']=Control(id) if id in ('smart.run','quests.complete') else None
+    threading.Thread(target=action_worker,args=(id,payload),daemon=True).start()
    self.reply({'running':True},202)
   elif self.path in ('/api/connect','/api/session/link'):
    with lock:
@@ -189,20 +209,38 @@ def reload_features():
 
 def action_worker(id,payload):
  operation_log.emit('Started: '+id)
- with lock:session=state['session']
+ with lock:session=state['session'];control=state['runControl']
+ if control:session._run_control=control
  try:
   from actions import execute
   def progress(value):
+   if control:control.checkpoint()
    current=value.get('current')
    if current:operation_log.emit(current)
    with lock:state['actionResults'][id]=value
   profile,result=execute(id,session,payload,progress)
+  if control:control.checkpoint();control.status='failed' if result.get('error') else 'finished'
   operation_log.emit(id+(': '+result['error'] if result.get('error') else ': finished'),'warning' if result.get('error') else 'success')
   with lock:state['actionResults'][id]=result;state.update(profile=profile,busy=False,error=result.get('error'))
+ except Cancelled:
+  session._run_control=None
+  try:profile=session.account()
+  except Exception:profile=None
+  if control:control.status='stopped'
+  message='Stopped after the in-flight request settled. Completed actions were not undone.'
+  if control and control.uncertain:message+=' An uncertain request requires manual review; automatic restart is blocked.'
+  operation_log.emit(message,'warning')
+  with lock:
+   result=dict(state['actionResults'].get(id) or {});result.update(running=False,cancelled=True,reason=message)
+   state['actionResults'][id]=result;state.update(busy=False,error=None)
+   if profile:state['profile']=profile
  except Exception as failure:
+  if control:control.status='failed'
   message=str(failure) if isinstance(failure,(ValueError,RuntimeError)) else 'Activity could not be confirmed. Refresh before retrying.'
   operation_log.emit(id+': '+message,'warning')
   with lock:state['actionResults'][id]={'running':False,'error':message};state.update(busy=False,error=message)
+ finally:
+  if control and getattr(session,'_run_control',None) is control:session._run_control=None
 
 def event_worker(path):
  with lock:session=state['session']

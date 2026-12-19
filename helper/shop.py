@@ -6,6 +6,7 @@ from free_rewards import active,seconds,CATALOGUE
 from inbox import localize,reward
 from rewards import RewardTotals,item_name
 from farming import balance
+import credit_policy as credits
 with open(Path(__file__).with_name('currency-ids.json'),encoding='utf8') as f:CURRENCIES=json.load(f)
 def currency_id(value):return CURRENCIES.get(value.replace('_',''))
 
@@ -36,16 +37,13 @@ def offers(initial,profile):
  return sorted(rows,key=lambda r:(r['currency'],r['price'],r['name']))
 
 def buy(session,payload,progress):
- if set(payload)-{'limits','offerKeys'} or 'limits' not in payload or not isinstance(payload['limits'],dict):raise ValueError('Set per-currency spending limits')
+ if set(payload)-{'limits','offerKeys'}:raise ValueError('Set per-currency spending limits')
  allowed=payload.get('offerKeys')
  if allowed is not None and (not isinstance(allowed,list) or len(allowed)>1000 or any(not isinstance(k,str) for k in allowed)):raise ValueError('Invalid shipment selection')
- limits={}
- for key,value in payload['limits'].items():
-  if not str(key).isdigit() or int(key) not in CURRENCIES.values() or int(key) in (3,13) or type(value)!=int or not 0<=value<=10**12:raise ValueError('Invalid currency spending limit')
-  limits[int(key)]=value
+ limits={int(k):v for k,v in credits.shop_limits(payload.get('limits',{}),CURRENCIES.values()).items()}
  profile=session.account();targets={r['key'] for r in offers(session._initial,profile) if allowed is None or r['key'] in allowed};seen=set();spent={};results=[];totals=RewardTotals();error=None
  for _ in range(500):
-  row=next((r for r in offers(session._initial,profile) if r['key'] in targets-seen and r['price']<=min(limits.get(r['currency'],0)-spent.get(r['currency'],0),balance(profile,r['currency']))),None)
+  row=next((r for r in offers(session._initial,profile) if r['key'] in targets-seen and r['price']<=credits.remaining(limits.get(r['currency'],0),profile,r['currency'],spent.get(r['currency'],0))),None)
   if not row:break
   seen.add(row['key']);currency=row['currency'];before=balance(profile,currency)
   try:

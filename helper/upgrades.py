@@ -4,6 +4,7 @@ from pathlib import Path
 from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS
 import legends
 import traincraft
+import credit_policy as credits
 from farming import balance
 with gzip.open(Path(__file__).with_name('upgrade-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 ALLOWED_METHODS.update({('UnitRpc',m) for m in ('SlotEquipment','TierUpUnit','PromoteRelic','TrainUnit','PromoteUnit')})
@@ -55,18 +56,18 @@ def quotes(initial,profile,goal):
  return rows
 
 def run(session,payload,progress):
- if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
- budget=payload['creditLimit']
- if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
+ if set(payload)-{'legendGoal','creditLimit'} or 'legendGoal' not in payload:raise ValueError('Choose a Legend goal and upgrade credit limit')
+ budget=credits.validate(payload.get('creditLimit',credits.FULL),1)
  profile=session.account();results=[];spent=0;error=None
  for _ in range(500):
+  available=credits.remaining(budget,profile,1,spent)
   candidates=quotes(session._initial,profile,payload['legendGoal'])
   for candidate in candidates:
-   if candidate['kind']=='training' and candidate['credits']>budget-spent:
-    qty=min(candidate['materials'][0]['quantity'],(budget-spent)//candidate['costPerItem'])
+   if candidate['kind']=='training' and candidate['credits']>available:
+    qty=min(candidate['materials'][0]['quantity'],(available)//candidate['costPerItem'])
     if qty>0:
      candidate['materials'][0]['quantity']=qty;candidate['credits']=qty*candidate['costPerItem'];unit=next(decode(r) for r in decode(first(session._initial,5,b'')).get(1,[]) if text(decode(r),1)==candidate['unitId']);candidate['expectedXp']=first(unit,10)+qty*candidate['xpPerItem']
-  row=next((r for r in candidates if r['credits']<=budget-spent),None)
+  row=next((r for r in candidates if r['credits']<=available),None)
   if not row:break
   before=balance(profile,1);before_crystals=balance(profile,2)
   request=field(1,row['unitId'])

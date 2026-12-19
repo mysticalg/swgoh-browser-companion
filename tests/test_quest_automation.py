@@ -19,9 +19,8 @@ class QuestAutomationTests(unittest.TestCase):
   q=dict(id='effect',claimed=False,ready=False,target=10,current=2,description='Attempt to inflict Healing Immunity 10 times',shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[q]):
    row=questcombat.conditions({5:[b'']},dict(roster=[dict(definition=owner)],serverTime=1))[0]
-  self.assertTrue(row['available']);self.assertEqual(row['base'],owner)
-  encoded=decode(first(decode(questcombat.stats(row)),3));self.assertEqual(first(encoded,2),8)
-  self.assertEqual(encoded[1],[b'health_recovery_immunity'])
+  self.assertTrue(row['eligible']);self.assertFalse(row['available']);self.assertEqual(row['base'],owner)
+  with self.assertRaises(ValueError):questcombat.stats(row)
  def test_training_uses_cumulative_xp_owned_droids_and_native_float_cost(self):
   u=decode(field(9,1)+field(10,0));r=traincraft.training(u,'OLDBENKENOBI',85,{'xp-mat-one-star':1})
   self.assertEqual(r['materials'],[dict(id='xp-mat-one-star',quantity=1)]);self.assertEqual(r['expectedXp'],30);self.assertEqual(r['credits'],107)
@@ -38,7 +37,8 @@ class QuestAutomationTests(unittest.TestCase):
   quest=dict(id='q',claimed=False,ready=False,target=5,current=0,description='Use [c]Blastmill Burst[/c] 5 times',shardRequirements=[dict(base='MOROFF',quantity=75)])
   initial={5:[field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))]};profile=dict(roster=[dict(definition='MOROFF')],serverTime=1)
   with patch.object(questcombat,'overview',return_value=[quest]):row=questcombat.conditions(initial,profile)[0]
-  self.assertTrue(row['available']);self.assertEqual(row['tag'],'basicability_moroff');stats=decode(questcombat.stats(row));self.assertEqual(first(decode(first(stats,5)),2),5)
+  self.assertTrue(row['eligible']);self.assertFalse(row['available']);self.assertEqual(row['tag'],'basicability_moroff')
+  with self.assertRaises(ValueError):questcombat.stats(row)
   initial[5]=[b'']
   with patch.object(questcombat,'overview',return_value=[quest]):self.assertFalse(questcombat.conditions(initial,profile)[0]['available'])
  def test_quest_pass_stops_when_no_progress_and_never_recurses_into_quest_steps(self):
@@ -46,8 +46,8 @@ class QuestAutomationTests(unittest.TestCase):
    _initial={}
    def account(self):return dict(serverTime=1,currencies=[],roster=[])
   s=Session();empty=(s.account(),dict(results=[]));calls=[]
-  def smart_run(session,payload,progress):calls.append(payload);return empty
-  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',return_value=empty),patch.object(questcomplete.smart,'run',side_effect=smart_run):_,r=questcomplete.run(s,{},lambda _:None)
-  self.assertEqual(len(calls),1);self.assertNotIn('quests',calls[0]['steps']);self.assertTrue(r['reason']);self.assertEqual(r['crystalsSpent'],0)
+  def smart_run(session,**kwargs):calls.append(kwargs);return empty
+  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty),patch.object(questcomplete.questcombat,'run',return_value=empty),patch.object(questcomplete.events,'run_events',side_effect=smart_run):_,r=questcomplete.run(s,{},lambda _:None)
+  self.assertEqual(len(calls),1);self.assertFalse(calls[0]['claim_rewards']);self.assertIn('event_filter',calls[0]);self.assertTrue(r['reason']);self.assertEqual(r['crystalsSpent'],0)
 
 if __name__=='__main__':unittest.main()

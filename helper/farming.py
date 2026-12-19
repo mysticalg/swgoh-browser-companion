@@ -1,3 +1,4 @@
+import refill_policy
 """Explicit node farming with a per-run crystal budget and fresh refill quotes."""
 from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS
 from activities import MISSIONS,mission_key,ENERGY_IDS
@@ -38,8 +39,8 @@ def energy(profile,kind):return next((e['current'] for e in profile.get('energy'
 
 def run(session,payload,progress):
  if set(payload)-{'nodeId','crystalLimit','maxSims'}:raise ValueError('Unknown farming option')
- node_id=payload.get('nodeId');budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',100)
- if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
+ node_id=payload.get('nodeId');budget=refill_policy.limit(payload.get('crystalLimit',refill_policy.AUTO));maximum=payload.get('maxSims',100)
+ if type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
  profile=session.account();spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached'
  for _ in range(1100):
   row=next((r for r in nodes(session._initial,profile) if r['id']==node_id),None)
@@ -49,10 +50,10 @@ def run(session,payload,progress):
   kind=row['energyType'];available=energy(profile,kind)
   if available<row['cost']:
    quote=row['refill']
-   if not quote or quote['price']>budget-spent or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else 'No verified refill price is available';break
+   if not quote or not refill_policy.within(budget,spent,quote['price']) or quote['price']>balance(profile,2):reason='Energy exhausted; next refill exceeds the remaining crystal limit or balance' if quote else 'No verified refill price is available';break
    before=balance(profile,2)
    try:
-    session.rpc('StoreRpc','RefreshEnergy',field(1,kind));profile=session.account();debit=before-balance(profile,2)
+    refill_policy.purchase(session,kind);profile=session.account();debit=before-balance(profile,2)
     spent+=max(0,debit);refills+=1
     if debit!=quote['price'] or energy(profile,kind)<=available:error='Refill cost or energy did not match the quote. Stopped without retrying.';break
     results.append(dict(activity='Energy refill',status='purchased',crystals=debit))

@@ -13,7 +13,7 @@ class TaskProgressTests(unittest.TestCase):
   self.assertEqual(len(rows),1);self.assertFalse(rows[0]['ready']);self.assertEqual(rows[0]['tasks'][0]['current'],7)
   base=next(b for b,m in questcombat.DATA['units'].items() if 'affiliation_rogue_one' in m['categories'])
   plan=questcombat.conditions(initial,dict(serverTime=1,roster=[dict(definition=base)]))
-  self.assertEqual(plan[0]['id'],task);self.assertEqual(plan[0]['remaining'],3);self.assertTrue(plan[0]['available'])
+  self.assertEqual(plan[0]['id'],task);self.assertEqual(plan[0]['remaining'],3);self.assertTrue(plan[0]['eligible']);self.assertFalse(plan[0]['available'])
  def test_premium_completion_is_not_ready_to_claim(self):
   id=next(k for k,m in objectives.DATA.items() if any(i['type']==119 for i in (m.get('claimRequirement')or{}).get('requirementItem',[])))
   row=objectives.overview({21:[field(1,id)+field(2,10)+field(3,10)]},1)[0]
@@ -26,6 +26,6 @@ class TaskProgressTests(unittest.TestCase):
   base=next(b for b,m in questcombat.DATA['units'].items() if 'affiliation_rebelfighter' in m['categories'])
   q=dict(id='q',claimed=False,ready=False,target=10,current=0,description='Defeat 10 enemies with Rebel Fighters',shardRequirements=[])
   with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base)]))[0]
-  self.assertEqual(row['category'],'affiliation_rebelfighter');self.assertTrue(row['available'])
+  self.assertEqual(row['category'],'affiliation_rebelfighter');self.assertTrue(row['eligible']);self.assertFalse(row['available'])
   self.assertTrue(any(a['effect']=='armorshred_effect' for a in questcombat.DATA['effectAbilities']))
 if __name__=='__main__':unittest.main()

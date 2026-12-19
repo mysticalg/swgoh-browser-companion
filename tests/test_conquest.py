@@ -38,7 +38,7 @@ class ConquestTests(unittest.TestCase):
     node=quote(None)['frontier'][0]['node'];s.done+=1;s.profile['energy'][0]['current']-=15
     s._initial[71]=[field(11,field(1,5)+field(2,node)+field(3,'S0'))]
     return s.profile,{}
-   with patch.object(conquest,'overview',side_effect=quote),patch.object(conquest,'squad',return_value=b'team'),patch.object(conquest,'refill_quote',side_effect=refill),patch.object(conquest,'refresh_previews',side_effect=lambda s,q:q),patch.object(conquest,'free_actions',return_value=[]),patch('battles.enter_and_report_win',side_effect=win):
+   with patch.object(conquest,'overview',side_effect=quote),patch.object(conquest,'squad',return_value=b'team'),patch.object(conquest,'refill_quote',side_effect=refill),patch.object(conquest.refill_policy,'purchase',side_effect=lambda s,k:s.rpc('StoreRpc','RefreshEnergy',field(1,k))),patch.object(conquest,'refresh_previews',side_effect=lambda s,q:q),patch.object(conquest,'free_actions',return_value=[]),patch('battles.enter_and_report_win',side_effect=win):
     _,result=conquest.execute(session,dict(crystalLimit=budget),lambda _:None,'run')
    self.assertEqual(result['crystalsSpent'],expected);self.assertLessEqual(result['crystalsSpent'],budget);self.assertEqual(result['refills'],expected//50)
  def test_invalid_refill_limits_are_rejected(self):

@@ -9,7 +9,7 @@ class QuestSpeedTests(unittest.TestCase):
  def rows(self):
   units=[b for b,m in questcombat.DATA['units'].items() if 'alignment_light' in m['categories']][:2]
   return [dict(id=str(i),base=b,kind='squad-win',available=True,description='Win with '+b,current=0,target=1,remaining=1,category='selftag_'+b.lower()) for i,b in enumerate(units)]
- def test_shared_battle_verifies_each_objective_independently(self):
+ def test_squad_objectives_require_real_combat_and_never_submit_wins(self):
   rows=self.rows()
   class Session:
    _initial={};calls=[]
@@ -20,11 +20,11 @@ class QuestSpeedTests(unittest.TestCase):
     # Only the first goal advances. The second must stay incomplete.
     self._initial={21:[field(1,'0')+field(2,1)+field(3,1),field(1,'1')+field(2,0)+field(3,1)]};return {}
   session=Session();plan=dict(identifier=b'',squad=b'',id='mission')
-  with patch.object(questcombat,'conditions',side_effect=[rows,[]]),patch.object(questcombat,'battle_plan',return_value=plan):
+  with patch.object(questcombat,'conditions',return_value=rows),patch.object(questcombat,'battle_plan',return_value=plan):
    _,r=questcombat.run(session,dict(maxBattles=1),lambda _:None)
-  self.assertEqual(session.calls,['BattleStart','BattleFinish'])
-  self.assertEqual([v['status'] for v in r['results']],['progress verified','no quest progress'])
-  self.assertTrue(all(v['sharedBattle'] for v in r['results']))
+  self.assertEqual(session.calls,[])
+  self.assertTrue(all(v['status']=='blocked' for v in r['results']))
+  self.assertTrue(r['requiresGameplay'])
  def test_shared_targets_exclude_locked_and_opposing_alignment(self):
   rows=self.rows();dark=next(b for b,m in questcombat.DATA['units'].items() if 'alignment_dark' in m['categories'])
   rows.extend([dict(rows[1],base=dark),dict(rows[1],available=False)])
@@ -39,7 +39,7 @@ class QuestSpeedTests(unittest.TestCase):
    _initial={}
    def account(self):return dict(serverTime=1,currencies=[],roster=[])
   session=Session();empty=(session.account(),dict(results=[]))
-  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty) as claims,patch.object(questcomplete.questcombat,'run',return_value=empty) as combat,patch.object(questcomplete.smart,'run',return_value=empty),patch.object(questcomplete,'finish_snapshot',side_effect=lambda s,p:p) as finish:
+  with patch.object(questcomplete.objectives,'overview',return_value=[]),patch.object(questcomplete.objectives,'run',return_value=empty) as claims,patch.object(questcomplete.questcombat,'run',return_value=empty) as combat,patch.object(questcomplete.events,'run_events',return_value=empty),patch.object(questcomplete,'finish_snapshot',side_effect=lambda s,p:p) as finish:
    questcomplete.run(session,{},lambda _:None)
   finish.assert_called_once();self.assertTrue(all(not c.kwargs['enrich_result'] for c in claims.call_args_list));self.assertFalse(combat.call_args.kwargs['enrich_result'])
 

@@ -1,3 +1,4 @@
+import refill_policy
 """Conquest entry and forward progression using installed map connections and fresh status."""
 import gzip,json,re
 from pathlib import Path
@@ -105,8 +106,7 @@ def execute(session,payload,progress,mode):
   if payload:raise ValueError('Scan does not accept options')
  elif mode in ('step','run'):
   if set(payload)-{'nodeId','choice','maxBattles','crystalLimit'}:raise ValueError('Unknown Conquest option')
-  budget=payload.get('crystalLimit',0)
-  if type(budget)!=int or not 0<=budget<=100000:raise ValueError('Enter a crystal limit between 0 and 100,000')
+  budget=refill_policy.limit(payload.get('crystalLimit',refill_policy.AUTO))
   maximum=payload.get('maxBattles',1 if mode=='step' else 500)
   if type(maximum)!=int or not 1<=maximum<=500:raise ValueError('Choose 1–500 battles')
   if mode=='run' and not overview(session._initial)['joined']:
@@ -132,10 +132,10 @@ def execute(session,payload,progress,mode):
      if row['energy'] is None:error='The Conquest energy cost is not supported';break
      if energy<row['energy']:
       quote=refill_quote(session._initial,7,profile['serverTime'])
-      if not quote or quote['price']>min(budget-spent,balance(profile,2)):
-       error='Not enough available Conquest energy';stop_reason=f"Next refill costs {quote['price']} crystals; {budget-spent} remain in this run's limit." if quote else 'No verified Conquest refill is available.';break
+      if not quote or not refill_policy.within(budget,spent,quote['price']) or quote['price']>balance(profile,2):
+       error='Not enough available Conquest energy';stop_reason=f"Next refill costs {quote['price']} crystals; {max(0,budget-spent) if budget!=refill_policy.AUTO else 'daily 50-only policy'} remain in this run's limit." if quote else 'No verified Conquest refill is available.';break
       before_crystals=balance(profile,2)
-      session.rpc('StoreRpc','RefreshEnergy',field(1,7));profile=session.account();debit=before_crystals-balance(profile,2);spent+=max(0,debit);refills+=1
+      refill_policy.purchase(session,7);profile=session.account();debit=before_crystals-balance(profile,2);spent+=max(0,debit);refills+=1
       after_energy=next((e['current'] for e in profile.get('energy',[]) if e['type']==7),0)
       if debit!=quote['price'] or after_energy<=energy:error='Conquest refill cost or energy did not match the quote; stopped without retrying';break
       results.append(dict(activity='Conquest energy refill',status='purchased',crystals=debit))

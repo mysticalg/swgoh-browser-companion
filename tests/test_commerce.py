@@ -1,15 +1,15 @@
-import sys,unittest
+import sys,unittest,tempfile
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from protocol import field,decode,first
-import farming,shop
+import farming,shop,refill_policy
 KEY='C01L:MAP:NODE:4:M1'
 IDENT=field(1,'C01L')+field(2,'MAP')+field(3,'NODE')+field(4,4)+field(5,'M1')
 
 class FarmSession:
  def __init__(self):
-  self._initial={62:[field(1,IDENT)+field(2,7)]};self.profile=dict(serverTime=1700000000,currencies=[dict(type=2,quantity=500)],energy=[dict(type=1,current=0)]);self.calls=[];self.refills=0
+  self._initial={62:[field(1,IDENT)+field(2,7)],33:[field(1,farming.REFILL_CAPS[1])+field(3,0)+field(4,1700001000000)]};self.profile=dict(serverTime=1700000000,currencies=[dict(type=2,quantity=500)],energy=[dict(type=1,current=0)]);self.calls=[];self.refills=0
  def account(self):return self.profile
  def rpc(self,service,method,payload):
   self.calls.append(method)
@@ -23,6 +23,8 @@ class FarmSession:
 def fake_nodes(initial,profile):return [dict(id=KEY,energyType=1,cost=6,blocked=None,refill=farming.refill_quote(initial,1,profile['serverTime']))]
 
 class CommerceTests(unittest.TestCase):
+ def setUp(self):
+  temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);p=patch.object(refill_policy,'SETTINGS',Path(temp.name)/'policy.json');p.start();self.addCleanup(p.stop)
  def test_wire_currency_names_with_underscores_are_recognized(self):
   for name,expected in (('GUILD_CURRENCY',17),('RAID_REWARD_CURRENCY_03',45),('FORCE_POINT',11),('TERRITORY_BATTLE_CURRENCY_03',42),('SHIP_GRIND',19)):
    self.assertEqual(shop.currency_id(name),expected)

@@ -1,6 +1,7 @@
 """Ship blueprints, owned-resource ship progression and Fleet event readiness."""
 from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
 import traincraft,shop,unlocks,events
+import credit_policy as credits
 from farming import balance
 from operation_log import emit
 SHIPS={k:v for k,v in events.UNITS.items() if v.get('type')==2}
@@ -20,8 +21,7 @@ def blueprints(initial,profile):
 
 def run(session,payload,progress):
  if set(payload)-{'shipCreditLimit','shopLimits','maxUpgrades'}:raise ValueError('Unknown Fleet option')
- budget=payload.get('shipCreditLimit',0);limits=payload.get('shopLimits',{})
- if type(budget)!=int or not 0<=budget<=10**12 or not isinstance(limits,dict):raise ValueError('Set valid Fleet spending limits')
+ budget=credits.validate(payload.get('shipCreditLimit',credits.FULL),19);limits=credits.shop_limits(payload.get('shopLimits',{}),shop.CURRENCIES.values())
  maximum=payload.get('maxUpgrades',300)
  if type(maximum)!=int or not 1<=maximum<=300:raise ValueError('Choose 1–300 ship upgrades')
  profile=account_snapshot(session);results=[];spent=0;error=None;shop_spent={}
@@ -33,10 +33,11 @@ def run(session,payload,progress):
   results.extend(purchases['results']);shop_spent=purchases['spent'];error=purchases.get('error')
  for _ in range(maximum):
   if error:break
+  available=credits.remaining(budget,profile,19,spent)
   inventory=decode(first(session._initial,5,b''));materials=traincraft.counts(inventory,5);row=None
   for q in unlocks.unlock_quote(session._initial,profile)['units']:
    cost=sum(c['quantity'] for c in q['costs'])
-   if q['type']==2 and all(c['currency']==19 for c in q['costs']) and cost<=budget-spent:
+   if q['type']==2 and all(c['currency']==19 for c in q['costs']) and cost<=available:
     row=dict(kind='unlock',base=q['base'],recipe=q['recipe'],credits=cost,materials=q['shards']);break
   if not row:
    for raw in inventory.get(1,[]):
@@ -44,11 +45,11 @@ def run(session,payload,progress):
     if base not in SHIPS:continue
     quote=traincraft.promotion(unit,base,7,materials) or traincraft.training(unit,base,min(85,profile.get('level',85)),materials)
     if not quote:continue
-    if quote['kind']=='training' and quote['credits']>budget-spent:
-     qty=min(quote['materials'][0]['quantity'],max(0,budget-spent)//quote['costPerItem'])
+    if quote['kind']=='training' and quote['credits']>available:
+     qty=min(quote['materials'][0]['quantity'],max(0,available)//quote['costPerItem'])
      if qty==0:continue
      quote['materials'][0]['quantity']=qty;quote['credits']=qty*quote['costPerItem'];quote['expectedXp']=first(unit,10)+qty*quote['xpPerItem']
-    if quote['credits']<=budget-spent:row=dict(quote,base=base,unitId=text(unit,1));break
+    if quote['credits']<=available:row=dict(quote,base=base,unitId=text(unit,1));break
   if not row:break
   emit('Fleet: '+NAMES.get(row['base'],row['base'])+' '+row['kind']);report()
   before={c['type']:c['quantity'] for c in profile['currencies']};before_materials=materials

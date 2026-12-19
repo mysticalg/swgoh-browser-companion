@@ -9,7 +9,14 @@ import legends
 import upgrades,campaigns,arena,objectives
 import traincraft,questcombat,questcomplete
 import fleet,coliseum
+import mods
+import dailies
+import native_combat
+import refill_policy
 import importlib
+import credit_policy
+importlib.reload(credit_policy)
+importlib.reload(dailies)
 importlib.reload(guild)
 importlib.reload(farming)
 importlib.reload(shop)
@@ -19,11 +26,17 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
 for module in (traincraft,questcombat,questcomplete,fleet,coliseum):importlib.reload(module)
+for module in (refill_policy,native_combat):importlib.reload(module)
 
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'refills.configure':dict(label='Save exactly-50-crystal energy refill policy',handler=refill_policy.configure),
+ **{f'native.{name}':dict(label=label,handler=getattr(native_combat,name)) for name,label in (('prepare','Prepare a real official-client combat plan'),('heartbeat','Connect the official-client visual driver'),('start','Arm bounded real-client battles'),('preflight','Check mission entry energy with the daily 50-crystal policy'),('before','Verify mission/squad and reserve battle energy'),('verify','Verify actual server quest progress after a real battle'),('cancel','Stop official-client combat after the current battle'))},
+ 'dailies.run':dict(label='Run dailies within ordinary-credit policy',handler=dailies.run),
+ 'mods.preview':dict(label='Review mod quality without selling',handler=mods.preview),
+ 'mods.sell':dict(label='Sell explicitly confirmed reviewed mods',handler=mods.sell),
  'marquee.run':dict(label='Complete eligible Marquee tiers',handler=__import__('events').run_marquee),
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
  'coliseum.run':dict(label='Coliseum daily and quest attempts',handler=coliseum.run),
@@ -46,6 +59,10 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items()]
 def enrich(initial,profile):
+ profile['refillPolicy']=refill_policy.overview(initial,profile)
+ import sys
+ profile['nativeCombatCoordinator']=bool(getattr(getattr(sys.modules.get('__main__'),'Handler',None),'native_combat_guard',False))
+ profile['creditSpendingPolicy']=dict(version=1,fullBalanceCurrencies=[1,19],defaultMode='balance',otherCurrenciesUnchanged=True)
  profile['fleet']=fleet.overview(initial,profile)
  profile['shipBlueprintOffers']=fleet.blueprints(initial,profile)
  profile['wars']=war.war_quotes(initial,profile['serverTime'])

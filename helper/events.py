@@ -154,7 +154,7 @@ def squad_shortfalls(initial,entry):
    if not any(text(u,2).split(':')[0]==base and eligible_unit(u,[rule]) for u in roster):out.append(f'Required unit unavailable or below requirements: {base}')
  return out
 
-def event_plan(initial,events,profile,excluded=()):
+def event_plan(initial,events,profile,excluded=(),allow_refills=False):
  cleared=[];balances={e['type']:e['current'] for e in profile.get('energy',[])}
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=decode(first(status,1,b''));mission=MISSIONS.get(mission_key(identifier))
@@ -190,7 +190,9 @@ def event_plan(initial,events,profile,excluded=()):
     for c in m['cost']:
      kind=ENERGY_IDS.get(c.get('id'));quantity=c.get('minQuantity',0)
      if c.get('type')!=8 or not kind or quantity<=0 or quantity!=c.get('maxQuantity'):reasons.add('Entry cost is not supported by this runner');valid=False;break
-     if balances.get(kind,0)<quantity:reasons.add('Not enough available energy');valid=False;break
+     if balances.get(kind,0)<quantity:
+      from refill_policy import quote as refill_policy_quote
+      if not allow_refills or not refill_policy_quote(initial,profile,kind)['allowed']:reasons.add('Not enough available energy');valid=False;break
      costs.append(dict(type=kind,quantity=quantity))
     if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress))
   pending=[o for o in options if (o['event'],o['mission']) not in excluded]
@@ -204,48 +206,75 @@ def event_plan(initial,events,profile,excluded=()):
    rows.append(dict(event=id,name=name,reason=next((r for r in priority if r in reasons),'No unlocked tier is available'),requirements=shortfalls))
  return rows
 
-def public_events(rows):return [{k:v for k,v in row.items() if k not in ('identifier','squad')} for row in rows]
+def public_events(rows):return [{k:v for k,v in dict(row,**({'reason':'Uncleared tier requires real combat; automatic win submissions are disabled'} if row.get('mode')=='win' and not row.get('reason') else {})).items() if k not in ('identifier','squad')} for row in rows]
+
+def marquee_counters(initial,now):
+ from objectives import overview
+ import re
+ out={}
+ for q in overview(initial,now):
+  if q['claimed']:continue
+  for t in q.get('tasks') or [q]:
+   if re.fullmatch(r'Complete \d+ Marquee battles\.?',t['description'],re.I) and not t['claimed'] and t['target']>0:out[t['id']]=(t['current'],t['target'])
+ return out
+
+def marquee_needed(initial,now):return any(current<target for current,target in marquee_counters(initial,now).values())
+
+def is_marquee(row):return 'MARQUEE' in (row['event']+' '+row.get('name','')).upper()
 
 def scan_events(session):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
- return profile,dict(events=public_events(rows),eligible=sum('identifier' in r for r in rows),checkedAt=profile['serverTime'])
+ return profile,dict(events=public_events(rows),eligible=sum('identifier' in r and r.get('mode')=='sim' for r in rows),checkedAt=profile['serverTime'])
 
-def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100):
+def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,claim_rewards=True,crystal_limit='daily50'):
+ import refill_policy
+ from farming import energy
+ crystal_limit=refill_policy.limit(crystal_limit);refill_spent=0
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals()
  for _ in range(max_battles):
-  rows=event_plan(session._initial,events,profile,seen);row=next((r for r in rows if 'identifier' in r and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
+  rows=event_plan(session._initial,events,profile,seen,allow_refills=crystal_limit!=0);row=next((r for r in rows if 'identifier' in r and r.get('mode')=='sim' and r['event'] not in declined and (event_filter is None or event_filter(r))),None)
   if not row:break
   seen.add((row['event'],row['mission']))
-  mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
+  blocked=False
+  for cost in row['costs']:
+   if energy(profile,cost['type'])>=cost['quantity']:continue
+   if not refill_policy.within(crystal_limit,refill_spent,50):blocked=True;break
+   try:
+    refill_policy.purchase(session,cost['type']);profile=session.account();refill_spent+=50
+    results.append(dict(name='Verified 50-crystal refill',status='purchased',energyType=cost['type'],crystals=50))
+   except Exception as failure:
+    results.append(dict(name=row['name'],status='unverified',reason='Refill blocked or uncertain; no retry was sent.'))
+    return profile,dict(results=results,error='Event refill could not be confirmed; stopped without retrying',crystalsSpent=refill_spent,running=False),{}
+  if blocked:
+   declined.add(row['event']);results.append(dict(name=row['name'],status='blocked',reason='Custom refill crystal cap reached'));continue
+  mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime']);quests_before=marquee_counters(session._initial,profile['serverTime'])
   payload=field(1,field(1,row['identifier'])+field(2,1)+field(3,row['event'])+field(4,row['instance']))+field(2,1)
   try:
    if row['mode']=='sim':
     response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',payload);receipt={1:response.get(2,[])};profile=session.account()
-   else:
-    from battles import enter_and_report_win
-    start=field(1,row['identifier'])+field(5,row['event'])+field(6,row['instance'])+field(7,1)
-    if row['squad']:start+=field(4,row['squad'])
-    profile,response=enter_and_report_win(session,start,stars=3 if mission['campaign']=='SHIP_EVENTS' else 1);receipt=response
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
    verified=bool(single.snapshot()['rewards']) or (row['progress']<4 and after>=4)
    results.append(dict(name=row['name'],mission=row['missionName'],mode=row['mode'],status='completed' if verified else 'unverified',simReady=after==7 and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
    used_after=attempt_usage(session._initial,mission,profile['serverTime'])
    if verified:events=session.rpc('BattleRpc','GetEvents')
-   # Repeat only when fresh server state confirms a consumed capped attempt.
-   if verified and used_before is not None and used_after is not None and used_after>used_before:
+   quests_after=marquee_counters(session._initial,profile['serverTime'])
+   quest_advanced=is_marquee(row) and any(id in quests_after and quests_after[id][0]>before[0] and quests_after[id][0]<quests_after[id][1] for id,before in quests_before.items())
+   # A repeat needs fresh consumed-attempt evidence or actual unfinished Marquee quest progress.
+   if verified and (used_before is not None and used_after is not None and used_after>used_before or quest_advanced):
     seen.discard((row['event'],row['mission']))
   except RpcError as failure:
    declined.add(row['event'])
    results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'));profile=session.account()
    if failure.code in (4,5,6,11,12,50,51):break
   progress(dict(results=list(results),running=True,**totals.snapshot()))
- remaining=[r for r in event_plan(session._initial,events,profile,seen) if 'identifier' not in r]
+ remaining=[r for r in event_plan(session._initial,events,profile,seen) if 'identifier' not in r or r.get('mode')!='sim']
  progress(dict(results=list(results),unavailable=public_events(remaining),phase='Claiming free rewards',running=True,**totals.snapshot()))
- profile,claims=claim_all_free(session)
+ if claim_rewards:profile,claims=claim_all_free(session)
+ else:claims={}
  final_rows=event_plan(session._initial,events,profile)
- preview=dict(events=public_events(final_rows),eligible=sum('identifier' in r and r['event'] not in declined for r in final_rows),checkedAt=profile['serverTime'])
- return profile,dict(results=results,unavailable=public_events(remaining),preview=preview,running=False,**totals.snapshot()),claims
+ preview=dict(events=public_events(final_rows),eligible=sum('identifier' in r and r.get('mode')=='sim' and r['event'] not in declined for r in final_rows),checkedAt=profile['serverTime'])
+ return profile,dict(results=results,unavailable=public_events(remaining),preview=preview,crystalsSpent=refill_spent,running=False,**totals.snapshot()),claims
 
 
 

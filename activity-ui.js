@@ -1,4 +1,9 @@
+import {renderRefillPolicy} from './refill-ui.js';
+import {bindCreditBudget,budgetValue,updateCreditBudgets} from './credit-budget-ui.js';
+import {renderNativeCombat} from './native-combat-ui.js';
 import {renderFleet} from './fleet-ui.js';
+import {renderMods} from './mods-ui.js';
+import {renderOperationControls} from './operation-controls.js';
 const nf=new Intl.NumberFormat('en-GB');
 
 import {renderWars} from './war-ui.js';
@@ -38,15 +43,20 @@ export function renderActivities(data,request){
  renderCommerce(data,request);
  renderSmart(data,request);
  renderFleet(data,request);
+ renderMods(data,request);
  renderQuests(data,request);
+ renderNativeCombat(data,request);
  renderTerritories(data,request);
  renderConquest(data,request);
+ renderOperationControls(data,request);
+ renderRefillPolicy(data,request);
 
  const p=data.profile,box=document.querySelector('#activitylist');box.replaceChildren();
 
  for(const d of p.dailies||[]){const row=node('div','');row.className='balancerow';row.append(node('span',d.description),node('strong',d.claimed?'Claimed':`${d.current} / ${d.target}`));box.append(row);}
 
- const run=document.querySelector('#rundailies');run.disabled=data.busy;run.onclick=()=>request('/api/dailies/run');
+ let dailyCredits=document.querySelector('#dailycredits');if(!dailyCredits){const label=document.createElement('label');label.textContent='Daily shipment credit limit ';dailyCredits=document.createElement('input');dailyCredits.id='dailycredits';dailyCredits.type='number';dailyCredits.min='0';dailyCredits.max='1000000000000';dailyCredits.defaultValue='0';label.append(dailyCredits);document.querySelector('#rundailies').after(label);}bindCreditBudget(dailyCredits,1);updateCreditBudgets(data.profile);
+ const run=document.querySelector('#rundailies');run.disabled=data.busy;run.onclick=()=>request('/api/action/dailies.run',{creditLimit:budgetValue('#dailycredits')});
 
  const log=document.querySelector('#dailyresult');log.replaceChildren();for(const r of data.dailyResult?.results||[])log.append(node('p',`${r.activity}: ${r.status}${r.energy?` · ${r.energy} energy`:''}${r.credits?` · ${nf.format(r.credits)} credits`:''}${r.reason?` · ${r.reason}`:''}`));
 

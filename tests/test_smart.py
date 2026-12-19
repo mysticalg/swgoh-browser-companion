@@ -31,7 +31,7 @@ class SmartTests(unittest.TestCase):
   s=Session()
   with patch.object(smart.guild,'claim_rewards',return_value=(s.profile,dict(results=[]))),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))):
    _,r=smart.run(s,dict(steps=['raids']),lambda _:None)
-  self.assertEqual(r['crystalLimit'],0);self.assertTrue(any(x['status']=='manual review required' for x in r['results']))
+  self.assertEqual(r['crystalLimit'],'daily50');self.assertTrue(any(x['status']=='manual review required' for x in r['results']))
  def test_invalid_spend_settings_fail_before_any_action(self):
   for payload in (dict(crystalLimit=True),dict(crystalLimit=-1),dict(shopLimits={'3':10}),dict(steps=['unknown'])):
    with self.assertRaises(ValueError):smart.run(None,payload,lambda _:None)
