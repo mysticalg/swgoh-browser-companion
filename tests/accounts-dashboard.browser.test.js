@@ -10,6 +10,7 @@ test('dashboard navigation maps existing shortcuts without substituting action e
   assert.equal(dashboardTaskTarget(' Smart complete '),'smartcontrols');
   assert.equal(dashboardTaskTarget('Quests'),'questscontrols');
   assert.equal(dashboardTaskTarget('Mods'),'inventorypanel');
+  assert.equal(dashboardTaskTarget('Missions'),'campaigncontrols');
   assert.equal(dashboardTaskTarget('Unknown action'),null);
 });
 

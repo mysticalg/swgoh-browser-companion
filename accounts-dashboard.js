@@ -6,7 +6,7 @@ const TASK_TARGETS = Object.freeze({
   'Smart complete':'smartcontrols', 'Grand Arena':'grandarenacontrols', Conquest:'conquestcontrols', Events:'eventrun',
   Dailies:'rundailies', 'Free rewards':'freeclaims', Guild:'territorycontrols',
   Farming:'farmcontrols', Shop:'shopcontrols', Bronzium:'spendally', Inbox:'inboxsection',
-  Statistics:'statisticspanel',
+  Statistics:'statisticspanel', Missions:'campaigncontrols',
 });
 const OVERVIEW = new Set(['altbalanceoverview','wallet','accountenergy','accountscopenote']);
 export function dashboardTaskTarget(label) { return TASK_TARGETS[String(label).trim()] || null; }
