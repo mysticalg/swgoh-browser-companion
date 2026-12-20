@@ -16,6 +16,19 @@ test('confirmed all/single/subset scopes reach strict collection projection with
   assert.deepEqual(rosterRoomInput({...source, selectedAccountCodes: [B]}).scope.accounts, [B]);
   assert.equal(rosterRoomInput({...source, selectedAccountCodes: ['999999999']}).ready, false);
 });
+test('legacy credential does not block confirmed alts, while malformed accounts still reject the scope', () => {
+  const source = detail();
+  source.status.savedAccounts.push({allyCode: 'legacy', legacy: true});
+  const input = rosterRoomInput(source);
+  assert.equal(input.ready, true);
+  assert.deepEqual(input.scope.accounts, [A, B]);
+  assert.equal(projectConfirmedRosterScope(input.frames, input.scope, catalogue).counts.total, 2);
+  assert.equal(rosterRoomInput({...source, selectedAccountCodes: ['legacy']}).ready, false);
+  source.status.savedAccounts.push({allyCode: 'invalid'});
+  assert.equal(rosterRoomInput(source).ready, false);
+  assert.equal(rosterRoomInput({all: true, status: {savedAccounts: [{allyCode: 'legacy', legacy: true}]}}).ready, false);
+});
+
 test('same-read resource revision wins over deliberately retained quest revision; older snapshots do not overwrite', () => {
   const source = detail(); source.status.accountBalances.accounts[0] = profile(A, 'VADER', {balanceRevision: 'native:2', balanceSyncedAt: 101});
   source.status.profile = profile(A, 'REY', {snapshotRevision: 'old:quest'});

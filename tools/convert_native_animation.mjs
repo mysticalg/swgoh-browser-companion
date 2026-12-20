@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import * as THREE from 'three';
-const tool=path.resolve('work/animation-tools');
+const tool=path.resolve(process.env.SWGOH_ANIMATION_TOOL_ROOT||'work/animation-tools');
 const source=fs.readFileSync(path.join(tool,'node_modules/unity-asset-reader-animation/dist/index.mjs'),'utf8');
 if(!source.includes('function sampleHumanoid(')||!source.includes('function convertMuscleClip('))throw Error('Unsupported converter version');
 const adapted=path.join(tool,'converter.mjs');

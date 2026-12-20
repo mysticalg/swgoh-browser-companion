@@ -23,7 +23,7 @@ def publish(root,output,manifest=None):
    assert row['file']==row['id']+'.mp3';admit('audio/classic/'+row['file'],row['sha256'])
  revision=SHA(b''.join(name.encode()+b'\0'+payload[name] for name in NAMES));namespace='metadata/'+revision
  paths={name:namespace+'/'+name.replace('audio/','') for name in NAMES}
- receipt={'schema':'cantina-immutable-publication/v1','revision':revision,'metadataPaths':paths,'approvedDialogueIds':ids,'preloadDialogueLimit':min(64,len(ids)),'metadata':[{'path':paths[n],'sha256':SHA(data),'bytes':len(data)} for n,data in payload.items()],'media':list(media.values())}
+ receipt={'schema':'cantina-immutable-publication/v1','revision':revision,'metadataPaths':paths,'approvedDialogueIds':ids,'preloadDialogueLimit':min(10,len(ids)),'metadata':[{'path':paths[n],'sha256':SHA(data),'bytes':len(data)} for n,data in payload.items()],'media':list(media.values())}
  for name,data in payload.items():
   target=output/paths[name];target.parent.mkdir(parents=True,exist_ok=True)
   if target.exists():assert target.read_bytes()==data,'Immutable path conflict'

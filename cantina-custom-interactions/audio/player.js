@@ -9,7 +9,7 @@ export function createDialogueAudio({context,destination,manifest,baseURL,fetche
  function stop(){epoch++;if(active){const prior=active;active=null;try{prior.source.stop();}catch{}prior.source.disconnect();prior.done=true;}}
  async function preload(turns){
   const admitted=turns.slice(0,64).map(t=>rows.get((t.definition||t.speaker)+':'+t.text)).filter(Boolean);
-  for(const row of admitted){if(dead)break;if(buffers.has(row.id)||pending.has(row.id))continue;
+  for(const row of admitted){if(dead)break;if(buffers.has(row.id))continue;if(pending.has(row.id)){await pending.get(row.id).catch(()=>{});continue;}
    const controller=new AbortController();controllers.add(controller);
    const task=(async()=>{try{
     const url=new URL(row.file,base);if(url.origin!==base.origin||!url.href.startsWith(base.href)||url.username||url.password||url.search||url.hash)throw Error('Nonstatic dialogue URL');

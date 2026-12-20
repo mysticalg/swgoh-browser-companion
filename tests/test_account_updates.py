@@ -25,6 +25,15 @@ class AccountUpdateTests(unittest.TestCase):
   self.clock_patch=patch.object(updates.time,'monotonic',lambda:self.now);self.clock_patch.start()
  def tearDown(self):
   self.scope_patch.stop();self.clock_patch.stop();self.balance_patch.stop();updates.bind(None,None)
+ def test_fresh_snapshot_clears_balance_error_without_erasing_run_failure(self):
+  self.state['accountBalances']=dict(accounts=[dict(allyCode='123',error='Earlier balance refresh failed')])
+  self.state['multiRun']=dict(accounts=[dict(allyCode='123',error='Activity stopped',ok=False)])
+  self.session.account(compact=True)
+  row=self.state['accountBalances']['accounts'][0]
+  self.assertNotIn('error',row)
+  self.assertEqual(row['currencies'][0]['quantity'],100)
+  self.assertEqual(self.state['multiRun']['accounts'][0]['error'],'Activity stopped')
+  self.assertFalse(self.state['multiRun']['accounts'][0]['ok'])
  def test_resources_are_published_before_enrichment_without_replacing_quest_state(self):
   self.session.balance=87;profile=self.session.account()
   self.assertEqual(self.session.observed['currencies'][0]['quantity'],87)

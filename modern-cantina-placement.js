@@ -50,16 +50,18 @@ export function createModernPlacementEvidence(room){
   return true;
  }
  function chooseSource({footprint,radius,height,index,travel}){
+  const barMarker=markers.markers.find(m=>m.name==='home_bar_floor_01');
+  const bar=barMarker?new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(barMarker.worldMatrix)).applyMatrix4(C):null;
   const audit={radius,height,index,travel,shape:'complete source envelope rectangle',rejected:0,chosen:null};audits.push(audit);if(audits.length>24)audits.shift();let best=null,score=-Infinity;
   const existingClear=poly=>placed.every(other=>polygonsSeparated(poly,other.reservedPolygon||(other.footprint?sourceFootprint(other):circlePolygon(other)),.1));
-  candidates:for(let i=0;i<768;i++){const n=i+index*43+1,p={x:MODERN_ACTOR_ZONE.minX+(MODERN_ACTOR_ZONE.maxX-MODERN_ACTOR_ZONE.minX)*((n*.618033988749895)%1),z:MODERN_ACTOR_ZONE.minZ+(MODERN_ACTOR_ZONE.maxZ-MODERN_ACTOR_ZONE.minZ)*((n*.414213562373095)%1)},floor=highest(p);if(!floor||travel&&floor.id!=='912')continue;
+  candidates:for(let i=0;i<768;i++){const n=i+index*43+1,p=bar&&i<384?{x:bar.x+1.1+6.8*((n*.618033988749895)%1),z:bar.z-5.6+11.2*((n*.414213562373095)%1)}:{x:MODERN_ACTOR_ZONE.minX+(MODERN_ACTOR_ZONE.maxX-MODERN_ACTOR_ZONE.minX)*((n*.618033988749895)%1),z:MODERN_ACTOR_ZONE.minZ+(MODERN_ACTOR_ZONE.maxZ-MODERN_ACTOR_ZONE.minZ)*((n*.414213562373095)%1)},floor=highest(p);if(!floor||travel&&floor.id!=='912')continue;
    const preferred=Math.atan2(p.x-target.x,p.z-target.z);for(const offset of [0,Math.PI/2,-Math.PI/2,Math.PI]){const pose={...p,y:floor.y,height,yaw:preferred+offset,footprint,sourceFloor:floor.id},poly=sourceFootprint(pose);if(!sourceSweepClear(poly,pose)||!existingClear(poly)){audit.rejected++;continue;}
     let reservedPolygon=null,routeTarget=null;
     if(travel){const startCircle=circlePolygon({...pose,radius});if(!sourceSweepClear(startCircle,pose)||!existingClear(startCircle))continue;
      for(const distance of [3,2,1.5]){for(let heading=0;heading<8;heading++){const a=preferred+heading*Math.PI/4,end={x:p.x+Math.sin(a)*distance,z:p.z+Math.cos(a)*distance},corridor=convexHull([...startCircle,...circlePolygon({...end,radius})]);if(sourceSweepClear(corridor,pose)&&existingClear(corridor)){reservedPolygon=corridor;routeTarget=end;break;}}if(routeTarget)break;}
      if(!routeTarget)continue;
     }
-    const separation=placed.length?Math.min(...placed.map(o=>Math.hypot(p.x-o.x,p.z-o.z))):3,s=Math.min(separation,4)+(routeTarget?Math.hypot(routeTarget.x-p.x,routeTarget.z-p.z)*.2:0);if(s>score){score=s;best={...pose,radius,reservedPolygon,routeTarget,source:'Complete original source idle/run/bridge envelope; authored local route'};if(travel)break candidates;}}
+    const separation=placed.length?Math.min(...placed.map(o=>Math.hypot(p.x-o.x,p.z-o.z))):3,s=Math.min(separation,2.2)-(bar ? .55*Math.hypot(p.x-bar.x-2.8,p.z-bar.z):0)+(routeTarget?Math.hypot(routeTarget.x-p.x,routeTarget.z-p.z)*.2:0);if(s>score){score=s;best={...pose,radius,reservedPolygon,routeTarget,source:'Complete original source idle/run/bridge envelope; authored local route'};if(travel)break candidates;}}
   }
   if(best){placed.push(best);audit.chosen={x:best.x,y:best.y,z:best.z,yaw:best.yaw,floor:best.sourceFloor};}return best;
  }

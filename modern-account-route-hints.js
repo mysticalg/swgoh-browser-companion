@@ -6,7 +6,7 @@ export function createModernAccountRouteHints(geometry){
  worker.postMessage({type:'init',geometry});
  worker.onmessage=({data})=>{if(dead)return;responses++;const actor=pending.get(data.key);pending.delete(data.key);inFlight.delete(actor);if(!cache.has(data.key))return;const route=data.route;if(route)route.partial=data.partial;cache.set(data.key,{ready:true,route});};
  return {find(from,to,options){
-  if(dead)return null;if(!actors.has(from.key))actors.set(from.key,actors.size+1);const actor=actors.get(from.key),key=JSON.stringify([actor,quarter(from.x),quarter(from.z),from.height,quarter(to.x),quarter(to.z),options.radius,options.allowPartial,(options.extraObstacles||[]).map(b=>[b.minX,b.maxX,b.minZ,b.maxZ].map(quarter))]);
+  if(dead)return null;if(!actors.has(from.key))actors.set(from.key,actors.size+1);const actor=actors.get(from.key),key=JSON.stringify([actor,quarter(from.x),quarter(from.z),from.height,quarter(to.x),quarter(to.z),options.radius,options.allowPartial,(options.extraObstacles||[]).map(b=>b.radius?[quarter(b.x),quarter(b.z),b.radius]:[b.minX,b.maxX,b.minZ,b.maxZ].map(quarter))]);
   // Undefined means pending; null is a completed search with no path.
   if(cache.has(key)){const row=cache.get(key);return row.ready?row.route||null:undefined;}
   // At most one pending request per actor and four in the Worker inbox.

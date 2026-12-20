@@ -47,6 +47,8 @@ export function createCantinaConfirmedPopulation({THREE,provider,root,choose,roo
  return {rows,handles,reconcile(cohort){if(dead)return Promise.resolve();if(!Array.isArray(cohort)||cohort.length>128||new Set(cohort.map(h=>h?.id)).size!==cohort.length||cohort.some(h=>!h||!/^\d{9}$/.test(h.accountKey)||typeof h.instanceId!=='string'||!h.instanceId||h.instanceId==='0'||h.id!==h.accountKey+':'+h.instanceId||typeof h.definition!=='string'))throw TypeError('Unique exact confirmed cohort instances required');const next=identity(cohort);if(key===next)return work;key=next;handleOrder=cohort.map(h=>h.id);abort?.abort();const controller=new AbortController();abort=controller;const version=++generation;const previous=work;work=(async()=>{try{await previous;}catch{}if(!dead&&!controller.signal.aborted)await build(cohort,version,controller.signal);})();return work;},
   isCurrent(h){const current=rows.get(h?.accountKey+':'+h?.instanceId)?.handle;return !dead&&current?.root===h.root&&current?.generation===h.generation&&current?.definition===h.definition;},
   frame(dt,{visible=true,paused=false,reducedMotion=false}={}){for(const r of rows.values()){
+   r.gesture?.restoreIdlePose();
+   r.motion?.restoreIdlePose?.();
    const next={visible,paused:paused||!visible,reducedMotion},prior=r.animationPolicy;
    // setReducedMotion invalidates the native player's sampled frame and applies
    // a pose immediately. Repeating it every render defeats source-frame reuse

@@ -69,7 +69,7 @@ def main(args):
    if SHA(line['text'].encode())!=line['textHash']:raise ValueError('Dialogue content hash mismatch')
    identity={'speaker':speaker,'voiceVersion':profile['version'],'textHash':line['textHash'],'referenceSha256':profile['referenceSha256'],'engine':engine};key=SHA(canonical(identity).encode());target=args.output/(key+'.mp3')
    old=connection.execute('SELECT status,receipt,attempts FROM audio WHERE id=?',(key,)).fetchone()
-   if old and old[0]=='ready' and target.exists():
+   if old and old[0] in ('ready','pending-review') and target.exists():
     receipt=json.loads(old[1])
     if file_sha(target)==receipt['sha256']:continue
    if old and old[2]>=args.retries:continue
