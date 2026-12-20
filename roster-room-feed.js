@@ -19,6 +19,7 @@ function frameFor(row) {
   return {source: 'confirmed-snapshot', confirmed: true, profile: {
     allyCode: code(row.allyCode), name: row.name, snapshotRevision: sourceRevision,
     syncedAt: sourceTime, rosterCount: row.rosterCount,
+    cantinaUnlockHistory: row.cantinaUnlockHistory,
     roster: row.roster.map(unit => unit && typeof unit === 'object'
       ? Object.fromEntries(unitFields.filter(key => unit[key] !== undefined).map(key => [key, unit[key]])) : null),
   }};
@@ -28,7 +29,9 @@ export function rosterRoomInput(detail = {}) {
   if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return unavailable('waiting-for-account-status');
   const status = detail.status || {}, saved = status.savedAccounts || [];
   if (!Array.isArray(saved) || saved.length > 64) return unavailable('invalid-saved-account-scope');
-  const savedCodes = saved.map(row => code(row?.allyCode));
+  // The pre-multi-account credential has no Ally Code or confirmed roster.
+  // It remains available for relinking, but is not a character-feed account.
+  const savedCodes = saved.filter(row => !(row?.legacy === true && row?.allyCode === 'legacy')).map(row => code(row?.allyCode));
   let accounts;
   if (detail.all === true) {
     if (!savedCodes.length || savedCodes.some(value => !value)) return unavailable('saved-account-scope-unavailable');

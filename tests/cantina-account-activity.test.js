@@ -46,3 +46,13 @@ test('pending route searches retain their current candidate window',()=>{
  w.setActivities(new Map([[actor.accountId,'coliseum']]),{coliseum:[{x:0,z:4,lookX:0,lookZ:4},{x:.2,z:4,lookX:0,lookZ:4},{x:0,z:6,lookX:0,lookZ:4}]});for(let i=0;i<100;i++)w.update(.1);
  assert(calls.length>2);assert(calls.every(z=>z===4));assert(!w.getStates()[0].activityArrived);w.dispose();
 });
+
+test('idle trips return to the counter, turn toward it and give way to Smart Complete',()=>{
+ const actor={id:'one',accountId:'123456789',confirmedRoster:true,sourceValidated:true,x:0,z:0,y:0,yaw:0,height:2,speed:1,footprint:{minX:-.3,maxX:.3,minZ:-.3,maxZ:.3},idleClip:'idle',walkClip:'walk'};
+ const bar=[{x:2,z:0,lookX:2,lookZ:-1}],social=[{x:-1,z:-1},{x:-1,z:1}];
+ const w=createModernSourceWander({actors:[actor],sourceClear:()=>true,idleAreas:{bar,social},targets:[{x:22,z:12}]});
+ const s=w.getStates()[0];let refills=0,last=0;
+ for(let i=0;i<1500;i++){w.update(.1);assert(s.x<=2);if(s.idleTrips>last){last=s.idleTrips;if(s.idleIntent==='refill-at-bar')refills++;}if(s.idleIntent==='refill-at-bar'&&s.phase==='idle'&&s.wait>0&&s.wait<5)assert(Math.cos(s.yaw)>.999);}
+ assert(refills>=2);w.setActivities(new Map([[actor.accountId,'arena']]),{arena:[{x:4,z:-2}]});for(let i=0;i<120;i++)w.update(.1);
+ assert(s.activityArrived);assert.equal(s.x,4);w.dispose();
+});

@@ -16,6 +16,7 @@ def main(a):
   data=(a.batch/row['file']).read_bytes();assert SHA(data)==row['sha256']
   text=trans[row['id']];assert text['expected']==row['text']
   if not text['exactWordMatch'] or norm(text['expected'])!=norm(text['actual']):pending.append({'id':row['id'],'speaker':row['speaker'],'text':row['text'],'reason':'ASR word mismatch','actual':text['actual']});continue
+  if any(old['status']=='ready' and (old['speaker'],old['text'])==(row['speaker'],row['text']) for old in base['entries']):continue
   target=audio/'generated'/row['file'];target.parent.mkdir(parents=True,exist_ok=True)
   if target.exists():assert target.read_bytes()==data
   else:shutil.copyfile(a.batch/row['file'],target)

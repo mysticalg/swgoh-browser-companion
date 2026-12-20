@@ -75,7 +75,7 @@ export async function exerciseStaticRuntime(payload,assetBase,{publication=false
  try{
   assert.deepEqual(calls.slice(loaderRequests),MANIFESTS.map(name=>PREFIX+(options.metadataPaths?.[name]||name)),'Runtime must load exactly five static manifests');
   runtime.frame(0);
-  const expected=metadata['audio/dialogue-audio-manifest.json'].entries.filter(r=>r.status==='ready').length,deadline=performance.now()+5000;
+  const expected=options.preloadDialogueLimit??metadata['audio/dialogue-audio-manifest.json'].entries.filter(r=>r.status==='ready').length,deadline=performance.now()+5000;
   let preload;do{await new Promise(resolve=>setTimeout(resolve,10));preload=runtime.inspect().dialogue;}while((preload.loading!==0||preload.cached!==expected)&&performance.now()<deadline);
   assert.equal(preload.cached,expected,'Ready dialogue failed static preload');
   assert.equal(preload.loading,0,'Dialogue preload did not settle');
@@ -119,7 +119,7 @@ if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.m
  const args=process.argv.slice(2),value=flag=>{const at=args.indexOf(flag);return at<0?null:args[at+1];};
  const report=await checkDialoguePayload({root:value('--root')||ROOT,buildDir:value('--build'),includePublication:!args.includes('--legacy-only')});
  if(args.includes('--expect-current-payload')){assert.equal(report.files,1128);assert.equal(report.bytes,30080026);assert.equal(report.originalMedia,1120);assert.equal(report.generatedMedia,3);}
- if(args.includes('--expect-active-publication')){assert(report.activePublication,'Selected publication missing');assert.equal(report.activePublication.revision,SELECTED_DIALOGUE_PUBLICATION.revision);assert.equal(report.activePublication.sha256,SELECTED_DIALOGUE_PUBLICATION.sha256);assert.equal(report.activePublication.readyDialogue,9);assert.equal(report.totalFiles,1140);assert.equal(report.totalBytes,33901130);}
+ if(args.includes('--expect-active-publication')){assert(report.activePublication,'Selected publication missing');assert.equal(report.activePublication.revision,SELECTED_DIALOGUE_PUBLICATION.revision);assert.equal(report.activePublication.sha256,SELECTED_DIALOGUE_PUBLICATION.sha256);assert.equal(report.activePublication.readyDialogue,686);assert.equal(report.totalFiles,1817);assert.equal(report.totalBytes,78556209);}
  const out=value('--output');if(out){await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');}
  console.log(JSON.stringify({...report,runtime:{...report.runtime,requests:report.runtime.requests.length},activeRuntime:report.activeRuntime?{...report.activeRuntime,requests:report.activeRuntime.requests.length}:null}));
 }

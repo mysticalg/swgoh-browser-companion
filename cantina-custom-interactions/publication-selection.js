@@ -1,7 +1,7 @@
 // Explicit source-reviewed immutable publication. No filesystem/JSON imports:
 // the SAME pins and policy are consumed by the browser and Node asset emitter.
 export const DIALOGUE_METADATA_KEYS=Object.freeze(['database.json','native-definitions.json','audio/dialogue-audio-manifest.json','audio/classic-manifest.json','audio/delivery-settings.json']);
-export const SELECTED_DIALOGUE_PUBLICATION=Object.freeze({revision:'a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70',path:'metadata/a05f99b1df11d93e56d25b6887188bd517573ee0e3ee33838c60b4cecd2b2e70/publication.json',sha256:'7ed48d40987492350140da7e0c29299cf821c8f3a092977b6a35455b7e0f0da6',bytes:248503});
+export const SELECTED_DIALOGUE_PUBLICATION=Object.freeze({revision:'efa559ecd5c7b4cd1edae0291879b35426cdc111c1f97fadd8ca7b6dab4fbdd0',path:'metadata/efa559ecd5c7b4cd1edae0291879b35426cdc111c1f97fadd8ca7b6dab4fbdd0/publication.json',sha256:'d86713e558f9b16f670ed8ebd9c8f7f1fd343fbfc826fa7d74a3cb6322b7328c',bytes:446191});
 const HASH=/^[a-f0-9]{64}$/;
 export function assertPublicationSelection(s){if(!s||!HASH.test(s.revision||'')||s.path!==`metadata/${s.revision}/publication.json`||!HASH.test(s.sha256||'')||!Number.isSafeInteger(s.bytes)||s.bytes<1||s.bytes>4*1024**2)throw Error('Invalid static dialogue publication selection');return s;}
 export function publicationOptions(p,s=SELECTED_DIALOGUE_PUBLICATION){
@@ -9,7 +9,7 @@ export function publicationOptions(p,s=SELECTED_DIALOGUE_PUBLICATION){
  if(p?.schema!=='cantina-immutable-publication/v1'||p.revision!==s.revision||!p.metadataPaths||Object.keys(p.metadataPaths).length!==5||!Array.isArray(p.metadata)||p.metadata.length!==5)throw Error('Publication metadata shape mismatch');
  const paths=keys.map(k=>{const expected=`metadata/${s.revision}/${k.split('/').at(-1)}`;if(p.metadataPaths[k]!==expected)throw Error('Publication metadata path outside selected immutable prefix');return expected;});
  const receiptPaths=new Set();for(const r of p.metadata){if(!paths.includes(r.path)||receiptPaths.has(r.path)||!HASH.test(r.sha256||'')||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes>4*1024**2)throw Error('Publication metadata receipt mismatch');receiptPaths.add(r.path);}
- const ids=p.approvedDialogueIds;if(!Array.isArray(ids)||ids.length>64||new Set(ids).size!==ids.length||ids.some(id=>!HASH.test(id||'')))throw Error('Publication approved IDs invalid');
+ const ids=p.approvedDialogueIds;if(!Array.isArray(ids)||ids.length>1024||new Set(ids).size!==ids.length||ids.some(id=>!HASH.test(id||'')))throw Error('Publication approved IDs invalid');
  if(!Number.isInteger(p.preloadDialogueLimit)||p.preloadDialogueLimit<0||p.preloadDialogueLimit>64||p.preloadDialogueLimit>ids.length)throw Error('Publication preload bound invalid');
  if(!Array.isArray(p.media)||p.media.length>4096)throw Error('Publication media receipt bound invalid');const media=new Set();for(const r of p.media){if(!/^audio\/(classic|generated)\/[a-f0-9]{64}\.mp3$/.test(r.path||'')||media.has(r.path)||!HASH.test(r.sha256||'')||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes>4*1024**2)throw Error('Publication media receipt invalid');media.add(r.path);}
  return Object.freeze({metadataPaths:Object.freeze({...p.metadataPaths}),approvedDialogueIds:Object.freeze(ids.slice()),preloadDialogueLimit:p.preloadDialogueLimit});

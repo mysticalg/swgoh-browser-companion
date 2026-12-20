@@ -194,6 +194,9 @@ def publish(session,profile,*,confirmation='snapshot'):
    row=dict(allyCode=code);rows.append(row)
   clear_projection(row)
   row.update(profile_values)
+  # A new account snapshot supersedes an earlier balance-read failure. Keep
+  # activity errors on multiRun: a successful refresh does not retry that run.
+  if confirmation!='response':row.pop('error',None)
   balances['syncedAt']=max(int(balances.get('syncedAt') or 0),int(profile_values['syncedAt']))
  import telemetry_history
  telemetry_history.record_snapshot(profile)

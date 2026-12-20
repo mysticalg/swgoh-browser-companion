@@ -20,7 +20,13 @@ export function createCantinaNavigation({floorRegions=[],obstacles=[],floorConta
  function isSegmentClear(a,b,radius=.5,extra=[]){
   if(!point(a)||!point(b)||!finite(radius)||radius<0||!regions.length)return false;const margin=radius+padding;
   if(!insideUnionSegment(a,b,regions,margin))return false;
-  for(const obstacle of [...walls,...extra.filter(box)])if(segmentBoxInterval(a,b,inflateNavigationBox(obstacle,margin)))return false;
+  for(const obstacle of [...walls,...extra]){
+   if(point(obstacle)&&finite(obstacle.radius)){
+    const dx=b.x-a.x,dz=b.z-a.z;
+    const t=Math.max(0,Math.min(1,((obstacle.x-a.x)*dx+(obstacle.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+    if(Math.hypot(a.x+dx*t-obstacle.x,a.z+dz*t-obstacle.z)<=obstacle.radius+margin)return false;
+   }else if(box(obstacle)&&segmentBoxInterval(a,b,inflateNavigationBox(obstacle,margin)))return false;
+  }
   if(floorContains){const steps=Math.max(1,Math.ceil(distance(a,b)/Math.max(.08,Math.min(.2,cellSize/3))));for(let i=0;i<=steps;i++)if(!floorContains({x:a.x+(b.x-a.x)*i/steps,z:a.z+(b.z-a.z)*i/steps},margin))return false;}
   return true;
  }
