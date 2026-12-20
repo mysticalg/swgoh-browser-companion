@@ -2,6 +2,7 @@ import {addEnergyRefillSettings,energyRefillSettings} from './energy-refill-ui.j
 import {iconForText} from './game-icons.js';
 import {nativeSimBurstSettings,supportsNativeSimBursts} from './smart-burst-settings.js';
 import {viewActivityRequest,activityViewScope} from './account-scope.js';
+import {bindCreditBudget} from './credit-budget-ui.js';
 export {nativeSimBurstSettings,supportsNativeSimBursts};
 const nf=new Intl.NumberFormat('en-GB');
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}

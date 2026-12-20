@@ -1,6 +1,7 @@
 import {addEnergyRefillSettings,energyRefillSettings} from './energy-refill-ui.js';
 import {iconForText} from './game-icons.js';
 import {renderJourneyCoverage} from './journey-ui.js';
+import {bindCreditBudget} from './credit-budget-ui.js';
 
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 

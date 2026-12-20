@@ -29,7 +29,7 @@ test('rendered Smart control persists, gates old backend, preserves budgets and 
   // Browser plugin not available; use the repository's existing Playwright/Edge path.
   // Flow: Smart settings -> choose a future burst limit -> compatible payload,
   // saved choice on reload, and no submission while a job is active.
-  const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','settings-persistence.js','account-scope.js'].map(async name=>[
+  const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','settings-persistence.js','account-scope.js','credit-budget-ui.js'].map(async name=>[
     '/'+name,await readFile(new URL('../'+name,import.meta.url))
   ])));
   files.set('/game-icons.js',`export function iconForText(name){const icon=document.createElement('span');icon.className='scoped-reward-icon';icon.title=name;return icon;}`);

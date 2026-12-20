@@ -10,7 +10,7 @@ test('actual Smart buttons and shared dispatcher bind the selected header accoun
  const inspectStart=roster.indexOf('async function inspectAccount(code)'),inspectEnd=roster.indexOf('\nasync function loadInspection',inspectStart);
  assert(requestStart>0&&requestEnd>requestStart&&inspectStart>0&&inspectEnd>inspectStart);
  const actualRequest=roster.slice(requestStart,requestEnd),actualInspect=roster.slice(inspectStart,inspectEnd);
- const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','account-scope.js'].map(async name=>['/'+name,await readFile(new URL('../'+name,import.meta.url))])));
+ const files=new Map(await Promise.all(['smart-ui.js','smart-burst-settings.js','energy-refill-ui.js','account-scope.js','credit-budget-ui.js'].map(async name=>['/'+name,await readFile(new URL('../'+name,import.meta.url))])));
  files.set('/game-icons.js','export const iconForText=()=>null;');
  const html=`<!doctype html><meta charset="utf-8"><title>Selected-account Smart fixture</title>
  <label>Inspect saved account<select id="accountviewpicker"><option value="227215368">Shahnit Sleemo</option><option value="129887768">Brill Adrien</option></select></label>
