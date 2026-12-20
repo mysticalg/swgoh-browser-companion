@@ -100,7 +100,7 @@ export function mountManualBattle(host, { onReturn = () => {}, session = new Man
         if(ownedSquad.source)element('p',`${ownedSquad.source} · observed ${ownedSquad.observedAt}`);
         for(const u of ownedSquad.units)element('p',`${u.name} [${u.baseId}] · ${u.presentation}`);
       }
-      element('h2','Opening practice presets');
+      element('h2',`${PRACTICE_MISSIONS.length} playable practice missions`);
       const label = element('label', 'Practice mission ');
       const select = element('select', null, label);
       for (const mission of PRACTICE_MISSIONS) {
@@ -139,6 +139,8 @@ export function mountManualBattle(host, { onReturn = () => {}, session = new Man
       }
       if (s.phase === 'result') {
         element('p', 'Local outcome only. Nothing is submitted or saved to an account.');
+        if(s.result==='victory' && PRACTICE_MISSIONS[s.mission+1]) button('Next practice mission', () => {const id=PRACTICE_MISSIONS[s.mission+1].id;session.returnToSelection();session.start(id);render('Basic attack');});
+        button('Retry practice mission', () => {const id=PRACTICE_MISSIONS[s.mission].id;session.returnToSelection();session.start(id);render('Basic attack');});
         button('Return to missions', () => { session.returnToSelection(); render('Start practice'); });
         if(onRosterReturn)button('Return to owned roster',()=>{unmount();onRosterReturn();});
         button('Return to owner', leave);

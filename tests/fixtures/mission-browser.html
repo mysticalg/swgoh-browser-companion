@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mission verification fixture</title><style>body{margin:24px;background:#080f19;color:#e8eef8;font:16px sans-serif}#activities{max-width:1000px;margin:auto}#activities label{display:inline-block;margin:8px}#activities select,#activities input,#activities button{background:#203650;color:#e8eef8;padding:10px;border:1px solid #7999ba;border-radius:8px;max-width:90vw}</style></head><body><div id="practice"></div><div id="activities"></div><script type="module">
+import {mountManualBattle} from '/manual-battle/ui.js';
+import {renderCampaigns} from '/campaign-ui.js';
+const params=new URLSearchParams(location.search);
+if(params.has('account')){
+ const modes=['C01L','C01D','C01H','C01SP','C01MB'];
+ const missions=modes.map((campaign,i)=>({id:`${campaign}:M01:N01:4:Mi01`,name:'Stage 1-A',campaign,mode:['Light Side','Dark Side','Cantina','Fleet','Mods'][i],difficulty:4,stars:3,simReady:true,cost:6}));
+ window.testData={profile:{allyCode:'123456789'},viewAccountCode:'123456789',actionResults:{'campaigns.scan':{accountId:'123456789',checkedAt:1,missions}}};
+ window.requests=[];window.updateCampaigns=data=>renderCampaigns(data,(...args)=>window.requests.push(args));window.updateCampaigns(window.testData);
+ window.render_game_to_text=()=>JSON.stringify({mode:'account-missions',requests:window.requests});
+}else{
+ window.practice=mountManualBattle(document.querySelector('#practice'));
+ const root=document.querySelector('#practice').shadowRoot;
+ const select=[...root.querySelectorAll('select')].at(-1);select.value=`practice-${Number(params.get('mission')||11)}`;
+ window.render_game_to_text=()=>JSON.stringify({coordinateSystem:'3D world: +Y up, allied squad left, enemies right',...window.practice.snapshot()});
+}
+window.advanceTime=async()=>{await new Promise(requestAnimationFrame);};
+</script></body></html>

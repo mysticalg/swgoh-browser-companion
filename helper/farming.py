@@ -27,8 +27,9 @@ def refill_quote(initial,kind,now,apply_policy=True):
  return energy_refills.filter_quote(quote,kind) if apply_policy else quote
 
 def nodes(initial,profile):
+ from campaigns import locked_scopes,scope_lock
  from events import entry_limit,decode as decode_limit
- rows=[];decoded_limits={};refills={}
+ rows=[];decoded_limits={};refills={};scopes=locked_scopes(initial)
  def limit_row(raw):
   # Keep the original scan order and decode only rows actually visited.
   # Native bytes are immutable; mutable offline adapters are not cached.
@@ -45,7 +46,7 @@ def nodes(initial,profile):
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity'):continue
   limit=entry_limit(initial,m,profile['serverTime'],_decode_row=limit_row)
   drops=DROPS.get(key,[])
-  rows.append(dict(id=key,name=f"{m['campaign']} · {m['map']} · {m['node']} · {m['mission']} · {localize(m['nameKey'])}"+(' · '+', '.join(drops) if drops else ''),energyType=kind,cost=cost,blocked=limit['reason'] if limit else None,refill=node_refill(kind)))
+  rows.append(dict(id=key,name=f"{m['campaign']} · {m['map']} · {m['node']} · {m['mission']} · {localize(m['nameKey'])}"+(' · '+', '.join(drops) if drops else ''),energyType=kind,cost=cost,blocked=scope_lock(m,scopes) or (limit['reason'] if limit else None),refill=node_refill(kind)))
  return rows
 
 def balance(profile,currency):return next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==currency),0)
@@ -62,7 +63,7 @@ def mission_energy_bonus(response,kind):
    if first(bonus,1,1)==kind:total+=amount
  return total
 
-def run(session,payload,progress,enrich_result=True):
+def run(session,payload,progress,enrich_result=True,expected_account=None):
  if set(payload)-{'nodeId','crystalLimit','maxSims','batchSize'}:raise ValueError('Unknown farming option')
  node_id=payload.get('nodeId');budget=payload.get('crystalLimit',0);maximum=payload.get('maxSims',100);batch_size=payload.get('batchSize',20)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Enter a valid crystal limit and 1–1000 simulations')
@@ -70,6 +71,7 @@ def run(session,payload,progress,enrich_result=True):
  batch=getattr(session,'_resource_receipt_batch',None)
  local_only=getattr(getattr(session,'_smart_snapshot',None),'end_only',False)
  profile=copy.deepcopy(batch.profile if batch else account_snapshot(session));spent=0;sims=0;refills=0;results=[];totals=RewardTotals();error=None;reason='Simulation limit reached';pending=batch.pending if batch else 0;refreshes=0;expected_items=dict(batch.items) if batch else {}
+ if expected_account is not None and str(profile.get('allyCode') or '')!=expected_account:raise ValueError('Account changed before mission simulation; no SIM request sent')
  def reconcile():
   nonlocal profile,pending,refreshes,error,spent,expected_items
   expected=profile;profile=account_snapshot(session);refreshes+=1

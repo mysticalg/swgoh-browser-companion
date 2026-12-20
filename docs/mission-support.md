@@ -1,0 +1,13 @@
+# Mission support — 20 December 2026
+
+The browser offers twelve Geonosis practice missions through **Manual single-player battles → Open original practice presets**. Nine presets extend the original three; some have three waves. Victory offers the next mission, and every outcome offers retry or return. These use the existing reconstructed Anakin/Ahsoka training engine and local models, with no account rewards or progress. They are not the original campaign encounters.
+
+**Accounts & roster → Missions → Scan missions** lists all 407 pinned story missions: 134 Light Side, 134 Dark Side, 63 Cantina, 62 Fleet and 14 Mod Battles. Search and campaign/difficulty/availability filters use saved server ratings. Missing server availability, hidden/locked parent stages, first clears, unsupported simulations, daily attempt limits, insufficient stored energy and missing SIM tickets have explicit reasons.
+
+**Sim selected mission** runs 1–20 official simulations of one eligible cleared mission. The existing farming executor caps requests by available energy and tickets, rechecks attempts, and verifies resource deductions. This control supplies zero crystal allowance and cannot purchase refills. It remains tied to the account shown when the control was rendered. Backend eligibility is checked again before execution. Timestamped scan/SIM receipts prevent older scans reviving stale eligibility.
+
+Original campaign first clears, broad Journey/quest combat, native enemy wave assignments, passives, status effects and complete ability execution remain unfinished. No native first-clear or combat-effect quest completion is claimed by this update. Practice wins are never submitted to an account.
+
+Validation: twelve manual sessions finish against the actual deterministic practice AI using legal actions. Browser tests cover victory → next mission, retreat → retry, mission selection, account ownership, filters, invalid counts and stale receipt handling. Python tests cover all five campaign types, native SIM requests, energy/ticket deductions, parent locks, first-clear rejection, missing state and exhausted resources. Existing campaign priority, commerce, mission-resource and quest-routing checks pass. The production build passes. Live account verification is read-only; simulation spending is covered with isolated server-response fixtures.
+
+Three broader pre-existing browser fixtures still time out: Smart account scope, Smart burst settings and operation-log SSE. They also failed during the previous update before these mission changes. The mission tests pass independently; this is not a claim of a clean complete repository suite.

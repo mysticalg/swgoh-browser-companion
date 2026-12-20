@@ -1,6 +1,6 @@
 import refill_policy
 """Three-star campaign progression, using current server unlocks and an explicit refill budget."""
-import gzip,json
+import gzip,json,time
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
 from activities import MISSIONS,mission_key,ENERGY_IDS
@@ -103,7 +103,46 @@ def scan(session,payload,progress):
   if 3<=state<7:
    option=candidates.get(id);reason=option.get('reason') if option else 'Native entry requirements are not supported for this mission'
    missions.append(dict(id=id,name=__import__('inbox').localize(mission['nameKey']),progress=state,stars=state-4 if state in (5,6,7) else 0,simOverride=override,reason=reason,energyType=option.get('energyType') if option else None,cost=option.get('cost') if option else None))
- return finish_snapshot(session,profile),dict(results=[],campaigns=sorted(groups.values(),key=lambda r:(r['campaign'],r['difficulty'])),incompleteMissions=missions,running=False)
+ return finish_snapshot(session,profile),dict(results=[],accountId=str(profile.get('allyCode') or ''),checkedAt=time.time(),campaigns=sorted(groups.values(),key=lambda r:(r['campaign'],r['difficulty'])),incompleteMissions=missions,missions=mission_browser(session._initial,profile),running=False)
+
+def mission_browser(initial,profile):
+ """All story nodes, with current saved eligibility for the official SIM path."""
+ from farming import nodes
+ sim_nodes={r['id']:r for r in nodes(initial,profile)}
+ saved={}
+ for raw in initial.get(62,[]):
+  status=decode(raw);key=mission_key(decode(first(status,1,b'')))
+  if key not in saved or first(status,2,1)>first(saved[key],2,1):saved[key]=status
+ scopes=locked_scopes(initial);rows=[]
+ for key,m in sorted(MISSIONS.items()):
+  if m['campaign'] not in LEVEL_MISSION_CAMPAIGNS:continue
+  status=saved.get(key);rating=first(status,2,1) if status is not None else None
+  sim=sim_nodes.get(key);reason=scope_lock(m,scopes)
+  if not reason:
+   if rating is None:reason='Mission availability has not been returned by the server'
+   elif rating in (1,2):reason='Mission is hidden or locked'
+   elif not sim:reason='Complete this mission in the official game to unlock its simulation' if rating!=7 else 'Simulation requirements are not supported for this mission'
+   elif sim['blocked']:reason=sim['blocked']
+   elif balance(profile,15)<1:reason='No SIM tickets remain'
+   elif energy(profile,sim['energyType'])<sim['cost']:reason='Not enough stored energy'
+  rows.append(dict(id=key,name=__import__('inbox').localize(m['nameKey']),campaign=m['campaign'],mode=CAMPAIGN_LABELS[m['campaign']],map=m['map'],difficulty=m['difficulty'],progress=rating,stars=rating-4 if rating in (5,6,7) else 0,simReady=bool(sim and not reason),reason=reason,energyType=sim['energyType'] if sim else None,cost=sim['cost'] if sim else None))
+ return rows
+
+def simulate(session,payload,progress):
+ """One selected official mission SIM batch, using existing energy and tickets."""
+ if set(payload)-{'nodeId','maxSims'}:raise ValueError('Unknown mission simulation option')
+ node_id=payload.get('nodeId');count=payload.get('maxSims',1)
+ if not isinstance(node_id,str) or MISSIONS.get(node_id,{}).get('campaign') not in LEVEL_MISSION_CAMPAIGNS:raise ValueError('Choose a known story mission')
+ if type(count)!=int or not 1<=count<=20:raise ValueError('Choose 1–20 simulations')
+ import farming
+ profile=account_snapshot(session)
+ row=next(r for r in mission_browser(session._initial,profile) if r['id']==node_id)
+ if not row['simReady']:raise ValueError(row['reason'])
+ account=str(profile.get('allyCode') or '')
+ if not account:raise ValueError('A confirmed account is required for mission simulation')
+ profile,result=farming.run(session,dict(nodeId=node_id,maxSims=count,batchSize=count,crystalLimit=0),progress,expected_account=account)
+ if str(profile.get('allyCode') or '')!=account:result['error']='Account changed during mission simulation; stopped for review'
+ return profile,dict(result,accountId=account,checkedAt=time.time(),missions=mission_browser(session._initial,profile))
 
 def options(session,profile):
  rows=[];scopes=locked_scopes(session._initial)

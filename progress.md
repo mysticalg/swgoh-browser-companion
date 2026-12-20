@@ -1,5 +1,7 @@
 Original prompt: Add click-drag rotation and wheel zoom around the companion's battlefield, preserve unit targeting, ignore UI, and provide usable limits/reset and cleanup.
 
+20 December continuation: User requested the rest of both playable browser missions and account missions. Added nine Geonosis practice presets (twelve total), multi-wave support and next/retry controls. These remain explicitly reconstructed local practice. Added the complete five-mode account mission browser and bounded native SIM action using existing stored energy/tickets (no refills), selected-account routing and saved parent-lock checks. First-clear native combat is still incomplete; this change does not remove its blockers or implement whole-game parity. Validation and remaining limitations are recorded in docs/mission-support.md.
+
 Also implemented in this local checkout: conservative mod review/selling, cancel/restart for Smart Complete and Complete Quests, and honest quest planning/progress corrections.
 
 Camera applies to the local provisional Three.js opening battles only. The official game and account RPC battles have no rendered battlefield here.
