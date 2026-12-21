@@ -4,7 +4,7 @@ from urllib.parse import urlsplit,parse_qs
 from web_origin import trusted
 
 PUBLIC_FIELDS=('name','level','xp','allyCode','guild','highestGalacticPower','currencies','energy','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','syncedAt','roster','rosterCount','inbox','freeClaims','dailies','connection','liveBattles','portraitId','snapshotRevision','balanceRevision','balanceSyncedAt','sessionWarning','sessionSaved','requiresExe','smartOrderVersion','smartNativeBurstVersion')
-PUBLIC_FIELDS+=('snapshotSource','pendingReconciliation','guildId','guildMemberLevel')
+PUBLIC_FIELDS+=('snapshotSource','pendingReconciliation','guildId','guildMemberLevel','energyRefillQuotes')
 DERIVED_FIELDS=('bronzium','unlocks','freeUnavailable','eraArena','coliseum','fleet','shipBlueprintOffers','wars','guildActivities','farming','shopOffers','conquest','relicFarming','legendGoals','legendUpgrades','objectives','questCombat','questUpgradePreview','inventoryItems')
 _state=globals().get('_state');_lock=globals().get('_lock')
 
@@ -88,6 +88,12 @@ def read(state,lock,code,enrich=None):
   profile['inventoryItems']=snapshot(record['initial'],profile)
   profile['bronzium']=bronzium_quote(record['initial'],profile);profile['unlocks']=unlock_quote(record['initial'],profile)
  else:enrich(record['initial'],profile)
+ # Old saved-account snapshots omitted offers from their public allowlist.
+ # Rebuild only the display quotes from this exact held native cap snapshot;
+ # manual purchases confirm the current server price again before spending.
+ if record.get('initial') and type(profile.get('serverTime')) in (int,float):
+  from farming import refill_quote
+  profile['energyRefillQuotes']={kind:refill_quote(record['initial'],kind,profile['serverTime'],apply_policy=False) for kind in (1,3,5,6,7)}
  with lock:
   current=state.get('_accountInspection',{}).get(code)
   if current is not None and current['profile'].get('snapshotRevision')==profile.get('snapshotRevision'):

@@ -1,3 +1,4 @@
+import {mergeEnergyDisplay} from './energy-display-state.js';
 export const accountCode=value=>value==='legacy'?'legacy':String(value||'').replace(/\D/g,'');
 export function liveControlRequest(path,payload,{supported=false,busy=false,all=false,codes=[],target='',requestId=''}={}){
  if(!supported)return null;
@@ -22,7 +23,7 @@ export function scopedAccountData(data,{all=false,code='',cached}={}){
  const batch=(data.multiRun?.accounts||[]).find(row=>accountCode(row.allyCode)===wanted);
  const profile={name:account.name||'SWGoH account',allyCode:wanted,roster:[],rosterCount:0,currencies:[],energy:[],objectives:[],...(wanted===active?data.profile:{}),...cached};
  const freshest=[balance,batch].filter(Boolean).sort((a,b)=>(b.balanceSyncedAt||b.syncedAt||0)-(a.balanceSyncedAt||a.syncedAt||0))[0];
- if(freshest)for(const key of resourceFields)if(freshest[key]!==undefined)profile[key]=freshest[key];
+ if(freshest)for(const key of resourceFields)if(freshest[key]!==undefined)profile[key]=key==='energy'?mergeEnergyDisplay(profile.energy,freshest.energy):freshest[key];
  profile.inspectionCached=true;profile.inspectionPartial=!cached&&wanted!==active;
  const result=singleResult?.result||batch?.result,results=action?.startsWith('/api/')?{}:action&&result?{[action]:result}:{};
  // Foreground and selected-account jobs have no comparable per-action clock.

@@ -24,7 +24,8 @@ def summary(profile):
         ],
         'energy': [
             {'type': int(row.get('type') or 0), 'current': int(row.get('current') or 0),
-             'maximum': int(row.get('maximum') or 0)}
+             'maximum': int(row.get('maximum') or 0),
+             **{key:copy.deepcopy(row[key]) for key in ('regenSeconds','fullAt','overflow') if key in row}}
             for row in profile.get('energy', [])
             if isinstance(row, dict)
         ],
@@ -82,6 +83,12 @@ def fetch(accounts, active_profile=None, cached=None, max_age=120, progress=None
         actual = str(profile.get('allyCode') or '').replace('-', '')
         if code != 'legacy' and actual != code:
             raise RuntimeError('Saved session identity did not match')
+        # Account publication knows the manual offers, but its compact return
+        # may omit them. Do not replace the all-account card with a summary
+        # that loses those offers after a balance refresh. No extra RPC.
+        if getattr(session,'_initial',None) and type(profile.get('serverTime')) in (int,float):
+            from farming import refill_quote
+            profile=dict(profile,energyRefillQuotes={kind:refill_quote(session._initial,kind,profile['serverTime'],apply_policy=False) for kind in (1,3,5,6,7)})
         return code, summary(profile)
 
     errors = {}

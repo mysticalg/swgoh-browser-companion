@@ -1,0 +1,8 @@
+<!doctype html><html><meta charset="utf-8"><title>Real account outcome controls fixture</title><style>body{background:#081521;color:#e8f3ff;margin:24px;font:16px system-ui}#activities{max-width:1050px;margin:auto}label{display:inline-block;margin:8px}select,input,button{font:inherit;padding:9px;background:#17364b;color:inherit;border:1px solid #7795a8;border-radius:7px;max-width:100%}button{margin:5px}button:disabled{opacity:.5}.real-account-battles{border-top:1px solid #7795a8;margin-top:22px;padding-top:8px}p{line-height:1.5}</style><main id="activities"></main><script type="module">
+import {renderCampaigns} from '/campaign-ui.js';
+const id='C01SP:M01:SHP01:4:Mi01';
+window.fixture={busy:false,viewAccountCode:'111222333',profile:{allyCode:'111222333',energy:[{type:3,current:16}],questCombat:[{id:'quest-1',kind:'effect-attempt',description:'Attempt to inflict Defense Down twice',current:0,target:2,available:true,claimReason:'Reward requires earned promotion shards.'}]},actionResults:{'campaigns.scan':{accountId:'111222333',checkedAt:1,missions:[{id,name:'1-A',mode:'Fleet',campaign:'C01SP',difficulty:4,stars:0,progress:3,simReady:false,reason:'First clear required'}],incompleteMissions:[{id,progress:3,energyType:3,cost:8,reason:null}]}}};
+window.requests=[];window.renderData=data=>{window.fixture=data;renderCampaigns(data,(...request)=>window.requests.push(request));};window.renderData(window.fixture);
+window.render_game_to_text=()=>JSON.stringify({mode:'real-account-controls',busy:window.fixture.busy,requests:window.requests,stars:document.querySelector('#campaignclearstatus').textContent,quest:document.querySelector('#realcombatresult').textContent});
+window.advanceTime=async()=>new Promise(requestAnimationFrame);
+</script></html>

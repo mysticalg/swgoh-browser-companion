@@ -1,4 +1,5 @@
 import {activityViewScope,viewActivityRequest} from './account-scope.js';
+import {renderRealAccountBattles} from './real-account-battles.js';
 
 const savedViews=new Map();
 let latest,send,box;
@@ -21,7 +22,7 @@ export function renderCampaigns(data,request){
   const cache=savedViews.get(scope.code)||{};
   for(const source of [data.foregroundActionResults,data.actionResults])for(const action of ['campaigns.scan','campaigns.sim']){
    const receipt=source?.[action];
-   if(receipt?.missions && receipt.accountId===scope.code && Number.isFinite(receipt.checkedAt) && receipt.checkedAt>(cache.result?.checkedAt||0)){cache.missions=receipt.missions;cache.result=receipt;}
+   if(receipt?.missions && receipt.accountId===scope.code && Number.isFinite(receipt.checkedAt) && receipt.checkedAt>(cache.result?.checkedAt||0)){cache.missions=receipt.missions;cache.result=receipt;if(receipt.incompleteMissions)cache.incompleteMissions=receipt.incompleteMissions;}
   }
   savedViews.set(scope.code,cache);
  }
@@ -49,4 +50,5 @@ function draw(){
  box.querySelector('#campaignsim').disabled=!valid||latest.busy||!row?.simReady||!Number.isInteger(count)||count<1||count>20;
  const result=cache?.result;
  box.querySelector('#campaignresult').textContent=!valid?'':latest.actionResults?.['campaigns.sim']?.error||((result?.accountId===scope.code&&result.sims!=null)?`${result.sims} SIMs verified · ${result.spent||0} crystals spent. ${result.reason||''}`:'');
+ renderRealAccountBattles(box,latest,send,{mission:row,incompleteMissions:cache?.incompleteMissions||[]});
 }
