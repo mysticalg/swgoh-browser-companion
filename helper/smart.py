@@ -3,7 +3,7 @@ import refill_policy
 import gzip,json,copy
 from pathlib import Path
 from protocol import decode,first,text,account_snapshot
-import smart_snapshot,smart_daily_unlocks
+import smart_snapshot,smart_daily_unlocks,event_first_clears
 SNAPSHOT_POLICY="start-end-v2"
 import activities,events,free_rewards,conquest,farming,shop,guild
 import legends
@@ -77,6 +77,7 @@ def run(session,payload,progress):
  profile=account_snapshot(session)
  local_snapshot=getattr(session,'_smart_snapshot',None)
  if local_snapshot is not None:local_snapshot.daily_completion_requested=getattr(local_snapshot,'daily_completion_requested',False) or 'dailies' in steps
+ if local_snapshot is not None:local_snapshot.event_clear_selected=getattr(local_snapshot,'event_clear_selected',False) or 'events' in steps
  if local_snapshot is not None and not hasattr(local_snapshot,'coliseum_selected'):local_snapshot.coliseum_selected='coliseum' in steps
  if resources:
   if 'shipCreditLimit' not in payload:ship_limit=farming.balance(profile,19)
@@ -481,6 +482,8 @@ def run(session,payload,progress):
  if not error and 'ships' in steps and not (resources and goal):
   fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),energy_refills.shopping_allowance(allowance()))
   stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_allowance(),shopLimits=fleet_limits),observe))
+ if not error and 'events' in steps and event_first_clears.pending(session):
+  stage('Newly eligible free event first clears',lambda:event_first_clears.run(session,observe),key='event-first-clears')
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session,authentic_only=True))
  if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),observe))
  if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),observe))

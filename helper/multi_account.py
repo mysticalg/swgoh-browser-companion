@@ -1,5 +1,6 @@
 """Run one selected companion job against each separately saved account."""
 from concurrent.futures import ThreadPoolExecutor,as_completed
+from snapshot_policy import expected_final_snapshots
 import copy
 import re
 import traceback
@@ -166,7 +167,7 @@ def run(path,payload,accounts,progress):
      entry['current']='Dailies remaining · '+('; '.join(pending) or 'Daily reward pickup')
     if isinstance(result,dict):
      entry.update({k:result[k] for k in ('stageFailures','warnings','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if k in result})
-     if result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==2+(result.get('snapshotStats') or {}).get('questCounterSnapshots',0)+(result.get('snapshotStats') or {}).get('campaignFrontierSnapshots',0)+(result.get('snapshotStats') or {}).get('dailyUnlockSnapshots',0) and spent<=total:
+     if result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==expected_final_snapshots(result.get('snapshotStats') or {}) and spent<=total:
       entry.update(current='Finished · '+str(len(result['skippedTasks']))+' tasks skipped',finishedWithSkippedTasks=True)
     if problem:entry['error']=str(problem)[:240]
     return entry

@@ -317,7 +317,17 @@ def event_plan(initial,events,profile,excluded=(),allow_refills=False):
    rows.append(dict(event=id,name=name,reason=next((r for r in priority if r in reasons),'No unlocked tier is available'),requirements=shortfalls))
  return rows
 
-def public_events(rows):return [{k:v for k,v in dict(row,**({'reason':'Uncleared tier requires real combat; automatic win submissions are disabled'} if row.get('mode')=='win' and not row.get('reason') else {})).items() if k not in ('identifier','squad')} for row in rows]
+def public_events(rows):
+ from event_first_clears import _supported
+ result=[]
+ for row in rows:
+  shown=dict(row)
+  if row.get('mode')=='win' and not row.get('reason'):
+   key=mission_key(decode(row.get('identifier',b'')))
+   shown['reason']=('Free first clear available through Smart Complete' if _supported(key) and not row.get('costs')
+                    else 'This encounter needs supported headless combat before completion')
+  result.append({key:value for key,value in shown.items() if key not in ('identifier','squad')})
+ return result
 
 def marquee_counters(initial,now):
  from objectives import overview

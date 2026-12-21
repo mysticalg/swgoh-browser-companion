@@ -217,7 +217,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal') and not a.get('manual')]
 def enrich(initial,profile):
- profile['smartCombatCheckpointVersion']=2
+ profile['smartCombatCheckpointVersion']=4
  profile["smartSnapshotPolicy"]=getattr(smart,"SNAPSHOT_POLICY","unknown")
  preview_profile.measure('galacticPower',galactic_power.attach,initial,profile)
  profile['portraitId']=preview_profile.measure('portraitId',lambda:protocol.text(protocol.decode(protocol.first(initial,58,b'')),1))
@@ -239,6 +239,11 @@ def enrich(initial,profile):
  profile['objectives']=preview_profile.measure('objectives',objectives.overview,initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=preview_profile.measure('questCombat',questcombat.conditions,initial,profile)
  profile['questUpgradePreview']=preview_profile.measure('questUpgradePreview',upgrades.quotes,initial,profile,'QUESTS',_prepared=quote_inputs)
+import battles,marquee_quest_routes,event_first_clears
+importlib.reload(battles)
+importlib.reload(marquee_quest_routes)
+importlib.reload(event_first_clears)
+
 @operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
 @smart_task_failures.registry_planning
 def execute(id,session,payload,progress):
@@ -246,7 +251,10 @@ def execute(id,session,payload,progress):
  def report(value):operation_progress.observe(value);progress(value)
  from connection import auth_recovery_message
  from protocol import RpcError
- try:return ACTIONS[id]['handler'](session,payload,report)
+ try:
+  cleared=event_first_clears.before_action(session,payload,report) if id=='smart.run' else None
+  if cleared and cleared[1].get('error'):return cleared
+  return event_first_clears.attach(ACTIONS[id]['handler'](session,payload,report),cleared)
  except RpcError as failure:
   message=auth_recovery_message(failure)
   if message:raise RuntimeError(message) from None

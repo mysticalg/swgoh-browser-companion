@@ -5,6 +5,7 @@ Legacy accepted-prefix evidence comes only from this server's own retained
 multiRun result before a later selected-account action replaces that result.
 """
 from copy import deepcopy
+from snapshot_policy import expected_final_snapshots
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -33,7 +34,7 @@ def _prefix_evidence(entry):
     result = entry.get('result') if type(entry) is dict else None
     _require(type(result) is dict, 'No retained source account result')
     stats = result.get('snapshotStats', {})
-    _require(stats.get('remoteSnapshots') == 2 + stats.get('questCounterSnapshots', 0) + stats.get('campaignFrontierSnapshots', 0) + stats.get('dailyUnlockSnapshots', 0) and stats.get('fallbacks') == 0,
+    _require(stats.get('remoteSnapshots') == expected_final_snapshots(stats) and stats.get('fallbacks') == 0,
              'The source result did not complete its existing two-read scope')
     details = result.get('details')
     _require(type(details) is dict, 'No retained source stage details')
@@ -199,7 +200,7 @@ def finalize(session, profile):
     try:
         owner = getattr(session, '_smart_snapshot', None)
         _require(owner is pending['owner'] and owner.revision == pending['revision']
-                 and owner.stats['remoteSnapshots'] == 2 + owner.stats.get('questCounterSnapshots', 0) + owner.stats.get('campaignFrontierSnapshots', 0) + owner.stats.get('dailyUnlockSnapshots', 0),
+                 and owner.stats['remoteSnapshots'] == expected_final_snapshots(owner.stats),
                  'The two owned account snapshots were not completed')
         journal, before = pending['journal'], pending['proof']
         with journals._lock:

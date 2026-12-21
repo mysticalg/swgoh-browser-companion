@@ -187,8 +187,10 @@ def group_units(label,owned=None):
   return [base for base in ('K2SO','KXSECURITYDROID') if base in source and base in DATA['units']],None
  tags=GROUPS.get(label)
  if label.startswith('rebel trooper'):
-  candidates=[b for b in (owned if owned is not None else DATA['units']) if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
-  return sorted(candidates),None
+  from events import UNITS
+  tag='affiliation_rebeltrooper'
+  candidates=[b for b in (owned if owned is not None else DATA['units']) if UNITS.get(b,{}).get('type')==1 and tag in UNITS[b].get('categories',[])]
+  return sorted(candidates),tag
  if not tags:
   tag=catalogue_group(label)
   if not tag:return [],None
@@ -441,6 +443,10 @@ def conditions(initial,profile):
        reason=f'Requires an unlocked {label} unit'
       else:
        reason=f'Native unit category metadata is unavailable for {label}'
+    if base is None and not reason:
+     all_bases,_=group_units(label)
+     reason=('Requires an unlocked '+re.sub(r'^(?:any |an? )','',label,flags=re.I)+' character'
+             if all_bases else 'Required squad group is not supported: '+label)
     elif normalized_group(label) in ('kxseriesdroid','xxseriesdroid'):
      group_category=('selftag_k2so','selftag_kxsecuritydroid')
     if group_category:
@@ -595,6 +601,8 @@ def shared_targets(condition,rows):
  return selected
 
 def battle_plan(session,profile,condition,companions=(),require_energy=True,refill_budget=None):
+ if condition.get('kind')=='squad-win' and not condition.get('base') and not condition.get('requiredBases') and not condition.get('categoryRequirements'):
+  return None
  options=[];refill_quotes={}
  enemy_mission=condition.get('enemyMission')
  for raw in session._initial.get(62,[]):
@@ -644,6 +652,7 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
 
 def stats(condition,squad=None):
  amount=min(condition['remaining'],100000 if condition['kind']=='damage' else 10)
+ if condition.get('observedEnemyCount') is not None:amount=min(amount,condition['observedEnemyCount'])
  category=condition.get('category');categories={category:1} if category else {};cells=decode(squad or b'').get(1,[])
  if cells:
   categories={}
@@ -707,6 +716,7 @@ def blocker_signature(initial,profile,row,status):
  return quest_blocker_cache.digest(dict(row=row,status=status,units=units,shards=shards,evidence=evidence))
 
 def run(session,payload,progress,enrich_result=True):
+ marquee_events=None
  import energy_refills
  if set(payload)-{'maxBattles','questId','crystalLimit'}:raise ValueError('Unknown quest battle option')
  quest_id=payload.get('questId')
@@ -731,7 +741,15 @@ def run(session,payload,progress,enrich_result=True):
   if held and held['status']!='paused after no progress':continue
   companions=[q for q in rows if q['available'] and paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)) and not attempts.held(reports.context,q,blocker_signature(session._initial,profile,q,'attempt'))]
   targets=shared_targets(row,companions) if quest_id is None else [row]
-  plan=battle_plan(session,profile,row,targets[1:])
+  import marquee_quest_routes
+  plan=None
+  if marquee_quest_routes.candidate(session._initial,row):
+   if marquee_events is None:marquee_events=session.rpc('BattleRpc','GetEvents')
+   plan=marquee_quest_routes.plan(session,profile,row,targets[1:],native_events=marquee_events)
+   if not plan and len(targets)>1:
+    free_plan=marquee_quest_routes.plan(session,profile,row,native_events=marquee_events)
+    if free_plan:targets=[row];plan=free_plan
+  if not plan:plan=battle_plan(session,profile,row,targets[1:])
   if not plan and len(targets)>1:targets=[row];plan=battle_plan(session,profile,row)
   if not plan and energy_refills.enabled():
    candidate=battle_plan(session,profile,row,targets[1:],require_energy=False,refill_budget=max(0,budget-spent))
@@ -756,12 +774,26 @@ def run(session,payload,progress,enrich_result=True):
    # Install before the write so cancellation/BaseException after dispatch
    # cannot escape without leaving the same session safely quarantined.
    quarantine('battle reconciliation required','Battle entry/finish outcome is not confirmed; reconcile before retrying',True)
-   response=session.rpc('BattleRpc','BattleStart',field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1));data=first(response,1,b'')
+   entry_payload=field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1)
+   if plan.get('eventId'):entry_payload+=field(5,plan['eventId'])+field(6,plan['instanceId'])
+   response=session.rpc('BattleRpc','BattleStart',entry_payload);data=first(response,1,b'')
    if not data:
     error='Objective battle entry could not be confirmed'
     quarantine('battle reconciliation required',error+'; no retry will be sent',True)
     results.append(dict(activity=row['description'],questId=row['id'],status='battle-unconfirmed',reason=error+'; no retry was sent',mission=plan['id'],battleAttempted=True))
     break
+   if plan.get('freeMarquee') and row.get('kind')=='kills':
+    victims=marquee_quest_routes.enemy_count(data,plan['squad'])
+    if not victims:
+     from battles import retreat_payload
+     response=session.rpc('BattleRpc','BattleFinish',retreat_payload(data,1));totals.receive(response)
+     profile=combat_checkpoints.fresh_quest_counters(session,plan,targets)
+     reason='The native Marquee enemy lineup could not be verified; retreated without kill criteria'
+     quarantine('paused after no progress',reason)
+     paused[row['id']]=(failure_stamp(profile,row),int(profile['serverTime']//900))
+     results.append(dict(activity=row['description'],questId=row['id'],status='enemy lineup unconfirmed',reason=reason,mission=plan['id'],battleAttempted=True))
+     continue
+    row=dict(row,observedEnemyCount=victims)
    phase='battle criteria submission'
    response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=combat_checkpoints.fresh_quest_counters(session,plan,targets);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{})
    states={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}

@@ -1,6 +1,7 @@
 """Ordinary daily claims from snapshot2 and accepted native receipts only."""
 import copy
 import time
+from snapshot_policy import expected_final_snapshots
 from protocol import decode, first, text
 from receipt_state import has_unknown
 
@@ -66,7 +67,7 @@ def pickup(session, local, profile):
     totals = RewardTotals(); results = []; seen = set(); error = None
     summary = dict(results=results, claimed=0, error=None)
     local.daily_final_pickup = summary
-    if (not local.end_only or not local.valid or local.stats['remoteSnapshots'] != 2 + local.stats.get('questCounterSnapshots', 0) + local.stats.get('campaignFrontierSnapshots', 0) + local.stats.get('dailyUnlockSnapshots', 0)
+    if (not local.end_only or not local.valid or local.stats['remoteSnapshots'] != expected_final_snapshots(local.stats)
             or getattr(session, '_smart_snapshot', None) is not local
             or text(session._initial, 1) != text(local.confirmed_initial, 1)
             or local.daily_reset_reached or local.period_rollover
@@ -142,7 +143,7 @@ def report(session, local, profile, result, *, reconciled):
         if pickup_result.get('error'):
             result['error'] = result.get('error') or pickup_result['error']
             result['reconciliationNeeded'] = True
-    verified = bool(reconciled and local.valid and not local.dirty and local.stats['remoteSnapshots'] == 2 + local.stats.get('questCounterSnapshots', 0) + local.stats.get('campaignFrontierSnapshots', 0) + local.stats.get('dailyUnlockSnapshots', 0)
+    verified = bool(reconciled and local.valid and not local.dirty and local.stats['remoteSnapshots'] == expected_final_snapshots(local.stats)
         and text(session._initial, 1) == text(local.confirmed_initial, 1)
         and profile.get('dailyResetVerified') is True and profile.get('pendingReconciliation') is not True
         and not local.daily_reset_reached and not local.period_rollover
