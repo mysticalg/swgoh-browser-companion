@@ -3,7 +3,7 @@ import refill_policy
 import gzip,json,copy
 from pathlib import Path
 from protocol import decode,first,text,account_snapshot
-import smart_snapshot
+import smart_snapshot,smart_daily_unlocks
 SNAPSHOT_POLICY="start-end-v2"
 import activities,events,free_rewards,conquest,farming,shop,guild
 import legends
@@ -388,9 +388,14 @@ def run(session,payload,progress):
  # uses native event/map status and its exact phase deadline, then dailies keep
  # their priority over all other optional account mutations.
  if guild_signup:stage('Territory War signup',lambda:territory_war_enrollment.run(session,{},observe),key='territory-war-signup')
+ daily_checked_level=profile.get('level',85)
  if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
  if not error and 'coliseum' in steps:
   def run_coliseum_with_fallback():
+   pending=getattr(session,'_coliseum_pending',[])
+   if pending and all(item.get('report',{}).get('verificationPending') and not item['report'].get('error') for item in pending):
+    return profile,dict(results=[dict(activity='Coliseum score combat',status='waiting',
+        reason='Daily participation was accepted; waiting for the final saved-account check')],battles=0,crystalsSpent=0,error=None)
    value=coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe)
    profile_now,report=value[:2]
    # Proper combat is preferred, but a metadata/segment qualification drift
@@ -418,7 +423,7 @@ def run(session,payload,progress):
  # Campaign unlocks come before repeated quest battles or optional farms.
  # Each alt uses its own native star ratings; low-level SIMs yield back to
  # the clear queue after a level-up instead of draining energy until level 85.
- if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=1000,maxSims=1000),observe),key='campaign-clears')
+ if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=1000,maxSims=0 if 'quests' in steps else 1000),observe),key='campaign-clears')
  campaign_checked_state=campaign_state()
  campaign_changes=details.get('Campaign three-star clears',{})
  if not error and (campaign_changes.get('sims') or campaign_changes.get('battlesStarted')) and ('free' in steps or 'quests' in steps):
@@ -469,7 +474,7 @@ def run(session,payload,progress):
  # Quest XP and newly acquired/upgraded units can open modes or make a squad
  # eligible after the initial scan. Resume before optional farming consumes
  # the remaining energy, with the same account's remaining run limits.
- if not error and 'campaigns' in steps and campaign_state()!=campaign_checked_state:
+ if not error and 'campaigns' in steps and (campaign_state()!=campaign_checked_state or 'quests' in steps and profile.get('level',85)<85):
   previous=details.get('Campaign three-star clears',{});battles_left=max(0,1000-previous.get('battlesStarted',0));sims_left=max(0,1000-previous.get('sims',0))
   if battles_left and sims_left:
    stage('Campaign clears after quest and roster progress',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=battles_left,maxSims=sims_left),observe),key='campaign-clears')
@@ -507,6 +512,12 @@ def run(session,payload,progress):
   stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),observe))
  elif not error and 'farming' in steps and prioritize_quests and 'quests' in steps and energy_refills.current() is None:results.append(dict(activity='Selected farming target',status='skipped',reason='Quest priority is enabled; farming is disabled for this run'))
  elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='skipped' if not auto_farming else 'not configured',reason='Energy farming is disabled for this run' if not auto_farming else 'Choose a cleared node under Farming'))
+ if not error and 'dailies' in steps and profile.get('level',85)>daily_checked_level:
+  def unlocked_dailies():
+   nonlocal profile
+   profile=smart_daily_unlocks.refresh(session,daily_checked_level)
+   return daily_calls()
+  stage('Dailies unlocked by level progress',unlocked_dailies,key='daily-unlocks')
  if not error and 'dailies' in steps:stage('Final daily reward pickup',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and 'shop' in steps and not (prioritize_quests and 'quests' in steps):
   fleet_spend=details.get('Ship blueprints and upgrades',{}).get('spent',{})

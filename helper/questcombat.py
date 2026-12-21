@@ -13,6 +13,7 @@ from rewards import RewardTotals
 from operation_log import emit
 from quest_requirements import collected,collection_totals
 import quest_blocker_cache
+import combat_checkpoints
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
 NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
@@ -762,7 +763,7 @@ def run(session,payload,progress,enrich_result=True):
     results.append(dict(activity=row['description'],questId=row['id'],status='battle-unconfirmed',reason=error+'; no retry was sent',mission=plan['id'],battleAttempted=True))
     break
    phase='battle criteria submission'
-   response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{})
+   response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=combat_checkpoints.fresh_quest_counters(session,plan,targets);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{})
    states={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}
    for target in targets:
     state=states.get(target['id'],{});after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)));advanced=bool(state) and (after['current']>target['current'] or after['claimed'])

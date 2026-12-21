@@ -217,6 +217,7 @@ ACTIONS={
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal') and not a.get('manual')]
 def enrich(initial,profile):
+ profile['smartCombatCheckpointVersion']=2
  profile["smartSnapshotPolicy"]=getattr(smart,"SNAPSHOT_POLICY","unknown")
  preview_profile.measure('galacticPower',galactic_power.attach,initial,profile)
  profile['portraitId']=preview_profile.measure('portraitId',lambda:protocol.text(protocol.decode(protocol.first(initial,58,b'')),1))

@@ -81,9 +81,11 @@ def daily(session, *, auto_upgrades=False, progress=None, crystal_limit=0):
             reason='No unfinished Coliseum daily objective')], running=False, error=None,
             battles=0, crystalsSpent=0, dailyObjective=True)
     profile, refill = coliseum_daily_refill.purchase(session, profile, crystal_limit)
-    profile, report = run(session, dict(properCombat=True, maxBattles=1, autoUpgrades=auto_upgrades),
+    # Daily participation has its own proven native entry route. Optional
+    # score combat remains available through run() after daily confirmation.
+    profile, report = run(session, dict(properCombat=False, maxBattles=1, autoUpgrades=auto_upgrades),
                           progress if progress is not None else lambda row: None)
-    # The proper driver's pending journal retains its own report for resume.
+    # The pending journal retains its own report for final confirmation.
     # Daily-only costs must not leak into the later optional invocation.
     report = dict(report, results=list(report.get('results', [])))
     if refill:

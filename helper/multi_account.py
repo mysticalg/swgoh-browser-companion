@@ -166,7 +166,7 @@ def run(path,payload,accounts,progress):
      entry['current']='Dailies remaining · '+('; '.join(pending) or 'Daily reward pickup')
     if isinstance(result,dict):
      entry.update({k:result[k] for k in ('stageFailures','warnings','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if k in result})
-     if result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==2 and spent<=total:
+     if result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==2+(result.get('snapshotStats') or {}).get('questCounterSnapshots',0)+(result.get('snapshotStats') or {}).get('campaignFrontierSnapshots',0)+(result.get('snapshotStats') or {}).get('dailyUnlockSnapshots',0) and spent<=total:
       entry.update(current='Finished · '+str(len(result['skippedTasks']))+' tasks skipped',finishedWithSkippedTasks=True)
     if problem:entry['error']=str(problem)[:240]
     return entry

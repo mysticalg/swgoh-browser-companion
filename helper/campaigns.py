@@ -10,6 +10,7 @@ from rewards import RewardTotals
 from battles import enter_and_report_win
 from operation_log import emit
 import job_control,energy_refills,receipt_state
+import combat_checkpoints
 with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
@@ -173,7 +174,7 @@ def priority_run(session,payload,progress):
  """
  if set(payload)-{'crystalLimit','maxBattles','maxSims'}:raise ValueError('Unknown campaign priority option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',1000);sim_limit=payload.get('maxSims',1000)
- if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000 or type(sim_limit)!=int or not 1<=sim_limit<=1000:raise ValueError('Set valid campaign limits')
+ if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000 or type(sim_limit)!=int or not 0<=sim_limit<=1000:raise ValueError('Set valid campaign limits')
  profile=account_snapshot(session);results=[];passes=[];totals=RewardTotals();spent=sims=battles=0;error=None;remaining=[];reason=None;declined=set()
  def absorb(label,callback):
   nonlocal profile,spent,sims,battles,error,remaining
@@ -221,7 +222,7 @@ def run(session,payload,progress,excluded=None,included=None):
   nonlocal profile,error,spent,refreshes
   if not pending:return
   before=balance(profile,2)
-  try:profile=account_snapshot(session);refreshes+=1
+  try:profile=combat_checkpoints.fresh_campaign_stars(session,pending);refreshes+=1
   except Exception:
    error='Campaign batch could not be confirmed; stopped without retrying';return
   debit=max(0,before-balance(profile,2));spent+=debit
@@ -284,7 +285,7 @@ def run(session,payload,progress,excluded=None,included=None):
     result['enemyCategories']=composition['categories']
     result['enemyUnits']=[unit['name'] for unit in composition['units']]
    results.append(result);pending.append((row,result));report(f"{row['id']} · submitted · {len(pending)} awaiting star check")
-   if len(pending)>=20:
+   if len(pending)>=20 or getattr(session,'_smart_snapshot',None) is not None:
     reconcile()
     if error:break
   except RpcError as failure:

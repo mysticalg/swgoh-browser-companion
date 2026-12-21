@@ -297,7 +297,14 @@ def run(session, profile, *, maximum, upgrade, progress):
         acknowledged=tuple(pending['tokens']) if pending is not None else (), account_wide=True)
     if reason:
         rows.append(dict(activity='Coliseum battles', status='blocked', reason=reason))
-        report['error'] = reason
+        # A saved, closed entry is a known availability block. No RPC or
+        # upgrade was attempted here, so it cannot create uncertain spending.
+        # Pending/lost replies retain their existing error and quarantine.
+        if reason in ('This Coliseum entry was accepted and closed; identical unverified criteria will not be repeated.',
+                      'This Coliseum squad and battle plan already failed to advance today. No repeat sent.'):
+            report.update(availability='blocked', blockedReason=reason)
+        else:
+            report['error'] = reason
         return profile, report
     upgrade_state = pending['upgradeState'] if pending is not None else dict(checked=False, resources=None)
     if upgrade:

@@ -33,7 +33,7 @@ class DailyAccount(NativeFixture):
 class ColiseumDaily(unittest.TestCase):
     def test_daily_refill_cost_does_not_mutate_the_resumable_driver_report(self):
         account=DailyAccount();retained=dict(results=[],crystalsSpent=0,battles=1,error=None)
-        with self.mocks(),patch.object(coliseum.coliseum_daily_refill,'purchase',side_effect=lambda session,profile,limit:(profile,dict(activity='refill',crystalsSpent=250))),patch.object(driver,'run',return_value=({},retained)):
+        with self.mocks(),patch.object(coliseum.coliseum_daily_refill,'purchase',side_effect=lambda session,profile,limit:(profile,dict(activity='refill',crystalsSpent=250))),patch.object(coliseum,'run',return_value=({},retained)):
             _,report=coliseum.daily(account,crystal_limit=250)
         self.assertEqual(retained['crystalsSpent'],0)
         self.assertEqual(retained['results'],[])
@@ -57,33 +57,34 @@ class ColiseumDaily(unittest.TestCase):
         self.assertTrue(result.get('properCombat'), result)
         self.assertEqual(account.calls, ['GetInitialData', 'GetInitialData'])
 
-    def test_manual_daily_bridge_uses_proper_driver_with_two_snapshots(self):
+    def test_manual_daily_bridge_uses_participation_with_two_snapshots(self):
         import activities
         account = DailyAccount()
-        def execute(session, profile, **options):
-            self.assertEqual((options['maximum'], options['upgrade']), (1, False))
-            return profile, dict(results=[dict(activity='Coliseum battle', status='blocked')],
+        def execute(session, options, progress):
+            self.assertEqual(options,dict(properCombat=False,maxBattles=1,autoUpgrades=False))
+            return session.account(), dict(results=[dict(activity='Coliseum battle', status='blocked')],
                 running=False, error='Supported battle could not proceed', battles=0)
-        with self.mocks(), patch.object(driver, 'run', side_effect=execute) as run:
+        with self.mocks(), patch.object(coliseum, 'run', side_effect=execute) as run:
             _, rows = activities.run_coliseum_daily(account)
         run.assert_called_once()
         self.assertEqual(rows[-1]['status'], 'unverified')
         self.assertIn('could not proceed', rows[-1]['reason'])
         self.assertEqual(account.calls, ['GetInitialData', 'GetInitialData'])
 
-    def test_pending_daily_delegates_one_proper_attempt_with_same_snapshot_owner(self):
+    def test_pending_daily_delegates_one_participation_attempt_with_same_snapshot_owner(self):
         account = DailyAccount()
         owners = []
         seen = []
-        def execute(session, profile, *, maximum, upgrade, progress):
+        def execute(session, options, progress):
+            profile=session.account()
             owners.append(session._smart_snapshot)
             self.assertIsInstance(owners[-1], smart_snapshot.LocalSnapshot)
             self.assertTrue(owners[-1].end_only)
             self.assertEqual(profile['dailies'][0]['id'], QUEST)
-            self.assertEqual((maximum, upgrade), (1, True))
+            self.assertEqual(options,dict(properCombat=False,maxBattles=1,autoUpgrades=True))
             progress(dict(stage='actual driver callback'))
             return profile, dict(error=None, results=[], running=False, battles=1)
-        with self.mocks(), patch.object(driver, 'run', side_effect=execute) as run:
+        with self.mocks(), patch.object(coliseum, 'run', side_effect=execute) as run:
             profile, report = coliseum.daily(account, auto_upgrades=True, progress=seen.append)
         run.assert_called_once()
         self.assertEqual(seen, [dict(stage='actual driver callback')])
@@ -97,7 +98,7 @@ class ColiseumDaily(unittest.TestCase):
         for options in (dict(current=1), dict(claimed=True), dict(present=False)):
             with self.subTest(options=options):
                 account = DailyAccount(**options)
-                with self.mocks(), patch.object(driver, 'run', side_effect=AssertionError('No daily attempt needed')):
+                with self.mocks(), patch.object(coliseum, 'run', side_effect=AssertionError('No daily attempt needed')):
                     _, report = coliseum.daily(account)
                 self.assertEqual(report['battles'], 0)
                 self.assertEqual(report['results'][0]['status'], 'skipped')
@@ -111,13 +112,13 @@ class ColiseumDaily(unittest.TestCase):
         def smart_owner(session):
             owners.append(session._smart_snapshot)
             return coliseum.daily(session)
-        def execute(session, profile, **options):
+        def execute(session, options, progress):
             self.assertIs(session._smart_snapshot, owners[0])
-            self.assertEqual(options['maximum'], 1)
-            self.assertFalse(options['upgrade'])
-            options['progress']({})  # Optional progress uses a callable no-op.
-            return profile, dict(results=[], running=False, error=None, battles=1)
-        with self.mocks(), patch.object(driver, 'run', side_effect=execute):
+            self.assertEqual(options['maxBattles'], 1)
+            self.assertFalse(options['autoUpgrades']);self.assertFalse(options['properCombat'])
+            progress({})  # Optional progress uses a callable no-op.
+            return session.account(), dict(results=[], running=False, error=None, battles=1)
+        with self.mocks(), patch.object(coliseum, 'run', side_effect=execute):
             _, report = smart_owner(account)
         self.assertEqual(account.calls, ['GetInitialData', 'GetInitialData'])
         self.assertEqual(report['snapshotStats']['remoteSnapshots'], 2)

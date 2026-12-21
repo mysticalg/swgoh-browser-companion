@@ -532,10 +532,8 @@ class LocalSnapshot:
   if self.end_only:
    for target in targets:
     if amounts[target['id']]<=0 and target.get('kind') in ('battle-win','squad-win','squad-minimum','squad-shape','full-squad'):amounts[target['id']]=1
-    elif amounts[target['id']]<=0:
-     kind=target.get('kind')
-     if kind in ('enemy-defeat','enemy-and-squad') and not target.get('enemyCompositionUnverified'):amounts[target['id']]=min(target['remaining'],max(0,int(target.get('nativeEnemyCount',10))))
-     elif kind in ('ability-use','effect-attempt','buff-gain','kills','damage','critical-hits','critical-streak','out-of-turn','evasion','turn-meter-removal','multi-kill-turn'):amounts[target['id']]=min(target['remaining'],100000 if kind=='damage' else 10)
+    # Requested effect, damage and defeat quantities are not returned battle
+    # evidence. Their saved counters are read at the combat checkpoint.
   self.quest_expectation=amounts if amounts and all(n>0 for n in amounts.values()) else {}
  def observe(self,profile):
   failure=None
@@ -697,7 +695,7 @@ class LocalSnapshot:
   except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
    self.unavailable('Native lookup update: '+str(failure));self.stats['fallbacks']+=1;return
   if initial==self.session._initial:return
-  confirmed_push=(self.end_only and self.stats['remoteSnapshots']==2
+  confirmed_push=(self.end_only and self.stats['remoteSnapshots']==2+self.stats.get('questCounterSnapshots',0)+self.stats.get('campaignFrontierSnapshots',0)+self.stats.get('dailyUnlockSnapshots',0)
    and not self.daily_reset_reached and not self.period_rollover
    and profile.get('dailyResetVerified') is True
    and profile.get('dailyResetAt')==self.profile.get('dailyResetAt')
@@ -728,7 +726,7 @@ class LocalSnapshot:
    if pair in conquest_updates.PAIRS:state_receipt=conquest_updates.apply(initial,pair,payload,response)
    if pair in territory_updates.REPLIES:
     territory_updates.apply(initial,pair,payload,response);state_receipt=True
-   if (self.end_only and pair==('ChallengeRpc','ClaimChallenge') and self.stats['remoteSnapshots']==2
+   if (self.end_only and pair==('ChallengeRpc','ClaimChallenge') and self.stats['remoteSnapshots']==2+self.stats.get('questCounterSnapshots',0)+self.stats.get('campaignFrontierSnapshots',0)+self.stats.get('dailyUnlockSnapshots',0)
        and getattr(self,'daily_final_pickup',None) is not None):
     state_receipt=daily_finalization.ordinary_claim_push_receipt(initial,payload,
         getattr(self.session,'_last_rpc_updates',[]),getattr(self.session,'server_time',self.profile['serverTime']))
@@ -1034,8 +1032,37 @@ class LocalSnapshot:
   if self.end_only:
    import account_updates
    account_updates.publish_projection(self.session,profile)
- def reconcile(self,final=False):
-  if self.end_only and not final:raise self.unavailable('This activity requires a full snapshot confirmation')
+ def reconcile(self,final=False,*,quest_counter=None,campaign_stars=None,daily_unlocks=None):
+  if daily_unlocks is not None:
+   owner,before,after=daily_unlocks
+   if (final or quest_counter is not None or campaign_stars is not None
+       or owner!=str(self.profile.get('allyCode') or '')
+       or type(before) is not int or type(after) is not int or not 1<=before<after<=85
+       or after!=self.profile.get('level') or after in getattr(self,'daily_unlock_levels',set())
+       or getattr(self.session,'_daily_unlock_check',None)!=daily_unlocks):
+    raise ValueError('New player-level progress is required for a daily unlock check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Daily unlocks require reconciliation')
+   self.check_daily_boundary()
+  if quest_counter is not None:
+   owner,identifier,ids=quest_counter
+   known={text(decode(raw),1) for raw in self.session._initial.get(21,[])}
+   if (final or campaign_stars is not None or daily_unlocks is not None or not ids or not set(ids)<=known
+       or owner!=str(self.profile.get('allyCode') or '') or self.battle_identifier!=identifier
+       or getattr(self,'battle_type',None)!=1 or getattr(self.session,'_character_quest_counter_check',None)!=quest_counter):
+    raise ValueError('A just-finished quest battle is required for a saved-counter check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Quest receipt requires reconciliation')
+   self.check_daily_boundary()
+  if campaign_stars is not None:
+   from activities import MISSIONS,mission_key
+   owner,identifiers=campaign_stars
+   if (final or quest_counter is not None or daily_unlocks is not None or not identifiers
+       or owner!=str(self.profile.get('allyCode') or '') or self.battle_identifier not in identifiers
+       or getattr(self,'battle_type',None)!=1 or getattr(self.session,'_campaign_star_check',None)!=campaign_stars
+       or any(MISSIONS.get(mission_key(decode(value)),{}).get('campaign') not in ('C01L','C01D','C01H','C01MB') for value in identifiers)):
+    raise ValueError('A just-finished story campaign battle is required for a saved-star check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Campaign receipt requires reconciliation')
+   self.check_daily_boundary()
+  if self.end_only and not final and quest_counter is None and campaign_stars is None and daily_unlocks is None:raise self.unavailable('This activity requires a full snapshot confirmation')
   if self.end_only and final and self._resynced_final:return copy.deepcopy(self.profile)
   if self.end_only and final:
    from operation_log import emit
@@ -1044,6 +1071,11 @@ class LocalSnapshot:
   session._smart_snapshot=None
   try:profile=account_snapshot(session)
   finally:session._smart_snapshot=self
+  if quest_counter is not None:self.stats['questCounterSnapshots']=self.stats.get('questCounterSnapshots',0)+1
+  if campaign_stars is not None:self.stats['campaignFrontierSnapshots']=self.stats.get('campaignFrontierSnapshots',0)+1
+  if daily_unlocks is not None:
+   self.stats['dailyUnlockSnapshots']=self.stats.get('dailyUnlockSnapshots',0)+1
+   self.daily_unlock_levels=getattr(self,'daily_unlock_levels',set())|{daily_unlocks[2]}
   observation_error=None
   try:self.observe(profile)
   except RuntimeError as failure:observation_error=failure

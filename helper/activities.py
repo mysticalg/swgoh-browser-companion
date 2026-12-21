@@ -193,7 +193,9 @@ def run_galactic_war_daily(session):
  profile=session.account()
  if not remaining(profile,'complete_galactic_war'):return profile,[]
  from war import war_quotes,execute
- wars=war_quotes(session._initial,profile['serverTime']);war=next((w for w in wars if w['known'] and not w['invalid']),None);results=[]
+ from galactic_war_bootstrap import start
+ profile,results=start(session,profile)
+ wars=war_quotes(session._initial,profile['serverTime']);war=next((w for w in wars if w['known'] and not w['invalid']),None)
  if not war:return profile,[dict(activity='Galactic War daily',status='blocked',reason='No Galactic War is available')]
  if war['complete'] and war['resetAvailable']:
   profile,result=execute(session,{'warId':war['id']},lambda _:None,'restart');results+=result['results']
