@@ -47,3 +47,19 @@ Focused regression coverage is in `test_event_first_clears.py`,
 `test_marquee_quest_routes.py`, `test_quest_group_admission.py` and
 `test_smart_event_frontiers.py`, alongside the existing daily, combat checkpoint
 and final-snapshot suites. Live results are separate from fixture test results.
+
+## Live saved-account verification
+
+The final zero-crystal check processed all eleven saved accounts with no run
+errors and verified 61 additional first clears. Across the earlier checks and
+that final run, 112 distinct account/mission first clears were confirmed on
+seven accounts. The final run also saved one Rebel Fighter defeat quest from
+0/20 through 10/20 to 20/20. Seven accounts had every daily reward claimed;
+four retained only the Coliseum daily and its all-dailies reward because all
+free Coliseum attempts were already used. No official game was launched.
+
+Two accounts exercised the new in-Smart event eligibility checkpoints on live
+saved state, with two extra event-frontier reads each and no snapshot fallback.
+The focused checks passed in both the author copy (93) and installed copy (99).
+This does not assert that the entire legacy test suite passes or that every
+advanced quest or Journey encounter has a supported headless route.
