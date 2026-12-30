@@ -5,6 +5,7 @@ from pathlib import Path
 from protocol import decode,first,text,field,RpcError
 import character_quests
 import inbox as inbox_state
+import bonus_energy
 # The running helper's idle loader reloads this owner, but not inbox itself.
 importlib.reload(inbox_state)
 from inbox import localize,messages
@@ -161,18 +162,9 @@ def plan(initial,now):
   saga=meta.get('type') in (6,8,9)
   title=info['name']+' - '+localize(meta.get('descKey','')) if info else localize(meta.get('nameKey','')) or id
   actions.append(action('objective:'+id,'Completed objectives',title,'SagaRpc' if saga else 'ChallengeRpc','ClaimQuestsAndHeadlines' if saga else 'ClaimChallenge',field(1,id)))
- # The game's bonus-energy schedule uses the account timezone and last-claim timestamp.
- offset=first(player,23);offset=(offset>>1)^-(offset&1);local_now=now+offset*60;day=int(local_now//86400)*86400-offset*60
- last={first(decode(r),1,1):first(decode(r),2) for r in player.get(34,[])}
- owned_energy={first(decode(r),1,1) for r in player.get(4,[])}
- for definition in CATALOGUE['energy']:
-  kind=definition['energyType']
-  if kind not in owned_energy or definition.get('showRequirement'):continue
-  for instance in definition.get('instance',[]):
-   if instance.get('type')!=1:continue
-   start=day+instance['start']*3600;end=start+instance['duration']*3600
-   if start<=now<end and seconds(last.get(kind,0))<start:
-    actions.append(action('energy:'+str(kind)+':'+str(int(start)),'Bonus energy',f"{instance['amount']} bonus energy (type {kind})",'PlayerRpc','ClaimEnergyReward',field(1,kind)));break
+ for window in bonus_energy.windows(initial,CATALOGUE['energy'],now):
+  if window['start']<=now<window['end']:
+   actions.append(action(window['key'],'Bonus energy',f"{window['amount']} {window['name']} bonus energy",'PlayerRpc','ClaimEnergyReward',field(1,window['type'])))
  episode=decode(first(initial,83,b''));eid=text(episode,1);claimed=set(numbers(episode.get(3,[])));points=first(episode,2)
  definition=next((e for e in CATALOGUE['episodes'] if e['id']==eid and active(e.get('startTime',0),e.get('endTime',0),now)),None)
  if definition:
@@ -251,6 +243,7 @@ def reward_inventory_reply(service,method,response):
  return {1:[raw for tag in fields for raw in response.get(tag,[])]}
 
 def claim_all_free(session,categories=None,enrich_result=True,keys=None):
+ import bonus_energy_watcher
  if not hasattr(session,'_free_declined'):session._free_declined={}
  from rewards import RewardTotals
  results=[];seen=set();failure=None;profile=account_snapshot(session);totals=RewardTotals(u['definition'] for u in profile.get('roster',[]));refreshes=0;requests=0
@@ -272,10 +265,16 @@ def claim_all_free(session,categories=None,enrich_result=True,keys=None):
   emit(f'Claim batch: {len(batch)} ready rewards · account check after the batch')
   for group in groups:
    a=group[0];seen.update(x['key'] for x in group);emit('Claim: '+a['title'])
-   received=False
+   received=False;energy_reserved=False
    try:
+    energy_reserved=bonus_energy_watcher.begin_claim(session,a)
+    if energy_reserved is False:
+     failure='This bonus energy window has a saved claim attempt. Refresh the account to confirm it; no duplicate claim was sent.'
+     results.append(dict(title=a['title'],category=a['category'],status='unverified',reason=failure));break
     requests+=1;response=session.rpc(a['service'],a['method'],b''.join(x['payload'] for x in group))
-    received=True;receipt=reward_inventory_reply(a['service'],a['method'],response)
+    received=True
+    if energy_reserved:bonus_energy_watcher.claim_result(session,a,'accepted')
+    receipt=reward_inventory_reply(a['service'],a['method'],response)
     single=RewardTotals(u['definition'] for u in profile.get('roster',[]));single.receive(receipt);combined.receive(receipt);totals.receive(receipt)
     completed.append((group,response,single))
     local_failure=local_snapshot_failure(session)
@@ -288,11 +287,13 @@ def claim_all_free(session,categories=None,enrich_result=True,keys=None):
      if observer is not None:observer.observe(totals.snapshot())
      break
    except RpcError as e:
+    if energy_reserved:bonus_energy_watcher.claim_result(session,a,'rejected',e.code)
     declined.extend((claim,e.code) for claim in group)
     emit(a['title']+f': server declined (code {e.code})','warning')
     if e.code in (4,5,6,11,12,50,51):
      failure='The game session needs attention. Refresh or reconnect before continuing.';break
    except Exception as error:
+    if energy_reserved:bonus_energy_watcher.claim_result(session,a,'uncertain')
     failure='A request could not be confirmed. Processing stopped without retrying. Refresh the account before another batch.'
     request=a['service']+'.'+a['method'];phase='reply-processing' if received else 'mutation-submission'
     emit(request+': '+phase+' failed ('+type(error).__name__+'); stopped without retrying','warning')
@@ -308,6 +309,7 @@ def claim_all_free(session,categories=None,enrich_result=True,keys=None):
    break
   still_ready={x['key'] for x in plan(session._initial,profile['serverTime'])}
   def verified(claim,response):
+   if claim['method']=='ClaimEnergyReward':return bonus_energy.confirmed(session._initial,claim['key'])
    if claim['method']!='BuyItem':return claim['key'] not in still_ready
    granted=any(bool(first(decode(delta),1,b'')) for delta in response.get(1,[]))
    id=text(decode(claim['payload']),1)

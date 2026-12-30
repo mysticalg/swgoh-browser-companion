@@ -19,6 +19,9 @@ importlib.reload(character_quests)
 import rewards
 importlib.reload(rewards)
 import free_rewards
+import bonus_energy,bonus_energy_watcher
+importlib.reload(bonus_energy)
+importlib.reload(bonus_energy_watcher)
 import activities
 # Adopt changed public reward data and daily routes in the long-lived helper.
 importlib.reload(free_rewards)
@@ -214,6 +217,7 @@ def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'rewards.bonus-energy':dict(label='Claim available free bonus energy',handler=bonus_energy_watcher.run),
  'era.overcharge':dict(label='Claim Era rewards and apply recommended Overcharge stats',handler=era_overcharge.run,manual=True),
  'coliseum.recover-retreat':dict(label='Close exact retained Coliseum entry',handler=coliseum_retained_retreat.run,manual=True),
  'coliseum.recover-reset':dict(label='Reconcile retained undispatched reset entry',handler=coliseum_reset_entry.run,manual=True),

@@ -121,6 +121,8 @@ def publish(session,profile,*,confirmation='snapshot'):
   # earlier projected actions matched it or its activity finished successfully.
   # Store explicit markers so a cached rendered plan cannot restore old flags.
   profile.update(pendingReconciliation=False,snapshotSource='account-snapshot')
+  import bonus_energy_watcher
+  bonus_energy_watcher.note_snapshot(session,profile)
  # A validated refill response updates only energy, currencies and refill caps.
  # Its profile already carries the unchanged roster/GP/quest/unlock evidence.
  # Recalculating every character's power and all objectives here delayed the
