@@ -3,6 +3,7 @@ from protocol import account_snapshot,finish_snapshot
 import gzip,json,time,uuid,importlib
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
+import character_quests
 import inbox as inbox_state
 # The running helper's idle loader reloads this owner, but not inbox itself.
 importlib.reload(inbox_state)
@@ -15,6 +16,12 @@ import smart_task_failures as task_failures
 importlib.reload(task_failures)
 from smart_task_failures import local_snapshot_failure
 with gzip.open(Path(__file__).with_name('free-catalogue.json.gz'),'rt',encoding='utf8') as f:CATALOGUE=json.load(f)
+with gzip.open(Path(__file__).with_name('episode-premium-tracks.json.gz'),'rt',encoding='utf8') as f:PREMIUM_TRACKS=json.load(f)['tracks']
+for episode in CATALOGUE['episodes']:
+ if episode['id'] in PREMIUM_TRACKS:episode['premiumImmediateRankRewardPreview']=PREMIUM_TRACKS[episode['id']]
+EPISODE_TRACK_CATEGORIES=frozenset({'Episode free track','Episode premium track'})
+CATALOGUE['challenges'].update(character_quests.CHALLENGES)
+character_quests.update_episode(CATALOGUE['episodes'])
 def seconds(value):return int(value)/1000 if int(value)>10**12 else int(value)
 def active(start,end,now):return (not start or seconds(start)<=now) and (not end or seconds(end)>now)
 def numbers(values):
@@ -53,8 +60,10 @@ def store_show_requirement_met(raw,initial,now=None):
  RequirementType 20/33 are inclusive player-level bounds, 112 is an active
  login calendar, 119/120 are the account's current Episode entitlements,
  141 is the native returning-status lapsed duration, and 95 is the native
- Galactic Bundle ownership flag. These two fields are present in the account
- snapshot, so they can be evaluated without another RPC or a guessed action.
+ Galactic Bundle ownership flag. Type44 admits the narrow positive ROSTERALL
+ branch when the exact required definition is present in owned inventory.
+ Other roster pools and negative or counted roster queries remain excluded.
+ These gates use held account data without an extra RPC.
  Negation is applied only after a recognized gate has been evaluated.
  """
  if not raw:return True
@@ -63,7 +72,8 @@ def store_show_requirement_met(raw,initial,now=None):
  level=first(decode(first(initial,2,b'')),3)
  for raw_item in requirement.get(2,[]):
   item=decode(raw_item);kind=first(item,1,28);id=text(item,2);value=first(item,3)
-  if first(item,6) or first(item,7):return False
+  roster_type=first(item,6)
+  if first(item,7) or (roster_type and kind!=44):return False
   if kind in (20,33) and not id:
    met=level>=value if kind==20 else level<=value
   elif kind==112 and id and value==1 and now is not None:
@@ -87,6 +97,16 @@ def store_show_requirement_met(raw,initial,now=None):
    # galactic_bundle_purchased bool. Other targets remain conservative.
    player=decode(first(initial,2,b''))
    met=bool(first(player,44))
+  elif kind==44 and id and value==1 and roster_type==99 and not first(item,5):
+   # ROSTERALL includes the actual owned roster. An exact owned definition
+   # proves this positive query without synthesizing loans, interpreting
+   # other rarity variants, or depending on ordinary/Era roster filtering.
+   # This includes the free loaned-Era calendar's Edrio THREE_STAR gate.
+   if set(item)-set(range(1,8)) or any(len(v)!=1 for v in item.values()) or len(initial.get(5,[]))!=1:return False
+   inventory=decode(first(initial,5,b''))
+   met=any(text(unit,1) and text(unit,2)==id
+           for raw_unit in inventory.get(1,[])
+           if (unit:=decode(raw_unit)) and len(unit.get(1,[]))==len(unit.get(2,[]))==1)
   else:return False
   if bool(first(item,5)):met=not met
   if not met:return False
@@ -131,12 +151,16 @@ def plan(initial,now):
   c=decode(raw);id=text(c,9);index=first(c,5)
   if not first(c,8) and active(first(c,3),first(c,4),now) and id and len(c.get(7,[]))>index>=0 and not first(c,16,b''):
    actions.append(action('calendar:'+id+':'+str(index),'Daily calendars',localize(text(c,1)) or id,'PlayerRpc','ClaimDailyReward',field(1,index)+field(2,id)))
+ current_episode=character_quests.episode_id(initial)
  for id,c in progress.items():
+  info=character_quests.INDEX.get(id)
+  if info and not character_quests.applies(info,current_episode,now):continue
   meta=CATALOGUE['challenges'].get(id,{})
   if not meta or claim_block(initial,meta):continue
   if first(c,3)<=0 or first(c,2)<first(c,3) or first(c,4) or not active(0,first(c,5),now):continue
   saga=meta.get('type') in (6,8,9)
-  actions.append(action('objective:'+id,'Completed objectives',localize(meta.get('nameKey','')) or id,'SagaRpc' if saga else 'ChallengeRpc','ClaimQuestsAndHeadlines' if saga else 'ClaimChallenge',field(1,id)))
+  title=info['name']+' - '+localize(meta.get('descKey','')) if info else localize(meta.get('nameKey','')) or id
+  actions.append(action('objective:'+id,'Completed objectives',title,'SagaRpc' if saga else 'ChallengeRpc','ClaimQuestsAndHeadlines' if saga else 'ClaimChallenge',field(1,id)))
  # The game's bonus-energy schedule uses the account timezone and last-claim timestamp.
  offset=first(player,23);offset=(offset>>1)^-(offset&1);local_now=now+offset*60;day=int(local_now//86400)*86400-offset*60
  last={first(decode(r),1,1):first(decode(r),2) for r in player.get(34,[])}
@@ -155,8 +179,13 @@ def plan(initial,now):
   for index,tier in enumerate(definition.get('regularImmediateRankRewardPreview',[])):
    rank=int(tier['rankStart'])
    if points>=rank and rank not in claimed:actions.append(action('episode:'+eid+':'+str(rank),'Episode free track',f'Episode free reward {index+1}','SagaRpc','ClaimEpisodeTrackReward',field(1,rank)))
+  if first(episode,4)==1:
+   premium_claimed=set(numbers(episode.get(6,[])))
+   for index,tier in enumerate(definition.get('premiumImmediateRankRewardPreview',[])):
+    rank=int(tier['rankStart'])
+    if points>=rank and rank not in premium_claimed:actions.append(action('episode-premium:'+eid+':'+str(rank),'Episode premium track',f'Episode premium reward {index+1}','SagaRpc','ClaimEpisodeTrackReward',field(2,rank)))
   claimed_blocks=set(v.decode() for v in episode.get(8,[]))
-  for block in definition.get('episodeQuestBlock',[])+definition.get('introQuestBlock',[]):
+  for block in definition.get('episodeQuestBlock',[])+definition.get('introQuestBlock',[])+list(character_quests.active_blocks(definition,now)):
    ids=[q['challengeId'] for q in block.get('questPreview',[])];complete=sum(bool(first(progress.get(id,{}),4)) for id in ids);needed=block.get('headlineQuestCompleteRequirement',0)
    if needed>0 and complete>=needed and block['id'] not in claimed_blocks:actions.append(action('headline:'+block['id'],'Quest headline rewards',localize(block.get('title','')),'SagaRpc','ClaimQuestsAndHeadlines',field(2,block['id'])))
  store=decode(first(initial,18,b''));cooldowns={text(decode(r),1):seconds(first(decode(r),2)) for r in initial.get(31,[])};caps={text(decode(r),1):decode(r) for r in initial.get(33,[])}
@@ -183,6 +212,22 @@ def plan(initial,now):
   for node in w['claimableChests']:actions.append(action('war:'+w['id']+':'+node,'Galactic War chests','Galactic War chest','BattleRpc','ClaimWarChest',field(1,w['id'])))
  return actions
 def public_plan(initial,now):return [{k:a[k] for k in ('key','category','title')} for a in plan(initial,now)]
+
+def loaned_era_calendar_keys(initial,now):
+ """Only the current source-known free Rogue One loan-level calendar.
+
+ Buying its native FREE offer activates day zero; the ordinary claim loop
+ then consumes that newly returned calendar reward in the same Smart pass.
+ Store price, ownership, time, purchase-count and calendar gates still come
+ from plan(). No absent calendar is claimed speculatively.
+ """
+ from activities import ERAS
+ era=text(decode(first(initial,84,b'')),1);definition=ERAS.get(era)
+ if era!='ERA11_ROGUEONE' or not definition or not active(definition['start'],definition['end'],now):return set()
+ identity='lueli_calendar_rogue_one';store='store:'+identity;prefix='calendar:'+identity+':'
+ keys={a['key'] for a in plan(initial,now) if a['key']==store or a['key'].startswith(prefix)}
+ if store in keys:keys.add(prefix+'0')
+ return keys
 
 def filter_unavailable(initial,profile):
  # Also used by actions.enrich after an idle reload: an already-linked Session
@@ -211,6 +256,8 @@ def claim_all_free(session,categories=None,enrich_result=True,keys=None):
  results=[];seen=set();failure=None;profile=account_snapshot(session);totals=RewardTotals(u['definition'] for u in profile.get('roster',[]));refreshes=0;requests=0
  for _ in range(100):
   available=[a for a in plan(session._initial,profile['serverTime']) if (categories is None or a['category'] in categories) and (keys is None or a['key'] in keys) and a['key'] not in seen and session._free_declined.get(a['key'],{}).get('until',0)<=profile['serverTime']]
+  if getattr(session,'_smart_snapshot',None) is not None:
+   available=inbox_state.cap_automatic_mail(session._initial,profile['serverTime'],available)
   if not available:break
   saga=('SagaRpc','ClaimQuestsAndHeadlines')
   if (available[0]['service'],available[0]['method'])==saga:

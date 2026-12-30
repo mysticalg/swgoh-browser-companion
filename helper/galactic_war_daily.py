@@ -115,11 +115,25 @@ def _daily(profile,identity=None):
     return rows[0]
 
 
-def plan(initial,profile):
+def living_roster(initial,pools):
+    """Use identical eligibility for a daily and a read-only practice lineup."""
+    inventory=decode(first(initial,5,b''));eligible=[]
+    for raw in inventory.get(1,[]):
+        unit=decode(raw);saved=pools.get(text(unit,1))
+        if saved is not None:
+            if saved[11]>0 and saved[8]<=0 or saved[5] is not None and saved[5]<=0:continue
+            if saved[8]<=0 and saved[5] is None:continue
+            if saved[12]:continue
+        eligible.append(raw)
+    selected=dict(initial);selected[5]=[b''.join(field(1,raw) for raw in eligible)]
+    return selected
+
+
+def plan(initial,profile,*,require_daily=True):
     """A legal owned-character squad and the actual first unlocked node only."""
-    from events import event_squad
-    daily=_daily(profile)
-    _require(not daily.get('claimed') and daily.get('target',0)>daily.get('current',0),
+    from events import event_squad,legacy_entry
+    daily=_daily(profile) if require_daily else {}
+    _require(not require_daily or not daily.get('claimed') and daily.get('target',0)>daily.get('current',0),
              'The Galactic War daily is already complete')
     quotes=[row for row in war.war_quotes(initial,profile['serverTime']) if row['known'] and not row['invalid']]
     _require(len(quotes)==1,'Exactly one available Galactic War is required')
@@ -140,20 +154,12 @@ def plan(initial,profile):
     _require(identity.startswith(quote['id']+':') and identity[len(quote['id'])+1:],
              'Native Galactic War compiled node ID does not match its war')
     pools=_roster(current)
-    inventory=decode(first(initial,5,b''));eligible=[]
-    for raw in inventory.get(1,[]):
-        unit=decode(raw);saved=pools.get(text(unit,1))
-        if saved is not None:
-            if saved[11]>0 and saved[8]<=0 or saved[5] is not None and saved[5]<=0:continue
-            if saved[8]<=0 and saved[5] is None:continue
-            if saved[12]:continue
-        eligible.append(raw)
-    selected=dict(initial);selected[5]=[b''.join(field(1,raw) for raw in eligible)]
-    squad=event_squad(selected,dict(combat=1,requirements=[]),8)
+    selected=living_roster(initial,pools)
+    squad=event_squad(selected,legacy_entry(initial,dict(combat=1,requirements=[])),8)
     _require(bool(squad),'No living owned character squad is available for Galactic War')
     request=field(4,squad)+field(6,identity)+field(7,3)
     return dict(warId=quote['id'],nodeId=identity,squad=squad,request=request,
-                dailyId=daily['id'],dailyCurrent=daily['current'],dailyTarget=daily['target'],
+                dailyId=daily.get('id'),dailyCurrent=daily.get('current'),dailyTarget=daily.get('target'),
                 roster=pools,warRoster=tuple(current.get(3,[])),
                 selected=tuple(text(decode(raw),1) for raw in decode(squad).get(1,[])))
 

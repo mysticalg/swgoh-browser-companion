@@ -28,6 +28,18 @@ class AttackStatusTests(unittest.TestCase):
    after['match']['targets'][0]['defeated']=1
    self.assertEqual(gac.compare(before,after)['status'],'unverified')
   self.assertEqual(gac.compare(observed(),None)['status'],'unverified')
+ def test_explicit_native_defeated_status_and_player_score_prove_current_server_result(self):
+  before=observed();after=copy.deepcopy(before);before['match']['score']=60;after['match']['score']=229
+  before['match']['targets'][0]['returnedSquadStatuses']={'1':1,'2':0,'3':0}
+  after['match']['targets'][0]['returnedSquadStatuses']={'1':0,'2':0,'3':1}
+  result=gac.compare(before,after)
+  self.assertEqual(result['outcome'],'win');self.assertEqual([e['delta'] for e in result['evidence']],[1,169])
+  after['match']['targets'][0]['defeated']=1
+  self.assertEqual(gac.compare(before,after)['evidence'][0]['delta'],1)
+ def test_score_only_progress_does_not_invent_a_defeated_squad(self):
+  before=observed();after=copy.deepcopy(before);before['match']['score']=0;after['match']['score']=5
+  result=gac.compare(before,after);self.assertEqual(result['status'],'attack verified');self.assertIsNone(result['outcome'])
+  self.assertEqual(result['evidence'],[dict(kind='player-score',before=0,current=5,delta=5)])
  def test_already_claimed_or_unchanged_quest_does_not_count(self):
   before=observed();before['quests']['buff']['claimed']=True
   self.assertEqual(gac.compare(before,copy.deepcopy(before))['questDeltas'],[])

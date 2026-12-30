@@ -7,7 +7,7 @@ import {logAccountName,logAccountOptions,matchesLogAccount,readLogAccounts,toggl
 import {createRewardLedger} from './operation-log-rewards.js';
 import {createOperationLogStream} from './operation-log-stream-client.js';
 import {companionEndpoint} from './companion-endpoint.js';
-import {presentOperationLogRow} from './operation-log-presentation.js';
+import {presentOperationLogRow,isWhiteInfoLogRow} from './operation-log-presentation.js';
 import './operation-log-presentation.css';
 const entries=[],seen=new Set(),rewardDelta=createRewardLedger();let sequence=0,lastData=null,observedAt=0,observedKey='',sendCancel=null,cancelPending=null;
 let liveStream=null;
@@ -26,6 +26,8 @@ function observeStream(data){
 const LOG_CATEGORIES=['Account','Quests','Battles','Events','Conquest','Shop','Resources','Rewards','Guild','Other'],LOG_FILTER_KEY='swgohOperationLogCategories',CATEGORY_ICONS={Account:'icon_dailybox',Quests:'icon_questreward_title',Battles:'events_icon_tournament_generic',Events:'events_icon_tournament_generic',Conquest:'icon_energy_pathofconquest',Shop:'icon_currency_arena',Resources:'icon_energy_pve',Rewards:'icon_dailybox',Guild:'icon_guild_raid_points',Other:'icon_dailybox'};
 function loadLogCategories(){try{const value=JSON.parse(localStorage.getItem(LOG_FILTER_KEY));if(Array.isArray(value))return new Set(LOG_CATEGORIES.filter(category=>value.includes(category)));}catch{}return new Set(LOG_CATEGORIES);}
 const visibleCategories=loadLogCategories();
+const LOG_INFO_FILTER_KEY='swgohOperationLogShowInfo';
+let showInfoLines=true;try{showInfoLines=localStorage.getItem(LOG_INFO_FILTER_KEY)!=='false';}catch{}
 const LOG_ACCOUNT_FILTER_KEY='swgohOperationLogAccounts';
 let visibleAccounts=null;try{visibleAccounts=readLogAccounts(localStorage,LOG_ACCOUNT_FILTER_KEY);}catch{}
 function categoryOf(message=''){
@@ -97,10 +99,12 @@ function buildCategoryFilter(box){
  const details=document.createElement('details');details.className='operationfilter';details.id='operationfilter';
  const summary=document.createElement('summary');summary.setAttribute('aria-label','Choose live output categories and accounts');details.append(summary);
  const menu=document.createElement('div');menu.className='operationfiltermenu';menu.setAttribute('aria-label','Log categories and accounts');
+ const infoLabel=document.createElement('label'),infoInput=document.createElement('input');infoInput.type='checkbox';infoInput.dataset.showInfo='true';infoLabel.append(infoInput,document.createTextNode('Show white info lines'));menu.append(infoLabel);
  const all=document.createElement('label');all.className='operationfilterall';const allInput=document.createElement('input');allInput.type='checkbox';allInput.dataset.category='__all';all.append(allInput,document.createTextNode('All categories'));menu.append(all);
  for(const category of LOG_CATEGORIES){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.dataset.category=category;label.append(input,document.createTextNode(category));menu.append(label);}
  const accounts=document.createElement('div');accounts.className='operationfilteraccounts';menu.append(accounts);
  details.append(menu);details.addEventListener('change',event=>{const input=event.target.closest('input[type="checkbox"]');if(!input)return;
+ if(input.dataset.showInfo!==undefined){showInfoLines=input.checked;try{localStorage.setItem(LOG_INFO_FILTER_KEY,String(showInfoLines));}catch{}syncCategoryFilter(details);paint();return;}
  if(input.dataset.account!==undefined){
   visibleAccounts=input.dataset.account==='__all'?input.checked?null:new Set():toggleLogAccount(visibleAccounts,logAccountOptions(lastData,entries),input.dataset.account,input.checked);
   try{localStorage.setItem(LOG_ACCOUNT_FILTER_KEY,JSON.stringify(visibleAccounts===null?null:[...visibleAccounts]));}catch{}
@@ -119,7 +123,8 @@ function positionFilter(details){
 }
 function syncCategoryFilter(details){
  if(!details)return;const count=visibleCategories.size,summary=details.querySelector('summary'),names=logAccountOptions(lastData,entries),selected=visibleAccounts===null?names.length:names.filter(name=>visibleAccounts.has(name)).length;
- summary.textContent=`Show (${count}/${LOG_CATEGORIES.length})${visibleAccounts===null?'':` · ${selected} ${selected===1?'account':'accounts'}`}`;
+ summary.textContent=`Show (${count}/${LOG_CATEGORIES.length})${showInfoLines?'':' · info hidden'}${visibleAccounts===null?'':` · ${selected} ${selected===1?'account':'accounts'}`}`;
+ details.querySelector('input[data-show-info]').checked=showInfoLines;
  summary.title=`${count} of ${LOG_CATEGORIES.length} categories; ${visibleAccounts===null?'all accounts':`${selected} of ${names.length} account/message scopes`}`;
  for(const input of details.querySelectorAll('input[data-category]')){input.checked=input.dataset.category==='__all'?count===LOG_CATEGORIES.length:visibleCategories.has(input.dataset.category);input.indeterminate=input.dataset.category==='__all'&&count>0&&count<LOG_CATEGORIES.length;}
  const section=details.querySelector('.operationfilteraccounts'),key=JSON.stringify(names);
@@ -210,7 +215,7 @@ export function renderOperationLog(data,request){
 function paint(){
  const target=document.querySelector('#operationentries');if(!target)return;
  const follow=target.scrollHeight-target.scrollTop-target.clientHeight<35;
- const visible=entries.filter(row=>visibleCategories.has(row.category||categoryOf(row.message))&&matchesLogAccount(row,visibleAccounts,lastData)),ids=new Set(visible.map(e=>String(e.id)));
+ const visible=entries.filter(row=>visibleCategories.has(row.category||categoryOf(row.message))&&matchesLogAccount(row,visibleAccounts,lastData)&&(showInfoLines||!isWhiteInfoLogRow(row,logAccountName(row,lastData)))),ids=new Set(visible.map(e=>String(e.id)));
  for(const node of [...target.children])if(!ids.has(node.dataset.entry))node.remove();
  const rendered=new Map([...target.children].map(n=>[n.dataset.entry,n]));let visibleIndex=0;
  for(const row of visible){

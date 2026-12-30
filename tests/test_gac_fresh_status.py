@@ -172,27 +172,31 @@ class SmartFreshStatusTests(unittest.TestCase):
   self.assertEqual(session.calls.count('GetInitialData'),2);self.assertEqual(session.calls.count('BattleStart'),1)
   self.assertEqual(result['snapshotStats']['fallbacks'],0)
 
- def test_smart_participation_uses_one_lookup_and_consumed_handoff_is_not_reused(self):
+ def test_smart_score_fallback_uses_one_lookup_and_consumed_handoff_is_not_reused(self):
   class ParticipationFixture(GacFixture):
    def initial(self):
     initial=super().initial()
     if self.quest:
-     event=decode(initial[56][0]);match=decode(event[2][0]);away=decode(match[3][0]);zone=decode(away[3][0]);target=decode(zone[3][0]);target[8]=[1]
-     zone[3]=[pack(target)];away[3]=[pack(zone)];match[3]=[pack(away)];event[2]=[pack(match)];initial[56]=[pack(event)]
+     event=decode(initial[56][0]);match=decode(event[2][0]);away=decode(match[3][0]);zone=decode(away[3][0]);target=decode(zone[3][0]);target[8 if self.options.get('nativeScoreLoss') else 6]=[1 if self.options.get('nativeScoreLoss') else 3]
+     zone[3]=[pack(target)];away[3]=[pack(zone)];match[3]=[pack(away)]
+     own=decode(match[2][0]);home_zone=decode(own[3][0]);status=decode(home_zone[1][0]);status[3]=[0 if self.options.get('nativeScoreLoss') else 169];home_zone[1]=[pack(status)];own[3]=[pack(home_zone)];match[2]=[pack(own)];event[2]=[pack(match)];initial[56]=[pack(event)]
     return initial
-  for skip_quest in (True,False):
-   with self.subTest(skip_quest=skip_quest),patch('test_gac_smart_attack.GacFixture',ParticipationFixture):
+  for skip_quest,loss in ((True,False),(False,False),(True,True)):
+   with self.subTest(skip_quest=skip_quest,loss=loss),patch('test_gac_smart_attack.GacFixture',ParticipationFixture):
     select=quests.select_squad
     def plan(match,rows,excluded=()):
-     if not rows[0]['gacRequirement'].get('participation'):return None,'No compatible quest squad in fixture'
+     if not rows[0]['gacRequirement'].get('scoreOnly'):return None,'No compatible quest squad in fixture'
      return select(match,rows,excluded)
     with patch.object(quests,'select_squad',side_effect=plan):
      if skip_quest:
-      with patch.object(quests,'pending',return_value=[]):session,result,journal=self.run_smart()
+      with patch.object(quests,'pending',return_value=[]):session,result,journal=self.run_smart(nativeScoreLoss=loss)
      else:session,result,journal=self.run_smart()
     self.assertIsNone(result['error'],result);self.assertEqual(session.calls.count('GetInitialData'),2)
     self.assertEqual(session.calls.count('GetTerritoryMapStatuses'),1 if skip_quest else 2)
     self.assertEqual(session.calls.count('BattleStart'),1)
+    scored=next(r for r in result['details']['Grand Arena setup and attack quests']['results'] if r.get('questId')=='@score')
+    self.assertEqual(scored['status'],'attack verified; no score' if loss else 'score verified');self.assertEqual((scored['scoreBefore'],scored['scoreAfter']),(0,0 if loss else 169))
+    self.assertEqual(next(iter(journal.memory.values()))['attempts'][0]['nativeOutcome'],'defeat' if loss else 'win')
 
  def test_smart_expiry_stops_participation_fallback_and_sends_no_entry(self):
   elapsed=[0];select=quests.select_squad

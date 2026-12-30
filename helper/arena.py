@@ -49,6 +49,37 @@ def _quest_delta(before,after):
                        current=row['current'],target=row['target'],delta=row['current']-prior['current']))
  return changes
 
+def availability(initial,profile):
+ """Rank, free counters and legacy energy are separate pieces of evidence."""
+ from free_rewards import CATALOGUE,seconds
+ now=profile['serverTime']
+ overview=decode(first(decode(first(initial,87,b'')),4,b''))
+ stats={}
+ for combat,name,kind in ((1,'squad',2),(2,'fleet',4)):
+  key='PVP_'+name.upper()+'_DAILY_BATTLE_CAP'
+  maximum=CATALOGUE['dailyCaps'].get(key,{}).get('maxActions')
+  legacy=next((e['current'] for e in profile.get('energy',[]) if e.get('type')==kind),None)
+  rows=[]
+  for raw in initial.get(33,[]):
+   cap=decode(raw)
+   if text(cap,1)!=key:continue
+   expiry=seconds(first(cap,4))
+   if first(cap,5,1) and expiry<=now:continue
+   rows.append((first(cap,2),expiry))
+  used,reset=rows[0] if len(rows)==1 else (None,None)
+  remaining=max(0,maximum-used) if used is not None and maximum else legacy
+  rank=first(overview,combat)
+  stats[name]=dict(rank=rank if 0<rank<2**31 else None,maximum=maximum,used=used,remaining=remaining,
+                   counterKnown=remaining is not None,resetAt=reset or None)
+ return stats
+
+def unavailable_reason(label,stat):
+ if not stat['counterKnown']:
+  return f"{label} did not return a free-attempt count. No battle was started."
+ if stat['remaining']==0:
+  return f"{label} has no free attempts left."
+ return f"{label} returned a daily limit without a playable battle entry."
+
 def run(session,payload,progress):
  if set(payload)-{'maxBattles'}:raise ValueError('Unknown Arena option')
  maximum=payload.get('maxBattles',5)
@@ -56,7 +87,11 @@ def run(session,payload,progress):
  profile=session.account();results=[];totals=RewardTotals();error=None
  for combat,label,kind in ((1,'Squad Arena',2),(2,'Fleet Arena',4)):
   attempts_left=min(maximum,max(0,energy(profile,kind)))
-  if attempts_left<=0:results.append(dict(activity=label,status='blocked',reason='No free attempts returned'));continue
+  if attempts_left<=0:
+   stat=availability(session._initial,profile)['fleet' if combat==2 else 'squad']
+   results.append(dict(activity=label,status='waiting' if stat['remaining']==0 else 'blocked',
+                       reason=unavailable_reason(label,stat),retryAt=stat['resetAt'],attempts=stat))
+   continue
   quest_before=_quest_rows(session._initial,profile.get('serverTime',0),combat)
   battle_count=0;own=None
   for _ in range(attempts_left):

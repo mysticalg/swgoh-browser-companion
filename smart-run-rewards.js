@@ -43,7 +43,7 @@ export function mountSmartRunRewards({window:win=window,document:doc=win.documen
   const scale=Math.min(win.innerHeight/p.viewport.height,(win.innerWidth-20)/w,(win.innerHeight-20)/h);
   plane.style.setProperty('--native-rewards-scale',String(Math.max(.1,scale)));}
  function describe(){if(!current||!description)return;const names=current.scope==='group'?`${current.accounts.length} accounts`:privateText(current.accounts[0]?.name||'Selected account');
-  description.textContent=current.success?`Smart Complete finished · ${names}`:current.rewardsComplete?`Smart Complete finished with issues · ${names}\nSee live output for task errors.`:`Smart Complete · ${names} · needs attention\nConfirmed rewards only; see live output for details.`;
+  description.textContent=current.dailyContinuationQueued?`Smart Complete waiting · ${names}\nRemaining dailies will resume automatically. Keep Companion running.`:current.success?`Smart Complete finished · ${names}`:current.tasksSuccessful?`Smart Complete finished · ${names}\nSome reward details could not be summarized; confirmed rewards shown.`:current.rewardsComplete?`Smart Complete finished with issues · ${names}\nSee live output for task errors.`:`Smart Complete · ${names} · needs attention\nConfirmed rewards only; see live output for details.`;
  }
  function makeRewards(){
   const p=assets.presentation;rewardScreen=doc.createElement('div');rewardScreen.className='smart-native-reward-screen';rewardScreen.hidden=true;rewardScreen.style.opacity=0;plane.append(rewardScreen);

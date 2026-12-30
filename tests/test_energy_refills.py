@@ -18,6 +18,11 @@ class Session:
   return {}
 
 class EnergyRefillTests(unittest.TestCase):
+ def test_explicit_fifty_only_policy_blocks_cantina_hundred_without_purchase(self):
+  s=Session(kind=5)
+  with refills.policy(dict(autoEnergyRefills=True,energyRefillMax=50,cantinaRefillMax=50)):
+   _,r=refills.refill(s,s.account(),5,6,450)
+  self.assertFalse(s.calls);self.assertEqual(r['spent'],0)
  def tearDown(self):self.assertIsNone(refills.current())
  def test_native_fifty_and_cantina_hundred_defaults_and_higher_price_ceiling(self):
   for kind,purchases,cap,allowed in ((1,0,50,True),(1,3,50,False),(1,3,100,False),(3,3,50,False),(6,3,50,False),(5,0,100,True),(5,3,100,False),(5,3,150,False),(5,3,200,False)):
@@ -85,7 +90,7 @@ class EnergyRefillTests(unittest.TestCase):
    with refills.policy(dict(autoEnergyRefills=False)):self.assertFalse(refills.enabled())
    self.assertTrue(refills.enabled());self.assertEqual(refills.current()['normal'],150)
  def test_bad_settings_fail_before_any_account_read(self):
-  for payload in (dict(autoEnergyRefills=1),dict(energyRefillMax=True),dict(energyRefillMax=75),dict(cantinaRefillMax=50)):
+  for payload in (dict(autoEnergyRefills=1),dict(energyRefillMax=True),dict(energyRefillMax=75),dict(cantinaRefillMax=75)):
    with self.subTest(payload=payload),self.assertRaises(ValueError):smart.run(None,payload,lambda _:None)
  def test_alt_budget_and_refill_prices_are_independent_per_account(self):
   payload=dict(crystalLimit=300,autoEnergyRefills=True,energyRefillMax=150,cantinaRefillMax=200)

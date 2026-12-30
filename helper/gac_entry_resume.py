@@ -9,7 +9,7 @@ import hashlib,re,sys,time
 from protocol import decode,first,text,field,account_snapshot,ALLOWED_METHODS
 from free_rewards import seconds
 import smart_snapshot,grand_arena as ga,grand_arena_quests as quests,gac_quest_journal as ledger
-from battles import win_payload
+from gac_result_payload import victory
 from rewards import RewardTotals
 import account_updates
 ALLOWED_METHODS.add(('TerritoryRpc','GetTournamentMatchAwayStatus'))
@@ -124,8 +124,7 @@ def run(session,payload,progress):
   journal.update(key,attempt['id'],'native-finalized',entryEvidence=evidence,nativeOutcome='loss',nativeOutcomeProof=proof,finishSent=False)
   return profile,dict(results=[dict(activity='Retained Grand Arena entry',status='native loss verified',reason='Exact consumed attackers and increased native successful-defenses counter confirm a closed entry; no late finish sent',nativeOutcomeProof=proof)],battlesStarted=0,battlesFinished=0,nativeClosedBattles=1,error=None,running=False)
  journal.update(key,attempt['id'],'started',entryEvidence=evidence,reconciledFromRetainedEntry=True)
- finish=decode(win_payload(data,battle_type=9,stars=1));finish.pop(11,None)
- request=b''.join(field(n,v) for n,values in finish.items() for v in values)+field(10,quests.criteria(plan['targets'],plan['squad'],plan['maxSize']))
+ request=victory(data,target)+field(10,quests.criteria(plan['targets'],plan['squad'],plan['maxSize']))
  local=getattr(session,'_smart_snapshot',None)
  if local is not None:local.gac_battle_context=(match['eventId'],match['matchId']);local.battle_type=9
  journal.update(key,attempt['id'],'finishing')
@@ -133,6 +132,6 @@ def run(session,payload,progress):
  receipt=session.rpc('BattleRpc','BattleFinish',request);journal.update(key,attempt['id'],'finished')
  totals=RewardTotals();totals.receive(receipt)
  result_rows=[dict(activity=r['description'],questId=r['id'],status='pending final account verification',before=r['current'],current=r['current'],savedBefore=before[r['id']],savedAfter=None,pendingFinalSnapshot=True,attemptId=attempt['id'],matchId=match['matchId'],targetId=target['id'],method='client-reported Grand Arena result; resumed exact retained entry',entryEvidence=evidence) for r in plan['targets']]
- context=dict(accountId=player,mapId=match['mapId'],opponentId=match['opponentId'])
+ context=dict(accountId=player,mapId=match['mapId'],opponentId=match['opponentId'],beforeMatch=match)
  pending=getattr(session,'_gac_pending_final_quests',[]);pending.append((journal,key,attempt['id'],before,result_rows,context));session._gac_pending_final_quests=pending
  return profile,dict(results=result_rows,battlesStarted=0,battlesFinished=1,resumedEntry=True,running=False,error=None,**totals.snapshot())

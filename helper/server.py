@@ -16,6 +16,7 @@ import operation_log
 import operation_progress as op
 import shipment_watcher
 import job_control
+from run_control import Cancelled
 from web_origin import trusted
 CONFIG=validate_runtime()
 ROOT=Path(__file__).resolve().parent.parent/'dist';PORT=CONFIG['port'];ORIGIN=f'http://127.0.0.1:{PORT}';NONCE=secrets.token_urlsafe(32)
@@ -31,16 +32,22 @@ def launch_worker(target,args=()):
    try:
     job_control.checkpoint()
     target(*args)
-   except job_control.JobCancelled as failure:
-    message=str(failure)
+   except BaseException as failure:
+    # Legacy run-control cancellation intentionally bypasses Exception
+    # handlers. The outer worker must still release the busy flag.
+    uncertain=bool(getattr(state.get('runControl'),'uncertain',False))
+    cancelled=isinstance(failure,(job_control.JobCancelled,Cancelled)) and not uncertain
+    message=(str(failure) or 'Cancelled by user. Refresh account before resuming.') if cancelled else (
+     'An earlier game request could not be confirmed. Refresh before continuing.' if uncertain else
+     'Account worker stopped before final confirmation ('+type(failure).__name__+'). Refresh before continuing.')
     with lock:
      for result in [*state['actionResults'].values(),*(state.get(k) for k in ('claimResult','freeResult','dailyResult','allyResult','unlockResult','eventResult'))]:
-      if isinstance(result,dict) and result.get('running'):result.update(running=False,cancelled=True,error=message)
+      if isinstance(result,dict) and result.get('running'):result.update(running=False,cancelled=cancelled,error=message,reconciliationNeeded=not cancelled)
      balances=state.get('accountBalances')
      if isinstance(balances,dict) and balances.get('running'):
-      balances.update(running=False,cancelled=True,error=message,current='Stopped')
+      balances.update(running=False,cancelled=cancelled,error=message,current='Stopped')
      if isinstance(state.get('multiRun'),dict) and state['multiRun'].get('running'):
-      state['multiRun'].update(running=False,cancelled=True,error=message)
+      state['multiRun'].update(running=False,cancelled=cancelled,error=message,reconciliationNeeded=not cancelled)
      state.update(busy=False,error=message)
     operation_log.emit(message,'warning')
  threading.Thread(target=work,daemon=True).start()
@@ -209,6 +216,8 @@ class Handler(SimpleHTTPRequestHandler):
   elif self.path=='/api/actions':
    from actions import descriptors
    self.reply({'actions':descriptors()})
+  elif self.path.startswith('/api/cantina-activity'):
+   return __import__('cantina_event_records').handle(self,sys.modules[__name__])
   elif self.path.startswith('/api/telemetry-history'):
    try:
     query=parse_qs(urlparse(self.path).query)
@@ -379,13 +388,8 @@ class Handler(SimpleHTTPRequestHandler):
     state.update(busy=True,error=None);launch_worker(connect,(False,ally_code))
    self.reply({'connecting':True,'allyCode':ally_code},202)
   elif self.path=='/api/session/forget':
-   with lock:
-    if state['busy']:return self.reply({'error':'Wait for the current operation to finish'},409)
-    current=state['profile'].get('allyCode') if state['profile'] else 'legacy'
-    try:session_store.forget(str(current) if current and str(current)!='0' else 'legacy')
-    except session_store.StoreError:return self.reply({'error':'Windows could not remove the saved session'},500)
-    state.update(connected=False,profile=None,session=None,error=None,claimResult=None,freeResult=None,dailyResult=None,allyResult=None,unlockResult=None,eventPreview=None,eventResult=None,actionResults={})
-   self.reply({'forgotten':True})
+   from account_removal import handle
+   return handle(self,sys.modules[__name__])
   elif self.path=='/api/refresh':
    with lock:
     if not state['connected']:return self.reply({'error':'Connect first'},409)
@@ -465,7 +469,7 @@ def reload_features():
 
 def action_worker(id,payload):
  operation_log.emit('Started: '+id)
- with lock:session=state['session'];control=state['runControl']
+ with lock:session=state['session'];control=state.get('runControl')
  if control:session._run_control=control
  try:
   from actions import execute

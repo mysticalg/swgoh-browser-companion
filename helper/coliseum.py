@@ -1,5 +1,6 @@
 """Headless Coliseum battles and saved account verification."""
 import hashlib
+import smart_reset_periods
 import job_control
 import smart_snapshot
 import coliseum_roster
@@ -8,17 +9,18 @@ import coliseum_journal
 import coliseum_scores
 import coliseum_history_reconcile
 import coliseum_daily_refill
+import character_quest_battles
 from protocol import decode, first, text, field, account_snapshot, finish_snapshot, RpcError
 from objectives import overview
 from operation_log import emit
 from rewards import RewardTotals
 
 
-def quest_state(initial, now):
+def quest_state(initial, now, extra_ids=()):
     rows = {}
     for quest in overview(initial, now, include_daily=True):
         for row in [quest, *quest.get('tasks', [])]:
-            if 'coliseum' not in row.get('description', '').lower():
+            if 'coliseum' not in row.get('description', '').lower() and row.get('id') not in extra_ids:
                 continue
             identity = row.get('id')
             if identity:
@@ -40,7 +42,8 @@ def quest_delta(before, after):
 def entry_payload(battle_data):
     """Submit a minimal client-reported loss through the result interface used by GAC.
 
-    This explicitly reports one point and simulates no turns or damage.
+    This explicitly reports one point and simulates no turns. The caller may
+    attach separately labelled client-reported character quest criteria.
     Only the server leaderboard and final saved account establish an entry.
     """
     data = decode(battle_data)
@@ -81,9 +84,11 @@ def daily(session, *, auto_upgrades=False, progress=None, crystal_limit=0):
             reason='No unfinished Coliseum daily objective')], running=False, error=None,
             battles=0, crystalsSpent=0, dailyObjective=True)
     profile, refill = coliseum_daily_refill.purchase(session, profile, crystal_limit)
-    profile, report = run(session, dict(properCombat=True, maxBattles=1, autoUpgrades=auto_upgrades),
+    # Daily participation has its own proven native entry route. Optional
+    # score combat remains available through run() after daily confirmation.
+    profile, report = run(session, dict(properCombat=False, maxBattles=1, autoUpgrades=auto_upgrades),
                           progress if progress is not None else lambda row: None)
-    # The proper driver's pending journal retains its own report for resume.
+    # The pending journal retains its own report for final confirmation.
     # Daily-only costs must not leak into the later optional invocation.
     report = dict(report, results=list(report.get('results', [])))
     if refill:
@@ -119,7 +124,9 @@ def reconcile(session, profile):
                 and current.get('boss') == context['boss']
                 and current.get('dayIndex') == context['dayIndex']
                 and current.get('closesAt') == context['closesAt'])
-        changes = quest_delta(item['beforeQuests'], quest_state(session._initial, profile['serverTime'])) if same else []
+        character_rows=item.get('characterQuestRows',[])
+        after_quests=quest_state(session._initial,profile['serverTime'],[r['questId'] for r in character_rows]) if same else {}
+        changes = quest_delta(item['beforeQuests'], after_quests) if same else []
         entered = same and current.get('participatedToday') is True
         improved = same and (current.get('tier', 0) > item['beforeStatus'].get('tier', 0)
                              or current.get('tier') == item['beforeStatus'].get('tier')
@@ -129,11 +136,24 @@ def reconcile(session, profile):
         verified = same and (scored or entered and not item['beforeStatus'].get('participatedToday') or improved or bool(changes))
         facts = dict(participatedToday=bool(entered), questProgress=changes)
         if same: facts['bestScore'] = current.get('bestScore', 0)
-        item['journal'].update(item['token'], 'verified' if verified else 'no-progress' if same else 'uncertain', **facts)
+        character_advanced=False;character_uncertain=False
+        for quest in character_rows:
+            after=after_quests.get(quest['questId'])
+            confirmed=bool(same and after and after['target']==quest['target'])
+            advanced=bool(confirmed and after['current']>quest['before'])
+            character_advanced|=advanced;character_uncertain|=not confirmed
+            quest.update(status='progress verified' if advanced else 'no quest progress' if confirmed else 'unverified',
+                         current=after['current'] if confirmed else None,pendingFinalSnapshot=False)
+            if not advanced:quest['reason']='Saved quest counter did not advance; identical criteria will not be retried' if confirmed else 'Saved quest counter or Coliseum identity could not be reconciled; no retry'
+            emit(quest['activity']+(f": {quest['before']} → {after['current']} verified" if advanced else ': '+quest['reason']),
+                 'success' if advanced else 'warning')
+        verdict='uncertain' if not same or character_uncertain else ('verified' if character_advanced else 'no-progress') if character_rows else 'verified' if verified else 'no-progress'
+        item['journal'].update(item['token'],verdict,**facts)
         row.update(status=('score entry verified' if scored else 'participation verified' if entered else 'quest progress verified') if verified else 'unverified', questProgress=changes,
                    participatedToday=bool(entered), bestScore=current.get('bestScore'),
                    scoreImproved=bool(improved), savedAccountConfirmed=True, dailyScore=score.get('score'), rank=score.get('rank'))
         report.update(participatedToday=bool(entered), scoreImproved=bool(improved), verificationPending=False, scoreEntryVerified=bool(scored))
+        if character_rows:report.update(characterQuestProgressVerified=character_advanced,characterQuestCountersConfirmed=not character_uncertain)
         local = getattr(session, '_smart_snapshot', None)
         def update_reports(value):
             if isinstance(value, dict):
@@ -144,8 +164,8 @@ def reconcile(session, profile):
             elif isinstance(value, list):
                 for child in value:update_reports(child)
         update_reports(getattr(local, 'run_report', None))
-        if not verified:
-            reason = 'Coliseum submission did not establish new saved participation or quest progress; no repeat sent'
+        if not verified or character_uncertain:
+            reason = 'Coliseum character quest counters could not be reconciled; no repeat sent' if character_uncertain else 'Coliseum submission did not establish new saved participation or quest progress; no repeat sent'
             row['reason'] = reason
             report['error'] = reason
             errors.append(reason)
@@ -158,7 +178,7 @@ def reconcile(session, profile):
 
 @smart_snapshot.tracked(end_only=True)
 def run(session, payload, progress):
-    if set(payload) - {'maxBattles', 'autoUpgrades', 'captureInputs', 'captureCatalogue', 'captureSettings', 'properCombat', 'reconcileHistory'}:
+    if set(payload) - {'maxBattles', 'autoUpgrades', 'captureInputs', 'captureCatalogue', 'captureSettings', 'properCombat', 'reconcileHistory','questId','characterQuestsOnly'}:
         raise ValueError('Unknown Coliseum option')
     maximum, upgrade = payload.get('maxBattles', 15), payload.get('autoUpgrades', False)
     if type(maximum) is not int or not 1 <= maximum <= 15 or type(upgrade) is not bool:
@@ -166,6 +186,10 @@ def run(session, payload, progress):
     proper = payload.get('properCombat', True)
     if type(proper) is not bool:
         raise ValueError('Choose a valid Coliseum combat setting')
+    quest_id=payload.get('questId');quests_only=payload.get('characterQuestsOnly',False)
+    if (quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300)
+        or type(quests_only) is not bool or proper and (quests_only or quest_id is not None)):
+        raise ValueError('Choose a valid character quest for the client-reported Coliseum route')
     diagnostics=[payload.get(key,False) for key in ('captureInputs','captureCatalogue','captureSettings','reconcileHistory')]
     if any(type(value) is not bool for value in diagnostics) or sum(diagnostics)>1:
         raise ValueError('Choose one valid Coliseum diagnostic at a time')
@@ -201,12 +225,20 @@ def run(session, payload, progress):
             standing = coliseum_scores.lookup(session, dict(before, player=text(session._initial, 1)), profile['serverTime'])
         except job_control.JobCancelled:raise
         except Exception:pass
-    plan = coliseum_roster.plan(session._initial, profile['serverTime'])
+    actors=character_quest_battles.coliseum_actors(session._initial,profile,quest_id)
+    def plan_for_quests():
+        return coliseum_roster.plan(session._initial,profile['serverTime'],**({'required_bases':actors} if actors else {}))
+    plan = plan_for_quests()
     if not plan or plan.get('status', {}).get('reason'):
         results.append(dict(activity='Coliseum', status='blocked', reason=(plan or {}).get('status', before).get('reason') or 'No active boss and eligible Coliseum squad'))
         return profile, report
     journal = coliseum_journal.for_session(session)
-    blocked = journal.blocked(attempt_context(session, plan))
+    targets,criteria=character_quest_battles.coliseum_criteria(session._initial,profile,plan,quest_id)
+    if (quests_only or quest_id is not None) and not targets:
+        results.append(dict(activity='Character quest Coliseum route',status='blocked',reason='The current native Coliseum party has no eligible owned actor for this pending ability or damage quest'))
+        return profile,report
+    context=character_quest_battles.coliseum_context(attempt_context(session,plan),plan,targets,criteria)
+    blocked = journal.blocked(context)
     if blocked:
         results.append(dict(activity='Coliseum', status='blocked', reason=blocked))
         return profile, report
@@ -217,11 +249,15 @@ def run(session, payload, progress):
         if upgrades['error']:
             report['error'] = upgrades['error']
             return profile, report
-        plan = coliseum_roster.plan(session._initial, profile['serverTime'])
+        plan = plan_for_quests()
         if not plan or plan['status'].get('reason'):
             report['error'] = 'Coliseum boss or squad changed during roster upgrades; no battle sent'
             return profile, report
-    if standing.get('verified') and standing.get('score', 0) > 0 and not needed(session._initial, profile):
+        targets,criteria=character_quest_battles.coliseum_criteria(session._initial,profile,plan,quest_id)
+        if (quests_only or quest_id is not None) and not targets:
+            report['error']='Character quest actor changed during Coliseum upgrades; no battle sent'
+            return profile,report
+    if standing.get('verified') and standing.get('score', 0) > 0 and not needed(session._initial, profile) and not targets:
         results.append(dict(activity='Coliseum', status='already entered', dailyScore=standing['score'], rank=standing.get('rank'),
                             reason=f"Today's saved score {standing['score']} · rank {standing.get('rank')}"))
         report.update(scoreEntryVerified=True, participatedToday=True)
@@ -233,17 +269,21 @@ def run(session, payload, progress):
         results.append(dict(activity='Coliseum', status='blocked', reason='No free Coliseum attempts remain'))
         return profile, report
     job_control.checkpoint()
-    context = attempt_context(session, plan)
+    context = character_quest_battles.coliseum_context(attempt_context(session,plan),plan,targets,criteria)
     try:
         token = journal.begin(context, plan['request'])
     except (RuntimeError, ValueError) as failure:
         results.append(dict(activity='Coliseum', status='blocked', reason=str(failure)))
         return profile, report
-    before_quests = quest_state(session._initial, profile['serverTime'])
+    before_quests = quest_state(session._initial, profile['serverTime'],[r['id'] for r in targets])
     row = dict(activity='Coliseum score entry', status='submitting', boss=before['boss'], tier=before['tier'],
                attemptsRemaining=before['remaining'], attemptsMaximum=before['maxAttempts'],
                clientReported=True, rawEarnedScore=1)
     results.append(row)
+    character_rows=[dict(activity=q['description'],questId=q['id'],before=q['current'],target=q['target'],
+                         current=q['current'],status='awaiting battle submission',pendingFinalSnapshot=True,
+                         method='client-reported Coliseum battle criteria') for q in targets]
+    results.extend(character_rows)
     started = False
     try:
         emit(f"Coliseum: {before['boss']} tier {before['tier']} · {before['remaining']}/{before['maxAttempts']} free attempts · client-reported participation entry")
@@ -251,15 +291,17 @@ def run(session, payload, progress):
         response = session.rpc('BattleRpc', 'BattleStart', plan['request'])
         started = True
         data = first(response, 1, b'')
-        finish = entry_payload(data)
+        finish = entry_payload(data)+(field(10,criteria) if criteria else b'')
         journal.update(token, 'finishing', receiptHash=hashlib.sha256(data).hexdigest())
         response = session.rpc('BattleRpc', 'BattleFinish', finish)
         totals.receive(response)
         journal.update(token, 'submitted')
         report.update(battles=1, verificationPending=True, **totals.snapshot())
         row['status'] = 'awaiting final account update'
+        for quest in character_rows:quest['status']='awaiting final account update'
         session._coliseum_pending = [dict(context=context, journal=journal, token=token, report=report, row=row,
-                                         beforeQuests=before_quests, beforeStatus=before)]
+                                         snapshotOwner=getattr(session,'_smart_snapshot',None),
+                                         beforeQuests=before_quests,beforeStatus=before,characterQuestRows=character_rows)]
         try:
             score = coliseum_scores.lookup(session, context, getattr(session, 'server_time', profile['serverTime']))
         except job_control.JobCancelled:raise
@@ -268,11 +310,17 @@ def run(session, payload, progress):
         session._coliseum_pending[0]['score'] = score
         row.update(dailyScore=score.get('score'), rank=score.get('rank'))
         profile = account_snapshot(session)
+    except smart_reset_periods.DailyResetReached as failure:
+        if (not started and getattr(failure,'rpc_request_sent',None) is False
+                and (getattr(failure,'rpc_service',None),getattr(failure,'rpc_method',None))==('BattleRpc','BattleStart')):
+            journal.update(token,'not-sent',dispatchCancelled=True)
+        raise
     except job_control.JobCancelled:
         try:journal.update(token, 'uncertain')
         except ValueError:pass
         raise
     except Exception as failure:
+        for quest in character_rows:quest.update(status='unverified',reason='Coliseum battle or result could not be confirmed; no retry')
         if not started and isinstance(failure, RpcError):
             journal.update(token, 'rejected', responseCode=failure.code)
             row.update(status='blocked', reason=f'Coliseum entry declined (server code {failure.code}); no retry')

@@ -149,6 +149,6 @@ class ConquestTests(unittest.TestCase):
   session=Session();session.profile['energy'][0]['current']=0
   with patch.object(conquest,'squad',return_value=b'team'):
    _,result=conquest.execute(session,dict(maxBattles=10),lambda _:None,'run')
-  self.assertIn('energy',result['error']);self.assertFalse(any(c[1]=='BattleStart' for c in session.calls))
+  self.assertIsNone(result['error']);self.assertEqual(result['waitingFor'],'energy');self.assertFalse(result['complete']);self.assertFalse(any(c[1]=='BattleStart' for c in session.calls))
 
 if __name__=='__main__':unittest.main()

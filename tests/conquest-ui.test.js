@@ -9,3 +9,8 @@ test('old Conquest quotes cannot hide fresh feat progress while star/keycard tot
  assert.equal(currentConquestQuote(base,[{quote:old},{quote:fresh}]),fresh);
  assert.equal(currentConquestQuote(base,[{quote:{...fresh,difficulty:10}}]),base);
 });
+
+test('cached quotes cannot hide updated full-keycard targets',()=>{
+ const base={event:'current',difficulty:8,completedNodes:155,totalKeycards:495,maximumKeycards:555,fullKeycardsComplete:false,feats:[]};
+ assert.equal(currentConquestQuote(base,[{quote:{...base,maximumKeycards:495,fullKeycardsComplete:true}}]),base);
+});

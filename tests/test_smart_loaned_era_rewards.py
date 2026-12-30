@@ -4,6 +4,7 @@ from unittest.mock import patch
 from snapshot_native_fixture import NativeFixture,NOW
 from protocol import decode,field,first,profile_from_initial,text
 import smart_snapshot as local,smart,account_updates,free_rewards,activities
+import smart_calendar_updates
 
 
 def era_status(level=3):
@@ -23,8 +24,46 @@ class CalendarFixture(NativeFixture):
   self.calls.append(method);self._last_rpc_updates=[];self.calendar_claimed=True;self.loaned_level+=4;self.credits+=30
   return {1:[reward_delta(bytes([1,2]),25)],3:[reward_delta(1,5)]}
 
+class CalendarUnlockFixture(NativeFixture):
+ identity='lueli_calendar_rogue_one'
+ def __init__(self):
+  super().__init__();self.activated=False;self.calendar_claimed=False;self.loaned_level=0;self.level=44
+ def update(self):
+  return field(1,self.identity)+field(2,NOW*1000)+field(4,0)+field(6,int(self.calendar_claimed))+(field(5,NOW*1000) if self.calendar_claimed else b'')
+ def initial(self):
+  initial=super().initial();initial[84]=[era_status(self.loaned_level)]
+  initial[5][0]+=field(1,field(1,'owned-edrio')+field(2,'EDRIOTWOTUBES:THREE_STAR')+field(8,3))
+  gate=field(1,1)+field(2,field(1,112)+field(2,self.identity)+field(3,1)+field(5,1))+field(2,field(1,44)+field(2,'EDRIOTWOTUBES:THREE_STAR')+field(3,1)+field(6,99))+field(2,field(1,20)+field(3,20))
+  initial[18]=[field(1,field(1,self.identity)+field(2,field(1,13))+field(7,1)+field(31,gate))]
+  if self.activated:
+   initial[20]=[local.encode(smart_calendar_updates.create(decode(self.update())))]
+   initial[19]=[field(1,field(1,self.identity)+field(2,1))]
+   initial[31]=[field(1,'STORE:'+self.identity+':FREE')+field(2,NOW+86400)]
+  return initial
+ def rpc(self,service,method,payload=b''):
+  if method not in ('BuyItem','ClaimDailyReward'):return super().rpc(service,method,payload)
+  self.calls.append(method);self._last_rpc_updates=[]
+  if method=='BuyItem':
+   if self.activated:raise AssertionError('Calendar purchase repeated')
+   self.activated=True
+   return {1:[field(1,field(26,self.update()))]}
+  if not self.activated or self.calendar_claimed:raise AssertionError('Calendar claim has no ready reward')
+  self.calendar_claimed=True;self.loaned_level=5
+  return {1:[reward_delta(5)+field(1,field(26,self.update()))]}
+
 
 class LoanedEraRewardTests(unittest.TestCase):
+ def test_smart_era_only_activates_and_claims_calendar_before_combat_in_two_snapshots(self):
+  session=CalendarUnlockFixture();seen=[]
+  def arena(client,*args,**kwargs):
+   seen.append(first(decode(client._initial[84][0]),5))
+   return local.account_snapshot(client),dict(results=[],battles=0,error=None,crystalsSpent=0)
+  with patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),patch.object(account_updates,'operation_scope',return_value='loaned-era-unlock'),patch.dict(free_rewards.CATALOGUE,{'energy':[]}),patch.object(smart.coliseum,'run',side_effect=arena),patch.object(smart.era_arena,'run',side_effect=arena):
+   _,result=smart.run(session,dict(steps=['coliseum','eraArena'],crystalLimit=0,autoUpgrades=False,autoResources=False),lambda _:None)
+  self.assertIsNone(result['error'],result);self.assertEqual(seen,[5,5])
+  self.assertEqual(session.calls,['GetInitialData','BuyItem','ClaimDailyReward','GetInitialData'])
+  self.assertEqual(result['snapshotStats']['remoteSnapshots'],2);self.assertEqual(result['snapshotStats']['fallbacks'],0)
+  self.assertEqual(result['details']['Loaned Era calendar rewards']['claimed'],2)
  def snapshot(self,initial=None):
   session=NativeFixture();session._initial=copy.deepcopy(initial or session.initial());session._last_rpc_updates=[];snapshot=local.LocalSnapshot(session,end_only=True);snapshot.observe(profile_from_initial(session,session._initial));return session,snapshot
  def apply(self,snapshot,response):

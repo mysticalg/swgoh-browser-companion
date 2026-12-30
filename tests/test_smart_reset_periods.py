@@ -27,11 +27,11 @@ def challenge(identity,progress=0,claimed=False,expiry=0):
 
 class ResetFixture(NativeFixture):
  def __init__(self):
-  super().__init__();self.rollover=False;self.regress=False;self.renew=True;self.permanent=7;self.lose_wallet=False;self.include_reset=True
+  super().__init__();self.rollover=False;self.regress=False;self.renew=True;self.permanent=7;self.lose_wallet=False;self.include_reset=True;self.zero_expiry=False
  def initial(self):
   initial=super().initial();reset=NEXT if self.rollover else RESET
   if self.include_reset:initial[22]=[reset]
-  expiry=reset if self.renew else RESET
+  expiry=0 if self.zero_expiry else reset if self.renew else RESET
   initial[21]=[challenge('renewable-native-record',0 if self.rollover or self.regress else self.quest,self.claimed and not self.rollover and not self.regress,expiry),challenge('permanent-record',self.permanent)]
   initial[33]=[field(1,CAP)+field(3,self.counts.get(1,0))+field(4,reset)+field(5,1)]
   return initial
@@ -45,6 +45,20 @@ class ResetFixture(NativeFixture):
 
 
 class NativeDailyPeriodTests(unittest.TestCase):
+ def test_expiry_free_daily_requires_original_catalogue_identity_and_confirmed_account_reset(self):
+  before=decode(challenge('known-daily',6,True));after=decode(challenge('known-daily'))
+  start={22:[RESET],21:[challenge('known-daily'),challenge('permanent')]}
+  with patch.dict(activities.DATA['challenges'],{'known-daily':dict(type=1),'permanent':dict(type=6),'new-daily':dict(type=1)}):
+   period=NativeDailyPeriod(start,NOW)
+   self.assertTrue(period.renewed_challenge(before,after,{22:[NEXT]},RESET+1))
+   for changed,fresh,end in ((after,{22:[RESET]},RESET+1),(after,{22:[NEXT]},RESET-1),
+       (decode(challenge('known-daily',expiry=RESET)),{22:[NEXT]},RESET+1),
+       ({**after,3:[20]},{22:[NEXT]},RESET+1),({**after,1:[b'known-daily',b'known-daily']},{22:[NEXT]},RESET+1)):
+    self.assertFalse(period.renewed_challenge(before,changed,fresh,end))
+   for identity in ('permanent','new-daily','unknown'):
+    self.assertFalse(period.renewed_challenge(decode(challenge(identity,6,True)),decode(challenge(identity)),{22:[NEXT]},RESET+1))
+   duplicate=NativeDailyPeriod({22:[RESET],21:[challenge('known-daily'),challenge('known-daily')]},NOW)
+   self.assertFalse(duplicate.renewed_challenge(before,after,{22:[NEXT]},RESET+1))
  def test_only_exact_record_period_renewal_at_crossed_native_boundaries_is_admitted(self):
   period=NativeDailyPeriod({22:[RESET]},NOW)
   before=decode(challenge('any-identity',6,True,RESET));after=decode(challenge('any-identity',0,False,NEXT));fresh={22:[NEXT]}
@@ -64,11 +78,45 @@ class NativeDailyPeriodTests(unittest.TestCase):
 
 
 class ResetReconciliationTests(unittest.TestCase):
+ def test_daily_and_quest_reporting_preserves_a_confirmed_pause_without_false_failure(self):
+  session=ResetFixture()
+  @local.tracked(end_only=True)
+  def run(session):
+   account_snapshot(session)
+   held=session._smart_snapshot;held.daily_completion_requested=True;held.quest_completion_requested=True
+   held.run_report=dict(error=None,completedWithErrors=False,stageFailures=[])
+   session.rollover=True;session.server_time=RESET+1
+   session.rpc('ChallengeRpc','ClaimChallenge',field(1,'renewable-native-record'))
+  _,result=run(session)
+  self.assertIsNone(result['error']);self.assertFalse(result['completedWithErrors'])
+  self.assertTrue(result['pausedForDailyReset']);self.assertTrue(result['dailyIncomplete'])
+  self.assertFalse(result['finalDailyProof']['complete']);self.assertFalse(result['finalDailyProof']['verified'])
+  self.assertTrue(result['questSummary']['deferred']);self.assertEqual(session.calls,['GetInitialData','GetInitialData'])
  def setUp(self):
   for context in (patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),patch.object(account_updates,'operation_scope',return_value='reset-fixture'),patch.dict(activities.DATA['challenges'],{'renewable-native-record':dict(type=1,nameKey='Synthetic daily',descKey='Synthetic target {0}')})):
    context.start();self.addCleanup(context.stop)
  def tearDown(self):
   for name in ('load','save','forget','list_accounts','available'):getattr(_store,name).assert_not_called()
+
+ def test_expiry_free_daily_rollover_uses_final_native_state_and_does_not_waive_permanent_quests(self):
+  for permanent_regresses in (False,True):
+   with self.subTest(permanent_regresses=permanent_regresses):
+    session=ResetFixture();session.quest=6;session.zero_expiry=True
+    @local.tracked(end_only=True)
+    def run(session):
+     account_snapshot(session);session.rpc('ChallengeRpc','ClaimChallenge',field(1,'renewable-native-record'))
+     session.rollover=True
+     if permanent_regresses:session.permanent=0
+     return session._smart_snapshot.profile,dict(error=None)
+    profile,result=run(session)
+    self.assertEqual(session.calls,['GetInitialData','ClaimChallenge','GetInitialData'])
+    if permanent_regresses:
+     self.assertIn('challenge.progress',result['error'])
+     self.assertEqual({r['challengeId'] for r in result['reconciliationIssues']},{'permanent-record'})
+    else:
+     self.assertIsNone(result['error'],result);self.assertTrue(result['dailyReset']['nativePeriodAdvanced'])
+     self.assertEqual(profile['dailies'][0]['current'],0);self.assertFalse(profile['dailies'][0]['claimed'])
+     self.assertNotIn('reconciliationIssues',result)
 
  def test_crossed_period_final_snapshot_shows_new_incomplete_dailies_with_two_reads(self):
   session=ResetFixture();session.quest=6
@@ -97,6 +145,7 @@ class ResetReconciliationTests(unittest.TestCase):
   profile,result=run(session)
   self.assertIsNone(result['error'],result);self.assertEqual(session.calls,['GetInitialData','ClaimChallenge','GetInitialData'])
   self.assertTrue(result['dailyReset']['reachedDuringRun']);self.assertEqual(result['snapshotStats']['localUpdates'],1);self.assertEqual(result['snapshotStats']['remoteSnapshots'],2)
+  self.assertTrue(result['pausedForDailyReset'])
   self.assertEqual(profile['dailyResetAt'],NEXT);self.assertEqual(session.wallet,2000)
 
  def test_monotonic_planning_clock_stops_before_a_second_action_without_a_new_reply(self):
@@ -120,7 +169,7 @@ class ResetReconciliationTests(unittest.TestCase):
    session.rollover=True;session.server_time=RESET+1
    account_snapshot(session);self.fail('No new-day plan may continue')
   with patch.object(smart.free_rewards,'claim_all_free',side_effect=free_claim),patch.object(smart.modfarm,'run',side_effect=farm):
-   profile,result=smart.run(session,dict(steps=['free','mods'],crystalLimit=50,autoUpgrades=False,autoResources=False,autoFarming=False),publish)
+   profile,result=smart.run(session,dict(steps=['free','mods'],galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,eventsRoutine=False,shipmentRoutine=False,crystalLimit=50,autoUpgrades=False,autoResources=False,autoFarming=False),publish)
   self.assertIsNone(result['error'],result);self.assertTrue(result['stoppedForDailyReset'])
   self.assertEqual(result['rewardReceipts'],1);self.assertEqual(result['details']['Free rewards and inbox']['rewardReceipts'],1)
   self.assertEqual(result['results'],[dict(activity='Free rewards and inbox',status='finished',reason=None)])

@@ -41,12 +41,12 @@ class SmartModOverflowTests(unittest.TestCase):
   for context in (patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),patch.object(account_updates,'operation_scope',return_value='mod-overflow-fixture')):
    context.start();self.addCleanup(context.stop)
  def test_unexpected_overflow_is_counted_once_then_farming_stops_without_a_refill(self):
-  session=OverflowFixture()
+  session=OverflowFixture(stored=inbox.MOD_TARGET-1)
   @local.tracked(end_only=True)
   def run(session):
    profile,result=modfarm.run(session,dict(crystalLimit=150,maxSims=20),lambda _:None)
    self.assertEqual(len(session._smart_snapshot.overflow_mods()),1)
-   self.assertEqual(len(decode(session._initial[5][0])[13]),499)
+   self.assertEqual(len(decode(session._initial[5][0])[13]),inbox.MOD_TARGET-1)
    self.assertNotIn(16,session._initial,'Receipt projection must not invent inbox messages')
    return profile,result
   with patch.object(farming,'nodes',side_effect=nodes):_,result=run(session)
@@ -63,12 +63,12 @@ class SmartModOverflowTests(unittest.TestCase):
   self.assertIsNone(result['error']);self.assertEqual(session.calls,['GetInitialData','GetInitialData'])
   self.assertEqual(result['sims'],0);self.assertIn('storage is full',result['reason'])
  def test_farming_batch_never_exceeds_remaining_storage(self):
-  session=OverflowFixture(stored=499,overflow=False);session.stored[6]=100
+  session=OverflowFixture(stored=inbox.MOD_TARGET-1,overflow=False);session.stored[6]=100
   @local.tracked(end_only=True)
   def run(session):return modfarm.run(session,dict(crystalLimit=150,maxSims=20),lambda _:None)
   with patch.object(farming,'nodes',side_effect=nodes):_,result=run(session)
-  self.assertIsNone(result['error'],result);self.assertEqual(session.sim_counts,[1]);self.assertEqual(len(session.mods),500)
-  self.assertIn('storage is full',result['reason']);self.assertNotIn('RefreshEnergy',session.calls)
+  self.assertIsNone(result['error'],result);self.assertEqual(session.sim_counts,[1]);self.assertEqual(len(session.mods),inbox.MOD_TARGET)
+  self.assertIn('storage target',result['reason']);self.assertNotIn('RefreshEnergy',session.calls)
  def make_snapshot(self):
   session=NativeFixture();session._initial=session.initial();session._last_rpc_updates=[]
   snapshot=local.LocalSnapshot(session,end_only=True);snapshot.observe(profile_from_initial(session,session._initial))

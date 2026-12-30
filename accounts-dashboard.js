@@ -3,7 +3,7 @@ const mounted = new WeakMap();
 const TASK_TARGETS = Object.freeze({
   Quests:'questscontrols', Inventory:'inventorypanel', Characters:'collectiondrawer',
   Mods:'inventorypanel', 'Farm mods':'farmcontrols', Ships:'shipcontrols', 'Era Arena':'eraarena',
-  'Smart complete':'smartcontrols', 'Grand Arena':'grandarenacontrols', Conquest:'conquestcontrols', Events:'eventrun',
+  'Smart complete':'smartcontrols', 'Galactic War':'warlist', 'Grand Arena':'grandarenacontrols', Conquest:'conquestcontrols', Events:'eventrun',
   Dailies:'rundailies', 'Free rewards':'freeclaims', Guild:'territorycontrols',
   Farming:'farmcontrols', Shop:'shopcontrols', Bronzium:'spendally', Inbox:'inboxsection',
   Statistics:'statisticspanel', Missions:'campaigncontrols',
@@ -93,9 +93,9 @@ export function mountAccountsDashboard({dialog = globalThis.document?.querySelec
     runMetrics.hidden=!metrics;
     // simplifyCompanion must first finish wrapping connection controls itself.
     if(dialog.classList.contains('simplified')){
+      move(dialog.querySelector('#accountlink'),views||headerActions);
+      move(dialog.querySelector('#altbalancesrefresh'),views||headerActions);
       move(dialog.querySelector('#accountrefresh'),headerActions);
-      const settings=connection.querySelector('.accountactions>.helperdrawer');
-      if(settings)move(dialog.querySelector('#accountlink'),settings);
     }
     const noLog=!footer.querySelector('#operationdock');if(footer.hidden!==noLog)footer.hidden=noLog;
     remember(dialog,'data-dashboard-view',view);

@@ -87,6 +87,30 @@ class FreeStoreRequirementTests(unittest.TestCase):
   self.assertTrue(f.store_show_requirement_met(req,initial,100))
   initial[20]=[field(9,'calendar')+field(16,b'unknown')]
   self.assertFalse(f.store_show_requirement_met(req,initial,100))
+ def test_owned_edrio_unlocks_free_loaned_era_calendar_without_inventing_loans(self):
+  gate=self.item(44,id='EDRIOTWOTUBES:THREE_STAR')+field(6,99)
+  req=self.requirement(self.item(112,id='lueli_calendar_rogue_one',negate=True),gate,self.item(20,20))
+  offer=field(1,'lueli_calendar_rogue_one')+field(2,field(1,13))+field(7,1)+field(31,req)
+  initial={2:[field(3,44)],5:[field(1,field(1,'owned-edrio')+field(2,'EDRIOTWOTUBES:THREE_STAR')+field(8,3))],18:[field(1,offer)]}
+  self.assertEqual([r['key'] for r in f.plan(initial,100)],['store:lueli_calendar_rogue_one'])
+  initial[20]=[field(9,'lueli_calendar_rogue_one')+field(3,1)+field(7,b'')]
+  self.assertEqual([r['key'] for r in f.plan(initial,100)],['calendar:lueli_calendar_rogue_one:0'])
+  initial[20][0]+=field(8,1)
+  self.assertEqual(f.plan(initial,100),[])
+ def test_roster_store_gate_requires_exact_owned_definition_and_positive_all_pool(self):
+  owned=field(1,'owned-edrio')+field(2,'EDRIOTWOTUBES:THREE_STAR')+field(8,3)
+  initial={5:[field(1,owned)]}
+  gate=self.item(44,id='EDRIOTWOTUBES:THREE_STAR')+field(6,99)
+  self.assertTrue(f.store_show_requirement_met(self.requirement(gate),initial,100))
+  for raw in (self.item(44,id='EDRIOTWOTUBES:SEVEN_STAR')+field(6,99),
+              self.item(44,id='EDRIOTWOTUBES:THREE_STAR'),
+              self.item(44,id='EDRIOTWOTUBES:THREE_STAR')+field(6,1),
+              self.item(44,2,id='EDRIOTWOTUBES:THREE_STAR')+field(6,99),
+              self.item(44,id='EDRIOTWOTUBES:THREE_STAR',negate=True)+field(6,99),
+              gate+field(7,1),gate+field(6,99)):
+   self.assertFalse(f.store_show_requirement_met(self.requirement(raw),initial,100))
+  self.assertFalse(f.store_show_requirement_met(self.requirement(gate),{},100))
+  self.assertFalse(f.store_show_requirement_met(self.requirement(gate),{84:[field(8,field(1,'EDRIOTWOTUBES'))]},100))
  def test_unknown_negated_gates_and_or_are_not_admitted(self):
   self.assertFalse(f.store_show_requirement_met(self.requirement(self.item(999,negate=True)),{},100))
   self.assertFalse(f.store_show_requirement_met(field(1,2)+field(2,self.item(20,1)),{2:[field(3,85)]},100))

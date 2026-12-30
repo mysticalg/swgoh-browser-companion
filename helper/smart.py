@@ -1,15 +1,16 @@
-import refill_policy
+import refill_policy,credit_policy
 """Sequential account routines with one shared crystal allowance and visible blocked steps."""
 import gzip,json,copy
 from pathlib import Path
 from protocol import decode,first,text,account_snapshot
-import smart_snapshot
+import smart_snapshot,smart_daily_unlocks,event_first_clears
 SNAPSHOT_POLICY="start-end-v2"
-import activities,events,free_rewards,conquest,farming,shop,guild
+import activities,events,free_rewards,conquest,farming,shop,guild,war
 import legends
 import upgrades,campaigns,arena,objectives,questcombat
 import fleet,coliseum,era_arena
-import objective_resources,scavenger
+import objective_resources,scavenger,unlocks
+import smart_shipments
 import modquests,questmodlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,modfarm,modmanage,datacrons,lightspeed,questpacks,questera,questtraining,questpromotions
 import territory,grand_arena
 import territory_war_enrollment
@@ -18,12 +19,24 @@ import operation_log,energy_refills
 import job_control,smart_task_failures as task_failures
 from rewards import RewardTotals
 with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='utf8') as f:RELICS=json.load(f)
-STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','coliseum','eraArena','tb','gac','mods','datacrons','manageMods']
+STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','galacticWar','coliseum','eraArena','tb','gac','mods','datacrons','manageMods']
+
+import era_overcharge
+
+def untouched_coliseum_preflight(report):
+ """Only a blocked read before any entry, upgrade, refill or uncertain cost."""
+ return (isinstance(report,dict) and (str(report.get('error') or '').startswith('Coliseum combat preflight:')
+         or report.get('nativeEntryFallback') is True and report.get('availability')=='ineligible' and report.get('error') is None)
+         and report.get('battles')==0 and report.get('crystalsSpent')==0
+         and not any(report.get(k) for k in ('spent','upgraded','earnedScore','verificationPending',
+                  'reconciliationNeeded','spendingUncertain','costUnconfirmed','accountUnavailable'))
+         and bool(report.get('results')) and all(row.get('status')=='blocked' for row in report['results']))
+
 
 def planned_stages(steps,auto,resources,goal,farm_node):
  """Upper bound: unnecessary shipment/farming steps can be skipped."""
  n=sum(s in steps for s in ('free','quests','dailies','coliseum','events','eraArena','arena','conquest','campaigns','shop','raids','tb','gac','mods','datacrons','manageMods'))
- n+=int('ships' in steps and not(resources and goal))
+ n+=5*int('ships' in steps)+int('galacticWar' in steps and 'dailies' not in steps)
  if auto and (goal or 'quests' in steps):n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
  if auto and 'quests' in steps:n+=15
@@ -33,6 +46,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=int('farming' in steps and bool(farm_node))+int('dailies' in steps)+int('free' in steps or 'quests' in steps)+2*int('quests' in steps)
  n+=int('campaigns' in steps and ('free' in steps or 'quests' in steps))
  n+=int('campaigns' in steps and ('quests' in steps or auto))
+ n+=int(any(s in steps for s in ('coliseum','eraArena')))
  return max(1,n)
 
 def relic_plan(initial,profile,*,nodes=None,offers=None):
@@ -46,17 +60,37 @@ def relic_plan(initial,profile,*,nodes=None,offers=None):
   rows.append(dict(**target,owned=materials.get(target['id'],0),nodes=[dict(id=n['id'],cost=n['cost'],energyType=n['energyType'],name=n['name']) for n in sorted(matches,key=lambda n:(n['cost'],n['id']))],shopOffers=sum(o.get('iconId')==target['id'] for o in offers),source='Cleared farming node' if matches else 'No direct cleared farming node; check earned event/raid rewards, shop or scavenger conversion'))
  return rows
 
+def merrick_rows(initial,profile):
+ return [q for q in objectives.overview(initial,profile['serverTime']) if (q.get('characterQuest') or {}).get('base')=='GENERALMERRICK']
+
+def claim_merrick(session,profile):
+ rows=merrick_rows(session._initial,profile)
+ keys={'objective:'+q['id'] for q in rows}|{'headline:'+q['characterQuest']['blockId'] for q in rows}
+ return free_rewards.claim_all_free(session,keys=keys,enrich_result=False)
+
+def merrick_summary(initial,profile):
+ rows=merrick_rows(initial,profile)
+ return dict(total=len(rows),progressComplete=sum(bool(q.get('progressComplete') or q.get('claimed')) for q in rows),claimed=sum(bool(q.get('claimed')) for q in rows),remaining=[dict(id=q['id'],description=q['description'],current=q['current'],target=q['target'],claimBlocked=q.get('claimBlocked')) for q in rows if not q.get('claimed')])
+
 @energy_refills.configured
 @smart_snapshot.tracked(end_only=True)
 @task_failures.scoped
 @task_failures.planning
 def run(session,payload,progress):
- if set(payload)-({'steps','crystalLimit','dailyCrystalSpendingOnly','shopLimits','farmNode','relicStock','conquestShare','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','autoResources','autoFarming','prioritizeQuests','repeatQuestCombat'}|energy_refills.KEYS):raise ValueError('Unknown Smart complete setting')
+ if set(payload)-({'steps','galacticWarRoutine','coliseumRoutine','merrickRoutine','eventsRoutine','raidRoutine','shipmentRoutine','modOptions','crystalLimit','dailyCrystalSpendingOnly','shopLimits','farmNode','relicStock','conquestShare','conquestMaxBattles','conquestFeatId','conquestResume','legendGoal','autoUpgrades','upgradeCreditLimit','shipCreditLimit','dailyCreditLimit','autoResources','autoFarming','prioritizeQuests','repeatQuestCombat'}|energy_refills.KEYS):raise ValueError('Unknown Smart complete setting')
+ events_routine=event_first_clears.routine_enabled(payload)
+ coliseum_routine=payload.get('coliseumRoutine',True);merrick_routine=payload.get('merrickRoutine',True)
+ if type(coliseum_routine)!=bool or type(merrick_routine)!=bool:raise ValueError('Invalid Coliseum or Merrick routine setting')
+ gw_routine=payload.get('galacticWarRoutine',True)
+ shipment_routine=payload.get('shipmentRoutine',True)
+ if type(shipment_routine)!=bool:raise ValueError('Invalid automatic shipment setting')
+ if type(gw_routine)!=bool:raise ValueError('Invalid Galactic War routine setting')
+ mod_options=modmanage.options(payload.get('modOptions',{}))
  daily_crystals_only=payload.get('dailyCrystalSpendingOnly',False)
  if type(daily_crystals_only)!=bool:raise ValueError('Invalid daily-only crystal spending setting')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in legends.GOALS}:raise ValueError('Choose a supported Galactic Legend')
- resources=payload.get('autoResources',True)
+ resources=payload.get('autoResources',payload.get('autoFarming',False))
  if type(resources)!=bool:raise ValueError('Invalid automatic resource setting')
  auto_farming=payload.get('autoFarming',False)
  if type(auto_farming)!=bool:raise ValueError('Invalid automatic farming setting')
@@ -64,26 +98,43 @@ def run(session,payload,progress):
  if type(prioritize_quests)!=bool:raise ValueError('Invalid quest priority setting')
  repeat_combat=payload.get('repeatQuestCombat',True)
  if type(repeat_combat)!=bool:raise ValueError('Invalid quest repeat setting')
- auto=payload.get('autoUpgrades',False);upgrade_limit=payload.get('upgradeCreditLimit',0)
- if type(auto)!=bool or type(upgrade_limit)!=int or not 0<=upgrade_limit<=10**12:raise ValueError('Select a Legend goal and valid upgrade credit limit')
+ auto=payload.get('autoUpgrades',False)
+ if type(auto)!=bool:raise ValueError('Select a valid upgrade option')
+ upgrade_limit=credit_policy.validate(payload.get('upgradeCreditLimit',credit_policy.FULL if auto or resources or merrick_routine else 0),1)
+ daily_limit=credit_policy.validate(payload.get('dailyCreditLimit',credit_policy.FULL),1)
  steps=payload.get('steps',STEPS);budget=payload.get('crystalLimit',0);stock=payload.get('relicStock',100);share=payload.get('conquestShare',50)
+ raid_routine=payload.get('raidRoutine','raids' in steps)
+ if type(raid_routine) is not bool:raise ValueError('Choose a valid automatic raid setting')
+ conquest_maximum=payload.get('conquestMaxBattles',500)
+ conquest_focus=payload.get('conquestFeatId');conquest_resume=payload.get('conquestResume',True)
+ if conquest_focus is not None and not isinstance(conquest_focus,str) or type(conquest_resume) is not bool:raise ValueError('Choose valid Conquest continuation settings')
+ if type(conquest_maximum) is not int or not 1<=conquest_maximum<=500:raise ValueError('Choose 1–500 Conquest battles per Smart run')
  if not isinstance(steps,list) or any(s not in STEPS for s in steps) or len(set(steps))!=len(steps):raise ValueError('Choose supported Smart complete activities')
+ # Standard Smart always covers GW, including older callers with saved exclusions.
+ steps=list(dict.fromkeys([*steps,*(['galacticWar'] if gw_routine else []),*(['coliseum'] if coliseum_routine else []),*(['events'] if events_routine else []),*(['raids'] if raid_routine else [])]))
+ focused_conquest_only=conquest_focus is not None and set(steps)<={'free','conquest'}
+ coliseum_auto=auto or coliseum_routine
  if energy_refills.enabled() and 'quests' in steps:prioritize_quests=True
  if type(budget)!=int or not 0<=budget<=100000 or type(stock)!=int or not 0<=stock<=10000 or type(share)!=int or not 0<=share<=100:raise ValueError('Invalid crystal limit, Conquest share or relic stock target')
- limits=payload.get('shopLimits',{})
- if not isinstance(limits,dict) or any(not str(k).isdigit() or int(k) in (3,13) or int(k) not in shop.CURRENCIES.values() or type(v)!=int or not 0<=v<=10**12 for k,v in limits.items()):raise ValueError('Invalid shop currency limits')
- ship_limit=payload.get('shipCreditLimit',0)
- if type(ship_limit)!=int or not 0<=ship_limit<=10**12:raise ValueError('Invalid ship building material limit')
+ limits=credit_policy.shop_limits(payload.get('shopLimits',{}),shop.CURRENCIES.values(),defaults='shopLimits' not in payload)
+ if gw_routine or 'shopLimits' not in payload:limits['14']=credit_policy.FULL
+ ship_limit=credit_policy.validate(payload.get('shipCreditLimit',credit_policy.FULL),19)
  profile=account_snapshot(session)
+ if conquest_focus is not None and len([f for f in conquest.overview(session._initial).get('feats',[]) if f['id']==conquest_focus])!=1:raise ValueError('Choose one currently saved Conquest feat')
  local_snapshot=getattr(session,'_smart_snapshot',None)
- if local_snapshot is not None:local_snapshot.daily_completion_requested=getattr(local_snapshot,'daily_completion_requested',False) or 'dailies' in steps
+ if local_snapshot is not None:
+  if not hasattr(local_snapshot,'practice_steps'):
+   local_snapshot.practice_steps=tuple(s for s in ('ships','galacticWar') if s in steps or s=='galacticWar' and 'dailies' in steps)
+  local_snapshot.mod_cleanup_requested=getattr(local_snapshot,'mod_cleanup_requested',False) or 'manageMods' in steps
+  local_snapshot.daily_completion_requested=getattr(local_snapshot,'daily_completion_requested',False) or 'dailies' in steps
+  local_snapshot.quest_completion_requested=getattr(local_snapshot,'quest_completion_requested',False) or 'quests' in steps
+ if local_snapshot is not None:local_snapshot.event_clear_selected=getattr(local_snapshot,'event_clear_selected',False) or 'events' in steps
  if local_snapshot is not None and not hasattr(local_snapshot,'coliseum_selected'):local_snapshot.coliseum_selected='coliseum' in steps
- if resources:
-  if 'shipCreditLimit' not in payload:ship_limit=farming.balance(profile,19)
-  limits={**objective_resources.limits(profile,budget),**limits}
- if auto and resources and 'upgradeCreditLimit' not in payload:upgrade_limit=farming.balance(profile,1)
  spent=0;results=[];details={};totals=RewardTotals();error=None;failures=[];attention_errors=[];quarantined_tasks=[]
  failure_run=session._smart_task_failure_run;failure_owner=object()
+ nested_quest_pass=bool(failure_run.frames)
+ if local_snapshot is not None and not nested_quest_pass:local_snapshot.episode_rewards_requested=True
+ if not nested_quest_pass:failure_run.smart_steps=frozenset(steps)
  failure_run.continue_after_attention=True
  if local_snapshot is not None:local_snapshot.continue_after_attention=True
  if profile.get('level',85)<85 and any(step in steps for step in ('quests','campaigns')):
@@ -100,18 +151,29 @@ def run(session,payload,progress):
   progress(report)
  def observe(value):failure_run.observe(value,failure_owner);op.observe(value)
  def allowance():return 0 if daily_crystals_only else min(max(0,budget-spent),farming.balance(profile,2))
- def upgrade_allowance():
-  used=sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict))
-  return max(0,min(farming.balance(profile,1),upgrade_limit-used))
+ def upgrade_spent():
+  return sum(task_failures.amount(r.get('creditsSpent')) for r in details.values() if isinstance(r,dict))
+ def upgrade_allowance(extra=0):
+  return credit_policy.remaining(upgrade_limit,profile,1,upgrade_spent()+extra)
+ def upgrade_budget(reserve=0):
+  if upgrade_limit==credit_policy.FULL and not reserve:return credit_policy.FULL
+  return max(0,upgrade_allowance()-reserve)
+ def ship_spent():
+  return sum(max(task_failures.amount(r.get('shipCreditsSpent')),task_failures.amount(r.get('shipMaterialsSpent'))) for r in details.values() if isinstance(r,dict))
  def ship_allowance():
-  if 'shipCreditLimit' not in payload:return farming.balance(profile,19)
-  used=0
-  for result in details.values():
-   if not isinstance(result,dict):continue
-   used+=max(result.get('shipCreditsSpent',0),result.get('shipMaterialsSpent',0))
-   costs=result.get('spent',{})
-   if isinstance(costs,dict):used+=costs.get(19,costs.get('19',0))
-  return max(0,min(farming.balance(profile,19),ship_limit-used))
+  return credit_policy.remaining(ship_limit,profile,19,ship_spent())
+ def ship_budget():
+  return credit_policy.FULL if ship_limit==credit_policy.FULL else ship_allowance()
+ def store_budgets(include_gw=False):
+  budgets=credit_policy.shop_remaining(limits,details,energy_refills.shopping_allowance(allowance()))
+  if not include_gw:budgets['14']=0
+  return budgets
+ def quest_shipments():
+  available=credit_policy.remaining(store_budgets().get('1',0),profile,1)
+  return questshipments.run(session,dict(creditLimit=max(0,min(available,upgrade_allowance())-modquests.credit_reserve(session._initial,profile))),observe)
+ def guild_purchases():
+  cap=store_budgets().get('17',0)
+  return queststores.run(session,dict(tokenLimit=cap) if 'shopLimits' in payload else {},observe)
  def campaign_state():
   return (profile.get('level'),tuple(sorted((u.get('definition',''),u.get('level',0),u.get('stars',0),u.get('gear',0),u.get('relic',0)) for u in profile.get('roster',[]))))
  held_guild=decode(first(getattr(session,'_initial',{}),40,b''))
@@ -164,7 +226,17 @@ def run(session,payload,progress):
    if local_snapshot is not None and local_snapshot.end_only and not local_snapshot.valid:
     error=local_snapshot.stop_reason or 'Local state needs the final account update'
     raise smart_snapshot.LocalStateUnavailable(error)
-   problem=result.get('error');results.append(dict(activity=label,status='needs attention' if problem or uncertain or result.get('completedWithErrors') else 'finished',reason=problem or ('Some tasks failed; see stageFailures' if nested else None)))
+   problem=result.get('error');items=result.get('results') or []
+   blocked=bool(items) and all(row.get('status') in ('blocked','skipped','official battle required','handled by Grand Arena') for row in items)
+   waiting=bool(items) and all(row.get('status')=='waiting' for row in items)
+   status='needs attention' if problem or uncertain or result.get('completedWithErrors') else 'blocked' if blocked else 'waiting' if waiting else 'incomplete' if result.get('complete') is False else 'finished'
+   reason=problem or ('Some tasks failed. See the task warnings.' if nested else None)
+   if not reason and label=='Eligible events' and result.get('eventSummary'):
+    info=result['eventSummary']
+    reason=f"{info['simulated']} verified SIMs, {info['needsClear']} need a clear, {info['capped']} at the daily cap, {info['locked']} locked."
+    if not info['simulated'] and status=='finished':status='incomplete' if info['attempted'] else 'waiting'
+   if not reason and (blocked or waiting):reason=next((row.get('reason') for row in items if row.get('reason')),None)
+   results.append(dict(activity=label,status=status,reason=reason))
    if observed and (observed['recoverable'] or observed['accountUnavailable']):
     if observed['accountUnavailable']:error=observed['reason']
    elif problem and label=='Free rewards and inbox' and problem.startswith('A request could not be confirmed.') and not uncertain:
@@ -212,11 +284,11 @@ def run(session,payload,progress):
    operation_log.emit(message,'warning')
    results.append(dict(activity=label,status='failed',reason=message))
   emit(label)
- def daily_calls():
+ def daily_calls(*,after_progress=False):
   nonlocal profile
   rows=[];daily_spent=0;daily_credits=0;daily_error=None;daily_totals=RewardTotals();daily_sims=0;daily_attention=[]
   def remaining_allowance():return min(max(0,budget-spent-daily_spent),farming.balance(profile,2))
-  def remaining_credits():return max(0,min(farming.balance(profile,1),upgrade_limit-daily_credits-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict))))
+  def remaining_credits():return upgrade_allowance(daily_credits)
   def _run_daily(label,callback,simulation=False,upgrade=False,training_attempt=None):
    nonlocal profile,daily_spent,daily_credits,daily_error,daily_sims
    job_control.checkpoint();observe(dict(current='Dailies first · '+label,crystalsSpent=daily_spent,sims=daily_sims,running=True))
@@ -228,7 +300,7 @@ def run(session,payload,progress):
                 and rejected.get('unitFingerprint')==training_attempt.fingerprint and rejected.get('base')==training_attempt.base)
    if blocked:
     training_attempt.failure._training_rejection=rejected
-    meaning='RECORDNOTFOUND' if rejected['serverCode']==32 else 'request rejected'
+    meaning='RECORDNOTFOUND' if rejected['serverCode']==32 else f"server code {rejected['serverCode']}"
     rows.append(dict(activity=label,status='blocked candidate',reason=rejected['name']+' training: '+meaning+'; candidate excluded for this run',rejectedAction=rejected,creditsSpent=0))
    else:rows.extend(result.get('results',[]))
    reported=result.get('crystalsSpent',result.get('spent',0) if simulation else 0)
@@ -319,7 +391,8 @@ def run(session,payload,progress):
      reason='No eligible owned training droids or gear slot fits the remaining upgrade credit limit'
      if kind=='level' and rejected_bases(session):
       blocked=next(row['rejectedAction'] for row in reversed(rows) if row.get('rejectedAction'))
-      daily_error='No eligible alternative daily training candidate remains after '+blocked['name']+' training to level '+str(blocked['target'])+' (RECORDNOTFOUND); stopped without retrying'
+      meaning='RECORDNOTFOUND' if blocked['serverCode']==32 else f"server code {blocked['serverCode']}"
+      daily_error=f"No eligible alternative daily training candidate remains after {blocked['name']} training to level {blocked['target']} ({meaning}). Stopped without retrying."
       reason=daily_error
      rows.append(dict(activity=label,status='blocked',reason=reason));break
     *_,req,quote=min(choices,key=lambda row:row[:2]);before_daily=activities.remaining(profile,fragment)
@@ -328,7 +401,7 @@ def run(session,payload,progress):
      with training_scope(session,quote,daily['id']) as attempt:outcome=run_daily(label,callback,upgrade=True,training_attempt=attempt)
      if outcome.get('blockedTrainingCandidate'):
       if len(rejected_bases(session))>=3:
-       daily_error='Three distinct daily training candidates returned RECORDNOTFOUND; stopped without retrying';break
+       daily_error='Three distinct daily training candidates were rejected. Stopped without retrying.';break
       continue
     else:outcome=run_daily(label,callback,upgrade=True)
     if activities.remaining(profile,fragment)>=before_daily:
@@ -369,7 +442,13 @@ def run(session,payload,progress):
     daily_error='Daily mission counter did not advance; stopped without retrying'
     rows.append(dict(activity='Daily mission target',status='unverified',reason=daily_error));break
   record_daily_attention()
-  run_daily('shipments and remaining energy',lambda:activities.run_resource_dailies(session))
+  # A standalone Complete Quests pass shares its credit cap across upgrade
+  # and shipment costs. Top-level Smart uses separate per-account caps.
+  shipment_cap=credit_policy.after_spending(daily_limit,sum(row.get('dailyShipmentCreditsSpent',0) for row in details.values()))
+  if nested_quest_pass:
+   shipment_cap=min(remaining_credits(),credit_policy.remaining(daily_limit,profile,1))
+  shipment_result=run_daily('shipments and remaining energy',lambda:activities.run_resource_dailies(session) if shipment_cap==credit_policy.FULL else activities.run_resource_dailies(session,credit_limit=shipment_cap))
+  shipment_spent=sum(task_failures.amount(row.get('credits')) for row in shipment_result.get('results',[]) if row.get('activity')=='Shipments')
   run_daily('challenge battles',lambda:activities.run_challenge_dailies(session))
   # Era Arena also satisfies the either-Era-or-Fleet daily. Use only the
   # outstanding daily attempts here; the selected optional Arena stage may
@@ -377,48 +456,127 @@ def run(session,payload,progress):
   era_needed=max([0]+[d['target']-d['current'] for d in profile.get('dailies',[]) if not d.get('claimed') and d['target']>d['current'] and 'era arena' in d.get('description','').lower()])
   if not daily_error and era_needed:run_daily('Era Arena daily',lambda:era_arena.daily(session,observe,crystal_limit=remaining_allowance()))
   def coliseum_daily(session):
-   if 'coliseum' in steps:return coliseum.daily(session,auto_upgrades=auto,progress=observe,crystal_limit=remaining_allowance())
+   if coliseum_routine:
+    if activities.remaining(profile,'coliseum_battle')<=0:return profile,dict(results=[],battles=0,crystalsSpent=0,error=None)
+    return coliseum.run(session,dict(maxBattles=1,autoUpgrades=coliseum_auto),observe)
+   if 'coliseum' in steps:
+    fresh,report=coliseum.daily(session,auto_upgrades=auto,progress=observe,crystal_limit=remaining_allowance())
+    # A zero-cost metadata preflight is an eligibility block. The selected
+    # Coliseum stage and final daily proof still determine the outcome.
+    if untouched_coliseum_preflight(report):
+     report=dict(report,preflightBlocked=report['error'],error=None)
+    return fresh,report
    return activities.run_coliseum_daily(session)
-  for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',coliseum_daily),('Galactic War daily',activities.run_galactic_war_daily)):
+  def galactic_war(session):
+   if 'galacticWar' in steps:return war.automatic(session,observe,include_daily=True)
+   return activities.run_galactic_war_daily(session)
+  for label,callback in (('Fleet Arena daily',activities.run_arena_daily),('Coliseum daily',coliseum_daily),('Galactic War daily',galactic_war)):
    run_daily(label,lambda callback=callback:callback(session))
   if not daily_error:run_daily('claim completed dailies',lambda:free_rewards.claim_all_free(session))
-  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,sims=daily_sims,error='; '.join(daily_attention) or daily_error,
+  return profile,dict(results=rows,crystalsSpent=daily_spent,creditsSpent=daily_credits,dailyShipmentCreditsSpent=shipment_spent,sims=daily_sims,error='; '.join(daily_attention) or daily_error,
                       blockedTrainingCandidates=[row['rejectedAction'] for row in rows if row.get('rejectedAction')],**daily_totals.snapshot())
  # Opt-in can close while long daily/quest work is running. This free signup
  # uses native event/map status and its exact phase deadline, then dailies keep
  # their priority over all other optional account mutations.
  if guild_signup:stage('Territory War signup',lambda:territory_war_enrollment.run(session,{},observe),key='territory-war-signup')
+ if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},observe))
+ if (not error and not focused_conquest_only and any(s in steps for s in ('free','quests','dailies','coliseum','eraArena'))
+     and era_overcharge.has_work(session._initial,profile,auto or coliseum_routine)):
+  stage('Era rewards before battles',lambda:era_overcharge.run(session,dict(apply=auto or coliseum_routine),observe),key='era-overcharge')
+ if not error and 'raids' in steps:
+  import guild_raid_battles
+  stage('Free raid attempts and saved scores',lambda:guild_raid_battles.run(session,dict(maxAttempts=5),observe))
+  stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},observe))
+ daily_checked_level=profile.get('level',85)
  if not error and 'dailies' in steps:stage('Daily objectives first',daily_calls,key='daily-first')
+ elif not error and 'galacticWar' in steps:stage('Galactic War',lambda:war.automatic(session,observe,include_daily=True),key='galactic-war')
+ if not error and (gw_routine or 'shop' in steps) and credit_policy.remaining(limits.get('14',0),profile,14)>0:
+  stage('Needed Galactic War shards and blueprints',lambda:shop.buy(session,dict(limits={'14':store_budgets(include_gw=True).get('14',0)}),observe,needs=objective_resources.galactic_war_needs(session._initial,profile)))
+ if not error and shipment_routine and not nested_quest_pass:
+  stage('Arena shards and low-balance shipment resources',lambda:smart_shipments.run(session,{},observe))
+ if not error and auto and 'conquest' in steps:
+  import conquest_blind
+  if conquest_blind.has_work(session._initial):
+   def prepare_conquest_feats():
+    availability=conquest.smart_availability(session,profile)
+    if availability['available']:
+     q=conquest.overview(session._initial)
+     if conquest_focus is not None:q=dict(q,feats=[f for f in q['feats'] if f['id']==conquest_focus])
+     return conquest_blind.prepare(session,profile,upgrade_budget(),observe,quote=q,fund_credits=True)
+    return profile,dict(results=[dict(activity='Conquest feat preparation',status='skipped',reason=availability['reason'])],creditsSpent=0,error=None)
+   stage('Conquest feat ability preparation',prepare_conquest_feats)
+ if not error and auto and 'quests' in steps:
+  stage('Unlock owned-shard character quest actors',lambda:unlocks.unlock_available(session,observe,bases=objective_resources.combat_unlock_targets(session._initial,profile),credit_limit=upgrade_budget(),ship_limit=ship_budget()))
+ if not error and 'gac' in steps:stage('Grand Arena setup and attack quests',lambda:grand_arena.automatic(session,{},observe))
+ if not error and any(s in steps for s in ('coliseum','eraArena')):
+  calendar_keys=free_rewards.loaned_era_calendar_keys(session._initial,profile['serverTime'])
+  if calendar_keys:
+   stage('Loaned Era calendar rewards',lambda:free_rewards.claim_all_free(session,keys=calendar_keys),key='loaned-era-calendar')
+ if not error and merrick_routine and merrick_rows(session._initial,profile):
+  stage('Merrick ready quest characters',lambda:unlocks.unlock_available(session,observe,bases=objective_resources.combat_unlock_targets(session._initial,profile,'GENERALMERRICK'),credit_limit=upgrade_budget(),ship_limit=ship_budget()))
+  if not error:stage('Merrick owned Era upgrades',lambda:questera.run(session,dict(characterBase='GENERALMERRICK'),observe))
+ if (not error and not focused_conquest_only and any(s in steps for s in ('free','quests','dailies','coliseum','eraArena'))
+     and era_overcharge.has_work(session._initial,profile,auto or coliseum_routine)):
+  stage('Era rewards and Overcharge stats',lambda:era_overcharge.run(session,dict(apply=auto or coliseum_routine),observe),key='era-overcharge')
  if not error and 'coliseum' in steps:
   def run_coliseum_with_fallback():
-   value=coliseum.run(session,dict(maxBattles=15,autoUpgrades=auto),observe)
+   pending=getattr(session,'_coliseum_pending',[])
+   if pending and all(item.get('report',{}).get('verificationPending') and not item['report'].get('error') for item in pending):
+    return profile,dict(results=[dict(activity='Coliseum score combat',status='waiting',
+        reason='Daily participation was accepted; waiting for the final saved-account check')],battles=0,crystalsSpent=0,error=None)
+   value=coliseum.run(session,dict(maxBattles=15,autoUpgrades=coliseum_auto),observe)
    profile_now,report=value[:2]
    # Proper combat is preferred, but a metadata/segment qualification drift
    # occurs before BattleStart and therefore cannot have consumed an attempt.
    # Fall back to the proven native score-entry path instead of turning the
    # entire Smart run into a blocked account.
-   if (isinstance(report,dict) and isinstance(report.get('error'),str)
-       and report['error'].startswith('Coliseum combat preflight:')
-       and not report.get('battles')):
+   if untouched_coliseum_preflight(report):
     profile_now, fallback=coliseum.run(session,dict(maxBattles=1,properCombat=False),observe)
     fallback=dict(fallback);fallback['properCombatFallback']=True
     fallback.setdefault('results',[]).insert(0,dict(activity='Coliseum proper combat',status='fallback',
-     reason='Current native metadata is not qualified; used the native score-entry route without consuming a prior attempt'))
+     reason=('Shared loaned Era level is zero; used the native client-reported participation route without inventing unit levels'
+       if report.get('nativeEntryFallback') and report.get('nativeEntryFallbackReason')!='boss-unavailable'
+       else 'Local combat support is unavailable for the current boss or metadata; used the native client-reported participation route without consuming a prior attempt')))
     return profile_now,fallback
    return value
   stage('Coliseum free battles and Era upgrades',run_coliseum_with_fallback)
- if not error and 'manageMods' in steps:stage('Stored and mailbox mods',lambda:modmanage.run(session,{},observe))
+ if not error and merrick_routine and merrick_rows(session._initial,profile):
+  stage('Merrick supported quest battles',lambda:questcombat.run(session,dict(characterBase='GENERALMERRICK',maxBattles=100,crystalLimit=allowance()),observe))
+  if not error:stage('Merrick earned quest rewards',lambda:claim_merrick(session,profile))
+ # Per-account ceilings cover the whole Smart run, including newly received mods.
+ mod_state=None;mod_done=False
+ def manage_mods():
+  nonlocal mod_state,mod_done
+  configured=dict(equipBest=True,maxUnits=500,maxClaims=500) | mod_options
+  previous=details.get('Stored and mailbox mods',{})
+  for key,field,default in (('maxUnits','equipActions',500),('maxClaims','mailClaimed',500),('maxSold','sold',500),('maxReveals','revealSteps',100)):
+   configured[key]=max(0,configured.get(key,default)-previous.get(field,0))
+  remaining=max(0,configured.get('revealCreditLimit',0)-previous.get('creditsSpent',0))
+  reserve=modquests.credit_reserve(session._initial,profile) if auto and remaining and upgrade_allowance()>0 else 0
+  configured['revealCreditLimit']=min(remaining,max(0,upgrade_allowance()-reserve)) if auto else 0
+  updated,outcome=modmanage.run(session,configured,observe)
+  mod_done=not outcome.get('error')
+  if mod_done:mod_state=modmanage.state_key(session._initial)
+  return updated,outcome
+ if not error and 'manageMods' in steps:stage('Stored and mailbox mods',manage_mods)
  if not error and 'free' in steps and 'dailies' not in steps:stage('Free rewards and inbox',lambda:free_rewards.claim_all_free(session),key='free-rewards')
- if not error and auto and (goal or 'quests' in steps):stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
+ if not error and auto and (goal or 'quests' in steps):
+  # A nested quest pass must not spend another token or retry a failed use.
+  failure_run.lightspeed_checked=True
+  stage('Owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
  if not error and auto and 'quests' in steps:stage('Owned-material Era level quests',lambda:questera.run(session,{},observe))
  if not error and auto and 'quests' in steps:stage('Owned-material training lessons',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),observe))
  if not error and auto and 'quests' in steps:stage('Owned-shard promotion lessons',lambda:questpromotions.run(session,{},observe))
  if not error and auto and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
   stage('Owned-material gear investments',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),observe))
+ # Activate eligible ships before checking fleet readiness. Requote after
+ # quest rewards and the selected store purchases in the later Fleet pass.
+ if not error and 'ships' in steps and fleet.ready(session._initial,profile):
+  stage('Activate ships from owned blueprints',lambda:fleet.run(session,dict(shipCreditLimit=ship_budget()),observe,activations_only=True),key='fleet-upgrades')
  # Campaign unlocks come before repeated quest battles or optional farms.
  # Each alt uses its own native star ratings; low-level SIMs yield back to
  # the clear queue after a level-up instead of draining energy until level 85.
- if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=1000,maxSims=1000),observe),key='campaign-clears')
+ if not error and 'campaigns' in steps:stage('Campaign three-star clears',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=1000,maxSims=0 if 'quests' in steps else 1000),observe),key='campaign-clears')
  campaign_checked_state=campaign_state()
  campaign_changes=details.get('Campaign three-star clears',{})
  if not error and (campaign_changes.get('sims') or campaign_changes.get('battlesStarted')) and ('free' in steps or 'quests' in steps):
@@ -432,35 +590,31 @@ def run(session,payload,progress):
   stage('Quest-first completion',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),observe),key='quest-completion')
   quests_completed_first=True
   if not error and auto and (goal or 'quests' in steps):
-   credit_cap=upgrade_allowance()
-   credit_cap=max(0,credit_cap-(modquests.credit_reserve(session._initial,profile) if resources and 'quests' in steps else 0))
+   credit_cap=upgrade_budget(modquests.credit_reserve(session._initial,profile) if resources and 'quests' in steps else 0)
    stage('Apply available objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=credit_cap),observe))
    if not error and 'quests' in steps:
     stage('Quest progress after upgrades',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0,autoUpgrades=False,autoResources=False,prioritizeQuests=True,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),observe),key='quest-completion')
  if not error and resources and 'quests' in steps:
   stage('Data-card quests',lambda:questpacks.run(session,dict(maxCards=100 if repeat_combat else 1),observe))
  if not error and resources and 'quests' in steps:
-  stage('Shipment purchase quests',lambda:questshipments.run(session,dict(creditLimit=max(0,farming.balance(profile,1)-modquests.credit_reserve(session._initial,profile))),observe))
+  stage('Shipment purchase quests',quest_shipments)
  if not error and resources and 'quests' in steps and queststores.plans(session._initial,profile):
-  stage('Guild Store spending quests',lambda:queststores.run(session,{},observe))
+  stage('Guild Store spending quests',guild_purchases)
  if not error and auto and (goal or 'quests' in steps) and (not prioritize_quests or energy_refills.current() is not None):
   if resources:
    needed=objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps)
-   stage('Objective scavenger materials',lambda:scavenger.run(session,needed,observe))
-   if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,energy_refills.shopping_allowance(allowance()))),observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
+   stage('Objective scavenger materials',lambda:scavenger.run(session,needed,observe,credit_limit=upgrade_allowance()))
+   if not error and needed:stage('Required objective shipments',lambda:shop.buy(session,dict(limits=store_budgets()),observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)))
   if not error and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
    stage('Gear investments after resource preparation',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),observe))
-  if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,upgrade_allowance()-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),observe))
- if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_allowance()),observe))
+  if auto and not error:stage('Legend prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=upgrade_budget(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)),observe))
+ if not error and auto and 'quests' in steps:stage('Ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_budget()),observe))
  if not error and auto and 'quests' in steps:
-  used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
-  stage('Ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile))),observe))
+  stage('Ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,upgrade_allowance()-modquests.credit_reserve(session._initial,profile))),observe))
  if not error and auto and 'quests' in steps:
-  used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
-  stage('Gear action quests',lambda:questgear.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile))),observe))
+  stage('Gear action quests',lambda:questgear.run(session,dict(creditLimit=max(0,upgrade_allowance()-modquests.credit_reserve(session._initial,profile))),observe))
  if not error and auto and 'quests' in steps:
-  used_credits=sum(result.get('creditsSpent',0) for result in details.values() if isinstance(result,dict))
-  stage('Owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-used_credits)-modquests.credit_reserve(session._initial,profile)),shipCreditLimit=ship_allowance()),observe))
+  stage('Owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,upgrade_allowance()-modquests.credit_reserve(session._initial,profile)),shipCreditLimit=ship_allowance()),observe))
   if not error and details.get('Owned-shard collection quests',{}).get('unlocked'):
    stage('Training newly unlocked quest characters',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),observe))
    if not error:stage('Promoting newly unlocked quest characters',lambda:questpromotions.run(session,{},observe))
@@ -469,15 +623,23 @@ def run(session,payload,progress):
  # Quest XP and newly acquired/upgraded units can open modes or make a squad
  # eligible after the initial scan. Resume before optional farming consumes
  # the remaining energy, with the same account's remaining run limits.
- if not error and 'campaigns' in steps and campaign_state()!=campaign_checked_state:
+ if not error and 'campaigns' in steps and (campaign_state()!=campaign_checked_state or 'quests' in steps and profile.get('level',85)<85):
   previous=details.get('Campaign three-star clears',{});battles_left=max(0,1000-previous.get('battlesStarted',0));sims_left=max(0,1000-previous.get('sims',0))
   if battles_left and sims_left:
    stage('Campaign clears after quest and roster progress',lambda:campaigns.priority_run(session,dict(crystalLimit=allowance(),maxBattles=battles_left,maxSims=sims_left),observe),key='campaign-clears')
- if not error and 'ships' in steps and not (resources and goal):
-  fleet_limits=dict(limits);fleet_limits['2']=min(fleet_limits.get('2',0),energy_refills.shopping_allowance(allowance()))
-  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_allowance(),shopLimits=fleet_limits),observe))
+ if not error and 'ships' in steps:
+  stage('Ship blueprints and upgrades',lambda:fleet.run(session,dict(shipCreditLimit=ship_budget(),shopLimits=store_budgets()),observe),key='fleet-upgrades')
+ # The Ships step must bootstrap SIM eligibility even when the separate
+ # Campaigns step is off. Use stored Fleet energy, with no extra refills.
+ fleet_battles=sum(details.get(label,{}).get('battlesStarted',0) for label in ('Campaign three-star clears','Campaign clears after quest and roster progress'))
+ if not error and 'ships' in steps and fleet_battles<1000 and fleet.pending_clears(session._initial):
+  stage('Fleet three-star clears',lambda:fleet.clear_missions(session,dict(crystalLimit=0,maxBattles=1000-fleet_battles),observe),key='fleet-clears')
+ event_checked_state=None
+ if not error and 'events' in steps and event_first_clears.pending(session):
+  stage('Newly eligible free event first clears',lambda:event_first_clears.run(session,observe),key='event-first-clears')
  if not error and 'events' in steps:stage('Eligible events',lambda:events.run_events(session,authentic_only=True))
- if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.run(session,dict(maxBattles=5),observe))
+ if 'events' in steps:event_checked_state=event_first_clears._roster_signature(session._initial)
+ if not error and 'eraArena' in steps:stage('Era Arena free attempts',lambda:era_arena.optional(session,profile,observe))
  if not error and 'arena' in steps:stage('Squad and Fleet Arena',lambda:arena.run(session,dict(maxBattles=5),observe))
  if not error and goal and (not prioritize_quests or energy_refills.current() is not None):
   plan,candidates=legends.priorities(session._initial,profile,goal);details['Galactic Legend goal']=dict(results=[dict(activity=r['name'],status='complete' if r['met'] else r['next'],reason=f"{r['current']} / {r['target']} {r['kind']}") for r in plan['requirements']])
@@ -490,47 +652,62 @@ def run(session,payload,progress):
   results.append(dict(activity=plan['name']+' goal',status='unlocked' if plan['unlocked'] else 'in progress',reason=f"{plan['met']} / {plan['total']} prerequisites met. Remaining upgrades and locked journey tiers are shown in the goal panel."))
  if not error and auto_farming and resources and (goal or 'quests' in steps) and (not prioritize_quests or energy_refills.current() is not None):
   stage('Required materials farming',lambda:objective_resources.farm(session,goal,allowance(),observe,include_quests='quests' in steps))
-  if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps),observe))
+  if not error:stage('Objective scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests='quests' in steps),observe,credit_limit=upgrade_allowance()))
   if not error and auto and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
    stage('Gear investments after farming',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),observe))
-  if not error and auto:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=max(0,upgrade_allowance()-(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0))),observe))
- if not error and auto and 'quests' in steps:stage('Mod enhancement quests',lambda:questmodlevels.run(session,dict(creditLimit=max(0,min(farming.balance(profile,1),upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))-modquests.credit_reserve(session._initial,profile))),observe,enrich_result=False))
- if not error and auto and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,dict(creditLimit=max(0,upgrade_limit-sum(r.get('creditsSpent',0) for r in details.values() if isinstance(r,dict)))),observe))
+  if not error and auto:stage('Apply acquired objective upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=upgrade_budget(modquests.credit_reserve(session._initial,profile) if 'quests' in steps else 0)),observe))
+ if not error and auto and 'quests' in steps:stage('Mod enhancement quests',lambda:questmodlevels.run(session,dict(creditLimit=max(0,upgrade_allowance()-modquests.credit_reserve(session._initial,profile))),observe,enrich_result=False))
+ if not error and auto and 'quests' in steps:stage('Mod slicing quest upgrades',lambda:modquests.run(session,dict(creditLimit=upgrade_allowance()),observe))
  if not error and 'conquest' in steps:
   conquest_budget=min(allowance(),budget*share//100)
   def conquest_calls():
    availability=conquest.smart_availability(session,profile)
-   if availability['available']:return conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=500),observe,'run')
+   if availability['available']:return conquest.execute(session,dict(crystalLimit=conquest_budget,maxBattles=conquest_maximum,autoPrepareFeats=auto,autoFundCredits=auto,prepareCreditLimit=upgrade_budget() if auto else 0,**({'featId':conquest_focus} if conquest_focus is not None else {})),observe,'run')
    return profile,dict(results=[dict(activity='Conquest',status='skipped',reason=availability['reason'])])
   stage('Conquest',conquest_calls)
  if not error and auto_farming and 'farming' in steps and payload.get('farmNode') and (not (prioritize_quests and 'quests' in steps) or energy_refills.current() is not None):
   stage('Selected farming target',lambda:farming.run(session,dict(nodeId=payload['farmNode'],crystalLimit=allowance(),maxSims=1000),observe))
  elif not error and 'farming' in steps and prioritize_quests and 'quests' in steps and energy_refills.current() is None:results.append(dict(activity='Selected farming target',status='skipped',reason='Quest priority is enabled; farming is disabled for this run'))
  elif not error and 'farming' in steps:results.append(dict(activity='Selected farming target',status='skipped' if not auto_farming else 'not configured',reason='Energy farming is disabled for this run' if not auto_farming else 'Choose a cleared node under Farming'))
+ # Explicit farms and prerequisites keep priority. The Fleet step spends
+ # only remaining fleet energy, even with general material farming disabled.
+ if not error and 'ships' in steps and not details.get('Fleet three-star clears',{}).get('error'):
+  stage('Fleet energy and blueprints',lambda:fleet.spend_energy(session,observe),key='fleet-energy')
+  if not error and not failure_run.quarantined and not details.get('Fleet energy and blueprints',{}).get('error') and fleet.ready(session._initial,profile):
+   stage('Activate ships after farming',lambda:fleet.run(session,dict(shipCreditLimit=ship_budget()),observe,activations_only=True),key='fleet-upgrades')
+ if not error and 'dailies' in steps and profile.get('level',85)>daily_checked_level:
+  def unlocked_dailies():
+   nonlocal profile
+   profile=smart_daily_unlocks.refresh(session,daily_checked_level)
+   return daily_calls(after_progress=True)
+  stage('Dailies unlocked by level progress',unlocked_dailies,key='daily-unlocks')
  if not error and 'dailies' in steps:stage('Final daily reward pickup',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and 'shop' in steps and not (prioritize_quests and 'quests' in steps):
-  fleet_spend=details.get('Ship blueprints and upgrades',{}).get('spent',{})
-  shop_limits={k:max(0,v-fleet_spend.get(int(k),fleet_spend.get(str(k),0))) for k,v in limits.items()};shop_limits['2']=min(shop_limits.get('2',0),energy_refills.shopping_allowance(allowance()))
-  stage('Shop purchases',lambda:shop.buy(session,dict(limits=objective_resources.limits(profile,energy_refills.shopping_allowance(allowance()))),observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)) if resources else shop.buy(session,dict(limits=shop_limits),observe))
+  stage('Shop purchases',lambda:shop.buy(session,dict(limits=store_budgets()),observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests='quests' in steps)) if resources else shop.buy(session,dict(limits=store_budgets()),observe))
  elif not error and 'shop' in steps and prioritize_quests and 'quests' in steps:results.append(dict(activity='Shop purchases',status='skipped',reason='Quest priority is enabled; optional purchases are disabled for this run'))
  if not error and 'mods' in steps:stage('Five-dot mod farming',lambda:modfarm.run(session,dict(crystalLimit=allowance(),maxSims=120),observe))
  if not error and 'datacrons' in steps:stage('Owned-resource Datacron upgrades',lambda:datacrons.run(session,{},observe))
- if not error and 'raids' in steps:
-  stage('Earned raid rewards',lambda:guild.claim_rewards(session,{},observe))
-  results.append(dict(activity='Raid battles and guild deployments',status='manual review required',reason='Raid battles are not implemented. Territory deployments require a reviewed guild target and roster.'))
  # Free rewards were already attempted at the start. Repeat that endpoint
  # only for a quest run, where battles may have made new quest rewards ready.
  if not error and 'quests' in steps:stage('Final reward pickup',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  if not error and 'quests' in steps and not quests_completed_first:
   from questcomplete import run as complete_quests
-  stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0 if prioritize_quests else upgrade_allowance(),autoUpgrades=auto,autoResources=resources and not prioritize_quests,autoFarming=auto_farming and not prioritize_quests,prioritizeQuests=prioritize_quests,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),observe),key='quest-completion')
-  pending_objectives=[o for o in objectives.overview(session._initial,profile['serverTime']) if not o['claimed']]
-  results.append(dict(activity='Unfinished quests and achievements',status='incomplete' if pending_objectives else 'finished',reason=f'{len(pending_objectives)} objectives still need progress. See the objective checklist for requirements.'))
+  stage('Quests and achievements',lambda:complete_quests(session,dict(crystalLimit=allowance(),creditLimit=0 if prioritize_quests else upgrade_budget(),shipCreditLimit=ship_budget(),shopLimits=store_budgets(),dailyCreditLimit=credit_policy.after_spending(daily_limit,details.get('Daily objectives first',{}).get('dailyShipmentCreditsSpent',0)),autoUpgrades=auto,autoResources=resources and not prioritize_quests,autoFarming=auto_farming and not prioritize_quests,prioritizeQuests=prioritize_quests,repeatCombat=repeat_combat,legendGoal=goal,maxPasses=3),observe),key='quest-completion')
+ if not error and mod_done and not failure_run.quarantined and mod_state!=modmanage.state_key(session._initial):
+  stage('New mods and newly eligible slots',manage_mods)
+ if (not error and any(s in steps for s in ('quests','coliseum','eraArena'))
+     and era_overcharge.has_work(session._initial,profile,auto or coliseum_routine)):
+  stage('New Era rewards and Overcharge stats',lambda:era_overcharge.run(session,dict(apply=auto or coliseum_routine),observe),key='era-overcharge')
+ # Later quests, activations and upgrades can unlock tiers after the event
+ # stage. Reconcile that roster frontier before the final account proof.
+ if (not error and not failure_run.quarantined and 'events' in steps
+     and event_checked_state!=event_first_clears._roster_signature(session._initial) and event_first_clears.pending(session)):
+  stage('Solo event tiers unlocked later in this run',lambda:event_first_clears.run(session,observe),key='event-first-clears')
+  if not error and details.get('Solo event tiers unlocked later in this run',{}).get('battlesStarted',0):
+   stage('Rewards after solo event clears',lambda:free_rewards.claim_all_free(session),key='free-rewards')
  pending=[d['description'] for d in profile.get('dailies',[]) if not d.get('claimed')]
- if pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
- if not error and 'gac' in steps:stage('Grand Arena setup and attack quests',lambda:grand_arena.automatic(session,{},observe))
- if not error and 'tb' in steps:stage('Territory Battles deployment',lambda:territory.auto_deploy_tb(session,{},observe))
+ if 'dailies' in steps and pending:results.append(dict(activity='Remaining dailies',status='incomplete',reason='; '.join(pending)))
  error='; '.join(dict.fromkeys(attention_errors)) or error
- return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,
-  taskFailurePolicy='skip-task-and-continue',finishedScan=True,skippedTasks=list(dict.fromkeys([*(row['activity'] for row in failures),*quarantined_tasks])),
+ return profile,dict(results=results,details=details,crystalsSpent=spent,crystalLimit=budget,creditsSpent=upgrade_spent(),shipCreditsSpent=ship_spent(),dailyShipmentCreditsSpent=details.get('Daily objectives first',{}).get('dailyShipmentCreditsSpent',0),running=False,error=error,
+  conquestAutomation=dict(selected='conquest' in steps,enabled=conquest_resume,autoPrepare=auto,featId=conquest_focus,creditLimit=credit_policy.after_spending(upgrade_limit,upgrade_spent())),raidRoutine=raid_routine,galacticWarRoutine=gw_routine,coliseumRoutine=coliseum_routine,merrickRoutine=merrick_routine,eventsRoutine=events_routine,merrick=merrick_summary(session._initial,profile) if merrick_routine else None,taskFailurePolicy='skip-task-and-continue',finishedScan=True,skippedTasks=list(dict.fromkeys([*(row['activity'] for row in failures),*quarantined_tasks])),
   **task_failures.reporting(failures,error),**totals.snapshot())

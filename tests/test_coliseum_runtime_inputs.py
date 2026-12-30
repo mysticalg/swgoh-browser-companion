@@ -61,10 +61,10 @@ def definition(row):
     return result
 
 
-def native_battle(extra=b''):
+def native_battle(extra=b'',source=None):
     # Re-encode only the sanitized captured enemy definitions/cells. This is
     # fixture wire data, not a complete battle trace or live response claim.
-    source = json.loads((Path(__file__).parent / 'fixtures/coliseum-dryax-tier1.json').read_text(encoding='utf8'))
+    source = source or json.loads((Path(__file__).parent / 'fixtures/coliseum-dryax-tier1.json').read_text(encoding='utf8'))
     encounter = source['enemyEncounters'][0]
     squad = b''
     for cell in encounter['cells']:

@@ -25,7 +25,14 @@ ENCOUNTERS = {
     # Actual returned definitions/stats must still satisfy every guard below.
     'PIRATEATST': frozenset(('PVE_PIRATEATST:COLISEUM_NORMAL',)),
 }
-DEFINITIONS = frozenset().union(*ENCOUNTERS.values())
+DRYAX_TIER5 = frozenset(('PVE_DRYAX:COLISEUM_A_NORMAL_T5_T8',
+                         'PVE_DRYAX:COLISEUM_B_NORMAL_T5_T8'))
+DEFINITIONS = frozenset().union(*ENCOUNTERS.values(),DRYAX_TIER5)
+
+
+def encounter_sets(node):
+    expected=ENCOUNTERS.get(node)
+    return (expected,DRYAX_TIER5) if node=='DRYAX' else (expected,) if expected is not None else ()
 _CONTROLS = frozenset(('multiplier', 'multiplierStats', 'table', 'skipOverwrite',
                       'eraLevel', 'statGroups', 'equipment', 'mods', 'relicTier'))
 
@@ -47,16 +54,16 @@ def _integer(value, minimum, maximum, reason):
 def matches_runtime(runtime, node):
     """Check the exact source-bound boss membership, never a name prefix."""
     try:
-        expected = ENCOUNTERS.get(node)
-        if expected is None:return False
+        expected = encounter_sets(node)
+        if not expected:return False
         members = runtime.native_targeting.members
         players, opponents = members['player'], members['opponent']
         units, inputs = runtime.units, runtime.native_input_units
         if (type(players) is not list or type(opponents) is not list
                 or len(set(players)) != len(players) or len(set(opponents)) != len(opponents)
-                or set(players) & set(opponents) or len(opponents) != len(expected)
+                or set(players) & set(opponents)
                 or set(units) != set(players) | set(opponents) or set(inputs) != set(units)
-                or {inputs[key]['definition'] for key in opponents} != expected):return False
+                or not any(len(opponents)==len(group) and {inputs[key]['definition'] for key in opponents}==group for group in expected)):return False
         for side in ('player', 'opponent'):
             for key in members[side]:
                 unit, metadata = units[key], inputs[key]
@@ -75,6 +82,11 @@ def project(cell, definition):
     identity = cell.get('definition')
     _require(identity in DEFINITIONS and definition.get('id') == identity,
              'The captured enemy definition must match its cell')
+    if identity in DRYAX_TIER5:
+        import coliseum_data_qualification as qualification
+        proof=qualification._load('coliseum-dryax-tier5-qualification.json.gz')
+        _require(qualification._digest(definition)==proof['enemyDefinitions'][identity],
+                 'The native tier-5 enemy definition differs from its captured source')
     _require(definition.get('combatType') == 1 and definition.get('unitClass') == 6
              and definition.get('rarity') == 8 and definition.get('primaryStat') in (2, 3, 4),
              'This projection requires the captured no-star ordinary character definition')
@@ -141,7 +153,7 @@ def resolve(state):
         cells = encounter.get('cells')
         _require(isinstance(cells, list)
                  and any(len(cells) == len(expected) and {row.get('definition') for row in cells} == expected
-                         for expected in ENCOUNTERS.values())
+                         for expected in (*ENCOUNTERS.values(),DRYAX_TIER5))
                  and len({row.get('id') for row in cells}) == len(cells)
                  and all(isinstance(row.get('id'), str) and row['id'] for row in cells),
                  'One complete exact captured boss enemy set is required')

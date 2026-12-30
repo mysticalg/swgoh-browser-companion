@@ -5,13 +5,56 @@ import objectives,modquests,modmanage,modfarm,traincraft,job_control
 from protocol import decode,first,text,field,account_snapshot,finish_snapshot,ALLOWED_METHODS
 from farming import balance
 from operation_log import emit
-ALLOWED_METHODS.update({('StatModRpc','LevelMod'),('ContentRpc','GetMetadata')})
+ALLOWED_METHODS.update({('StatModRpc','LevelMod'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData')})
 # GameConstants.GetStatModLevelXpByRarity 0x1255290, constructor
 # 0x125E7EB..0x125E827. LevelCost is StatMod proto field 15, not a
 # whole displayed-level cost. LevelMod field 4 buys this many XP increments.
 with gzip.open(Path(__file__).with_name('mod-level-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 XP_KEYS={i:'stat-mod-base-xp-rarity-'+name+'-star' for i,name in enumerate(('one','two','three','four','five','six','seven'),1)}
 LESSON=re.compile(r'(?:Upgrade \d+ Mods?|Upgrade a Mod \d+ times|Level up Mods \d+ times)\.?',re.I)
+
+class ModDataUnavailable(ValueError):
+ """The local XP catalogue cannot qualify a current native quote."""
+
+
+def _matching_tables(response):
+ """Qualify a content update by exact data, never by a guessed version alias."""
+ def singular(row,*tags):
+  return all(len(row.get(tag,()))<=1 for tag in tags)
+ definitions={};tables={}
+ try:
+  for raw in response.get(29,[]):
+   row=decode(raw);key=text(row,1)
+   if not key or key in definitions or not singular(row,1,2,3,4,10):return False
+   definitions[key]=dict(slot=first(row,2,2),setId=text(row,3),rarity=first(row,4,1),xpTable=text(row,10))
+  if definitions!=DATA['definitions']:return False
+  for raw in response.get(3,[]):
+   table=decode(raw);key=text(table,1)
+   if key not in DATA['tables']:continue
+   if key in tables or not singular(table,1):return False
+   values={}
+   for item in table.get(2,[]):
+    row=decode(item);index=str(first(row,1))
+    if index in values or not singular(row,1,2) or set(row)-{1,2}:return False
+    values[index]=first(row,2)
+   tables[key]=values
+  return tables==DATA['tables']
+ except (TypeError,KeyError,ValueError,IndexError):return False
+
+
+def _verified_catalogue(session,cached):
+ version=cached.get('version','')
+ if version==DATA['version']:return True
+ if not re.fullmatch(r'\d+\.\d+\.\d+:[A-Za-z0-9_-]{16,64}',version):return False
+ if 'qualified' not in cached:
+  # Public GameDataItemsEnum.AllTables | StatMod. Pin the exact version
+  # supplied by GetMetadata. Retain no native assets or raw responses.
+  cached['qualified']=False
+  emit('Checking current mod definitions and XP thresholds before spending credits')
+  response=session.rpc('GameRpc','GetGameData',field(1,version)+field(2,'StandaloneWindows64')+field(5,32|33554432))
+  cached['qualified']=_matching_tables(response)
+ return cached['qualified']
+
 
 def runtime_config(session):
  """Read live overrides once per hour, not after every enhancement."""
@@ -22,14 +65,14 @@ def runtime_config(session):
   config={text(c,1):text(c,2) for c in map(decode,result.get(1,[])) if text(c,1) in XP_KEYS.values()}
   cached=dict(loadedAt=time.monotonic(),version=text(result,10),config=config);session._mod_level_config=cached
  config=dict(cached['config'])
- if cached['version']!=DATA['version']:raise ValueError('Current mod XP tables do not match this helper catalogue')
+ if not _verified_catalogue(session,cached):raise ModDataUnavailable('Current mod XP tables do not match this helper catalogue')
  for raw in session._initial.get(4,[]):
   entry=decode(raw)
   if text(entry,1) in XP_KEYS.values():config[text(entry,1)]=text(entry,2)
  xp={}
  for rarity,key in XP_KEYS.items():
   value=config.get(key,'')
-  if not re.fullmatch(r'[1-9]\d{0,6}',value):raise ValueError('Current native mod XP configuration is unavailable')
+  if not re.fullmatch(r'[1-9]\d{0,6}',value):raise ModDataUnavailable('Current native mod XP configuration is unavailable')
   xp[rarity]=int(value)
  return xp
 
@@ -122,6 +165,11 @@ def run(session,payload,progress,enrich_result=True):
   if config is None:
    try:config=runtime_config(session)
    except job_control.JobCancelled:raise
+   except ModDataUnavailable as failure:
+    reason=f'{failure}. No enhancement attempted.'
+    results.append(dict(activity=lesson['activity'] if lesson else 'Owned mod enhancement',status='blocked',reason=reason))
+    emit(reason,'info')
+    break
    except Exception:error='Current mod XP configuration could not be confirmed; no enhancements attempted';break
   preparation=bool(lesson and lesson.get('preparation'))
   diagnostics={}

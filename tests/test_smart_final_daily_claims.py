@@ -77,7 +77,8 @@ class FinalDailyClaims(unittest.TestCase):
                     return profile, dict(results=[], error='prior mutation failed', running=False)
                 return failed_job(account)
             return smart.run(account, dict(steps=['dailies'] if steps is None else steps,
-                crystalLimit=0, autoUpgrades=False, autoResources=False), lambda value: None)
+                crystalLimit=0, autoUpgrades=False, autoResources=False,eventsRoutine=False,shipmentRoutine=False,
+                galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False), lambda value: None)
 
     def test_minimal_daily_payload_claims_snapshot2_ready_reward_without_third_read(self):
         account = FinalAccount()

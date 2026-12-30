@@ -5,4 +5,15 @@
 
 #allygains{font-size:12px;line-height:1.7;overflow-wrap:anywhere}#allygains h4{font-size:16px;margin:20px 0 8px}#allygains h5{font-size:12px;margin:12px 0 4px;color:#a2ddc8}#allygains ul{margin-top:4px;padding-left:20px}#allygains summary{cursor:pointer}
 
+.practice-reports{margin:14px 0;min-width:0;line-height:1.45;text-align:left;overflow-wrap:anywhere}
+.practice-reports[hidden]{display:none}
+.practice-reports h4{margin:0 0 3px;color:#9de2f7;font-size:16px}
+.practice-reports .practice-note{margin:5px 0 9px;font-size:13px;color:#b0c9d9}
+.practice-reports details{margin:6px 0;padding:0 12px;background:#112534;border:1px solid #34566d;border-radius:7px}
+.practice-reports summary{padding:10px 0;cursor:pointer;color:#d7e9f1;font-size:14px;line-height:1.5}
+.practice-reports summary strong{display:inline-block;margin-left:12px;color:#8ed9f3;font-weight:600}
+.practice-reports dl{margin:0 0 9px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}
+.practice-reports dt{color:#96dbe9}
+.practice-reports dd{margin:0;color:#e2eff7}
+@media(max-width:680px){.practice-reports summary strong{display:block;margin:4px 0 0}.practice-reports dl{display:block}.practice-reports dd{margin:0 0 8px}}
 .warcard{font-size:12px;line-height:1.7;border:1px solid #35596a;padding:12px;margin:10px 0}.warresult{margin:12px 0;color:#a2ddc8}.warresult p{margin:4px 0}

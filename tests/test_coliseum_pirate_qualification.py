@@ -87,13 +87,17 @@ class PirateQualificationTests(unittest.TestCase):
             configuration=dict(configured('DIFF04'), node='PIRATEATST'), **self.options)
         self.assertTrue(receipt['qualified'])
 
-    def test_endless_tier_is_excluded_and_delta_tables_cannot_cross_boss_scope(self):
+    def test_endless_tier_is_excluded_and_delta_tables_need_independent_boss_proof(self):
         self.assertEqual(len(qualification.qualified_missions('PIRATEATST')), 12)
         self.assertNotIn('DIFF12', qualification.playable_missions('PIRATEATST'))
         values = qualification.delta_table('era-level-delta', node='PIRATEATST', **self.options)
         self.assertEqual(values[10], 1.5)
+        # Dryax and Terentatek have independent current-source comparisons;
+        # an unsupported boss still cannot inherit the Pirate revision.
+        self.assertEqual(qualification.delta_table('era-level-delta', node='DRYAX', **self.options),values)
+        self.assertEqual(qualification.delta_table('era-level-delta', node='TERENTATEK', **self.options),values)
         with self.assertRaises(qualification.UnsupportedQualification):
-            qualification.delta_table('era-level-delta', **self.options)
+            qualification.delta_table('era-level-delta', node='KRAYTDRAGON', **self.options)
 
 
 if __name__ == '__main__':

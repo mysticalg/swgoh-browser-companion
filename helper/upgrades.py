@@ -6,7 +6,7 @@ from pathlib import Path
 from protocol import decode,first,text,field,RpcError,ALLOWED_METHODS,account_snapshot,finish_snapshot,native_session
 import legends
 import traincraft
-import credit_policy as credits
+import credit_policy
 from farming import balance
 from operation_log import emit
 with gzip.open(Path(__file__).with_name('upgrade-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
@@ -205,8 +205,7 @@ def quotes(initial,profile,goal,requirements=None,*,_prepared=None):
 @upgrade_receipt_runner.managed
 def run(session,payload,progress,requirements=None,max_actions=500,enrich_result=True,batch_slots=False,batch_actions=True):
  if set(payload)!={'legendGoal','creditLimit'}:raise ValueError('Choose a Legend goal and upgrade credit limit')
- budget=payload['creditLimit']
- if type(budget)!=int or not 0<=budget<=10**12:raise ValueError('Invalid upgrade credit limit')
+ budget=credit_policy.validate(payload['creditLimit'],1)
  profile=account_snapshot(session);results=[];spent=0;error=None;focus=None;rejection=None
  # One native SlotEquipment request accepts all owned pieces for this tier.
  # Smart can project that one receipt without a group-level account refresh.
@@ -220,15 +219,17 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
    gear_runner=None
  if requirements is None and payload['legendGoal']=='QUESTS':
   from objectives import upgrade_groups
+  allowance=credit_policy.remaining(budget,profile,1)
   requirements=[]
   for label,targets in upgrade_groups(session._initial,profile):
    choices=quotes(session._initial,profile,'QUESTS',requirements=targets)
-   affordable=any(r['credits']<=budget or r['kind']=='training' and any(0<cost<=budget for cost in r.get('costByMaterial',{}).values()) for r in choices)
+   affordable=any(r['credits']<=allowance or r['kind']=='training' and any(0<cost<=allowance for cost in r.get('costByMaterial',{}).values()) for r in choices)
    if affordable:
     requirements=targets;focus=label
     emit('Quest upgrade focus: '+label+' · recheck quests and rewards before later upgrade groups')
     break
  for _ in range(max_actions):
+  allowance=credit_policy.remaining(budget,profile,1,spent)
   if focus:
    from objectives import upgrade_group
    requirements=upgrade_group(session._initial,profile,focus)
@@ -237,8 +238,8 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
   excluded=rejected_bases(session)
   if excluded:candidates=[row for row in candidates if row['kind']!='training' or row['base'] not in excluded]
   for candidate in candidates:
-   if candidate['kind']=='training' and candidate['credits']>budget-spent:
-    available=budget-spent;selected=[];xp=0;credits=0
+   if candidate['kind']=='training' and candidate['credits']>allowance:
+    available=allowance;selected=[];xp=0;credits=0
     xp_rates=candidate.get('xpByMaterial',{});credit_rates=candidate.get('costByMaterial',{})
     for material in sorted(candidate['materials'],key=lambda m:(credit_rates[m['id']]/xp_rates[m['id']], -xp_rates[m['id']],m['id'])):
      rate=credit_rates[material['id']];xp_rate=xp_rates[material['id']]
@@ -252,10 +253,10 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
      table=traincraft.DATA['xpTables'].get(traincraft.DATA['unitXpTables'].get(candidate['base'],''),{})
      if table:candidate['expectedXp']=min(candidate['expectedXp'],max(table.values()))
      candidate['target']=min(candidate['target'],max((int(index)+1 for index,value in table.items() if value<=candidate['expectedXp']),default=first(unit,9)))
-  row=next((r for r in candidates if r['credits']<=budget-spent),None)
+  row=next((r for r in candidates if r['credits']<=allowance),None)
   if not row:break
   if gear_runner:
-   batch=upgrade_batch.prepare(session._initial,profile,row,equipment_data=DATA,crafting_data=traincraft.DATA,craft_step=traincraft.craft_step,credit_limit=budget-spent,max_entries=6,request_token=getattr(session,'_request_token',None),min_entries=1)
+   batch=upgrade_batch.prepare(session._initial,profile,row,equipment_data=DATA,crafting_data=traincraft.DATA,craft_step=traincraft.craft_step,credit_limit=allowance,max_entries=6,request_token=getattr(session,'_request_token',None),min_entries=1)
    if batch:
     try:
      fresh,group=gear_runner.execute(batch,gear_run_id+':'+str(_))
@@ -281,7 +282,7 @@ def run(session,payload,progress,requirements=None,max_actions=500,enrich_result
     except Exception:error='Gear burst confirmation failed; stopped without retrying';break
   if batch_slots:
    # Leave a bounded run's last action available for its owned equip request.
-   if max_actions>1 and _<max_actions-1:row=craft_before_slot_batch(session._initial,profile,row,budget-spent)
+   if max_actions>1 and _<max_actions-1:row=craft_before_slot_batch(session._initial,profile,row,allowance)
    row=owned_slot_batch(session._initial,row)
   before=balance(profile,1);before_crystals=balance(profile,2);before_currencies={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   request=field(1,row['unitId'])

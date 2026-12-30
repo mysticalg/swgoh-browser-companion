@@ -76,6 +76,8 @@ def check_now(session,payload,progress):
  return check(session,progress)
 
 def tick(state,lock,now=None):
+ if __import__('coliseum_free_resume').tick(state,lock,now):return True
+ if __import__('conquest_resume').tick(state,lock,now):return True
  # A next-idle migration handoff must also stop background work from racing
  # the HTTP maintenance gate after the foreground run finishes.
  if __import__('maintenance_gate').public().get('requested'):return False

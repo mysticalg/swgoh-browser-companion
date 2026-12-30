@@ -7,10 +7,10 @@ from protocol import RpcError
 from test_marquee_replays import Session
 
 class DeclinedSession(Session):
- def __init__(self):super().__init__();self.reads=0
+ def __init__(self):super().__init__(stars=7);self.reads=0
  def account(self):self.reads+=1;return super().account()
  def rpc(self,service,method,payload=b''):
-  if method=='BattleStart':self.battles+=1;raise RpcError(9)
+  if method=='RedeemGrindTicketsMulti':self.battles+=1;raise RpcError(9)
   return super().rpc(service,method,payload)
 
 class DeclinedEventTests(unittest.TestCase):

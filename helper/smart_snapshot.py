@@ -2,11 +2,15 @@
 
 Wire tags come from the recovered 0.41.1 ProtoOutput declarations. No state is
 published as a full snapshot until reconciliation. Smart uses one initial read
-and one final read. Uninterpretable writes end that run before more mutations.
+and one final read, with bounded checkpoints for newly unlocked content and
+post-final Episode reward claims. Uninterpretable writes end that run before more mutations.
 The older bounded-refresh scope remains available to standalone callers.
 """
 import copy,functools,time,uuid,sys,importlib,json,math
 from pathlib import Path
+import snapshot_policy
+importlib.reload(snapshot_policy)
+from snapshot_policy import expected_final_snapshots
 from protocol import decode,first,text,field,profile_from_initial,account_snapshot,native_session,finish_snapshot
 from receipt_state import has_unknown,verify_resources
 import smart_conquest_updates as conquest_updates
@@ -15,6 +19,8 @@ import smart_dynamic_updates as misc_updates
 import smart_episode_updates as episode_updates
 import smart_calendar_updates as calendar_updates
 import smart_daily_finalization as daily_finalization
+import smart_episode_finalization as episode_finalization
+import cantina_event_records
 import energy_bonus_projection as energy_bonus
 import smart_reset_periods as reset_periods
 # The idle feature loader refreshes this owner module; refresh its adapters
@@ -23,9 +29,13 @@ importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib
 importlib.reload(episode_updates)
 importlib.reload(calendar_updates)
 importlib.reload(daily_finalization)
+importlib.reload(episode_finalization)
+importlib.reload(cantina_event_records)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
+ ('SagaRpc','ClaimTotalEraLevelReward'):((1,),None,{1}),
+ ('SagaRpc','UpdateOverchargeStatGroups'):((),None,{1}),
  ('StoreRpc','ResetDailyActionCap'):((2,),None,{2}),
  ('StoreRpc','RefreshEnergy'):((3,),2,{2,3}),
  ('StoreRpc','BuyItem'):((1,),8,{1,2,5,6,7,8,9,10,11,12,14}),
@@ -34,7 +44,7 @@ REPLIES={
  ('SagaRpc','ClaimQuestsAndHeadlines'):((1,),2,{1,2}),
  ('PlayerRpc','ClaimEnergyReward'):((),1,{1}),
  ('BattleRpc','BattleStart'):((2,),5,{1,2,5,7}),
- ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,16,17,22,23,24,25,26,27}),
+ ('BattleRpc','BattleFinish'):((1,),4,{1,2,4,7,8,9,12,13,14,15,16,17,22,23,24,25,26,27}),
  ('CraftingRpc','Craft'):((1,),None,{1}),
  ('CraftingRpc','CraftConversionItem'):((1,),None,{1}),
 }
@@ -44,7 +54,7 @@ REPLIES['UnitRpc','TrainUnit']=((24,),None,{24})
 REPLIES['CraftingRpc','CraftSkill']=((1,),None,{1})
 REPLIES.update(territory_updates.REPLIES)
 for _pair,_allowed in conquest_updates.ALLOWED_FIELDS.items():
- REPLIES[_pair]=((1,) if _pair[1]=='ClaimImmediateReward' else (),None,_allowed)
+ REPLIES[_pair]=((1,) if _pair[1]=='ClaimImmediateReward' else (3,) if _pair[1]=='UpdateArtifact' else (),4 if _pair[1]=='UpdateArtifact' else None,_allowed)
 REPLIES.update({
  ('BattleRpc','RedeemGrindTicketsMulti'):((2,),3,{2,3,4}),
  ('PlayerRpc','UpdateInbox'):((1,),5,{1,5}),
@@ -178,7 +188,9 @@ def upsert(rows,updates,key=lambda row:text(row,1),removed=()):
  for raw in updates:
   identity=key(decode(raw))
   if identity in ('',b''):raise ValueError('Missing native update identity')
-  if identity in replacements:raise ValueError('Duplicate native update identity')
+  if identity in replacements:
+   if replacements[identity]==raw:continue # Repeated identical native snapshots are idempotent.
+   raise ValueError('Conflicting duplicate native update identity')
   replacements[identity]=raw
  removed=set(removed);seen=set();result=[]
  for raw in rows:
@@ -197,6 +209,19 @@ def player_update(initial,raw,allow_level_change=False):
   if tag in (4,34):old[tag]=upsert(old.get(tag,[]),values,key=lambda row:first(row,1,1))
   else:old[tag]=values
  initial[2]=[encode(old)]
+
+def _unpack_rolls(data):
+ # A repeated int64 can be encoded as one packed stream or separate varints.
+ # Keep every value including zero, and reject truncation and uint64 overflow.
+ value=shift=0
+ for byte in data:
+  if shift>63 or shift==63 and byte>1:raise ValueError('Invalid overflow mod roll')
+  value|=(byte&127)<<shift
+  if byte<128:
+   yield value
+   value=shift=0
+  else:shift+=7
+ if shift:raise ValueError('Truncated overflow mod roll')
 
 def _mod_signature(raw):
  """Validate and compare every native StatMod field, independent of tag order."""
@@ -232,11 +257,14 @@ def _mod_signature(raw):
      if not isinstance(value,bytes):raise ValueError('Invalid overflow mod string field')
      if not many and value==b'':continue
     else:
-     # Repeated int64 rolls may use packed native varints; preserve their
-     # exact wire values here, including repeated zero entries.
-     if type(value) is not int and not (many and isinstance(value,bytes)):raise ValueError('Invalid overflow mod numeric field')
+     if kind=='modstat' and tag==7 and isinstance(value,bytes):
+      normalized.extend(_unpack_rolls(value));continue
+     if type(value) is not int:raise ValueError('Invalid overflow mod numeric field')
      if not many and value==defaults.get(kind,{}).get(tag,0):continue
     normalized.append(value)
+   # Secondary stats are keyed by stat type. Order can differ between the
+   # grant and mail. Preserve duplicates and the roll sequence of each stat.
+   if kind=='mod' and tag==13:normalized.sort(key=repr)
    if normalized:values.append((tag,tuple(normalized)))
   return tuple(values)
  return signature(raw,'mod')
@@ -255,6 +283,31 @@ def _held_and_mail_mods(initial):
    bucket=decode(attachment)
    if first(bucket,2)==15 and first(bucket,7,b''):rows.append(first(bucket,7))
  return rows
+
+def mod_storage(initial):
+ """Inventory and mailbox totals for the current account, without mod IDs."""
+ inventory=decode(first(initial,5,b''))
+ stored=len(inventory.get(13,[]))
+ mail=[]
+ for raw in decode(first(initial,16,b'')).get(1,[]):
+  message=decode(raw);mail.extend(message.get(20,[]))
+  for raw_bucket in message.get(7,[]):
+   bucket=decode(raw_bucket)
+   if first(bucket,2)==15 and first(bucket,7,b''):mail.append(first(bucket,7))
+ ids=[text(decode(raw),1) for raw in mail]
+ return dict(stored=stored,mailbox=len(set(ids)-{''})+ids.count(''))
+
+def _delivery_differences(expected,candidates):
+ try:wanted=dict(_mod_signature(expected))
+ except (ValueError,TypeError,KeyError,IndexError):return ['invalid receipt']
+ best=['invalid delivery']
+ for raw in candidates:
+  try:actual=dict(_mod_signature(raw))
+  except (ValueError,TypeError,KeyError,IndexError):continue
+  differences=[str(tag) for tag in sorted(wanted.keys()|actual.keys()) if wanted.get(tag)!=actual.get(tag)]
+  if not differences:return []
+  if best==['invalid delivery'] or len(differences)<len(best):best=differences
+ return best
 
 def apply_loaned_era_level_credit(initial,values,now):
  """Native0.41.1 InventoryDeltaHelper0x1884BF0 / EraStatusDO0x1AC1070.
@@ -295,8 +348,15 @@ def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None,now=None):
  for tag,sign in ((2,-1),(1,1)):
   for raw_part in delta.get(tag,[]):
    part=decode(raw_part)
-   allowed={1,2,4,11,13,15,16,17,18,19,20,26,30,33,36,38,39}
+   allowed={1,2,4,11,13,15,16,17,18,19,20,22,23,24,26,30,33,36,38,39}
    if has_unknown(part,allowed):raise ValueError('Unsupported inventory segment fields '+str([k for k,v in part.items() if has_unknown({k:v},allowed)]))
+   if 22 in part:
+    if sign<0:raise ValueError('Unsupported Conquest keycard removal')
+    conquest_updates.point_credit(initial,part[22])
+   for source in (23,24):
+    if part.get(source):
+     if sign<0:raise ValueError('Unsupported Conquest reward item removal')
+     conquest_updates.item_credit(initial,source,part[source])
    if 38 in part:
     if sign>0:apply_loaned_era_level_credit(initial,part[38],now)
     else:repeated_int32(part[38]) # Native ProcessDebit never applies this field.
@@ -331,9 +391,12 @@ def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None,now=None):
      # A free purchase can explicitly debit FREE currency with quantity 0.
      # Such a no-op must not invent a wallet/material/gear row that the final
      # native account omits. Preserve any existing zero-balance records.
-     if identity not in rows and not any(amounts.values()):continue
+     if identity not in rows and not amounts[2]:continue
      row=rows.setdefault(identity,{1:[identity if currency else identity.encode()]})
-     for amount_tag,amount in amounts.items():
+     # Quantity already includes any event bonus. Field 3 annotates the
+     # receipt for reward presentation; native held inventory does not accrue
+     # it as another persistent balance. Keep the actual starting row intact.
+     for amount_tag,amount in ((2,amounts[2]),):
       total=first(row,amount_tag)+sign*amount
       if total<0:raise ValueError('Negative local resource balance')
       if amount or amount_tag in row:row[amount_tag]=[total]
@@ -343,6 +406,22 @@ def inventory_delta(initial,raw,allow_unlocks=False,mod_overflow=None,now=None):
     for value in part.get(source,[]):
      item=decode(value);identity=text(item,1)
      if not identity:raise ValueError('Missing instance identity')
+     if source==16 and sign>0:
+      # StatMod credits also update an already-equipped mod (LevelMod,
+      # slicing, etc.). Retain its owner instead of manufacturing a second
+      # unequipped copy of the same identity in Inventory.statMod.
+      owners=[]
+      for unit_index,raw_unit in enumerate(inventory.get(1,[])):
+       unit=decode(raw_unit)
+       for mod_index,raw_mod in enumerate(unit.get(21,[])):
+        if text(decode(raw_mod),1)==identity:owners.append((unit_index,unit,mod_index,raw_mod))
+      if owners:
+       if len(owners)!=1 or identity in rows:raise ValueError('Ambiguous credited mod ownership')
+       unit_index,unit,mod_index,old=owners[0]
+       _mod_signature(value);unit[21][mod_index]=value
+       inventory[1][unit_index]=encode(unit)
+       if mod_overflow is not None and identity in mod_overflow:mod_overflow[identity]=value
+       continue
      if target==1 and sign>0:
       if not allow_unlocks and identity not in owned:raise ValueError('New unit unlock needs a full snapshot')
       if not text(item,2) or not first(item,9):raise ValueError('Incomplete unit update')
@@ -441,7 +520,7 @@ def dynamic_updates(initial,messages):
    # newly introduced state update cannot silently fall into another handler.
    kind={'CONTEXTUALMESSAGE':1,'CONTEXTUALMESSAGEGROUPSET':1,'CAMPAIGNSTATUSUPDATE':2,'CAMPAIGNSTATUSUPDATEMESSAGESET':2,'STOREUPDATE':3,'STOREDYNAMICUPDATE':3,'INBOXUPDATE':4,
          'CHALLENGEUPDATE':7,'DAILYACTIONCAPSTATUS':9,'DAILYACTIONCAPSTATUSUPDATE':9,
-         'COOLDOWNSTATUS':10,'COOLDOWNSTATUSUPDATE':10,'CONQUESTPREVIEWINFO':13,
+         'COOLDOWNSTATUS':10,'COOLDOWNSTATUSUPDATE':10,'CONQUESTPREVIEWINFO':13,'CONQUESTDYNAMICPREVIEW':13,
          'GAMEEVENTUPDATE':5,'GAMEEVENTUPDATEMESSAGESET':5,'SEASONSTATUSUPDATE':12,
          'PLAYERRATING':14,'TERRITORYDEFENSESUPDATE':15,'DEFENSESZONECAPACITYUPDATE':15,
          'DATACRONSETEXPIRED':16,'DATACRONSETEXPIRATIONUPDATE':16,
@@ -486,13 +565,56 @@ def dynamic_updates(initial,messages):
   else:raise ValueError('Unsupported dynamic state update '+str(kind))
  return kinds
 
+def track_mods(session,identities):
+ local=getattr(session,'_smart_snapshot',None)
+ if local is not None and hasattr(local,'reviewed_mod_ids'):
+  local.reviewed_mod_ids.update(identities)
+
+
+def _check_reviewed_mods(expected,actual,identities,issue):
+ """Project only receipt-backed changes. Recheck every touched owner and record."""
+ from modmanage import inventory
+ try:
+  before=inventory(expected);after=inventory(actual);valid=True
+  for identity in identities:
+   if (identity in before)!=(identity in after):
+    issue('modReview','presence',identity in before,identity in after);valid=False
+   elif identity in before:
+    old,old_owner=before[identity];new,new_owner=after[identity]
+    if old_owner!=new_owner:
+     issue('modReview','ownerMatches',True,False);valid=False
+    if _mod_signature(encode(old))!=_mod_signature(encode(new)):
+     issue('modReview','recordMatches',True,False);valid=False
+  return valid
+ except (ValueError,TypeError,KeyError,IndexError):
+  issue('modReview','recordReadable',True,False)
+  return False
+
+
+def report_mods(session,local,profile,result,reconciled):
+ if not getattr(local,'mod_cleanup_requested',False):return
+ stages=[result.get('details',{}).get(label,{}) for label in ('Stored and mailbox mods','New mods and newly eligible slots')]
+ summary={key:sum(row.get(key,0) for row in stages) for key in
+          ('modsEquipped','sold','fiveDotSold','statsRevealed','revealSteps','creditsSpent','creditsGained','mailClaimed','keptAfterReview')}
+ summary['verified']=bool(reconciled and local.valid and not local.dirty and not profile.get('pendingReconciliation')
+                          and not result.get('reconciliationNeeded') and not result.get('accountUnavailable')
+                          and not any(row.get('error') or row.get('skipped') for row in stages) and 'stored' in stages[0])
+ if summary['verified']:
+  import inbox,modmanage
+  counts=modmanage.storage_summary(session._initial,profile)
+  profile['modStorage']=counts
+  summary.update(stored=counts['stored'],mailbox=counts['mailbox'],storageTarget=inbox.MOD_TARGET,
+                 spaceNeeded=max(0,counts['stored']+counts['mailbox']-inbox.MOD_TARGET))
+ result['modSummary']=summary
+
+
 class LocalSnapshot:
  def __init__(self,session,end_only=False):
   self.session=session;self.profile=None;self.valid=False;self.dirty=False;self.serial=0;self.started=0;self.revision=uuid.uuid4().hex
   self.stats=dict(remoteSnapshots=0,localUpdates=0,localReads=0,fallbacks=0)
   self.quest_expectation={};self.write_attempted=False
   self.end_only=end_only;self.stop_reason=None;self.battle_identifier=None
-  self.crystals_spent=0;self._mod_overflow={}
+  self.crystals_spent=0;self._mod_overflow={};self.reviewed_mod_ids=set()
   self.daily_period=None;self.daily_reset_reached=False;self.period_rollover=None;self.run_report=None;self.daily_reset_partial=None;self._resynced_final=False
  def overflow_mods(self):
   """Receipt-backed pending deliveries, separate from owned/equippable mods."""
@@ -528,14 +650,13 @@ class LocalSnapshot:
    if frame and frame.get('progress'):self.daily_reset_partial=copy.deepcopy(frame['progress'])
    raise reset_periods.DailyResetReached('Native daily reset reached; finish with the final account snapshot')
  def expect_quest_progress(self,targets,plan,yields):
-  amounts={t['id']:yields.get((t['id'],plan['id'],plan['squad']),0) for t in targets}
   if self.end_only:
-   for target in targets:
-    if amounts[target['id']]<=0 and target.get('kind') in ('battle-win','squad-win','squad-minimum','squad-shape','full-squad'):amounts[target['id']]=1
-    elif amounts[target['id']]<=0:
-     kind=target.get('kind')
-     if kind in ('enemy-defeat','enemy-and-squad') and not target.get('enemyCompositionUnverified'):amounts[target['id']]=min(target['remaining'],max(0,int(target.get('nativeEnemyCount',10))))
-     elif kind in ('ability-use','effect-attempt','buff-gain','kills','damage','critical-hits','critical-streak','out-of-turn','evasion','turn-meter-removal','multi-kill-turn'):amounts[target['id']]=min(target['remaining'],100000 if kind=='damage' else 10)
+   # Combat checkpoints read the actual saved counters after every result.
+   # A locally predicted win must not turn a known zero increment into an
+   # uncertain result or conceal an unsupported quest route.
+   self.quest_expectation={}
+   return
+  amounts={t['id']:yields.get((t['id'],plan['id'],plan['squad']),0) for t in targets}
   self.quest_expectation=amounts if amounts and all(n>0 for n in amounts.values()) else {}
  def observe(self,profile):
   failure=None
@@ -618,6 +739,8 @@ class LocalSnapshot:
     skill=decode(raw_skill);identity=text(skill,1);level=first(skill,2)
     if actual_skills.get(identity,-1)<level:
      valid=False;issue('unit','skillLevel',level,actual_skills.get(identity,-1),unit=name,skillId=identity)
+  if self.reviewed_mod_ids:
+   valid=_check_reviewed_mods(self.initial,self.session._initial,self.reviewed_mod_ids,issue) and valid
   if self._mod_overflow:
    delivered={}
    for raw in _held_and_mail_mods(self.session._initial):delivered.setdefault(text(decode(raw),1),[]).append(raw)
@@ -626,9 +749,8 @@ class LocalSnapshot:
     if not candidates:
      valid=False;issue('modOverflow','delivery',True,False,modId=identity)
     else:
-     try:matches=any(_mod_signature(raw)==_mod_signature(expected) for raw in candidates)
-     except (ValueError,TypeError,KeyError,IndexError):matches=False
-     if not matches:valid=False;issue('modOverflow','recordMatches',True,False,modId=identity)
+     differences=_delivery_differences(expected,candidates)
+     if differences:valid=False;issue('modOverflow','recordMatches',True,False,modId=identity,differentFields=differences)
   import farming
   for kind in farming.REFILL_CAPS:
    expected=refill_count(self.initial,kind,fresh['serverTime']);actual=refill_count(self.session._initial,kind,fresh['serverTime'])
@@ -662,9 +784,16 @@ class LocalSnapshot:
    expected_level=repeated_int32(expected_era[5]);actual_level=repeated_int32(actual_era.get(5,[0]))
    if expected_level!=actual_level:
     valid=False;issue('era','loanedUnitEraLevel',expected_level[0] if len(expected_level)==1 else expected_level,actual_level[0] if len(actual_level)==1 else actual_level)
+  if getattr(self,'raid_expected',None):
+   try:__import__('guild_raid_battles').reconcile(self.session,self.raid_expected)
+   except ValueError:
+    valid=False;issue('raid','savedPersonalScoreMatches',True,False)
   if not valid:
    if not self.reconciliation_issues:issue('resources','matches',True,False)
-   summary='; '.join(f"{row['domain']}.{row['field']}: expected {row['expected']}, actual {row['actual']}" for row in self.reconciliation_issues[:3])
+   summary='; '.join(list(dict.fromkeys(f"{row['domain']}.{row['field']}: expected {row['expected']}, actual {row['actual']}" for row in self.reconciliation_issues))[:3])
+   if all(row['domain']=='modOverflow' for row in self.reconciliation_issues):
+    fields=sorted({tag for row in self.reconciliation_issues for tag in row.get('differentFields',[])})
+    summary+=f" ({len(self.reconciliation_issues)} inbox mods"+(", fields "+", ".join(fields) if fields else "")+")"
    raise RuntimeError('Local account state did not match the reconciliation snapshot: '+summary+'; stopped without retrying')
  def read(self,compact):
   if self.end_only and self.profile is not None:
@@ -697,7 +826,7 @@ class LocalSnapshot:
   except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
    self.unavailable('Native lookup update: '+str(failure));self.stats['fallbacks']+=1;return
   if initial==self.session._initial:return
-  confirmed_push=(self.end_only and self.stats['remoteSnapshots']==2
+  confirmed_push=(self.end_only and self.stats['remoteSnapshots']==expected_final_snapshots(self.stats)
    and not self.daily_reset_reached and not self.period_rollover
    and profile.get('dailyResetVerified') is True
    and profile.get('dailyResetAt')==self.profile.get('dailyResetAt')
@@ -728,12 +857,15 @@ class LocalSnapshot:
    if pair in conquest_updates.PAIRS:state_receipt=conquest_updates.apply(initial,pair,payload,response)
    if pair in territory_updates.REPLIES:
     territory_updates.apply(initial,pair,payload,response);state_receipt=True
-   if (self.end_only and pair==('ChallengeRpc','ClaimChallenge') and self.stats['remoteSnapshots']==2
+   if (self.end_only and pair==('ChallengeRpc','ClaimChallenge') and self.stats['remoteSnapshots']==expected_final_snapshots(self.stats)
        and getattr(self,'daily_final_pickup',None) is not None):
     state_receipt=daily_finalization.ordinary_claim_push_receipt(initial,payload,
         getattr(self.session,'_last_rpc_updates',[]),getattr(self.session,'server_time',self.profile['serverTime']))
    if pair==('BattleRpc','BattleFinish'):
     request=decode(payload)
+    if first(request,7,1)==4 or any(response.get(k) for k in (12,13,14,15)):
+     import guild_raid_battles
+     state_receipt=guild_raid_battles.apply_finish(self.session,initial,payload,response)
     if response.get(24) or response.get(25):
      if not conquest_updates.apply_battle_finish(initial,request,response,self.battle_identifier):raise ValueError('Conquest state returned for another battle type')
      state_receipt=True
@@ -764,6 +896,7 @@ class LocalSnapshot:
      known_cost=mission_cost(first(request,1,b''),1) if first(request,1,b'') else None
      if not known_cost and battle_type==10:known_cost=conquest_updates.cost(initial,request)
      receipt=receipt or self.end_only and (battle_type in (2,3,9,11,12) or battle_type in (1,10) and known_cost is not None)
+     if battle_type==4:receipt=receipt or __import__('guild_raid_battles').entry_context(self.session,payload)
     elif self.end_only:
      receipt=receipt or bool(response.get(2)) or battle_type in (2,3,9,11,12) and bool(response.get(16) or response.get(17))
      receipt=receipt or battle_type==9 and bool(response.get(22))
@@ -772,6 +905,10 @@ class LocalSnapshot:
       banners=decode(first(response,27,b''))
       if has_unknown(banners,set(range(1,10))) or any(type(v) is not int or v<0 for values in banners.values() for v in values):raise ValueError('Unsupported Era Arena banners')
       receipt=receipt or bool(banners)
+   if pair==('SagaRpc','UpdateOverchargeStatGroups') and response.get(1):
+    returned=decode(first(response,1,b''))
+    if text(returned,1)!=text(decode(first(initial,84,b'')),1):raise ValueError('Overcharge reply belongs to another Era')
+    state_receipt=True
    if not receipt and not state_receipt:raise ValueError('Missing action receipt')
    bonuses={};crystal_debits=0;energy_costs={};before_player=decode(first(initial,2,b''))
    for tag in delta_tags:
@@ -813,6 +950,13 @@ class LocalSnapshot:
     for identity in request.get(1,[]):overflow_mods.pop(identity.decode('utf8'),None)
    if pair in (('SagaRpc','LevelUpEraUnit'),('SagaRpc','EraArenaDailyReward')) and response.get(2):
     merge_era_status(initial,decode(first(response,2,b'')))
+   if pair==('SagaRpc','UpdateOverchargeStatGroups'):
+    if not response.get(1):raise ValueError('Missing native Overcharge status reply')
+    merge_era_status(initial,decode(first(response,1,b'')))
+   if pair==('SagaRpc','ClaimTotalEraLevelReward'):
+    status=decode(first(initial,84,b''));rank=first(request,1)
+    if not text(status,1) or type(rank) is not int or rank<=0:raise ValueError('Invalid earned Era reward rank')
+    status[4]=[max(first(status,4),rank)];initial[84]=[encode(status)]
    if pair==('SagaRpc','EraArenaDailyReward'):
     pvp=decode(first(initial,87,b''));arena=decode(first(pvp,4,b''));arena[12]=[0]
     if response.get(3):arena[7]=response[3]
@@ -860,6 +1004,10 @@ class LocalSnapshot:
     cost=mission_cost(identifier,1) if identifier else None
     if not cost and self.battle_type==10:cost=conquest_updates.cost(initial,request)
     free_type=self.battle_type in (2,3,9,11,12)
+    if self.battle_type==4:
+     import guild_raid_battles
+     if not guild_raid_battles.entry_context(self.session,payload):raise ValueError('Free raid entry requires an owned current native plan')
+     free_type=True
     if self.end_only and not free_type and not cost and not returned_kinds:raise ValueError('Battle energy costs and returned energy are unavailable')
     if cost and not free_type:energy_costs[cost[0]]=cost[1]
     if self.end_only and cost and not free_type and cost[0] not in returned_kinds:
@@ -923,7 +1071,9 @@ class LocalSnapshot:
      rows.append(encode(row))
     initial[20]=rows
    if method=='ClaimEpisodeTrackReward':
-    episode=decode(first(initial,83,b''));episode.setdefault(3,[]).extend(request.get(1,[]));initial[83]=[encode(episode)]
+    episode=decode(first(initial,83,b''))
+    episode.setdefault(3,[]).extend(request.get(1,[]));episode.setdefault(6,[]).extend(request.get(2,[]))
+    initial[83]=[encode(episode)]
    # Predict deterministic flags/counters only after the server accepted the
    # action. Native push updates below take precedence over these predictions.
    if method=='RefreshEnergy':
@@ -1034,8 +1184,67 @@ class LocalSnapshot:
   if self.end_only:
    import account_updates
    account_updates.publish_projection(self.session,profile)
- def reconcile(self,final=False):
-  if self.end_only and not final:raise self.unavailable('This activity requires a full snapshot confirmation')
+ def reconcile(self,final=False,*,fleet_frontier=None,quest_counter=None,campaign_stars=None,daily_unlocks=None,event_frontier=None,episode_rewards=False):
+  if event_frontier is not None:
+   from event_first_clears import _roster_signature,_supported
+   owner,role,argument=event_frontier
+   if (final or fleet_frontier is not None or quest_counter is not None or campaign_stars is not None or daily_unlocks is not None or not getattr(self,'event_clear_selected',False)
+       or owner!=str(self.profile.get('allyCode') or '')
+       or getattr(self.session,'_event_frontier_check',None)!=event_frontier):
+    raise ValueError('An owned Smart event checkpoint is required')
+   if role=='battle':
+    from activities import mission_key
+    if self.battle_identifier!=argument or self.battle_type!=1 or not _supported(mission_key(decode(argument))):
+     raise ValueError('A just-finished free event battle is required')
+   elif role=='roster':
+    if argument!=_roster_signature(self.session._initial) or argument==_roster_signature(self.confirmed_initial):
+     raise ValueError('New roster progress is required for event eligibility')
+   else:raise ValueError('Unknown event checkpoint')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Event result requires reconciliation')
+   self.check_daily_boundary()
+  if daily_unlocks is not None:
+   owner,before,after=daily_unlocks
+   if (final or fleet_frontier is not None or quest_counter is not None or campaign_stars is not None
+       or owner!=str(self.profile.get('allyCode') or '')
+       or type(before) is not int or type(after) is not int or not 1<=before<after<=85
+       or after!=self.profile.get('level') or after in getattr(self,'daily_unlock_levels',set())
+       or getattr(self.session,'_daily_unlock_check',None)!=daily_unlocks):
+    raise ValueError('New player-level progress is required for a daily unlock check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Daily unlocks require reconciliation')
+   self.check_daily_boundary()
+  if quest_counter is not None:
+   owner,identifier,ids=quest_counter
+   known={text(decode(raw),1) for raw in self.session._initial.get(21,[])}
+   if (final or fleet_frontier is not None or campaign_stars is not None or daily_unlocks is not None or not ids or not set(ids)<=known
+       or owner!=str(self.profile.get('allyCode') or '') or self.battle_identifier!=identifier
+       or getattr(self,'battle_type',None)!=1 or getattr(self.session,'_character_quest_counter_check',None)!=quest_counter):
+    raise ValueError('A just-finished character quest battle is required for a saved-counter check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Character quest receipt requires reconciliation')
+   self.check_daily_boundary()
+  if fleet_frontier is not None:
+   from activities import MISSIONS,mission_key
+   mission=MISSIONS.get(mission_key(decode(fleet_frontier)),{})
+   pending=getattr(self.session,'_fleet_clear_pending',{})
+   identity=(str((self.profile or {}).get('allyCode') or ''),mission_key(decode(fleet_frontier)))
+   if (final or daily_unlocks is not None or quest_counter is not None or campaign_stars is not None or mission.get('campaign')!='C01SP' or self.battle_identifier!=fleet_frontier
+       or getattr(self,'battle_type',None)!=1 or pending.get(identity)!=fleet_frontier):
+    raise ValueError('A pending Fleet campaign battle is required for a frontier check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Fleet action receipt requires reconciliation')
+   self.check_daily_boundary()
+   from operation_log import emit
+   emit('Fleet star verification · checking saved stars and the next mission unlock')
+  if campaign_stars is not None:
+   from activities import MISSIONS,mission_key
+   owner,identifiers=campaign_stars
+   if (final or fleet_frontier is not None or quest_counter is not None or daily_unlocks is not None or not identifiers
+       or owner!=str(self.profile.get('allyCode') or '') or self.battle_identifier not in identifiers
+       or getattr(self,'battle_type',None)!=1 or getattr(self.session,'_campaign_star_check',None)!=campaign_stars
+       or any(MISSIONS.get(mission_key(decode(value)),{}).get('campaign') not in ('C01L','C01D','C01H','C01MB') for value in identifiers)):
+    raise ValueError('A just-finished story campaign battle is required for a saved-star check')
+   if not self.valid:raise self.unavailable(self.stop_reason or 'Campaign receipt requires reconciliation')
+   self.check_daily_boundary()
+  if episode_rewards and (not self.end_only or not getattr(self,'episode_rewards_requested',False) or not self.valid):raise self.unavailable('Episode reward verification requires a confirmed Smart account')
+  if self.end_only and not final and fleet_frontier is None and quest_counter is None and campaign_stars is None and daily_unlocks is None and event_frontier is None and not episode_rewards:raise self.unavailable('This activity requires a full snapshot confirmation')
   if self.end_only and final and self._resynced_final:return copy.deepcopy(self.profile)
   if self.end_only and final:
    from operation_log import emit
@@ -1044,6 +1253,17 @@ class LocalSnapshot:
   session._smart_snapshot=None
   try:profile=account_snapshot(session)
   finally:session._smart_snapshot=self
+  if fleet_frontier is not None:
+   self.stats['fleetFrontierSnapshots']=self.stats.get('fleetFrontierSnapshots',0)+1
+  if quest_counter is not None:
+   self.stats['questCounterSnapshots']=self.stats.get('questCounterSnapshots',0)+1
+  if campaign_stars is not None:
+   self.stats['campaignFrontierSnapshots']=self.stats.get('campaignFrontierSnapshots',0)+1
+  if daily_unlocks is not None:
+   self.stats['dailyUnlockSnapshots']=self.stats.get('dailyUnlockSnapshots',0)+1
+   self.daily_unlock_levels=getattr(self,'daily_unlock_levels',set())|{daily_unlocks[2]}
+  if event_frontier is not None:self.stats['eventFrontierSnapshots']=self.stats.get('eventFrontierSnapshots',0)+1
+  if episode_rewards:self.stats['episodeRewardSnapshots']=self.stats.get('episodeRewardSnapshots',0)+1
   observation_error=None
   try:self.observe(profile)
   except RuntimeError as failure:observation_error=failure
@@ -1063,18 +1283,51 @@ class LocalSnapshot:
   if final:
    from galactic_war_daily import reconcile as reconcile_war
    reconcile_war(session)
+   from war import reconcile as reconcile_war_actions
+   reconcile_war_actions(session,profile)
   gac_quests=sys.modules.get('grand_arena_quests')
   if gac_quests is not None:
    gac_quests.reconcile_smart_attacks(session,session._initial)
    if final and self.end_only:profile=gac_quests.claim_after_final_snapshot(session,self,profile)
   coliseum=sys.modules.get('coliseum')
   if final and coliseum is not None:coliseum.reconcile(session,profile)
+  overcharge=sys.modules.get('era_overcharge')
+  if final and overcharge is not None:overcharge.reconcile(session,profile)
   if final and self.profile.get('snapshotSource')=='final-account-and-native-updates':profile=copy.deepcopy(self.profile)
   if (final and self.end_only and getattr(self,'daily_completion_requested',False)
       and (getattr(self,'continue_after_attention',False) or not (self.run_report or {}).get('error'))
       and not (getattr(session,'_gac_final_reward_claims',None) or {}).get('error')):
    profile=daily_finalization.pickup(session,self,profile)
   return profile
+
+def report_quests(session,local,profile,result,reconciled):
+ """Report only the final account's active, non-pass-gated objectives."""
+ if not getattr(local,'quest_completion_requested',False):return
+ import objectives
+ verified=bool(reconciled and local.valid and not local.dirty and not local.daily_reset_reached
+               and not local.period_rollover and not profile.get('pendingReconciliation')
+               and not result.get('reconciliationNeeded') and not result.get('accountUnavailable'))
+ pending=[]
+ if verified:
+  try:
+   import character_quests
+   rows=objectives.overview(session._initial,profile['serverTime'])
+   pending=[row for row in rows if not row['claimed'] and not row.get('passGated')]
+   characters=character_quests.summaries(rows)
+   if characters:result['characterQuests']=characters
+  except (KeyError,ValueError,TypeError):verified=False
+ summary=dict(verified=verified,remaining=len(pending) if verified else None,
+              ready=sum(bool(row.get('ready')) for row in pending) if verified else None)
+ result['questSummary']=summary
+ if result.get('pausedForDailyReset'):
+  summary['deferred']=True
+  result.setdefault('results',[]).append(dict(activity='Unfinished quests and achievements',status='deferred',reason='Daily reset confirmed; quest completion scan stopped at the period boundary'))
+  return
+ reason=(f"{len(pending)} objectives remain. {summary['ready']} ready to claim." if pending
+         else 'No active objectives remain.' if verified else 'Final quest progress could not be verified.')
+ result.setdefault('results',[]).append(dict(activity='Unfinished quests and achievements',
+   status='unverified' if not verified else 'incomplete' if pending else 'finished',reason=reason))
+
 
 def tracked(fn=None,*,end_only=False):
  if fn is None:return lambda callback:tracked(callback,end_only=end_only)
@@ -1085,6 +1338,7 @@ def tracked(fn=None,*,end_only=False):
   account_updates.install(type(session));account_updates.ensure_running_binding()
   local=LocalSnapshot(session,end_only=end_only);session._smart_snapshot=local;session._smart_final_scope=None
   session._gac_final_reward_claims=None
+  session._era_overcharge_context=None
   planning=sys.modules.get('account_planning');counts_before=planning.counts(session) if planning is not None else None
   seed=getattr(session,'_smart_start_snapshot',None);session._smart_start_snapshot=None
   if end_only and seed is not None:
@@ -1123,7 +1377,9 @@ def tracked(fn=None,*,end_only=False):
      profile=copy.deepcopy(local.profile)
      actual=next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==2),0)
      result['crystalsSpent']=result.get('crystalsSpent',0)+max(0,expected-actual)
-     result['error']=result.get('error') or str(failure) or 'Final account reconciliation failed; refresh before continuing'
+     detail=str(failure) or 'Final account reconciliation failed; refresh before continuing'
+     result['error']='; '.join(dict.fromkeys(filter(None,[result.get('error'),detail])))
+     result.update(completedWithErrors=True,reconciliationNeeded=True)
    if getattr(local,'reconciliation_issues',None):result['reconciliationIssues']=copy.deepcopy(local.reconciliation_issues)
    gac_claims=getattr(session,'_gac_final_reward_claims',None);session._gac_final_reward_claims=None
    if gac_claims:
@@ -1133,19 +1389,41 @@ def tracked(fn=None,*,end_only=False):
     if gac_claims.get('error'):
      result['error']=result.get('error') or gac_claims['error'];result['completedWithErrors']=True;result['reconciliationNeeded']=True
    if local.daily_reset_reached or local.period_rollover:
-    confirmed=local.stats['remoteSnapshots']>=2
+    confirmed=bool(final_reconciled and local.valid and not local.dirty and local.stats['remoteSnapshots']==__import__('snapshot_policy').expected_final_snapshots(local.stats))
     period=local.period_rollover or (local.daily_period.diagnostics(session._initial,profile.get('serverTime')) if local.daily_period is not None else {})
     result['dailyReset']=dict(period,reachedDuringRun=local.daily_reset_reached,finalAccountConfirmed=confirmed,
                              notice=('Daily reset occurred; the final account update shows the current daily objectives. No previous-day action was replayed.' if confirmed else 'Daily reset boundary reached; no further action was sent. The final account update could not be confirmed.'))
     if local.daily_reset_partial:result['dailyReset']['partialConfirmed']=copy.deepcopy(local.daily_reset_partial)
     from operation_log import emit
     emit(result['dailyReset']['notice'])
+   if reset_periods.confirmed_reset_pause(result) and not result.get('completedWithErrors'):
+    result['pausedForDailyReset']=True
+   profile=episode_finalization.finish(session,local,profile,result,reconciled=final_reconciled)
    daily_finalization.report(session,local,profile,result,reconciled=final_reconciled)
+   __import__('coliseum_free_resume').report(session,local,profile,result,reconciled=final_reconciled)
+   __import__('conquest_resume').report(session,local,profile,result,reconciled=final_reconciled)
+   report_quests(session,local,profile,result,final_reconciled)
+   report_mods(session,local,profile,result,final_reconciled)
+   if final_reconciled and getattr(local,'practice_steps',()) and not result.get('reconciliationNeeded'):
+    from smart_battle_sim import forecasts
+    practice=forecasts(session._initial,profile,local.practice_steps)
+    if practice:
+     result['battleSimulations']=practice
+     from operation_log import emit
+     for item in practice:
+      best=(item.get('comparisons') or [None])[0]
+      kind='own lineup' if item['mode']=='benchmark' else 'saved opponent'
+      summary=f"{best['wins']}/{best['trials']} practice wins against {kind}" if best else item['reason']
+      emit(f"Local simulation · {item['label']} · {summary} · no map progress")
    result['snapshotStats']=dict(local.stats)
    from operation_log import emit
    emit(f"Smart account state · {local.stats['remoteSnapshots']} full snapshots · {local.stats['localUpdates']} local updates · {local.stats['localReads']} local reads")
    profile=finish_snapshot(session,profile)
    if planning is not None:result['accountCalls']=planning.delta(counts_before,planning.counts(session))
+   if end_only and getattr(local,'episode_rewards_requested',False):
+    try:cantina_event_records.record(session,profile,result)
+    except (OSError,ValueError,RuntimeError):
+     result['cantinaHistoryNotice']='The activity history could not be saved; account results are unchanged'
    return profile,result
   finally:
    if end_only and getattr(session,'_coliseum_pending',None):session._coliseum_pending=[]

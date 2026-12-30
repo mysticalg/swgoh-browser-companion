@@ -35,3 +35,6 @@ work/cantina-modern-home-state/native-numerical-checks.json -text whitespace=cr-
 work/cantina-modern-npc-playback/*goldens.json -text whitespace=cr-at-eol
 work/modern-cantina-shared-walk/** -text whitespace=cr-at-eol
 work/shared-humanoid-walk/*.json -text whitespace=cr-at-eol
+
+# The Smart rewards manifest includes this file's exact LF bytes.
+assets/smart-run-native-rewards/.gitattributes text eol=lf

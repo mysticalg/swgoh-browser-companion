@@ -28,6 +28,8 @@ FAMILIES={
  'daze_debuff':dict(side=3,types={6}),
  'dispel_ally':dict(side=2,types={5}),
  'bonus_move':dict(side=2,types={7}),
+ 'revive':dict(side=2,types={13},healthState=3),
+ 'delay':dict(side=3,types={2}),
 }
 
 def proof(provider,unit,wanted,categories):
@@ -38,9 +40,12 @@ def proof(provider,unit,wanted,categories):
  for effect,path in graph(provider['ability'],index):
   tags={t['tag'] for t in effect.get('descriptiveTag',[]) if not t.get('exclude')}
   if wanted not in tags or effect.get('type') not in spec['types']:continue
+  if wanted=='delay' and ('SPEED_FILL' not in effect.get('param',[])
+      or not (effect.get('multiplierAmountDecimal',0)<0 or int(effect.get('additiveAmountDecimal',0))<0)):continue
   eligible=[]
   for target in effect.get('target',[]):
    if target.get('battleSide')!=spec['side'] or target.get('unitSelect') not in (1,2,3,4):continue
+   if 'healthState' in spec and target.get('healthState')!=spec['healthState']:continue
    if any(target.get(k) for k in ('unitClass','forceAlignment','statValue','requiredActiveEffectTagCriteria','requiredCategory')):continue
    category=target.get('category')
    if category:
@@ -69,5 +74,15 @@ def choose(pool,selected,wanted,abilities,units):
    if reference.get('kind') not in ('basic','special') or len(skills)!=1:continue
    provider=dict(unit=unit['base'],ability=reference['id'],kind=reference['kind'],skill=next(iter(skills)))
    result=proof(provider,unit,wanted,units.get(unit['base'],{}).get('categories',[]))
+   if result and wanted=='revive':
+    # A living caster cannot be its own defeated ally. Keep a distinct
+    # eligible target in the actual frozen attacking party, including any
+    # native faction restriction on the revive grant.
+    ally=next((other for other in ordered if other['id']!=unit['id'] and any(
+     all(row.get('categoryId') in units.get(other['base'],{}).get('categories',[])
+         for row in (target.get('category') or {}).get('category',[]))
+     for grant in result['effectEvidence'] for target in grant['targets'])),None)
+    if ally is None:continue
+    result=dict(result,reviveTargetUnit=ally['base'])
    if result:return unit,result
  return None,None

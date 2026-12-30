@@ -221,7 +221,7 @@ class ColiseumUpgrades(unittest.TestCase):
                 self.assertFalse(session.requests)
 
     def test_uncertain_or_declined_write_stops_without_second_target(self):
-        for mode in ('lost', 'decline', 'currency', 'material', 'crystals', 'bonus', 'level', 'identity'):
+        for mode in ('lost', 'decline', 'currency', 'material', 'crystals', 'level', 'identity'):
             with self.subTest(mode=mode):
                 session = Squad()
                 session.bad = mode
@@ -231,6 +231,13 @@ class ColiseumUpgrades(unittest.TestCase):
                 self.assertEqual(len(session.requests), 1)
                 self.assertEqual(session.calls.count('GetInitialData'), 2)
                 self.assertNotIn('untrusted', str(report))
+
+    def test_bonus_annotation_does_not_invent_an_additional_currency_credit(self):
+        session=Squad();session.bad='bonus'
+        _,report=perform(session)
+        self.assertIsNone(report['error'],report)
+        self.assertGreater(report['upgraded'],0)
+        self.assertEqual(report['snapshotStats']['remoteSnapshots'],2)
 
     def test_cancellation_propagates(self):
         session = Squad()

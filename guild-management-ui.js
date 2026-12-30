@@ -65,7 +65,8 @@ export function createGuildManagement({doc=document,win=window,client=createAcco
    const save=node('button','Save guild settings');save.type='submit';form.append(save);form.onsubmit=e=>{e.preventDefault();remember();change('settings',{settings:{name:name.value,description:description.value,levelRequirement:Number(level.value),enrollmentStatus:Number(select.value)}});};panel.append(form);
   }
   const roster=node('details');roster.open=true;roster.append(node('summary',`Members (${value.members.length})`));const list=node('div',undefined,'guildmemberlist');roster.append(list);panel.append(roster);
-  for(const member of value.members){const row=node('div',undefined,'guildmember'),identity=node('span',`${member.name}${member.isSelf?' (this account)':''} · ${member.role} · Level ${member.level??'—'}`);row.append(identity);
+  if(value.memberDetailsUnavailable)roster.insertBefore(node('p',`${value.memberDetailsUnavailable} member profiles could not be loaded. Refresh guild management to check again.`),list);
+  for(const member of value.members){const row=node('div',undefined,'guildmember'),identity=node('span',`${member.name||'Name unavailable'}${member.isSelf?' (this account)':''} · ${member.role} · Level ${Number.isInteger(member.level)&&member.level>0?member.level:'—'}`);row.append(identity);
    if(value.canEdit&&!member.isSelf&&[2,3].includes(member.memberLevel)){
     if(member.memberLevel===2)row.append(button('Promote to officer',()=>change('promote',{playerId:member.playerId})));
     if(member.memberLevel===3){row.append(button('Demote',()=>change('demote',{playerId:member.playerId})));row.append(button('Transfer leadership',()=>change('transfer',{playerId:member.playerId},`Transfer leadership of ${value.name} to ${member.name}? You will lose leader controls.`)));}

@@ -148,6 +148,23 @@ class BatchProgress(unittest.TestCase):
         self.assertEqual(account.calls.count('BattleFinish'), 1)
         self.assertEqual([row['state'] for row in account.journal._read().values()], ['verified', 'rejected'])
 
+    def test_standard_smart_resumes_proper_daily_through_remaining_free_attempts(self):
+        import test_smart_daily_first as daily_fixture
+        account=AdvancingAccount();order=[]
+        with self.mocked(account), ExitStack() as stack:
+            daily_fixture.DailyFirstTests().patches(stack,account,order)
+            stack.enter_context(patch.object(smart.activities,'remaining',side_effect=lambda profile,key:int(key=='coliseum_battle' and account.finished==0)))
+            stack.enter_context(patch.object(smart.era_overcharge,'has_work',return_value=False))
+            _,report=smart.run(account,dict(steps=['dailies'],galacticWarRoutine=False,merrickRoutine=False,autoResources=False,autoUpgrades=False,crystalLimit=0),lambda _:None)
+        self.assertIsNone(report['error'],report)
+        self.assertGreater(account.finished,1)
+        self.assertEqual(roster.status(account._initial,NOW)['remaining'],0)
+        self.assertEqual(account.calls.count('BattleStart'),account.finished)
+        self.assertEqual(account.calls.count('BattleFinish'),account.finished)
+        self.assertEqual(report['snapshotStats']['remoteSnapshots'],2)
+        self.assertTrue(report['details']['Coliseum free battles and Era upgrades']['savedAccountConfirmed'])
+        self.assertTrue(all(row['state']=='verified' for row in account.journal._read().values()))
+
     def test_wrapped_entry_error_requires_native_typed_matching_endpoint_evidence(self):
         native = RpcError(9)
         native.rpc_service, native.rpc_method = 'BattleRpc', 'BattleStart'

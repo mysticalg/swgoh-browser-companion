@@ -1,4 +1,4 @@
-"""Event simulations and user-requested client-reported win submissions."""
+"""Repeat active event tiers with verified three-star progress and server SIM eligibility."""
 import gzip,json,hashlib,job_control
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError
@@ -11,31 +11,71 @@ with gzip.open(Path(__file__).with_name('event-missions.json.gz'),'rt',encoding=
 with gzip.open(Path(__file__).with_name('unit-entry-catalogue.json.gz'),'rt',encoding='utf8') as f:UNITS=json.load(f)
 CAPITAL_REINFORCEMENTS={1:1,2:1,3:2,4:2,5:3,6:3,7:4} # reinforcement-unlock-by-rarity
 
-def attempt_usage(initial,mission,now):
- if not CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions'):return None
+# This is an event-specific correction. It must never put event missions into
+# general energy farming or bypass the current GetEvents instance and limits.
+try:
+ with gzip.open(Path(__file__).with_name('event-sim-tiers.json.gz'),'rt',encoding='utf8') as f:SIM_TIERS=json.load(f)['missions']
+except FileNotFoundError:SIM_TIERS={}
+
+def sim_enabled(mission):
+ if mission.get('grind'):return True
+ key=':'.join(str(mission.get(k,'')) for k in ('campaign','map','node','difficulty','mission'))
+ meta=SIM_TIERS.get(key)
+ return bool(meta and not mission.get('conditionalCost') and all(mission.get(k)==v for k,v in meta.items()))
+
+def limit_keys(mission):
  difficulty={4:'NORMAL_DIFF',5:'HARD_DIFF',6:'NIGHTMARE_DIFF',7:'SPECIAL_DIFF'}.get(mission['difficulty'])
  scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
+ return {scope,scope+':'+mission.get('mission','')}
+
+def attempt_usage(initial,mission,now):
+ if not CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions'):return None
+ keys=limit_keys(mission)|{mission.get('cap')}
+ used=0
  for raw in initial.get(33,[]):
   status=decode(raw)
-  if text(status,1) in (scope,scope+':'+mission.get('mission',''),mission.get('cap')):
-   return first(status,2) if not first(status,5,1) or seconds(first(status,4))>now else 0
- return 0
+  if text(status,1) in keys and (not first(status,5,1) or seconds(first(status,4))>now):
+   used=max(used,first(status,2))
+ return used
 
 def entry_limit(initial,mission,now,*,_decode_row=None):
  decode_row=decode if _decode_row is None else _decode_row
- difficulty={4:'NORMAL_DIFF',5:'HARD_DIFF',6:'NIGHTMARE_DIFF',7:'SPECIAL_DIFF'}.get(mission['difficulty'])
- scope=f"PVE:{mission['campaign']}:{mission['map']}:{difficulty}:{mission['node']}"
+ keys=limit_keys(mission)
  for raw in initial.get(33,[]):
   status=decode_row(raw)
-  if text(status,1) not in (scope,scope+':'+mission.get('mission',''),mission.get('cap')):continue
+  if text(status,1) not in keys and not (mission.get('cap') and text(status,1)==mission['cap']):continue
   expiry=seconds(first(status,4))
   if first(status,5,1) and expiry<=now:continue
   maximum=CATALOGUE.get('dailyCaps',{}).get(mission.get('cap'),{}).get('maxActions',0)
   if maximum and first(status,2)>=maximum:return dict(reason='Daily attempts used; waiting for reset',resetAt=expiry,attemptsUsed=first(status,2),attemptsMax=maximum)
  for raw in initial.get(31,[]):
   status=decode_row(raw);expiry=seconds(first(status,2))
-  if text(status,1) in (scope,mission.get('cooldown')) and expiry>now:return dict(reason='Event is on cooldown',resetAt=expiry)
+  if (text(status,1) in keys or mission.get('cooldown') and text(status,1)==mission['cooldown']) and expiry>now:return dict(reason='Event is on cooldown',resetAt=expiry)
  return None
+
+def character_event_tiers(initial,profile):
+ """Last saved stars and attempts, independent of whether an event is still live."""
+ bases={q['characterQuest']['base'] for q in profile.get('objectives',[]) if q.get('characterQuest')}
+ if not bases:return []
+ by_node={base+'_L80':base for base in bases}
+ now=profile['serverTime'];rows=[]
+ for raw in initial.get(62,[]):
+  status=decode(raw);mission=MISSIONS.get(mission_key(decode(first(status,1,b''))))
+  if not mission or mission['campaign']!='EVENTS' or mission['map']!='MARQUEE' or mission['node'] not in by_node:continue
+  progress=first(status,2);limit=entry_limit(initial,mission,now) or {}
+  rows.append(dict(base=by_node[mission['node']],tier=mission['mission'],stars=progress-4 if progress in (5,6,7) else 0,
+                   unlocked=progress in (3,4,5,6,7),simUnlocked=progress==7 and sim_enabled(mission),
+                   attempts=attempt_usage(initial,mission,now),maximum=CATALOGUE.get('dailyCaps',{}).get(mission['cap'],{}).get('maxActions'),
+                   reason=limit.get('reason'),resetAt=limit.get('resetAt')))
+ return sorted(rows,key=lambda row:(row['base'],row['tier']))
+
+def event_summary(results,unavailable):
+ completed=sum(r.get('mode')=='sim' and r.get('status')=='completed' for r in results)
+ waiting=sum(r.get('status') in ('waiting','unsupported encounter') for r in results)
+ attempts=sum(r.get('mode')=='sim' for r in results)
+ return dict(simulated=completed,attempted=attempts,needsClear=waiting,unavailable=len(unavailable),
+             capped=sum(bool(r.get('attemptsMax')) for r in unavailable),
+             locked=sum(r.get('reason')=='Locked by the game' for r in unavailable))
 
 def eligible_unit(unit,rules,commander=False):
  base=text(unit,2).split(':')[0];categories=set(UNITS.get(base,{}).get('categories',[]))
@@ -246,7 +286,7 @@ def squad_shortfalls(initial,entry):
   return out or ['Partial preset squad requirements could not be verified']
  roster=[decode(r) for r in decode(first(initial,5,b'')).get(1,[])];out=[]
  for rule in entry.get('requirements',[]):
-  count=sum(UNITS.get(text(u,2).split(':')[0],{}).get('type')==entry.get('combat') and eligible_unit(u,[rule]) for u in roster)
+  count=sum(UNITS.get(text(u,2).split(':')[0],{}).get('type')==entry.get('combat') and eligible_unit(u,entry.get('requirements',[])) for u in roster)
   minimum=max(1,rule.get('minimumRequiredUnitQuantity',0));stars=rule.get('minimumUnitRarity',8)
   if count<minimum:
    tags=', '.join(t.replace('affiliation_','').replace('species_','').replace('selftag_','') for t in rule.get('categoryId',[])) or 'eligible units'
@@ -257,25 +297,24 @@ def squad_shortfalls(initial,entry):
  return out
 
 def marquee_quests(initial,profile):
- from objectives import overview
- import re
- return {q['id']:q for q in overview(initial,profile['serverTime'],include_daily=True) if not q['claimed'] and not q.get('claimBlocked') and re.fullmatch(r'Complete \d+ Marquee battles\.?',q['description'],re.I) and q['target']>0}
+ return {key:dict(id=key,current=current,target=target) for key,(current,target) in marquee_counters(initial,profile['serverTime']).items()}
 
 def event_plan(initial,events,profile,excluded=(),allow_refills=False):
  cleared=[];balances={e['type']:e['current'] for e in profile.get('energy',[])}
- marquee_needed=any(q['current']<q['target'] for q in marquee_quests(initial,profile).values())
+ tickets=next((c['quantity'] for c in profile.get('currencies',[]) if c.get('type')==15),0)
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=decode(first(status,1,b''));mission=MISSIONS.get(mission_key(identifier))
-  if first(status,2)>=3 and mission:cleared.append((mission,first(status,1),first(status,2)))
+  if first(status,2) in (3,4,5,6,7) and mission:cleared.append((mission,first(status,1),first(status,2)))
  rows=[]
  for raw in events.get(1,[]):
   event=decode(raw);id=text(event,1);name=localize(text(event,3)) or id
   instances=[decode(r) for r in event.get(10,[]) if active(first(decode(r),2),first(decode(r),3),profile['serverTime'])]
-  if not instances:continue
+  if not instances or not id:continue
   if first(event,12)!=2:
    rows.append(dict(event=id,name=name,reason='Locked by the game'));continue
   options=[];reasons=set();limits=[];shortfalls=[]
   for instance in instances:
+   if not text(instance,1):continue
    parent=decode(first(instance,7,b''))
    if text(parent,1) not in ('EVENTS','SHIP_EVENTS'):
     reasons.add('This activity does not use the standard event battle API');continue
@@ -285,14 +324,18 @@ def event_plan(initial,events,profile,excluded=(),allow_refills=False):
     if limit:reasons.add(limit['reason']);limits.append(limit);continue
     challenge=(m['campaign'],m['map']) in {('EVENTS','CHALLENGES'),('SHIP_EVENTS','SHIP')}
     if m['conditionalCost']:reasons.add('Entry cost cannot yet be quoted');continue
-    marquee=m['campaign']=='EVENTS' and m['map']=='MARQUEE'
-    replay_marquee=marquee and (progress<7 or marquee_needed)
-    if progress>=4 and not m['grind'] and not challenge and not replay_marquee:reasons.add('All unlocked non-repeatable tiers are already complete');continue
-    mode='sim' if progress==7 and (m['grind'] or challenge) else 'win'
+    marquee=m['campaign']=='EVENTS' and (m['map']=='MARQUEE' or is_marquee(dict(event=id,name=name)))
+    repeatable=sim_enabled(m)
+    if progress>=4 and not repeatable:
+     reasons.add('All unlocked non-repeatable tiers are already complete');continue
+    mode='sim' if progress==7 and repeatable else 'win'
+    if mode=='sim' and tickets<=0:reasons.add('No SIM tickets remain');continue
     squad=None
     if mode=='win':
      entry=ENTRY.get(mission_key(decode(identifier)),{})
-     if challenge:entry=legacy_entry(initial,entry)
+     # Standard event squads cannot include the active Era roster. Explicit
+     # Era-exclusive entries retain their native owned/loaned eligibility.
+     entry=legacy_entry(initial,entry)
      squad=event_squad(initial,entry,first(event,14,4))
      if squad is None:
       shortfalls.extend(dict(tier=localize(m['nameKey']),requirement=r) for r in squad_shortfalls(initial,entry))
@@ -301,31 +344,41 @@ def event_plan(initial,events,profile,excluded=(),allow_refills=False):
     for c in m['cost']:
      kind=ENERGY_IDS.get(c.get('id'));quantity=c.get('minQuantity',0)
      if c.get('type')!=8 or not kind or quantity<=0 or quantity!=c.get('maxQuantity'):reasons.add('Entry cost is not supported by this runner');valid=False;break
-     if balances.get(kind,0)<quantity:
-      from refill_policy import quote as refill_policy_quote
-      if not allow_refills or not refill_policy_quote(initial,profile,kind)['allowed']:reasons.add('Not enough available energy');valid=False;break
+     if balances.get(kind,0)<quantity:reasons.add('Not enough available energy');valid=False;break
      costs.append(dict(type=kind,quantity=quantity))
     if valid:options.append(dict(event=id,name=name,instance=text(instance,1),mission=m['mission'],missionName=localize(m['nameKey']),identifier=identifier,costs=costs,mode=mode,squad=squad,progress=progress,isMarquee=marquee))
   pending=[o for o in options if (o['event'],o['mission']) not in excluded]
   if pending:
-   unfinished=[o for o in pending if o['progress']<7]
-   rows.append(min(unfinished,key=lambda o:o['mission']) if unfinished else max(pending,key=lambda o:o['mission']))
+   sims=[o for o in pending if o['mode']=='sim']
+   # An uncleared next tier cannot hide a cleared, repeatable tier below it.
+   rows.append(max(sims,key=lambda o:o['mission']) if sims else min(pending,key=lambda o:o['mission']))
   elif not options:
    if limits:
     rows.append(dict(event=id,name=name,**limits[0]));continue
-   priority=['No eligible fleet meets the ship, crew and reinforcement requirements','No eligible squad meets the unlocked tier requirements','Not enough available energy','Entry cost cannot yet be quoted','Entry cost is not supported by this runner','All unlocked non-repeatable tiers are already complete','This activity does not use the standard event battle API']
+   priority=['No SIM tickets remain','No eligible fleet meets the ship, crew and reinforcement requirements','No eligible squad meets the unlocked tier requirements','Not enough available energy','Entry cost cannot yet be quoted','Entry cost is not supported by this runner','All unlocked non-repeatable tiers are already complete','This activity does not use the standard event battle API']
    rows.append(dict(event=id,name=name,reason=next((r for r in priority if r in reasons),'No unlocked tier is available'),requirements=shortfalls))
  return rows
 
-def public_events(rows):return [{k:v for k,v in dict(row,**({'reason':'Uncleared tier requires real combat; automatic win submissions are disabled'} if row.get('mode')=='win' and not row.get('reason') else {})).items() if k not in ('identifier','squad')} for row in rows]
+def public_events(rows):
+ from event_first_clears import _supported
+ result=[]
+ for row in rows:
+  shown=dict(row)
+  if row.get('mode')=='win' and not row.get('reason'):
+   key=mission_key(decode(row.get('identifier',b'')))
+   shown['reason']=('Free first clear available through Smart Complete' if _supported(key) and not row.get('costs')
+                    else 'This encounter needs supported headless combat before completion')
+  result.append({key:value for key,value in shown.items() if key not in ('identifier','squad')})
+ return result
 
 def marquee_counters(initial,now):
  from objectives import overview
  import re
  out={}
- for q in overview(initial,now):
-  if q['claimed']:continue
+ for q in overview(initial,now,include_daily=True):
+  if q['claimed'] or q.get('claimBlocked') or q.get('passGated'):continue
   for t in q.get('tasks') or [q]:
+   if not t.get('id') or t.get('claimBlocked') or t.get('passGated'):continue
    if re.fullmatch(r'Complete \d+ Marquee battles\.?',t['description'],re.I) and not t['claimed'] and t['target']>0:out[t['id']]=(t['current'],t['target'])
  return out
 
@@ -337,7 +390,7 @@ def scan_events(session):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');rows=event_plan(session._initial,events,profile)
  return profile,dict(events=public_events(rows),eligible=sum('identifier' in r and r.get('mode')=='sim' for r in rows),checkedAt=profile['serverTime'])
 
-def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True,crystal_limit=0):
+def run_events(session,progress=lambda result:None,event_filter=None,max_battles=100,authentic_only=True,crystal_limit=0,claim_rewards=True):
  profile=session.account();events=session.rpc('BattleRpc','GetEvents');seen=set();declined=set();results=[];totals=RewardTotals();refill_spent=0
  token=job_control.current();job_id=token['id'] if token else None
  if not job_id or getattr(session,'_event_declined_job',None)!=job_id:
@@ -356,37 +409,36 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
   if key in paused:
    declined.add(row['event']);results.append(dict(name=row['name'],status='skipped',reason='This event entry was already rejected in this run; waiting for changed roster, level or event state'))
    emit(row['name']+': unchanged rejected entry skipped for this run');continue
-  if authentic_only and row['mode']!='sim':
+  mission=MISSIONS.get(mission_key(decode(row['identifier'])))
+  if row['mode']!='sim' or row.get('progress')!=7 or not mission or not sim_enabled(mission):
    from journeys import TIERS
-   if mission_key(decode(row['identifier'])) in TIERS:
-    declined.add(row['event']);results.append(dict(name=row['name'],mission=row['missionName'],status='unsupported encounter',reason='Native Journey turn/effect execution is not implemented; a reported win does not establish encounter mechanics'));continue
-  mission=MISSIONS[mission_key(decode(row['identifier']))];used_before=attempt_usage(session._initial,mission,profile['serverTime'])
+   journey=mission_key(decode(row['identifier'])) in TIERS
+   declined.add(row['event'])
+   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],
+                       status='unsupported encounter' if journey else 'waiting',
+                       reason='This Journey needs a played encounter before SIM.' if journey else 'Three stars on a repeatable tier are required for SIM.'))
+   continue
+  used_before=attempt_usage(session._initial,mission,profile['serverTime'])
   quests_before=marquee_quests(session._initial,profile) if row.get('isMarquee') else {}
   label=f"Event {row['name']} · {row['missionName']}"
-  current=f"{label} · {'simulating' if row['mode']=='sim' else 'battle'} · action {len(results)+1}/{max_battles} maximum"
+  current=f"{label} · simulating · action {len(results)+1}/{max_battles} maximum"
   emit(current)
   progress(dict(current=current,results=list(results),running=True,**totals.snapshot()))
   payload=field(1,field(1,row['identifier'])+field(2,1)+field(3,row['event'])+field(4,row['instance']))+field(2,1)
   try:
-   if row['mode']=='sim':
-    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',payload);receipt={1:response.get(2,[])};profile=session.account()
-   else:
-    from battles import enter_and_report_win
-    start=field(1,row['identifier'])+field(5,row['event'])+field(6,row['instance'])+field(7,1)
-    if row['squad']:start+=field(4,row['squad'])
-    profile,response=enter_and_report_win(session,start,stars=3);receipt=response
+   response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',payload);receipt={1:response.get(2,[])};profile=session.account()
    single=RewardTotals();single.receive(receipt);totals.receive(receipt)
    after=next((first(decode(raw),2) for raw in session._initial.get(62,[]) if first(decode(raw),1)==row['identifier']),0)
    rewards_verified=bool(single.snapshot()['rewards'])
    quests_after=marquee_quests(session._initial,profile) if quests_before else {}
-   quest_progress=[dict(id=id,before=q['current'],current=quests_after[id]['current'],target=q['target']) for id,q in quests_before.items() if q['current']<q['target'] and id in quests_after and quests_after[id]['current']>q['current']]
+   quest_progress=[dict(id=id,before=q['current'],current=quests_after[id]['current'],target=q['target']) for id,q in quests_before.items() if q['current']<q['target'] and id in quests_after and quests_after[id]['target']==q['target'] and quests_after[id]['current']>q['current']]
    verified=rewards_verified or after>row['progress'] or bool(quest_progress)
    three_star=after==7
    saved_stars=after-4 if after in (5,6,7) else 0
    reason='Server confirmed 3/3 stars' if three_star else f'Server saved {saved_stars}/3 stars; three-star target not confirmed'
    if three_star and not verified:reason='Server still shows 3/3 stars; no new reward or quest progress confirmed'
    if quests_before and not quest_progress and any(q['current']<q['target'] for q in quests_before.values()):reason+='; Marquee quest did not advance; not repeating this tier'
-   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified and three_star else 'partial' if verified else 'unverified',reason=reason,targetStars=3,stars=saved_stars,threeStarComplete=three_star,rewardsVerified=rewards_verified,mechanicsEvidence='native server simulation' if row['mode']=='sim' else 'client-reported result; native turn mechanics unverified',serverProgress=after,simReady=three_star and bool(mission['grind'] or mission['campaign']=='SHIP_EVENTS')))
+   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],missionId=mission_key(decode(row['identifier'])),mode=row['mode'],status='completed' if verified and three_star else 'partial' if verified else 'unverified',reason=reason,targetStars=3,stars=saved_stars,threeStarComplete=three_star,rewardsVerified=rewards_verified,mechanicsEvidence='native server simulation',serverProgress=after,simReady=three_star and sim_enabled(mission)))
    results[-1]['rewards']=single.snapshot()['rewards']
    if quest_progress:
     results[-1]['questProgress']=quest_progress
@@ -395,15 +447,15 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
    if verified:events=session.rpc('BattleRpc','GetEvents')
    # Repeat only when fresh server state confirms a consumed capped attempt.
    repeat_for_quest=bool(quest_progress) and any(q['current']<q['target'] for q in quests_after.values())
-   repeat_for_attempts=verified and three_star and used_before is not None and used_after is not None and used_after>used_before
+   repeat_for_attempts=not (quests_before and any(q['current']<q['target'] for q in quests_before.values())) and verified and three_star and used_before is not None and used_after is not None and used_after>used_before
    if repeat_for_quest or repeat_for_attempts:
     seen.discard((row['event'],row['mission']))
    continuation='Repeating because '+('Marquee quest advanced' if repeat_for_quest else f'limited attempts used {used_before}→{used_after}') if repeat_for_quest or repeat_for_attempts else 'Not repeating this tier in this event run'
    emit(label+': '+results[-1]['reason']+' · '+continuation,'success' if verified else 'warning')
   except RpcError as failure:
    declined.add(row['event'])
-   results.append(dict(name=row['name'],status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'))
-   if failure.code==9 and getattr(failure,'battle_started',None) is False:
+   results.append(dict(name=row['name'],event=row['event'],mission=row['missionName'],mode='sim',status='server-declined',code=failure.code,reason='The server reports insufficient entry resources or attempts.' if failure.code==40 else 'The server rejected this event request.'))
+   if failure.code==9:
     paused.add(key)
     emit(row['name']+': entry rejected before battle start; no outcome sent, unchanged entry paused for this run','warning')
    else:profile=session.account()
@@ -411,11 +463,11 @@ def run_events(session,progress=lambda result:None,event_filter=None,max_battles
   progress(dict(current=label,results=list(results),running=True,**totals.snapshot()))
  remaining=[r for r in event_plan(session._initial,events,profile,seen) if 'identifier' not in r]
  progress(dict(results=list(results),unavailable=public_events(remaining),phase='Claiming free rewards',running=True,**totals.snapshot()))
- if any(r.get('status') in ('completed','partial') for r in results):profile,claims=claim_all_free(session)
- else:claims=dict(results=[],claimed=0,reason='No event progress confirmed; free rewards are handled by the selected reward stage')
+ if claim_rewards and any(r.get('status') in ('completed','partial') for r in results):profile,claims=claim_all_free(session)
+ else:claims=dict(results=[],claimed=0,reason='No event progress confirmed; free rewards are handled by the selected reward stage' if claim_rewards else 'Separate reward pickup selected')
  final_rows=event_plan(session._initial,events,profile)
  preview=dict(events=public_events(final_rows),eligible=sum('identifier' in r and r.get('mode')=='sim' and r['event'] not in declined for r in final_rows),checkedAt=profile['serverTime'])
- return profile,dict(results=results,unavailable=public_events(remaining),preview=preview,crystalsSpent=refill_spent,running=False,**totals.snapshot()),claims
+ return profile,dict(results=results,eventSummary=event_summary(results,remaining),unavailable=public_events(remaining),preview=preview,crystalsSpent=refill_spent,running=False,**totals.snapshot()),claims
 
 
 
@@ -423,5 +475,5 @@ def run_marquee(session,payload,progress):
  maximum=payload.get('maxBattles',100)
  if set(payload)-{'maxBattles'} or type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 Marquee battles')
  profile,result,_=run_events(session,progress,event_filter=lambda row:row.get('isMarquee',False),max_battles=maximum)
- if result.get('results') and not any(r.get('status')=='completed' or r.get('questProgress') for r in result['results']):result['error']='Marquee entry was not confirmed; see the server response in the live log'
+ if any(r.get('mode')=='sim' for r in result.get('results',[])) and not any(r.get('status')=='completed' or r.get('questProgress') for r in result['results']):result['error']='Marquee entry was not confirmed; see the server response in the live log'
  return profile,result

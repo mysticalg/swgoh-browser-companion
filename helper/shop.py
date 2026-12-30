@@ -1,5 +1,5 @@
 """One purchase per current offer, restricted by explicit per-currency budgets."""
-import copy,json
+import copy,json,credit_policy
 from receipt_state import has_unknown
 from pathlib import Path
 from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
@@ -12,13 +12,15 @@ with open(Path(__file__).with_name('currency-ids.json'),encoding='utf8') as f:CU
 def currency_id(value):return CURRENCIES.get(value.replace('_',''))
 
 def receipt_matches_shipment(response,row):
- """Only batch simple native gear/material receipts with the exact quoted debit.
+ """Only batch exact native currency, gear or material credits and quoted debits.
 
  InventoryDelta credit/debit are amounts, not replacement account snapshots.
  Complex rewards/conversions and omitted receipts use immediate reconciliation.
  """
- if row.get('kind')!='shipment' or row.get('iconType') not in (7,11):return False
- debit={};items={};tag=4 if row['iconType']==7 else 13
+ if row.get('kind')!='shipment' or row.get('iconType') not in (3,7,11):return False
+ credited_currency=currency_id(row.get('iconId','')) if row['iconType']==3 else None
+ if row['iconType']==3 and credited_currency is None:return False
+ debit={};items={};tag={3:1,7:4,11:13}[row['iconType']]
  try:
   if not response.get(1):return False
   for raw in response[1]:
@@ -35,10 +37,10 @@ def receipt_matches_shipment(response,row):
     segment=decode(part)
     if has_unknown(segment,{tag,18}):return False
     for item in segment.get(tag,[]):
-     item=decode(item);id=text(item,1);quantity=first(item,2)
+     item=decode(item);id=first(item,1,1) if tag==1 else text(item,1);quantity=first(item,2)
      if type(quantity)!=int or quantity<0 or first(item,3):return False
      items[id]=items.get(id,0)+quantity
-  return debit=={row['currency']:row['price']} and items=={row['iconId']:row['quantity']}
+  return debit=={row['currency']:row['price']} and items=={credited_currency if tag==1 else row['iconId']:row['quantity']}
  except (ValueError,TypeError,KeyError):return False
 
 def inventory_counts(initial):
@@ -77,13 +79,12 @@ def offers(initial,profile):
  return sorted(rows,key=lambda r:(r['currency'],r['price'],r['name']))
 
 def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profile=None,enrich_result=True):
- if set(payload)-{'limits','offerKeys'} or 'limits' not in payload or not isinstance(payload['limits'],dict):raise ValueError('Set per-currency spending limits')
+ if set(payload)-{'limits','offerKeys'}:raise ValueError('Set per-currency spending limits')
  allowed=payload.get('offerKeys')
  if allowed is not None and (not isinstance(allowed,list) or len(allowed)>1000 or any(not isinstance(k,str) for k in allowed)):raise ValueError('Invalid shipment selection')
- limits={}
- for key,value in payload['limits'].items():
-  if not str(key).isdigit() or int(key) not in CURRENCIES.values() or int(key) in (3,13) or type(value)!=int or not 0<=value<=10**12:raise ValueError('Invalid currency spending limit')
-  limits[int(key)]=value
+ # Explicit lists (including an empty list of currencies) must never expand
+ # a targeted purchase into permission to use a second currency.
+ limits={int(k):v for k,v in credit_policy.shop_limits(payload.get('limits',{}),CURRENCIES.values(),defaults='limits' not in payload).items()}
  # Reconcile up to ten exact, simple receipts together. No speculative balance
  # is published as a confirmed account snapshot. Missing/complex receipts still
  # force an immediate read, and the final batch always gets a full check.
@@ -109,7 +110,9 @@ def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profil
   return valid
  for _ in range(500):
   owned={id:count for (tag,id),count in expected_items.items()}
-  row=next((r for r in offers(session._initial,profile) if (price_ceilings is None or r['price']<=price_ceilings.get(r['key'],-1)) and (needs is None or needs.get(r.get('iconId'),0)>owned.get(r.get('iconId'),0)) and r['key'] in targets-seen and r['price']<=min(limits.get(r['currency'],0)-spent.get(r['currency'],0),balance(profile,r['currency']))),None)
+  owned.update({identity:expected_wallet.get(kind,0) for identity,kind in CURRENCIES.items()})
+  if needs is not None:owned.update({identity:expected_wallet.get(currency_id(identity),0) for identity in needs if currency_id(identity) is not None})
+  row=next((r for r in offers(session._initial,profile) if (price_ceilings is None or r['price']<=price_ceilings.get(r['key'],-1)) and (needs is None or needs.get(r.get('iconId'),0)>owned.get(r.get('iconId'),0)) and r['key'] in targets-seen and r['price']<=credit_policy.remaining(limits.get(r['currency'],0),profile,r['currency'],spent.get(r['currency'],0))),None)
   if not row:
    if pending:
     if not reconcile():break
@@ -126,11 +129,13 @@ def buy(session,payload,progress,needs=None,price_ceilings=None,*,initial_profil
    expected_wallet[currency]=expected_wallet.get(currency,0)-row['price'];spent[currency]=spent.get(currency,0)+row['price']
    if row.get('iconType') in (7,11):
     key=(5 if row['iconType']==7 else 10,row['iconId']);expected_items[key]=expected_items.get(key,0)+row['quantity']
+   elif row.get('iconType')==3:
+    received=currency_id(row.get('iconId',''))
+    if received is not None:expected_wallet[received]=expected_wallet.get(received,0)+row['quantity']
    result=dict(activity=row['name'],offerKey=row['key'],status='receipt confirmed' if exact else 'awaiting verification',currency=currency,spent=row['price']);results.append(result);pending.append(result)
    # A private working copy bounds the next purchase; retained account state
    # and UI balances change only after reconciliation with the server.
-   for c in profile.get('currencies',[]):
-    if c['type']==currency:c['quantity']=expected_wallet[currency]
+   for c in profile.get('currencies',[]):c['quantity']=expected_wallet.get(c['type'],c['quantity'])
    if not exact or len(pending)>=10:
     if not reconcile():break
    else:emit(f"Shipment {row['name']}: receipt confirmed · {row['price']} currency {currency} · account check at batch end")

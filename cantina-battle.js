@@ -13,7 +13,7 @@ export function impactWeight(offset){
 export function createCantinaBattle(entries,random=Math.random){
  if(!canBattle(entries))throw new RangeError('The Cantina needs both Light and Dark Side guests');
  const fighters=entries.map(({name,alignment},index)=>({
-  index,name,side:alignment===LIGHT||alignment===DARK?alignment:1,hp:1,kills:0
+  index,name,side:alignment===LIGHT||alignment===DARK?alignment:1,hp:1,kills:0,attacks:0
  }));
  let time=0,next=.48,turn=0,pending=null,winner=null,shooter=null,refire=false,lastHit=-1;
  const living=()=>fighters.filter(f=>f.hp&&f.side!==1);
@@ -67,7 +67,8 @@ export function createCantinaBattle(entries,random=Math.random){
   const to=nearby(from,pool.filter(f=>f.side!==from.side),entries[from.index].melee?1.15:3.2);
   const delay=refire ? .29+random()*.065 : .365+random()*.06;
   turn++;pending={from,to,at:next+delay};
-  return {kind:'strike',from,to,delay,refire,at:next};
+  const role=from.attacks++%2?'special':'basic';
+  return {kind:'strike',from,to,delay,refire,at:next,role};
  }
  return {fighters,step,phase:()=>winner?'winner':'sides',
   get time(){return time;},get winner(){return winner;},get turn(){return turn;},

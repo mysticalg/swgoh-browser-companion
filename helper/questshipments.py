@@ -65,5 +65,5 @@ def run(session,payload,progress):
    results.append(dict(activity=row['activity'],questId=row['id'],status='blocked',reason=reason));emit(reason,'warning');break
   results.append(dict(activity=row['activity'],questId=row['id'],status='progress verified',before=row['current'],current=after['current'],target=row['target'],offerKey=chosen[0]['key'],offerKeys=[o['key'] for o in chosen]))
   emit(f"{row['activity']}: {row['current']} → {after.get('current',0)}/{row['target']} · shipment quest progress verified",'success')
-  progress(dict(results=list(results),purchases=purchases,creditsSpent=spent,crystalsSpent=crystals,running=True,**totals.snapshot()))
- return profile,dict(results=results,purchases=purchases,creditsSpent=spent,crystalsSpent=crystals,creditLimit=limit,error=error,reason=reason,running=False,**totals.snapshot())
+  progress(dict(results=list(results),purchases=purchases,creditsSpent=spent,spent={1:spent},crystalsSpent=crystals,running=True,**totals.snapshot()))
+ return profile,dict(results=results,purchases=purchases,creditsSpent=spent,spent={1:spent},crystalsSpent=crystals,creditLimit=limit,error=error,reason=reason,running=False,**totals.snapshot())

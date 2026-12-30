@@ -14,6 +14,7 @@ export function registerPrivateAccounts(accounts=[],guilds=[]){
  for(const account of accounts){
   if(!account)continue;const code=codeFor(account.allyCode),alias=aliases[code];if(!alias)continue;
   if(account.name&&account.name!==alias)names.set(String(account.name),alias);
+  if(account.alias&&account.alias!==alias)names.set(String(account.alias),alias);
   names.set(code,'Hidden');names.set(code.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'),'Hidden');
  }
  for(const guild of guilds)if(typeof guild==='string'&&guild)names.set(guild,'Guild hidden');

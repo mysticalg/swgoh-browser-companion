@@ -4,8 +4,17 @@ import {createServer} from 'vite';
 import {chromium} from './browser-test-support.js';
 import {fileURLToPath} from 'node:url';
 
+// This fixture has no hot reload or dependency discovery. Avoid walking the
+// complete installed asset tree before serving the first campaign page.
+const fixtureServer=()=>createServer({
+ root:fileURLToPath(new URL('..',import.meta.url)),
+ server:{host:'127.0.0.1',port:0,watch:null},
+ optimizeDeps:{noDiscovery:true,include:[]},
+ logLevel:'error'
+});
+
 test('campaign controls keep explicit account ownership, current receipts, filters and bounded SIM counts',async()=>{
- const server=await createServer({root:fileURLToPath(new URL('..',import.meta.url)),server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();
+ const server=await fixtureServer();await server.listen();
  let browser;
  try{
   const url=server.resolvedUrls.local[0];browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
@@ -27,7 +36,7 @@ test('campaign controls keep explicit account ownership, current receipts, filte
 });
 
 test('real manual battle UI reaches next mission, retries and returns through the extended campaign',async()=>{
- const server=await createServer({root:fileURLToPath(new URL('..',import.meta.url)),server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ const server=await fixtureServer();await server.listen();let browser;
  try{
   browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]+'tests/fixtures/mission-browser.html?mission=10');await page.waitForFunction(()=>window.practice);

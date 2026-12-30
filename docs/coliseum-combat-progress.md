@@ -212,3 +212,19 @@ The native source is installed build `0.41.1`, GameAssembly SHA-256 `be3cbbec762
 Opening order is sourced from player uniques at `19AEAE0`, opponent uniques at `19B2E40` and StartEncounter at `19B0080`. Coliseum points use `1855180` and `1855570`; source damage uses `13DAB60`. Native GameData fields `19` and `35` supply weight sets and preferred targeting criteria. The 62 query mappings are independently checked against the current native/protocol enum constants. Source hashes and exact row checks are retained in `helper/coliseum-combat-qualification.json.gz` and the narrow `helper/coliseum-terentatek-qualification.json.gz` extension. Both bind the audited segments `gvS4reOhRP-BYwt2wV0Izg` and `ZFUcTlojRiCT6tJj6d2c8w`; the observed live segment is the latter.
 
 The sealed identity-domain optimization preserves executed gameplay, records and RNG; its counterfactual weak benchmark improved from 22.32 to 13.01 seconds. The central default and daily routing are enabled. All eight saved accounts have now completed their current supported free attempts with two full snapshots per normal run, including Shahnit's separately verified follow-up after relinking. ENDLESS and other unqualified encounters remain outside admission. No new eight-account group run or single live fifteen-entry completion is claimed.
+# Public-source continuity for metadata N32WzQ2rR-SxG6R2F-5lrA
+
+The current 0.41.1 revision is independently compared with the prior qualified
+HdwLXnhHTQe6QiaNjrzxkA source, on segment TqF5zd6mRBOD1rFvJr17ZQ. The source
+builder checks all 16 shared combat tables, each boss's required effect rows,
+14 complete owned/loaned unit definitions, 129 equipped-gear definitions and
+the full supported native missions (Dryax 4, Terentatek 11, Pirate AT-ST 11).
+All consumed inputs match. Changes in unrelated material/salvage definitions,
+an unrelated datacron effect, additional PvE units and unsupported preview
+lists do not enter this proof. Required rows, exact metadata/segment, typed
+live settings, prior source proof hashes and tier limits remain mandatory.
+
+The generated `helper/coliseum-current-source-continuity.json.gz` retains the
+new source digests and comparison coverage. Older qualifications remain
+separate. `tools/build_coliseum_source_continuity.py` reproduces the comparison
+from the four retained current public GameData replies and prior cache files.

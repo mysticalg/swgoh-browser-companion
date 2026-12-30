@@ -29,11 +29,19 @@ proto LevelCost field 15 into the native per-increment cost.
 
 Current XP increments come from `ContentRpc.GetMetadata`, cached per session for
 an hour, with account-specific InitialData configuration overrides reapplied.
-The catalogue version must match. For the captured build, five-dot increments
+A matching catalogue version is required. For a newer game-data version, the
+helper can verify a version-pinned read of the native tables instead. Every mod
+definition and XP threshold must match the bundled catalogue exactly. Changed
+or missing values stop paid rolls. The helper retains only the qualification
+result in the session cache. For the captured build, five-dot increments
 are 2,250 XP and six-dot increments are 5,000 XP. Constructor defaults (20 XP for
 the initial five-dot investigation) were superseded by live configuration and
 must not be used. XP thresholds are the versioned native tables in
 `mod-level-catalogue.json.gz`.
+
+Quest enhancements are separate from [spare mod reviews](mod-storage-and-mail.md).
+Both share the upgrade budget. The spare review stops at the next stat milestone
+and honors a per-account reveal cap.
 
 One request buys the calculated batch of increments within owned credits. Verify
 exact credits, XP, displayed level, definition, tier, owner, unchanged inventory

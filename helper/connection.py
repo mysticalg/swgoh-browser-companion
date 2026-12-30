@@ -39,6 +39,8 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
      active=False
     if active:
      if not profile.get('name'):raise RuntimeError('The saved session returned no account profile.')
+     from tutorials import on_connect
+     profile=on_connect(session,profile)
      if selected_id=='legacy':
       try:
        _save_for_profile(store,record,profile);_forget(store,'legacy')
@@ -60,10 +62,15 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
   if not session.active():continue
   profile=session.account(compact=True) if compact else session.account()
   if not profile.get('name'):continue
+  try:known={str(row.get('allyCode')) for row in store.list_accounts()} if hasattr(store,'list_accounts') else None
+  except session_store.StoreError:known=None
+  newly_linked=known is not None and str(profile.get('allyCode')) not in known
   session.connection_source='linked-client-session';session.saved_session=False
   try:_save_for_profile(store,candidate,profile);session.saved_session=True
   except session_store.StoreError:
    profile['sessionWarning']='Connected in memory, but Windows could not save the session. Re-linking will be needed after a helper restart.'
+  from tutorials import on_connect
+  profile=on_connect(session,profile,newly_linked=newly_linked)
   profile.update(connection=session.connection_source,sessionSaved=session.saved_session,requiresExe=False)
   return session,profile
  raise RuntimeError('No active signed-in game session was found. Finish signing in, then link the account.')

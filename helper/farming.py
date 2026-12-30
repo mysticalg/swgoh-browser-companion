@@ -8,7 +8,7 @@ from rewards import RewardTotals
 from operation_log import emit
 import gzip,json
 from pathlib import Path
-import copy,receipt_state,energy_refills
+import copy,receipt_state,energy_refills,inbox
 with gzip.open(Path(__file__).with_name('farming-targets.json.gz'),'rt',encoding='utf8') as f:DROPS=json.load(f)
 ALLOWED_METHODS.add(('StoreRpc','RefreshEnergy'))
 REFILL_CAPS={1:'PVE_ENERGY_REFRESH_DAILY_CAP',3:'SHIP_PVE_ENERGY_REFRESH_DAILY_CAP',5:'CANTINA_PVE_ENERGY_REFRESH_DAILY_CAP',6:'MOD_PVE_ENERGY_REFRESH_DAILY_CAP',7:'CONQUEST_ENERGY_REFRESH_DAILY_CAP'}
@@ -29,7 +29,7 @@ def refill_quote(initial,kind,now,apply_policy=True):
 def nodes(initial,profile):
  from campaigns import locked_scopes,scope_lock
  from events import entry_limit,decode as decode_limit
- rows=[];decoded_limits={};refills={};scopes=locked_scopes(initial)
+ rows=[];decoded_limits={};refills={};scopes=locked_scopes(initial);mod_capacity=None
  def limit_row(raw):
   # Keep the original scan order and decode only rows actually visited.
   # Native bytes are immutable; mutable offline adapters are not cached.
@@ -45,8 +45,12 @@ def nodes(initial,profile):
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity'):continue
   limit=entry_limit(initial,m,profile['serverTime'],_decode_row=limit_row)
+  storage_block=None
+  if inbox.mod_drop_node(key,kind):
+   if mod_capacity is None:mod_capacity=inbox.farm_capacity(initial,profile.get('serverTime',0))
+   storage_block=mod_capacity[1]
   drops=DROPS.get(key,[])
-  rows.append(dict(id=key,name=f"{m['campaign']} · {m['map']} · {m['node']} · {m['mission']} · {localize(m['nameKey'])}"+(' · '+', '.join(drops) if drops else ''),energyType=kind,cost=cost,blocked=scope_lock(m,scopes) or (limit['reason'] if limit else None),refill=node_refill(kind)))
+  rows.append(dict(id=key,name=f"{m['campaign']} · {m['map']} · {m['node']} · {m['mission']} · {localize(m['nameKey'])}"+(' · '+', '.join(drops) if drops else ''),energyType=kind,cost=cost,blocked=scope_lock(m,scopes) or storage_block or (limit['reason'] if limit else None),refill=None if storage_block else node_refill(kind)))
  return rows
 
 def balance(profile,currency):return next((c['quantity'] for c in profile.get('currencies',[]) if c['type']==currency),0)
@@ -89,6 +93,11 @@ def run(session,payload,progress,enrich_result=True,expected_account=None):
   tickets=balance(profile,15)
   if tickets<=0:reason='No SIM tickets remain; no energy refill purchased';break
   kind=row['energyType'];available=energy(profile,kind)
+  mod_drop=inbox.mod_drop_node(node_id,kind)
+  room=maximum-sims
+  if mod_drop:
+   room,reason=inbox.farm_capacity(session._initial,profile.get('serverTime',0),session)
+   if not room:break
   if available<row['cost']:
    if pending:
     if not reconcile():break
@@ -104,11 +113,11 @@ def run(session,payload,progress,enrich_result=True,expected_account=None):
     results.append(dict(activity='Energy refill',status='purchased',crystals=debit,confirmationSource=source))
    except Exception:error='The refill could not be confirmed. Stopped without retrying.';break
   else:
-   m=MISSIONS[node_id];count=min(maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else batch_size,tickets);before_crystals=balance(profile,2)
+   m=MISSIONS[node_id];count=min(room,maximum-sims,available//row['cost'],1 if m['cap'] or m['cooldown'] else batch_size,tickets);before_crystals=balance(profile,2)
    identifier=next(first(decode(r),1) for r in session._initial[62] if mission_key(decode(first(decode(r),1)))==node_id)
    try:
     response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',field(1,field(1,identifier)+field(2,count))+field(2,1));totals.receive({1:response.get(2,[])})
-    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not local_only and not m['cap'] and not m['cooldown'] else None
+    projected=receipt_state.sim_resources(profile,response,kind,row['cost'],count) if not mod_drop and not local_only and not m['cap'] and not m['cooldown'] else None
     if projected:
      if not pending:
       from shop import inventory_counts

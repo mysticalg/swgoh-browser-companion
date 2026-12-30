@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {Vector3,Group} from 'three';
 import {readRig} from '../tools/owned-pose-rig.mjs';
-import {compileCombatClips,bindCombatMotion} from '../cantina-combat-motion.js';
+import {compileCombatClips,compileNativeAttackClip,selectCombatBank,bindCombatMotion} from '../cantina-combat-motion.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createBrawlCamera} from '../cantina-battle-camera.js';
@@ -160,6 +160,20 @@ test('Live guest joints attack, take hits, fall and restore without changing par
   assert(motion.chest().y<1);motion.restore();assert.equal(rig.root.parent,parent);
   for(const [i,n] of rig.nodes.entries())assert(n.matrix.equals(saved[i]),model+' '+n.name);
  }
+});
+
+test('Native attack catalogue selects and plays both character-specific Cantina clips',()=>{
+ const manifest=JSON.parse(readFileSync('character-models/attack-manifest.json'));
+ const key='anakinknight',entry=manifest.models[key];
+ const basic=compileNativeAttackClip(JSON.parse(readFileSync('character-models/'+entry.basic.file)));
+ const special=compileNativeAttackClip(JSON.parse(readFileSync('character-models/'+entry.special.file)));
+ const library={models:new Map([[key,{basic,special}]]),fallback:[compileCombatClips(JSON.parse(readFileSync('assets/anakin.json'))),compileCombatClips(JSON.parse(readFileSync('assets/ventress.json')))]};
+ const row={anchor:readRig(readFileSync('character-models/'+entry.modelFile)).root,head:null,entry:{definition:'ANAKINKNIGHT',modelKey:key}};
+ const rig=readRig(readFileSync('character-models/'+entry.modelFile));row.anchor=rig.root;row.head=rig.names.get('headJNT');
+ const bank=selectCombatBank(row,library);assert.equal(bank.source,'native-with-fallback');assert.equal(bank.basic.name,entry.basic.clip);assert.equal(bank.special.name,entry.special.clip);
+ const motion=bindCombatMotion(row,{categories:['affiliation_jedi']},library),target=new Vector3(0,1,-3);
+ assert.equal(motion.source,'native-with-fallback');assert.equal(motion.attackNameFor('basic'),entry.basic.clip);assert.equal(motion.attackNameFor('special'),entry.special.clip);
+ assert(motion.attack(.41,target,'basic'));motion.restore();assert(motion.attack(.41,target,'special'));motion.restore();
 });
 
 test('Dialogue addresses the listener by a familiar name and preserves authored lines',()=>{

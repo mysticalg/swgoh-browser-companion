@@ -143,7 +143,7 @@ def overview(initial):
   for raw_tier in decode(first(raid,31,b'')).get(2,[]):
    tier=decode(raw_tier);rank=first(tier,1)
    if rank>0 and (tier.get(3) or tier.get(4)):tiers.append(dict(points=rank,claimed=rank in claimed,earned=bool(member) and score>=rank))
-  raids.append(dict(id=text(raid,1),state={1:'In progress',2:'Tallying',3:'Complete',4:'Expired',5:'Finishing'}.get(first(raid,17,1),'Unknown'),personalPoints=score,guildPoints=first(raid,28),participated=bool(first(raid,15)),eligibleForRewards=bool(first(raid,19)),endsAt=seconds(first(raid,2)),tiers=tiers))
+  raids.append(dict(id=text(raid,1),instance=text(raid,11),attempts=first(member,4),state={1:'In progress',2:'Tallying',3:'Complete',4:'Expired',5:'Finishing'}.get(first(raid,17,1),'Unknown'),personalPoints=score,guildPoints=first(raid,28),participated=bool(first(raid,15)),eligibleForRewards=bool(first(raid,19)),endsAt=seconds(first(raid,2)),tiers=tiers))
  return dict(name=text(profile,2),inGuild=bool(text(profile,1)),raids=raids,claimable=len(raid_actions(initial)))
 
 def claim_rewards(session,payload,progress):

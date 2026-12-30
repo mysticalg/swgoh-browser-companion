@@ -18,6 +18,18 @@ class UnsupportedCombatPlan(ValueError):
     pass
 
 
+class RosterUnavailable(UnsupportedCombatPlan):
+    pass
+
+
+class LoanedLevelUnavailable(RosterUnavailable):
+    pass
+
+
+class BossUnavailable(RosterUnavailable):
+    pass
+
+
 _LOANS = ('PAO', 'SAWGERRERA', 'K2SO', 'BAZEMALBUS')
 
 
@@ -56,10 +68,12 @@ def _squad(team, squad_type):
                     for index, row in enumerate(team)) + field(4, squad_type)
 
 
-def _build(initial, now):
+def _build(initial, now, *, preparation=False):
     _require(isinstance(initial, Mapping) and type(now) is int and 0 <= now < (1 << 63),
              'Held native account state and synchronized whole-second server time are required')
     era, state, window, boss, mission, key, public = roster._context(initial, now)
+    if public['boss'] not in ('DRYAX','TERENTATEK','PIRATEATST'):
+        raise BossUnavailable('Local combat support is unavailable for the current Coliseum boss')
     proof = qualification.boss_catalogue(public['boss'])
     _require_playable(mission)
     _require(public['eraId'] == 'ERA11_ROGUEONE'
@@ -89,12 +103,19 @@ def _build(initial, now):
              'The actual current boss squad type is unavailable')
     candidates = roster._candidates(initial, state, era, now)
     owned = [row for row in candidates if row['owned'] and row['base'] == 'MOROFF']
-    _require(len(owned) == 1 and owned[0]['definition'] in proof['ownedMetadata']
-             and type(owned[0]['eraLevel']) is int and owned[0]['eraLevel'] >= 1,
+    if not owned:
+        raise RosterUnavailable('A released owned Moroff with a verified Era level is required')
+    _require(len(owned) == 1 and owned[0]['definition'] in proof['ownedMetadata'],
+             'The owned Moroff definition is not qualified for proper combat')
+    if type(owned[0]['eraLevel']) is int and owned[0]['eraLevel']==0 and not preparation:
+        raise RosterUnavailable('Moroff needs an owned Era level of at least 1 for proper Coliseum combat')
+    _require(type(owned[0]['eraLevel']) is int and owned[0]['eraLevel'] >= (0 if preparation else 1),
              'A released owned Moroff with a verified Era level is required')
     moroff = dict(owned[0], categories=set(proof['ownedMetadata'][owned[0]['definition']]['categories']))
     loan_level = first(state, 5)
-    _require(type(loan_level) is int and loan_level >= 1,
+    if type(loan_level) is int and loan_level==0 and not preparation:
+        raise LoanedLevelUnavailable('Shared loaned Era level is zero; proper combat stats are unavailable')
+    _require(type(loan_level) is int and loan_level >= (0 if preparation else 1),
              'An actual positive shared loaned Era level is required')
     current_loans = {}
     for row in era.get('loaned', []):
@@ -118,6 +139,11 @@ def _build(initial, now):
     rules = entry['requirements']
     _require(roster._valid_team(team, rules),
              'The exact Moroff and four-loan party does not satisfy current native restrictions')
+    if preparation:
+        # Return actual prerequisites only. No executable battle request or
+        # fabricated upgraded unit can escape this preparation-only path.
+        return dict(base='MOROFF',beforeLevel=moroff['eraLevel'],requiredLevel=1,
+                    eraId=public['eraId'],loanedEraLevel=loan_level,status=deepcopy(public))
     squad = _squad(team, boss['squadType'])
     identifier = _identifier(mission)
     event = dict(event_id=public['eraId'], era_start=_seconds(era['start']),
@@ -152,6 +178,15 @@ def plan(initial, now):
         return None
 
 
+def preparation(initial, now):
+    """Qualify the open free mode and native roster before level-zero farming."""
+    try:
+        row = _build(initial, now, preparation=True)
+        return row if row['beforeLevel']==0 else None
+    except (ValueError, TypeError, KeyError, IndexError, ArithmeticError):
+        return None
+
+
 def status(initial, now):
     """Explain narrow planning eligibility without making a readiness claim."""
     try:
@@ -159,7 +194,18 @@ def status(initial, now):
         return dict(supported=True, combatReady=False, reason=None,
                     status=result['status'], eventWindow=result['eventWindow'])
     except (ValueError, TypeError, KeyError, IndexError, ArithmeticError) as error:
-        return dict(supported=False, combatReady=False, reason=str(error))
+        fallback=False
+        if isinstance(error,LoanedLevelUnavailable):
+            try:
+                held=_build(initial,now,preparation=True)
+                fallback=held['beforeLevel']>=1 and held['loanedEraLevel']==0
+            except (ValueError,TypeError,KeyError,IndexError,ArithmeticError):pass
+        elif isinstance(error,BossUnavailable):
+            held=roster.plan(initial,now)
+            fallback=bool(held and held['status'].get('remaining',0)>0 and not held['status'].get('reason'))
+        return dict(supported=False, combatReady=False, reason=str(error),
+                    eligibilityBlocked=isinstance(error,RosterUnavailable),nativeEntryFallback=fallback,
+                    nativeEntryFallbackReason='boss-unavailable' if isinstance(error,BossUnavailable) else 'loaned-level-zero')
 
 
 def preflight_data(planned, data, *, metadata_version, segmented_content_version,

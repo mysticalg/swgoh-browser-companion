@@ -138,7 +138,8 @@ def prepare(initial, profile, targets, *, limit=MAX_TARGETS, missions=None):
             if key in available:
                 raise ValueError('Ambiguous confirmed mission state')
             available[key] = identifier
-    selected = []; energy = {}; seen = set(); total = 0
+    import inbox
+    selected = []; energy = {}; seen = set(); total = 0; mod_drops = 0
     for target in targets:
         if not isinstance(target, dict) or set(target) != {'nodeId', 'count'}:
             raise ValueError('A target requires only nodeId and count')
@@ -157,6 +158,11 @@ def prepare(initial, profile, targets, *, limit=MAX_TARGETS, missions=None):
         amount = _integer(cost.get('minQuantity'), 1)
         if cost.get('type') != 8 or not kind or _integer(cost.get('maxQuantity'), 1) != amount:
             raise ValueError('Mission energy price is not fixed and verified')
+        if inbox.mod_drop_node(key, kind):
+            mod_drops += count
+            room, reason = inbox.farm_capacity(initial, profile.get('serverTime', 0))
+            if mod_drops > room:
+                raise BurstBlocked(reason or 'Mod burst exceeds remaining storage target')
         total += count; energy[kind] = energy.get(kind, 0) + amount * count
         selected.append((key, count, available[key]))
     if total > MAX_SIMS or total > _wallet(profile).get(15, 0):

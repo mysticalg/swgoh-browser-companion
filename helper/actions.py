@@ -1,25 +1,72 @@
 """Fixed activity registry. Browser input never selects a service, module or method."""
 import importlib
-import war,galactic_war_daily
+import war,galactic_war_daily,unlocks
+import galactic_war_journal,galactic_war_combat
+importlib.reload(galactic_war_journal)
+importlib.reload(galactic_war_combat)
+importlib.reload(unlocks)
+importlib.reload(war)
 import guild
 import guild_management,social
-import energy_refills,receipt_state,farming,shop
+import energy_refills,receipt_state,farming,shop,credit_policy
+importlib.reload(credit_policy)
+# Upgrade the idle reload hook even on older linked helper processes.
+import helper_reload
+importlib.reload(helper_reload)
+helper_reload.install()
+import character_quests
+importlib.reload(character_quests)
+import rewards
+importlib.reload(rewards)
 import free_rewards
 import activities
 # Adopt changed public reward data and daily routes in the long-lived helper.
 importlib.reload(free_rewards)
 importlib.reload(activities)
-import conquest,conquest_feats
+import campaign_enemies
+importlib.reload(campaign_enemies)
+import character_quest_battles
+importlib.reload(character_quest_battles)
+import tutorials
+importlib.reload(tutorials)
+import challenge_bootstrap
+importlib.reload(challenge_bootstrap)
+import moroff_preparation
+importlib.reload(moroff_preparation)
+import connection
+importlib.reload(connection)
+import conquest_blind
+importlib.reload(conquest_blind)
+import conquest_credits,conquest_resume
+importlib.reload(conquest_credits)
+importlib.reload(conquest_resume)
+import guild_raid_battles
+importlib.reload(guild_raid_battles)
+import conquest,conquest_feats,conquest_routes,conquest_combat,conquest_loadout,conquest_stamina
+importlib.reload(conquest_combat)
+importlib.reload(conquest_loadout)
+importlib.reload(conquest_stamina)
+importlib.reload(conquest_routes)
 import territory
 import territory_war_enrollment
 import grand_arena
 import smart_snapshot
+import smart_territory_updates
+importlib.reload(smart_territory_updates)
 importlib.reload(smart_snapshot)
+import era_overcharge
+importlib.reload(era_overcharge)
+import coliseum_retained_retreat
+importlib.reload(coliseum_retained_retreat)
+import coliseum_reset_entry
+importlib.reload(coliseum_reset_entry)
 import smart_task_failures
 importlib.reload(smart_task_failures)
 import smart
 importlib.reload(conquest)
 importlib.reload(territory_war_enrollment)
+import smart_shipments
+importlib.reload(smart_shipments)
 importlib.reload(smart)
 import legends
 import upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner
@@ -33,7 +80,7 @@ import fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,
 import coliseum_daily_refill
 importlib.reload(coliseum_daily_refill)
 import objective_resources,scavenger
-import modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power
+import modquests,modfarm,mods,modmanage,questmodlevels,mod_reveal,upgrade_inventory,datacrons,lightspeed,galactic_power
 import journeys
 import journey_rules
 import journey_state
@@ -50,9 +97,14 @@ import journey_lifecycle
 import journey_ability_unlocks,journey_ability_grants,journey_targeting_data,journey_npc_moves,journey_npc_adapter
 import journey_turn_statistics,journey_move_finish,journey_opening_stage,journey_opening_runtime,journey_speed_stage,journey_round_end_stage
 import journey_conditions,journey_persistent,journey_combat,journey_clock,journey_rng,journey_target_selection,journey_reactions,journey_targeting,journey_criteria
+import coliseum_free_resume
+importlib.reload(coliseum_free_resume)
 import shipment_watcher
 import operation_progress,operation_log,protocol,multi_account
 import account_inspection,account_updates
+import account_selection
+importlib.reload(account_selection)
+account_selection.install()
 import account_planning
 import smart_task_failures
 importlib.reload(account_inspection)
@@ -71,6 +123,12 @@ operation_log_stream.install()
 import status_transport
 importlib.reload(status_transport)
 status_transport.install()
+import account_aliases
+importlib.reload(account_aliases)
+account_aliases.install()
+import account_removal
+importlib.reload(account_removal)
+account_removal.install()
 importlib.reload(protocol)
 import job_control
 # Reloading protocol creates a new Session class. Install observers and job
@@ -105,6 +163,9 @@ importlib.reload(territory_war_enrollment)
 import gac_quest_journal
 importlib.reload(gac_quest_journal)
 importlib.reload(grand_arena)
+import gac_quest_requirements,grand_arena_quests
+importlib.reload(gac_quest_requirements)
+importlib.reload(grand_arena_quests)
 import gac_enrollment_admission
 importlib.reload(gac_enrollment_admission)
 import gac_auto_setup
@@ -113,9 +174,11 @@ importlib.reload(smart)
 importlib.reload(legends)
 for module in (upgrade_batch,upgrade_receipt_projection,upgrade_receipt_runner):importlib.reload(module)
 for module in (upgrades,campaigns,arena,objectives):importlib.reload(module)
+import quest_counter_evidence
+importlib.reload(quest_counter_evidence)
 for module in (
  traincraft,questcombat,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,questpacks,questera,questtraining,questpromotions,questcomplete,fleet,coliseum_roster,coliseum_upgrades,coliseum_journal,coliseum_scores,coliseum_combat_inputs,coliseum_battle_score,coliseum_loaned_inputs,coliseum_enemy_inputs,coliseum_configuration,coliseum_settings,coliseum_era_inputs,coliseum_runtime_inputs,coliseum_encounter,journey_source_damage,journey_scripted_outcome,coliseum_combat_admission,journey_squad_blackboard,journey_damage_modifiers,journey_recovery_modifiers,journey_battle_type_query,journey_bonus_moves,journey_bonus_runtime,journey_selected_targets,coliseum,era_arena,multi_account,galactic_war_daily,
- objective_resources,scavenger,modquests,modfarm,modmanage,questmodlevels,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
+ objective_resources,scavenger,modquests,modfarm,mods,modmanage,questmodlevels,mod_reveal,upgrade_inventory,datacrons,lightspeed,galactic_power,journey_rules,journey_state,quest_battle_inputs,
  journey_damage,journey_unit_values,journey_recovery,journey_cooldown_recovery,journey_resistance,journey_effect_order,
  journey_evasion,journey_ability_targets,journey_native_stats,journey_stats,
  journey_rng,journey_clock,journey_conditions,journey_persistent,
@@ -143,10 +206,23 @@ for module in (journey_observations,journey_record_translation,journey_speed_run
  coliseum_combat_environment,coliseum_combat_capture,coliseum_finish,coliseum_combat_driver):
  importlib.reload(module)
 
+import practice_ship_stats,practice_battle,practice_lineups,smart_battle_sim
+for module in (practice_ship_stats,practice_battle,practice_lineups,smart_battle_sim):
+ importlib.reload(module)
+
 def war_handler(mode):
  return lambda session,payload,progress:war.execute(session,payload,progress,mode)
 
 ACTIONS={
+ 'era.overcharge':dict(label='Claim Era rewards and apply recommended Overcharge stats',handler=era_overcharge.run,manual=True),
+ 'coliseum.recover-retreat':dict(label='Close exact retained Coliseum entry',handler=coliseum_retained_retreat.run,manual=True),
+ 'coliseum.recover-reset':dict(label='Reconcile retained undispatched reset entry',handler=coliseum_reset_entry.run,manual=True),
+ 'coliseum.prepare':dict(label='Farm free modules and prepare Moroff for Coliseum',handler=moroff_preparation.run,manual=True),
+ 'challenges.unlock':dict(label='Clear one free Challenge for daily SIM access',handler=challenge_bootstrap.run,manual=True),
+ 'tutorials.scan':dict(label='Check tutorial progress',handler=tutorials.scan,singleAccountOnly=True),
+ 'tutorials.complete':dict(label='Complete tutorials',handler=tutorials.run,singleAccountOnly=True),
+ 'tutorials.configure':dict(label='Set automatic tutorial completion',handler=tutorials.configure,singleAccountOnly=True),
+ 'tutorials.defaults':dict(label='Tutorial defaults for new accounts',handler=tutorials.configure_defaults,singleAccountOnly=True),
  'session.restore-current':dict(label='Restore the connected saved account entry',handler=session_recovery.restore_current,manual=True,singleAccountOnly=True),
  'quests.donations':dict(label='Complete surplus-gear Guild donation quests',handler=questdonations.run),
  'quests.store-spend':dict(label='Complete native Guild Store spending lessons',handler=queststores.run),
@@ -169,6 +245,8 @@ ACTIONS={
  'resources.farm-available':dict(label='Farm objective materials with available energy only',handler=objective_resources.farm_available),
  'mods.quests':dict(label='Complete eligible mod slicing quests',handler=modquests.run),
  'mods.farm':dict(label='Farm verified five-dot mods with mod energy',handler=modfarm.run),
+ 'mods.preview':dict(label='Review mod quality',handler=mods.preview,manual=True,singleAccountOnly=True),
+ 'mods.sell':dict(label='Sell reviewed mods',handler=mods.sell,manual=True,singleAccountOnly=True),
  'mods.manage':dict(label='Sort stored and mailbox mods',handler=modmanage.run),
  'mods.level-quests':dict(label='Enhance useful owned mods for quests',handler=questmodlevels.run),
  'quests.missions':dict(label='Complete exact campaign quest nodes',handler=questmissions.run,internal=True),
@@ -185,9 +263,10 @@ ACTIONS={
  'fleet.run':dict(label='Ship blueprints, unlocks and upgrades',handler=fleet.run),
  'fleet.quests':dict(label='Apply owned resources to ship quest upgrades',handler=fleet.quest_upgrades),
  'coliseum.run':dict(label='Coliseum free battles and Era upgrades',handler=coliseum.run),
+ 'coliseum.resume-daily':dict(label='Resume a queued daily using newly available free Coliseum attempts',handler=coliseum_free_resume.run),
  'quests.complete':dict(label='Systematically complete supported quests',handler=questcomplete.run),
- 'quests.combat':dict(label='Run objective-specific combat conditions',handler=questcombat.run),
- 'campaigns.run':dict(label='Clear unlocked campaign nodes at three stars',handler=campaigns.run),
+ 'quests.combat':dict(label='Run mapped quest battles and verify saved counters',handler=questcombat.run),
+ 'campaigns.run':dict(label='Clear unlocked campaign and Fleet nodes at three stars',handler=campaigns.run),
  'campaigns.scan':dict(label='Inspect native campaign unlocks and star ratings',handler=campaigns.scan),
  'campaigns.sim':dict(label='Simulate selected cleared campaign mission',handler=campaigns.simulate,manual=True,singleAccountOnly=True),
  'arena.run':dict(label='Complete free Squad and Fleet Arena battles',handler=arena.run),
@@ -205,6 +284,8 @@ ACTIONS={
  'farming.run':dict(label='Farm a cleared node within a crystal limit',handler=farming.run),
  'shop.buy':dict(label='Buy current shop offers within currency limits',handler=shop.buy),
  'guild.claim-raid-rewards':dict(label='Claim earned raid personal rewards',handler=guild.claim_rewards),
+ 'guild.raid-attempts':dict(label='Free raid attempts and saved scores',handler=guild_raid_battles.run),
+ 'conquest.resume-feat':dict(label='Resume Conquest feat with free resources',handler=conquest_resume.run),
  'guild.view':dict(label='Inspect guild management',handler=guild_management.view,manual=True,singleAccountOnly=True),
  'guild.manage':dict(label='Apply requested guild management change',handler=guild_management.change,manual=True,singleAccountOnly=True),
  'social.ally':dict(label='Connect Cantina accounts as allies',handler=social.ally,manual=True,singleAccountOnly=True),
@@ -212,12 +293,17 @@ ACTIONS={
  'territory.tw-enroll':dict(label='Join the open Territory War',handler=territory_war_enrollment.run,manual=True),
  'war.claim':dict(label='Claim Galactic War chests',handler=war_handler('claim')),
  'war.sim':dict(label='Sim remaining Galactic War battles',handler=war_handler('sim')),
+ 'war.run':dict(label='Advance Galactic War',handler=war_handler('run')),
  'war.restart':dict(label='Restart completed Galactic War',handler=war_handler('restart')),
 }
 
 def descriptors():return [dict(id=id,label=a['label']) for id,a in ACTIONS.items() if not a.get('internal') and not a.get('manual')]
 def enrich(initial,profile):
+ profile['smartCombatCheckpointVersion']=4
  profile["smartSnapshotPolicy"]=getattr(smart,"SNAPSHOT_POLICY","unknown")
+ profile['smartBudgetVersion']=2
+ profile['smartQuestSummaryVersion']=1
+ profile['modStorage']=preview_profile.measure('modStorage',modmanage.storage_summary,initial,profile)
  preview_profile.measure('galacticPower',galactic_power.attach,initial,profile)
  profile['portraitId']=preview_profile.measure('portraitId',lambda:protocol.text(protocol.decode(protocol.first(initial,58,b'')),1))
  preview_profile.measure('freeUnavailable',free_rewards.filter_unavailable,initial,profile)
@@ -228,6 +314,8 @@ def enrich(initial,profile):
  profile['wars']=preview_profile.measure('wars',war.war_quotes,initial,profile['serverTime'])
  profile['guildActivities']=preview_profile.measure('guildActivities',guild.overview,initial)
  profile['farming']=preview_profile.measure('farming',farming.nodes,initial,profile)
+ profile['fleetProgress']=preview_profile.measure('fleetProgress',fleet.readiness,initial,profile,nodes=profile['farming'])
+ profile['battleSimulations']=preview_profile.measure('battleSimulations',smart_battle_sim.forecasts,initial,profile)
  profile['shopOffers']=preview_profile.measure('shopOffers',shop.offers,initial,profile)
  profile['conquest']=preview_profile.measure('conquest',conquest.overview,initial)
  profile['conquest']['refill']=preview_profile.measure('conquestRefill',farming.refill_quote,initial,7,profile['serverTime'])
@@ -237,7 +325,17 @@ def enrich(initial,profile):
  profile['legendUpgrades']={g['id']:preview_profile.measure('legendUpgrades',upgrades.quotes,initial,profile,g['id'],_prepared=quote_inputs) for g in legends.GOALS}
  profile['objectives']=preview_profile.measure('objectives',objectives.overview,initial,profile['serverTime'],include_daily=True)
  profile['questCombat']=preview_profile.measure('questCombat',questcombat.conditions,initial,profile)
+ profile['characterEvents']=events.character_event_tiers(initial,profile)
+ profile['arenaAttempts']=arena.availability(initial,profile)
+ questera.attach_character_levels(initial,profile)
  profile['questUpgradePreview']=preview_profile.measure('questUpgradePreview',upgrades.quotes,initial,profile,'QUESTS',_prepared=quote_inputs)
+ try:profile['tutorials']=tutorials.overview(initial,profile)
+ except ValueError:profile['tutorials']=dict(available=False,reason='Native tutorial state is unavailable')
+import battles,marquee_quest_routes,event_first_clears
+importlib.reload(battles)
+importlib.reload(marquee_quest_routes)
+importlib.reload(event_first_clears)
+
 @operation_progress.tracked(lambda id,session,payload,progress:ACTIONS.get(id,{}).get('label',id),result_error=lambda value:value[1].get('error'))
 @smart_task_failures.registry_planning
 def execute(id,session,payload,progress):
@@ -245,7 +343,29 @@ def execute(id,session,payload,progress):
  def report(value):operation_progress.observe(value);progress(value)
  from connection import auth_recovery_message
  from protocol import RpcError
- try:return ACTIONS[id]['handler'](session,payload,report)
+ try:
+  before=tutorials.before_action(session) if id in ('smart.run','quests.complete','quests.combat','campaigns.run') else None
+  if before and before[1].get('error'):return before
+  challenge=challenge_bootstrap.before_action(session,payload,report) if id=='smart.run' else None
+  if challenge and challenge[1].get('error'):return challenge
+  preparation=moroff_preparation.before_action(session,payload,report) if id=='smart.run' else None
+  if preparation and preparation[1].get('error'):return preparation
+  cleared=event_first_clears.before_action(session,payload,report) if id=='smart.run' else None
+  if cleared and cleared[1].get('error'):return cleared
+  value=ACTIONS[id]['handler'](session,payload,report)
+  after=tutorials.after_action(session,value[1]) if id in ('smart.run','quests.complete','quests.combat','campaigns.run') else None
+  if after:
+   profile,result=value[:2];followup=after[1]
+   result=dict(result,tutorialFollowup=followup)
+   if followup.get('error'):result['error']='Automatic tutorial cleanup needs attention: '+followup['error']
+   value=(after[0],result,*value[2:])
+  if before:
+   profile,result=value[:2];value=(profile,dict(result,tutorialCompletion=before[1]),*value[2:])
+  if challenge:
+   profile,result=value[:2];value=(profile,dict(result,challengeFirstClear=challenge[1]),*value[2:])
+  if preparation:
+   profile,result=value[:2];value=(profile,dict(result,coliseumPreparation=preparation[1]),*value[2:])
+  return event_first_clears.attach(value,cleared)
  except RpcError as failure:
   message=auth_recovery_message(failure)
   if message:raise RuntimeError(message) from None

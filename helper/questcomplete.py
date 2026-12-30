@@ -3,12 +3,12 @@ import refill_policy
 import hashlib,copy,energy_refills
 from protocol import field,decode,first,account_snapshot,finish_snapshot
 import traincraft
-import objectives,upgrades,unlocks,smart,questcombat
+import objectives,upgrades,unlocks,smart,questcombat,events
 import objective_resources,scavenger,shop
 import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,lightspeed,questpacks,questera,questtraining,questpromotions
 import verified_quest_battles
 from farming import balance
-import credit_policy as credit_policy
+import credit_policy
 from operation_log import emit
 import operation_progress as op
 import job_control,smart_task_failures as task_failures
@@ -29,8 +29,8 @@ def combat_signature(session,profile):
 @energy_refills.configured
 @task_failures.scoped
 def run(session,payload,progress):
- if set(payload)-({'crystalLimit','creditLimit','autoUpgrades','legendGoal','maxPasses','autoResources','autoFarming','prioritizeQuests','repeatCombat'}|energy_refills.KEYS):raise ValueError('Unknown quest completion option')
- crystals=payload.get('crystalLimit',0);credits=payload.get('creditLimit',0);resources=payload.get('autoResources',True);auto=payload.get('autoUpgrades',resources);auto_farming=payload.get('autoFarming',False);passes=payload.get('maxPasses',3)
+ if set(payload)-({'crystalLimit','creditLimit','shipCreditLimit','dailyCreditLimit','shopLimits','autoUpgrades','legendGoal','maxPasses','autoResources','autoFarming','prioritizeQuests','repeatCombat'}|energy_refills.KEYS):raise ValueError('Unknown quest completion option')
+ crystals=payload.get('crystalLimit',0);resources=payload.get('autoResources',True);auto=payload.get('autoUpgrades',resources);auto_farming=payload.get('autoFarming',False);passes=payload.get('maxPasses',3)
  if type(resources)!=bool:raise ValueError('Invalid automatic resource option')
  if type(auto_farming)!=bool:raise ValueError('Invalid automatic farming option')
  prioritize_quests=payload.get('prioritizeQuests',False)
@@ -41,12 +41,32 @@ def run(session,payload,progress):
   # Older callers used this switch to disable all preparation. Explicit
   # independent selections may still run after the ready quest battles.
   resources=payload.get('autoResources',False);auto=payload.get('autoUpgrades',False);auto_farming=payload.get('autoFarming',False)
- if type(crystals)!=int or not 0<=crystals<=100000 or type(credits)!=int or not 0<=credits<=10**12 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
+ if type(crystals)!=int or not 0<=crystals<=100000 or type(auto)!=bool or type(passes)!=int or not 1<=passes<=5:raise ValueError('Set valid quest spending limits and pass count')
  goal=payload.get('legendGoal','')
  if goal and goal not in {g['id'] for g in smart.legends.GOALS}:raise ValueError('Choose a supported objective')
+ credits=credit_policy.validate(payload.get('creditLimit',credit_policy.FULL if resources else 0),1)
+ ships=credit_policy.validate(payload.get('shipCreditLimit',credit_policy.FULL),19)
+ daily_limit=credit_policy.validate(payload.get('dailyCreditLimit',credit_policy.FULL),1)
+ limits=credit_policy.shop_limits(payload.get('shopLimits',{}),shop.CURRENCIES.values(),defaults='shopLimits' not in payload)
  profile=account_snapshot(session)
- if resources and 'creditLimit' not in payload:credits=10**12
- spent=0;credit_spent=0;results=[];details={};error=None;reason=None;failures=[];totals=RewardTotals()
+ spent=0;credit_spent=0;ship_spent=0;daily_spent=0;results=[];details={};error=None;reason=None;failures=[];totals=RewardTotals()
+ def allowance():return credit_policy.remaining(credits,profile,1,credit_spent)
+ def ship_allowance():return credit_policy.remaining(ships,profile,19,ship_spent)
+ def daily_allowance():return min(allowance(),credit_policy.remaining(daily_limit,profile,1,daily_spent))
+ def exceeded():
+  return spent>crystals or credit_policy.exceeded(credits,credit_spent) or credit_policy.exceeded(ships,ship_spent) or credit_policy.exceeded(daily_limit,daily_spent)
+ def store_budgets():
+  budgets=credit_policy.shop_remaining(limits,details,energy_refills.shopping_allowance(max(0,crystals-spent)))
+  for currency,cap in ((1,allowance()),(19,ship_allowance())):
+   key=str(currency)
+   budgets[key]=min(cap,credit_policy.remaining(budgets.get(key,0),profile,currency))
+  return budgets
+ def account_costs(result,before_credits,before_ships):
+  nonlocal credit_spent,ship_spent,daily_spent
+  daily=task_failures.amount(result.get('dailyShipmentCreditsSpent'))
+  daily_spent+=daily
+  credit_spent+=max(0,before_credits-balance(profile,1),task_failures.amount(result.get('creditsSpent'))+daily,credit_policy.currency_spent(result,1))
+  ship_spent+=max(0,before_ships-balance(profile,19),task_failures.amount(result.get('shipCreditsSpent')),task_failures.amount(result.get('shipMaterialsSpent')),credit_policy.currency_spent(result,19))
  failure_run=session._smart_task_failure_run;failure_owner=object()
  def report(value):
   progress(dict(value,**totals.snapshot(),**task_failures.reporting(failures,error)))
@@ -69,7 +89,7 @@ def run(session,payload,progress):
    results.append(dict(activity=label,status='blocked',reason='This task failed earlier in this run; not retried'))
    stage_index+=1
    return
-  before_crystals=balance(profile,2);before_credits=balance(profile,1)
+  before_crystals=balance(profile,2);before_credits=balance(profile,1);before_ships=balance(profile,19)
   with op.stage(label,stage_index,max(passes*stages_per_pass,stage_index+1)),failure_run.task(key,failure_owner) as frame:
    try:_record(label,callback)
    except Exception as failure:
@@ -77,10 +97,9 @@ def run(session,payload,progress):
     diagnostic=failure_run.describe(label,failure,frame);failures.append(diagnostic);failure_run.failed[key]=diagnostic
     partial=frame['progress'];reported=partial.get('spent',{})
     reported_crystals=reported.get(2,reported.get('2',0)) if isinstance(reported,dict) else 0
-    reported_credits=reported.get(1,reported.get('1',0)) if isinstance(reported,dict) else 0
     if not frame.get('accounted'):
      spent+=max(0,before_crystals-balance(profile,2),task_failures.amount(partial.get('crystalsSpent')),task_failures.amount(reported_crystals))
-     credit_spent+=max(0,before_credits-balance(profile,1),task_failures.amount(partial.get('creditsSpent')),task_failures.amount(reported_credits))
+     account_costs(partial,before_credits,before_ships)
      receipts=totals.receipts;totals.restore(partial);totals.receipts+=receipts
     details[label]=dict(partial,results=[diagnostic],error=diagnostic['reason'],**{k:v for k,v in diagnostic.items() if k not in ('activity','status','reason')})
     special=getattr(failure,'diagnostic',None)
@@ -88,7 +107,7 @@ def run(session,payload,progress):
      if isinstance(special,dict):details['failureDiagnostic']=dict(stage=label,diagnostic=special)
     message=f"{label}: {diagnostic['reason']}; "+('continuing independent tasks without retrying' if diagnostic['recoverable'] else 'stopped without retrying')
     if not diagnostic['recoverable']:error=message
-    if spent>crystals or credit_spent>credits:error='Observed spending exceeded the configured limit; stopped for review'
+    if exceeded():error='Observed spending exceeded the configured limit; stopped for review'
     results.append(dict(activity=label,status='failed',reason=message));emit(message,'warning')
     report(dict(current=label,results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))
   stage_index+=1
@@ -97,10 +116,9 @@ def run(session,payload,progress):
   current_label=label
   emit(label)
   report(dict(current=label,results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))
-  before=balance(profile,2);before_credits=balance(profile,1)
+  before=balance(profile,2);before_credits=balance(profile,1);before_ships=balance(profile,19)
   value=callback();profile,result=value[:2];result=dict(result);spent+=max(max(0,before-balance(profile,2)),task_failures.amount(result.get('crystalsSpent')))
-  credit_receipt=result.get('spent',{});reported_credits=credit_receipt.get(1,credit_receipt.get('1',0)) if isinstance(credit_receipt,dict) else 0
-  credit_spent+=max(0,before_credits-balance(profile,1),task_failures.amount(result.get('creditsSpent')),task_failures.amount(reported_credits))
+  account_costs(result,before_credits,before_ships)
   receipts=totals.receipts;totals.restore(result);totals.receipts+=receipts
   failure_run.frames[-1]['accounted']=True
   uncertain=bool(result.get('costUnconfirmed') or result.get('spendingUncertain') or 'crystalsSpent' in result and result['crystalsSpent'] is None or any(r.get('status')=='unverified' for r in result.get('results',[])))
@@ -121,7 +139,7 @@ def run(session,payload,progress):
    if not nested:failures.append(dict(activity=label,status='failed',reason=result.get('error') or error,recoverable=False,failurePolicy='reconciliation-required' if error else 'reported-error',reconciliationNeeded=bool(error),spendingUncertain=bool(uncertain or error and failure_run.writes!=frame['writes'])))
    failure_run.failed[frame['key']]=nested[0] if nested else failures[-1]
    emit(label+': '+(error or result.get('error') or 'An action could not be verified'),'warning')
-  if spent>crystals or credit_spent>credits:error='Observed spending exceeded the configured limit; stopped for review'
+  if exceeded():error='Observed spending exceeded the configured limit; stopped for review'
   report(dict(results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=True))
  for iteration in range(passes):
   before=signature(session._initial,profile)
@@ -138,7 +156,7 @@ def run(session,payload,progress):
    record(f'Pass {iteration+1}: campaign and Mod Battle quest nodes',lambda:questmissions.run(session,dict(crystalLimit=max(0,crystals-spent),maxSims=20 if repeat_combat else 1),observe))
    if error:break
    if executor is not None:
-    record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100,observe))
+    record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100 if repeat_combat else 1,observe))
     if error:break
    ready_label=f'Pass {iteration+1}: ready combat conditions';ready_writes=failure_run.writes
    record(ready_label,lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
@@ -149,46 +167,55 @@ def run(session,payload,progress):
    reuse_combat=ready_label in details and not uncertain and not attempted and failure_run.writes==ready_writes
    ready_combat_state=combat_signature(session,profile) if reuse_combat else None
    ready_combat_writes=failure_run.writes
-   if auto:record(f'Pass {iteration+1}: owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
+   if auto and not getattr(failure_run,'lightspeed_checked',False):
+    failure_run.lightspeed_checked=True
+    record(f'Pass {iteration+1}: owned Lightspeed tokens',lambda:lightspeed.run(session,dict(legendGoal=goal),observe))
    if auto and not error:record(f'Pass {iteration+1}: owned-material Era level quests',lambda:questera.run(session,{},observe))
-   if auto and not error:record(f'Pass {iteration+1}: training lessons',lambda:questtraining.run(session,dict(creditLimit=max(0,credits-credit_spent)),observe))
+   if auto and not error:record(f'Pass {iteration+1}: training lessons',lambda:questtraining.run(session,dict(creditLimit=allowance()),observe))
    if auto and not error:record(f'Pass {iteration+1}: owned-shard promotion lessons',lambda:questpromotions.run(session,{},observe))
    if error:break
    if resources:
     record(f'Pass {iteration+1}: data-card quests',lambda:questpacks.run(session,dict(maxCards=100 if repeat_combat else 1),observe))
     if error:break
-    record(f'Pass {iteration+1}: shipment purchase quests',lambda:questshipments.run(session,dict(creditLimit=max(0,credits-credit_spent)),observe))
+    record(f'Pass {iteration+1}: shipment purchase quests',lambda:questshipments.run(session,dict(creditLimit=store_budgets()['1']),observe))
     if error:break
     if queststores.plans(session._initial,profile):
-     record(f'Pass {iteration+1}: Guild Store spending quests',lambda:queststores.run(session,{},observe))
+     record(f'Pass {iteration+1}: Guild Store spending quests',lambda:queststores.run(session,dict(tokenLimit=store_budgets().get('17',0)) if 'shopLimits' in payload else {},observe))
      if error:break
     needed=objective_resources.needs(session._initial,profile,goal,include_quests=True)
-    record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,observe,credit_limit=max(0,credits-credit_spent)))
-    if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits={**objective_resources.limits(profile,energy_refills.shopping_allowance(max(0,crystals-spent))),'1':min(balance(profile,1),max(0,credits-credit_spent))}),observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))
+    record(f'Pass {iteration+1}: objective scavenger',lambda:scavenger.run(session,needed,observe,credit_limit=allowance()))
+    if not error:record(f'Pass {iteration+1}: required shipments',lambda:shop.buy(session,dict(limits=store_budgets()),observe,needs=objective_resources.needs(session._initial,profile,goal,include_scrap_inputs=True,include_quests=True)))
    if auto_farming and not error:record(f'Pass {iteration+1}: required material farming',lambda:objective_resources.farm(session,goal,max(0,crystals-spent),observe,include_quests=True))
-   if auto_farming and resources and not error:record(f'Pass {iteration+1}: scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests=True),observe,credit_limit=max(0,credits-credit_spent)))
+   if auto_farming and resources and not error:record(f'Pass {iteration+1}: scavenger after farming',lambda:scavenger.run(session,objective_resources.needs(session._initial,profile,goal,include_quests=True),observe,credit_limit=allowance()))
    if error:break
    if auto:
     required={r['base'] for r in objective_resources.requirements(session._initial,profile,goal)} if goal else objectives.unlock_targets(session._initial,profile)
-    for unit in unlocks.unlock_quote(session._initial,profile,bases=required)['units']:
+    for planned in unlocks.unlock_quote(session._initial,profile,bases=required)['units']:
+     # An earlier unlock may consume the shards or currency assumed by the
+     # initial preview. Requote this unit from the latest account state.
+     unit=next((row for row in unlocks.unlock_quote(session._initial,profile,bases={planned['base']})['units']
+                if row['base']==planned['base'] and row['recipe']==planned['recipe']),None)
+     if not unit:continue
      cost=sum(c['quantity'] for c in unit['costs'] if c['currency']==1)
-     if unit['base'] not in required or any(c['currency'] not in (1,19) for c in unit['costs']) or cost>credits-credit_spent:continue
-     before_credits=balance(profile,1);before_currency={c['type']:c['quantity'] for c in profile['currencies']};before_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);session.rpc('CraftingRpc','Craft',field(1,unit['recipe']));profile=session.account();debit=before_credits-balance(profile,1);credit_spent+=max(0,debit)
-     after_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);expected={c['currency']:c['quantity'] for c in unit['costs']}
+     if unit['base'] not in required or any(c['currency'] not in (1,19) for c in unit['costs']) or cost>allowance() or sum(c['quantity'] for c in unit['costs'] if c['currency']==19)>ship_allowance():continue
+     before_credits=balance(profile,1);before_ships=balance(profile,19);before_currency={c['type']:c['quantity'] for c in profile['currencies']};before_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);session.rpc('CraftingRpc','Craft',field(1,unit['recipe']));profile=session.account();debit=before_credits-balance(profile,1);account_costs({},before_credits,before_ships)
+     after_materials=traincraft.counts(decode(first(session._initial,5,b'')),5);expected={}
+     for c in unit['costs']:expected[c['currency']]=expected.get(c['currency'],0)+c['quantity']
+     spent+=max(0,before_currency.get(2,0)-balance(profile,2))
      valid_cost=all(v-balance(profile,k)==expected.get(k,0) for k,v in before_currency.items()) and all(before_materials.get(m['id'],0)-after_materials.get(m['id'],0)==m['quantity'] for m in unit['shards'])
      if debit!=cost or not valid_cost or not any(u['definition']==unit['base'] for u in profile['roster']):error='Quest prerequisite unlock could not be confirmed';break
      emit('Quest prerequisite unlocked · '+unit['name'],'success',[dict(category='Ships' if unit['type']==2 else 'Characters',id=unit['base'],name=unit['name'],quantity=1)],'Rewards')
     if error:break
-    if not goal and questgear.ready_investment(session._initial,profile,max(0,credits-credit_spent)):
-     record(f'Pass {iteration+1}: owned-material gear investments',lambda:questgear.run_investments(session,dict(creditLimit=max(0,credits-credit_spent)),observe))
+    if not goal and questgear.ready_investment(session._initial,profile,allowance()):
+     record(f'Pass {iteration+1}: owned-material gear investments',lambda:questgear.run_investments(session,dict(creditLimit=allowance()),observe))
      if error:break
-    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),max(0,credits-credit_spent)) if resources else max(0,credits-credit_spent)),observe))
-    if auto and not error:record(f'Pass {iteration+1}: ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,min(balance(profile,1),credits-credit_spent)-modquests.credit_reserve(session._initial,profile))),observe))
-    if auto and not error:record(f'Pass {iteration+1}: gear action quests',lambda:questgear.run(session,dict(creditLimit=max(0,min(balance(profile,1),credits-credit_spent)-modquests.credit_reserve(session._initial,profile))),observe))
-    if auto and not error:record(f'Pass {iteration+1}: mod enhancement quests',lambda:questmodlevels.run(session,dict(creditLimit=max(0,min(balance(profile,1),credits-credit_spent)-modquests.credit_reserve(session._initial,profile))),observe,enrich_result=False))
-    if auto and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,dict(creditLimit=max(0,credits-credit_spent)),observe))
-    if auto and not error:record(f'Pass {iteration+1}: ship quest upgrades',lambda:fleet.quest_upgrades(session,{},observe))
-    if auto and not error:record(f'Pass {iteration+1}: owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=max(0,credits-credit_spent),shipCreditLimit=balance(profile,19)),observe))
+    record(f'Pass {iteration+1}: prerequisite upgrades',lambda:upgrades.run(session,dict(legendGoal=goal or 'QUESTS',creditLimit=min(max(0,balance(profile,1)-modquests.credit_reserve(session._initial,profile)),allowance()) if resources else allowance()),observe))
+    if auto and not error:record(f'Pass {iteration+1}: ability-rank quest upgrades',lambda:questskills.run(session,dict(creditLimit=max(0,allowance()-modquests.credit_reserve(session._initial,profile))),observe))
+    if auto and not error:record(f'Pass {iteration+1}: gear action quests',lambda:questgear.run(session,dict(creditLimit=max(0,allowance()-modquests.credit_reserve(session._initial,profile))),observe))
+    if auto and not error:record(f'Pass {iteration+1}: mod enhancement quests',lambda:questmodlevels.run(session,dict(creditLimit=max(0,allowance()-modquests.credit_reserve(session._initial,profile))),observe,enrich_result=False))
+    if auto and not error:record(f'Pass {iteration+1}: mod slicing quests',lambda:modquests.run(session,dict(creditLimit=allowance()),observe))
+    if auto and not error:record(f'Pass {iteration+1}: ship quest upgrades',lambda:fleet.quest_upgrades(session,dict(shipCreditLimit=ship_allowance()),observe))
+    if auto and not error:record(f'Pass {iteration+1}: owned-shard collection quests',lambda:questcollection.run(session,dict(creditLimit=allowance(),shipCreditLimit=ship_allowance()),observe))
    if error:break
    if reuse_combat and failure_run.writes==ready_combat_writes and combat_signature(session,profile)==ready_combat_state:
     record(f'Pass {iteration+1}: special combat conditions',lambda:(profile,dict(results=[dict(activity='Combat condition scan',status='skipped',reason='The earlier scan attempted no battle and its account inputs are unchanged')],skipped=True,crystalsSpent=0)))
@@ -197,7 +224,10 @@ def run(session,payload,progress):
    if error:break
    # Automatic resource mode also completes dailies; manual legacy mode keeps its credit boundary.
    activity_steps=['events','arena','eraArena']+(['coliseum'] if getattr(getattr(session,'_smart_snapshot',None),'coliseum_selected',True) else [])+(['dailies'] if resources else [])
-   record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=activity_steps,autoUpgrades=auto,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
+   # Smart owns its explicitly selected activities, including their budgets.
+   # Standalone Complete Quests still runs its own activity pass.
+   if not hasattr(failure_run,'smart_steps'):
+    record(f'Pass {iteration+1}: Daily, Arena and event objectives',lambda:smart.run(session,dict(steps=activity_steps,galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,eventsRoutine=False,autoUpgrades=auto,upgradeCreditLimit=allowance(),dailyCreditLimit=daily_allowance(),shipCreditLimit=ship_allowance(),crystalLimit=max(0,crystals-spent),autoResources=resources),lambda value:relay(value,dict(current=value.get('current','Quest activities'),results=list(results),details=dict(details),crystalsSpent=spent,creditsSpent=credit_spent,running=True))))
    if error:break
    record(f'Pass {iteration+1}: claim newly completed objectives',lambda:objectives.run(session,{},observe,enrich_result=False))
    if signature(session._initial,profile)==before:reason='No further quest progress was possible with current resources, unlocks and supported conditions';break
@@ -212,5 +242,8 @@ def run(session,payload,progress):
    error=f'{current_label}: {detail}; stopped without retrying';emit(error,'warning');break
  remaining=[q for q in objectives.overview(session._initial,profile['serverTime']) if not q['claimed'] and not q.get('passGated')]
  if failures and not error:reason='Some quest tasks failed; independent tasks continued and failed tasks were not retried'
- result=dict(results=results,details=details,remaining=remaining,conditions=questcombat.conditions(session._initial,profile),crystalsSpent=spent,creditsSpent=credit_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason,**totals.snapshot(),**task_failures.reporting(failures,error))
- return task_failures.finalize(session,profile,result,lambda:finish_snapshot(session,profile))
+ result=dict(results=results,details=details,complete=not (remaining or error or failures or profile.get('pendingReconciliation')),remaining=remaining,conditions=questcombat.conditions(session._initial,profile),crystalsSpent=spent,creditsSpent=credit_spent,shipCreditsSpent=ship_spent,dailyShipmentCreditsSpent=daily_spent,crystalLimit=crystals,creditLimit=credits,running=False,error=error,reason=reason,**totals.snapshot(),**task_failures.reporting(failures,error))
+ profile,result=task_failures.finalize(session,profile,result,lambda:finish_snapshot(session,profile))
+ if result.get('completedWithErrors') or result.get('error') or result.get('reconciliationNeeded') or profile.get('pendingReconciliation'):
+  result['complete']=False
+ return profile,result

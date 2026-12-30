@@ -8,6 +8,20 @@ from protocol import field,account_snapshot,decode,first
 def message(kind,data):return field(2,kind)+field(3,data)
 
 class DynamicUpdateTests(unittest.TestCase):
+ def test_identical_challenge_and_cap_records_are_applied_once(self):
+  for kind,target in (('CHALLENGEUPDATE',21),('DAILYACTIONCAPSTATUSUPDATE',33)):
+   with self.subTest(kind=kind):
+    old=field(1,'updated')+field(2,0);other=field(1,'untouched')+field(2,7)
+    new=field(1,'updated')+field(2,1)
+    initial={target:[old,other]}
+    local.dynamic_updates(initial,[message(kind,field(1,new)+field(1,new))])
+    self.assertEqual(initial[target],[new,other])
+ def test_conflicting_duplicate_native_records_are_never_guessed(self):
+  a=field(1,'same-id')+field(2,1);b=field(1,'same-id')+field(2,2)
+  initial={21:[a]}
+  with self.assertRaisesRegex(ValueError,'Conflicting duplicate'):
+   local.dynamic_updates(initial,[message('CHALLENGEUPDATE',field(1,a)+field(1,b))])
+  self.assertEqual(initial[21],[a])
  def test_known_native_symbols_and_live_aliases_match_numeric_updates(self):
   # Names/numbers are from the recovered 0.41.1 DynamicMessageType enum.
   # The live StoreRpc reply additionally uses DAILYACTIONCAPSTATUSUPDATE.

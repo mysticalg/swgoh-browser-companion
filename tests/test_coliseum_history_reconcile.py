@@ -100,6 +100,118 @@ class HistoryReconcile(unittest.TestCase):
         with patch.object(journals, 'for_session', return_value=journal):
             return coliseum.run(account, dict(reconcileHistory=True), lambda value: None)[1]
 
+    def submitted_journal(self):
+        source = initial(2, 37103, 1)
+        source[86] = [1]
+        planned = fixture.plans.plan(source, fixture.NOW)
+        context = coliseum.attempt_context(SimpleNamespace(_initial=source), planned)
+        journal = journals.Journal()
+        token = journal.begin(context, planned['request'])
+        journal.update(token, 'finishing', receiptHash=sha256(b'native-start-receipt').hexdigest())
+        journal.update(token, 'submitted')
+        return source, journal, token, context
+
+    def acknowledged_journal(self):
+        source=initial(0,300,3);planned=fixture.plans.plan(source,fixture.NOW)
+        context=driver._context(SimpleNamespace(_initial=source),planned,'acknowledged-run')
+        journal=journals.Journal();tokens=[]
+        for index in range(3):
+            token=journal.begin(context,planned['request'],acknowledged=tuple(tokens),account_wide=True)
+            journal.update(token,'started',receiptHash=sha256(str(index).encode()).hexdigest())
+            journal.update(token,'acknowledged',finishAcknowledged=True);tokens.append(token)
+        return source,journal,tokens
+
+    def test_accepted_finish_flags_and_two_matching_native_caps_close_aborted_run(self):
+        source,journal,tokens=self.acknowledged_journal()
+        account=HistoryAccount(source);report=self.run_history(account,journal)
+        self.assertIsNone(report['error'],report)
+        self.assertEqual(report['acceptedSubmissionsRecovered'],3)
+        self.assertFalse(report['characterQuestProgressVerified'])
+        self.assertEqual(account.calls,['GetInitialData','GetInitialData'])
+        self.assertTrue(all(journal._read()[token]['state']=='finished' for token in tokens))
+
+    def test_missing_finish_ack_or_insufficient_native_caps_cannot_clear_history(self):
+        for change in ('missing-ack','still-finishing','wrong-code','too-few-entries','changed-second-read'):
+            with self.subTest(change=change):
+                source,journal,tokens=self.acknowledged_journal()
+                if change=='missing-ack':journal.memory[tokens[-1]].pop('finishAcknowledged')
+                elif change=='still-finishing':journal.memory[tokens[-1]].update(state='finishing',finishAcknowledged=False)
+                elif change=='wrong-code':journal.memory[tokens[-1]]['responseCode']=9
+                elif change=='too-few-entries':source=initial(0,300,2)
+                before=deepcopy(journal._read());report=self.run_history(HistoryAccount(source,changed=change=='changed-second-read'),journal)
+                self.assertIsNotNone(report['error']);self.assertEqual(journal._read(),before)
+
+    def test_closed_previous_window_submission_uses_its_historical_native_boss(self):
+        source=initial(0,300,1);planned=fixture.plans.plan(source,fixture.NOW)
+        context=driver._context(SimpleNamespace(_initial=source),planned,'older-window')
+        window=max((w for w in fixture.SCHEDULE['schedule'] if roster._seconds(w['reviewTime'])<fixture.NOW
+            and fixture.SCHEDULE['bosses'][w['bossIndex']]['identifier']['campaignNodeId']!='DRYAX'),key=lambda w:w['eraDayIndex'])
+        boss=fixture.SCHEDULE['bosses'][window['bossIndex']]['identifier']['campaignNodeId']
+        context.update(boss=boss,dayIndex=window['eraDayIndex'],closesAt=int(roster._seconds(window['reviewTime'])))
+        journal=journals.Journal();token=journal.begin(context,planned['request'])
+        journal.update(token,'finishing',receiptHash=sha256(b'accepted-previous-window').hexdigest());journal.update(token,'submitted')
+        era=decode(source[84][0]);col=decode(era[2][0]);col[1].append(field(1,'ERA:COLISEUM:NORMAL_DIFF:'+boss)+field(2,0)+field(6,15))
+        era[2]=[b''.join(field(k,v) for k,values in col.items() for v in values)]
+        source[84]=[b''.join(field(k,v) for k,values in era.items() for v in values)]
+        report=self.run_history(HistoryAccount(source),journal)
+        self.assertIsNone(report['error'],report);self.assertEqual(report['acceptedSubmissionsRecovered'],1)
+        self.assertEqual(journal._read()[token]['bestScore'],15)
+
+    def test_accepted_score_submission_confirms_closure_without_claiming_quest_progress(self):
+        source, journal, token, context = self.submitted_journal()
+        account = HistoryAccount(source)
+        report = self.run_history(account, journal)
+        self.assertIsNone(report['error'], report)
+        self.assertEqual(report['acceptedSubmissionsRecovered'], 1)
+        self.assertEqual(report['acceptedResultsRecovered'], 0)
+        self.assertFalse(report['characterQuestProgressVerified'])
+        self.assertEqual(report['battles'], 0)
+        self.assertEqual(report['crystalsSpent'], 0)
+        self.assertEqual(report['snapshotStats']['remoteSnapshots'], 2)
+        self.assertEqual(account.calls, ['GetInitialData', 'GetInitialData'])
+        row = journal._read()[token]
+        self.assertEqual(row['state'], 'finished')
+        self.assertTrue(row['finishAcknowledged'] and row['savedAccountConfirmed'])
+        self.assertNotIn('questProgress', row)
+        self.assertIn('accepted and closed', journal.blocked(context))
+        self.assertIsNone(journal.blocked(dict(context, fingerprint='new-character-quest-criteria')))
+
+    def test_submission_needs_accepted_finish_receipt_and_matching_saved_participation(self):
+        for change in ('starting', 'started', 'finishing', 'uncertain', 'missing-receipt',
+                       'missing-fingerprint', 'response-code', 'no-participation',
+                       'no-entry', 'different-tier', 'changed-second-read'):
+            with self.subTest(change=change):
+                source, journal, token, _ = self.submitted_journal()
+                if change in journals._PENDING:
+                    journal.memory[token]['state'] = change
+                elif change == 'missing-receipt':
+                    del journal.memory[token]['receiptHash']
+                elif change == 'missing-fingerprint':
+                    del journal.memory[token]['fingerprint']
+                elif change == 'response-code':
+                    journal.memory[token]['responseCode'] = 9
+                elif change == 'no-participation':
+                    source[86] = [0]
+                elif change == 'no-entry':
+                    source = initial(2, 37103, 0)
+                    source[86] = [1]
+                elif change == 'different-tier':
+                    journal.memory[token]['tier'] = 2
+                before = journal._read()
+                account = HistoryAccount(source, changed=change == 'changed-second-read')
+                report = self.run_history(account, journal)
+                self.assertIsNotNone(report['error'], report)
+                self.assertEqual(journal._read(), before)
+                self.assertEqual(account.calls, ['GetInitialData', 'GetInitialData'])
+
+    def test_submission_cannot_clear_another_unknown_attempt(self):
+        source, journal, _, context = self.submitted_journal()
+        journal.begin(dict(context, boss='UNRELATED', runId='another-uncertain-run'), b'other-request')
+        before = journal._read()
+        report = self.run_history(HistoryAccount(source), journal)
+        self.assertIn('outside', report['error'])
+        self.assertEqual(journal._read(), before)
+
     def test_native_tier_advance_and_single_entry_settle_stale_repeat_code9(self):
         journal = journal_batch()
         account = HistoryAccount(initial(1, 0, 0, 1))

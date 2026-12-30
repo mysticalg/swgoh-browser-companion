@@ -14,6 +14,8 @@ def run(server):
             importlib.reload(protocol)
             for method in ('rpc', 'active', 'account', 'enrich_profile'):
                 setattr(previous, method, getattr(protocol.Session, method))
+            if hasattr(protocol.Session, '_rpc'):
+                previous._rpc = protocol.Session._rpc
             protocol.Session = previous
         # actions owns the dependency-ordered feature graph. Maintaining a
         # second independently ordered list in the long-lived server left
@@ -50,4 +52,9 @@ def install():
     if (server is not None and Path(getattr(server, '__file__', '')).resolve()
             == Path(__file__).with_name('server.py').resolve()
             and callable(getattr(server, 'reload_features', None))):
+        # Helpers launched before run-control became optional used a direct
+        # dictionary lookup and an unbound exception in the action worker.
+        from run_control import Cancelled
+        server.Cancelled = Cancelled
+        server.state.setdefault('runControl', None)
         server.reload_features = lambda: run(server)

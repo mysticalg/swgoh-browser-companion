@@ -95,7 +95,7 @@ class CurrentColiseumData(unittest.TestCase):
                 segmented_content_version=SEGMENTS[0])
 
     def test_public_mission_scope_and_actual_environment_share_one_executed_overlay(self):
-        self.assertEqual(set(qualification.qualified_missions('DRYAX')), {'DIFF01','DIFF02','DIFF03','DIFF04'})
+        self.assertEqual(set(qualification.qualified_missions('DRYAX')), {'DIFF%02d' % tier for tier in range(1,12)})
         rows = qualification.qualified_missions(NODE)
         self.assertEqual(set(rows), {'DIFF%02d' % tier for tier in range(1,13)})
         rows['DIFF01']['id'] = 'changed'

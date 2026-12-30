@@ -21,7 +21,9 @@ def compare(before,after):
  for zone in new['targets']:
   prior=zones.get(zone['id'])
   if not prior:continue
-  defeated=zone['defeated']-prior['defeated']
+  # Current native status can omit the aggregate defeated count while the
+  # returned squad explicitly becomes DEFEATED(3). Both describe one squad.
+  defeated=max(zone['defeated'],zone.get('returnedSquadStatuses',{}).get('3',0))-max(prior['defeated'],prior.get('returnedSquadStatuses',{}).get('3',0))
   if defeated>0:evidence.append(dict(kind='defeated-squads',zoneId=zone['id'],delta=defeated))
   targets={t['id']:t for t in prior['remainingSquadRows']}
   for target in zone['remainingSquadRows']:
@@ -33,7 +35,9 @@ def compare(before,after):
   if prior and current:
    delta=current['current']-prior['current'];claimed=current['claimed'] and not prior['claimed']
    if delta>0 or claimed:deltas.append(dict(questId=key,before=prior,current=current,delta=max(0,delta),newlyClaimed=claimed))
- outcomes={e['kind'] for e in evidence}
+ if type(old.get('score')) is int and type(new.get('score')) is int and new['score']>old['score']:
+  evidence.append(dict(kind='player-score',before=old['score'],current=new['score'],delta=new['score']-old['score']))
+ outcomes={e['kind'] for e in evidence if e['kind'] in ('defeated-squads','opponent-successful-defends')}
  outcome='win' if outcomes=={'defeated-squads'} else 'defeat' if outcomes=={'opponent-successful-defends'} else 'mixed' if outcomes else None
  return dict(status='attack verified' if evidence else 'unverified',outcome=outcome,reason='Native tournament results changed after official-client combat' if evidence else 'No changed native battle result; unchanged or missing targets do not confirm an attack',evidence=evidence,questDeltas=deltas)
 

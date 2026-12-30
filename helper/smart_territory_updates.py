@@ -35,7 +35,7 @@ def apply(initial,pair,request,response):
   if method=='DeployUnits' and not text(request,2):raise ValueError('Missing territory deployment zone')
   fields={1:50,2:52,4 if method=='DeployUnits' else 3:56}
   expected={9:1,8:2,10:4 if method=='DeployUnits' else 3}[kind]
-  if not any(text(decode(raw),1)==identity for raw in response.get(expected,[])):
+  if sum(text(decode(raw),1)==identity for raw in response.get(expected,[]))!=1:
    raise ValueError('Territory response omitted the requested map status')
   for source,target in fields.items():
    if response.get(source):changes[target]=upsert(initial.get(target,[]),response[source])

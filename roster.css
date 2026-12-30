@@ -143,3 +143,20 @@ header:has(#account){z-index:11}
 #unitdetail .rosterportrait{flex:0 0 118px}
 
 .altbalancecardfooter{display:flex;justify-content:flex-end;flex:0 0 auto;min-width:0}
+
+#modtools{align-items:center}
+#modtools #modstoragestatus{flex-basis:100%;margin:2px 0;color:#9ee1fa}
+#modcontrols{margin:12px 0;min-width:0}
+#modcontrols>details[open]{display:block}
+#modcontrols .modkeepgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 20px;margin:12px 0}
+#modcontrols .modkeepgrid label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#modcontrols .modkeepgrid input[type=number]{flex:0 0 5em;min-width:0;box-sizing:border-box}
+#modcontrols .modkeepgrid .specialist{grid-column:1/-1;justify-content:start}
+#modcontrols .modreviewactions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#modcontrols #modfilter{background-color:#112b3d;color:#edfaff;border:1px solid #427188;border-radius:5px;padding:7px;font:inherit}
+#modcontrols #modlist{max-height:min(46vh,560px);overflow:auto}
+#modcontrols #modlist details{margin:6px 0}
+#modcontrols #modselection{color:#9ee1fa}
+#modcontrols .modsalecheck{display:flex;align-items:center;gap:9px;margin:12px 0}
+#smartmodpolicy #smartmodstatus{color:#9ee1fa}
+#smartmodpolicy label{line-height:1.4}

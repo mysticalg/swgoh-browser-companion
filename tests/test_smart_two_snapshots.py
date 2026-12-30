@@ -71,7 +71,7 @@ class TwoSnapshotTests(unittest.TestCase):
   self.assertIsNone(result['error'],result);self.assertEqual(observed,[86,86])
   self.assertEqual(session.calls.count('GetInitialData'),2)
   self.assertEqual((session.gear,farming.balance(profile,1),farming.balance(profile,15)),(40,400,160))
- def test_first_quest_route_and_repeats_need_no_probe_snapshot(self):
+ def test_quest_routes_checkpoint_saved_counters_before_repeating(self):
   import questcombat as q
   session=NativeFixture();session.options['noQuestPush']=True
   plan=dict(id='mission',identifier=IDENTIFIER,squad=b'team',cost=2,energyType=1)
@@ -83,7 +83,8 @@ class TwoSnapshotTests(unittest.TestCase):
   with patch.object(q,'conditions',side_effect=conditions),patch.object(q,'battle_plan',return_value=plan),patch.object(q,'stats',return_value=b''):
    _,result=run(session)
   self.assertIsNone(result['error']);self.assertEqual(session.calls.count('BattleFinish'),6)
-  self.assertEqual(session.calls.count('GetInitialData'),2)
+  self.assertEqual(session.calls.count('GetInitialData'),8)
+  self.assertEqual(result['snapshotStats']['questCounterSnapshots'],6)
  def test_unknown_action_ends_run_and_blocks_later_spending_before_final_read(self):
   session=NativeFixture();session.options['unknown']=True
   @local.tracked(end_only=True)
@@ -155,7 +156,7 @@ class TwoSnapshotTests(unittest.TestCase):
    def active(self):return True
   accounts=[dict(allyCode=str(111000000+i),name=f'Fixture {i}') for i in range(1,9)]
   with patch.object(multi,'Session',Alt),patch.object(multi.session_store,'load',side_effect=lambda code:dict(allyCode=code)):
-   result=multi.run('/api/action/smart.run',dict(steps=[],crystalLimit=0,autoResources=False,autoUpgrades=False,autoFarming=False,autoEnergyRefills=False),accounts,lambda *_:None)
+   result=multi.run('/api/action/smart.run',dict(steps=[],coliseumRoutine=False,merrickRoutine=False,crystalLimit=0,autoResources=False,autoUpgrades=False,autoFarming=False,autoEnergyRefills=False),accounts,lambda *_:None)
   self.assertIsNone(result['error'],result)
   self.assertEqual(sum(s.calls.count('GetInitialData') for s in sessions),16)
   for entry in result['accounts']:
@@ -176,7 +177,8 @@ class TwoSnapshotTests(unittest.TestCase):
   rows=[blank,history_a,old,history_b,old]
   self.assertEqual(local.upsert(rows,[new]),[blank,history_a,new,history_b])
   self.assertEqual(local.upsert(rows,[],removed=['offer']),[blank,history_a,history_b])
-  with self.assertRaises(ValueError):local.upsert(rows,[new,new])
+  self.assertEqual(local.upsert(rows,[new,new]),[blank,history_a,new,history_b])
+  with self.assertRaises(ValueError):local.upsert(rows,[new,old])
   with self.assertRaises(ValueError):local.upsert(rows,[blank])
 
  def test_two_explicit_smart_calls_in_one_operation_each_own_their_two_reads(self):

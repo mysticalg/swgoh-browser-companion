@@ -38,16 +38,17 @@ class CalendarCreationTests(unittest.TestCase):
  def setUp(self):
   for context in (patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),patch.object(account_updates,'operation_scope',return_value='new-calendar')):
    context.start();self.addCleanup(context.stop)
- def test_catalogue_is_bound_to_both_identical_current_native_tables(self):
+ def test_catalogue_is_bound_to_the_current_native_table(self):
   folder=Path(calendars.__file__).parent
   proof=json.loads((folder/'calendar-catalogue-source.json').read_text())
   payload=gzip.decompress((folder/'calendar-catalogue.json.gz').read_bytes())
   source=json.loads(payload)
   self.assertEqual(hashlib.sha256(payload).hexdigest(),proof['uncompressedCatalogueSha256'])
-  self.assertEqual(proof['gameDataTag'],4013);self.assertEqual(proof['definitionCount'],333)
-  self.assertEqual(len(source['definitions']),333)
+  self.assertEqual(proof['gameDataTag'],4013);self.assertEqual(proof['definitionCount'],340)
+  self.assertEqual(len(source['definitions']),340)
   self.assertEqual({s['definitionsSha256'] for s in proof['sources']},{proof['parsedDefinitionsSha256']})
-  self.assertEqual(len(source['segmentedContentVersions']),2)
+  self.assertEqual(len(source['segmentedContentVersions']),1)
+  self.assertIn('happy_holidays',source['definitions'])
   self.assertTrue(all(text(decode(base64.b64decode(raw)),1)==identity for identity,raw in source['definitions'].items()))
  def test_store_calendar_is_created_with_real_rewards_and_two_snapshots(self):
   session=CalendarStore();observed=[]
@@ -103,5 +104,15 @@ class CalendarCreationTests(unittest.TestCase):
  def test_unknown_or_ambiguous_new_update_stays_blocked(self):
   for raw in (update(extra=field(8,1)),update(extra=field(1,CALENDAR)),update(extra=field(6,1)),field(1,'unknown'),field(1,CALENDAR)+field(4,2**40),field(1,CALENDAR)+field(7,b'invalid')):
    with self.assertRaises(ValueError):calendars.create(decode(raw))
+
+ def test_new_holiday_calendar_preserves_native_rewards_and_status(self):
+  identity='happy_holidays'
+  definition=decode(calendars._DEFINITIONS[identity])
+  actual=calendars.create(decode(update(identity)))
+  self.assertEqual(text(actual,9),identity)
+  for source,target in ((2,1),(3,2),(5,7),(10,14)):
+   self.assertEqual(actual.get(target),definition.get(source))
+  self.assertTrue(actual.get(7))
+  self.assertEqual((first(actual,3),first(actual,4),first(actual,8)),(START,END,0))
 
 if __name__=='__main__':unittest.main()

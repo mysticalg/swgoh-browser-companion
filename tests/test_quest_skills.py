@@ -98,6 +98,22 @@ class SkillQuestTests(unittest.TestCase):
   s=Session()
   with patch.object(s,'rpc',side_effect=TimeoutError) as rpc:r=self.run_quest(s)
   self.assertEqual(rpc.call_count,1);self.assertIn('could not be confirmed',r['error'])
+ def test_scoped_preparation_verifies_each_native_rank_and_debit(self):
+  s=Session(rank=4);row=quests.quote(s._initial,s.account(),4,1000,base_filter='A',skill_filter='basic')
+  _,result=quests.craft_quote(s,s.account(),dict(row,featId='blind',nodeId='node'))
+  self.assertIsNone(result['error']);self.assertEqual(s.calls,[0,1,2]);self.assertEqual(result['creditsSpent'],60);self.assertEqual(result['crystalsSpent'],0)
+  self.assertIsNone(quests.quote(Session()._initial,s.account(),2,1000,base_filter='other'))
+  self.assertIsNone(quests.quote(Session()._initial,s.account(),2,1000,skill_filter='other'))
+ def test_scoped_preparation_changed_quote_or_uncertain_result_never_retries(self):
+  s=Session(rank=4);row=quests.quote(s._initial,s.account(),4,1000);s.materials=0;s.update()
+  _,result=quests.craft_quote(s,s.account(),row);self.assertEqual(s.calls,[]);self.assertIn('quote changed',result['error'])
+  for wrong in ('cost','materials','tier','crystals'):
+   s=Session(rank=4,wrong=wrong);row=quests.quote(s._initial,s.account(),4,1000)
+   _,result=quests.craft_quote(s,s.account(),row)
+   self.assertEqual(s.calls,[0]);self.assertTrue(result['spendingUncertain']);self.assertTrue(result['reconciliationNeeded']);self.assertEqual(result['crystalsSpent'],int(wrong=='crystals'))
+  s=Session(rank=4);row=quests.quote(s._initial,s.account(),4,1000)
+  with patch.object(s,'rpc',side_effect=TimeoutError) as rpc:_,result=quests.craft_quote(s,s.account(),row)
+  self.assertEqual(rpc.call_count,1);self.assertTrue(result['spendingUncertain'])
  def test_cancellation_between_rank_steps_stops_next_rpc(self):
   self.row['description']='Upgrade 4 Abilities to level 4';s=Session(rank=4);original=s.rpc
   def upgrade(*args):

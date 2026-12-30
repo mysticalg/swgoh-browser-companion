@@ -15,10 +15,10 @@ import uuid
 
 _lock = globals().get('_lock') or threading.RLock()
 _PENDING = {'starting', 'started', 'finishing', 'submitted', 'acknowledged', 'uncertain'}
-_FINAL = {'verified', 'finished', 'no-progress', 'rejected'}
+_FINAL = {'verified', 'finished', 'no-progress', 'rejected', 'not-sent'}
 _KEYS = {'playerHash', 'eraId', 'boss', 'tier', 'dayIndex', 'closesAt', 'runId', 'state', 'requestHash'}
 _OPTIONAL = {'fingerprint', 'responseCode', 'receiptHash', 'bestScore', 'participatedToday', 'questProgress',
-             'finishAcknowledged', 'savedAccountConfirmed'}
+             'finishAcknowledged', 'savedAccountConfirmed', 'recoveryAttempted', 'recoveryClosed', 'dispatchCancelled'}
 _INVALID = 'Coliseum attempt history needs reconciliation. No battle sent.'
 
 
@@ -59,8 +59,11 @@ def _validate(rows, player_hash):
         for key in ('dayIndex', 'tier', 'closesAt', 'responseCode', 'bestScore'):
             _require(key not in row or _number(row[key]))
         _require(row['tier'] > 0 and row['closesAt'] > 0)
-        for key in ('participatedToday', 'finishAcknowledged', 'savedAccountConfirmed'):
+        for key in ('participatedToday', 'finishAcknowledged', 'savedAccountConfirmed', 'recoveryAttempted', 'recoveryClosed', 'dispatchCancelled'):
             _require(key not in row or type(row[key]) is bool)
+        _require(not row.get('recoveryClosed') or row.get('recoveryAttempted') is True
+                 and row.get('finishAcknowledged') is True and row['state'] == 'finished')
+        _require(row['state']!='not-sent' or row.get('dispatchCancelled') is True and 'receiptHash' not in row)
         quests = row.get('questProgress', [])
         _require(isinstance(quests, list))
         for quest in quests:
@@ -99,6 +102,11 @@ def _reason(rows, context, acknowledged=(), account_wide=False):
             continue
         if row['state'] in _PENDING:
             return 'An earlier Coliseum attempt awaits confirmation. No repeat sent.'
+        if (row['state'] == 'finished' and row.get('finishAcknowledged') is True
+                and row.get('recoveryClosed') is not True
+                and row.get('savedAccountConfirmed') is True
+                and row.get('fingerprint') == context.get('fingerprint')):
+            return 'This Coliseum entry was accepted and closed; identical unverified criteria will not be repeated.'
         if row['state'] in ('no-progress', 'rejected'):
             if not (row.get('fingerprint') and context.get('fingerprint')) or row['fingerprint'] == context['fingerprint']:
                 return 'This Coliseum squad and battle plan already failed to advance today. No repeat sent.'
@@ -215,7 +223,7 @@ class Journal:
 
 def for_session(session):
     from protocol import native_session, text
-    if native_session(session):
+    if native_session(session) and getattr(session,'endpoint',None):
         from runtime_config import data_directory
         player_hash = _hash(text(getattr(session, '_initial', {}), 1))
         return Journal(data_directory() / 'coliseum-attempts' / (player_hash + '.json'), player_hash)

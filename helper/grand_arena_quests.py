@@ -17,6 +17,8 @@ import gac_frozen_abilities as frozen_abilities
 importlib.reload(frozen_abilities)
 import gac_effect_criteria as effect_criteria
 importlib.reload(effect_criteria)
+import gac_result_payload
+importlib.reload(gac_result_payload)
 
 SCALAR_EFFECT_KINDS={
  'turn_meter_removal':'turn-meter-removal',
@@ -83,6 +85,9 @@ def select_squad(match,rows,excluded=()):
     # needed for the scalar itself.
     base=pool[0]['base']
    else:continue
+  elif req.get('scoreOnly'):
+   if not pool:continue
+   base=pool[0]['base']
   elif req.get('participation'):
    if not pool:continue
    base=min(pool,key=lambda u:(u.get('level',0),u.get('gear',0),u['id']))['base']
@@ -104,9 +109,14 @@ def select_squad(match,rows,excluded=()):
    base=owner['unit']
   unit=by_base.get(base)
   if not unit:continue
-  if unit not in selected:
-   if len(selected)>=size:continue
-   selected.append(unit)
+  needed=[unit]
+  if req.get('nativeEffect')=='revive':
+   ally=by_base.get((native_proof or {}).get('reviveTargetUnit'))
+   if ally is None or ally['id']==unit['id']:continue
+   needed.append(ally)
+  additions=[candidate for candidate in needed if candidate not in selected]
+  if len(selected)+len(additions)>size:continue
+  selected.extend(additions)
   if selected_provider:
    admitted=frozen_abilities.admitted(selected_provider,unit);tier=admitted['abilityCatalogueTier'];tags=rare_buffs.tags_for(selected_provider,tier)
    provider=dict(unit=base,ability=selected_provider['ability'],skill=selected_provider['skill'],nativeTier=admitted['nativeRecordedSkillTier'],abilityCatalogueTier=tier,tierSource=admitted['abilityTierSource'],tags=list(tags),sourceVersion=rare_buffs.PROVENANCE['version'],criteriaRevision='native-full-effect-tags-v1')
@@ -185,22 +195,27 @@ def reconcile_smart_attacks(session,initial):
   if not valid:
    for row in rows:row.update(status='unverified',reason='Final account/event/match identity did not match the admitted attack; uncertainty retained')
    raise RuntimeError('Grand Arena final account/event/match identity changed; no attempt was reconciled')
-  if context.get('participation'):
+  if context.get('participation') or context.get('scoreOnly'):
    updated=next(m for m in matches if journal.key(account,m)==key)
    from gac_attack_status import compare,identity
    proof=compare(dict(identity=identity(account,context['beforeMatch']),match=context['beforeMatch'],quests={}),dict(identity=identity(account,updated),match=updated,quests={}))
-   confirmed=bool(proof['evidence'])
-   for row in rows:row.update(status='participation verified' if confirmed else 'unverified',pendingFinalSnapshot=False,battleProof=proof['evidence'])
-   if not confirmed:raise RuntimeError('Grand Arena participation receipt lacks changed final native battle proof; uncertainty retained')
-   journal.update(key,attempt_id,'verified',nativeOutcome='retreat',nativeOutcomeProof=proof['evidence']);continue
+   confirmed=bool(proof['evidence']);scored=any(e['kind'] in ('player-score','defeated-squads') for e in proof['evidence'])
+   for row in rows:row.update(status=('score verified' if scored else 'attack verified; no score') if context.get('scoreOnly') and confirmed else 'participation verified' if confirmed else 'unverified',pendingFinalSnapshot=False,battleProof=proof['evidence'],scoreBefore=context['beforeMatch'].get('score'),scoreAfter=updated.get('score'))
+   if not confirmed:raise RuntimeError('Grand Arena result lacks changed final native battle proof; uncertainty retained')
+   journal.update(key,attempt_id,'verified',nativeOutcome=(proof.get('outcome') or 'score-progress') if context.get('scoreOnly') else 'retreat',reportedOutcome='victory' if context.get('scoreOnly') else 'retreat',nativeOutcomeProof=proof['evidence']);continue
   advanced=False;proof={}
+  updated=next(m for m in matches if journal.key(account,m)==key)
+  battle_proof=[]
+  if context.get('beforeMatch'):
+   from gac_attack_status import compare,identity
+   battle_proof=compare(dict(identity=identity(account,context['beforeMatch']),match=context['beforeMatch'],quests={}),dict(identity=identity(account,updated),match=updated,quests={}))['evidence']
   for row in rows:
    state=states.get(row['questId']);after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4))) if state is not None else None
    prior=before[row['questId']];verified=bool(prior and after and (after['current']>prior['current'] or after['claimed'] and not prior['claimed']))
    advanced|=verified;proof[row['questId']]=dict(before=prior,after=after)
    if verified and after and not after['claimed'] and after['target']>0 and after['current']>=after['target']:ready.add(row['questId'])
-   row.update(status='progress verified' if verified else 'no quest progress',current=after['current'] if after else row['before'],savedAfter=after,pendingFinalSnapshot=False)
-  journal.update(key,attempt_id,'verified' if advanced else 'no-progress',questState=proof,pendingFinalSnapshot=False)
+   row.update(status='progress verified' if verified else 'no quest progress',current=after['current'] if after else row['before'],claimed=bool(after and after['claimed']),savedAfter=after,pendingFinalSnapshot=False,battleProof=battle_proof,scoreBefore=context.get('beforeMatch',{}).get('score'),scoreAfter=updated.get('score'))
+  journal.update(key,attempt_id,'verified' if advanced else 'no-progress',questState=proof,pendingFinalSnapshot=False,nativeOutcomeProof=battle_proof)
  session._gac_pending_final_quests=[];session._gac_final_ready_quests=ready
 
 def claim_after_final_snapshot(session,local,profile):
@@ -267,7 +282,7 @@ def entry_data(response,match=None):
   raise RuntimeError('Grand Arena entry returned no native encounter squad; no outcome submitted')
  # BattleEncounter.encounter_id is optional (ProtoMember3, DefaultValue null).
  # The native PvP response legitimately omits it. Preserve that absence;
- # win_payload then uses the returned encounter_index, never an invented ID.
+ # The PvP result builder preserves the returned index and optional ID.
  if any(3 in r and (len(r[3])!=1 or not isinstance(first(r,3),bytes)) for r in encounters):
   raise RuntimeError('Grand Arena entry returned an invalid optional encounter ID; no outcome submitted')
  if match and response.get(7):
@@ -283,7 +298,8 @@ def attack_target_reasons(zone,target,match):
  """Exact admission failures; inspection never relaxes the native guards."""
  reasons=[]
  if zone.get('state') not in (2,3):reasons.append('zone-not-reachable')
- if zone.get('attemptCompleted'):reasons.append('zone-attempt-completed')
+ # This flag belongs to the opponent participant on an AWAY target. It
+ # records their attack, not exhaustion of this available defense squad.
  if not zone.get('id'):reasons.append('missing-zone-id')
  if not target.get('id'):reasons.append('missing-squad-id')
  if target.get('status')!=1:reasons.append('squad-not-available')
@@ -310,10 +326,9 @@ def diagnostic(session,match,zone,target,plan,phase,attempt_id,request,started,f
   row.update(failure_context(failure));row['failureType']=type(failure).__name__ if type(failure).__module__ in ('builtins','protocol','job_control') else 'RpcOrTransportFailure'
  return row
 
-def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,participation=False,*,_fresh_status=None):
+def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,participation=False,*,score_only=False,_fresh_status=None):
  import grand_arena as ga,questcombat as qc,job_control,gac_quest_journal as ledger
  import gac_fresh_status as fresh_status
- from battles import win_payload
  from rewards import RewardTotals
  if type(maximum) is not int or not 0<=maximum<=100:raise ValueError('Choose 0-100 Grand Arena quest battles')
  if maximum==0:return profile,dict(results=[],battles=0,error=None)
@@ -321,11 +336,11 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
  # an old snapshot. Battle paths still require current native map evidence.
  failed=failed_in_run(session);token=job_control.current();key=token.get('id') if token else None
  if key and getattr(session,'_gac_quest_no_phase_run',None)==key:return profile,dict(results=[],battles=0,error=None)
- if failed and not participation:
+ if failed and not participation and not score_only:
   previous=pending(session,profile,quest_id)
   if previous and all(row['id'] in failed for row in previous):return profile,dict(results=[],battles=0,error=None)
  if native_session(session):profile=fresh_account_snapshot(session)
- rows=[dict(id='@participation',description='Record first Grand Arena attack',current=0,gacRequirement=dict(participation=True))] if participation else pending(session,profile,quest_id)
+ rows=([dict(id='@score',description='Grand Arena score attack',current=0,target=1,remaining=1,gacRequirement=dict(scoreOnly=True))] if score_only else [dict(id='@participation',description='Record first Grand Arena attack',current=0,gacRequirement=dict(participation=True))] if participation else pending(session,profile,quest_id))
  results=[];totals=RewardTotals();battles=0;error=None;admission_changed=False
  if not rows:return profile,dict(results=[],battles=0,error=None)
  rows=[row for row in rows if row['id'] not in failed]
@@ -383,8 +398,7 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
     from battles import retreat_payload
     request=retreat_payload(data,battle_type=9)
    else:
-    finish=decode(win_payload(data,battle_type=9,stars=1));finish.pop(11,None)
-    request=b''.join(field(number,value) for number,values in finish.items() for value in values)+field(10,criteria(plan['targets'],plan['squad'],plan['maxSize']))
+    request=gac_result_payload.victory(data,target)+field(10,criteria(plan['targets'],plan['squad'],plan['maxSize']))
    job_control.checkpoint();request_phase='BattleFinish';journal.update(journal_key,attempt_id,'finishing')
    receipt=session.rpc('BattleRpc','BattleFinish',request);journal.update(journal_key,attempt_id,'finished');totals.receive(receipt)
    request_phase='quest-refresh';used.update(u['id'] for u in plan['units']);profile=fresh_account_snapshot(session)
@@ -402,12 +416,11 @@ def run(session,profile,maximum=20,quest_id=None,progress=lambda value:None,part
     if not verified and not deferred:failed.add(row['id'])
    if deferred:
     pending_final=getattr(session,'_gac_pending_final_quests',[])
-    context=dict(accountId=text(session._initial,1),mapId=match['mapId'],opponentId=match['opponentId'],participation=participation)
-    if participation:context['beforeMatch']=match
+    context=dict(accountId=text(session._initial,1),mapId=match['mapId'],opponentId=match['opponentId'],participation=participation,scoreOnly=score_only,beforeMatch=match)
     pending_final.append((journal,journal_key,attempt_id,before,attempt_rows,context));session._gac_pending_final_quests=pending_final
     progress(dict(results=list(results),battles=battles,running=True));break
-   if participation:
-    pending_final=[(journal,journal_key,attempt_id,before,attempt_rows,dict(accountId=text(session._initial,1),mapId=match['mapId'],opponentId=match['opponentId'],participation=True,beforeMatch=match))]
+   if participation or score_only:
+    pending_final=[(journal,journal_key,attempt_id,before,attempt_rows,dict(accountId=text(session._initial,1),mapId=match['mapId'],opponentId=match['opponentId'],participation=participation,scoreOnly=score_only,beforeMatch=match))]
     session._gac_pending_final_quests=pending_final;reconcile_smart_attacks(session,session._initial);break
    journal.update(journal_key,attempt_id,'verified' if advanced else 'no-progress',questState={r['id']:dict(before=before[r['id']],after=saved_progress(session,r)) for r in plan['targets']})
    progress(dict(results=list(results),battles=battles,running=True))

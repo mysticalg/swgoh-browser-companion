@@ -80,6 +80,15 @@ class FailureTests(unittest.TestCase):
    result=self.run_smart(steps=['gac'])
   setup.assert_called_once();self.assertEqual(setup.call_args.args[1],{});self.assertIsNone(result['error'])
 
+ def test_territory_and_gac_are_not_stranded_behind_optional_event_work(self):
+  order=[]
+  def activity(label):
+   def run(*args,**kwargs):order.append(label);return self.good(*args,**kwargs)
+   return run
+  with patch.object(smart.territory,'auto_deploy_tb',side_effect=activity('tb')),patch.object(smart.grand_arena,'automatic',side_effect=activity('gac')),patch.object(smart.events,'run_events',side_effect=activity('events')):
+   result=self.run_smart(steps=['events','gac','tb'])
+  self.assertEqual(order,['tb','gac','events']);self.assertIsNone(result['error'])
+
  def test_rpc_error_class_replaced_by_idle_reload_remains_recoverable(self):
   class ReloadedRpcError(RuntimeError):
    def __init__(self):self.code=3;self.rpc_service='PlayerRpc';self.rpc_method='GetInitialData'

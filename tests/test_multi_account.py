@@ -3,9 +3,42 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 import multi_account as multi
+import actions # Initialize registry reloads before patching saved-session fixtures.
 import job_control
 
 class MultiAccountTests(unittest.TestCase):
+ def test_whole_daily_continuation_waits_for_free_reset_or_energy_without_generic_failure(self):
+  class Session:
+   def __init__(self,record):pass
+   def active(self):return True
+   def account(self,**kwargs):return dict(allyCode='111111111')
+  for phase in ('coliseum','energy'):
+   deferred=dict(reason='Automatic daily retry at the native deadline',phase=phase,finishRemainingDailies=True)
+   remaining=[dict(id='daily_spend_600_energy_level_85',description='Spend energy')]
+   if phase=='coliseum':remaining.append(dict(id='daily_coliseum_battle_85',description='Finish Coliseum'))
+   result=dict(error=None,crystalsSpent=0,completedWithErrors=True,dailyIncomplete=True,
+    finalDailyProof=dict(verified=True,remaining=remaining),coliseumDeferred=deferred)
+   with patch.object(multi.session_store,'load',return_value={'saved':True}),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',return_value=({},result)):
+    batch=multi.run('/api/action/smart.run',{},[dict(allyCode='111111111',name='One')],lambda *_:None)
+   row=batch['accounts'][0];self.assertTrue(row['waitingForDailyResume']);self.assertFalse(row['ok']);self.assertFalse(row['completedWithErrors'])
+   self.assertEqual(row['waitingForFreeAttempts'],phase=='coliseum');self.assertIsNone(batch['error']);self.assertEqual(batch['failedAccounts'],[])
+   self.assertEqual(batch['waitingForDailyEnergyAccounts'],['One'] if phase=='energy' else [])
+ def test_confirmed_reset_pause_is_separate_from_failed_or_completed_accounts(self):
+  class Session:
+   def __init__(self,record):pass
+   def active(self):return True
+   def account(self,**kwargs):return dict(allyCode='111111111')
+  for error in (None,'Genuine earlier failure'):
+   result=dict(error=error,crystalsSpent=0,pausedForDailyReset=True,stoppedForDailyReset=True,
+    dailyReset=dict(crossed=True,nativePeriodAdvanced=True,finalAccountConfirmed=True),dailyIncomplete=True,
+    questSummary=dict(verified=False),finalDailyProof=dict(verified=False,remaining=[]))
+   with patch.object(multi.session_store,'load',return_value={'saved':True}),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',return_value=({},result)):
+    batch=multi.run('/api/action/smart.run',{},[dict(allyCode='111111111',name='One')],lambda *_:None)
+   row=batch['accounts'][0];self.assertFalse(row['ok'])
+   self.assertEqual(batch['dailyResetAccounts'],[] if error else ['One'])
+   self.assertEqual(batch['failedAccounts'],['One'] if error else [])
+   self.assertEqual(batch['completedWithErrors'],bool(error));self.assertEqual(bool(row.get('pausedForDailyReset')),not bool(error))
+   if not error:self.assertTrue(row['current'].startswith('Paused at daily reset'));self.assertIsNone(batch['error'])
  def test_verified_remaining_dailies_do_not_hide_actual_activity_failures(self):
   class Session:
    def __init__(self,record):pass
@@ -20,6 +53,21 @@ class MultiAccountTests(unittest.TestCase):
    self.assertEqual(batch['failedAccounts'],['One'] if error else [])
    self.assertEqual(batch['dailyIncompleteAccounts'],[] if error else ['One'])
    self.assertTrue(batch['error'].startswith('Some accounts' if error else 'Daily objectives remain'))
+ def test_queued_free_coliseum_is_waiting_without_a_false_completion_or_generic_error(self):
+  class Session:
+   def __init__(self,record):pass
+   def active(self):return True
+   def account(self,**kwargs):return dict(allyCode='111111111')
+  for other in (False,True):
+   remaining=[dict(id='daily_coliseum_battle_28',description='Finish Coliseum')]
+   if other:remaining.append(dict(id='daily_spend_500_energy',description='Spend energy'))
+   result=dict(error=None,crystalsSpent=0,completedWithErrors=True,dailyIncomplete=True,finalDailyProof=dict(verified=True,remaining=remaining),coliseumDeferred=dict(reason='Waiting for free Coliseum attempts · automatic retry 19:00 UTC'))
+   with patch.object(multi.session_store,'load',return_value={'saved':True}),patch.object(multi,'Session',Session),patch.object(multi,'_run_activity',return_value=({},result)):
+    batch=multi.run('/api/action/smart.run',{},[dict(allyCode='111111111',name='One')],lambda *_:None)
+   row=batch['accounts'][0];self.assertFalse(row['ok']);self.assertIn('waitingForFreeAttempts',row,row);self.assertEqual(row['waitingForFreeAttempts'],not other)
+   if not other:
+    self.assertIsNone(batch['error']);self.assertEqual(row['current'],result['coliseumDeferred']['reason']);self.assertEqual(batch['waitingForFreeAttemptsAccounts'],['One'])
+   else:self.assertTrue(batch['error'].startswith('Daily objectives remain'))
  def test_selected_smart_accounts_do_not_load_or_mutate_excluded_accounts(self):
   accounts=[dict(allyCode='111111111'),dict(allyCode='222222222')]
   class Session:

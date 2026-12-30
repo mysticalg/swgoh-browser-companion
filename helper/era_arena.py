@@ -64,6 +64,32 @@ def daily(session,progress,*,crystal_limit=0):
   result['crystalsSpent']=result.get('crystalsSpent',0)+refill['crystalsSpent']
  return profile,result
 
+def optional(session,profile,progress):
+ """Protect one free attempt if another daily window opens before the cap resets."""
+ from daily_reset import daily_reset_metadata
+ now=profile.get('serverTime',0)
+ initial=getattr(session,'_initial',{})
+ info=status(initial,now)
+ next_daily=profile.get('dailyResetAt') if profile.get('dailyResetVerified') else None
+ if not next_daily and now:
+  reset=daily_reset_metadata(initial,now)
+  if reset.get('dailyResetVerified'):next_daily=reset.get('dailyResetAt')
+ pending=any(not row.get('claimed') and row['current']<row['target'] and
+             'era arena' in row.get('description','').lower() for row in profile.get('dailies',[]))
+ reserve=bool(info['counterKnown'] and info['remaining'] and next_daily and info['resetAt'] and
+              now<next_daily<info['resetAt'] and not pending)
+ if not reserve:return run(session,dict(maxBattles=5),progress)
+ maximum=info['remaining']-1
+ if maximum:
+  profile,result=run(session,dict(maxBattles=maximum),progress)
+ else:
+  result=dict(results=[],running=False,error=None)
+ if not result.get('error'):
+  result['results'].append(dict(activity='Era Arena',status='waiting',retryAt=next_daily,
+      reason='One free Era Arena attempt reserved for the next daily reset.'))
+  result['reservedForDaily']=1
+ return profile,result
+
 def run(session,payload,progress):
  if set(payload)-{'maxBattles'}:raise ValueError('Unknown Era Arena option')
  maximum=payload.get('maxBattles',5)

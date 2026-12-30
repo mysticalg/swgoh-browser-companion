@@ -15,3 +15,10 @@ test('a confirmed completed run fills the overall bar when optional planned stag
  const view=cantinaRunView({busy:false,profile:{allyCode:'111222333'},operationProgress:{percent:100,stage:{completed:8,total:10}}});
  assert.equal(view.state,'complete');assert.equal(view.percent,100);
 });
+
+test('queued free Coliseum shows waiting rather than attention or a misleading 100 percent',()=>{
+ const key='111222333',held={waitingForFreeAttempts:true,current:'Waiting for free Coliseum attempts · automatic retry 19:00 UTC',ok:false};
+ const status={busy:false,profile:{allyCode:key,dailies:[{id:'daily_coliseum_battle_28',current:0,target:1,claimed:false}]},accountRuns:{[key]:{accounts:[held]}},operationProgress:{error:'Daily objectives remain',percent:100,stage:{completed:10,total:10}}};
+ const view=cantinaRunView(status);assert.equal(view.state,'waiting');assert.equal(view.percent,null);assert.equal(view.accounts.get(key).text,held.current);assert.equal(view.accounts.get(key).percent,null);
+ const batch=cantinaRunView({multiRun:{running:false,accounts:[{allyCode:key,...held}]},operationProgress:{percent:100}});assert.equal(batch.state,'waiting');assert.equal(batch.accounts.get(key).state,'waiting');
+});

@@ -7,6 +7,7 @@ The normal Coliseum activity uses this route after its combat preflight.
 from copy import deepcopy
 import hashlib
 import uuid
+import smart_reset_periods
 
 import coliseum_combat_capture as capture
 import coliseum_combat_inputs as input_archive
@@ -75,6 +76,11 @@ def _upgrade_checkpoint(session, profile, plan, report, progress, state, pending
     report['spent'] = spent
     if result['error']:
         raise ValueError(result['error'])
+    if result['upgraded']:
+        import era_overcharge
+        profile,overcharge=era_overcharge.run(session,dict(apply=True),progress)
+        report.setdefault('eraOvercharge',[]).append(overcharge)
+        if overcharge.get('error'):raise ValueError(overcharge['error'])
     # Record the post-spend fingerprint. Our own debit is not newly earned
     # inventory and must not cause a second assessment on the next iteration.
     state.update(checked=True, resources=upgrades.resource_fingerprint(session._initial))
@@ -194,7 +200,8 @@ def _known_closed(initial, now, reason):
 def _plan_stopped(session, now, report):
     """Make an unsupported requested battle visible at the Smart task level."""
     current = roster.status(session._initial, now)
-    reason = plans.status(session._initial, now).get('reason') or current.get('reason') or 'No qualified battle plan'
+    planned = plans.status(session._initial, now)
+    reason = planned.get('reason') or current.get('reason') or 'No qualified battle plan'
     used, maximum, remaining = current.get('used'), current.get('maxAttempts'), current.get('remaining')
     known = bool(current.get('eraId') and current.get('boss'))
     exhausted = (known and type(used) is int and type(maximum) is int and maximum > 0
@@ -202,8 +209,12 @@ def _plan_stopped(session, now, report):
     cooldown = (known and current.get('reason') == 'Coliseum is on cooldown'
                 and type(current.get('resetAt')) in (int, float) and current['resetAt'] > now)
     unavailable = cooldown or _known_closed(session._initial, now, reason)
-    kind = 'exhausted' if exhausted else 'unavailable' if unavailable else 'unsupported'
-    report.update(availability=kind, stoppedEarly=not exhausted and (not unavailable or report['battles'] > 0))
+    ineligible = planned.get('eligibilityBlocked') is True and report['battles']==0
+    kind = 'exhausted' if exhausted else 'unavailable' if unavailable else 'ineligible' if ineligible else 'unsupported'
+    report.update(availability=kind, stoppedEarly=not ineligible and not exhausted and (not unavailable or report['battles'] > 0))
+    if ineligible and planned.get('nativeEntryFallback') is True:
+        report['nativeEntryFallback']=True
+        report['nativeEntryFallbackReason']=planned.get('nativeEntryFallbackReason')
     report['results'].append(dict(activity='Coliseum battles',
         status='finished' if exhausted else 'unavailable' if unavailable else 'blocked',
         reason=reason, attemptsRemaining=remaining if known else None, properCombat=True,
@@ -297,7 +308,14 @@ def run(session, profile, *, maximum, upgrade, progress):
         acknowledged=tuple(pending['tokens']) if pending is not None else (), account_wide=True)
     if reason:
         rows.append(dict(activity='Coliseum battles', status='blocked', reason=reason))
-        report['error'] = reason
+        # A saved, closed entry is a known availability block. No RPC or
+        # upgrade was attempted here, so it cannot create uncertain spending.
+        # Pending/lost replies retain their existing error and quarantine.
+        if reason in ('This Coliseum entry was accepted and closed; identical unverified criteria will not be repeated.',
+                      'This Coliseum squad and battle plan already failed to advance today. No repeat sent.'):
+            report.update(availability='blocked', blockedReason=reason)
+        else:
+            report['error'] = reason
         return profile, report
     upgrade_state = pending['upgradeState'] if pending is not None else dict(checked=False, resources=None)
     if upgrade:
@@ -428,6 +446,11 @@ def run(session, profile, *, maximum, upgrade, progress):
             if not _saved_progress_matches(pending, expected, session._initial, int(session.server_time)):
                 report['error'] = 'Accepted Coliseum result lacks verifiable boss progress; stopped before another entry'
                 break
+        except smart_reset_periods.DailyResetReached as failure:
+            if (data is None and getattr(failure,'rpc_request_sent',None) is False
+                    and (getattr(failure,'rpc_service',None),getattr(failure,'rpc_method',None))==('BattleRpc','BattleStart')):
+                journal.update(token,'not-sent',dispatchCancelled=True)
+            raise
         except job_control.JobCancelled:
             try:journal.update(token, 'uncertain')
             except ValueError:pass

@@ -16,6 +16,8 @@ class Session:
  def __init__(self,energy=30):
   bases=[b for b,m in events.UNITS.items() if m.get('type')==1 and 'alignment_light' in m.get('categories',[]) and 'role_tank' not in m.get('categories',[])][:5]
   self._initial={5:[roster(bases)],71:[field(6,EVENT)+field(7,8)+field(8,'CONQUEST_VOL25')+field(11,field(1,7)+field(2,'N29A')+field(3,'S0'))+field(11,field(1,4)+field(2,'N30A')+field(3,'S0'))],21:[challenge('light')]}
+  # These fixtures isolate feat replays after the forward route is finished.
+  self._initial[71][0]+=b''.join(field(11,field(1,4)+field(2,'N30A')+field(3,'S'+str(i))) for i in range(1,5))
   self.profile=dict(serverTime=1700000000,energy=[dict(type=7,current=energy)],currencies=[dict(type=2,quantity=1000)]);self.calls=[];self.battles=[]
  def account(self):return self.profile
  def rpc(self,service,method,payload=b''):

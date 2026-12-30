@@ -9,54 +9,16 @@ from farming import refill_quote,balance,energy,mission_energy_bonus as level_en
 from rewards import RewardTotals
 from battles import enter_and_report_win
 from operation_log import emit
-import job_control,energy_refills,receipt_state
+import job_control,energy_refills,receipt_state,inbox,combat_checkpoints
 with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
 CAMPAIGN_LABELS={'C01L':'Light Side','C01D':'Dark Side','C01H':'Cantina','C01SP':'Fleet','C01MB':'Mod Battles'}
 
-def _native_unit_tokens(value):
- """Collect unit definition tokens from a native BattleStart wire packet."""
- try:
-  from questcombat import DATA
-  known=set(DATA.get('units',{}))
- except Exception:
-  known=set()
- found=[]
- def visit(node):
-  if isinstance(node,dict):
-   for child in node.values():visit(child)
-  elif isinstance(node,(list,tuple)):
-   for child in node:visit(child)
-  elif isinstance(node,(bytes,bytearray)):
-   direct=node.decode('utf8','ignore').strip()
-   base=direct.split(':',1)[0].upper()
-   if base in known:found.append(base)
-   try:decoded=decode(bytes(node))
-   except Exception:return
-   if decoded and decoded!={}:visit(decoded)
- visit(value)
- return found
-
 def _capture_enemy_composition(session,mission_id,campaign,squad):
- """Cache only enemy categories returned by the server's native entry packet."""
- data=getattr(session,'_last_battle_start_data',b'')
- if not data:return None
- tokens=_native_unit_tokens(data)
- player=set(_native_unit_tokens(squad or b''))
- remaining=list(tokens)
- for base in player:
-  if base in remaining:remaining.remove(base)
- if not remaining:return None
- try:
-  from questcombat import DATA
-  rows=[dict(base=base,name=DATA['units'].get(base,{}).get('name',base),categories=list(DATA['units'].get(base,{}).get('categories',[]))) for base in remaining]
- except Exception:return None
- categories=sorted({category for row in rows for category in row['categories']})
- cache=getattr(session,'_campaign_enemy_catalogue',{})
- cache[mission_id]=dict(id=mission_id,campaign=campaign,units=rows,categories=categories)
- session._campaign_enemy_catalogue=cache
- return cache[mission_id]
+ """Use only the enemy encounter rows from this exact mission entry."""
+ from campaign_enemies import capture
+ return capture(session,mission_id,campaign,squad,getattr(session,'_last_battle_start_data',b''))
 
 def star_totals(initial):
  """Count native saved ratings against the complete pinned mission catalogue."""
@@ -154,9 +116,16 @@ def options(session,profile):
   if not m or m['conditionalCost'] or len(m['cost'])!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
   if c.get('type')!=8 or not kind or cost<=0 or cost!=c.get('maxQuantity'):continue
+  if inbox.mod_drop_node(key,kind):
+   room,reason=inbox.farm_capacity(session._initial,profile.get('serverTime',0),session)
+   if not room:
+    rows.append(dict(id=key,identifier=identifier,squad=None,energyType=kind,cost=cost,progress=progress,reason=reason))
+    continue
   entry=dict(legacy_entry(session._initial,ENTRY[key]));entry['requirements']=list(entry['requirements'])
   if m['campaign'] in ('C01L','C01D'):entry['requirements'].append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
-  locked=scope_lock(m,scopes);limit=entry_limit(session._initial,m,profile['serverTime']);squad=None if locked else event_squad(session._initial,entry,7 if entry['supplied'] else 31 if m['campaign']=='C01MB' else 2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1)
+  locked=scope_lock(m,scopes)
+  if m['campaign']=='C01SP' and profile.get('level',60)<60:locked=locked or 'Fleet Battles opens at player level 60'
+  limit=entry_limit(session._initial,m,profile['serverTime']);squad=None if locked else event_squad(session._initial,entry,7 if entry['supplied'] else 31 if m['campaign']=='C01MB' else 2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1)
   rows.append(dict(id=key,identifier=identifier,squad=squad,energyType=kind,cost=cost,progress=progress,reason=locked or (limit['reason'] if limit else 'No eligible squad' if squad is None else None)))
  return sorted(rows,key=lambda r:(r['progress']!=3,r['id']))
 
@@ -173,7 +142,7 @@ def priority_run(session,payload,progress):
  """
  if set(payload)-{'crystalLimit','maxBattles','maxSims'}:raise ValueError('Unknown campaign priority option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',1000);sim_limit=payload.get('maxSims',1000)
- if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000 or type(sim_limit)!=int or not 1<=sim_limit<=1000:raise ValueError('Set valid campaign limits')
+ if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000 or type(sim_limit)!=int or not 0<=sim_limit<=1000:raise ValueError('Set valid campaign limits')
  profile=account_snapshot(session);results=[];passes=[];totals=RewardTotals();spent=sims=battles=0;error=None;remaining=[];reason=None;declined=set()
  def absorb(label,callback):
   nonlocal profile,spent,sims,battles,error,remaining
@@ -215,20 +184,46 @@ def run(session,payload,progress,excluded=None,included=None):
   included={node_id} if included is None else set(included)&{node_id}
  import copy
  profile=account_snapshot(session);seen=set(excluded or ());results=[];spent=0;started=0;totals=RewardTotals();error=None;pending=[];refreshes=0
+ account=str(profile.get('allyCode') or '')
+ # An unknown Fleet entry/finish must survive another invocation on this
+ # Session. Only a fresh saved three-star rating resolves it automatically.
+ fleet_pending=getattr(session,'_fleet_clear_pending',{})
+ session._fleet_clear_pending=fleet_pending
+ for key,identifier in list(fleet_pending.items()):
+  if key[0]!=account:continue
+  if stored_progress(session,identifier)==7:del fleet_pending[key]
+  else:
+   reason='Previous Fleet battle could not be confirmed; stopped without retrying. Refresh and reconcile its result first.'
+   return profile,dict(results=[dict(activity=key[1],status='unverified',reason=reason)],remaining=[],battlesStarted=0,crystalsSpent=0,crystalLimit=budget,running=False,error=reason,reconciliationNeeded=True,**totals.snapshot())
  def selected_options():return [r for r in options(session,profile) if included is None or r['id'] in included]
  def report(current):progress(dict(current=current,results=list(results),crystalsSpent=spent,crystalLimit=budget,battlesStarted=started,pendingVerification=len(pending),verificationRefreshes=refreshes,running=True,**totals.snapshot()))
  def reconcile():
   nonlocal profile,error,spent,refreshes
   if not pending:return
   before=balance(profile,2)
-  try:profile=account_snapshot(session);refreshes+=1
+  expected_profile=profile
+  try:
+   local=getattr(session,'_smart_snapshot',None)
+   fleet_row=next((r for r,_ in reversed(pending) if r['energyType']==3),None)
+   profile=local.reconcile(fleet_frontier=fleet_row['identifier']) if local is not None and local.end_only and fleet_row else combat_checkpoints.fresh_campaign_stars(session,pending)
+   refreshes+=1
   except Exception:
    error='Campaign batch could not be confirmed; stopped without retrying';return
   debit=max(0,before-balance(profile,2));spent+=debit
+  if account and str(profile.get('allyCode') or '')!=account:
+   error='Account identity changed during campaign verification; stopped without retrying'
   if debit:error='Campaign battles spent crystals unexpectedly; stopped without retrying'
+  if fleet_row:
+   expected=energy(expected_profile,3);actual=energy(profile,3)
+   elapsed=max(0,profile.get('serverTime',0)-expected_profile.get('serverTime',0))
+   rate=next((r.get('regenSeconds',0) for r in expected_profile.get('energy',[]) if r['type']==3),0)
+   regeneration=int(elapsed/rate)+1 if rate and rate>0 else 1
+   if actual<expected or (profile.get('level')==expected_profile.get('level') and actual>expected+regeneration):
+    error='Fleet energy cost did not match the mission preview; stopped without retrying'
   for row,result in pending:
-   after=stored_progress(session,row['identifier']);verified=after==7
+   after=stored_progress(session,row['identifier']);verified=after==7 and (not account or str(profile.get('allyCode') or '')==account)
    result.update(status='three stars' if verified else 'unverified',stars=3 if verified else None,serverProgressAfter=after)
+   if row['energyType']==3 and verified:fleet_pending.pop((account,row['id']),None)
    if not verified:error=error or 'Three-star completion was not confirmed by the server; stopped without retrying'
   count=len(pending);pending.clear()
   emit(f'Campaign batch verified · {count} battle outcomes checked in one account refresh' if not error else error,'success' if not error else 'warning')
@@ -270,6 +265,10 @@ def run(session,payload,progress,excluded=None,included=None):
   try:
    start=field(1,row['identifier'])+field(7,1)
    if row['squad']:start+=field(4,row['squad'])
+   if kind==3:
+    if not account:
+     error='A confirmed account is required for Fleet clears';break
+    fleet_pending[(account,row['id'])]=row['identifier']
    started+=1
    _,response=enter_and_report_win(session,start,1,3,refresh=False);totals.receive(response)
    mission_meta=row.get('mission') or MISSIONS.get(row['id']) or {}
@@ -279,16 +278,22 @@ def run(session,payload,progress,excluded=None,included=None):
    profile=copy.deepcopy(profile)
    for e in profile.get('energy',[]):
     if e['type']==kind:e['current']=max(0,e['current']-row['cost'])
-   result=dict(activity=row['id'],status='awaiting verification',stars=None,serverProgressBefore=before_progress)
+   result=dict(activity=row['id'],status='awaiting verification',stars=None,serverProgressBefore=before_progress,targetStars=3,energyType=kind,energy=row['cost'],mechanicsEvidence='client-reported campaign result')
    if composition:
     result['enemyCategories']=composition['categories']
     result['enemyUnits']=[unit['name'] for unit in composition['units']]
    results.append(result);pending.append((row,result));report(f"{row['id']} · submitted · {len(pending)} awaiting star check")
-   if len(pending)>=20:
+   # Fleet frontiers commonly expose only one node at a time. Re-read after
+   # each clear so the next newly unlocked node enters this same run.
+   if kind==3 or len(pending)>=20 or inbox.mod_drop_node(row['id'],kind) or getattr(session,'_smart_snapshot',None) is not None:
     reconcile()
     if error:break
   except RpcError as failure:
    results.append(dict(activity=row['id'],status='server-declined',reason=f'Server code {failure.code}'))
+   if kind==3:
+    if getattr(failure,'battle_started',None) is False:fleet_pending.pop((account,row['id']),None)
+    else:
+     error='Fleet battle finish could not be confirmed; stopped without retrying';break
    if failure.code in (4,5):error='The game session needs attention';break
    if pending:
     reconcile()
@@ -310,6 +315,7 @@ def level_mission_options(initial,profile,require_energy=True):
   if not mission['grind'] or mission['conditionalCost'] or mission['cap'] or mission['cooldown'] or len(mission['cost'])!=1:continue
   cost=mission['cost'][0];kind=ENERGY_IDS.get(cost.get('id'));amount=cost.get('minQuantity',0)
   if cost.get('type')!=8 or kind not in (1,3,5,6) or amount<=0 or amount!=cost.get('maxQuantity') or require_energy and balances.get(kind,0)<amount:continue
+  if inbox.mod_drop_node(mission_key(decode(identifier)),kind) and not inbox.farm_capacity(initial,profile.get('serverTime',0))[0]:continue
   rows.append(dict(id=mission_key(decode(identifier)),identifier=identifier,mission=mission,energyType=kind,cost=amount))
  priority={1:0,5:1,3:2,6:3}
  return sorted(rows,key=lambda row:(-row['mission']['difficulty'],priority[row['energyType']],row['id']))
@@ -363,13 +369,18 @@ def level_player(session,profile,payload,progress,enrich_result=True):
    progress(dict(current='Player-level energy refill',results=list(results),sims=sims,crystalsSpent=crystals,crystalLimit=budget,refills=refills,running=True,**totals.snapshot()))
    continue
   row=options_now[0];available=energy(profile,row['energyType']);count=min(batch,available//row['cost'],maximum-sims,tickets)
+  mod_drop=inbox.mod_drop_node(row['id'],row['energyType'])
+  if mod_drop:
+   room,reason=inbox.farm_capacity(session._initial,profile.get('serverTime',0),session)
+   if not room:break
+   count=min(count,room)
   if count<=0:break
   before_level=profile.get('level',0);before_xp=profile.get('xp',0);before_energy=available;before_crystals=balance(profile,2)
   request=field(1,field(1,row['identifier'])+field(2,count))+field(2,1)
   try:
    response=session.rpc('BattleRpc','RedeemGrindTicketsMulti',request)
    totals.receive({1:response.get(2,[])})
-   projected=None if getattr(getattr(session,'_smart_snapshot',None),'end_only',False) else receipt_state.sim_level_resources(profile,response,row['energyType'],row['cost'],count)
+   projected=None if mod_drop or getattr(getattr(session,'_smart_snapshot',None),'end_only',False) else receipt_state.sim_level_resources(profile,response,row['energyType'],row['cost'],count)
    if projected:
     if not pending:
      from shop import inventory_counts

@@ -8,16 +8,17 @@ def offense_win_requirement(description,owned,resolve_unit):
  return dict(mode='grand-arena',outcome='win',side='offense',wins=int(match[1].replace(',','')),unitName=name,unitDefinition=base,owned=bool(base and base in owned),supported=bool(base))
 
 def native_effect_requirement(description):
- # These are the admitted BattleCriteriaStats scalar counters.  They can be
- # reported by the native GAC attack route; unlike revive, each has a known
- # wire field in questcombat.stats().
+ # Scalar criteria use their own wire fields. Revives use effect_stat with
+ # the shipped revive tag; the frozen-roster provider must prove an ally
+ # revive effect before an attack is admitted.
  patterns=(
-  (r'Remove Turn Meter ([\d,]+) times?', 'turn_meter_removal'),
+  (r'Remove Turn Meter ([\d,]+) times?', 'delay'),
   (r'(?:Complete|Win) the battle after scoring at least ([\d,]+) critical hits', 'critical_hits'),
   (r'Win after scoring ([\d,]+) critical hits in a row during ally turns', 'critical_streak'),
   (r'Complete the battle after attacking out of turn ([\d,]+) or more times', 'out_of_turn'),
   (r'Win after evading ([\d,]+) attacks', 'evasion'),
   (r'Win after defeating ([\d,]+) enemies in the same turn', 'multi_kill_turn'),
+  (r'Revive an ally ([\d,]+) times?', 'revive'),
  )
  for expression,effect in patterns:
   match=re.fullmatch(expression+r' in (?:the )?Grand Arena\.?',description,re.I)

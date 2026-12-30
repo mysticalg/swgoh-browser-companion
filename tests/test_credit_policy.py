@@ -33,7 +33,7 @@ class CreditPolicyTests(unittest.TestCase):
   def quests(session,payload,progress):
    seen.append(('quests',payload['creditLimit'],cp.remaining(payload['creditLimit'],session.profile,1)));return session.profile,dict(results=[])
   with patch.object(smart.upgrades,'run',side_effect=upgrade),patch.object(smart.fleet,'run',side_effect=ship),patch.object(smart.shop,'buy',side_effect=buy),patch.object(smart.free_rewards,'claim_all_free',return_value=(s.profile,dict(results=[]))),patch.object(questcomplete,'run',side_effect=quests),patch.object(smart.legends,'priorities',return_value=(dict(requirements=[],name='goal',unlocked=False,met=0,total=1),[])),patch.object(smart.objectives,'overview',return_value=[]):
-   smart.run(s,dict(steps=['ships','shop','quests'],autoUpgrades=True,legendGoal=smart.legends.GOALS[0]['id']),lambda _:None)
+   smart.run(s,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['ships','shop','quests'],autoUpgrades=True,legendGoal=smart.legends.GOALS[0]['id']),lambda _:None)
   self.assertEqual(seen,[('upgrade','balance',100),('ship','balance',60),('shop','balance',50),('quests','balance',30)])
  def test_shop_rechecks_balance_for_each_offer_without_live_spending(self):
   s=Fake();s.calls=[]

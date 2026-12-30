@@ -64,15 +64,15 @@ def overcharge_stats(era_id, groups, *, enabled, data):
     binding = data.get('coliseumCurrentData') if isinstance(data,dict) else None
     valid_source = isinstance(binding,dict) and (binding.get('metadataVersion') == catalogue['metadataVersion']
         and binding.get('segmentedContentVersion') in catalogue['segments'])
-    if not valid_source and isinstance(binding,dict) and binding.get('boss') == 'PIRATEATST':
-        # The Pirate native revision was independently compared for every
+    if not valid_source and isinstance(binding,dict) and binding.get('boss') in ('PIRATEATST','DRYAX','TERENTATEK'):
+        # These current native revisions independently bind every shared
         # definition/group/tier/table row. Reuse equal values, not version IDs.
         import coliseum_data_qualification as qualification
-        proof = qualification.boss_catalogue('PIRATEATST')
+        proof = qualification.boss_catalogue(binding['boss'],binding.get('metadataVersion'))
         valid_source = (qualification._digest(catalogue) == proof.get('overchargeCatalogueSha256')
             and binding.get('metadataVersion') == proof['metadataVersion']
             and binding.get('segmentedContentVersion') in proof['segments']
-            and binding == qualification._current_binding(proof,'PIRATEATST',
+            and binding == qualification._current_binding(proof,binding['boss'],
                 binding['metadataVersion'],binding['segmentedContentVersion']))
     _require(isinstance(data,dict) and data.get('version') == catalogue['nativeDataVersion'] and valid_source,
              'Native Overcharge public metadata and segment are unqualified')

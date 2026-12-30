@@ -1,4 +1,5 @@
 // Raw /api/status only. The caller owns polling, presentation and audio.
+import {isDailyResumeWait} from './account-run-status.js';
 const SMART_PATH = '/api/action/smart.run';
 const SINGLE_TITLE = 'Smart complete supported account activities';
 const GROUP_TITLE = 'Multi-account activity';
@@ -139,6 +140,9 @@ function observeRun(run, root) {
     if (!Array.isArray(result?.rewards) && object(row.progress)) absorb(account, row.progress, false);
     if (result) absorb(account, result, result.running !== true);
     else if (root.running === false) account.rewardsComplete = false;
+    account.waitingForDailyResume = isDailyResumeWait(row) && !problem(result?.error) &&
+      !result?.reconciliationNeeded && !result?.spendingUncertain && !result?.accountUnavailable &&
+      !result?.stageFailures?.length && !result?.warnings?.length;
     if (typeof row.ok === 'boolean' || root.running === false) {
       account.cancelled = row.cancelled === true || result?.cancelled === true;
       account.error = problem(row.error) ?? problem(result?.error);
@@ -168,6 +172,7 @@ function summarize(run, terminalOp, completedAt) {
     rewardsComplete: account.rewardsComplete, rewardSource: account.rewardSource,
     rewardReceipts: account.rewardReceipts,
     unparsedRewardFields: account.unknownSeen ? [...account.unknown] : null,
+    ...(account.waitingForDailyResume ? {waitingForDailyResume:true} : {}),
   }));
   const combined = new Map();
   let overflow = false;
@@ -182,14 +187,20 @@ function summarize(run, terminalOp, completedAt) {
   const membershipKnown = !run.accountsMalformed && accounts.length > 0 && accounts.length === run.expected &&
     accounts.every(account => account.allyCode !== null);
   const rewardsComplete = membershipKnown && !overflow && accounts.every(account => account.rewardsComplete);
-  const partial = cancelled || Boolean(error) || run.root.hasTaskFailures || !rootConfirmed || run.accountsMalformed ||
-    accounts.length === 0 || accounts.length !== run.expected ||
-    accounts.some(account => !account.allyCode || account.ok !== true) || !rewardsComplete;
+  // Reward decoding can be incomplete even when every task has a confirmed
+  // successful result. Keep that distinction without relaxing the reward proof
+  // required for the full victory presentation.
+  const tasksSuccessful = !cancelled && !error && !run.root.hasTaskFailures && rootConfirmed &&
+    membershipKnown && accounts.every(account => account.ok === true);
+  const partial = !tasksSuccessful || !rewardsComplete;
+  const dailyContinuationQueued = !cancelled && !error && !run.root.hasTaskFailures && rootConfirmed && membershipKnown &&
+    accounts.some(account => account.waitingForDailyResume) && accounts.every(account => account.waitingForDailyResume || account.ok === true);
   return {runKey: run.key, scope: run.scope, operationId: run.op.id, startedAt: run.op.startedAt,
-    completedAt, accounts, rewards: sorted(combined.values()), success: !partial, partial, cancelled, error,
+    completedAt, accounts, rewards: sorted(combined.values()), success: !partial, tasksSuccessful, partial, cancelled, error,
     rewardsComplete, rewardReceipts: membershipKnown && accounts.every(account => account.rewardReceipts !== null) &&
       count(accounts.reduce((sum, account) => sum + account.rewardReceipts, 0)) ?
-      accounts.reduce((sum, account) => sum + account.rewardReceipts, 0) : null};
+      accounts.reduce((sum, account) => sum + account.rewardReceipts, 0) : null,
+    ...(dailyContinuationQueued ? {dailyContinuationQueued:true} : {})};
 }
 
 /**

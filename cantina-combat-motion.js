@@ -19,12 +19,76 @@ export function compileCombatClips(data){
  }
  return clips;
 }
-let library;
-export function loadCombatMotion(){
- return library??=Promise.all([new URL('./assets/anakin.json',import.meta.url),new URL('./assets/ventress.json',import.meta.url)].map(async url=>{
-  const response=await fetch(url);if(!response.ok)throw Error('Combat animation unavailable');
-  return compileCombatClips(await response.json());
- })).catch(error=>{library=null;throw error;});
+
+function sampleNativeTrack(track,progress,duration,index){
+ const times=Array.isArray(track.times)?track.times:[],values=Array.isArray(track.values)?track.values:[];
+ if(!times.length)return 0;
+ const width=track.property==='quaternion'?4:3,time=T.MathUtils.clamp(progress,0,1)*Math.max(0,duration),last=times.length-1;
+ if(time<=times[0])return Number(values[index]??0);
+ if(time>=times[last])return Number(values[last*width+index]??0);
+ let next=1;while(next<times.length&&times[next]<time)next++;
+ const previous=next-1,span=Math.max(1e-8,times[next]-times[previous]),alpha=(time-times[previous])/span;
+ return T.MathUtils.lerp(Number(values[previous*width+index]??0),Number(values[next*width+index]??0),alpha);
+}
+
+// The attack exporter emits sampled native tracks rather than the older
+// streamed-curve format used by the opening-battle fixtures. Keep both
+// compilers available so the fallback remains deterministic for incomplete
+// catalogue entries and old tests/fixtures.
+export function compileNativeAttackClip(data){
+ const duration=Number(data?.duration)||0,tracks=[];
+ for(const track of data?.tracks||[]){
+  if(!joints.test(track?.bone)||!['quaternion','position'].includes(track?.property))continue;
+  tracks.push({bone:track.bone,height:track.property==='position'&&track.bone==='pelvicJNT',sample:(t,i)=>sampleNativeTrack(track,t,duration,i)});
+ }
+ return {name:data?.name||'native-attack',duration,tracks,source:'native-attack'};
+}
+
+let libraryPromise;
+async function readJson(url,label){
+ const response=await fetch(url);if(!response.ok)throw Error(`${label} unavailable`);return response.json();
+}
+async function loadNativeModel(library,key){
+ if(!key||library.models.has(key)||library.missing.has(key))return;
+ const manifestRow=library.manifest.models?.[key];
+ if(!manifestRow){library.missing.add(key);return;}
+ const result={basic:null,special:null};
+ for(const role of ['basic','special']){
+  const meta=manifestRow[role];if(!meta?.file)continue;
+  const url=new URL(meta.file,library.manifestUrl);
+  const assetRoot=new URL('.',library.manifestUrl).pathname;
+  if(url.origin!==library.manifestUrl.origin||!url.pathname.startsWith(assetRoot))throw Error('Invalid native attack asset path');
+  try{result[role]=compileNativeAttackClip(await readJson(url,`Native ${role} attack`));}
+  catch(error){library.errors.set(`${key}:${role}`,String(error.message||error));}
+ }
+ library.models.set(key,result);
+}
+export async function loadCombatMotion(modelKeys=[]){
+ const library=await (libraryPromise??=(async()=>{
+  // Keep the catalogue and its relative attack files together. Vite hashes
+  // imported JSON into /assets, while the native-scene plugin publishes this
+  // package at the app root; resolving from the document base preserves both
+  // paths and GitHub Pages-style subdirectory deployments.
+  const appBase=typeof document==='undefined'?new URL('./',import.meta.url):document.baseURI;
+  const manifestUrl=new URL('character-models/attack-manifest.json',appBase);
+  const [manifest,legacy]=await Promise.all([
+   readJson(manifestUrl,'Native attack catalogue'),
+   Promise.all(['anakin','ventress'].map(async name=>compileCombatClips(await readJson(new URL(`./assets/${name}.json`,import.meta.url),`Fallback ${name} animation`))))
+  ]);
+  return {manifest,manifestUrl,models:new Map(),missing:new Set(),errors:new Map(),fallback:legacy};
+ })().catch(error=>{libraryPromise=null;throw error;}));
+ await Promise.all([...new Set(modelKeys.filter(Boolean))].map(key=>loadNativeModel(library,key)));
+ return library;
+}
+
+function legacyBank(row,library){
+ const definition=String(row?.entry?.definition||''),fallback=library?.fallback?.[/ASAJ|AHSOKA|VENTRESS|GRIEVOUS/.test(definition)?1:0]||{};
+ return {basic:fallback.attack||null,special:fallback.attack||null,hit:fallback.hit||null,death:fallback.death||null,source:'fallback'};
+}
+export function selectCombatBank(row,library){
+ const fallback=Array.isArray(library)?legacyBank(row,{fallback:library}):legacyBank(row,library),native=library?.models?.get(row?.entry?.modelKey);
+ return {basic:native?.basic||fallback.basic,special:native?.special||fallback.special,hit:fallback.hit,death:fallback.death,
+  source:native?'native-with-fallback':'fallback',nativeBasic:Boolean(native?.basic),nativeSpecial:Boolean(native?.special),modelKey:row?.entry?.modelKey||''};
 }
 
 const clamp=T.MathUtils.clamp;
@@ -66,7 +130,7 @@ export function bindCombatMotion(row,unit,clips){
  const muzzle=blaster?findMuzzle(root,weapon):null;
  const melee=humanoid&&!blaster&&(/stf_|swd_|sbr_|staff/i.test(mounted)||/JEDI|SITH|KENOBI|VADER|AHSOKA|MAUL|ASAJ|MACEWINDU|ANAKIN|SAVAGE|REY$|ZEBS3|LOGRAY|PAPLOO|GAMORREAN|NIGHTSISTER|KYLO|DARKTROOPER|MAGNAGUARD|CHIRPA|DATHCHA|TUSKENRAIDER|GRIEVOUS/.test(def)
   ||unit.categories?.some(c=>/^affiliation_(jedi|sith|inquisitorius)$/.test(c)));
- const bank=clips[/ASAJ|AHSOKA|VENTRESS|GRIEVOUS/.test(def)?1:0];
+ const bank=selectCombatBank(row,clips);
  function save(n){if(!base.has(n))base.set(n,{matrix:n.matrix.clone(),auto:n.matrixAutoUpdate});n.matrixAutoUpdate=false;}
  function restore(){
   if(!base.size)return;
@@ -79,8 +143,9 @@ export function bindCombatMotion(row,unit,clips){
   save(n);n.matrix.decompose(p,q,s);change(p,q);n.matrix.compose(p,q.normalize(),s);n.matrixWorldNeedsUpdate=true;
  }
  function native(role,t,weight){
-  if(!humanoid||!weight)return false;
-  for(const {bone,height,sample} of bank[role].tracks){
+  const clip=bank[role]||bank.basic;
+  if(!humanoid||!weight||!clip?.tracks?.length)return false;
+  for(const {bone,height,sample} of clip.tracks){
    const node=bones.get(bone);if(!node)continue;
    pose(node,(p,q)=>{
     if(height){p.y*=T.MathUtils.lerp(1,clamp(sample(t,1)/sample(0,1),.25,1.35),weight);return;}
@@ -140,11 +205,14 @@ export function bindCombatMotion(row,unit,clips){
   return true;
  }
  function point(node){return (node||row.head).getWorldPosition(new T.Vector3());}
+ const fallbackName=melee?bank.basic?.name:wrist?'aim-and-fire':'mounted-fire';
+ const attackNameFor=role=>bank[role]?.name||fallbackName;
  return {restore,melee,humanoid,chest:()=>point(chest),hand:()=>point(wrist||chest),muzzle:muzzlePoint,
-  attackName:melee?bank.attack.name:wrist?'aim-and-fire':'mounted-fire',
-  attack(t,target){
+  attackName:fallbackName,attackNameFor,source:bank.source,modelKey:bank.modelKey,
+  attack(t,target,role='basic'){
    const w=T.MathUtils.smoothstep(t,0,.21)*(1-T.MathUtils.smoothstep(t,.78,1));
-   return melee?native('attack',t,w):fire(target,t,w);
+   if(((role==='special'?bank.nativeSpecial:bank.nativeBasic)||bank.source==='fallback'&&melee)&&native(role,t,w))return true;
+   return melee?false:fire(target,t,w);
   },
   react(t){return native('hit',t,.42*Math.sin(Math.PI*t));},
   hit(t,dead){return native(dead?'death':'hit',t,dead?T.MathUtils.smoothstep(t,0,.16):Math.sin(Math.PI*t));}

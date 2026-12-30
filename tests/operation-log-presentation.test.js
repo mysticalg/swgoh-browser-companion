@@ -1,10 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {presentOperationLogRow} from '../operation-log-presentation.js';
+import {presentOperationLogRow,isWhiteInfoLogRow} from '../operation-log-presentation.js';
 
 const account='Doughpot Slimo';
 const creditDebit={direction:'spent',name:'Credits',quantity:149105,category:'Currencies',id:'1'};
 const present=(message,extra={})=>presentOperationLogRow({message,level:'success',...extra},account);
+
+test('white-info filtering preserves coloured outcomes, deductions and reward receipts',()=>{
+ for(const level of ['info','debug','unknown'])assert.equal(isWhiteInfoLogRow({level,message:'BattleRpc.GetEvents: response received'}),true);
+ for(const level of ['success','warning','error'])assert.equal(isWhiteInfoLogRow({level,message:'Battle outcome'}),false);
+ const spending={level:'info',message:'Account balance decreased · confirmed after refresh',rewardItems:[creditDebit]};
+ assert.equal(isWhiteInfoLogRow(spending),false);
+ assert.equal(isWhiteInfoLogRow({level:'info',message:'Received items',rewardItems:[{direction:'gained',quantity:5}]}),false);
+ assert.equal(isWhiteInfoLogRow({level:'success',message:'Moroff training: unverified · 100 credits'}),false);
+});
 
 test('strip only the exact leading identity already shown in the account column',()=>{
  assert.equal(present('[Doughpot Slimo] Ship blueprints collected').message,'Ship blueprints collected');

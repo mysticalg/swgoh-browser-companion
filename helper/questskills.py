@@ -81,7 +81,7 @@ def skill_tiers(unit):
  if len(result)!=len(rows):return None
  return result
 
-def quote(initial,profile,rank,credit_limit):
+def quote(initial,profile,rank,credit_limit,*,base_filter=None,skill_filter=None,requirements_only=False):
  """Plan the entire remaining rank chain before starting its first step.
 
  Legacy basic/special references with requiredSkillTier=-1 display tier+2;
@@ -92,6 +92,7 @@ def quote(initial,profile,rank,credit_limit):
  inventory=decode(first(initial,5,b''));materials=traincraft.counts(inventory,5);choices=[]
  for raw in inventory.get(1,[]):
   unit=decode(raw);definition=text(unit,2);base=definition.split(':')[0];meta=DATA['units'].get(definition,{})
+  if base_filter is not None and base!=base_filter:continue
   if meta.get('type')!=1 or 'release_era_00_legacy' not in meta.get('categories',[]):continue
   tiers=skill_tiers(unit)
   if tiers is None:continue
@@ -105,6 +106,7 @@ def quote(initial,profile,rank,credit_limit):
    skill_ref=matches[0]
    if skill_ref.get('requiredTier',1)>first(unit,19,1) or skill_ref.get('requiredRarity',8) not in (8,0) and skill_ref['requiredRarity']>first(unit,8) or skill_ref.get('requiredRelicTier',1)>relic:continue
    skill=DATA['skills'][skill_ref['skillId']];current=tiers.get(skill['id'],-1);target=rank-2
+   if skill_filter is not None and skill['id']!=skill_filter:continue
    if type(current)!=int or current < -1 or current>=target:continue
    steps=[];credits=0;needed={};valid=True
    for tier in range(current+1,target+1):
@@ -125,10 +127,40 @@ def quote(initial,profile,rank,credit_limit):
     credits+=cost
     for id,qty in debits.items():needed[id]=needed.get(id,0)+qty
     steps.append(dict(tier=tier,credits=cost,materials=debits))
-   if not valid or not steps or credits>min(credit_limit,balance(profile,1)) or any(materials.get(id,0)<qty for id,qty in needed.items()):continue
+   if not valid or not steps:continue
+   shortfall=max(0,credits-min(credit_limit,balance(profile,1)));missing={id:qty-materials.get(id,0) for id,qty in needed.items() if materials.get(id,0)<qty}
+   if not requirements_only and (shortfall or missing):continue
    ability=DATA['abilities'].get(reference['abilityId'],{})
-   choices.append(dict(unitId=text(unit,1),base=base,name=UNITS.get(base,{}).get('name',base),skillId=skill['id'],ability=localize(ability.get('nameKey','')) or skill['id'],beforeRank=current+2,rank=rank,credits=credits,steps=steps,level=first(unit,9)))
+   row=dict(unitId=text(unit,1),base=base,name=UNITS.get(base,{}).get('name',base),skillId=skill['id'],ability=localize(ability.get('nameKey','')) or skill['id'],beforeRank=current+2,rank=rank,credits=credits,steps=steps,level=first(unit,9))
+   if requirements_only:row.update(affordable=not shortfall and not missing,creditsShortfall=shortfall,missingMaterials=missing)
+   choices.append(row)
  return min(choices,key=lambda r:(len(r['steps']),r['credits'],-r['level'],r['base'],r['skillId']),default=None)
+
+def craft_quote(session,profile,row):
+ """Apply one exact owned-resource rank chain; verify each native debit."""
+ fresh=quote(session._initial,profile,row['rank'],row['credits'],base_filter=row['base'],skill_filter=row['skillId'])
+ if fresh is None or fresh!={k:v for k,v in row.items() if k not in ('featId','nodeId')}:
+  return profile,dict(error='The owned ability quote changed; no upgrade sent',creditsSpent=0)
+ spent=0;crystals=0;error=None
+ for step in row['steps']:
+  job_control.checkpoint();before={c['type']:c['quantity'] for c in profile['currencies']};materials=traincraft.counts(decode(first(session._initial,5,b'')),5)
+  try:
+   session.rpc('UnitRpc','CraftSkill',field(1,row['unitId'])+field(2,row['skillId'])+field(3,step['tier']));profile=account_snapshot(session)
+  except Exception:
+   error='Ability preparation could not be confirmed; stopped without retrying';break
+  debit=before.get(1,0)-balance(profile,1);spent+=max(0,debit);crystals+=max(0,before.get(2,0)-balance(profile,2))
+  inv=decode(first(session._initial,5,b''));after=traincraft.counts(inv,5)
+  units=[decode(raw) for raw in inv.get(1,[]) if text(decode(raw),1)==row['unitId']]
+  ranks=skill_tiers(units[0]) if len(units)==1 else None
+  currencies_match=all(before.get(k,0)-balance(profile,k)==(step['credits'] if k==1 else 0) for k in set(before)|{c['type'] for c in profile['currencies']})
+  materials_match=all(materials.get(k,0)-after.get(k,0)==step['materials'].get(k,0) for k in set(materials)|set(after))
+  if ranks is None or ranks.get(row['skillId'])!=step['tier'] or not currencies_match or not materials_match:
+   error='Ability preparation rank or cost did not match the native quote; stopped without retrying';break
+  emit(f"{row['name']} · {row['ability']} rank {step['tier']+2} verified · {debit:,} credits",'success')
+ result=dict(activity='Conquest Blind ability preparation',base=row['base'],ability=row['ability'],skillId=row['skillId'],rank=row['rank'],
+  status='unverified' if error else 'upgraded',creditsSpent=spent,error=error,crystalsSpent=crystals)
+ if error:result.update(reconciliationNeeded=True,spendingUncertain=True)
+ return profile,result
 
 def run(session,payload,progress):
  if set(payload)-{'creditLimit','maxAbilities'}:raise ValueError('Unknown ability quest option')

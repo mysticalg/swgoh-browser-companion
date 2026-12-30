@@ -13,3 +13,10 @@
 .pc-list .pc-next{margin-top:8px;border-top:1px solid #315978;padding-top:10px}
 .pc-list .pc-next p{flex:1 1 300px}
 .pc-list button{white-space:normal}
+.pc-list .pc-identity{flex:1 1 200px;min-width:0}
+.pc-list .pc-name,.pc-list .pc-alias{display:inline;overflow-wrap:anywhere}
+.pc-list .pc-alias{font-size:13px;color:#8bdffc}
+.pc-list .pc-code{display:block;margin-top:4px;color:#c6d9e9}
+.pc-list .accountalias{flex-basis:100%;margin:0}
+.pc-list .accountalias>button{font-size:12px;padding:4px 8px}
+.privacy-mode .pc-list .pc-alias{display:none!important}

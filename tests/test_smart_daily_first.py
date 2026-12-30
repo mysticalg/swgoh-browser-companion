@@ -23,12 +23,14 @@ class DailyFirstTests(unittest.TestCase):
   stack.enter_context(patch.object(smart.modmanage,'run',side_effect=result('mods')))
   stack.enter_context(patch.object(smart.lightspeed,'run',side_effect=result('upgrades')))
   stack.enter_context(patch.object(smart.campaigns,'priority_run',side_effect=result('campaigns')))
+  # These fixtures test ordering outside Events and have no RPC transport.
+  stack.enter_context(patch.object(events,'run_events',side_effect=lambda *a,**k:(session.account(),dict(results=[],error=None),dict(results=[]))))
 
  def test_dailies_are_first_before_mods_free_upgrades_and_campaigns(self):
   session=Session();order=[]
   with ExitStack() as stack:
    self.patches(stack,session,order)
-   _,result=smart.run(session,dict(steps=['manageMods','free','campaigns','dailies'],autoUpgrades=True,autoResources=False,crystalLimit=1000),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['manageMods','free','campaigns','dailies'],autoUpgrades=True,autoResources=False,crystalLimit=1000),lambda _:None)
   self.assertIsNone(result['error'],result)
   daily_end=order.index('run_galactic_war_daily')
   self.assertLess(daily_end,order.index('mods'));self.assertLess(daily_end,order.index('campaigns'))
@@ -42,7 +44,7 @@ class DailyFirstTests(unittest.TestCase):
   session=Session();order=[]
   with ExitStack() as stack:
    self.patches(stack,session,order)
-   _,result=smart.run(session,dict(steps=['manageMods','free'],autoResources=False),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['manageMods','free'],autoResources=False),lambda _:None)
   self.assertIsNone(result['error']);self.assertEqual(order,['mods','daily rewards'])
   self.assertNotIn('Daily objectives first',result['details'])
 
@@ -55,7 +57,7 @@ class DailyFirstTests(unittest.TestCase):
   with ExitStack() as stack:
    self.patches(stack,session,order)
    arena=stack.enter_context(patch.object(smart.era_arena,'run',side_effect=era))
-   _,result=smart.run(session,dict(steps=['manageMods','dailies'],autoResources=False),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['manageMods','dailies'],autoResources=False),lambda _:None)
   self.assertIsNone(result['error']);arena.assert_called_once()
   self.assertEqual(arena.call_args.args[1],dict(maxBattles=1));self.assertLess(order.index('era daily'),order.index('mods'))
 
@@ -69,7 +71,7 @@ class DailyFirstTests(unittest.TestCase):
    self.patches(stack,session,order)
    stack.enter_context(patch.object(smart.activities,'bronzium_quote',return_value=dict(available=True,cards=40)))
    purchase=stack.enter_context(patch.object(smart.activities,'spend_ally_points',side_effect=cards))
-   _,result=smart.run(session,dict(steps=['dailies','manageMods'],autoResources=False,crystalLimit=1000),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies','manageMods'],autoResources=False,crystalLimit=1000),lambda _:None)
   self.assertIsNone(result['error']);self.assertEqual(result['crystalsSpent'],0)
   self.assertEqual(purchase.call_args.kwargs['previous'],dict(budget=250));self.assertLess(order.index('daily card'),order.index('mods'))
 
@@ -78,7 +80,7 @@ class DailyFirstTests(unittest.TestCase):
   with ExitStack() as stack:
    self.patches(stack,session,order)
    stack.enter_context(patch.object(smart.activities,'run_challenge_dailies',return_value=(session.account(),[dict(activity='Challenge',status='unverified')])))
-   _,result=smart.run(session,dict(steps=['dailies','manageMods','campaigns'],autoResources=False),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies','manageMods','campaigns'],autoResources=False),lambda _:None)
   self.assertIsNotNone(result['error']);self.assertNotIn('mods',order);self.assertNotIn('campaigns',order)
 
  def test_low_level_training_uses_only_one_daily_step_and_respects_upgrade_toggle(self):
@@ -94,7 +96,7 @@ class DailyFirstTests(unittest.TestCase):
      stack.enter_context(patch.dict(events.UNITS,{'fixture':dict(type=1)}))
      quoted=stack.enter_context(patch.object(smart.upgrades,'quotes',return_value=[dict(kind='training',credits=10)]))
      trained=stack.enter_context(patch.object(smart.upgrades,'run',side_effect=train))
-     _,result=smart.run(session,dict(steps=['dailies'],autoResources=False,autoUpgrades=enabled,upgradeCreditLimit=25),lambda _:None)
+     _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies'],autoResources=False,autoUpgrades=enabled,upgradeCreditLimit=25),lambda _:None)
     self.assertIsNone(result['error'],result)
     if enabled:
      trained.assert_called_once();self.assertEqual(trained.call_args.kwargs['requirements'],[dict(base='fixture',name='fixture',kind='level',target=4)])
@@ -113,7 +115,7 @@ class DailyFirstTests(unittest.TestCase):
    stack.enter_context(patch.dict(events.UNITS,{'fixture':dict(type=1)}))
    stack.enter_context(patch.object(smart.upgrades,'quotes',return_value=[dict(kind='star',credits=0),dict(kind='gear-slot',credits=0)]))
    equipped=stack.enter_context(patch.object(smart.upgrades,'run',side_effect=equip))
-   _,result=smart.run(session,dict(steps=['dailies'],autoResources=False,autoUpgrades=True,upgradeCreditLimit=25),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies'],autoResources=False,autoUpgrades=True,upgradeCreditLimit=25),lambda _:None)
   self.assertIsNone(result['error']);equipped.assert_called_once()
   self.assertEqual(equipped.call_args.kwargs['requirements'],[dict(base='fixture',name='fixture',kind='gear',target=3,slotCounter=True,questCounter=dict(id='daily_slot_equipment',current=0,target=1))])
   self.assertEqual(equipped.call_args.kwargs['max_actions'],1)
@@ -130,7 +132,7 @@ class DailyFirstTests(unittest.TestCase):
    stack.enter_context(patch.dict(farming.MISSIONS,{'normal':dict(campaign='C01L',difficulty=4),'hard':dict(campaign='C01L',difficulty=5)}))
    stack.enter_context(patch.object(farming,'nodes',return_value=nodes))
    simulated=stack.enter_context(patch.object(farming,'run',side_effect=farm))
-   _,result=smart.run(session,dict(steps=['dailies'],autoResources=False,crystalLimit=1000),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies'],autoResources=False,crystalLimit=1000),lambda _:None)
   self.assertIsNone(result['error']);simulated.assert_called_once()
   self.assertEqual(simulated.call_args.args[1],dict(nodeId='hard',maxSims=2,crystalLimit=1000))
 
@@ -150,7 +152,7 @@ class DailyFirstTests(unittest.TestCase):
   mission=dict(cap='',cooldown='',cost=[dict(type=8,id='PVE',minQuantity=6,maxQuantity=6)],conditionalCost=False,campaign='C01L',map='M01',node='N01',mission='mission',difficulty=4,grind=True,nameKey='fixture')
   def nodes(initial,profile):return [dict(id=KEY,name='Daily route',energyType=1,cost=6,blocked=None,refill=farming.refill_quote(initial,1,profile['serverTime']))]
   with patch.object(account_updates,'publish'),patch.object(account_updates,'operation_scope',return_value='daily-first-native'),patch.dict(farming.MISSIONS,{KEY:mission}),patch.object(farming,'nodes',side_effect=nodes),patch.dict(smart.free_rewards.CATALOGUE,{'energy':[]}),patch('quest_history.record_claims',return_value=0):
-   _,result=smart.run(session,dict(steps=['dailies'],crystalLimit=1000,autoEnergyRefills=True,energyRefillMax=50,cantinaRefillMax=100,autoResources=False),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies'],crystalLimit=1000,autoEnergyRefills=True,energyRefillMax=50,cantinaRefillMax=100,autoResources=False),lambda _:None)
   self.assertIsNone(result['error'],result)
   self.assertEqual(session.calls.count('GetInitialData'),2);self.assertEqual(session.calls.count('RefreshEnergy'),1)
   self.assertEqual(result['crystalsSpent'],50);self.assertEqual(result['snapshotStats']['fallbacks'],0)
@@ -169,7 +171,7 @@ class DailyFirstTests(unittest.TestCase):
    self.patches(stack,session,order)
    stack.enter_context(patch.object(smart.era_arena,'daily',side_effect=daily))
    stack.enter_context(patch.object(smart.campaigns,'priority_run',side_effect=campaign))
-   _,result=smart.run(session,dict(steps=['dailies','campaigns'],autoResources=False,crystalLimit=450,dailyCrystalSpendingOnly=True),lambda _:None)
+   _,result=smart.run(session,dict(galacticWarRoutine=False,coliseumRoutine=False,merrickRoutine=False,steps=['dailies','campaigns'],autoResources=False,crystalLimit=450,dailyCrystalSpendingOnly=True),lambda _:None)
   self.assertEqual(daily_limits,[450]);self.assertEqual(campaign_limits,[0]);self.assertEqual(result['crystalsSpent'],50);self.assertIsNone(result['error'])
 
 if __name__=='__main__':unittest.main()

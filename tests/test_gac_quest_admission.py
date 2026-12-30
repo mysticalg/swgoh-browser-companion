@@ -73,7 +73,7 @@ class AdmissionTests(unittest.TestCase):
   self.assertTrue(gac.attack_target(zone,target,match))
   for change in (dict(lockName='other'),dict(status=2),dict(id=''),dict(playerId='wrong'),dict(squad=field(1,field(2,'CAPITALCHIMAERA:SEVEN_STAR')))):
    self.assertFalse(gac.attack_target(zone,dict(target,**change),match))
-  self.assertFalse(gac.attack_target(dict(zone,attemptCompleted=True),target,match))
+  self.assertTrue(gac.attack_target(dict(zone,attemptCompleted=True),target,match))
   self.assertFalse(gac.attack_target(dict(zone,state=1),target,match))
  def test_round_account_and_run_allowance_isolation(self):
   journal=ledger.Journal(self.path);match=ga.overview(tournament(),'me',1000)[0]

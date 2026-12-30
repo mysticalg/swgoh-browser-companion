@@ -20,7 +20,7 @@ def policy(payload):
  previous=current()
  if not KEYS.intersection(payload):yield previous;return
  enabled=payload.get('autoEnergyRefills',True);normal=payload.get('energyRefillMax',50);cantina=payload.get('cantinaRefillMax',100)
- if type(enabled)!=bool or type(normal)!=int or normal not in (50,100,150,200) or type(cantina)!=int or cantina not in (100,150,200):raise ValueError('Choose valid automatic energy refill limits')
+ if type(enabled)!=bool or type(normal)!=int or normal not in (50,100,150,200) or type(cantina)!=int or cantina not in (50,100,150,200):raise ValueError('Choose valid automatic energy refill limits')
  value=dict(enabled=enabled,normal=normal,cantina=cantina,blocked={});_local.policy=value
  try:yield value
  finally:_local.policy=previous

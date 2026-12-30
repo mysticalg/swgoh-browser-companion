@@ -126,7 +126,7 @@ class CombatDriverTests(unittest.TestCase):
     def test_unsupported_initial_tier_is_a_reported_failure_without_entry(self):
         account = Account()
         state = decode(account._initial[84][0])
-        state[2] = [field(1, field(1, account.plan['status']['bossStatusId']) + field(2, 5))]
+        state[2] = [field(1, field(1, account.plan['status']['bossStatusId']) + field(2, 11))]
         account._initial[84] = [b''.join(field(key, item) for key, values in state.items() for item in values)]
         with self.mocked():
             report = self.run_account(account, maximum=15)
@@ -175,8 +175,28 @@ class CombatDriverTests(unittest.TestCase):
         with self.mocked():
             report = self.run_account(account)
         self.assertFalse(account.calls)
-        self.assertEqual(report['availability'], 'unsupported')
-        self.assertIn('Moroff', report['error'])
+        self.assertEqual(report['availability'], 'ineligible')
+        self.assertIsNone(report['error'])
+        self.assertIn('Moroff', report['results'][-1]['reason'])
+
+    def test_zero_owned_era_level_is_ineligible_without_any_entry_or_upgrade(self):
+        account = Account()
+        state = decode(account._initial[84][0])
+        state[3] = [field(1,'MOROFF')+field(2,0)]
+        account._initial[84] = [b''.join(field(key,item) for key,values in state.items() for item in values)]
+        with self.mocked():
+            report = self.run_account(account)
+        self.assertFalse(account.calls)
+        self.assertEqual(report['availability'],'ineligible')
+        self.assertIsNone(report['error'])
+        self.assertIn('Era level',report['results'][-1]['reason'])
+
+    def test_zero_loaned_level_is_a_qualified_pre_entry_fallback_only(self):
+        account=Account();state=decode(account._initial[84][0]);state.pop(5,None)
+        account._initial[84]=[b''.join(field(key,item) for key,values in state.items() for item in values)]
+        with self.mocked():report=self.run_account(account)
+        self.assertFalse(account.calls);self.assertIsNone(report['error'])
+        self.assertEqual(report['availability'],'ineligible');self.assertTrue(report['nativeEntryFallback'])
 
     def test_pending_batch_rejects_other_scope_other_job_and_uncertain_receipt(self):
         for change in ('scope', 'job', 'uncertain'):

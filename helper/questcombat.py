@@ -8,11 +8,13 @@ from events import event_squad,entry_limit,legacy_entry
 from campaigns import ENTRY
 from activities import MISSIONS,mission_key,ENERGY_IDS
 from farming import energy
-from battles import win_payload
+from battles import win_payload,retreat_payload
 from rewards import RewardTotals
 from operation_log import emit
 from quest_requirements import collected,collection_totals
-import quest_blocker_cache
+import quest_blocker_cache,campaign_enemies,character_quest_battles,combat_checkpoints
+import quest_counter_evidence
+from functools import lru_cache
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
 NAMES={m['name'].lower():base for base,m in DATA['units'].items()}
@@ -103,7 +105,7 @@ def effect_counter(label):
   if label.endswith(' up') and re.sub(r'[^a-z0-9]','',label[:-3]+'buff') in forms:return tag,()
  return None,None
 
-GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'light side droid':('alignment_light','species_droid')}
+GROUPS={'rogue one unit':('affiliation_rogue_one',),'rebel admiral':('affiliation_rebeladmiral',),'imperial droid':('affiliation_empire','species_droid'),'rebel fighters':('affiliation_rebelfighter',),'mercenaries':('profession_mercenary',),'kx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'xx-series droid':('selftag_k2so','selftag_kxsecuritydroid'),'light side droid':('alignment_light','species_droid'),'version of leia':('affiliation_leias',)}
 ENEMY_GROUPS={'imperialstormtrooper':'gac_impstormtroopers'}
 UNIT_VERSION_BASES={
  'the mandalorian':('THEMANDALORIAN','THEMANDALORIANBESKARARMOR','GLMANDOGROGU'),
@@ -113,11 +115,15 @@ UNIT_VERSION_BASES={
 ENEMY_ALIGNMENTS={'dark side enemies':'alignment_dark','light side enemies':'alignment_light'}
 GROUP_PREFIXES=('affiliation_','profession_','species_','quest_','unaligned_force_user')
 
+def enemy_label_text(label):
+ return re.sub(r'\s+(?:enemy|enemies)\.?$','',label.strip(),flags=re.I)
+
 def campaign_enemy_group(label):
  """Resolve campaign enemy labels without changing PvP/GAC category aliases."""
+ label=enemy_label_text(label)
  wanted=normalized_group(label)
  aliases={
-  'imperialstormtrooper':'quest_stormtrooper',
+  'imperialstormtrooper':'gac_impstormtroopers',
   'b1battledroid':'selftag_b1battledroid_shared',
  }
  return aliases.get(wanted) or catalogue_group(label)
@@ -128,20 +134,38 @@ def enemy_category_matches(categories,wanted):
  values=set(categories or ())
  if wanted in values:return True
  equivalent={
-  'gac_impstormtroopers':{'quest_stormtrooper','affiliation_imperialtrooper'},
-  'quest_stormtrooper':{'gac_impstormtroopers','affiliation_imperialtrooper'},
+  'gac_impstormtroopers':{'quest_stormtrooper'},
   'selftag_b1battledroid_shared':{'selftag_b1battledroidv2'},
  }
  return bool(values & equivalent.get(wanted,set()))
 
+def enemy_missions(catalogue,wanted):
+ return sorted(key for key,entry in catalogue.items() if enemy_category_matches(entry.get('categories'),wanted))
+
 def cached_enemy_mission(profile,wanted):
- """Return a node whose native BattleStart packet proved this enemy category."""
  catalogue=profile.get('_campaignEnemyCatalogue') or {}
- candidates=[]
- for mission_id,row in catalogue.items():
-  if enemy_category_matches(row.get('categories'),wanted):
-   candidates.append((mission_id,row))
- return min(candidates,key=lambda item:item[0]) if candidates else (None,None)
+ keys=enemy_missions(catalogue,wanted)
+ return (keys[0],catalogue[keys[0]]) if keys else (None,None)
+
+@lru_cache(maxsize=1)
+def shard_requirements():
+ from unlocks import UNITS
+ return {unit['base']:item['minQuantity'] for unit in UNITS for item in unit['ingredients']
+         if item.get('id')=='unitshard_'+unit['base'] and item.get('type')==7
+         and item.get('minQuantity')==item.get('maxQuantity') and item.get('minQuantity',0)>0}
+
+def closest_unlock(bases,collection_count):
+ needs=shard_requirements()
+ options=[]
+ for base in sorted(set(bases)):
+  if base not in needs:continue
+  have=collection_count(base);needed=needs[base]
+  options.append((max(0,needed-have),-have,base))
+ if not options:return None
+ missing,negative,base=min(options)
+ return dict(base=base,name=DATA['units'].get(base,{}).get('name',base),shards=-negative,required=needs[base],missing=missing)
+
+
 def normalized_group(label):
  label=re.sub(r'^(?:any |a |an )','',label.lower().strip())
  label=re.sub(r'\b(?:characters?|units?|members?|faction)\b',' ',label)
@@ -156,6 +180,7 @@ def catalogue_group(label):
  wanted=normalized_group(label)
  aliases={
   'isb':'affiliation_imperialsecuritybureau',
+  'kxseriesdroid':'affiliation_KX_droid',
   'lightsidedroids':'gc_light_droid',
   'lightsidemandalorian':'affiliation_ls_mandalorian',
   'igseries':'affiliation_IG_droid',
@@ -181,13 +206,15 @@ def group_units(label,owned=None):
  # The live catalogue has used both self-tags and the KX affiliation for this
  # family. Keep the native two-member alias stable so an owned K2SO is never
  # lost merely because one metadata revision omitted a category tag.
- if label in ('kx-series droid','xx-series droid'):
+ if normalized_group(label) in ('kxseriesdroid','xxseriesdroid'):
   source=owned if owned is not None else DATA['units']
   return [base for base in ('K2SO','KXSECURITYDROID') if base in source and base in DATA['units']],None
  tags=GROUPS.get(label)
  if label.startswith('rebel trooper'):
-  candidates=[b for b in (owned if owned is not None else DATA['units']) if any(x in b for x in ['CASSIAN','BISTAN','CINTA','DROGAN','PAO','VEL','HOTHREBEL','SCARIF'])]
-  return sorted(candidates),None
+  from events import UNITS
+  tag='affiliation_rebeltrooper'
+  candidates=[b for b in (owned if owned is not None else DATA['units']) if UNITS.get(b,{}).get('type')==1 and tag in UNITS[b].get('categories',[])]
+  return sorted(candidates),tag
  if not tags:
   tag=catalogue_group(label)
   if not tag:return [],None
@@ -218,8 +245,20 @@ OFFICIAL_BATTLE_ROUTES={
  'ANNIVERSARY_QUEST_5B_1':'Dark Side Normal 1-A with Zam Wesell, Greedo and Dengar. Use their Thermal Detonator abilities before finishing the battle.',
 }
 
-def conditions(initial,profile):
+def conditions(initial,profile,*,observed=None):
  owned={u['definition'] for u in profile.get('roster',[])};rows=[]
+ catalogue=campaign_enemies.catalogue(initial,profile) if observed is None else observed
+ # Partial catalogue queries omit account/mission state. A full account preview
+ # must distinguish meeting the roster requirement from having a cleared node.
+ has_campaign=None
+ if 'liveBattles' in profile or 62 in initial:
+  has_campaign=False
+  for raw in initial.get(62,[]):
+   state=decode(raw)
+   if first(state,2)!=7:continue
+   key=mission_key(decode(first(state,1,b'')))
+   if key in ENTRY and MISSIONS.get(key,{}).get('campaign') in campaign_enemies.CAMPAIGNS:
+    has_campaign=True;break
  totals=None
  def collection_count(base):
   nonlocal totals
@@ -227,11 +266,12 @@ def conditions(initial,profile):
   return collected(initial,base,totals=totals)
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
+  enemy_nodes=[];enemy_hint=None;unlock_bases=[];eligibility=None;needs_enemy_observation=False
   desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;enemy_mission=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None;minimum_unit_rarity=None
   # Character objectives are emitted with both “Win ... with” and
   # “Complete the battle with” wording.  Keep both forms on the same native
   # squad-selection path so the named unit/category remains mandatory.
-  match=re.fullmatch(r'(?:Win|Complete) (?:(?:(?:a|the) battle|\d+ battles) )?with (.+?) (?:on|in) your squad(?: \(.*\))?\.?',desc,re.I)
+  match=re.fullmatch(r'(?:Win|Complete) (?:(?:(?:a|the) battle|\d+ battles) )?with (.+?) (?:on|in) (?:your |the )?squad(?: \(.*\))?\.?',desc,re.I)
   present_match=re.fullmatch(r'Win with (.+?) present\.?',desc,re.I)
   generic_battle=re.fullmatch(r'(?:Complete|Win) the battle\.?',desc,re.I)
   star_match=re.fullmatch(r'Win (?:the battle )?with a (\d+)-star (.+?) on your squad\.?',desc,re.I)
@@ -260,8 +300,8 @@ def conditions(initial,profile):
   turn_meter=re.fullmatch(r'Win after removing (\d+)%? Turn Meter from enemies\.?',desc,re.I)
   multi_kill_turn=re.fullmatch(r'Win after defeating (\d+) enemies in the same turn\.?',desc,re.I)
   special_limit=re.fullmatch(r'Complete the battle without using more than (\d+) special abilities\.?',desc,re.I)
-  ability=re.fullmatch(r'Use (.+?) \d+ times\.?',desc,re.I)
-  unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times\.?",desc,re.I)
+  ability=re.fullmatch(r'Use (.+?) \d+ times(?: in battle)?\.?',desc,re.I)
+  unit_abilities=re.fullmatch(r"Use (.+?)[’']s abilities \d+ times(?: in battle)?\.?",desc,re.I)
   damage=re.fullmatch(r'Deal [\d,]+ damage with (.+)\.?',desc,re.I)
   kills=re.fullmatch(r'Defeat \d+ enemies with (.+)\.?',desc,re.I)
   # Episode/Journey objectives often wrap an otherwise ordinary effect or
@@ -304,6 +344,12 @@ def conditions(initial,profile):
    kind='manual-gac';gac_requirement=requirement(desc,owned)
    reason=('Grand Arena battle execution: handled by quest attacks; requires a joined attack phase and available locked-roster units' if gac_requirement and gac_requirement.get('supported') else blocked_reason(gac_requirement))
    if gac_requirement and gac_requirement.get('unitDefinition') and not gac_requirement.get('owned'):reason=f"Requires an unlocked {gac_requirement['unitName']} in the attacking squad; Grand Arena battle execution will skip this quest until eligible"
+  elif re.fullmatch(r'Complete Tier \d+ of (?:the )?.+? Marquee Event\.?',desc,re.I):
+   kind='marquee-tier';reason='Check the named Marquee tier under Events. A cleared, SIM-eligible tier is required for a replay.'
+  elif re.fullmatch(r'Complete \d+ Marquee battles\.?',desc,re.I):
+   kind='marquee';reason='Handled by Events while an eligible Marquee is open. Repeats require saved quest progress.'
+  elif re.fullmatch(r'Slice (?:a |\d+ )?Rarity \d+ Tier [A-Z] mods? to Tier [A-Z]\.?',desc,re.I):
+   kind='mod-slice';reason='Check the mod slicing task and the required mod tier and materials.'
   elif generic_battle:
    kind='battle-win';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
   elif only_using or explicit_using:
@@ -436,10 +482,18 @@ def conditions(initial,profile):
      if base is None and group_category:
       shape_rule='category-minimum';category_requirements=[(group_category,1)]
       all_bases,_=group_units(label)
+      unlock_bases=all_bases
       if all_bases:
-       reason=f'Requires an unlocked {label} unit'
+       if normalized_group(label) in ('kxseriesdroid','xxseriesdroid'):
+        reason='Requires an unlocked K-2SO or KX Security Droid';unlock_bases=all_bases
+       else:reason='Requires an unlocked member of '+re.sub(r'^(?:any |an? )','',label,flags=re.I)
       else:
        reason=f'Native unit category metadata is unavailable for {label}'
+    if base is None and not reason:
+     all_bases,_=group_units(label)
+     unlock_bases=all_bases
+     reason=('Requires an unlocked '+re.sub(r'^(?:any |an? )','',label,flags=re.I)+' character'
+             if all_bases else 'Required squad group is not supported: '+label)
     elif normalized_group(label) in ('kxseriesdroid','xxseriesdroid'):
      group_category=('selftag_k2so','selftag_kxsecuritydroid')
     if group_category:
@@ -464,7 +518,12 @@ def conditions(initial,profile):
     if base not in owned:reason=f"Required character is not unlocked: {DATA['units'].get(base,{}).get('name',base)}"
    else:reason=f'Required ability owner is not present in the unit catalogue: {unit_abilities[1]}'
   elif ability:
-   matches=DATA['abilities'].get(ability[1].lower(),[]);choice=next((a for a in matches if a['unit'] in owned and a['tags']),None)
+   name=ability[1].lower()
+   if q.get('characterQuest',{}).get('base')=='GENERALMERRICK' and name=='twenty four and counting':
+    name='twenty-four and counting'
+   matches=DATA['abilities'].get(name,[])
+   if q.get('characterQuest'):matches=[a for a in matches if a['unit']==q['characterQuest']['base']]
+   choice=next((a for a in matches if a['unit'] in owned and a['tags']),None)
    if choice:kind='ability-use';base=choice['unit'];tag=choice['ability'] if choice['ability'] in choice['tags'] else choice['tags'][0]
    else:kind='ability-use';reason='Required ability or its owner is not available'
   elif damage:kind='damage';base=resolve_unit(damage[1].strip())
@@ -488,7 +547,9 @@ def conditions(initial,profile):
      choice=next((a for preferred_base in preferred for a in choices if a['unit']==preferred_base and a['unit'] in owned),None)
      choice=choice or next((a for a in choices if a['unit'] in owned),None)
      if choice:base=choice['unit']
-     else:reason=f'No unlocked character with a native {label} effect'
+     else:
+      reason=f'No unlocked character with a native {label} effect'
+      unlock_bases=[a['unit'] for a in choices]
     else:kind='unsupported-effect';reason=f'No verified native battle counter is mapped for {label}'
   elif battle_buff or buff or buff_count_first:
    label=battle_buff[1] if battle_buff else buff[1] if buff else buff_count_first[1]
@@ -507,7 +568,7 @@ def conditions(initial,profile):
    else:reason='No unlocked character with a native Expose effect'
   elif enemy_and_squad:
    kind='enemy-and-squad';enemy_label=enemy_and_squad[1].lower().strip();member_label=enemy_and_squad[2].lower().strip()
-   enemy_category=ENEMY_GROUPS.get(normalized_group(enemy_label)) or catalogue_group(enemy_label)
+   enemy_category=ENEMY_GROUPS.get(normalized_group(enemy_label_text(enemy_label))) or catalogue_group(enemy_label_text(enemy_label)) or campaign_enemy_group(enemy_label)
    campaign_category=campaign_enemy_group(enemy_label) or enemy_category
    version_bases=UNIT_VERSION_BASES.get(member_label);member_category=None
    if version_bases:
@@ -526,16 +587,19 @@ def conditions(initial,profile):
     if member_category:
      shape_rule='category-minimum';category_requirements=[(member_category,1)]
     if not enemy_category:reason=f'No native enemy category is mapped for {enemy_label}'
-    elif base not in owned:reason=f'Requires one eligible {DATA["units"].get(base,{}).get("name",base)} variant in the squad'
+    elif base not in owned:
+     unlock_bases=alternatives
+     reason=f'Requires one eligible {DATA["units"].get(base,{}).get("name",base)} variant in the squad' if len(alternatives)>1 else f'Requires {DATA["units"].get(base,{}).get("name",base)} in the squad'
     else:
-     enemy_mission,composition=cached_enemy_mission(profile,campaign_category)
-     if enemy_mission:
-      battle_campaign=composition.get('campaign')
+     enemy_nodes=enemy_missions(catalogue,campaign_category)
+     eligibility=True
+     if enemy_nodes:
+      enemy_mission=enemy_nodes[0];battle_campaign=catalogue[enemy_mission].get('campaign')
      else:reason=f'No verified cleared mission composition is available for {enemy_label}'
    else:reason=f'Required squad member is not present in the unit catalogue: {member_label}'
    if base:tag=enemy_category
   elif enemy_defeat:
-   kind='enemy-defeat';label=enemy_defeat[1].lower().strip();enemy_category=ENEMY_ALIGNMENTS.get(label) or catalogue_group(label);campaign_category=ENEMY_ALIGNMENTS.get(label) or campaign_enemy_group(label)
+   kind='enemy-defeat';label=enemy_defeat[1].lower().strip();enemy_category=ENEMY_ALIGNMENTS.get(label) or campaign_enemy_group(label);campaign_category=ENEMY_ALIGNMENTS.get(label) or campaign_enemy_group(label)
    if enemy_category in ('alignment_dark','alignment_light'):
     # The native campaign side determines the opposing alignment.  Keep this
     # route limited to the two alignment objectives; faction/species defeat
@@ -545,11 +609,11 @@ def conditions(initial,profile):
     if not any(player_category in DATA['units'].get(base,{}).get('categories',[]) for base in owned):
      reason=f'Requires an unlocked {"Light Side" if player_category=="alignment_light" else "Dark Side"} squad'
    else:
-    enemy_mission,composition=cached_enemy_mission(profile,campaign_category or enemy_category)
-    if enemy_mission:
-     enemy_category=enemy_category or campaign_category
-     battle_campaign=composition.get('campaign')
-    else:reason='Automatic defeat of this enemy category is not yet mapped to a verified campaign composition' if enemy_category else 'Native enemy category metadata is unavailable for '+label
+    enemy_nodes=enemy_missions(catalogue,campaign_category or enemy_category)
+    eligibility=bool(enemy_category)
+    if enemy_nodes:
+     enemy_mission=enemy_nodes[0];battle_campaign=catalogue[enemy_mission].get('campaign')
+    else:reason=f'No verified cleared mission composition is available for {label}' if enemy_category else 'Native enemy category metadata is unavailable for '+label
   elif re.fullmatch(r'Gain .+? \d+ times\.?',desc,re.I):
    kind='buff-gain';reason='Automatic buff-gain combat objectives are not implemented; no battle progress has been verified for this objective'
   elif re.fullmatch(r'Defeat \d+ .+? with .+? present\.?',desc,re.I):
@@ -569,6 +633,25 @@ def conditions(initial,profile):
   if base and not category:
    if kind=='squad-minimum':category=(GROUPS.get(minimum_group[2].lower().strip()) or (None,))[0]
    if not category:reason='Required unit category metadata is unavailable'
+  if category==('selftag_k2so','selftag_kxsecuritydroid'):category='affiliation_KX_droid'
+  if kind in ('enemy-and-squad','enemy-defeat'):
+   enemy_hint=campaign_enemies.hint(q.get('link'),initial)
+   # A native suggestion can be inspected once through an already-cleared
+   # battle entry. Its returned enemies must match before any defeat report.
+   if (enemy_hint and enemy_hint.get('threeStar') is True and enemy_category
+       and reason and reason.startswith('No verified cleared mission composition')):
+    enemy_mission=enemy_hint['id'];enemy_nodes=[enemy_mission]
+    battle_campaign=MISSIONS[enemy_mission]['campaign'];needs_enemy_observation=True;reason=None
+   if enemy_hint and enemy_category and reason and not enemy_mission:
+    reason+=f". The game suggests {enemy_hint['name']}. Enemy lineup unconfirmed."
+  unlock_hint=closest_unlock(unlock_bases,collection_count) if unlock_bases and initial.get(5) else None
+  if unlock_hint and reason:
+   reason=reason.rstrip('.')+f". {unlock_hint['name']} has {unlock_hint['shards']}/{unlock_hint['required']} unlock shards."
+  if not reason and (has_campaign is False or q.get('characterQuest') and has_campaign is None) and not (q.get('characterQuest') and character_quest_battles.active_era_actor(initial,base)):
+   eligibility=True
+   reason='A three-star campaign mission is required before checking the squad and energy.'
+  # These objectives use an actual battle entry and the existing client-result
+  # interface. They are never fulfilled by a SIM or an assumed local counter.
   combat_reason=reason
   missing=[r for r in q['shardRequirements'] if collection_count(r['base'])<r['quantity']]
   claim_reason=None
@@ -577,30 +660,40 @@ def conditions(initial,profile):
    claim_reason='Reward claim: '+'; '.join(f"Requires {r['quantity']} {DATA['units'].get(r['base'],{}).get('name',r['base'])} shards; {collection_count(r['base'])} collected" for r in missing)
   elif q.get('claimBlocked'):claim_reason='Reward claim: '+q['claimBlocked']
   reason='; '.join(r for r in (combat_reason,claim_reason) if r) or None
-  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not reason,reason=reason,combatReason=combat_reason,claimReason=claim_reason,shardRequirements=q['shardRequirements']))
+  mode='server-sim-eligibility-check' if kind in ('marquee','marquee-tier') else 'manual-mod-slicing' if kind=='mod-slice' else 'official-game-combat'
+  rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,eligible=not combat_reason if eligibility is None else eligibility,executionMode=mode,hasClearedCampaign=has_campaign,serverCounterVerification=True,combatSimulationSupported=False,enemyMissions=enemy_nodes,suggestedMission=enemy_hint,needsEnemyObservation=needs_enemy_observation,unlockHint=unlock_hint,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not combat_reason and (bool(q.get('characterQuest')) or not claim_reason),reason=reason,combatReason=combat_reason,claimReason=claim_reason,shardRequirements=q['shardRequirements'],characterQuest=q.get('characterQuest')))
  return rows
 
 def shared_targets(condition,rows):
  """Prefer different compatible units so one battle can advance several squad quests."""
- if not condition.get('base') and not condition.get('requiredBases'):return [condition]
+ if not condition.get('base') or condition.get('shapeRule')=='exact-squad':return [condition]
  selected=[condition];bases=set(condition.get('requiredBases') or [condition['base']])
  alignment={c for c in DATA['units'].get(condition['base'],{}).get('categories',[]) if c in ('alignment_light','alignment_dark')}
  for row in rows:
-  if len(bases)>=5:break
-  if not row['available'] or row['kind']!='squad-win' or row['base'] in bases:continue
-  tags=set(DATA['units'].get(row['base'],{}).get('categories',[]))
-  if not alignment or not alignment&tags:continue
-  selected.append(row);bases.add(row['base'])
+  capacity=condition.get('maximumSquadSize') or 5
+  if len(bases)>=capacity:break
+  if not row['available'] or row['kind']!='squad-win':continue
+  required=set(row.get('requiredBases') or [row.get('base')])
+  if not all(required) or required<=bases or len(bases|required)>capacity:continue
+  if not alignment or any(not alignment.intersection(DATA['units'].get(base,{}).get('categories',[])) for base in required):continue
+  selected.append(row);bases.update(required)
  return selected
 
 def battle_plan(session,profile,condition,companions=(),require_energy=True,refill_budget=None):
+ if condition.get('kind')=='squad-win' and not condition.get('base') and not condition.get('requiredBases') and not condition.get('categoryRequirements'):
+  return None
  options=[];refill_quotes={}
- enemy_mission=condition.get('enemyMission')
+ defense_up=condition.get('kind')=='buff-gain' and condition.get('tag')=='featcounter_armor_buff'
+ campaigns=('C01L','C01D','C01H','C01MB') if defense_up else ('C01L','C01D','C01H')
+ enemy_nodes=set(condition.get('enemyMissions') or ([condition['enemyMission']] if condition.get('enemyMission') else []))
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
-  if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in ('C01L','C01D','C01H') or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
-  if enemy_mission and key!=enemy_mission:continue
-  if condition.get('battleCampaign') and m['campaign']!=condition['battleCampaign']:continue
+  if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in campaigns or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
+  if m['campaign']=='C01MB':
+   import inbox
+   if inbox.mod_drop_node(key,6) and not inbox.farm_capacity(session._initial,profile['serverTime'])[0]:continue
+  if enemy_nodes and key not in enemy_nodes:continue
+  if not enemy_nodes and condition.get('battleCampaign') and m['campaign']!=condition['battleCampaign']:continue
   entry=ENTRY[key]
   if entry['supplied'] or entry['combat']!=1:continue
   c=m['cost'][0];kind=ENERGY_IDS.get(c.get('id'));cost=c.get('minQuantity',0)
@@ -615,7 +708,8 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
    if not quote or quote['price']>min(refill_budget,balance(profile,2)):continue
   entry=legacy_entry(session._initial,entry)
   bases=list(dict.fromkeys(condition.get('requiredBases') or ([condition['base']] if condition.get('base') else [])))
-  bases=list(dict.fromkeys(bases+[r['base'] for r in companions]))[:5]
+  bases=list(dict.fromkeys(bases+[b for r in companions for b in (r.get('requiredBases') or [r.get('base')])]))
+  if not all(bases) or len(bases)>(condition.get('maximumSquadSize') or 5):continue
   rules=list(entry['requirements'])+[dict(mandatoryRosterUnit=[dict(id=base,slot=slot) for slot,base in enumerate(bases)])]
   if condition.get('playerCategory'):rules.append(dict(categoryId=[condition['playerCategory']],matchType=2))
   # Faction/species kill and damage objectives count the enemy-facing native
@@ -638,11 +732,14 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
   squad=event_squad(session._initial,dict(requirements=option['rules'],combat=1),option['squadType'])
+  if squad and defense_up and not quest_counter_evidence.defense_up_tags(condition,squad,session._initial):continue
   if squad:return dict(option,squad=squad)
  return None
 
 def stats(condition,squad=None):
+ if condition.get('kind')=='ability-use' and not squad:raise ValueError('A verified eligible squad is required')
  amount=min(condition['remaining'],100000 if condition['kind']=='damage' else 10)
+ if condition.get('observedEnemyCount') is not None:amount=min(amount,condition['observedEnemyCount'])
  category=condition.get('category');categories={category:1} if category else {};cells=decode(squad or b'').get(1,[])
  if cells:
   categories={}
@@ -655,7 +752,8 @@ def stats(condition,squad=None):
   # Armor and suppression components share armorshred_effect. The native
   # effects mark just one component with this separate feat counter tag.
   tag='featcounter_armorshred_effect' if condition['tag']=='armorshred_effect' else condition['tag']
-  result+=field(3,field(1,tag)+field(2,amount))
+  tags={tag,*condition.get('coReportedEffectTags',[])}
+  result+=b''.join(field(3,field(1,value)+field(2,amount)) for value in sorted(tags))
  elif condition['kind']=='kills':result+=field(7,field(1,category)+field(2,amount))
  elif condition['kind']=='damage':result+=field(2,field(1,category)+field(2,amount))
  # Enemy objectives count defeated victims, which the native schema keeps in
@@ -663,7 +761,9 @@ def stats(condition,squad=None):
  # reserved for conditions where the player's squad member is the counted
  # actor (for example faction kills).
  elif condition['kind'] in ('enemy-defeat','enemy-and-squad'):
-  result+=field(8,field(1,condition['enemyCategory'])+field(2,amount))
+  deaths=condition.get('observedEnemyCategories')
+  if deaths is None:deaths={condition['enemyCategory']:amount}
+  result+=b''.join(field(8,field(1,tag)+field(2,min(amount,count))) for tag,count in sorted(deaths.items()) if type(count) is int and count>0)
  elif condition['kind']=='critical-hits':
   result+=field(17,field(1,'all')+field(2,amount))
  elif condition['kind']=='critical-streak':result+=field(20,amount)
@@ -706,21 +806,30 @@ def blocker_signature(initial,profile,row,status):
  return quest_blocker_cache.digest(dict(row=row,status=status,units=units,shards=shards,evidence=evidence))
 
 def run(session,payload,progress,enrich_result=True):
+ marquee_events=None
  import energy_refills
- if set(payload)-{'maxBattles','questId','crystalLimit'}:raise ValueError('Unknown quest battle option')
+ if set(payload)-{'maxBattles','questId','crystalLimit','characterBase'}:raise ValueError('Unknown quest battle option')
  quest_id=payload.get('questId')
+ character_base=payload.get('characterBase')
+ if character_base is not None and (not isinstance(character_base,str) or not 1<=len(character_base)<=100 or quest_id is not None):raise ValueError('Choose one valid character quest line')
  if quest_id is not None and (not isinstance(quest_id,str) or not 1<=len(quest_id)<=300):raise ValueError('Choose a valid quest')
  maximum=payload.get('maxBattles',20)
  budget=payload.get('crystalLimit',0)
  if type(budget)!=int or not 0<=budget<=100000:raise ValueError('Choose a valid quest battle crystal limit')
  if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
- profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{});paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0;gac_battles=0
+ profile=account_snapshot(session);paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0;gac_battles=0;coliseum_requested=False;coliseum_reason=None
  reports=quest_blocker_cache.reports_for(session,profile);attempts=quest_blocker_cache.attempts_for(session,reports.context)
  import grand_arena_quests
- if grand_arena_quests.pending(session,profile,quest_id):
+ # A Smart run has a dedicated, opt-in Grand Arena stage. Do not attempt an
+ # attack from each general quest scan or replay one awaiting reconciliation.
+ if character_base is None and not hasattr(getattr(session,'_smart_task_failure_run',None),'smart_steps') and grand_arena_quests.pending(session,profile,quest_id):
   profile,gac_result=grand_arena_quests.run(session,profile,maximum,quest_id,progress);results.extend(gac_result['results']);gac_battles=gac_result['battles'];error=gac_result.get('error');totals.restore(gac_result)
+ def scan():
+  profile['_campaignEnemyCatalogue']=campaign_enemies.catalogue(session._initial,profile,session)
+  rows=conditions(session._initial,profile,observed=profile['_campaignEnemyCatalogue']) if profile['_campaignEnemyCatalogue'] and campaign_enemies._identity(session._initial) else conditions(session._initial,profile)
+  return [r for r in rows if (r.get('characterQuest') or {}).get('base')==character_base] if character_base is not None else rows
  for _ in range(0 if error else max(0,maximum-gac_battles)):
-  rows=conditions(session._initial,profile);row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id) and (quest_id is not None or paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)))),None)
+  rows=scan();row=next((q for q in rows if q['available'] and q['id'] not in seen and (quest_id is None or q['id']==quest_id) and (quest_id is not None or paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)))),None)
   if not row:break
   seen.add(row['id'])
   dependency=blocker_signature(session._initial,profile,row,'attempt')
@@ -730,8 +839,31 @@ def run(session,payload,progress,enrich_result=True):
   if held and held['status']!='paused after no progress':continue
   companions=[q for q in rows if q['available'] and paused.get(q['id'])!=(failure_stamp(profile,q),int(profile['serverTime']//900)) and not attempts.held(reports.context,q,blocker_signature(session._initial,profile,q,'attempt'))]
   targets=shared_targets(row,companions) if quest_id is None else [row]
-  plan=battle_plan(session,profile,row,targets[1:])
+  import marquee_quest_routes
+  plan=None
+  if marquee_quest_routes.candidate(session._initial,row):
+   if marquee_events is None:marquee_events=session.rpc('BattleRpc','GetEvents')
+   plan=marquee_quest_routes.plan(session,profile,row,targets[1:],native_events=marquee_events)
+   if not plan and len(targets)>1:
+    free_plan=marquee_quest_routes.plan(session,profile,row,native_events=marquee_events)
+    if free_plan:targets=[row];plan=free_plan
+  if not plan:plan=battle_plan(session,profile,row,targets[1:])
   if not plan and len(targets)>1:targets=[row];plan=battle_plan(session,profile,row)
+  if not plan and row.get('characterQuest'):
+   targets=[row];plan=character_quest_battles.marquee_plan(session,profile,row)
+  if (not plan and not coliseum_requested and row.get('characterQuest') and row['kind'] in ('ability-use','damage')
+      and character_quest_battles.active_era_actor(session._initial,row.get('base'))):
+   import coliseum
+   coliseum_requested=True
+   options=dict(properCombat=False,maxBattles=1,characterQuestsOnly=True)
+   if character_base is not None:options['questId']=row['id']
+   if quest_id is not None:options['questId']=quest_id
+   profile,entry=coliseum.run(session,options,progress)
+   results.extend(entry.get('results',[]));receipts=totals.receipts;totals.restore(entry);totals.receipts+=receipts
+   seen.update(r['questId'] for r in entry.get('results',[]) if r.get('questId'))
+   if entry.get('error'):error=entry['error'];break
+   if entry.get('battles'):continue
+   coliseum_reason=next((r['reason'] for r in entry.get('results',[]) if r.get('reason')),None)
   if not plan and energy_refills.enabled():
    candidate=battle_plan(session,profile,row,targets[1:],require_energy=False,refill_budget=max(0,budget-spent))
    if candidate:
@@ -739,8 +871,11 @@ def run(session,payload,progress,enrich_result=True):
     profile,funding=energy_refills.refill(session,profile,candidate['energyType'],candidate['cost'],max(0,budget-spent));spent+=funding['spent']
     if funding['error']:error=funding['error'];break
     if funding['reason']:results.append(dict(activity=row['description'],status='blocked',reason=funding['reason']));continue
+    profile['_campaignEnemyCatalogue']=campaign_enemies.catalogue(session._initial,profile,session)
     plan=battle_plan(session,profile,row,targets[1:])
-  if not plan:results.append(dict(activity=row['description'],status='blocked',reason='No affordable cleared campaign and eligible squad'));continue
+  if not plan or not plan.get('identifier') or not plan.get('squad') and (row.get('base') or row.get('requiredBases')):
+   reason=coliseum_reason if row.get('characterQuest') and character_quest_battles.active_era_actor(session._initial,row.get('base')) and row['kind'] in ('ability-use','damage') else None
+   results.append(dict(activity=row['description'],questId=row['id'],status='blocked',battleAttempted=False,reason=reason or 'No affordable cleared campaign and eligible squad'));continue
   route=quest_blocker_cache.route_signature(plan)
   if attempts.held(reports.context,row,dependency,route):continue
   admitted={target['id']:blocker_signature(session._initial,profile,target,'attempt') for target in targets}
@@ -749,20 +884,49 @@ def run(session,payload,progress,enrich_result=True):
   phase='battle entry'
   local_snapshot=getattr(session,'_smart_snapshot',None)
   if local_snapshot is not None:local_snapshot.expect_quest_progress(targets,plan,{})
+  effect_proof=quest_counter_evidence.defense_up_tags(row,plan['squad'],session._initial)
+  if effect_proof:row=dict(row,coReportedEffectTags=effect_proof['tags'])
   emit('Quest battle: '+row['description']+(f' · sharing squad with {len(targets)-1} other objectives' if len(targets)>1 else ''))
   progress(dict(current=row['description'],results=list(results),running=True,**totals.snapshot()))
   try:
    # Install before the write so cancellation/BaseException after dispatch
    # cannot escape without leaving the same session safely quarantined.
    quarantine('battle reconciliation required','Battle entry/finish outcome is not confirmed; reconcile before retrying',True)
-   response=session.rpc('BattleRpc','BattleStart',field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1));data=first(response,1,b'')
+   entry_payload=field(1,plan['identifier'])+field(4,plan['squad'])+field(7,1)
+   if plan.get('eventId'):entry_payload+=field(5,plan['eventId'])+field(6,plan['instanceId'])
+   response=session.rpc('BattleRpc','BattleStart',entry_payload);data=first(response,1,b'')
    if not data:
     error='Objective battle entry could not be confirmed'
     quarantine('battle reconciliation required',error+'; no retry will be sent',True)
     results.append(dict(activity=row['description'],questId=row['id'],status='battle-unconfirmed',reason=error+'; no retry was sent',mission=plan['id'],battleAttempted=True))
     break
+   encounter=campaign_enemies.capture(session,plan['id'],MISSIONS.get(plan['id'],{}).get('campaign'),plan.get('squad'),data)
+   if row.get('enemyCategory'):
+    victims,death_categories=quest_counter_evidence.enemy_death_categories(encounter,row['enemyCategory'],enemy_category_matches)
+    if not victims:
+     phase='enemy lineup retreat'
+     response=session.rpc('BattleRpc','BattleFinish',retreat_payload(data,1));totals.receive(response)
+     profile=combat_checkpoints.fresh_quest_counters(session,plan,targets)
+     reason='The returned enemy lineup did not confirm the required category; retreated without defeat criteria'
+     quarantine('paused after no progress',reason)
+     paused[row['id']]=(failure_stamp(profile,row),int(profile['serverTime']//900))
+     results.append(dict(activity=row['description'],questId=row['id'],status='enemy lineup unconfirmed',reason=reason,mission=plan['id'],battleAttempted=True))
+     continue
+    row=dict(row,observedEnemyCount=victims,observedEnemyCategories=death_categories)
+   if plan.get('freeMarquee') and row.get('kind')=='kills':
+    victims=marquee_quest_routes.enemy_count(data,plan['squad'])
+    if not victims:
+     response=session.rpc('BattleRpc','BattleFinish',retreat_payload(data,1));totals.receive(response)
+     profile=combat_checkpoints.fresh_quest_counters(session,plan,targets)
+     reason='The native Marquee enemy lineup could not be verified; retreated without kill criteria'
+     quarantine('paused after no progress',reason)
+     paused[row['id']]=(failure_stamp(profile,row),int(profile['serverTime']//900))
+     results.append(dict(activity=row['description'],questId=row['id'],status='enemy lineup unconfirmed',reason=reason,mission=plan['id'],battleAttempted=True))
+     continue
+    row=dict(row,observedEnemyCount=victims)
    phase='battle criteria submission'
-   response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response);profile=account_snapshot(session);profile['_campaignEnemyCatalogue']=getattr(session,'_campaign_enemy_catalogue',{})
+   response=session.rpc('BattleRpc','BattleFinish',win_payload(data)+field(10,stats(row,plan['squad'])));totals.receive(response)
+   profile=combat_checkpoints.fresh_quest_counters(session,plan,targets)
    states={text(decode(r),1):decode(r) for r in session._initial.get(21,[])}
    for target in targets:
     state=states.get(target['id'],{});after=dict(current=first(state,2),target=first(state,3),claimed=bool(first(state,4)));advanced=bool(state) and (after['current']>target['current'] or after['claimed'])
@@ -796,7 +960,7 @@ def run(session,payload,progress,enrich_result=True):
   finally:
    if local_snapshot is not None:local_snapshot.quest_expectation={}
   progress(dict(results=list(results),running=True,**totals.snapshot()))
- remaining=conditions(session._initial,profile)
+ remaining=scan()
  blocked_ids=set()
  for row in remaining:
   held=attempts.held(reports.context,row,blocker_signature(session._initial,profile,row,'attempt')) if row['available'] else None
@@ -806,7 +970,7 @@ def run(session,payload,progress,enrich_result=True):
    status=held['status'] if held else 'handled by Grand Arena' if row['kind']=='manual-gac' and (row.get('gacRequirement') or {}).get('supported') else 'official battle required' if row['kind'] in ('manual-effect','manual-gac') else 'blocked'
    reason=held['reason'] if held else row['reason']
    changed=reports.changed(row['id'],blocker_signature(session._initial,profile,row,status)+quest_blocker_cache.digest(reason))
-   results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=reason,combatReason=row.get('combatReason'),claimReason=row.get('claimReason'),before=row['current'],current=row['current'],battleAttempted=False,logSource='questcombat.blocker',reportChanged=changed))
-   if changed and not any(r.get('questId')==row['id'] and r.get('battleAttempted') for r in results):emit(row['description']+': '+status+' — '+reason+' (eligibility check; no battle attempted)','info' if status in ('official battle required','handled by Grand Arena') else 'warning')
+   results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=reason,suggestedMission=row.get('suggestedMission'),unlockHint=row.get('unlockHint'),combatReason=row.get('combatReason'),claimReason=row.get('claimReason'),before=row['current'],current=row['current'],battleAttempted=False,logSource='questcombat.blocker',reportChanged=changed))
+   if changed and not any(r.get('questId')==row['id'] and r.get('battleAttempted') for r in results):emit(row['description']+': '+status+' — '+reason+' (eligibility check; no battle attempted)','warning' if held else 'info')
  reports.retain(blocked_ids)
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,requiresGameplay=any(r.get('status')=='blocked' for r in results),crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())

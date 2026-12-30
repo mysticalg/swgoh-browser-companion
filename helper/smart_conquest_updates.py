@@ -13,6 +13,8 @@ ALLOWED_FIELDS={
  ('ConquestRpc','SelectArtifact'):{1,3},
  ('ConquestRpc','SelectMerchantNode'):{1},
  ('ConquestRpc','GetConquestStatus'):{1,2},
+ ('ConquestRpc','UpdateArtifact'):{1,2,3,4},
+ ('ConquestRpc','UseConsumable'):{1,2,3},
 }
 PAIRS=frozenset(ALLOWED_FIELDS)
 DIFFICULTIES={8:'I_DIFF',9:'II_DIFF',10:'III_DIFF',11:'IV_DIFF',12:'V_DIFF',13:'VI_DIFF'}
@@ -53,10 +55,37 @@ def inventory_deltas(pair,response):
  """Extract only ClaimImmediateReward's top-level InventoryDelta field."""
  if pair not in PAIRS:return ()
  _validate(pair,response)
- return tuple(response.get(1,())) if pair==('ConquestRpc','ClaimImmediateReward') else ()
+ return tuple(response.get(1,())) if pair==('ConquestRpc','ClaimImmediateReward') else tuple(response.get(3,())) if pair==('ConquestRpc','UpdateArtifact') else ()
 
 def _context(status):
  if not text(status,6) or not text(status,8) or first(status,7) not in DIFFICULTIES:raise ValueError('Missing active Conquest context')
+
+def point_credit(initial,values):
+ """Validate native ConquestPoint notifications; progress remains receipt-derived.
+
+ These are not CurrencyItems. Saved node ratings and ChallengeProgress flags
+ own the keycard total; adding these again would double-count feat rewards.
+ """
+ _context(decode(first(initial,71,b'')))
+ return sum(_numbers(values))
+
+def item_credit(initial,source,values):
+ """Project owned native consumable/artifact instances granted by free rewards."""
+ working=copy.deepcopy(initial);status=decode(first(working,71,b''));_context(status)
+ if source not in (23,24):raise ValueError('Unknown Conquest inventory item')
+ target=12 if source==23 else 10;allowed={1,2,3,4,5} if source==23 else {1,2,3}
+ seen=set()
+ for raw in values:
+  item=decode(raw);identity=text(item,1);definition=text(item,2)
+  if not identity or not definition or identity in seen or has_unknown(item,allowed):raise ValueError('Invalid Conquest reward item')
+  for tag,rows in item.items():
+   if len(rows)!=1:raise ValueError('Ambiguous Conquest reward item field')
+   if tag in ({1,2,3} if source==23 else {1,2}):
+    if not isinstance(rows[0],bytes):raise ValueError('Invalid Conquest reward item text')
+   elif type(rows[0]) is not int or not 0<=rows[0]<2**63:raise ValueError('Invalid Conquest reward item value')
+  if source==24 and any(text(decode(r),1)==identity for r in status.get(9,[])):raise ValueError('Conquest artifact credit is already equipped')
+  seen.add(identity);status[target]=_replace(status.get(target,[]),raw)
+ working[71]=[_encode(status)];initial.clear();initial.update(working)
 
 def _complete_node(status,identifier):
  _context(status);parts=identifier.split(':')
@@ -134,6 +163,8 @@ def matches(expected,actual):
   if any(stamina.get(text(decode(raw),1),100)<first(decode(raw),2) for raw in prior.get(14,[])):return False
   owned={text(decode(raw),1) for tag in (9,10) for raw in fresh.get(tag,[])}
   if not {text(decode(raw),1) for tag in (9,10) for raw in prior.get(tag,[])}<=owned:return False
+  consumables={(text(decode(raw),1),text(decode(raw),2)) for tag in (12,13) for raw in fresh.get(tag,[])}
+  if not {(text(decode(raw),1),text(decode(raw),2)) for raw in prior.get(12,[])}<=consumables:return False
   choices={text(decode(raw),1):first(decode(raw),2) for raw in fresh.get(17,[])}
   return all(choices.get(text(decode(raw),1))==first(decode(raw),2) for raw in prior.get(17,[]))
  except (ValueError,TypeError,KeyError,IndexError):return False
@@ -158,12 +189,43 @@ def apply(initial,pair,payload,response):
    stats=decode(first(working,19,b''));stats[1]=[raw for raw in stats.get(1,[]) if text(decode(raw),1) not in reset];working[19]=[_encode(stats)]
  elif method=='GetConquestStatus':
   if not response.get(1) and not response.get(2):raise ValueError('Missing Conquest status receipt')
-  if response.get(1):working[71]=list(response[1])
+  if response.get(1):
+   if len(response[1])!=1:raise ValueError('Ambiguous Conquest status receipt')
+   returned=decode(response[1][0]);_context(returned)
+   if text(status,6) and any(first(status,k)!=first(returned,k) for k in (6,7,8)):raise ValueError('Conquest status event/difficulty changed')
+   working[71]=list(response[1])
   if response.get(2):
    if len(response[2])!=1:raise ValueError('Ambiguous Conquest energy receipt')
    energy=decode(response[2][0])
    if first(energy,1,1)!=7:raise ValueError('Conquest status returned another energy type')
    player=decode(first(working,2,b''));player[4]=_replace(player.get(4,[]),response[2][0],lambda row:first(row,1,1));working[2]=[_encode(player)]
+ elif method=='UpdateArtifact':
+  _context(status)
+  if set(request)!={1} or not request[1] or any(not isinstance(v,bytes) or not v for v in request[1]):raise ValueError('Only owned disk equips without removals are supported')
+  before={text(decode(r),1):text(decode(r),2) for tag in (9,10) for r in status.get(tag,[])}
+  old_equipped={text(decode(r),1) for r in status.get(9,[])};returned={};equipped=set()
+  for source,target in ((1,9),(2,10)):
+   for raw in response.get(source,[]):
+    item=decode(raw);identity=text(item,1);definition=text(item,2)
+    if not identity or not definition or identity in returned or has_unknown(item,{1,2,3}) or before.get(identity)!=definition:raise ValueError('Conquest disk response changed an owned instance')
+    returned[identity]=definition
+    if target==9:equipped.add(identity)
+   status[target]=list(response.get(source,[]))
+  if set(returned)!=set(before) or not old_equipped<=equipped or not {v.decode('utf8') for v in request[1]}<=equipped:raise ValueError('Conquest disk equip was not confirmed')
+  working[71]=[_encode(status)]
+ elif method=='UseConsumable':
+  _context(status)
+  if set(request)!={1} or len(request[1])!=1:raise ValueError('Only an owned party Tech can be activated')
+  item=next((decode(r) for r in status.get(12,[]) if text(decode(r),1)==text(request,1)),None)
+  if not item or text(item,2)!='deployablecoolingsystems_tech_overcharged':raise ValueError('Unsupported owned consumable activation')
+  for raw in response.get(1,[]):
+   row=decode(raw)
+   if not text(row,1) or has_unknown(row,{1,2,4}) or type(first(row,2)) is not int or not 0<=first(row,2)<=100:raise ValueError('Invalid consumable stamina observation')
+  if response.get(3):
+   if len(response[3])!=1 or first(decode(response[3][0]),1,1)!=7:raise ValueError('Consumable returned another energy type')
+  if response.get(2) and (len(response[2])!=1 or type(first(response,2)) is not int or first(response,2)<0):raise ValueError('Invalid Tech expiry receipt')
+  # This RPC acknowledges the owned item; it does not return the new active
+  # consumable list. The caller must read GetConquestStatus before any battle.
  elif method=='ClaimImmediateReward':
   _context(status)
   if not response.get(1):raise ValueError('Missing Conquest reward inventory receipt')

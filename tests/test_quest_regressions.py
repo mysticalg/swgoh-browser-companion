@@ -14,7 +14,7 @@ class QuestRegressions(unittest.TestCase):
   descriptions=['Gain Offense Up 100 times','Attempt to inflict Target Lock 100 times','Attempt to inflict Armor Shred 50 times','Defeat 10 enemies with Rebel Fighters','Complete Tier 1 of the THE LAST STAND Marquee Event','Complete 5 Marquee battles','Slice a Rarity 5 Tier D mod to Tier C']
   q=[quest(d,0,100,str(i)) for i,d in enumerate(descriptions)]
   with patch.object(questcombat,'overview',return_value=q):rows=questcombat.conditions({},dict(serverTime=1,roster=[]))
-  self.assertEqual(len(rows),7);self.assertEqual([r['kind'] for r in rows],['effect-gain','effect-attempt','effect-attempt','kills','marquee-tier','marquee','mod-slice'])
+  self.assertEqual(len(rows),7);self.assertEqual([r['kind'] for r in rows],['buff-gain','effect-attempt','effect-attempt','kills','marquee-tier','marquee','mod-slice'])
   self.assertTrue(all(not r['available'] and r['reason'] for r in rows))
   self.assertTrue(all(r['serverCounterVerification'] and not r['combatSimulationSupported'] for r in rows))
   self.assertEqual(rows[0]['executionMode'],'official-game-combat');self.assertEqual(rows[4]['executionMode'],'server-sim-eligibility-check');self.assertEqual(rows[6]['executionMode'],'manual-mod-slicing')
@@ -22,9 +22,9 @@ class QuestRegressions(unittest.TestCase):
   q=quest('Anniversary',0,1)
   q['tasks']=[quest('Win 10 battles with any KX-series Droid in your squad',3,10,'kx'),quest('Win 10 battles with any Rebel Admiral in squad',7,10,'admiral'),quest('Win 10 battles with any Rebel trooper in your squad (any Cassian, Bistan, Cinta, Drogan, Pao, Vel, Hoth Rebel Scout/Soldier, or Scarif Rebel Pathfinder)',3,10,'trooper')]
   roster=[dict(definition=b) for b in ('K2SO','ADMIRALACKBAR','CASSIANANDOR')]
-  with patch.object(questcombat,'overview',return_value=[q]):rows=questcombat.conditions({},dict(serverTime=1,roster=roster))
+  with patch.object(questcombat,'overview',return_value=[q]):rows=questcombat.conditions({62:[]},dict(serverTime=1,roster=roster))
   self.assertEqual([r['remaining'] for r in rows],[7,3,7]);self.assertEqual(rows[0]['category'],'affiliation_KX_droid');self.assertEqual(rows[0]['base'],'K2SO')
-  self.assertTrue(all(r['eligible'] and not r['available'] for r in rows))
+  self.assertTrue(all(r['eligible'] and not r['available'] and r['hasClearedCampaign'] is False for r in rows))
  def marquee_session(self,advance):
   class Session:
    def __init__(self):

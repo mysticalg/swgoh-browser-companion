@@ -36,6 +36,16 @@ def qualified(planned, **changes):
 
 
 class ProperCombatPlan(unittest.TestCase):
+    def test_unqualified_boss_can_offer_only_a_legal_native_participation_plan(self):
+        window=next(w for w in SCHEDULE['schedule'] if
+            SCHEDULE['bosses'][w['bossIndex']]['identifier']['campaignNodeId'] not in ('DRYAX','TERENTATEK','PIRATEATST')
+            and int(w['startTime'])>=int(SCHEDULE['unitRelease']['MOROFF']))
+        now=int(window['startTime'])//1000+60;source=held()
+        self.assertIsNone(plans.plan(source,now))
+        result=plans.status(source,now)
+        self.assertFalse(result['supported']);self.assertTrue(result['nativeEntryFallback'])
+        self.assertEqual(result['nativeEntryFallbackReason'],'boss-unavailable')
+        source[5]=[b''];self.assertFalse(plans.status(source,now)['nativeEntryFallback'])
     def test_explicit_moroff_leader_and_four_loans_use_actual_boss_squad_type(self):
         source = held()
         result = plans.plan(source, NOW)
@@ -82,7 +92,7 @@ class ProperCombatPlan(unittest.TestCase):
         self.assertEqual(result['dayIndex'], WINDOW['eraDayIndex'])
 
     def test_supported_tiers_use_exact_native_free_caps_and_ignore_paid_resets(self):
-        for tier, maximum in ((1, 15), (2, 10), (3, 5), (4, 5)):
+        for tier, maximum in ((1, 15), (2, 10), *[(tier,5) for tier in range(3,12)]):
             source = held(tier)
             result = plans.plan(source, NOW)
             self.assertEqual(result['status']['maxAttempts'], maximum)
@@ -90,7 +100,7 @@ class ProperCombatPlan(unittest.TestCase):
             self.assertEqual(plans.plan(source, NOW)['status']['remaining'], 1)
             source[33] = [cap(result['mission']['cap'], maximum, purchases=2)]
             self.assertIsNone(plans.plan(source, NOW))
-        self.assertIsNone(plans.plan(held(5), NOW))
+        self.assertIsNone(plans.plan(held(12), NOW))
 
     def test_missing_unreleased_or_ambiguous_owned_moroff_is_blocked(self):
         for mode in ('missing', 'different', 'duplicate', 'zero-era-level'):

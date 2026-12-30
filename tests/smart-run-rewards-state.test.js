@@ -15,11 +15,23 @@ const row = (account = profile, value = result(5), extra = {}) => ({...account, 
 const group = (operation, accounts, running = true, extra = {}) => ({busy: running, profile, operationProgress: operation,
   multiRun: {path: PATH, running, error: null, accounts, parallelLimit: accounts.length}, ...extra});
 const tracker = options => createSmartRunRewardsTracker({now: () => 100000, ...options});
+
+test('queued daily continuations show a waiting outcome without an all-success presentation',()=>{
+ const t=tracker();t.ingest(group(op('queued',GROUP),[profile,other]));
+ const queued={ok:false,waitingForDailyResume:true,completedWithErrors:false};
+ const summary=t.ingest(group(op('queued',GROUP,false),[row(profile,result(0),queued),row(other,result(0),queued)],false));
+ assert.equal(summary.dailyContinuationQueued,true);assert.equal(summary.success,false);assert.equal(summary.tasksSuccessful,false);
+ for(const failure of [{error:'failed'},{reconciliationNeeded:true},{stageFailures:[{}]}]){
+  const x=tracker();x.ingest(group(op('failed-queue',GROUP),[profile]));
+  const bad=x.ingest(group(op('failed-queue',GROUP,false),[row(profile,result(0,failure),queued)],false));
+  assert.equal(bad.dailyContinuationQueued,undefined);assert.equal(bad.success,false);
+ }
+});
 test('recoverable task failures keep confirmed rewards but never play the all-success presentation',()=>{
  for(const failure of [{completedWithErrors:true},{stageFailures:[{activity:'Read',recoverable:true}]},{reconciliationNeeded:true},{spendingUncertain:true}]){
   const t=tracker();t.ingest(single(op('warn'),{running:true,...receipt(3)}));
   const summary=t.ingest(single(op('warn',SINGLE,false),result(3,failure)));
-  assert.equal(summary.success,false);assert.equal(summary.partial,true);assert.equal(summary.rewards[0].quantity,3);assert.equal(summary.rewardsComplete,true);
+  assert.equal(summary.success,false);assert.equal(summary.tasksSuccessful,false);assert.equal(summary.partial,true);assert.equal(summary.rewards[0].quantity,3);assert.equal(summary.rewardsComplete,true);
  }
 });
 function storage() {
@@ -40,7 +52,7 @@ test('single: first seen running is tracked and the whole terminal receipt is em
     accounts: [{...profile, rewards: [{category: 'Currencies', id: '1', quantity: 10, name: 'Credits', icon: 'credits'}],
       ok: true, error: null, cancelled: false, rewardsComplete: true, rewardSource: 'terminal', rewardReceipts: 1, unparsedRewardFields: []}],
     rewards: [{category: 'Currencies', id: '1', quantity: 10, name: 'Credits', icon: 'credits'}],
-    success: true, partial: false, cancelled: false, error: null, rewardsComplete: true, rewardReceipts: 1,
+    success: true, tasksSuccessful: true, partial: false, cancelled: false, error: null, rewardsComplete: true, rewardReceipts: 1,
   });
   for (let i = 0; i < 5; i++) assert.equal(t.ingest(final), null);
 });
@@ -273,6 +285,31 @@ test('malformed and unknown reward counters stay explicit; no invented zero proo
   const summary = t.ingest(single(op('missing-counters', SINGLE, false), {running: false, error: null, rewards: []}));
   assert.equal(summary.rewardReceipts, null); assert.equal(summary.accounts[0].unparsedRewardFields, null);
   assert.deepEqual(summary.rewards, []);
+});
+
+test('eleven successful accounts with an unparsed reward field distinguish task completion from reward completeness', () => {
+  const cohort = Array.from({length: 11}, (_, i) => ({allyCode: String(100000000 + i), name: `Alt ${i + 1}`}));
+  const finish = (extra = {}) => {
+    const t = tracker();
+    t.ingest(group(op('all-alts', GROUP), cohort));
+    const accounts = cohort.map((account, i) => row(account, result(5, i === 7 ? {unparsedRewardFields: [33]} : {})));
+    return t.ingest(group(op('all-alts', GROUP, false), accounts, false, extra));
+  };
+  const summary = finish();
+  assert.equal(summary.tasksSuccessful, true);
+  assert.equal(summary.rewardsComplete, false);
+  assert.equal(summary.success, false);
+  assert.equal(summary.partial, true);
+  assert.equal(summary.rewards[0].quantity, 55);
+  assert.deepEqual(summary.accounts[7].unparsedRewardFields, [33]);
+
+  // An explicit operation failure must still prevent task-success wording,
+  // even when every per-account result was successful.
+  const t = tracker();
+  t.ingest(group(op('failed-op', GROUP), cohort));
+  const failed = t.ingest(group(op('failed-op', GROUP, false, 110, {error: 'Unconfirmed result'}),
+    cohort.map(account => row(account)), false));
+  assert.equal(failed.tasksSuccessful, false);
 });
 
 test('only positive finite safe-integer reward totals with valid keys are admitted', () => {

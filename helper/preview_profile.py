@@ -16,7 +16,7 @@ _REPORT = 'preview-profile.json'
 _CLAIM_LOCK = threading.Lock()
 _ACTIVE = ContextVar('account_preview_phase_timer', default=None)
 _PHASES = frozenset(('galacticPower', 'portraitId', 'freeUnavailable', 'eraArena',
-                     'fleet', 'shipBlueprintOffers', 'wars', 'guildActivities',
+                     'modStorage', 'fleet', 'shipBlueprintOffers', 'fleetProgress', 'battleSimulations', 'wars', 'guildActivities',
                      'farming', 'shopOffers', 'conquest', 'conquestRefill',
                      'relicFarming', 'legendGoals', 'legendUpgrades',
                      'objectives', 'questCombat', 'questUpgradePreview'))

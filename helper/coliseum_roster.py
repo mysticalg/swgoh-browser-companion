@@ -298,7 +298,7 @@ def _choose(initial, candidates, rules, squad_type):
     return None
 
 
-def plan(initial, now):
+def plan(initial, now, *, required_bases=()):
     try:
         era, state, window, boss, mission, key, public = _context(initial, now)
         if public['reason']:
@@ -308,6 +308,10 @@ def plan(initial, now):
             return None
         rules = entry.get('requirements', []) if entry is not None else []
         candidates = _candidates(initial, state, era, now)
+        if (not isinstance(required_bases,(tuple,list)) or len(set(required_bases))!=len(required_bases)
+                or len(required_bases)>5 or any(not any(row['base']==base and row['owned'] for row in candidates) for base in required_bases)):
+            return None
+        if required_bases:rules=list(rules)+[dict(mandatoryRosterUnit=[dict(id=base,slot=-1) for base in required_bases])]
         team = _choose(initial, candidates, rules, boss['squadType'])
         if team is None:
             return None

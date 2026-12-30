@@ -1,5 +1,7 @@
 import {companionEndpoint} from './companion-endpoint.js';
 import {privacyEnabled,registerPrivateAccounts} from './privacy-mode.js';
+import {mountAccountAliasEditor,destroyAccountAliasEditor} from './account-aliases.js';
+import './account-aliases.css';
 import './account-checklist.css';
 
 export function mountAccountChecklist(dashboard) {
@@ -38,21 +40,42 @@ export function mountAccountChecklist(dashboard) {
     tool('clear').disabled=working;
     tool('link').disabled=working||busy||!link||link.disabled;
     find('.pc-next').hidden=matched===pending.length;
-    const key=JSON.stringify([pending,[...saved],hidden,loaded]);
+    const key=JSON.stringify([pending,known,hidden,loaded]);
     if(key===last)return;
     last=key;
     find('strong').textContent=loaded?(pending.length?matched+' of '+pending.length+' saved here':known.length+' saved here'):'Checking…';
     if(hidden)message('Privacy mode hides names and disables export.');
     else if(find('.pc-message').textContent.startsWith('Privacy mode'))message('');
-    const list=find('ul'); list.replaceChildren();
+    const list=find('ul'),existing=new Map([...list.children].map(item=>[item.dataset.allyCode,item]));
+    for(const [code,item] of existing)if(!pending.some(row=>row.allyCode===code)){destroyAccountAliasEditor(item);item.remove();}
     pending.forEach(({name,allyCode},i)=>{
-      const item=document.createElement('li'),title=document.createElement('span'),state=document.createElement('b');
+      let item=existing.get(allyCode);
+      if(!item){
+        item=document.createElement('li');item.dataset.allyCode=allyCode;
+        const identity=document.createElement('div');identity.className='pc-identity';
+        const title=document.createElement('span');title.className='pc-name';
+        const alias=document.createElement('span');alias.className='pc-alias';
+        const code=document.createElement('small');code.className='pc-code';identity.append(title,alias,code);
+        const state=document.createElement('b');state.className='pc-saved';item.append(identity,state);list.append(item);
+      }
+      const title=item.querySelector('.pc-name'),state=item.querySelector('.pc-saved'),alias=item.querySelector('.pc-alias');
       const found=saved.has(allyCode);
-      title.textContent=hidden?'Account '+(i+1):name+' · '+allyCode.match(/.{3}/g).join('-');
+      const account=known.find(row=>row.allyCode===allyCode)||{name,allyCode};
+      title.textContent=hidden?'Account '+(i+1):account.name||name;
+      alias.textContent=hidden||!account.alias?'':' · '+account.alias;alias.hidden=hidden||!found||!account.alias;
+      const code=item.querySelector('.pc-code');code.textContent=hidden?'':allyCode.match(/.{3}/g).join('-');code.hidden=hidden;
       state.textContent=found?'Saved here':'Needs sign-in';
       item.classList.toggle('saved',found);
-      item.append(title,state);list.append(item);
+      mountAccountAliasEditor(item,{account,save:saveAlias,onSaved:({allyCode,alias})=>{
+        const row=known.find(row=>row.allyCode===allyCode);if(row)row.alias=alias;
+        registerPrivateAccounts(known);last='';draw();message('Alias saved.');
+      }});
     });
+  }
+  async function saveAlias(allyCode,alias){
+    const response=await fetch('/api/account-aliases',{method:'POST',headers:{'Content-Type':'application/json','X-Companion-Nonce':nonce},body:JSON.stringify({allyCode,alias})});
+    const result=await response.json();if(!response.ok||result.allyCode!==allyCode||typeof result.alias!=='string')throw Error('Alias could not be saved');
+    return result;
   }
   async function sync(action,list) {
     if(working||!nonce)return;
@@ -72,13 +95,13 @@ export function mountAccountChecklist(dashboard) {
   window.addEventListener('swgoh:resource-status',({detail:{status}})=>{
     nonce=status.nonce||nonce;
     busy=status.busy||status.maintenance?.requested||status.linkStatus?.running;
-    known=(status.savedAccounts||[]).filter(row=>/^\d{9}$/.test(row.allyCode)).map(row=>({name:String(row.name||row.allyCode),allyCode:String(row.allyCode)}));
+    known=(status.savedAccounts||[]).filter(row=>/^\d{9}$/.test(row.allyCode)).map(row=>({name:String(row.name||row.allyCode),allyCode:String(row.allyCode),...(Object.hasOwn(row,'alias')?{alias:row.alias}:{})}));
     if(nonce&&!tried){tried=true;sync('read');}
     queueMicrotask(draw);
   });
   tool('export').onclick=()=>{
     if(privacyEnabled()||!known.length)return;
-    const payload=JSON.stringify({format:'swgoh-account-list-v1',accounts:known});
+    const payload=JSON.stringify({format:'swgoh-account-list-v1',accounts:known.map(({name,allyCode})=>({name,allyCode}))});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));
     a.download='SWGOH-account-list.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
@@ -97,6 +120,7 @@ export function mountAccountChecklist(dashboard) {
   tool('clear').onclick=()=>{if(confirm('Clear the imported checklist? Saved accounts will stay on this PC.'))sync('clear');};
   tool('link').onclick=()=>{if(!busy&&!link.disabled)link.click();};
   document.querySelector('#accountprivacymode')?.addEventListener('change',()=>queueMicrotask(draw));
+  window.addEventListener('swgoh:privacy-mode',()=>queueMicrotask(draw));
   draw();
   if(location.hash==='#account-transfer'){
     history.replaceState(null,'',location.pathname+location.search);

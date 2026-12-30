@@ -1,5 +1,12 @@
 # Combat objective simulation: verified limits
 
+Historical SIM-only assessment, recorded on 6 December 2026. Later Smart
+Complete work verifies saved progression through the existing client-reported
+battle result interface, including ordinary quest counters and eligible free
+event first clears. See [saved combat progression](smart-combat-progression.md)
+and [event first clears](smart-event-first-clears.md) for current behavior.
+That route still does not constitute a complete native turn-by-turn engine.
+
 Inspected 6 December 2026 against the installed PC 0.41.1 ProtoOutput signatures, existing helper transport, `session_reader.py`, `engine.js`, and quest catalogue. No live simulation, battle, energy use, reward claim or spending was performed for this investigation.
 
 ## Supported server simulation

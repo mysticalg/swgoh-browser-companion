@@ -5,6 +5,13 @@ playwright-report/
 __pycache__/
 *.pyc
 
+# Local QA captures, ad hoc probes and disposable tool caches.
+# Existing tracked source evidence remains versioned.
+/work/
+/output/
+/.pytest_cache/
+/.ruff_cache/
+
 # Isolated Cantina movement QA artifacts
 /output/modern-owned-walk/
 /work/character-locomotion/

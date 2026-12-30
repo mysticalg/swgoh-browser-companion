@@ -4,8 +4,8 @@ from urllib.parse import urlsplit,parse_qs
 from web_origin import trusted
 
 PUBLIC_FIELDS=('name','level','xp','allyCode','guild','highestGalacticPower','currencies','energy','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','syncedAt','roster','rosterCount','inbox','freeClaims','dailies','connection','liveBattles','portraitId','snapshotRevision','balanceRevision','balanceSyncedAt','sessionWarning','sessionSaved','requiresExe','smartOrderVersion','smartNativeBurstVersion')
-PUBLIC_FIELDS+=('snapshotSource','pendingReconciliation','guildId','guildMemberLevel')
-DERIVED_FIELDS=('bronzium','unlocks','freeUnavailable','eraArena','coliseum','fleet','shipBlueprintOffers','wars','guildActivities','farming','shopOffers','conquest','relicFarming','legendGoals','legendUpgrades','objectives','questCombat','questUpgradePreview','inventoryItems')
+PUBLIC_FIELDS+=('snapshotSource','pendingReconciliation','guildId','guildMemberLevel','energyRefillQuotes')
+DERIVED_FIELDS=('modStorage','smartBudgetVersion','smartQuestSummaryVersion','bronzium','unlocks','freeUnavailable','eraArena','coliseum','fleet','fleetProgress','shipBlueprintOffers','wars','guildActivities','farming','shopOffers','conquest','relicFarming','legendGoals','legendUpgrades','objectives','questCombat','questUpgradePreview','inventoryItems')
 _state=globals().get('_state');_lock=globals().get('_lock')
 
 def _snapshot_metadata(profile):
@@ -84,10 +84,36 @@ def read(state,lock,code,enrich=None):
   else:
    from actions import enrich
    enrich(record['initial'],profile)
+  # Already-cached profiles can predate current activation and map checks.
+  from war import war_quotes
+  profile['wars']=war_quotes(record['initial'],profile['serverTime'])
+  from fleet import readiness
+  profile['fleetProgress']=readiness(record['initial'],profile,nodes=profile.get('farming'))
+  from smart_battle_sim import forecasts
+  profile['battleSimulations']=forecasts(record['initial'],profile)
+  if (profile.get('modStorage') or {}).get('policyVersion')!=3:
+   from modmanage import storage_summary
+   profile['modStorage']=storage_summary(record['initial'],profile)
+  from events import character_event_tiers
+  from arena import availability as arena_availability
+  profile['arenaAttempts']=arena_availability(record['initial'],profile)
+  import questcombat,questera
   profile['objectives']=objectives.overview(record['initial'],profile['serverTime'],include_daily=True)
+  profile['characterEvents']=character_event_tiers(record['initial'],profile)
+  questera.attach_character_levels(record['initial'],profile)
+  # Rebuild on fresh counters and after a catalogue update. A cached plan
+  # from before the quest was added has no corresponding combat conditions.
+  if any(q.get('characterQuest') for q in profile['objectives']):
+   profile['questCombat']=questcombat.conditions(record['initial'],profile)
   profile['inventoryItems']=snapshot(record['initial'],profile)
   profile['bronzium']=bronzium_quote(record['initial'],profile);profile['unlocks']=unlock_quote(record['initial'],profile)
  else:enrich(record['initial'],profile)
+ # Old saved-account snapshots omitted offers from their public allowlist.
+ # Rebuild only the display quotes from this exact held native cap snapshot;
+ # manual purchases confirm the current server price again before spending.
+ if record.get('initial') and type(profile.get('serverTime')) in (int,float):
+  from farming import refill_quote
+  profile['energyRefillQuotes']={kind:refill_quote(record['initial'],kind,profile['serverTime'],apply_policy=False) for kind in (1,3,5,6,7)}
  with lock:
   current=state.get('_accountInspection',{}).get(code)
   if current is not None and current['profile'].get('snapshotRevision')==profile.get('snapshotRevision'):
@@ -101,8 +127,9 @@ def read(state,lock,code,enrich=None):
 def install(handler_class=None,state=None,lock=None,saved_accounts=None):
  """Upgrade the existing HTTP handler at idle without losing linked sessions."""
  if handler_class is None:
-  import importlib,account_view_actions
+  import importlib,account_view_actions,account_selection
   importlib.reload(account_view_actions);account_view_actions.install()
+  importlib.reload(account_selection);account_selection.install()
  if handler_class is None:
   server=sys.modules.get('__main__')
   if getattr(server,'PORT',None)!=__import__('runtime_config').port() or not hasattr(server,'Handler'):return

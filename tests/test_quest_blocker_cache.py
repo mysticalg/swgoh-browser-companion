@@ -244,7 +244,7 @@ class AttemptQuarantineTests(Harness):
 
  def test_changed_verified_enemy_evidence_allows_fresh_route_after_no_progress(self):
   session=Session();row=self.ready(session);row['enemyCategory']='profession_jedi'
-  with job_control.attach(dict(id='run')),patch.object(qc,'conditions',return_value=[row]),patch.object(qc,'battle_plan',return_value=self.plan()):
+  with job_control.attach(dict(id='run')),patch.object(qc,'conditions',return_value=[row]),patch.object(qc,'battle_plan',return_value=self.plan()),patch.object(qc.campaign_enemies,'capture',return_value=dict(units=[dict(categories=['profession_jedi'])])):
    self.run_quest(session,questId=HERA);self.run_quest(session,questId=HERA)
    self.assertEqual(len(session.calls),2)
    session._campaign_enemy_catalogue={'node':dict(campaign='C01D',categories=['profession_jedi'],units=[])}

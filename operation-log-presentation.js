@@ -2,6 +2,10 @@
 const NUMBER='(?:\\d{1,3}(?:,\\d{3})+|\\d+)';
 const RESOURCES=['ship credits','fleet credits','credits','crystals','energy'];
 const LEVELS=new Set(['info','success','warning','error','debug']);
+export function isWhiteInfoLogRow(row={},accountName=row?.accountName){
+ const {tone}=presentOperationLogRow(row,accountName);
+ return (tone==='info'||tone==='debug')&&!(Array.isArray(row?.rewardItems)&&row.rewardItems.length);
+}
 const escapePattern=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const magnitude=value=>{
  const number=Number(String(value).replace(/[,−-]/g,''));

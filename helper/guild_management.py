@@ -7,11 +7,13 @@ import hashlib
 from protocol import decode,first,text,field,profile_from_initial,ALLOWED_METHODS
 from free_rewards import seconds
 import guild
+import job_control
 
 METHODS={'GetGuild','PromoteMember','DemoteMember','RemoveMember','AcceptJoinRequest',
          'RejectJoinRequest','InviteToGuild','RevokeInvite','UpdateGuild',
          'ActivateRaid','CancelRaid','UpdateGuildRaidLaunchConfig'}
 ALLOWED_METHODS.update(('GuildRpc',method) for method in METHODS)
+ALLOWED_METHODS.add(('PlayerRpc','GetBatchNucleusPlayerPreview'))
 ENROLLMENT={1:'Open',2:'By request / invitation',3:'Closed'}
 
 def read_guild(session,guild_id=None):
@@ -64,7 +66,7 @@ def management(session,value):
  actor_id,actor=_actor(session,value);profile=decode(first(value,1,b''));members=_members(value)
  result=dict(inGuild=bool(text(profile,1)),**guild._profile_values(profile,actor))
  result['enrollmentLabel']=ENROLLMENT.get(result['enrollmentStatus'],'Unknown')
- result['members']=[dict(playerId=identity,name=text(row,2),level=first(row,3),memberLevel=first(row,4,2),
+ result['members']=[dict(playerId=identity,name=text(row,2),level=_player_level(first(row,3)),memberLevel=first(row,4,2),
                          role=guild.MEMBER_LEVELS.get(first(row,4,2),'Unknown'),galacticPower=first(row,13),
                          lastActiveAt=seconds(first(row,8)),isSelf=identity==actor_id)
                     for identity,row in members.items()]
@@ -82,10 +84,62 @@ def management(session,value):
   result['guildCurrencies']=[dict(type=first(decode(raw),1,1),quantity=first(decode(raw),2)) for raw in inventory.get(1,[])]
  return result
 
+def _player_level(value):
+ return value if type(value) is int and value>0 else None
+
+
+def member_details(session,value,result,progress=lambda _:None):
+ """Hydrate omitted GuildMember display fields without changing IDs or roles.
+
+ Native PlayerService uses GetBatchNucleusPlayerPreview for these summaries.
+ The small arena-profile read with PlayerDetailsOnly covers legacy members.
+ Neither path requests full rosters or changes the guild.
+ """
+ wanted={row['playerId']:row for row in result['members'] if not row['name'].strip() or row['level'] is None}
+ if not wanted:return result
+ native=_members(value);nucleus={}
+ for identity in wanted:
+  account=text(native[identity],21)
+  if account:nucleus.setdefault(account,[]).append(identity)
+ def fill(row,name,level):
+  if not row['name'].strip() and isinstance(name,str) and name.strip():row['name']=name
+  if row['level'] is None:row['level']=_player_level(level)
+ if nucleus and len(wanted)<=100:
+  progress(dict(current='Loading guild member names and levels',running=True,results=[]))
+  try:
+   response=session.rpc('PlayerRpc','GetBatchNucleusPlayerPreview',b''.join(field(1,key) for key in nucleus))
+   candidates={};ambiguous=set()
+   for raw in response.get(1,[]):
+    preview=decode(raw);account=text(preview,6);identity=text(preview,5)
+    if any(len(preview.get(tag,[]))>1 for tag in (1,2,5,6)):continue
+    matches=nucleus.get(account,[])
+    if len(matches)!=1 or identity and identity!=matches[0]:continue
+    identity=matches[0];info=(text(preview,1),_player_level(first(preview,2)))
+    if identity in candidates and candidates[identity]!=info:ambiguous.add(identity)
+    else:candidates[identity]=info
+   for identity,info in candidates.items():
+    if identity not in ambiguous:fill(wanted[identity],*info)
+  except job_control.JobCancelled:raise
+  except (OSError,RuntimeError,ValueError,TypeError,KeyError,IndexError):pass
+ remaining=[row for row in wanted.values() if not row['name'].strip() or row['level'] is None]
+ for index,row in enumerate(remaining[:100]):
+  job_control.checkpoint()
+  progress(dict(current=f'Loading guild member details {index+1}/{len(remaining)}',running=True,results=[]))
+  try:
+   response=session.rpc('PlayerRpc','GetPlayerArenaProfile',field(1,row['playerId'])+field(3,1))
+   if text(response,4)!=row['playerId'] or any(len(response.get(tag,[]))>1 for tag in (1,2,4)):continue
+   fill(row,text(response,1),first(response,2))
+  except job_control.JobCancelled:raise
+  except (OSError,RuntimeError,ValueError,TypeError,KeyError,IndexError):continue
+ result['memberDetailsUnavailable']=sum(not row['name'].strip() or row['level'] is None for row in result['members'])
+ result['members'].sort(key=lambda row:(-row['memberLevel'],row['name'].casefold(),row['playerId']))
+ return result
+
+
 def view(session,payload,progress):
  if payload:raise ValueError('Guild management inspection does not accept options.')
  profile=profile_from_initial(session,session._initial);value=read_guild(session)
- return profile,dict(management=management(session,value),results=[],running=False,error=None)
+ return profile,dict(management=member_details(session,value,management(session,value),progress),results=[],running=False,error=None)
 
 def _encode(row):return b''.join(field(tag,value) for tag,values in row.items() for value in values)
 
@@ -177,4 +231,4 @@ def change(session,payload,progress):
  elif action=='raid.cancel':verified=not any(r['raidId']==payload['raidId'] and r['instanceId']==payload['instanceId'] and r['state']==1 for r in after['raids'])
  if not verified:raise RuntimeError('The guild change could not be confirmed. No retry was sent; refresh guild management before another action.')
  profile=session.account()
- return profile,dict(management=after,results=[dict(activity=action,status='confirmed')],running=False,error=None)
+ return profile,dict(management=member_details(session,after_value,after,progress),results=[dict(activity=action,status='confirmed')],running=False,error=None)

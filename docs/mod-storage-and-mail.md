@@ -1,65 +1,35 @@
-# Stored and mailbox mod management
+# Mod storage and mail
 
-Use **Mods → Sort mods + claim mail**, or select **Sort stored and mailbox mods**
-in Smart Complete. The standalone Mods controls also allow just empty-slot
-equipping or just low-dot sales. These operations use no energy or crystals.
+Open **Smart complete → Activities and spending settings**. Keep **Sort stored and mailbox mods** selected. Expand **Mod storage and quality** for the per-account settings. The **Mods** shortcut also opens the equipment tools and **Smart mod review** for the selected account.
 
-The current policy:
+## Automatic cleanup
 
-- Sell only known, unlocked, unequipped mods below five dots, with a native
-  credit sell value. Unknown, five/six-dot, equipped and locked mods are retained.
-- Fill empty slots on level-50+ characters with known-speed five/six-dot mods.
-  Prioritize objective units, then developed roster units; choose the highest
-  known speed for each slot. Six-dot mods require gear 12. Existing equipped
-  mods are never removed or replaced. This is empty-slot improvement, not a
-  globally optimized role/set remodder.
-- Claim native mod-only mail when enough storage is available. Embedded
-  `BucketItem.stat_mod` attachments are recognized, as well as the inbox's
-  direct stat-mod list. Their actual instance IDs and definitions must appear
-  in inventory after delivery. The inbox UI now counts embedded mods too.
-- Recheck newly delivered mods for eligible empty slots.
+1. Fill empty slots on eligible level-50 characters. Prioritize objective units, developed characters, five- and six-dot pieces, speed, role and set fit. Reserve lower-dot pieces where needed so that six-dot restrictions do not leave another character without a match. Six-dot pieces require seven stars and gear 12. Existing builds stay in place. Locked and unreadable pieces are skipped.
+2. Sell known, unused low-dot pieces with a native credit quote. If five-dot sales are enabled, also sell spare five-dot pieces that have reached level 12, have four distinct verified secondaries and fail the configured quality review. Six-dot, locked, equipped, incomplete and unknown five-dot pieces stay protected. A sale is permanent.
+3. Collect mod-only messages, earliest expiry first, in batches of at most 50 messages within the storage target. Check for newly usable pieces and safe sales after each delivery. Mixed reward messages stay with the ordinary rewards collector.
+4. If existing inventory and waiting mail still exceed the target, use the bounded reveal process. Revisit remaining sales and mail. Check again after new rewards or newly eligible characters, sharing the original account limits.
+5. Compare the final account data against the expected ownership, removals and stats of the affected pieces. An unconfirmed operation stops the cleanup without replaying it.
 
-Mods with unrevealed secondaries are **not** classified as worthless because
-they currently have no speed. Revealing and evaluating those mods, advanced
-potential scoring, and role-specific set optimization remain separate work.
-This policy deliberately retains them rather than making an irreversible guess.
+## Storage target
 
-Native protocol: `StatModRpc.SellMod` repeats mod instance IDs in request field 1;
-`StatModRpc.UpdateMods` uses unit instance ID in field 1 and equipped IDs in field
-2, leaving unequipped IDs empty. Sale receipts are checked against exact native
-sell values and removed IDs. Equipping checks ownership, unchanged existing mods
-and zero currency cost. Unknown responses stop without replay. Cancellation is
-checked before requests and propagates through the job controller.
+Smart Complete reserves **50 of the 500 unequipped slots** for incoming rewards. It stops requesting new mod drops at 450, on pending mod mail or after an unexpected overflow. It limits each batch to the remaining room before spending energy or buying a refill. This includes daily objectives, XP farming, campaign progression and multi-mission requests. Six verified slicing-material missions do not need mod slots.
 
-`GameConstants.StatModMaxStorage` is 500 (constructor store at 0x125E849), and
-`UnitStatModLevelRequirement` is 50 (0x125F5D5), in the installed build SHA256
-`be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6`.
-Mod rarity, set and slot metadata comes from the pinned mod-farming catalogue.
+The target applies to companion-controlled farming and automatic mod collection. The game can still deliver event, login or other rewards. Direct manual inbox actions use the game's physical limit. Equipped mods use no storage slots. When automatic cleanup cannot achieve the target, the result reports outstanding mail and the number of additional slots needed. Run outcomes depend on the actual rolls, eligible characters and budget. A backlog may take multiple runs to clear.
 
-Mail is claimed in capacity-bounded batches of up to 50 messages, followed by
-one complete inventory verification per batch. No full snapshot is fetched
-between every successful mail request. Each mod's reward is logged only after
-its actual delivery is verified.
+## Reveal credits and keep rules
 
-## Live evidence, 2026-12-10
+Turn on **Apply upgrades** for automatic stat reveals. The default reveal limit is **1,000,000 ordinary credits per account per Smart run**. A lower remaining upgrade limit, the current credit balance and slicing reserves take priority. Spending is measured before sale proceeds. A zero reveal or upgrade limit disables paid rolls. Equipping and eligible sales remain available. The reveal process never purchases energy, crystals or materials.
 
-Wonky started with 500 stored and 158 equipped mods. A bounded initial test sold
-5 low-dot mods for 5,500 credits and delivered one mailbox mod. An equip-only
-test filled three empty Bastila Shan slots without spending currency. The full
-run sold another 193 low-dot mods for 630,400 credits, delivered the remaining
-61 mod messages, and filled another 20 empty slots.
+For eligible spare five-dot pieces, read the native per-increment price and current XP configuration. Buy only enough increments to reach the next of levels 3, 6, 9 or 12. Recheck XP, level, stat changes, ownership, materials and all currency balances after each step. Stop as soon as a keep rule is satisfied. Skip a step that cannot be priced or afforded. The [mod guide](https://swgoh.wiki/wiki/Mods) explains secondary milestones and six-dot eligibility.
 
-Totals: **198 sold, 635,900 credits gained, 62 mod messages claimed, 23 equipped**.
-Final inventory: **341 stored, 181 equipped, no mod mail remaining**, with
-**zero crystal spending**. Existing equipped builds were preserved. Native
-inventory and currency verification passed in every action.
+Use **Edit keep rules** to adjust minimum speed, offense percentage, survival percentage and specialist protection. The default rules also keep speed primaries, five-dot speed secondaries that can improve by slicing, and coherent stat combinations for damage, survival, potency and tenacity.
 
-## Additional quest coverage
+## Manual controls
 
-The slicing runner now recognizes the native Hyperdrive task descriptions
-`Slice 7 mods to 5C`, `5B`, `5A`, and `Slice 6 mods to 6*`. These use the already
-implemented native tier/promotion paths, exact costs and real task-counter
-verification. Parent/child descriptions do not duplicate the action. Tests
-cover these aliases; no new live Hyperdrive counter advancement is claimed.
-Exact slicing lessons also select verified positive-speed mods instead of
-choosing the first inventory ID.
+**Equip empty slots** spends no credits and sells nothing. **Sort mods + claim mail** fills slots, sells spare low-dot mods and collects compatible mail. **Sell low-dot mods** is restricted to those low-dot pieces. None of these buttons initiates a five-dot sale or a paid roll.
+
+**Review mod quality** reads a single account and explains each decision. A separate explicit confirmation is required to sell up to 50 manually selected candidates. The review expires in five minutes, is consumed on first use and is checked against a fresh inventory. Changing accounts or selection clears the confirmation.
+
+## Implementation
+
+The native storage constant is 500 and the character eligibility level is 50 in the installed build. Mod rarity, set and slot metadata come from the pinned mod-farming catalogue. Equipment requests only add mods. Sales require exact removed IDs and credits. See [mod enhancements](mod-enhancement-quests.md) for XP qualification and the distinction between quest progress and evaluating spares.

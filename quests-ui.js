@@ -1,7 +1,7 @@
 import {addEnergyRefillSettings,energyRefillSettings} from './energy-refill-ui.js';
 import {iconForText} from './game-icons.js';
 import {renderJourneyCoverage} from './journey-ui.js';
-import {bindCreditBudget} from './credit-budget-ui.js';
+import {bindCreditBudget,budgetValue,shopBudgetValues} from './credit-budget-ui.js';
 
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 
@@ -58,7 +58,7 @@ export function renderQuests(data,request){
 
  if(!box){box=el('section');box.id='questscontrols';box.className='activitycard';box.hidden=true;
 
- box.innerHTML=`<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete" title="Run available quest battles first, then only the preparation options selected below, and claim completed rewards.">Complete all</button><button id="questsback">Back</button></div>
+ box.innerHTML=`<div class="questtoolbar"><h3>Quests</h3><button id="questscomplete" title="Run available quest battles first, then only the preparation options selected below, and claim completed rewards.">Complete all</button><button type="button" id="questsrefresh">Refresh</button><button id="questsback">Back</button></div>
  <div class="questoptions" aria-label="Quest preparation options">
  <label title="Apply quest-related training, promotions, gear and mod upgrades using owned materials. Spending is capped by the upgrade credit limit."><input id="questupgrades" type="checkbox"> Apply owned-resource upgrades</label>
  <label title="Spend energy to farm missing quest materials. Leave off to preserve energy for quest battles."><input id="questfarming" type="checkbox"> Farm missing materials</label>
@@ -66,7 +66,7 @@ export function renderQuests(data,request){
  </div>
  <label class="questrepeat" title="Repeat supported combat objectives while the server confirms progress, up to 100 battles per quest."><input id="questrepeat" type="checkbox" checked> Repeat combat objectives until complete</label>
  <p id="questsummary"></p><p id="questsstatus" role="status" aria-live="polite"></p>
- <details class="helperdrawer"><summary>Spending limits</summary><label title="Maximum crystals across this quest run, shared across all alts when selected.">Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label title="Maximum credits for selected quest purchases, crafting and upgrades, for each account.">Credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="1000000"></label></details>
+ <details class="helperdrawer"><summary>Spending limits</summary><label title="Maximum crystals per account for this quest run.">Crystal limit <input id="questcrystals" type="number" min="0" max="100000" value="0"></label><label title="Maximum credits for selected quest purchases, crafting and upgrades, for each account.">Credit limit <input id="questcredits" type="number" min="0" max="1000000000000" value="1000000"></label></details>
  <details id="questlistdrawer" class="helperdrawer"><summary>Browse quests</summary><button id="questsclaim">Claim completed rewards</button><nav id="questcategories" role="tablist" aria-label="Quest types"></nav><nav id="questfilters" aria-label="Quest filters"></nav><label>Search quests <input id="questsearch" type="search" placeholder="Moroff, ability, achievement…"></label><p id="questcount"></p><div id="questrows"></div><button id="questmore">Show 20 more</button></details><details class="helperdrawer"><summary>Completion log and rewards</summary><div id="questslog"></div></details>`;
 
  addEnergyRefillSettings(box.querySelector('#questcrystals').closest('label'),'quest');
@@ -79,7 +79,7 @@ export function renderQuests(data,request){
  box.querySelector('#questsrefresh').onclick=()=>send('/api/refresh');
  box.querySelector('#questsback').onclick=()=>showQuests(false);
 
- box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{...energyRefillSettings(),crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:Number(box.querySelector('#questcredits').value),autoUpgrades:box.querySelector('#questupgrades').checked,autoFarming:box.querySelector('#questfarming').checked,autoResources:box.querySelector('#questresources').checked,prioritizeQuests:true,repeatCombat:box.querySelector('#questrepeat').checked,maxPasses:3});
+ box.querySelector('#questscomplete').onclick=()=>send('/api/action/quests.complete',{...energyRefillSettings(),crystalLimit:Number(box.querySelector('#questcrystals').value),creditLimit:budgetValue(box.querySelector('#questcredits')),dailyCreditLimit:budgetValue('#smartdailycredits'),shipCreditLimit:budgetValue('#shipcredits'),shopLimits:shopBudgetValues(),autoUpgrades:box.querySelector('#questupgrades').checked,autoFarming:box.querySelector('#questfarming').checked,autoResources:box.querySelector('#questresources').checked,prioritizeQuests:true,repeatCombat:box.querySelector('#questrepeat').checked,maxPasses:3});
 
  box.querySelector('#questsclaim').onclick=()=>send('/api/action/quests.run');
 
@@ -96,7 +96,7 @@ export function renderQuests(data,request){
 
  const objectives=data.profile.objectives||[];box.querySelector('#questsummary').textContent=data.allAccounts?`Shared quest settings · ${data.savedAccounts?.length||0} saved accounts`:`${objectives.filter(q=>!q.claimed&&!q.passGated).length} unfinished · ${objectives.filter(q=>q.ready).length} ready to claim`;
 
- const result=data.actionResults?.['quests.complete'];box.querySelector('#questsstatus').textContent=data.busy?'An account action is running…':result?`${result.running?'Completing…':result.cancelled?'Stopped':result.error?'Stopped for review':result.complete?'All quests complete':'Quests remain incomplete'} · ${result.crystalsSpent||0} crystals · ${result.creditsSpent||0} upgrade credits${result.error?' · '+result.error:result.reason?' · '+result.reason:''}`:'Completes supported quests and claims available rewards.';
+ const result=data.actionResults?.['quests.complete'];box.querySelector('#questsstatus').textContent=data.busy?'An account action is running…':result?`${result.running?'Completing…':result.cancelled?'Stopped':result.error||result.reconciliationNeeded?'Stopped for review':result.completedWithErrors?'Quest scan finished with warnings':result.complete&&result.remaining?.length===0?'All active quests complete':result.remaining?.length?`${result.remaining.length} quests remaining`:'Quest completion unverified'} · ${result.crystalsSpent||0} crystals · ${result.creditsSpent||0} credits${result.error?' · '+result.error:result.reason?' · '+result.reason:''}`:'Completes supported quests and claims available rewards.';
 
  const log=box.querySelector('#questslog');log.replaceChildren();
 

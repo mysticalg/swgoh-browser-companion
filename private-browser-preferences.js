@@ -1,5 +1,5 @@
 import {companionEndpoint} from './companion-endpoint.js';
-const exact=new Set(['swgoh-progress-history-v1','swgoh-confirmed-telemetry-v1','swgoh-privacy-mode','swgoh-private-account-aliases','swgohAccountPortraits','swgohOperationLogAccounts','swgohOperationLogCategories','swgohOperationDockHeight','swgoh-sound-enabled','swgoh-sfx-volume','swgoh-scene-view-v1','swgoh-cantina-variant-v1']);
+const exact=new Set(['swgoh-progress-history-v1','swgoh-confirmed-telemetry-v1','swgoh-privacy-mode','swgoh-private-account-aliases','swgohAccountPortraits','swgohOperationLogAccounts','swgohOperationLogCategories','swgohOperationLogShowInfo','swgohOperationDockHeight','swgoh-sound-enabled','swgoh-sfx-volume','swgoh-scene-view-v1','swgoh-cantina-variant-v1']);
 export const browserPreferenceKey=key=>typeof key==='string'&&(exact.has(key)||key.startsWith('swgoh-ui-setting-v1:')||/^swgoh-cantina-(music|ambience)-(volume|loop)$/.test(key));
 export function collectBrowserPreferences(storage){
  const values={};for(let index=0;index<storage.length;index++){const key=storage.key(index);if(browserPreferenceKey(key)){const value=storage.getItem(key);if(typeof value==='string'&&value.length<=8_000_000)values[key]=value;}}

@@ -33,7 +33,7 @@ def initial():
 
 class FakeSession:
     def __init__(self,credit=False):
-        self._initial=initial();self.calls=[];self.credit=credit;self.change=False;self.omit=False;self.timeout=False
+        self._initial=initial();self._initial[1]=[b'war-test-player'];self.calls=[];self.credit=credit;self.change=False;self.omit=False;self.timeout=False
         self.profile=dict(serverTime=NOW,level=50,dailies=[dict(id=DAILY,current=0,target=1,claimed=False)])
         self.data=field(1,123)+field(10,0)+field(4,field(3,'1'))
     def account(self):return deepcopy(self.profile)
@@ -49,6 +49,16 @@ class FakeSession:
 
 
 class GalacticWarDailyTests(unittest.TestCase):
+    def test_valid_legacy_boosted_units_are_retained_without_changing_saved_roster(self):
+        session=FakeSession();session._initial[5][0]+=field(1,unit('boosted','GEONOSIANSOLDIER',85))
+        before=deepcopy(session._initial);planned=daily.plan(session._initial,session.account())
+        self.assertEqual(set(planned['selected']),{'alive','fresh','boosted'})
+        self.assertEqual(session._initial,before)
+    def test_active_era_units_are_excluded_from_the_legacy_war_squad(self):
+        session=FakeSession();session._initial[84]=[field(1,'ERA11_ROGUEONE')]
+        session._initial[5][0]+=field(1,unit('era','GENERALMERRICK',85))
+        planned=daily.plan(session._initial,session.account())
+        self.assertNotIn('era',planned['selected'])
     def test_source_compiled_node_and_wire_types_and_living_owned_squad(self):
         session=FakeSession();planned=daily.plan(session._initial,session.account())
         request=decode(planned['request']);squad=decode(first(request,4))
@@ -168,18 +178,17 @@ class GalacticWarDailyTests(unittest.TestCase):
 
     def test_free_chest_claim_uses_the_next_real_unlocked_opponent(self):
         session=ChestSession(False)
-        _,rows=activities.run_galactic_war_daily(session)
+        with self.assertRaisesRegex(RuntimeError,'saved node progress'):
+            activities.run_galactic_war_daily(session)
         self.assertEqual([row[0] for row in session.calls],['ClaimWarChest','BattleStart','BattleFinish'])
         self.assertEqual(text(decode(session.calls[1][1]),6),ID+':2')
-        self.assertTrue(any(row.get('activity')=='Claim Galactic War chest' and row['status']=='claimed' for row in rows))
-        self.assertEqual(rows[-1]['status'],'incomplete')
 
-    def test_claiming_the_last_chest_allows_one_actual_free_reset_then_one_retreat(self):
+    def test_last_chest_allows_one_free_reset_then_stops_without_saved_battle_progress(self):
         session=ChestSession(True)
-        _,rows=activities.run_galactic_war_daily(session)
+        with self.assertRaisesRegex(RuntimeError,'saved node progress'):
+            activities.run_galactic_war_daily(session)
         self.assertEqual([row[0] for row in session.calls],['ClaimWarChest','ResetWar','BattleStart','BattleFinish'])
         self.assertEqual(text(decode(session.calls[2][1]),6),ID+':0')
-        self.assertEqual(rows[-1]['status'],'incomplete')
 
 
 class ChestSession(FakeSession):
@@ -226,44 +235,51 @@ class NativeWarSession(NativeFixture):
         return {4:[self.player()],**({} if getattr(self,'omit',False) else {17:[field(1,ID)]})}
 
 
-class SmartNativeWarRetreatTests(unittest.TestCase):
-    def run_daily(self,credit,omit=False):
-        session=NativeWarSession(credit)
+class SmartNativeWarBattleTests(unittest.TestCase):
+    def run_daily(self,credit,omit=False,routine=True):
+        from test_galactic_war_combat import ManualWar
+        session=ManualWar(credit)
         session.omit=omit
         with patch.object(account_updates,'publish'),patch.object(account_updates,'publish_projection'),\
              patch.object(account_updates,'operation_scope',return_value='native-war-retreat-fixture'),\
              patch.dict(free_rewards.CATALOGUE,{'energy':[]}),patch('quest_history.record_claims',return_value=0):
-            profile,result=smart.run(session,dict(steps=['dailies'],crystalLimit=0,
+            profile,result=smart.run(session,dict(steps=['dailies'],galacticWarRoutine=routine,coliseumRoutine=False,merrickRoutine=False,crystalLimit=0,
                 autoEnergyRefills=False,autoResources=False,autoUpgrades=False),lambda _:None)
         return session,profile,result
 
     def test_native_challenge_push_is_claimed_with_only_two_snapshots(self):
         session,profile,result=self.run_daily(True)
         self.assertIsNone(result['error'],result)
-        self.assertEqual(session.calls,['GetInitialData','BattleStart','BattleFinish','ClaimChallenge','GetInitialData'])
+        self.assertEqual(session.calls[0],'GetInitialData');self.assertEqual(session.calls[-1],'GetInitialData')
+        self.assertEqual(session.calls.count('BattleStart'),12);self.assertEqual(session.calls.count('BattleFinish'),12)
+        self.assertEqual(session.calls.count('ClaimWarChest'),12);self.assertEqual(session.calls.count('ClaimChallenge'),1)
+        self.assertEqual((session.done,session.chests),(12,12))
         self.assertEqual(result['snapshotStats']['remoteSnapshots'],2)
         self.assertEqual(result['snapshotStats']['fallbacks'],0)
         self.assertTrue(session.claimed)
         self.assertTrue(next(row for row in profile['dailies'] if row['id']==DAILY)['claimed'])
 
-    def test_native_omitted_unchanged_war_status_uses_two_snapshots(self):
+    def test_missing_native_node_status_stops_after_one_battle_with_two_snapshots(self):
         for credit in (False,True):
             session,profile,result=self.run_daily(credit,omit=True)
             self.assertEqual(result['snapshotStats']['remoteSnapshots'],2)
             self.assertEqual(result['snapshotStats']['fallbacks'],0)
-            self.assertIsNone(result['error'],result)
-            self.assertFalse(session._galactic_war_final_rosters)
-            self.assertEqual(session.claimed,credit)
+            self.assertTrue(result['error'],result)
+            self.assertEqual(session.calls.count('BattleStart'),1)
+            self.assertEqual(session.calls.count('BattleFinish'),1)
+            self.assertEqual(session.calls.count('ClaimWarChest'),0)
+            if session.claimed:self.assertTrue(credit)
 
-    def test_accepted_retreat_without_push_stays_incomplete_and_is_not_claimed(self):
-        session,profile,result=self.run_daily(False)
-        self.assertEqual(session.calls,['GetInitialData','BattleStart','BattleFinish','GetInitialData'])
+    def test_won_node_without_daily_push_does_not_invent_daily_credit(self):
+        session,profile,result=self.run_daily(False,routine=False)
+        self.assertEqual(session.calls,['GetInitialData','BattleStart','BattleFinish','ClaimWarChest','GetInitialData'])
         self.assertEqual(result['snapshotStats']['remoteSnapshots'],2)
         self.assertEqual(result['snapshotStats']['fallbacks'],0)
         self.assertFalse(session.claimed)
         row=next(row for row in profile['dailies'] if row['id']==DAILY)
         self.assertEqual((row['current'],row['claimed']),(0,False))
-        self.assertTrue(any(row.get('status')=='incomplete' and row.get('retreatAccepted')
+        self.assertEqual(session.done,1)
+        self.assertTrue(any(row.get('status')=='incomplete' and row.get('activity')=='Galactic War daily'
             for row in result['details']['Daily objectives first']['results']))
 
 

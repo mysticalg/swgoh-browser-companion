@@ -231,7 +231,7 @@ class TaskProgressTests(unittest.TestCase):
   self.assertTrue(all(row['available'] for row in rows),rows)
  def test_tasks_are_attached_to_parent_and_never_counted_as_claimable_rewards(self):
   parent='ANNIVERSARY_QUEST_4A';task=parent+'_1'
-  initial={21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
+  initial={62:[],21:[field(1,parent)+field(2,0)+field(3,1),field(1,task)+field(2,7)+field(3,10)]}
   rows=objectives.overview(initial,1)
   self.assertEqual(len(rows),1);self.assertFalse(rows[0]['ready']);self.assertEqual(rows[0]['tasks'][0]['current'],7)
   base=next(b for b,m in questcombat.DATA['units'].items() if 'affiliation_rogue_one' in m['categories'])
@@ -248,7 +248,7 @@ class TaskProgressTests(unittest.TestCase):
  def test_rebel_fighter_kills_and_armor_shred_have_real_conditions(self):
   base=next(b for b,m in questcombat.DATA['units'].items() if 'affiliation_rebelfighter' in m['categories'])
   q=dict(id='q',claimed=False,ready=False,target=10,current=0,description='Defeat 10 enemies with Rebel Fighters',shardRequirements=[])
-  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({},dict(serverTime=1,roster=[dict(definition=base)]))[0]
+  with patch.object(questcombat,'overview',return_value=[q]):row=questcombat.conditions({62:[]},dict(serverTime=1,roster=[dict(definition=base)]))[0]
   self.assertEqual(row['category'],'affiliation_rebelfighter');self.assertTrue(row['eligible']);self.assertFalse(row['available'])
   self.assertTrue(any(a['effect']=='armorshred_effect' for a in questcombat.DATA['effectAbilities']))
  def test_unlisted_faction_names_resolve_from_native_category_metadata(self):

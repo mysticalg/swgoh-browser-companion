@@ -157,7 +157,7 @@ class JournalTests(unittest.TestCase):
             importlib.reload(ledger)
             self.assertTrue(ledger.for_session(session).blocked(CONTEXT))
             self.assertEqual(list(self.root.iterdir()), [])
-            session = types.SimpleNamespace(native=True, _initial={1: [CONTEXT['player'].encode()]})
+            session = types.SimpleNamespace(native=True, endpoint='https://fixture.invalid', _initial={1: [CONTEXT['player'].encode()]})
             journal = ledger.for_session(session)
             digest = hashlib.sha256(CONTEXT['player'].encode()).hexdigest()
             self.assertEqual(journal.path, self.root / 'coliseum-attempts' / (digest + '.json'))

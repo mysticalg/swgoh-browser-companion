@@ -1,7 +1,6 @@
 # Smart Complete: Territory Battles and Grand Arena
 
-These are separate selected Smart Complete activities and run before quest
-energy use. Neither route buys attempts, spends crystals or changes Territory
+These are separate selected Smart Complete activities. TB deployment runs before long daily/quest work; Grand Arena runs after the first daily pass and before optional combat and quest loops. Neither route buys attempts, spends crystals or changes Territory
 War defenses.
 
 ## Territory Battles
@@ -9,10 +8,7 @@ War defenses.
 Automatic TB deployment uses the existing native `TerritoryRpc.DeployUnits`
 route. It reads current TB status, excludes already deployed units, respects
 zone type/alignment and Avoid orders, and selects an officer-priority target.
-With no officer priority, it only chooses a single unambiguous eligible target.
-Multiple open targets for the same unit pool without orders are reported rather than choosing a guild
-strategy arbitrarily.
-A unique fleet target can still receive ships while character targets are ambiguous.
+With no officer priority, it selects an available zone with the highest saved score, breaking ties by native zone ID. This fallback concentrates deployments instead of leaving all units unused when several zones accept the same pool. Officer priorities and Avoid orders remain authoritative. It re-reads current target and unit assignments after each deployment.
 
 The selected roster and target are checked by the existing deployment planner.
 One deployment is followed by a new TB status read, and every submitted unit
@@ -21,8 +17,7 @@ without retrying. Each target is attempted at most once per run. TB-only scans
 do not request Territory War status, and the same preflight snapshot is reused
 by planning instead of fetching it again.
 
-Offline tests cover confirmed deployment, missing confirmation, Avoid orders,
-closed phases and ambiguous targets. They do not establish a live deployment.
+Checks cover confirmed assignments, no confirmation, Avoid orders, closed phases, overlapping no-order targets, independent fleet targets and priority precedence. On 22 December 2026, eight saved accounts deployed 438 eligible units to phase-two Ion Cannon. Every unit assignment was verified by fresh native status; three lower-level accounts were skipped. All normal jobs used two full account snapshots and zero fallbacks.
 
 ## Grand Arena
 
@@ -35,17 +30,15 @@ trigger a repair warning when a saved defense already occupies the slot.
 Deleted/empty saved squads do not occupy slots. Complete existing defenses are reported unchanged. Missing zone data
 does not count as a complete defense.
 
-Automatic defense repair remains unsupported and missing defenses are explicit
-blocked rows. During an open attack phase, Smart Complete can now make one
-guarded native participation attempt by selecting a saved arena squad (or an
-owned fallback squad), sending `BattleStart` with battle type 9 and the native
-event/match/opponent/zone identifiers, then submitting a real retreat through
-`BattleFinish`. A fresh tournament-status read is required before the attempt
-is reported. This records a server-side loss/participation attempt only; it
-does not fabricate a win, feat counter, or banner result, and a server rejection
-stops the account without retrying.
+Setup-phase behavior is documented in [Grand Arena setup](gac-auto-setup.md). During an open attack phase, Smart Complete prioritizes eligible quest attacks, with one entry per account per run. If no supported quest can run, it selects an unused owned character squad for one scoring attack instead of recording only a participation retreat. Explicit participation controls remain separate.
 
-A separate automatic quest route now prioritizes supported named-character offense-win and Protection Up objectives over the participation fallback. It uses locked-roster eligibility and the existing user-requested client-reported result path, with persisted quest-counter verification and no repeated failed objectives. This is not a completed turn simulator, and no live GAC quest gain has been verified for that route. See [Grand Arena quest attacks](grand-arena-quest-attacks.md). Saved-defense repair and the remaining combat engine stay incomplete.
+The existing client-reported victory route now includes final opponent states bound to the actual entered enemy identities and the selected defense's definitions. It preserves the native encounter index, omits campaign stars, and does not invent unknown player health. This is a declared client result, not a complete turn simulator. Saved native defeated-squad states, player-zone score changes and quest claim flags supply the verification.
+
+The opponent participant's `zoneAttemptCompleted` flag does not block an available defense squad: it records their attack. Reachable zone state, available target status, locks, owner identity, current attack deadline and unused locked-roster attackers still gate admission. No uncertain start/finish is replayed or journal erased.
+
+“Remove Turn Meter N times” uses a native `delay` effect provider, requiring a locked-tier enemy-facing `SPEED_FILL` reduction. The scalar amount statistic does not establish this count-of-applications quest. This new route can run after a paused older scalar plan using different unused attackers; the previous attempt and consumed units remain recorded.
+
+Live checks on 22 December confirmed score gains for all four level-85 saved accounts. Doughpot, Sebulbah and Wonky completed and claimed the Turn Meter objective. Lower-level accounts remain gated at 85; missing quest characters remain unavailable. Exact evidence is retained in the chat workspace under `work/tb-auto-deployment/`.
 
 Native schema sources: installed 0.41.1 `GameEventType`,
 `GetTerritoryMapStatusesResponse`, `TerritoryTournamentEventStatus`,

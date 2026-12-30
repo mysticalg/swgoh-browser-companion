@@ -94,7 +94,7 @@ class QuestAutomationTests(unittest.TestCase):
    self.assertIsNone(traincraft.craft_step('A',{}, {},85))
  def test_special_ability_conditions_use_real_ability_tag_and_shard_lock(self):
   quest=dict(id='q',claimed=False,ready=False,target=5,current=0,description='Use [c]Blastmill Burst[/c] 5 times',shardRequirements=[dict(base='MOROFF',quantity=75)])
-  initial={5:[field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))]};profile=dict(roster=[dict(definition='MOROFF')],serverTime=1)
+  initial={5:[field(1,field(2,'MOROFF:THREE_STAR')+field(8,3))+field(5,field(1,'unitshard_MOROFF')+field(2,25))],62:[]};profile=dict(roster=[dict(definition='MOROFF')],serverTime=1)
   with patch.object(questcombat,'overview',return_value=[quest]):row=questcombat.conditions(initial,profile)[0]
   self.assertTrue(row['eligible']);self.assertFalse(row['available']);self.assertEqual(row['tag'],'basicability_moroff')
   with self.assertRaises(ValueError):questcombat.stats(row)

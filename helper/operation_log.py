@@ -5,6 +5,7 @@ from collections import deque
 _lock=threading.Lock();_rows=globals().get('_rows',deque(maxlen=400));_sequence=globals().get('_sequence',0)
 def emit(message,level='info',reward_items=None,category=None):
  global _sequence
+ if level=='info' and not reward_items and category is None and operation_progress.redundant_progress_echo(message):return
  message,progress=operation_progress.describe(str(message))
  with _lock:
   _sequence+=1
@@ -16,5 +17,13 @@ def emit(message,level='info',reward_items=None,category=None):
   if progress:row['progress']=progress
   _rows.append(row)
   __import__('private_run_log').append(row)
+def historical_stage_echo(row):
+ if row.get('level')!='info' or row.get('rewardItems') or row.get('category'):return False
+ labels=(row.get('progress') or {}).get('path') or []
+ value=row.get('message','');account=row.get('accountName')
+ if account and value.startswith('['+account+'] '):value=value[len(account)+3:]
+ if value.startswith('Working: '):value=value[len('Working: '):]
+ return value in labels
+
 def snapshot():
- with _lock:return list(_rows)
+ with _lock:return [r for r in _rows if not historical_stage_echo(r)]

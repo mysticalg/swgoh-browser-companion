@@ -10,10 +10,10 @@ from pathlib import Path
 from protocol import decode,text
 
 _PAYLOAD=gzip.decompress(Path(__file__).with_name('calendar-catalogue.json.gz').read_bytes())
-if hashlib.sha256(_PAYLOAD).hexdigest()!='f13530e6bbad9f74af931192e1bcaa83c49e10ce4ef01cf75d8aa095488e7a78':
+if hashlib.sha256(_PAYLOAD).hexdigest()!='1d0dec4350a6ab707a034f003216afca52ddce5741014944ff0775d7811bdc76':
  raise ValueError('Calendar native catalogue does not match its qualified source')
 _SOURCE=json.loads(_PAYLOAD)
-if _SOURCE.get('schema')!=1 or _SOURCE.get('metadataVersion')!='0.41.1:u2jN6QwBRbOQ6pG9gTnhpg':
+if _SOURCE.get('schema')!=1 or _SOURCE.get('metadataVersion')!='0.41.1:HdwLXnhHTQe6QiaNjrzxkA':
  raise ValueError('Unsupported calendar native catalogue')
 _DEFINITIONS={identity:base64.b64decode(raw,validate=True) for identity,raw in _SOURCE['definitions'].items()}
 

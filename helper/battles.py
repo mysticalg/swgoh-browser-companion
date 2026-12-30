@@ -25,7 +25,8 @@ def win_payload(battle_data,battle_type=1,stars=1):
  state=field(3,max(0,last-1))+field(4,minimal)
  return field(2,state)+field(3,1)+field(7,battle_type)+field(11,4+stars)+field(13,1)
 
-def enter_and_report_win(session,start_payload,battle_type=1,stars=1,refresh=True):
+def enter_and_report_win(session,start_payload,battle_type=1,stars=1,refresh=True,*,criteria=None):
+ if criteria is not None and not callable(criteria):raise ValueError('Battle criteria must be an internal builder')
  try:response=session.rpc('BattleRpc','BattleStart',start_payload)
  except RpcError as failure:
   failure.battle_started=False;raise
@@ -37,5 +38,9 @@ def enter_and_report_win(session,start_payload,battle_type=1,stars=1,refresh=Tru
  # never guesses an enemy composition from the node name or reward table.
  session._last_battle_start_data=battle_data
  session._last_battle_start_payload=start_payload
- response=session.rpc('BattleRpc','BattleFinish',win_payload(battle_data,battle_type,stars))
+ finish=win_payload(battle_data,battle_type,stars)
+ if criteria is not None:
+  statistics=criteria(battle_data)
+  if statistics:finish+=field(10,statistics)
+ response=session.rpc('BattleRpc','BattleFinish',finish)
  return (session.account() if refresh else None),response

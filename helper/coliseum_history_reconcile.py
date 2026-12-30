@@ -5,6 +5,7 @@ Legacy accepted-prefix evidence comes only from this server's own retained
 multiRun result before a later selected-account action replaces that result.
 """
 from copy import deepcopy
+from snapshot_policy import expected_final_snapshots
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -13,7 +14,7 @@ import threading
 import coliseum_journal as journals
 import coliseum_roster as roster
 import smart_snapshot
-from protocol import text
+from protocol import text,decode,first
 
 
 _SOURCE_HISTORY = globals().get('_SOURCE_HISTORY', {})
@@ -33,7 +34,7 @@ def _prefix_evidence(entry):
     result = entry.get('result') if type(entry) is dict else None
     _require(type(result) is dict, 'No retained source account result')
     stats = result.get('snapshotStats', {})
-    _require(stats.get('remoteSnapshots') == 2 and stats.get('fallbacks') == 0,
+    _require(stats.get('remoteSnapshots') == expected_final_snapshots(stats) and stats.get('fallbacks') == 0,
              'The source result did not complete its existing two-read scope')
     details = result.get('details')
     _require(type(details) is dict, 'No retained source stage details')
@@ -111,6 +112,58 @@ def _proof(initial, now, rows, evidence=None):
     groups = {}
     for token, row in relevant:
         groups.setdefault(tuple(row.get(key) for key in _BATCH), []).append((token, row))
+    pending=[(token,row) for token,row in rows.items() if row['state'] in journals._PENDING]
+    # These flags are written only AFTER an accepted BattleFinish reply.
+    # Close acknowledged results without inventing their missing scores or
+    # quest-counter deltas. Require the same event and explicit native caps.
+    if (pending and current.get('bestScore',0)>0 and all((token,row) in relevant and row['state'] in ('acknowledged','uncertain')
+            and row.get('finishAcknowledged') is True
+            and journals._valid_hash(row.get('receiptHash')) and journals._valid_hash(row.get('fingerprint'))
+            and 'responseCode' not in row and row['tier']<=current['tier'] for token,row in pending)):
+        tiers={row['tier'] for _,row in pending};closed=True
+        for tier in tiers:
+            mission=roster.MISSIONS.get('ERA:COLISEUM:'+current['boss']+':4:DIFF%02d'%tier)
+            usage=roster.attempts(initial,mission,now) if mission else {}
+            count=sum(row['tier']==tier for _,row in pending)
+            if usage.get('counterKnown') is not True or usage.get('used',0)<count:closed=False
+        if closed:
+            candidates.append(dict(mode='acknowledged-result-close',accepted=[],closed=[],rejected=[],
+                                   submitted=[token for token,_ in pending],best=current['bestScore']))
+    # An older accepted submission is still confirmed by its historical
+    # native boss row after the window closes. It cannot prove quest deltas.
+    historical={};historical_best={}
+    if pending and all(row['state']=='submitted' and row['playerHash']==event['playerHash']
+            and row['eraId']==event['eraId'] and row['closesAt']<=now
+            and journals._valid_hash(row.get('receiptHash')) and journals._valid_hash(row.get('fingerprint'))
+            and 'responseCode' not in row for _,row in pending):
+        era=roster.ERAS.get(current['eraId'],{});status=decode(first(initial,84,b''))
+        bosses=decode(first(status,2,b''))
+        for token,row in pending:
+            window=next((w for w in era.get('schedule',[]) if w['eraDayIndex']==row['dayIndex']
+                and roster._seconds(w['reviewTime'])==row['closesAt']
+                and era['bosses'][w['bossIndex']]['identifier']['campaignNodeId']==row['boss']),None)
+            identity='ERA:COLISEUM:NORMAL_DIFF:'+row['boss']
+            matches=[decode(raw) for raw in bosses.get(1,[]) if text(decode(raw),1)==identity]
+            if window is None or len(matches)!=1:break
+            boss=matches[0];index=first(boss,2);best=first(boss,6)
+            if type(index) is not int or index+1<row['tier'] or type(best) is not int or best<=0:break
+            historical[identity]=dict(index=index,best=best)
+            historical_best[token]=best
+        else:
+            candidates.append(dict(mode='historical-accepted-submission-close',accepted=[],closed=[],rejected=[],
+                                   submitted=[token for token,_ in pending],best=current['bestScore'],historical=historical,historicalBest=historical_best))
+    # Entry and capture writers persist 'submitted' only after BattleFinish
+    # returns successfully. A crash/final-snapshot error can leave that accepted
+    # close pending. Confirm participation with both owned reads; this proves
+    # closure, never the missing before/after character-quest counters.
+    submitted = [(token, row) for token, row in relevant if row['state'] == 'submitted']
+    if (len(submitted) == 1 and current.get('counterKnown') is True
+            and current['used'] > 0 and current.get('participatedToday') is True):
+        token, row = submitted[0]
+        if (row['tier'] == current['tier'] and journals._valid_hash(row.get('receiptHash'))
+                and journals._valid_hash(row.get('fingerprint')) and 'responseCode' not in row):
+            candidates.append(dict(mode='accepted-submission-close', accepted=[], closed=[], rejected=[],
+                                   submitted=[token], best=current['bestScore']))
     # A single entered T1 followed by a rejected stale T1 request. Native
     # index1 plus exactly one T1 entry proves that sole entered battle won.
     if current.get('nativeTierIndex') == 1 and current['used'] == current['bestScore'] == 0:
@@ -120,11 +173,11 @@ def _proof(initial, now, rows, evidence=None):
             for group in groups.values():
                 if len(group) != 2:
                     continue
-                (first_token, first), (last_token, last) = group
-                if (first['tier'] == 1 and first['state'] in ('acknowledged', 'uncertain', 'verified')
-                        and journals._valid_hash(first.get('receiptHash')) and 'responseCode' not in first
+                (first_token, first_row), (last_token, last) = group
+                if (first_row['tier'] == 1 and first_row['state'] in ('acknowledged', 'uncertain', 'verified')
+                        and journals._valid_hash(first_row.get('receiptHash')) and 'responseCode' not in first_row
                         and last['state'] in ('uncertain', 'rejected') and last.get('responseCode') == 9
-                        and 'receiptHash' not in last and first.get('fingerprint')):
+                        and 'receiptHash' not in last and first_row.get('fingerprint')):
                     candidates.append(dict(mode='advanced-tier-entry-rejection', accepted=[first_token],
                         closed=[], rejected=[last_token], best=current['bestScore']))
     # Legacy partial-score prefix whose final retreat was omitted from the
@@ -150,11 +203,13 @@ def _proof(initial, now, rows, evidence=None):
                     closed=[closed[0]], rejected=[], best=current['bestScore'], earnedScore=evidence['earnedScore']))
     _require(len(candidates) == 1, 'No unique source-proven closed Coliseum batch can be reconciled')
     proof = candidates[0]
-    selected = set(proof['accepted'] + proof['closed'] + proof['rejected'])
+    proof.setdefault('submitted', [])
+    selected = set(proof['accepted'] + proof['closed'] + proof['rejected'] + proof['submitted'])
     _require(not any(row['state'] in journals._PENDING and token not in selected for token, row in rows.items()),
              'Another uncertain Coliseum entry remains outside the proven batch')
     proof['snapshot'] = dict(event, **{key:current[key] for key in
-        ('tier', 'nativeTierIndex', 'used', 'maxAttempts', 'bestScore', 'bossStatusKnown', 'bossStatusId')})
+        ('tier', 'nativeTierIndex', 'used', 'maxAttempts', 'bestScore', 'bossStatusKnown', 'bossStatusId',
+         'counterKnown', 'participatedToday')})
     proof['rows'] = deepcopy(rows)
     return proof
 
@@ -171,10 +226,15 @@ def begin(session, profile):
         owner = getattr(session, '_smart_snapshot', None)
         _require(isinstance(owner, smart_snapshot.LocalSnapshot) and owner.end_only,
                  'History reconciliation needs its existing owned account snapshots')
-        _require(not getattr(session, '_coliseum_proper_pending', None),
+        _require(not getattr(session, '_coliseum_proper_pending', None)
+                 and not getattr(session, '_coliseum_pending', None)
+                 and not getattr(session, '_coliseum_capture_pending', None),
                  'A live Coliseum run must finish its own snapshot before history reconciliation')
         journal = journals.for_session(session)
         rows = journal._read()
+        report['pendingAttempts'] = [dict(state=row['state'], boss=row['boss'], tier=row['tier'],
+            dayIndex=row['dayIndex'], receiptAvailable=bool(row.get('receiptHash')))
+            for row in rows.values() if row['state'] in journals._PENDING]
         if not any(row['state'] in journals._PENDING for row in rows.values()):
             report['results'].append(dict(activity='Coliseum history', status='no pending entries'))
             return profile, report
@@ -199,7 +259,7 @@ def finalize(session, profile):
     try:
         owner = getattr(session, '_smart_snapshot', None)
         _require(owner is pending['owner'] and owner.revision == pending['revision']
-                 and owner.stats['remoteSnapshots'] == 2,
+                 and owner.stats['remoteSnapshots'] == expected_final_snapshots(owner.stats),
                  'The two owned account snapshots were not completed')
         journal, before = pending['journal'], pending['proof']
         with journals._lock:
@@ -213,10 +273,16 @@ def finalize(session, profile):
                 rows[token].update(savedAccountConfirmed=True, bestScore=before['best'])
             for token in before['rejected']:
                 rows[token].update(state='rejected', savedAccountConfirmed=True)
+            for token in before['submitted']:
+                rows[token].update(state='finished', finishAcknowledged=True,
+                                   savedAccountConfirmed=True, participatedToday=True, bestScore=before.get('historicalBest',{}).get(token,before['best']))
             journal._write(rows)
         report.update(verificationPending=False, savedAccountConfirmed=True,
             acceptedResultsRecovered=len(before['accepted']), retreatsConfirmed=len(before['closed']),
-            entryRejectionsConfirmed=len(before['rejected']))
+            entryRejectionsConfirmed=len(before['rejected']),
+            acceptedSubmissionsRecovered=len(before['submitted']))
+        if before['submitted']:
+            report['characterQuestProgressVerified'] = False
         report['results'][0].update(status='closed battle history verified', savedAccountConfirmed=True)
     except (ValueError, KeyError, TypeError, IndexError) as failure:
         report.update(error=str(failure), verificationPending=False, savedAccountConfirmed=False)

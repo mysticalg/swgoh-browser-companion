@@ -64,12 +64,13 @@ export function mountCantinaBattle({document,renderer,room,rows,units,unlock,con
   if(game||loading||disposed||!canBattle(rows().map(unit)))return;
   void Promise.resolve(unlock(event)).catch(()=>{});
   const ticket=++generation;loading=true;button.textContent='Preparing…';refresh();
+  const guests=rows(),entries=guests.map(unit);
+  if(!canBattle(entries)){loading=false;refresh();return;}
   let bank;
-  try{bank=await loadCombatMotion();}
+  try{bank=await loadCombatMotion(guests.map(row=>row.entry?.modelKey));}
   catch{if(ticket===generation){loading=false;refresh();button.textContent='Retry Cantina Battle';}return;}
   if(disposed||ticket!==generation)return;
   loading=false;refresh();
-  const guests=rows(),entries=guests.map(unit);
   if(!canBattle(entries))return;
   world=room();if(!world?.scene||!world.camera)return;
   onStart();
@@ -125,9 +126,10 @@ export function mountCantinaBattle({document,renderer,room,rows,units,unlock,con
   const a=actors[e.from.index],b=actors[e.to.index];
   if(e.kind==='strike'){
    aim(a,b);a.attack=e.at;a.target=b;a.lunge=reach(a,b);a.delay=e.delay;a.refire=e.refire;
+   a.attackRole=e.role||'basic';
    a.alert=null;a.reacted=true;
    b.alert={at:e.at+.06+Math.random()*.06,source:a};b.reacted=true;
-   effect={a,b,at:e.at,delay:e.delay,impact:null,origin:null};
+   effect={a,b,at:e.at,delay:e.delay,impact:null,origin:null,role:a.attackRole};
    shot.material.color.set(colors[e.from.side]);
    feed.textContent=e.from.name+'  ›  '+e.to.name;
   }else{
@@ -169,7 +171,7 @@ export function mountCantinaBattle({document,renderer,room,rows,units,unlock,con
    const direction=a.target.base.clone().sub(base);direction.y=0;
    anchor.position.addScaledVector(direction.normalize(),a.lunge*advance);
    anchor.updateMatrixWorld(true);
-   if(!motion.attack(progress,a.target.motion.chest()))anchor.rotation.x-=.22*Math.sin(Math.PI*progress);
+   if(!motion.attack(progress,a.target.motion.chest(),a.attackRole||'basic'))anchor.rotation.x-=.22*Math.sin(Math.PI*progress);
   }else if(dead&&hit<.68){
    const progress=hit/.68;
    if(!motion.hit(progress,true))anchor.rotation.x+=progress*1.48;
@@ -270,7 +272,8 @@ export function mountCantinaBattle({document,renderer,room,rows,units,unlock,con
  return {render,stop,refresh,get active(){return Boolean(game);},
   state:()=>game&&({phase:game.phase(),remaining:game.fighters.filter(f=>f.hp&&f.side!==1).length,
    winner:game.winner?sideName(game.winner):null,turn:game.turn,reacted:actors.filter(a=>a.reacted).length,
-   time:game.time,speed:speed.value,impact:game.impact,attack:effect?.a.motion.attackName,
+   time:game.time,speed:speed.value,impact:game.impact,attack:effect?.a.motion.attackNameFor?.(effect.role)||effect?.a.motion.attackName,
+   attackRole:effect?.role,
    cameraMode:framing?.mode??'free',swing:framing?.blend,cameraPosition:cameraPosition(),focus:framing?.focus,rack:framing?.rack,
    attacks:actors.map(a=>a.motion.attackName),scene:world.scene.uuid,camera:(framing?.camera||world.camera).uuid}),
   dispose(){disposed=true;stop();document.removeEventListener('keydown',escape);hud.remove();toolbar.remove();}};

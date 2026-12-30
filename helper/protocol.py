@@ -66,6 +66,13 @@ class Session:
   self.endpoint=endpoint.geturl();self._authid=session['authid'];self._token=session['token'];self._request_token=''
   self.connection_source='linked-client-session';self.saved_session=False
  def rpc(self,service,method,payload=b''):
+  control=getattr(self,'_run_control',None)
+  # A session linked before this feature update can still have its original
+  # class. Use the same checked transport for both types of session.
+  transport=getattr(self,'_rpc',None) or _session_transport.__get__(self)
+  if control is not None:return control.rpc(transport,service,method,payload)
+  return transport(service,method,payload)
+ def _rpc(self,service,method,payload=b''):
   self._last_rpc_updates=[]
   import job_control
   job_control.checkpoint()
@@ -176,6 +183,8 @@ def enrich_profile(self,profile):
   return profile
 
 
+_session_transport=Session._rpc
+
 def native_session(session):
  # Feature updates replace the Session class, but linked accounts retain their
  # original class. Recognize that native class across reloads, including subclasses.
@@ -195,4 +204,8 @@ def finish_snapshot(session,profile):
 # The idle refresh can adopt a newly extended feature registry without
 # restarting existing linked sessions or reading another account snapshot.
 import helper_reload
+if globals().get('_loaded_features'):
+ import importlib
+ importlib.reload(helper_reload)
+_loaded_features=True
 helper_reload.install()

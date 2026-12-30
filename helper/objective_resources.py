@@ -231,3 +231,40 @@ def convert_one(session,payload,progress):
  # Retain all gear and lower signal-data reservations, but produce only one target output.
  trial={k:v for k,v in required.items() if not k.startswith('SCV_') and k!='RM_004'};trial[material]=held.get(material,0)+1
  return scavenger.run(session,trial,progress)
+
+
+def galactic_war_needs(initial,profile):
+ """Remaining shards to seven stars for known GW characters and ships only."""
+ return shipment_shard_needs(initial,profile,{14})
+
+
+def shipment_shard_needs(initial,profile,currencies):
+ """Only known characters/ships below seven stars, sold for selected tokens."""
+ import shop
+ inventory=decode(first(initial,5,b''))
+ units={text(decode(r),2).split(':')[0]:decode(r) for r in inventory.get(1,[])}
+ catalogue={u['base']:u for u in unlocks.UNITS};needed={}
+ for offer in shop.offers(initial,profile):
+  id=offer.get('iconId','')
+  if offer['currency'] not in currencies or offer.get('iconType')!=7 or not id.startswith('unitshard_'):continue
+  base=id.removeprefix('unitshard_');creation=catalogue.get(base)
+  if not creation or creation['type'] not in (1,2):continue
+  stars=first(units.get(base,{}),8)
+  if stars>=7:continue
+  start=stars or creation['stars']
+  quantity=sum(legends.PROMOTION.get(str(i),0) for i in range(start,7))
+  if not stars:quantity+=sum(c.get('minQuantity',0) for c in creation['ingredients'] if c['type']==7 and c['id']==id and c.get('minQuantity')==c.get('maxQuantity'))
+  if quantity>0:needed[id]=quantity
+ return needed
+
+
+def combat_unlock_targets(initial,profile,character_base=None):
+ """Named actors for active character-quest combat, including shard-gated rewards."""
+ import questcombat
+ owned={u['definition'] for u in profile.get('roster',[])};wanted=set()
+ for row in questcombat.conditions(initial,profile):
+  if not row.get('characterQuest') or row.get('remaining',0)<=0 or character_base is not None and row['characterQuest'].get('base')!=character_base:continue
+  wanted.update(row.get('requiredBases') or ([row['base']] if row.get('base') else []))
+  hint=row.get('unlockHint') or {}
+  if hint.get('base'):wanted.add(hint['base'])
+ return wanted-owned

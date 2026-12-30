@@ -44,10 +44,39 @@ def catalogue():
     return deepcopy(_load('coliseum-combat-qualification.json.gz'))
 
 
-def _boss_proof(node):
+def _current_revision(base,node,metadata_version):
+    if metadata_version is None:return base
+    extension=_load('coliseum-'+node.lower()+'-current-qualification.json.gz')
+    if metadata_version==extension['metadataVersion']:
+        shared=_load('coliseum-pirateatst-qualification.json.gz')
+        _require(extension['schema']==1 and extension['boss']==node
+            and extension['baseProofSha256']==_digest(base)
+            and extension['sharedProofSha256']==_digest(shared)
+            and extension['compiledVersion']==base['compiledVersion']
+            and extension['metadataVersion']==shared['metadataVersion']
+            and extension['overchargeCatalogueSha256']==shared['overchargeCatalogueSha256']
+            and extension['segments']==shared['segments']
+            and extension['sharedSourceQualification']==shared['sharedSourceQualification']
+            and all(shared['sharedSourceQualification'].get(key) is True for key in
+                ('eraFullExact','loanedUnitFullExact','ownedMoroffFullExact','skillFullExact',
+                 'loanRecipeThresholdsExact','statConstructionExact','deltaTablesExact','targetingExact','queryEnumsExact'))
+            and all(set(extension['comparisons'][kind])==set(base['compiledChecks'][kind])
+                for kind in ('ability','effect','skill')),
+            'Current '+node+' source comparison is incomplete or differs from its shared inputs')
+        result=dict(base)
+        for key in ('metadataVersion','segments','targetingChecks','targetingSources','deltaTables',
+                    'missionInputs','dailyActionCaps','requiredPolicyAbilityIds','compiledChecks'):
+            result[key]=extension[key]
+        result['currentEffects']=extension['effectOverrides'];result['currentSources']=extension['segments']
+        result['overchargeCatalogueSha256']=extension['overchargeCatalogueSha256']
+        return result
+    return base
+
+
+def _source_boss_proof(node,metadata_version=None):
     base = _load('coliseum-combat-qualification.json.gz')
     if node == 'DRYAX':
-        return base
+        return _current_revision(base,node,metadata_version)
     _require(node in ('TERENTATEK','PIRATEATST'), 'The current boss has no narrow native qualification')
     extension = _load('coliseum-' + node.lower() + '-qualification.json.gz')
     _require(extension['schema'] == 1 and extension['boss'] == node
@@ -71,12 +100,75 @@ def _boss_proof(node):
         result['overchargeCatalogueSha256'] = extension['overchargeCatalogueSha256']
     result['currentEffects'] = extension['effectOverrides']
     result['currentSources'] = extension['segments']
+    return _current_revision(result,node,metadata_version) if node=='TERENTATEK' else result
+
+
+def _continuity_boss_proof(node,metadata_version=None):
+    if metadata_version is None:return _source_boss_proof(node)
+    extension=_load('coliseum-current-source-continuity.json.gz')
+    if metadata_version!=extension.get('metadataVersion'):return _source_boss_proof(node,metadata_version)
+    shared=_load('coliseum-pirateatst-qualification.json.gz')
+    prior=_source_boss_proof(node,extension.get('priorMetadataVersion'))
+    checked=extension.get('bosses',{}).get(node,{})
+    tables=extension.get('sourceTables',{})
+    expected_tables={str(k) for k in (2,3,8,9,10,14,19,20,33,35,56,63,4023,4024,4025,4026)}
+    segment=extension.get('segment');segments=extension.get('segments',{})
+    _require(extension.get('schema')==1 and extension.get('priorMetadataVersion')==prior['metadataVersion']
+        and extension.get('priorSharedProofSha256')==_digest(shared)
+        and checked.get('priorProofSha256')==_digest(prior)
+        and segment in prior['segments'] and set(segments)=={segment}
+        and set(tables)==expected_tables
+        and all(row.get('equal') is True and type(row.get('rows')) is int and row['rows']>0
+            and type(row.get('sha256')) is str and len(row['sha256'])==64 for row in tables.values())
+        and segments[segment].get('sourceGameplaySha256')==_digest(dict(tables=tables,bosses=extension['bosses']))
+        and len(segments[segment].get('sources',[]))==len(shared['segments'][segment]['sources']),
+        'Current Coliseum source continuity differs from its independently compared inputs')
+    comparisons=checked.get('comparisons',{})
+    _require(set(comparisons)=={'units','gear','effects'}
+        and set(comparisons['units'])==set(prior['compiledChecks']['unit'])|set(prior['loanedChecks']['units'])
+        and set(comparisons['gear'])==set(prior['statChecks']['gearData'])
+        and set(comparisons['effects'])==set(prior['compiledChecks']['effect'])
+        and set(checked.get('fullMissions',{}))==set(prior['missionInputs'])-({'DIFF12'} if node in ('TERENTATEK','PIRATEATST') else set()),
+        'Current Coliseum consumed-definition comparison is incomplete')
+    result=dict(prior,metadataVersion=metadata_version,segments=deepcopy(segments),currentSources=deepcopy(segments))
+    result['sourceContinuity']=dict(priorProofSha256=checked['priorProofSha256'],sourceTables=deepcopy(tables))
     return result
 
 
-def boss_catalogue(node):
+def _boss_proof(node,metadata_version=None):
+    prior=_continuity_boss_proof(node,metadata_version)
+    if node!='DRYAX':return prior
+    extension=_load('coliseum-dryax-tier5-qualification.json.gz')
+    if metadata_version not in (None,extension['metadataVersion']):return prior
+    expected=extension['baseProofSha256'] if metadata_version is None else extension['currentProofSha256']
+    _require(extension['schema']==1 and extension['boss']=='DRYAX'
+        and extension['compiledVersion']==prior['compiledVersion'] and _digest(prior)==expected
+        and set(extension['missionInputs'])=={f'DIFF{tier:02d}' for tier in range(5,12)}
+        and set(extension['fullMissions'])==set(extension['missionInputs'])
+        and extension['graphAudit']['issues']==0
+        and set(extension['enemyDefinitions'])=={'PVE_DRYAX:COLISEUM_A_NORMAL_T5_T8','PVE_DRYAX:COLISEUM_B_NORMAL_T5_T8'},
+        'Dryax tier-5 source proof differs from its qualified base')
+    result=deepcopy(prior)
+    result['missionInputs'].update(extension['missionInputs'])
+    result['dailyActionCaps'].update(extension['dailyActionCaps'])
+    for kind,checks in extension['compiledChecks'].items():
+        for identity,digest in checks.items():
+            previous=result['compiledChecks'][kind].get(identity)
+            _require(previous is None or previous==digest,'Dryax tier-5 shared graph input changed: '+identity)
+            result['compiledChecks'][kind][identity]=digest
+    if metadata_version is not None:
+        for identity,row in extension['currentEffects'].items():
+            result.setdefault('currentEffects',{})[identity]=row
+            result['compiledChecks']['effect'][identity]=row['currentSha256']
+        for source in result.get('currentSources',{}).values():
+            source['sourceGameplaySha256']=_digest(dict(base=source['sourceGameplaySha256'],dryaxTier5=_digest(extension)))
+    result['tier5EnemyDefinitions']=deepcopy(extension['enemyDefinitions'])
+    return result
+
+
+def boss_catalogue(node,metadata_version=None):
     """Independent narrow proof; this never asserts executable battle support."""
-    return deepcopy(_boss_proof(node))
+    return deepcopy(_boss_proof(node,metadata_version))
 
 
 def qualified_missions(node):
@@ -112,7 +204,7 @@ def current_data(data, mission, *, metadata_version, segmented_content_version):
     it. The receipt binds the actual current rows used by qualification/runtime.
     """
     node = mission.get('node') if isinstance(mission, Mapping) else None
-    proof = _boss_proof(node)
+    proof = _boss_proof(node,metadata_version)
     _require(metadata_version == proof['metadataVersion']
              and segmented_content_version in proof['segments']
              and mission.get('campaign') == 'ERA' and mission.get('map') == 'COLISEUM'
@@ -124,8 +216,8 @@ def current_data(data, mission, *, metadata_version, segmented_content_version):
     expected = _current_binding(proof, node, metadata_version, segmented_content_version)
     prior = data.get('coliseumCurrentData')
     if not proof.get('currentEffects'):
-        _require(prior is None, 'Another boss current-data binding cannot be reused')
-        return data
+        _require(prior is None or proof.get('currentSources') and prior==expected, 'Another boss current-data binding cannot be reused')
+        return dict(data,coliseumCurrentData=expected) if proof.get('currentSources') else data
     _require(prior is None or prior == expected, 'Current Coliseum override binding changed')
     effects = data.get('effect')
     _require(isinstance(effects, Mapping), 'Current Coliseum effect input is unavailable')
@@ -164,7 +256,7 @@ def owned_prefab(definition_id, data):
 
 def delta_table(identity, *, metadata_version, segmented_content_version, node='DRYAX'):
     """Exact native Int_Float_TableDO values; settings enablement is external."""
-    proof = _boss_proof(node)
+    proof = _boss_proof(node,metadata_version)
     _require(type(metadata_version) is str and metadata_version == proof['metadataVersion']
              and type(segmented_content_version) is str
              and segmented_content_version in proof['segments'],
@@ -342,7 +434,7 @@ def qualify(data, mission, *, metadata_version, segmented_content_version,
     The configuration owner must still bind actual global/account overrides.
     """
     node = mission.get('node') if isinstance(mission, Mapping) else None
-    proof = _boss_proof(node)
+    proof = _boss_proof(node,metadata_version)
     _require(type(metadata_version) is str and metadata_version == proof['metadataVersion'],
              'Live Coliseum metadata version has no narrow native qualification')
     _require(type(segmented_content_version) is str and segmented_content_version in proof['segments'],
@@ -367,7 +459,7 @@ def qualify(data, mission, *, metadata_version, segmented_content_version,
         _require(_same(daily_action_cap, cap), 'Retained daily action cap differs from the audited native cache')
     owned = _party(party, proof)
     _configuration(configuration, identity, source, proof['compiledVersion'], node)
-    if proof.get('currentEffects'):
+    if proof.get('currentEffects') or proof.get('currentSources'):
         _require(data.get('coliseumCurrentData') == _current_binding(proof, node, metadata_version, segmented_content_version),
                  'The current boss requires its executed source-bound effect override')
     cosmetic = _check_rows(data, proof['compiledChecks'], 'Combat', proof=proof)

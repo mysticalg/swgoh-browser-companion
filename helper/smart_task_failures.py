@@ -23,6 +23,7 @@ _READS={('PlayerRpc','GetInitialData'),('AuthRpc','IsSessionActive'),
         ('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),
         ('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 _MISSING=object()
+_READS.add(('GuildRpc','GetGuildRaidStatuses'))
 _SUMMARY=('crystalsSpent','creditsSpent','shipCreditsSpent','shipMaterialsSpent',
           'spent','rewards','conversions','rewardReceipts','unparsedRewardFields')
 

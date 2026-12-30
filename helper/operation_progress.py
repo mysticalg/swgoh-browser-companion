@@ -116,6 +116,19 @@ def observe(value):
  if current and current!=r.get('current'):
   with _lock:r['current']=str(current)[:500]
   _emit('Working: '+str(current))
+  _local.reported_current=(r['id'],getattr(_local,'account_name',None),str(current))
+
+def redundant_progress_echo(message):
+ """Only suppress redundant informational labels, scoped to this worker/account."""
+ r=getattr(_local,'run',None)
+ if r is None:return False
+ account=getattr(_local,'account_name',None);value=str(message)
+ if account and value.startswith('['+account+'] '):value=value[len(account)+3:]
+ working=value.startswith('Working: ')
+ if working:value=value[len('Working: '):]
+ if any(value==f['label'] for f in getattr(_local,'frames',[])):return True
+ return not working and getattr(_local,'reported_current',None)==(r['id'],account,value)
+
 
 def describe(message):
  """Enrich existing transport log calls; accepts method names, never bodies."""

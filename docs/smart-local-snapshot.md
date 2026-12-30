@@ -61,6 +61,15 @@ Its timing agrees with the existing activity catalogue. The owning native
 binary SHA256 is `be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6`.
 This applies the actual state change without an intermediate account read.
 
+Smart's Era and Coliseum selections also check the current Rogue One loaned
+level calendar before optional combat. Its free activation offer requires
+level 20, no active copy of that calendar, and an owned Edrio THREE_STAR
+definition in ROSTERALL. The store planner now admits that exact positive
+owned-definition query. It still excludes unsupported roster queries and
+paid offers. Activation returns the native calendar; its first ready reward
+is claimed in the same two-snapshot Smart pass. Saved native data verifies
+the level gain. Later daily rewards use the same path when ready.
+
 After an accepted action it can also predict refill purchase counts, objective
 claimed flags, energy-claim timestamps, store purchase counts and shipment
 purchased flags. Native updates override these predictions. Quest progress can
@@ -76,8 +85,9 @@ A known daily reset also ends the run. Long local planning does not expire into
 another account download. Free offers with an omitted cooldown are treated as
 consumed for the run; the final read restores their actual availability.
 Historical store records can contain blank or duplicate IDs. Local merges
-preserve unrelated records byte-for-byte and replace only the returned ID;
-missing or duplicate IDs in incoming updates still stop the run. An unsupported
+preserve unrelated records byte-for-byte and replace only the returned ID.
+Missing IDs and conflicting duplicate IDs in incoming updates still stop the
+run. Byte-identical repeated replacements are applied once. An unsupported
 reply records its precise local-merge reason in `snapshotIssue` and the log.
 
 Smart uses its ordinary single-route SIM requests (still up to twenty SIMs per
@@ -115,3 +125,11 @@ No live game mutation is needed for these tests.
 
 Load the changed helper code only when the helper is idle. A running process
 continues using its loaded modules until a helper feature reload or restart.
+
+Native Daily challenge records can omit their own expiry. When the account's
+InitialData22 reset advances across the held native boundary, Smart now treats
+an expiry-free Daily record as renewed only if its exact original ID was type
+Daily in the held catalogue and its target is unchanged. Explicit stale
+expiries, unknown or new IDs, Episode/character quests, currency, inventory
+and owned-unit regressions retain their ordinary checks. The final native
+snapshot displays the new day's actual counters; old actions are not replayed.

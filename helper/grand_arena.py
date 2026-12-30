@@ -54,7 +54,7 @@ def overview(response,player_id,now):
    # or an AWAY squad LOCKED/DEFEATED, proves participation already exists.
    participation_known=bool(own and opponent and defenses and targets) and all(len(zones)==len({z['id'] for z in zones}) and all(z['id'] for z in zones) for zones in (defenses,targets)) and all(z['state']==1 or sum(z['returnedSquadStatuses'].values())==z['count'] for z in targets)
    attacked=any(z['attemptCompleted'] for z in defenses) or any(z['returnedSquadStatuses'].get(str(s),0) for z in targets for s in (2,3))
-   rows.append(dict(participationKnown=participation_known,hasAttacked=attacked if participation_known else None,usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
+   rows.append(dict(score=sum(z['score'] for z in defenses),opponentScore=sum(z['score'] for z in targets),participationKnown=participation_known,hasAttacked=attacked if participation_known else None,usedUnitIds=sorted(used),frozenRoster=frozen,eventId=text(event,1),mapId=text(match,1),matchId=current,round=first(match,5),startsAt=seconds(first(match,15)),opponentId=text(opponent,1),phase=PHASES.get(state,'Unknown'),phaseCode=state,endsAt=ends,joined=bool(first(event,5)),active=active,defenses=defenses,missingDefenses=sum(z['missing'] for z in defenses),targets=targets))
  return rows
 
 def assess_defenses(initial,match):
@@ -156,13 +156,11 @@ def automatic(session,payload,progress):
   result['automaticPhase']='Attack';result['battleLimit']=1
  else:result=dict(results=[],automaticPhase='Attack',battleLimit=1,battles=0,error=None)
  if not result.get('battles') and not result.get('error') and not result.get('admissionChanged'):
-  if match.get('hasAttacked') is False:
-   profile,participation=quests.run(session,profile,maximum=1,progress=progress,participation=True,_fresh_status=fresh)
-   result['results']+=participation['results'];result.update(battles=participation['battles'],error=participation.get('error'))
-   if participation.get('admissionChanged'):result['admissionChanged']=True
-   from rewards import RewardTotals
-   combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(participation);combined.receipts+=previous_receipts;result.update(combined.snapshot())
-  else:result['results'].append(dict(activity='Grand Arena participation',status='already recorded' if match.get('hasAttacked') else 'waiting',reason='Native current-round attack record already exists; no extra participation retreat sent' if match.get('hasAttacked') else 'Native participation state is incomplete; no speculative attack sent'))
+  profile,scoring=quests.run(session,profile,maximum=1,progress=progress,score_only=True,_fresh_status=fresh)
+  result['results']+=scoring['results'];result.update(battles=scoring['battles'],error=scoring.get('error'))
+  if scoring.get('admissionChanged'):result['admissionChanged']=True
+  from rewards import RewardTotals
+  combined=RewardTotals();combined.restore(result);previous_receipts=combined.receipts;combined.restore(scoring);combined.receipts+=previous_receipts;result.update(combined.snapshot())
  result['phaseEvidence']={k:match[k] for k in ('eventId','mapId','matchId','round','startsAt','endsAt','opponentId','phaseCode','joined','active')}
  if not result.get('error') and not result.get('admissionChanged'):
   import objectives,free_rewards

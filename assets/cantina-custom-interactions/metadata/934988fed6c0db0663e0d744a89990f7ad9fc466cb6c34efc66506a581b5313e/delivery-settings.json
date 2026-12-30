@@ -1,0 +1,28 @@
+{
+  "schema": "cantina-dialogue-delivery/v1",
+  "approval": {
+    "approved": true,
+    "date": "2026-12-13",
+    "revision": 3,
+    "conversation": 1,
+    "userInstruction": "Use Conversation 1 voices; do not use time stretching at all",
+    "rejectedConversation": 2,
+    "rejectionReason": "Conversation 2 sounded bad and time-stretched",
+    "scope": "Conversation 1 dialogue and character reference voices, newly synthesized at natural speed. All tempo alterations prohibited."
+  },
+  "generationSettings": {
+    "exaggeration": 0.2,
+    "cfg_weight": 0.15,
+    "temperature": 0.7,
+    "repetition_penalty": 1.2,
+    "min_p": 0.05,
+    "top_p": 1.0
+  },
+  "seed": 41,
+  "locale": "en",
+  "baseTempo": 1,
+  "timeStretchAllowed": false,
+  "playbackRate": 1,
+  "turnGapSeconds": 0.8,
+  "qualityPolicy": "Natural generation timing only. Regenerate or improve references if a line is rushed; never time-stretch, respeed, or alter playback rate. Conversation 2 is excluded."
+}

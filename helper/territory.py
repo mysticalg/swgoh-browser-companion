@@ -5,18 +5,29 @@ from protocol import decode,first,text,field,ALLOWED_METHODS,RpcError,finish_sna
 from operation_log import emit
 from free_rewards import seconds
 from inbox import localize
-from events import UNITS,eligible_unit,fleet_squad
+from events import UNITS,eligible_unit,fleet_squad,legacy_entry
 from rewards import item_name
 with gzip.open(Path(__file__).with_name('territory-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
+with Path(__file__).with_name('territory-map-alignments.json').open(encoding='utf-8') as f:_alignments=json.load(f)
+for _identity,_alignment in _alignments['maps'].items():
+ if _identity in DATA['tb']:DATA['tb'][_identity]['alignment']=_alignment
 ALLOWED_METHODS.update({('TerritoryRpc','GetTerritoryMapStatuses'),('TerritoryRpc','DeployUnits')})
+MIN_TB_PLAYER_LEVEL=65 # Native GameConstants +0xE90, initializer RVA 0x125CD60: 0x41.
 def alignment(meta):return 2 if 'alignment_light' in meta.get('categories',[]) else 3 if 'alignment_dark' in meta.get('categories',[]) else 1
 
+def zone_alignment(definition,zone):
+ parent=definition.get('alignment',1);child=zone.get('alignment',1)
+ if parent not in (1,2,3) or child not in (1,2,3) or parent!=1 and child!=1 and parent!=child:
+  raise ValueError('Conflicting native territory alignment restrictions')
+ return child if child!=1 else parent
+
 def scan(session,modes=('tb','tw')):
- profile=session.account();events=session.rpc('BattleRpc','GetEvents');instances={}
+ profile=session.account();events=session.rpc('BattleRpc','GetEvents');instances={};unlocked=set()
  for raw in events.get(1,[]):
   event=decode(raw)
   for r in event.get(10,[]):
-   instance=decode(r);instances[text(event,1)+':'+text(instance,1)]=instance
+   instance=decode(r);identity=text(event,1)+':'+text(instance,1);instances[identity]=instance
+   if first(event,12,1)==2:unlocked.add(identity)
  maps=[];raw_maps={};unavailable={}
  for mode,kind,key in (('tb',9,1),('tw',8,3)):
   if mode not in modes:continue
@@ -29,7 +40,7 @@ def scan(session,modes=('tb','tw')):
   for raw in response.get(key,[]):
    m=decode(raw);id=text(m,1);definition=DATA[mode].get(text(m,2),{});instance=instances.get(id,{});now=profile['serverTime'];round=first(m,9 if mode=='tb' else 3);end=seconds(first(m,11 if mode=='tb' else 4));joined=bool(first(instance,14));deadline=seconds(first(instance,17))
    available=round>0 and end>now and not first(m,16 if mode=='tb' else 15)
-   if mode=='tb':available=available and bool(first(m,17))
+   if mode=='tb':available=available and bool(first(m,17)) and id in unlocked and profile.get('level',0)>=MIN_TB_PLAYER_LEVEL
    else:available=available and joined and deadline>now and not first(m,12)
    player=decode(first(m,8,b''));used={text(decode(r),1) for r in player.get(2,[]) if text(decode(r),2)}
    snapshot={text(decode(r),14) for r in player.get(3,[])} if mode=='tw' else None
@@ -37,18 +48,21 @@ def scan(session,modes=('tb','tw')):
    for r in inventory.get(1,[]):
     u=decode(r);unitid=text(u,1);base=text(u,2).split(':')[0];meta=UNITS.get(base,{})
     if unitid in used or snapshot is not None and unitid not in snapshot:continue
+    if mode=='tb' and not eligible_unit(u,legacy_entry(session._initial,dict(requirements=[]))['requirements']):continue
     roster.append(dict(id=unitid,base=base,name=item_name('character',base),type=meta.get('type'),alignment=alignment(meta),level=first(u,9),stars=first(u,8)))
    zones=[];raw_zones=m.get(5,[]) if mode=='tb' else decode(first(m,6,b'')).get(2,[])
    for r in raw_zones:
     container=decode(r);zone=decode(first(container,5 if mode=='tb' else 1,b''));zoneid=text(zone,1);meta=definition.get('zones',{}).get(zoneid,{})
     command=first(zone,6,1);state=first(zone,2,1);capacity=first(container,2);count=first(container,4)
     reason=None
-    if not available:reason='Deployment phase is not open or this account is not participating'
+    if mode=='tb' and profile.get('level',0)<MIN_TB_PLAYER_LEVEL:reason='Territory Battles unlocks at player level 65'
+    elif not available:reason='Deployment phase is not open or this account is not participating'
     elif state not in (2,3):reason='Zone is locked or complete'
     elif command==3:reason='Guild officers marked this zone to avoid'
     elif not meta:reason='Zone requirements are not available'
     elif mode=='tw' and count>=capacity:reason='Defense slots are full'
-    zones.append(dict(id=zoneid,name=localize(meta.get('name','')) or zoneid,command={1:'No order',2:'Priority',3:'Avoid'}.get(command,'Unknown'),message=text(zone,5),state=state,score=first(zone,3),combat=meta.get('combat',1),unitType=meta.get('unitType',1),alignment=meta.get('alignment',1),capacity=capacity,count=count,available=not reason,reason=reason))
+    effective_alignment=zone_alignment(definition,meta)
+    zones.append(dict(id=zoneid,name=localize(meta.get('name','')) or zoneid,command={1:'No order',2:'Priority',3:'Avoid'}.get(command,'Unknown'),message=text(zone,5),state=state,score=first(zone,3),combat=meta.get('combat',1),unitType=meta.get('unitType',1),alignment=effective_alignment,capacity=capacity,count=count,available=not reason,reason=reason))
    maps.append(dict(id=id,mode=mode,name=localize(definition.get('name','')) or text(m,2),round=round,endsAt=end,available=available,zones=zones,units=roster))
    raw_maps[id]=(m,definition,used,mode,raw_zones)
  session._territory_scan=raw_maps;session._territory_unavailable=unavailable
@@ -71,7 +85,11 @@ def build_plan(session,payload,snapshot=None):
  for id in selected:
   u=owned[id];base=u['base'];unit_type=UNITS.get(base,{}).get('type');side=alignment(UNITS.get(base,{}))
   if mode=='tb':
-   accepted=(meta.get('unitType')==3 or unit_type==meta.get('combat',1)) and (meta.get('alignment',1)==1 or side==meta['alignment'])
+   if not eligible_unit(raw_units[id],legacy_entry(session._initial,dict(requirements=[]))['requirements']):
+    if payload.get('allAvailable'):continue
+    raise ValueError('A selected unit belongs to the active Era roster and is unavailable for this deployment')
+   required_alignment=zone_alignment(definition,meta)
+   accepted=(meta.get('unitType')==3 or unit_type==meta.get('combat',1)) and (required_alignment==1 or side==required_alignment)
    if payload.get('allAvailable') and not accepted:continue
    if not accepted:raise ValueError('A selected unit does not meet this deployment zone type or alignment')
   elif not eligible_unit(raw_units[id],[rules],commander=UNITS.get(base,{}).get('capital',False)):raise ValueError('A selected unit does not meet this defense requirement')
@@ -120,6 +138,8 @@ def auto_deploy_tb(session,payload,progress):
  """Deploy once per fresh eligible target; never modify Territory War defense."""
  if payload:raise ValueError('Automatic TB deployment does not accept target overrides')
  profile,maps=scan(session,modes=('tb',));results=[];attempted=set();error=None
+ if type(profile.get('level')) is int and profile['level']<MIN_TB_PLAYER_LEVEL:
+  return finish_snapshot(session,profile),dict(results=[dict(activity='Territory Battles deployment',status='skipped',reason='Territory Battles unlocks at player level 65')],running=False,error=None)
  for _ in range(40):
   choices=[]
   for m in maps:
@@ -130,17 +150,13 @@ def auto_deploy_tb(session,payload,progress):
     units=[u['id'] for u in m['units'] if (z['unitType']==3 or u['type']==z['combat']) and (z['alignment']==1 or u['alignment']==z['alignment'])]
     if units:eligible.append((z,units))
    priorities=[item for item in eligible if item[0]['command']=='Priority']
-   if not priorities and len(eligible)>1:
-    # A unique fleet target remains usable even when characters have several
-    # possible zones. Ambiguity is per unit pool, not for the entire map.
-    isolated=[item for item in eligible if not any(set(item[1])&set(other[1]) for other in eligible if other is not item)]
-    if isolated:
-     for z,units in isolated:choices.append((m,z,units))
-    else:results.append(dict(activity=m['name'],status='blocked',reason='Multiple TB targets accept the same undeployed units with no officer priority; set a guild priority to select their deployment target'))
-    continue
    for z,units in priorities or eligible:choices.append((m,z,units))
   if not choices:break
-  m,z,units=sorted(choices,key=lambda item:(item[0]['id'],item[1]['id']))[0];attempted.add((m['id'],z['id']))
+  # No-order zones are an automatic fallback, not a reason to leave the
+  # roster unused. Concentrate on an already-scoring zone; break ties by the
+  # stable native zone ID. A fresh status and officer order are read after
+  # every deployment. Avoid/closed targets never enter choices.
+  m,z,units=sorted(choices,key=lambda item:(item[0]['id'],item[1]['command']!='Priority',-item[1].get('score',0),item[1]['id']))[0];attempted.add((m['id'],z['id']))
   meta=session._territory_scan[m['id']][1]['zones'][z['id']];units=units[:meta.get('maxUnits',2147483647)]
   profile,plan,request=build_plan(session,dict(mapId=m['id'],zoneId=z['id'],unitIds=units),snapshot=(profile,maps))
   emit(f"TB deployment · {plan['zoneName']}: {plan['count']} units · {plan['command']}")

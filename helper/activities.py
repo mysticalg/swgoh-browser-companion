@@ -1,4 +1,4 @@
-import credit_policy
+import credit_policy,inbox
 """Account activity helpers. Mutation functions are invoked only by explicit API actions."""
 import gzip,json,math
 from pathlib import Path
@@ -30,6 +30,7 @@ def sim_options(initial,profile):
   if len(costs)!=1:continue
   cost=costs[0];kind=ENERGY_IDS.get(cost.get('id'));amount=cost.get('minQuantity',0)
   if cost.get('type')!=8 or not kind or amount<=0 or amount!=cost.get('maxQuantity') or balances.get(kind,0)<amount:continue
+  if inbox.mod_drop_node(mission_key(identifier),kind) and not inbox.farm_capacity(initial,profile.get('serverTime',0))[0]:continue
   out.append(dict(mission=m,identifier=first(status,1),energyType=kind,cost=amount,balance=balances[kind]))
  return sorted(out,key=lambda o:(o['balance'],-o['energyType'],o['mission']['map'],o['mission']['mission']),reverse=True)
 def credit_shipments(initial,now):
@@ -102,8 +103,9 @@ def daily_energy_targets(profile):
  # Native daily descriptions specify which energies count at each level.
  return [dict(id=d['id'],remaining=max(0,d['target']-d['current']),types=DAILY_ENERGY_TYPES[d['id']]) for d in profile.get('dailies',[]) if d['id'] in DAILY_ENERGY_TYPES and not d['claimed'] and d['current']<d['target']]
 
-def run_resource_dailies(session,progress=lambda result:None):
- profile=session.account();results=[];credit_budget=30000;sim_verified=False
+def run_resource_dailies(session,progress=lambda result:None,credit_limit=credit_policy.FULL):
+ credit_policy.validate(credit_limit,1)
+ profile=session.account();results=[];credit_spent=0;sim_verified=False
  while remaining(profile,'purchase_shipments')>0:
   options=credit_shipments(session._initial,profile['serverTime'])
   item=next((x for x in options if x['price']<=credit_policy.remaining(credit_limit,profile,1,credit_spent)),None)
@@ -111,8 +113,8 @@ def run_resource_dailies(session,progress=lambda result:None):
   before=remaining(profile,'purchase_shipments');wallet={c['type']:c['quantity'] for c in profile.get('currencies',[])}
   session.rpc('StoreRpc','BuyShipmentItem',field(1,2)+field(2,item['id']));profile=session.account()
   after={c['type']:c['quantity'] for c in profile.get('currencies',[])};debit=wallet.get(1,0)-after.get(1,0);credit_spent+=max(0,debit)
-  advanced=remaining(profile,'purchase_shipments')<before and debit==item['price'] and wallet.get(2,0)==after.get(2,0);results.append(dict(activity='Shipments',status='completed' if advanced else 'unverified',credits=max(0,debit)));progress(results)
-  if not advanced:break
+  advanced=remaining(profile,'purchase_shipments')<before and debit==item['price'] and all(wallet.get(k,0)==after.get(k,0) for k in wallet.keys()|after.keys() if k!=1);results.append(dict(activity='Shipments',status='completed' if advanced else 'unverified',credits=max(0,debit)));progress(results)
+  if not advanced:return profile,results
  for _ in range(150):
   targets=daily_energy_targets(profile)
   if not targets:break
@@ -121,6 +123,10 @@ def run_resource_dailies(session,progress=lambda result:None):
   options=[(o,t) for t in sorted(targets,key=lambda t:t['remaining']) for o in sim_options(session._initial,profile) if o['energyType'] in t['types']]
   if not options:results.append(dict(activity='Energy daily',status='blocked',reason='No affordable cleared mission with a verified energy cost'));break
   o,target=options[0];needed=target['remaining'];count=min(20 if sim_verified else 1,tickets,o['balance']//o['cost'],math.ceil(needed/o['cost']))
+  if o['energyType']==6 and inbox.mod_drop_node(mission_key(decode(o['identifier'])),6):
+   room,reason=inbox.farm_capacity(session._initial,profile.get('serverTime',0),session)
+   if not room:results.append(dict(activity='Energy daily',status='blocked',reason=reason));break
+   count=min(count,room)
   request=field(1,field(1,o['identifier'])+field(2,count))+field(2,1)
   session.rpc('BattleRpc','RedeemGrindTicketsMulti',request);profile=session.account()
   after=next((d for d in profile.get('dailies',[]) if d['id']==target['id']),None)
@@ -131,6 +137,7 @@ def run_resource_dailies(session,progress=lambda result:None):
  return profile,results
 
 def challenge_options(initial,events,now,fleet=False):
+ from events import entry_limit,sim_enabled
  cleared=[]
  for raw in initial.get(62,[]):
   status=decode(raw);identifier=decode(first(status,1,b''));m=MISSIONS.get(mission_key(identifier))
@@ -138,13 +145,15 @@ def challenge_options(initial,events,now,fleet=False):
   if fleet:
    if (m['campaign'],m['map'])!=('SHIP_EVENTS','SHIP'):continue
   elif (m['campaign'],m['map'])!=('EVENTS','CHALLENGES'):continue
+  if not sim_enabled(m) or entry_limit(initial,m,now):continue
   cleared.append((m,first(status,1)))
  out=[]
  for raw in events.get(1,[]):
   event=decode(raw)
+  if not text(event,1) or first(event,12)!=2:continue
   for raw_instance in event.get(10,[]):
    instance=decode(raw_instance)
-   if not active(seconds(first(instance,2)),seconds(first(instance,3)),now):continue
+   if not text(instance,1) or not active(seconds(first(instance,2)),seconds(first(instance,3)),now):continue
    parent=decode(first(instance,7,b''))
    for m,identifier in cleared:
     if all((str(first(parent,n,'')) if n==4 else text(parent,n))==str(m[k]) for n,k in ((1,'campaign'),(2,'map'),(3,'node'),(4,'difficulty'))):
@@ -190,46 +199,10 @@ def run_arena_daily(session):
  return profile,[dict(activity='Fleet Arena',status='completed' if not remaining(profile,'complete_fleet_arena') else 'unverified')]
 
 def run_galactic_war_daily(session):
- profile=session.account()
- if not remaining(profile,'complete_galactic_war'):return profile,[]
- from war import war_quotes,execute
- wars=war_quotes(session._initial,profile['serverTime']);war=next((w for w in wars if w['known'] and not w['invalid']),None);results=[]
- if not war:return profile,[dict(activity='Galactic War daily',status='blocked',reason='No Galactic War is available')]
- if war['complete'] and war['resetAvailable']:
-  profile,result=execute(session,{'warId':war['id']},lambda _:None,'restart');results+=result['results']
-  if result['error']:return profile,results+[dict(activity='Galactic War daily',status='blocked',reason=result['error'])]
-  war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
- if war['simAvailable']:
-  profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
-  if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
- elif remaining(profile,'complete_galactic_war'):
-  # A lower-level account may legitimately lack server SIM eligibility.
-  # Claim existing free chests before selecting its native unlocked opponent.
-  if war['claimableChests']:
-   profile,result=execute(session,{'warId':war['id']},lambda _:None,'claim');results+=result['results']
-   if result['error'] or any(row.get('status')=='unverified' for row in result['results']):
-    raise RuntimeError(result['error'] or 'Galactic War chest claim could not be confirmed')
-   war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
-   if war['complete'] and war['resetAvailable']:
-    profile,result=execute(session,{'warId':war['id']},lambda _:None,'restart');results+=result['results']
-    if result['error'] or any(row.get('status')=='unverified' for row in result['results']):
-     raise RuntimeError(result['error'] or 'Galactic War restart could not be confirmed')
-    war=next(w for w in war_quotes(session._initial,profile['serverTime']) if w['id']==war['id'])
-   if war['simAvailable']:
-    profile,result=execute(session,{'warId':war['id']},lambda _:None,'sim');results+=result['results']
-    if result['error']:results.append(dict(activity='Galactic War daily',status='blocked',reason=result['error']))
-    if remaining(profile,'complete_galactic_war'):
-     results.append(dict(activity='Galactic War daily',status='incomplete',reason='Galactic War daily credit was not returned'))
-    return profile,results
-  from galactic_war_daily import attempt,UnsupportedWarDaily
-  try:profile,result=attempt(session,profile)
-  except UnsupportedWarDaily as error:
-   return profile,results+[dict(activity='Galactic War daily',status='incomplete',reason=str(error))]
-  results+=result['results']
-  if result['error']:raise RuntimeError(result['error'])
-  return profile,results
- if remaining(profile,'complete_galactic_war'):results.append(dict(activity='Galactic War daily',status='incomplete',reason='No eligible remaining simulation or free completed-war restart'))
- return profile,results
+ from war import automatic
+ profile,result=automatic(session,lambda _:None,include_daily=True,daily_only=True)
+ if result['error']:raise RuntimeError(result['error'])
+ return profile,result['results']
 
 def coliseum_plan(initial,now):
  from coliseum_roster import plan

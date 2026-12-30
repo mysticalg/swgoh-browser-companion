@@ -3,20 +3,21 @@ User approval covers selected voice references/settings, not invented canon.
 """
 import argparse,hashlib,json,re,shutil
 from pathlib import Path
+from cantina_dialogue_priority import can_admit
 from cantina_custom_interactions_publish import publish
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 def main(a):
  root=a.root;audio=root/'audio';d=json.loads((a.batch/'audition.json').read_text());checks=json.loads((a.batch/'audio-checks.json').read_text());trans={r['id']:r for r in json.loads((a.batch/'transcription.json').read_text())};base=json.loads((a.base_manifest or audio/'dialogue-audio-manifest.json').read_text());delivery=json.loads((audio/'delivery-settings.json').read_text())
  assert checks['passed'] and delivery['approval']['approved'] is True and d['engine']['settings']==delivery['generationSettings']
  assert d['engine']['postprocess']['tempo']==1 and d['engine']['postprocess']['timeStretch'] is False
- refs={r['speaker']:r['reference']['sourceSha256'] for r in base['entries'] if r.get('kind')=='original-generated-dialogue'}
+ refs={r['speaker']:r['reference']['sourceSha256'] for r in base['entries'] if r.get('kind')=='original-generated-dialogue' and r.get('reference')}
  admitted=[];pending=[];norm=lambda s:re.sub('[^a-z0-9]','',s.lower())
  for row in d['generatedEntries']:
   assert row['reference']['sourceSha256']==refs[row['speaker']] and row['duration']==row['unprocessedDuration'] and not row.get('pacingApplied')
   data=(a.batch/row['file']).read_bytes();assert SHA(data)==row['sha256']
   text=trans[row['id']];assert text['expected']==row['text']
   if not text['exactWordMatch'] or norm(text['expected'])!=norm(text['actual']):pending.append({'id':row['id'],'speaker':row['speaker'],'text':row['text'],'reason':'ASR word mismatch','actual':text['actual']});continue
-  if any(old['status']=='ready' and (old['speaker'],old['text'])==(row['speaker'],row['text']) for old in base['entries']):continue
+  if not can_admit(base['entries']+admitted,row):continue
   target=audio/'generated'/row['file'];target.parent.mkdir(parents=True,exist_ok=True)
   if target.exists():assert target.read_bytes()==data
   else:shutil.copyfile(a.batch/row['file'],target)

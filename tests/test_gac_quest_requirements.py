@@ -24,7 +24,7 @@ class GacQuestRequirementTests(unittest.TestCase):
   self.assertIsNone(row['unitDefinition']);self.assertIn('could not be resolved',blocked_reason(row))
  def test_native_scalar_gac_quests_use_only_admitted_battle_counters(self):
   cases={
-   'Remove Turn Meter 15 times in Grand Arena':'turn_meter_removal',
+   'Remove Turn Meter 15 times in Grand Arena':'delay',
    'Complete the battle after scoring at least 12 critical hits in Grand Arena':'critical_hits',
    'Win after scoring 4 critical hits in a row during ally turns in Grand Arena':'critical_streak',
    'Complete the battle after attacking out of turn 3 or more times in Grand Arena':'out_of_turn',
@@ -34,7 +34,8 @@ class GacQuestRequirementTests(unittest.TestCase):
   for description,effect in cases.items():
    row=native_effect_requirement(description)
    self.assertEqual(row['nativeEffect'],effect,description);self.assertTrue(row['supported'])
- def test_revive_remains_explicitly_unmapped_without_a_native_wire_field(self):
-  self.assertIsNone(native_effect_requirement('Revive an ally 1 time in Grand Arena'))
+ def test_revive_maps_to_native_effect_counter(self):
+  row=native_effect_requirement('Revive an ally 1 time in Grand Arena')
+  self.assertEqual(row['nativeEffect'],'revive');self.assertEqual(row['count'],1)
 
 if __name__=='__main__':unittest.main()

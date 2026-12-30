@@ -13,13 +13,14 @@ importlib.reload(daily_training_recovery)
 
 _state=None
 _lock=None
-_INSTALL_VERSION=13
+_INSTALL_VERSION=14
 RESOURCE_FIELDS=('currencies','energy','energyRefillQuotes','serverTime','dailyResetAt','dailyResetVerified','dailyResetSource','dailyResetQuestIds','dailyResetReason','balanceSyncedAt','balanceRevision','portraitId','level','xp','name','guild','guildId','guildMemberLevel','highestGalacticPower','roster','rosterCount')
 READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerRpc','GetPlayerArenaProfile'),('LeaderboardRpc','GetLeaderboard'),('MatchMakingRpc','FindPlayer'),('TerritoryRpc','GetTerritoryMapStatuses'),('ContentRpc','GetMetadata'),('GameRpc','GetGameData'),('PlayerRpc','GetPlayerProfile')}
 # Native Conquest previews have no inventory receipt or purchase.
 # Dynamic envelope messages still pass through LocalSnapshot.apply_push below.
 READ_ONLY_RPC.add(('ConquestRpc','GetConquestDynamicPreview'))
 READ_ONLY_RPC.update({('GuildRpc','GetGuild'),('GuildRpc','GetGuildInvites'),('AllyListRpc','GetAllyList')})
+READ_ONLY_RPC.add(('GuildRpc','GetGuildRaidStatuses'))
 
 def read_only_rpc(pair,payload=b''):
  if pair in READ_ONLY_RPC:return True
@@ -290,7 +291,13 @@ def install(session_class=None):
   # Read-only lookups do not invalidate an adjacent snapshot. Any mutation,
   # including a failed/uncertain write, forces a fresh server verification.
   pair=tuple(args[:2]);payload=args[2] if len(args)>2 else kwargs.get('payload',b'');read_only=read_only_rpc(pair,payload);local=getattr(self,'_smart_snapshot',None)
-  if local is not None:local.before_rpc(*pair)
+  if local is not None:
+   try:local.before_rpc(*pair)
+   except BaseException as failure:
+    import smart_reset_periods
+    if isinstance(failure,smart_reset_periods.DailyResetReached):
+     failure.rpc_service,failure.rpc_method=pair;failure.rpc_request_sent=False
+    raise
   daily_training_recovery.dispatched(self,pair,payload)
   if not read_only:
    self._account_read_cache=None;self._account_enriched_cache=None

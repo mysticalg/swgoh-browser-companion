@@ -1,0 +1,8 @@
+.smartaltselection {border:1px solid #36576d;border-radius:8px;padding:12px;margin:12px 0;min-width:0;}
+.smartaltselection legend {font-weight:bold;padding:0 6px;}
+.smartaltchoices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;max-height:250px;overflow:auto;margin-top:12px;}
+.smartaltchoices[hidden] {display:none;}
+.smartaltchoices label {display:flex;align-items:flex-start;gap:8px;margin:0;min-width:0;}
+.smartaltchoices span,.smartaltselection p {overflow-wrap:anywhere;}
+.smartaltchoices input {flex:0 0 auto;}
+.smartaltselection select {max-width:100%;}

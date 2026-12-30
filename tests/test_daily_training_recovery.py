@@ -70,7 +70,7 @@ class RecoveryFixture(NativeFixture):
             if self.hidden == 'xp':self.units[base]['xp'] += 1
             if self.mode == 'timeout':raise TimeoutError('Private fixture timeout')
             if self.mode == 'malformed':return {99: [b'Private unknown receipt']}
-            failure = protocol.RpcError(40 if self.mode == '40' else 32)
+            failure = protocol.RpcError(int(self.mode) if self.mode in ('40', '41') else 32)
             failure.rpc_service = service
             failure.rpc_method = 'PromoteUnit' if self.mode == 'wrong-metadata' else method
             raise failure
@@ -134,7 +134,10 @@ class DailyTrainingRecoveryTests(unittest.TestCase):
         _, result = self.run_smart(session)
         self.assert_two(session, result)
         self.assertEqual(session.attempted, list(BASES[:3]))
-        self.assertIn('Three distinct daily training candidates', result['error'])
+        self.assertIsNone(result['error'])
+        self.assertTrue(result['completedWithErrors'])
+        self.assertTrue(result['stageFailures'])
+        self.assertIn('Three distinct daily training candidates', result['details']['Daily objectives first']['error'])
         self.assertEqual(len(result['details']['Daily objectives first']['blockedTrainingCandidates']), 3)
         self.assertEqual(result['snapshotStats']['localUpdates'], 0)
 
@@ -146,7 +149,14 @@ class DailyTrainingRecoveryTests(unittest.TestCase):
                 _, result = self.run_smart(session)
                 self.assert_two(session, result)
                 self.assertEqual(session.attempted, list(BASES[:1]))
-                self.assertIn('No eligible alternative daily training candidate', result['error'])
+                self.assertTrue(result['completedWithErrors'])
+                self.assertTrue(result['stageFailures'])
+                self.assertIn('No eligible alternative daily training candidate', result['details']['Daily objectives first']['error'])
+                if hidden:
+                    self.assertIn('did not match the reconciliation snapshot', result['error'])
+                    self.assertTrue(result['reconciliationNeeded'])
+                else:
+                    self.assertIsNone(result['error'])
                 self.assertEqual(result['snapshotStats']['localUpdates'], 0)
                 if hidden:
                     self.assertTrue(any(row['domain'] == domain and row['field'] == label for row in result['reconciliationIssues']))
@@ -160,8 +170,18 @@ class DailyTrainingRecoveryTests(unittest.TestCase):
         self.assertIn('did not match the reconciliation snapshot', result['error'])
         self.assertTrue(any(row['domain'] == 'inventory' for row in result['reconciliationIssues']))
 
+    def test_code_40_excludes_the_rejected_unit_and_uses_one_distinct_candidate(self):
+        session = RecoveryFixture(mode='40')
+        _, result = self.run_smart(session)
+        self.assert_two(session, result)
+        self.assertEqual(session.attempted, list(BASES[:2]))
+        self.assertEqual(session.daily_current, 1)
+        self.assertIsNone(result['error'])
+        self.assertEqual(result['details']['Daily objectives first']['blockedTrainingCandidates'][0]['serverCode'], 40)
+        self.assertFalse(result['stageFailures'])
+
     def test_malformed_accepted_timeout_wrong_code_and_wrong_metadata_never_fall_back(self):
-        for mode in ('malformed', 'timeout', '40', 'wrong-metadata'):
+        for mode in ('malformed', 'timeout', '41', 'wrong-metadata'):
             with self.subTest(mode=mode):
                 session = RecoveryFixture(mode=mode)
                 _, result = self.run_smart(session)

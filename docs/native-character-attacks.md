@@ -22,6 +22,8 @@ $env:PYTHONPATH='C:\path\to\UnityPy\site-packages'
 C:\Python314\python.exe -B tools/export_native_attacks.py
 ```
 
-The browser runtime is deliberately not wired to this catalogue yet. The
-follow-up integration can resolve `character-models/<manifest entry file>` and
-bind each JSON file to the matching exported GLB.
+Cantina battles now load the catalogue lazily for the characters in the active
+lineup. Each fighter alternates its native `basic` and `special` clips, while
+characters missing one of those roles retain the existing procedural fallback.
+The clips are bound to the matching exported GLB through the model key in the
+roster entry.

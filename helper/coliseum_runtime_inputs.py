@@ -50,7 +50,7 @@ def _fresh(state, squad, mission, data, battle_data):
     _require(isinstance(encounters, list) and len(encounters) == 1 and encounters[0].get('id') == '1',
              'Exactly one captured fresh boss encounter is required')
     opponent_cells = encounters[0].get('cells', [])
-    expected_enemies = enemies.ENCOUNTERS[mission['node']]
+    expected_enemies = (enemies.DRYAX_TIER5 if mission['node']=='DRYAX' and mission['mission'] in {f'DIFF{tier:02d}' for tier in range(5,12)} else enemies.ENCOUNTERS[mission['node']])
     _require(len(opponent_cells) == len(expected_enemies)
              and {cell.get('definition') for cell in opponent_cells} == expected_enemies,
              'The actual enemy set differs from this source-qualified boss')

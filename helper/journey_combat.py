@@ -1609,7 +1609,7 @@ class CombatRuntime:
   # ProcessMitigation13DA49F. PRE_DAMAGE may have installed them just above.
   value=f32(value*self._native_damage_multiplier(stat_attacker,target,e))
   defense=target.stat(8 if dtype==2 else 9);pen=stat_attacker.stat(10 if dtype==2 else 11)
-  value=f32(value*mitigation(dtype,stat_attacker.level,defense,pen,stat_attacker.stat(60)))
+  value=f32(value*mitigation(dtype,stat_attacker.level,defense,pen,stat_attacker.stat(60),combat_type=stat_attacker.combat_type or 1))
   spread=int(f32(value*amount(e,'resultVarianceDecimal')))
   if isinstance(tape,SeededDecisions) and value>0 and not clock.approximately(amount(e,'resultVarianceDecimal'),0):
    if not 0<=spread<1<<30:raise UnsupportedCombat('Native variance range exceeds a positive int32 bound')

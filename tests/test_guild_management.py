@@ -6,7 +6,7 @@ from protocol import field,decode,first,text
 import guild_management as gm
 
 def member(identity,role=None):
- return field(1,identity)+field(2,'Same name')+(field(4,role) if role is not None else b'')
+ return field(1,identity)+field(2,'Same name')+field(3,85)+(field(4,role) if role is not None else b'')
 def native_guild(role=4,enrollment=2,extra=b'',config=b'',name='Test guild',description='Welcome',level=80,profile_extra=b''):
  profile=field(1,'guild')+field(2,name)+field(3,description)+field(7,enrollment)+field(9,3)+field(10,50)+field(13,level)+profile_extra
  if config:profile+=field(27,config)

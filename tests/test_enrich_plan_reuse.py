@@ -78,6 +78,7 @@ class SameEnrichPlanReuse(unittest.TestCase):
             (actions.era_arena, 'status', {}),
             (actions.fleet, 'overview', {}),
             (actions.fleet, 'blueprints', []),
+            (actions.fleet, 'readiness', {}),
             (actions.war, 'war_quotes', []),
             (actions.guild, 'overview', {}),
             (actions.conquest, 'overview', {}),

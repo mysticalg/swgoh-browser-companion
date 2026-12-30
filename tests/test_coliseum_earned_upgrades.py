@@ -15,6 +15,7 @@ import coliseum_journal as journals
 import coliseum_upgrades as upgrades
 import questera
 import smart_snapshot
+import era_overcharge
 from protocol import RpcError, decode, field, first, text
 
 ERA = 'ERA11_ROGUEONE'
@@ -102,6 +103,9 @@ class EarnedAccount(ProperAccount):
 class EarnedUpgradeTests(unittest.TestCase):
     def transport(self, account, *, stopped=False):
         stack = ExitStack()
+        # This fixture isolates earned Era level receipts. Overcharge point
+        # rewards and stat-group requests have their own native fixture suite.
+        stack.enter_context(patch.object(era_overcharge,'run',side_effect=lambda session,payload,progress:(session._smart_snapshot.profile,dict(results=[],error=None,crystalsSpent=0))))
         for name in ('publish', 'publish_projection'):
             stack.enter_context(patch.object(account_updates, name))
         stack.enter_context(patch.object(account_updates, 'operation_scope', return_value='earned-upgrades-fixture'))

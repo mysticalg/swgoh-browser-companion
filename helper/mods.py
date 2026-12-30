@@ -3,7 +3,11 @@
 Wire fields verified against installed SWGoH 0.41.1 ProtoOutput signatures.
 No sale occurs in scan/preview. Credentials and mod snapshots stay in memory.
 """
-import hashlib,json,secrets,time
+import hashlib,json,secrets,time,threading
+# A scoped browser action gets a fresh session. Retain only short-lived
+# candidate fingerprints and a one-use token, one review per account.
+_previews={}
+_preview_lock=threading.RLock()
 from protocol import decode,first,text,field,account_snapshot,finish_snapshot,RpcError
 
 DEFAULTS={'minSpeed':10,'offensePercent':3,'survivalPercent':3,'protectSpecialists':True}
@@ -45,15 +49,22 @@ def inventory(initial):
  if any(not i for i in ids) or len(ids)!=len(set(ids)):raise RuntimeError('Mod inventory has missing or duplicate IDs; selling is disabled.')
  return out
 
-def assess(mod,r):
+def assess(mod,r,*,minimum_level=15):
  reasons=[];status='keep';p=mod['primary'];stats={s['type']:s['value'] for s in mod['secondary']};speed=stats.get(5,0)
  if mod['equipped']:reasons.append('Equipped on '+mod['equipped'])
  if mod['locked']:reasons.append('Locked in the official game')
  if mod['dots']>=6:reasons.append('Six-dot investment protected')
  if not mod['known']:reasons.append('Unknown definition or stat; manual review required')
- if mod['level']<15 or len(mod['secondary'])!=4:reasons.append('Unfinished: levels or secondary stats still have potential')
+ if not minimum_level<=mod['level']<=15 or len(mod['secondary'])!=4:reasons.append('Unfinished: levels or secondary stats still have potential')
  if not 1<=mod['tier']<=5:reasons.append('Unknown tier; manual review required')
  if reasons:return dict(mod,status='protected',reasons=reasons,speed=speed)
+ reasons=quality_reasons(mod,r)
+ if not reasons:status='candidate';reasons=[f'Fully revealed level {mod["level"]}; speed {speed:g} below {r["minSpeed"]:g}; no protected role or strong percentage secondary']
+ return dict(mod,status=status,reasons=reasons,speed=speed)
+
+def quality_reasons(mod,r):
+ """Keep verdicts that can already be made from the visible stats."""
+ p=mod['primary'];stats={s['type']:s['value'] for s in mod['secondary']};speed=stats.get(5,0);reasons=[]
  if p['type']==5:reasons.append('Speed primary')
  if speed>=r['minSpeed'] and speed>0:reasons.append(f'Speed secondary {speed:g} meets the {r["minSpeed"]:g} threshold')
  if speed>0 and mod['tier']<5 and mod['dots']==5:reasons.append('Speed can improve through slicing')
@@ -70,31 +81,36 @@ def assess(mod,r):
   if mod['slot']=='Cross' and p['type'] in (17,18,48):reasons.append('Valuable specialist cross primary')
   if p['type'] in tank and len(tank & stats.keys())>=2:reasons.append('Coherent low-speed survival build')
   if p['type'] in damage and len(damage & stats.keys())>=2:reasons.append('Coherent low-speed damage build')
- if not reasons:status='candidate';reasons=[f'Fully revealed level 15; speed {speed:g} below {r["minSpeed"]:g}; no protected role or strong percentage secondary']
- return dict(mod,status=status,reasons=reasons,speed=speed)
+ return reasons
 
 def fingerprint(mod):return hashlib.sha256(json.dumps(mod,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 
 def preview(session,payload,progress):
- r=rules(payload);profile=account_snapshot(session);mods=[assess(m,r) for m in inventory(session._initial)]
+ r=rules(payload);profile=account_snapshot(session);mods=[assess(m,r,minimum_level=12) for m in inventory(session._initial)]
  token=secrets.token_urlsafe(24);expires=time.time()+300
  session._mod_preview=dict(token=token,expires=expires,ally=profile['allyCode'],rules=r,mods={m['id']:fingerprint(m) for m in mods if m['status']=='candidate'})
+ with _preview_lock:
+  for key,plan in list(_previews.items()):
+   if plan['expires']<time.time():_previews.pop(key,None)
+  _previews[str(profile['allyCode'])]=session._mod_preview
  return finish_snapshot(session,profile),dict(running=False,mods=mods,rules=r,token=token,expiresAt=int(expires),candidateCount=sum(m['status']=='candidate' for m in mods),results=[],note='No mods sold. Select up to 50 reviewed candidates, then confirm. Preview expires in five minutes.')
 
 def sell(session,payload,progress):
- plan=getattr(session,'_mod_preview',None);ids=payload.get('ids')
- if not plan or not secrets.compare_digest(str(payload.get('token','')),plan['token']) or time.time()>plan['expires']:raise ValueError('Preview expired or missing. Review mods again.')
+ ids=payload.get('ids');token=payload.get('token')
  if payload.get('confirm')!='SELL REVIEWED MODS':raise ValueError('Explicit sale confirmation required.')
- if not isinstance(ids,list) or not 1<=len(ids)<=50 or any(not isinstance(i,str) for i in ids) or len(set(ids))!=len(ids) or any(i not in plan['mods'] for i in ids):raise ValueError('Choose 1–50 candidates from this preview.')
- session._mod_preview=None # Consume before any request, including ambiguous failures.
- profile=account_snapshot(session)
- if profile['allyCode']!=plan['ally']:raise ValueError('Account changed. Review mods again.')
- current={m['id']:assess(m,plan['rules']) for m in inventory(session._initial)}
+ profile=account_snapshot(session);key=str(profile['allyCode'])
+ with _preview_lock:
+  plan=_previews.get(key)
+  if not plan or not isinstance(token,str) or not token.isascii() or not secrets.compare_digest(token,plan['token']) or time.time()>plan['expires']:raise ValueError('Preview expired or missing. Review mods again.')
+  if not isinstance(ids,list) or not 1<=len(ids)<=50 or any(not isinstance(i,str) for i in ids) or len(set(ids))!=len(ids) or any(i not in plan['mods'] for i in ids):raise ValueError('Choose 1–50 candidates from this preview.')
+  del _previews[key]
+  session._mod_preview=None # Consume atomically before any sale, even on a timeout.
+ current={m['id']:assess(m,plan['rules'],minimum_level=12) for m in inventory(session._initial)}
  if any(i not in current or current[i]['status']!='candidate' or fingerprint(current[i])!=plan['mods'][i] for i in ids):raise ValueError('A selected mod changed, was equipped/locked, or disappeared. Review mods again.')
  results=[];error=None
  for id in ids:
   # Recheck every item immediately before its single sale request.
-  current={m['id']:assess(m,plan['rules']) for m in inventory(session._initial)}
+  current={m['id']:assess(m,plan['rules'],minimum_level=12) for m in inventory(session._initial)}
   if id not in current or fingerprint(current[id])!=plan['mods'][id]:error='Inventory changed; stopped before the next sale.';break
   try:session.rpc('StatModRpc','SellMod',field(1,id))
   except Exception:

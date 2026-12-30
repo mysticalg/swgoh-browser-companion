@@ -1,5 +1,6 @@
 """Run one selected companion job against each separately saved account."""
 from concurrent.futures import ThreadPoolExecutor,as_completed
+from snapshot_policy import expected_final_snapshots
 import copy
 import re
 import traceback
@@ -101,6 +102,7 @@ def run(path,payload,accounts,progress):
  if len(accounts)>1 and path.startswith('/api/action/'):
   from actions import ACTIONS
   if ACTIONS.get(path.removeprefix('/api/action/'),{}).get('singleAccountOnly'):
+   if path.startswith('/api/action/mods.'):raise ValueError('Select one account to review or sell mods manually.')
    raise ValueError('Select one account explicitly for guild or ally changes.')
  snapshot_owner={'/api/action/smart.run':'Smart Complete','/api/action/coliseum.run':'Coliseum'}.get(path)
  if snapshot_owner:
@@ -108,7 +110,12 @@ def run(path,payload,accounts,progress):
   if any(cls.__module__=='protocol' and cls.__name__=='Session' for cls in Session.__mro__):account_updates.install(Session)
   account_updates.ensure_running_binding();account_updates.pin_smart_batch_display()
  total=0
- if type(payload.get('crystalLimit')) is int:total=max(0,payload['crystalLimit'])
+ if path in ('/api/action/smart.run','/api/action/quests.complete'):
+  # Match the single-account default. A shop sub-limit cannot authorize
+  # crystals for a run whose overall limit was omitted or malformed.
+  total=payload.get('crystalLimit',0)
+  if type(total) is not int or not 0<=total<=100000:raise ValueError('Set a valid per-account crystal limit')
+ elif type(payload.get('crystalLimit')) is int:total=max(0,payload['crystalLimit'])
  elif isinstance(payload.get('limits'),dict):
   value=payload['limits'].get('2',payload['limits'].get(2,0));total=value if type(value) is int else 0
  elif isinstance(payload.get('shopLimits'),dict):
@@ -157,6 +164,11 @@ def run(path,payload,accounts,progress):
     if isinstance(result,dict) and result.get('crystalsSpent') is not None:spent=max(0,result['crystalsSpent'])
     problem=result.get('error') if isinstance(result,dict) else None
     warnings=bool(isinstance(result,dict) and (result.get('completedWithErrors') or result.get('stageFailures') or result.get('warnings')))
+    if isinstance(result,dict) and not problem:
+     if result.get('reconciliationIssues'):problem='Final account verification found differences'
+     elif result.get('accountUnavailable'):problem='Account session unavailable'
+     elif result.get('spendingUncertain'):problem='Spending could not be confirmed'
+     elif result.get('reconciliationNeeded'):problem='Account activity needs reconciliation'
     if spent>total:problem='This account exceeded its own crystal limit; stop and refresh before further actions'
     entry=dict(allyCode=account_id,name=name,portraitId=profile.get('portraitId',''),roster=profile.get('roster',[]),ok=not bool(problem or warnings),completedWithErrors=bool(problem or warnings),current=(f"Needs attention · {problem}" if problem else 'Completed with errors · see task warnings' if warnings else f"Finished · {spent} crystals used" if spent else 'Finished'),crystalsSpent=spent,crystalLimit=total,result=result)
     daily_proof=(result.get('finalDailyProof') or {}) if isinstance(result,dict) else {}
@@ -164,10 +176,33 @@ def run(path,payload,accounts,progress):
         and not result.get('stageFailures') and not result.get('warnings')):
      pending=[row['description'] for row in daily_proof.get('remaining',[]) if 'complete_all_dailies' not in row.get('id','')]
      entry['current']='Dailies remaining · '+('; '.join(pending) or 'Daily reward pickup')
+    deferred=result.get('coliseumDeferred') if isinstance(result,dict) else None
+    if deferred and not problem and not result.get('stageFailures') and not result.get('warnings'):
+     other=[r for r in daily_proof.get('remaining',[]) if not r['id'].startswith('daily_coliseum_battle_') and 'complete_all_dailies' not in r['id']]
+     # The durable continuation now owns the full daily pass. This is waiting,
+     # not completion, even when other daily objectives also remain.
+     resumes_dailies=bool(deferred.get('finishRemainingDailies'))
+     waiting=not bool(other) or resumes_dailies
+     entry.update(coliseumDeferred=deferred,waitingForFreeAttempts=waiting and deferred.get('phase','coliseum')=='coliseum',waitingForDailyResume=resumes_dailies)
+     if waiting:entry.update(current=deferred['reason'],ok=False,completedWithErrors=False)
     if isinstance(result,dict):
      entry.update({k:result[k] for k in ('stageFailures','warnings','accountUnavailable','reconciliationNeeded','spendingUncertain','blockedTasks') if k in result})
-     if result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==2 and spent<=total:
-      entry.update(current='Finished · '+str(len(result['skippedTasks']))+' tasks skipped',finishedWithSkippedTasks=True)
+     if not problem and not result.get('dailyIncomplete') and result.get('finishedScan') and result.get('skippedTasks') and (result.get('snapshotStats') or {}).get('remoteSnapshots')==expected_final_snapshots(result.get('snapshotStats') or {}) and spent<=total:
+      count=len(result['skippedTasks'])
+      entry.update(current=f"Finished with {count} skipped task"+('s' if count!=1 else ''),finishedWithSkippedTasks=True)
+    if isinstance(result,dict) and not problem and not warnings:
+     summary=result.get('questSummary') or {}
+     if summary.get('verified') and summary.get('remaining'):
+      entry['current']=f"Scan finished · {summary['remaining']} quests remaining"
+     elif summary and not summary.get('verified'):
+      entry.update(ok=False,completedWithErrors=True,current='Quest progress unverified')
+     elif path=='/api/action/quests.complete' and not result.get('complete') and result.get('remaining'):
+      entry['current']=f"Scan finished · {len(result['remaining'])} quests remaining"
+    if entry.get('waitingForFreeAttempts') and not problem:entry['current']=deferred['reason']
+    from smart_reset_periods import confirmed_reset_pause
+    if (isinstance(result,dict) and result.get('pausedForDailyReset') and confirmed_reset_pause(result)
+        and not problem and not warnings):
+     entry.update(ok=False,completedWithErrors=False,pausedForDailyReset=True,current='Paused at daily reset · run Smart Complete for the new day')
     if problem:entry['error']=str(problem)[:240]
     return entry
    except job_control.JobCancelled:
@@ -187,7 +222,6 @@ def run(path,payload,accounts,progress):
     operation_log=__import__('operation_log').emit
     operation_log(f'{name}: {message}','warning')
     return dict(allyCode=account_id,name=name,ok=False,current='Failed · '+phase,error=message)
- failures=[]
  # Each account has an independent authenticated Session and full own budget.
  # Start all saved accounts together; don't leave later alts behind a fixed cap.
  with ThreadPoolExecutor(max_workers=len(accounts),thread_name_prefix='swgoh-alt') as pool:
@@ -204,12 +238,21 @@ def run(path,payload,accounts,progress):
    except Exception as failure:
     entry=dict(allyCode=row['allyCode'],name=row.get('name') or 'SWGoH account',ok=False,error=str(failure) if isinstance(failure,(RuntimeError,ValueError)) else 'The account activity could not be confirmed.')
    results[entry['allyCode']]=entry;progress(entry['allyCode'],entry)
-   if not entry.get('ok'):failures.append(entry['name'])
  rows=[results[row['allyCode']] for row in accounts if row['allyCode'] in results]
  spent=sum(row.get('crystalsSpent',0) for row in rows)
- waiting=[row['name'] for row in rows if not row.get('ok') and not row.get('error') and row.get('current','').startswith('Dailies remaining · ')]
- skipped=[row['name'] for row in rows if row.get('finishedWithSkippedTasks')]
- actual_failures=[name for name in failures if name not in waiting and name not in skipped]
- summary=('Some accounts did not finish successfully: '+', '.join(actual_failures)) if actual_failures else ('Completed with skipped tasks: '+', '.join(skipped)) if skipped else None
+ # Labels need not be unique. Classify each result before formatting names.
+ failures=[row for row in rows if not row.get('ok')]
+ waiting=[];deferred_waiting=[];skipped=[];actual_failures=[];reset_paused=[];energy_waiting=[]
+ for row in failures:
+  if row.get('pausedForDailyReset'):reset_paused.append(row['name'])
+  elif row.get('waitingForFreeAttempts'):deferred_waiting.append(row['name'])
+  elif row.get('waitingForDailyResume'):energy_waiting.append(row['name'])
+  elif not row.get('error') and row.get('current','').startswith('Dailies remaining · '):waiting.append(row['name'])
+  elif row.get('finishedWithSkippedTasks'):skipped.append(row['name'])
+  else:actual_failures.append(row['name'])
+ summary='Some accounts did not finish successfully: '+', '.join(actual_failures) if actual_failures else None
+ if skipped:summary=(summary+'; completed with skipped tasks: ' if summary else 'Completed with skipped tasks: ')+', '.join(skipped)
  if waiting:summary=(summary+'; daily objectives remain: ' if summary else 'Daily objectives remain: ')+', '.join(waiting)
- return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),completedWithErrors=bool(failures or spent>total*len(accounts)),dailyIncompleteAccounts=waiting,finishedWithSkippedTasksAccounts=skipped,failedAccounts=actual_failures,error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else summary,running=False)
+ queued_summary='Queued for the next free Coliseum reset: '+', '.join(deferred_waiting) if deferred_waiting else None
+ if energy_waiting:queued_summary=(queued_summary+'; waiting for daily energy: ' if queued_summary else 'Queued for daily energy: ')+', '.join(energy_waiting)
+ return dict(path=path,accounts=rows,crystalLimit=total,totalCrystalLimit=total*len(accounts),budgetMode='per-account',crystalsSpent=spent,parallelLimit=len(accounts),completedWithErrors=bool(waiting or skipped or actual_failures or spent>total*len(accounts)),waitingForFreeAttemptsAccounts=deferred_waiting,waitingForDailyEnergyAccounts=energy_waiting,waitingStatus=queued_summary,dailyResetAccounts=reset_paused,dailyIncompleteAccounts=waiting,finishedWithSkippedTasksAccounts=skipped,failedAccounts=actual_failures,error='Combined account crystal limits were exceeded; stop and refresh before any further actions.' if spent>total*len(accounts) else summary,running=False)
