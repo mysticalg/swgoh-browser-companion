@@ -81,7 +81,7 @@ test('real summary renderer supports 20–40 alts, saved layout controls and one
     import '/companion/multi-account.css';import '/companion/style.css';import '/companion/roster.css';
     import '/companion/statistics.css';import '/companion/inbox.css';import '/companion/cantina-menu-layout.css';
     import '/companion/portrait-reward-gains.css';import '/companion/account-roster.js';
-    import '/companion/accounts-dashboard.css';import '/companion/native-ui-fonts.css';import '/companion/companion-brand.css';
+    import '/companion/accounts-dashboard.css';import '/companion/native-ui-fonts.css';
     import {mountAccountsDashboard} from '/companion/accounts-dashboard.js';
     window.remountDashboard=()=>{window.dashboard?.destroy();window.dashboard=mountAccountsDashboard({dialog:document.querySelector('#accountdialog')});};
     remountDashboard();document.querySelector('#accountdialog').showModal();

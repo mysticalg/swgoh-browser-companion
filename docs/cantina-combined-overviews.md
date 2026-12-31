@@ -47,6 +47,26 @@ installed Unity cache, selecting the revision in the local game manifest.
 Missing artwork uses an existing genuine game icon or character portrait.
 No runtime asset download or generated replacement is needed.
 
+Event cards keep a bounded width of 340px and a 180px media area, including
+categories with only one or two events. Native artwork retains its intrinsic
+width/height and complete aspect ratio within that area; square and portrait
+textures are not stretched into a shared square or cropped. A separate native
+event emblem and mode label make portrait artwork's unused space intentional.
+Image decoding has a stable intrinsic box, loads eagerly inside the modal, and
+falls back to the event's genuine icon/portrait if the image fails to load.
+
+The asset builder supports `--add-missing`, preserving existing verified art.
+Unique case-insensitive native-name matching resolves the mixed-case
+`events_rey_Legend` / `events_kylo_Legend` GameEvent keys to their lowercase
+manifest/cache entries. The new exported Rey, Kylo and Profundity textures keep
+source bundle paths, source texture names, dimensions and output/source hashes.
+
+Status completion checks use the existing `checkmark_complete` sprite from
+`assets/quest-toast-native/manifest.json`; filled/empty tier stars use the
+`unit_atlas` crops in `assets/roster-frames/manifest.json`. Reward chests, mode
+icons, currencies and event emblems use the existing native icon catalogue.
+These decorate current counts and states without changing event progress.
+
 The dialog isolates its header/navigation from global game-layout rules.
 Scores use a combined table with portraits, badges and bars. Narrow viewports
 scroll the table horizontally while keeping the heading and buttons in flow.

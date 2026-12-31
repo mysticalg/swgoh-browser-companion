@@ -40,7 +40,7 @@ The log fits within the current window and reserves 180px for the account pane o
 
 ## Other views and ownership
 
-Overview, Tasks & details and Connection remain explicit views. Task shortcuts still invoke native navigation, and a selected task fills its own bounded workspace. Connection retains the existing sign-in/helper settings. The adapter does not toggle game settings or submit actions. Infinite Dimensions branding remains in the existing headers.
+Overview, Tasks & details and Connection remain explicit views. Task shortcuts still invoke native navigation, and a selected task fills its own bounded workspace. Connection retains the existing sign-in/helper settings. The adapter does not toggle game settings or submit actions.
 
 `renderAltBalances` owns one `.altbalancecardfooter` and one reset timer per card. The dashboard never retains or moves timer nodes, resource rows or account action buttons. Repeated resource updates therefore preserve the renderer's footer lifecycle and the existing account selection handlers.
 
