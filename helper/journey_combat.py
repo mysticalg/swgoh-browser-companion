@@ -1714,7 +1714,7 @@ class CombatRuntime:
   if native_resolution and not isinstance(tape,SeededDecisions):raise UnsupportedCombat('Native scripted outcomes require actual common seeded scheduling')
   no_target_resolution=e['type']==27 and not e.get('target') and not native_resolution
   selected_ally=(tape.selected_ally if isinstance(tape,SeededAbilityDecisions) and not tape.in_triggered and tape.module_owner==owner
-                else _UNKNOWN_SELECTED_ALLY if getattr(tape,'in_triggered',False) else self._selected_ally(owner))
+                else self._selected_ally(owner))
   if isinstance(tape,SeededDecisions) and selected_ally is _UNKNOWN_SELECTED_ALLY and any(t.get('battleSide',1)==2 and (t.get('unitSelect',1)==2 or t.get('excludeSelectedTarget')) for t in e.get('target',[])):raise UnsupportedCombat('Actual native selected-ally controller state is unknown')
   seeded_choice=(len(e.get('target',[]))!=1 and not no_target_resolution) or any(t.get('unitSelect') in (3,5,7,8) for t in e.get('target',[]))
   if seeded_choice:
@@ -2709,17 +2709,29 @@ class CombatRuntime:
   config=self.native_ability_context
   if config is None:raise UnsupportedCombat('Triggered-effect selection/evasion checkpoint requires native character main-controller configuration')
   id=ref['id'];definition=self.data['effect'][id]
-  if any(target.get('unitSelect',1)==2 for target in definition.get('target',[])):raise UnsupportedCombat('Triggered selected-target state is not captured')
+  # ApplyToValidTargets13DE5CB/13DE5D2 reads the affected holder's stored
+  # EnemyTarget258/AllyTarget260, not the parent move's target or event associate.
+  # Known null pointers are valid; an unbound controller remains unknown.
+  retained=self.native_selected_targets
+  if retained is None:
+   if any(target.get('unitSelect',1)==2 or target.get('excludeSelectedTarget') for target in definition.get('target',[])):raise UnsupportedCombat('Triggered selected-target state is not captured')
+   selected_enemy=None;selected_ally=_UNKNOWN_SELECTED_ALLY
+  else:
+   pointers=retained.get(holder.id)
+   if type(pointers) is not dict or set(pointers)!={'enemy','ally'}:raise UnsupportedCombat('Actual triggered holder selected-target fields are required')
+   for side,identity in pointers.items():
+    if identity is not None and (type(identity) is not str or identity not in self.units or (self.units[holder.id].side==self.units[identity].side)!=(side=='ally')):raise UnsupportedCombat('Triggered selected target is outside its actual side')
+   selected_enemy=pointers['enemy'];selected_ally=pointers['ally']
   previous=tape.target_checkpoint;was_triggered=getattr(tape,'in_triggered',False)
   selection_seed=tape.selection(id,holder.id,'triggered')
-  targets=self._native_qualify(id,holder.id,config['main'],None,selection_seed=selection_seed,previous_targets=self._native_previous_targets(context) if any(row.get('unitSelect')==5 for row in definition['target']) else None,selected_ally=_UNKNOWN_SELECTED_ALLY)
+  targets=self._native_qualify(id,holder.id,config['main'],selected_enemy,selection_seed=selection_seed,previous_targets=self._native_previous_targets(context) if any(row.get('unitSelect')==5 for row in definition['target']) else None,selected_ally=selected_ally)
   if 'CONDITIONAL_FILTER' in definition.get('param',[]):targets=[target for target in targets if target==associate]
   tape.target_checkpoint=dict(effect=id,owner=holder.id,targets=targets)
   if isinstance(tape,SeededAbilityDecisions):tape.in_triggered=True
-  self.trace.append(dict(action='native triggered module initialized',effect=id,owner=holder.id,creator=persistent_effect.source,moveType=5,abilityEvasionReplayed=False))
+  self.trace.append(dict(action='native triggered module initialized',effect=id,owner=holder.id,creator=persistent_effect.source,moveType=5,abilityEvasionReplayed=False,selectedEnemy=selected_enemy,selectedAlly=selected_ally if selected_ally is not _UNKNOWN_SELECTED_ALLY else None))
   deaths_before=set(self.deaths)
   try:
-   self._effect(id,holder.id,None,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line,effect_reference=ref,creator_id=persistent_effect.source)
+   self._effect(id,holder.id,selected_enemy,context,ref.get('contextIndex',[]),tape,condition_target=associate,stacking_line=persistent_effect.stacking_line,effect_reference=ref,creator_id=persistent_effect.source)
    if (set(self.deaths)!=deaths_before or any(self.units[unit].health>0 for unit in self.deaths)) and not self._all_pending_deaths_scheduled():raise UnsupportedCombat('Seeded triggered death lifecycle continuation is not implemented')
   finally:
    tape.target_checkpoint=previous

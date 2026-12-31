@@ -69,7 +69,9 @@ def merge_rules(rules):
  return out
 
 def pause_key(quote,feat):return quote['event'],quote['difficulty'],feat['id']
-def stamp(feat,now):return feat['current'],feat['target'],int(now//900),'owned-conquest-criteria-v3-current-path-tags'
+def stamp(feat,now):
+ version='owned-conquest-survivors-v4' if feat.get('description') and condition(feat)['kind']=='unit-survive' else 'owned-conquest-criteria-v3-current-path-tags'
+ return feat['current'],feat['target'],int(now//900),version
 def paused(session,quote,feat,now):return getattr(session,'_conquest_feat_paused',{}).get(pause_key(quote,feat))==stamp(feat,now)
 def pause(session,quote,feat,now):
  values=getattr(session,'_conquest_feat_paused',{});session._conquest_feat_paused=values;values[pause_key(quote,feat)]=stamp(feat,now)

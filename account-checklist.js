@@ -62,7 +62,9 @@ export function mountAccountChecklist(dashboard) {
       const found=saved.has(allyCode);
       const account=known.find(row=>row.allyCode===allyCode)||{name,allyCode};
       title.textContent=hidden?'Account '+(i+1):account.name||name;
-      alias.textContent=hidden||!account.alias?'':' · '+account.alias;alias.hidden=hidden||!found||!account.alias;
+      // Aliases are displayed beside player names only in the all-alts summary.
+      // The settings editor still retains the saved value and any active draft.
+      alias.textContent='';alias.hidden=true;
       const code=item.querySelector('.pc-code');code.textContent=hidden?'':allyCode.match(/.{3}/g).join('-');code.hidden=hidden;
       state.textContent=found?'Saved here':'Needs sign-in';
       item.classList.toggle('saved',found);

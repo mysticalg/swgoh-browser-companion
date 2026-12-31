@@ -1,5 +1,5 @@
 """Needed Arena shards and low-balance bundles, using current unpaid shop stock."""
-import shop,objective_resources
+import shop,objective_resources,era_progression
 from farming import balance
 from protocol import account_snapshot,decode,first,text
 
@@ -7,6 +7,9 @@ LOW_CREDITS=1_000_000
 LOW_SHIP_MATERIALS=100_000
 ARENA=51
 CANTINA=11
+EPISODE=48
+ERA=49
+SHARD_CURRENCIES=frozenset((ARENA,CANTINA,EPISODE,ERA))
 
 
 def resource_stock(initial,profile):
@@ -44,10 +47,18 @@ def run(session,payload,progress):
   details['Low-balance resource bundles']=receipt;results.extend(receipt['results']);error=receipt.get('error')
   for kind,quantity in receipt.get('spent',{}).items():spent[int(kind)]=spent.get(int(kind),0)+quantity
  if not error:
-  needed=objective_resources.shipment_shard_needs(session._initial,profile,{ARENA})
-  if needed and balance(profile,ARENA)>0:
-   profile,receipt=shop.buy(session,dict(limits={str(ARENA):balance(profile,ARENA)}),progress,needs=needed)
-   details['Needed Arena shards and blueprints']=receipt;results.extend(receipt['results']);error=receipt.get('error')
+  needed=era_progression.module_needs(session._initial,profile)
+  keys=[row['key'] for row in shop.offers(session._initial,profile) if row['currency'] in (EPISODE,ERA) and row.get('iconType')==7 and row.get('iconId') in needed]
+  if keys:
+   profile,receipt=shop.buy(session,dict(offerKeys=keys,limits={str(k):balance(profile,k) for k in (EPISODE,ERA)}),progress,needs=needed)
+   details['Needed Era upgrade modules']=receipt;results.extend(receipt['results']);error=receipt.get('error')
+   for kind,quantity in receipt.get('spent',{}).items():spent[int(kind)]=spent.get(int(kind),0)+quantity
+ if not error:
+  needed=objective_resources.shipment_shard_needs(session._initial,profile,SHARD_CURRENCIES)
+  limits={str(k):balance(profile,k) for k in SHARD_CURRENCIES if balance(profile,k)>0}
+  if needed and limits:
+   profile,receipt=shop.buy(session,dict(limits=limits),progress,needs=needed)
+   details['Needed shipment shards and blueprints']=receipt;results.extend(receipt['results']);error=receipt.get('error')
    for kind,quantity in receipt.get('spent',{}).items():spent[int(kind)]=spent.get(int(kind),0)+quantity
  return profile,dict(results=results,details=details,spent=spent,error=error,running=False,crystalsSpent=spent.get(2,0),
   lowBalanceTargets={'credits':LOW_CREDITS,'shipMaterials':LOW_SHIP_MATERIALS},resourceStock=stock)

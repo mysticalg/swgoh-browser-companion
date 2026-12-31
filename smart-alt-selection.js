@@ -1,6 +1,6 @@
 const owners=new WeakMap();
 const code=row=>String(row?.allyCode||'');
-const label=row=>row.alias?`${row.name} · ${row.alias}`:row.name||'Saved account';
+const label=row=>row.name||'Saved account';
 
 export function selectedAltRequest(data,codes,payload){
  const saved=new Set((data.savedAccounts||[]).map(code));

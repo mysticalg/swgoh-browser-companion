@@ -139,7 +139,10 @@ def member_details(session,value,result,progress=lambda _:None):
 def view(session,payload,progress):
  if payload:raise ValueError('Guild management inspection does not accept options.')
  profile=profile_from_initial(session,session._initial);value=read_guild(session)
- return profile,dict(management=member_details(session,value,management(session,value),progress),results=[],running=False,error=None)
+ result=member_details(session,value,management(session,value),progress)
+ import cantina_dashboard
+ cantina_dashboard.note_guild(session,result)
+ return profile,dict(management=result,results=[],running=False,error=None)
 
 def _encode(row):return b''.join(field(tag,value) for tag,values in row.items() for value in values)
 

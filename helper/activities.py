@@ -189,6 +189,11 @@ def run_challenge_dailies(session,progress=lambda result:None):
 def run_arena_daily(session):
  profile=session.account()
  if not remaining(profile,'complete_fleet_arena'):return profile,[]
+ from arena import availability
+ attempts=availability(session._initial,profile)['fleet']
+ if attempts['cooldownUntil'] or not attempts['cooldownKnown'] or not attempts['counterKnown'] or attempts['remaining']==0:
+  return profile,[dict(activity='Fleet Arena',status='waiting',retryAt=attempts['cooldownUntil'] or attempts['resetAt'],
+   reason='Native Fleet Arena cooldown or free-attempt limit prevents entry')]
  from battles import enter_and_retreat
  arena=session.rpc('PlayerRpc','GetPlayerArenaProfile',field(1,text(session._initial,1)))
  fleet=next((decode(raw) for raw in arena.get(5,[]) if first(decode(raw),1)==2),None)

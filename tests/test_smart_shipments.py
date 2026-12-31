@@ -29,6 +29,13 @@ class Account:
   return {1:[field(1,credit)+field(2,debit)]}
 
 class AutomaticShipments(unittest.TestCase):
+ def test_episode_balance_buys_needed_shards_without_spending_crystals(self):
+  account=Account();account.wallet.update({1:2_000_000,19:200_000,51:0,11:0,48:2000})
+  account.rows=[offer('episode',48,'unitshard_NEEDED',15,1500,7)]
+  _,result=self.run_account(account)
+  self.assertIsNone(result['error']);self.assertEqual(account.calls,['episode'])
+  self.assertEqual(account.wallet[48],500);self.assertEqual(account.wallet[2],11)
+
  def test_native_cantina_shipment_wire_resolves_label_currency_and_resource_plan(self):
   preview=field(1,'SHIP_GRIND')+field(2,3)+field(4,42_000)+field(5,42_000)
   cost=field(1,'FORCE_POINT')+field(2,3)+field(4,200)+field(5,200)

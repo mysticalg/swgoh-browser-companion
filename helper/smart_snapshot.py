@@ -1329,6 +1329,30 @@ def report_quests(session,local,profile,result,reconciled):
    status='unverified' if not verified else 'incomplete' if pending else 'finished',reason=reason))
 
 
+def renew_start_snapshot(session):
+ """Refresh an aged, unchanged handoff after read-only pre-action checks.
+
+ Never rebase a changed snapshot or an active mutation owner. This sends
+ one new account read, not a repeat of any preceding game action.
+ """
+ if not native_session(session) or getattr(session,'_smart_snapshot',None) is not None:return False
+ seed=getattr(session,'_smart_start_snapshot',None)
+ if not isinstance(seed,tuple) or len(seed)!=4 or seed[1]!=getattr(session,'_initial',None):return False
+ age=time.monotonic()-seed[2]
+ if not 30<=age:return False
+ code=str(seed[0].get('allyCode') or '').replace('-','');player=text(seed[1],1)
+ if not code or not player:return False
+ from operation_log import emit
+ emit('Refreshing the initial account snapshot after event prechecks')
+ session._smart_start_snapshot=None;session._account_read_cache=None;session._account_enriched_cache=None
+ profile=account_snapshot(session)
+ if str(profile.get('allyCode') or '').replace('-','')!=code or text(session._initial,1)!=player:
+  raise RuntimeError('Account identity changed during the initial snapshot refresh; no Smart action was sent')
+ session._smart_start_snapshot=(copy.deepcopy(profile),copy.deepcopy(session._initial),time.monotonic(),seed[3])
+ session._smart_initial_renewals=getattr(session,'_smart_initial_renewals',0)+1
+ return True
+
+
 def tracked(fn=None,*,end_only=False):
  if fn is None:return lambda callback:tracked(callback,end_only=end_only)
  @functools.wraps(fn)
@@ -1345,8 +1369,12 @@ def tracked(fn=None,*,end_only=False):
    if (not isinstance(seed,tuple) or len(seed)!=4 or not 0<=time.monotonic()-seed[2]<30
        or seed[1]!=getattr(session,'_initial',None)):
     session._smart_snapshot=None
+    if isinstance(seed,tuple) and len(seed)==4 and seed[1]==getattr(session,'_initial',None):
+     raise RuntimeError('The account-loading snapshot expired during pre-action checks; no Smart action was sent')
     raise RuntimeError('The account-loading snapshot changed before Smart Complete; no action was sent')
    local.observe(seed[0]);counts_before=seed[3]
+   renewals=getattr(session,'_smart_initial_renewals',0);session._smart_initial_renewals=0
+   if renewals:local.stats['remoteSnapshots']+=renewals;local.stats['initialRenewalSnapshots']=renewals
   planning_depth=getattr(session,'_account_planning_depth',0)
   if end_only and planning is not None:session._account_planning_depth=planning_depth+1
   session._account_read_cache=None;session._account_enriched_cache=None

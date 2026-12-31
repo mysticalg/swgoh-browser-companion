@@ -22,6 +22,7 @@ with gzip.open(Path(__file__).with_name('relic-targets.json.gz'),'rt',encoding='
 STEPS=['free','quests','dailies','arena','campaigns','events','conquest','relics','farming','shop','raids','ships','galacticWar','coliseum','eraArena','tb','gac','mods','datacrons','manageMods']
 
 import era_overcharge
+import era_progression
 
 def untouched_coliseum_preflight(report):
  """Only a blocked read before any entry, upgrade, refill or uncertain cost."""
@@ -493,7 +494,7 @@ def run(session,payload,progress):
  if not error and (gw_routine or 'shop' in steps) and credit_policy.remaining(limits.get('14',0),profile,14)>0:
   stage('Needed Galactic War shards and blueprints',lambda:shop.buy(session,dict(limits={'14':store_budgets(include_gw=True).get('14',0)}),observe,needs=objective_resources.galactic_war_needs(session._initial,profile)))
  if not error and shipment_routine and not nested_quest_pass:
-  stage('Arena shards and low-balance shipment resources',lambda:smart_shipments.run(session,{},observe))
+  stage('Needed shipment shards and Era materials',lambda:smart_shipments.run(session,{},observe))
  if not error and auto and 'conquest' in steps:
   import conquest_blind
   if conquest_blind.has_work(session._initial):
@@ -512,6 +513,8 @@ def run(session,payload,progress):
   calendar_keys=free_rewards.loaned_era_calendar_keys(session._initial,profile['serverTime'])
   if calendar_keys:
    stage('Loaned Era calendar rewards',lambda:free_rewards.claim_all_free(session,keys=calendar_keys),key='loaned-era-calendar')
+ if not error and auto and any(s in steps for s in ('coliseum','eraArena')) and era_progression.has_work(session._initial,profile):
+  stage('Owned Era upgrades',lambda:era_progression.run(session,{},observe),key='owned-era-upgrades')
  if not error and merrick_routine and merrick_rows(session._initial,profile):
   stage('Merrick ready quest characters',lambda:unlocks.unlock_available(session,observe,bases=objective_resources.combat_unlock_targets(session._initial,profile,'GENERALMERRICK'),credit_limit=upgrade_budget(),ship_limit=ship_budget()))
   if not error:stage('Merrick owned Era upgrades',lambda:questera.run(session,dict(characterBase='GENERALMERRICK'),observe))

@@ -410,8 +410,10 @@ def execute(session,payload,progress,mode):
      def build_criteria(packet):
       value,evidence=conquest_combat.criteria(session._initial,team,selected_feats,row,packet)
       criteria_evidence.extend(evidence);return value
-     use_criteria=any(s['kind'] in ('effect-criteria','disk-assists','challenge-path','mixed-survive','consumable-battle') for s in strategies)
-     profile,response=enter_and_report_win(session,start,10,stars=3,**({'criteria':build_criteria} if use_criteria else {}));totals.receive(response);battles+=1
+     use_criteria=any(s['kind'] in ('effect-criteria','disk-assists','challenge-path','mixed-survive','unit-survive','consumable-battle') for s in strategies)
+     survivor_states=conquest_combat.reported_survivors(session._initial,team) if any(s['kind'] in ('unit-survive','mixed-survive') for s in strategies) else ()
+     if survivor_states:criteria_evidence.append(dict(kind='owned-party-survivors',unitIds=[text(decode(raw),1) for raw in survivor_states],qualification='Exact owned party in the client-reported three-star result; not simulated combat'))
+     profile,response=enter_and_report_win(session,start,10,stars=3,**({'criteria':build_criteria} if use_criteria else {}),**({'player_states':survivor_states} if survivor_states else {}));totals.receive(response);battles+=1
      if active_consumables:profile=conquest_loadout.refresh(session)
     elif row['type']==2:
      refresh_previews(session,q);row=next(r for r in q['frontier'] if r['id']==row['id']);choices=row.get('choices',[])

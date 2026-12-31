@@ -54,6 +54,9 @@ def handle(handler,server):
  # private-service deployment behind its authenticated same-origin gateway.
  if not handler.allowed():return handler.reply({'error':'Invalid host'},403)
  if handler.headers.get('Origin') and not server.trusted(handler.headers.get('Origin')):return handler.reply({'error':'Untrusted origin'},403)
+ if urlparse(handler.path).path=='/api/cantina-dashboard':
+  import cantina_dashboard
+  return handler.reply(cantina_dashboard.public(server.state,server.lock))
  try:
   query=parse_qs(urlparse(handler.path).query)
   return handler.reply(history(int(query.get('after',['0'])[0]),int(query.get('limit',['100'])[0])))
@@ -67,7 +70,7 @@ def install():
  if previous is None:
   previous=handler.do_GET;server._cantina_activity_original_get=previous
  def get(self):
-  if urlparse(self.path).path=='/api/cantina-activity':return handle(self,server)
+  if urlparse(self.path).path in ('/api/cantina-activity','/api/cantina-dashboard'):return handle(self,server)
   return previous(self)
  handler.do_GET=get
 

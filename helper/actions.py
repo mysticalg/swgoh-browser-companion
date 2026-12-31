@@ -19,6 +19,12 @@ importlib.reload(character_quests)
 import rewards
 importlib.reload(rewards)
 import free_rewards
+import battles
+importlib.reload(battles)
+import era_progression
+importlib.reload(era_progression)
+import cantina_dashboard
+importlib.reload(cantina_dashboard)
 import bonus_energy,bonus_energy_watcher
 importlib.reload(bonus_energy)
 importlib.reload(bonus_energy_watcher)
@@ -219,6 +225,7 @@ def war_handler(mode):
 ACTIONS={
  'rewards.bonus-energy':dict(label='Claim available free bonus energy',handler=bonus_energy_watcher.run),
  'era.overcharge':dict(label='Claim Era rewards and apply recommended Overcharge stats',handler=era_overcharge.run,manual=True),
+ 'era.upgrade-owned':dict(label='Upgrade current owned Era units with available dedicated resources',handler=era_progression.run,manual=True),
  'coliseum.recover-retreat':dict(label='Close exact retained Coliseum entry',handler=coliseum_retained_retreat.run,manual=True),
  'coliseum.recover-reset':dict(label='Reconcile retained undispatched reset entry',handler=coliseum_reset_entry.run,manual=True),
  'coliseum.prepare':dict(label='Farm free modules and prepare Moroff for Coliseum',handler=moroff_preparation.run,manual=True),
@@ -274,6 +281,8 @@ ACTIONS={
  'campaigns.scan':dict(label='Inspect native campaign unlocks and star ratings',handler=campaigns.scan),
  'campaigns.sim':dict(label='Simulate selected cleared campaign mission',handler=campaigns.simulate,manual=True,singleAccountOnly=True),
  'arena.run':dict(label='Complete free Squad and Fleet Arena battles',handler=arena.run),
+ 'arena.inspect-attempts':dict(label='Inspect Arena free attempts and saved squads',handler=arena.inspect_attempts,manual=True),
+ 'activities.inspect-current':dict(label='Refresh native event, Arena and guild overview',handler=cantina_dashboard.refresh,manual=True),
  'quests.run':dict(label='Claim completed quests and achievements',handler=objectives.run),
  'upgrades.run':dict(label='Upgrade selected Legend prerequisites',handler=upgrades.run),
  'smart.run':dict(label='Smart complete supported account activities',handler=smart.run),
@@ -356,6 +365,7 @@ def execute(id,session,payload,progress):
   if preparation and preparation[1].get('error'):return preparation
   cleared=event_first_clears.before_action(session,payload,report) if id=='smart.run' else None
   if cleared and cleared[1].get('error'):return cleared
+  if id=='smart.run':smart_snapshot.renew_start_snapshot(session)
   value=ACTIONS[id]['handler'](session,payload,report)
   after=tutorials.after_action(session,value[1]) if id in ('smart.run','quests.complete','quests.combat','campaigns.run') else None
   if after:

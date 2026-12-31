@@ -138,15 +138,62 @@ class ColiseumAllyAssists(unittest.TestCase):
                    and row.get('effect') == 'fixture-selected-query-ally')
         self.assertEqual(row['targets'], ['caller'])
 
-    def test_seeded_triggered_selected_target_remains_guarded_despite_retained_capture(self):
+    def test_seeded_triggered_selected_target_uses_affected_holders_retained_capture(self):
         runtime = AssistRuntime().runtime()
         self.query_basic(runtime)
         runtime.native_selected_targets['assistant'] = dict(enemy='enemy', ally='caller')
         tape = combat.SeededAbilityDecisions(runtime.native_rng, runtime.trace)
+        context = []
+        runtime._seeded_triggered_child(dict(id='fixture-selected-query-ally'), runtime.units['assistant'],
+            combat.Persistent('native-parent', set(), source='caller'), 'enemy', context, tape, 'assistant')
+        self.assertEqual(list(context[-1]), ['caller'])
+        self.assertEqual(runtime.native_selected_targets['assistant'], dict(enemy='enemy', ally='caller'))
+        self.assertIsNone(tape.target_checkpoint)
+
+    def test_triggered_selected_target_without_controller_capture_still_fails_before_rng(self):
+        runtime = AssistRuntime().runtime()
+        self.query_basic(runtime)
+        runtime.native_selected_targets = None
+        tape = combat.SeededAbilityDecisions(runtime.native_rng, runtime.trace)
         before = self.snapshot(runtime)
         with self.assertRaisesRegex(combat.UnsupportedCombat, 'Triggered selected-target state is not captured'):
             runtime._seeded_triggered_child(dict(id='fixture-selected-query-ally'), runtime.units['assistant'],
-                combat.Persistent('native-parent', set(), source='caller'), None, [], tape, None)
+                combat.Persistent('native-parent', set(), source='caller'), 'enemy', [], tape, 'caller')
+        self.assertEqual(self.snapshot(runtime), before)
+
+    def test_triggered_target_side_matrix_uses_holder_pointers_not_parent_or_associate(self):
+        for suffix, expected in [('ally', ['caller']), ('enemy', ['enemy']),
+                                 ('both', ['enemy']), ('except-ally', ['assistant'])]:
+            runtime = AssistRuntime().runtime()
+            self.query_basic(runtime)
+            runtime.native_selected_targets['assistant'] = dict(enemy='enemy', ally='caller')
+            tape = combat.SeededAbilityDecisions(runtime.native_rng, runtime.trace)
+            context = []
+            runtime._seeded_triggered_child(dict(id='fixture-selected-query-' + suffix), runtime.units['assistant'],
+                combat.Persistent('native-parent', set(), source='caller'), 'assistant', context, tape, 'assistant')
+            self.assertEqual(list(context[-1]), expected)
+            self.assertEqual(len([r for r in runtime.trace if r.get('kind') == 'moduleSelectionRoll']), 1)
+            self.assertFalse(any(r.get('kind') == 'evasionRoll' for r in runtime.trace))
+
+    def test_triggered_known_null_selection_does_not_guess_creator_or_event_target(self):
+        runtime = AssistRuntime().runtime()
+        self.query_basic(runtime)
+        tape = combat.SeededAbilityDecisions(runtime.native_rng, runtime.trace)
+        context = []
+        runtime._seeded_triggered_child(dict(id='fixture-selected-query-ally'), runtime.units['assistant'],
+            combat.Persistent('native-parent', set(), source='caller'), 'enemy', context, tape, 'caller')
+        self.assertEqual(context, [{}])
+        self.assertEqual(len([r for r in runtime.trace if r.get('kind') == 'moduleSelectionRoll']), 1)
+
+    def test_triggered_invalid_retained_selection_stops_before_rng(self):
+        runtime = AssistRuntime().runtime()
+        self.query_basic(runtime)
+        runtime.native_selected_targets['assistant']['ally'] = 'enemy'
+        tape = combat.SeededAbilityDecisions(runtime.native_rng, runtime.trace)
+        before = self.snapshot(runtime)
+        with self.assertRaisesRegex(combat.UnsupportedCombat, 'Triggered selected target is outside its actual side'):
+            runtime._seeded_triggered_child(dict(id='fixture-selected-query-ally'), runtime.units['assistant'],
+                combat.Persistent('native-parent', set(), source='caller'), 'enemy', [], tape, 'caller')
         self.assertEqual(self.snapshot(runtime), before)
 
     def test_invalid_assistant_ally_rolls_back_parent_quotas_rng_and_retained_targets(self):

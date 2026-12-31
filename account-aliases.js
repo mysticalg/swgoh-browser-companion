@@ -1,10 +1,11 @@
 import {privacyEnabled} from './privacy-mode.js';
 
 const mounted=new WeakMap();
-export const accountLabel=account=>{
+export const accountLabel=(account,{alias:showAlias=false}={})=>{
  const name=account?.name||'SWGoH account',alias=typeof account?.alias==='string'?account.alias.trim():'';
- return alias&&alias!==name?`${name} · ${alias}`:name;
+ return showAlias&&alias&&alias!==name?`${name} · ${alias}`:name;
 };
+export const summaryAccountLabel=account=>accountLabel(account,{alias:true});
 
 /** This owner survives resource polling and keeps an in-progress edit intact. */
 export function mountAccountAliasEditor(parent,options){

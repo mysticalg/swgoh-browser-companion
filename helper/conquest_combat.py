@@ -127,6 +127,25 @@ def target_matches(target,candidate,owner):
   if (row['categoryId'] in tags)==bool(row.get('exclude')):return False
  return True
 
+def reported_survivors(initial,squad):
+ """Exact owned party for the existing declared three-star outcome, not a simulation.
+
+ BattleState.player_state6/player_squad_state7 are independent of criteria
+ statistics. Omitting them cannot establish a named surviving unit.
+ """
+ owned={u['id']:u for u in roster(initial)};cells=[decode(raw) for raw in decode(squad).get(1,[])]
+ if not 1<=len(cells)<=5:raise ValueError('Conquest survivor report requires 1–5 owned characters')
+ rows=[];seen=set();slots=set()
+ for cell in cells:
+  identity=text(cell,1);base=text(cell,2).split(':')[0];unit=owned.get(identity);slot=first(cell,3)
+  if not unit or unit['base']!=base or identity in seen or slot in slots or not 0<=slot<5:raise ValueError('Conquest survivor report differs from the exact owned squad')
+  seen.add(identity);slots.add(slot)
+  # These percentages declare the requested route's surviving party. Exact
+  # damage/HP/turn statistics are not inferred from entry data or fabricated.
+  rows.append(field(1,identity)+field(5,'100')+field(9,'100')+field(10,'0')+field(12,0)+field(15,1))
+ return tuple(rows)
+
+
 def criteria(initial,squad,feats,node,battle_data):
  cells=[decode(r) for r in decode(squad).get(1,[])];owned={u['id']:u for u in roster(initial)}
  party=[]

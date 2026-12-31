@@ -123,6 +123,8 @@ def publish(session,profile,*,confirmation='snapshot'):
   profile.update(pendingReconciliation=False,snapshotSource='account-snapshot')
   import bonus_energy_watcher
   bonus_energy_watcher.note_snapshot(session,profile)
+  import cantina_dashboard
+  cantina_dashboard.note_snapshot(session,profile)
  # A validated refill response updates only energy, currencies and refill caps.
  # Its profile already carries the unchanged roster/GP/quest/unlock evidence.
  # Recalculating every character's power and all objectives here delayed the
@@ -327,6 +329,8 @@ def install(session_class=None):
    local.apply(*pair,payload,response)
   elif local is not None and read_only:
    local.apply_push()
+  import cantina_dashboard
+  cantina_dashboard.capture_reply(self,pair,payload,response)
   return response
 
  @functools.wraps(original_account)
