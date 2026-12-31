@@ -14,13 +14,14 @@ test('dashboard navigation maps existing shortcuts without substituting action e
   assert.equal(dashboardTaskTarget('Unknown action'),null);
 });
 
-test('cached seven-account dashboard fits desktop viewports and preserves native workflows', {timeout:180000},async t=>{
+test('cached seven-account dashboard uses natural card heights and preserves native workflows', {timeout:180000},async t=>{
   const root=fileURLToPath(new URL('../',import.meta.url));
-  const output=new URL('../work/dashboard-qa/',import.meta.url);await fs.mkdir(output,{recursive:true});
+  const output=new URL('../work/dashboard-qa/',import.meta.url);
   // Cache is private local QA input, never an account operation or committed test fixture.
   let cached;
   try{cached=JSON.parse(await fs.readFile(new URL('../work/post-load-cached-status.json',import.meta.url),'utf8'));}
   catch(error){if(error.code==='ENOENT'){t.skip('Private cached status is required for the full real-renderer browser fixture');return;}throw error;}
+  await fs.mkdir(output,{recursive:true});
   cached.nonce='fixture-only';cached.busy=false;
   cached.linkStatus={running:false,ok:true,queued:true,name:'HandoCumriseian',allyCode:'214545447',message:'Linked HandoCumriseian; the current run keeps its fixed queue. This account will join the next run.'};
   cached.operationProgress={running:false,percent:65.9,elapsedSeconds:2640,etaSeconds:1364,requests:810,stage:{completed:13,total:20},path:['Daily objectives']};
@@ -70,6 +71,11 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
     const before=await page.evaluate(()=>({dialogClient:accountdialog.clientHeight,dialogScroll:accountdialog.scrollHeight}));
     await page.evaluate(()=>mountDashboard());
     await page.waitForSelector('#accountdialog.accounts-dashboard');
+    // This cached compatibility case intentionally displays every currency;
+    // the default Key balances mode is covered by the synthetic 20/40-alt test.
+    await page.locator('.accounts-summary-settings summary').click();
+    await page.getByLabel('Summary balances',{exact:true}).selectOption('all');
+    await page.locator('.accounts-summary-settings summary').click();
     await page.evaluate(()=>document.fonts.ready);
     assert.ok(!(await page.locator('#accountstatus').textContent()).includes('Linked HandoCumriseian'));
     assert.equal(await page.locator('.accounts-dashboard-runmetrics #operationpercent').textContent(),'Run 65.9%');
@@ -89,7 +95,7 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
           document:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,scrollHeight:document.documentElement.scrollHeight,clientHeight:document.documentElement.clientHeight},
           dialog:{...box(d),scrollHeight:d.scrollHeight,clientHeight:d.clientHeight,scrollWidth:d.scrollWidth,clientWidth:d.clientWidth},
           metrics:{...box(document.querySelector('#operationmetrics')),font:getComputedStyle(document.querySelector('#operationmetrics')).fontFamily,bodyFont:getComputedStyle(document.body).fontFamily,progress:getComputedStyle(document.querySelector('#operationprogress')).display},
-          cards:[...document.querySelectorAll('.altbalancecard')].map(card=>({...box(card),body:box(card.querySelector('.altbalancecardbody'))})),
+          cards:[...document.querySelectorAll('.altbalancecard')].map(card=>({...box(card),body:box(card.querySelector('.altbalancecardbody')),bodyOverflow:getComputedStyle(card.querySelector('.altbalancecardbody')).overflowY})),
           resources:[...document.querySelectorAll('.altbalancemoney .balancevalue')].map(node=>({text:node.textContent,...box(node),cell:box(node.parentElement),ellipsis:getComputedStyle(node).textOverflow})),
           columns:getComputedStyle(document.querySelector('.altbalancemoney')).gridTemplateColumns,
           extraCurrenciesVisible:[...document.querySelectorAll('.altbalanceextra>span')].filter(n=>n.checkVisibility()).length,
@@ -105,7 +111,7 @@ test('cached seven-account dashboard fits desktop viewports and preserves native
       assert.equal(report.resources.length,21);assert.equal(report.columns.split(' ').length,3);
       assert.ok(report.extraCurrenciesVisible>0);
       for(const value of report.resources){assert.notEqual(value.ellipsis,'ellipsis');assert.ok(!value.text.includes('…'));assert.ok(value.right<=value.cell.right+1);}
-      if(viewport.width>=980)for(const card of report.cards){assert.ok(card.y>=report.dialog.y&&card.bottom<=report.dialog.bottom,JSON.stringify(report));assert.ok(card.body.height>=70,JSON.stringify(card));}
+      for(const card of report.cards){assert.equal(card.bodyOverflow,'visible');assert.ok(card.body.height>=70,JSON.stringify(card));}
       for(const button of report.buttons)assert.ok(button.uncovered&&button.right<=report.dialog.right+1&&button.bottom<=report.dialog.bottom,JSON.stringify(button));
       await page.screenshot({path:fileURLToPath(new URL(`after-${viewport.width}x${viewport.height}.png`,output))});reports.push(report);
     }

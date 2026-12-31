@@ -1,59 +1,55 @@
-# Compact Accounts dashboard
+# Accounts dashboard
 
-New-file layout adapter for the current companion. It borrows existing nodes, preserves their listeners and renderer-owned `hidden` flags, and performs no requests or game operations. Account polling, sequential gain notices, authoritative quantities and operation-log rendering stay with their existing owners.
+The layout adapter borrows existing controls and preserves their listeners and renderer-owned hidden flags. Account polling, confirmed balances, portraits, account names and aliases, gain notices, selection, Inspect and operation-log rendering retain their existing owners. Changing the layout makes no helper requests or game operations.
 
-## Owner integration
-
-In the primary-owned entry module, after the existing account imports:
+## Integration
 
 ```js
 import {mountAccountsDashboard} from './accounts-dashboard.js';
-import './accounts-dashboard.css'; // after roster.css and multi-account.css
-const accountsDashboard = mountAccountsDashboard({
-  dialog: document.querySelector('#accountdialog'),
-});
+import './accounts-dashboard.css';
+const dashboard = mountAccountsDashboard({dialog: document.querySelector('#accountdialog')});
 ```
 
-Call once after the document exists. It supports mounting before or after the first confirmed status: a local MutationObserver adopts late-created view controls/log nodes and tags newly rendered panels. It does not poll or emit account actions. It waits for `simplifyCompanion` to finish its settings wrapper before borrowing Refresh account. Mount is idempotent; `destroy()` restores moved controls to comment-marked original positions and removes adapter attributes/buttons. `refresh()` is also available for explicit owner coordination.
+Import the stylesheet after `roster.css` and `multi-account.css`. Mount is idempotent and can precede the first account response. The MutationObserver adopts controls and cards added by later confirmed account updates. `refresh()` supports explicit owner coordination. `destroy()` restores borrowed controls, original attributes and column styling, removes layout controls and disconnects listeners/observers.
 
-## Layout and behavior
+## Summary layout
 
-- The modal uses the viewport, with shared account scope/Refresh, explicit **Overview**, **Tasks & details**, and **Connection** navigation, and compact Smart complete/Quests navigation shortcuts.
-- Overview keeps the seven account cards in four desktop columns and two rows. Headers use their own width; no Inspect column is reserved beneath them. The money and energy rows retain **three resource columns**, full values, thousands separators supplied by the renderer, and wrap rather than truncate.
-- Main credits/crystals/ship materials plus energy remain in the overview. All currencies and daily-reset details stay expanded inside each card's bounded scroll area; no resource dropdown is required.
-- Tasks retain the native shortcut handlers, source hidden/scoped state, filters, forms, settings and action buttons. One selected task fills a bounded internal workspace; the native tabs are still mounted. Long quest/roster/inventory lists scroll there. Changing dashboard views does not toggle a game option or run an action.
-- Connection keeps the existing connection/helper settings and detailed group-run report in a separate, explicit internal panel.
-- The existing log is in a bounded footer with its filters, cancellation, clear and collapse controls. The old fixed log resize grip is suppressed inside this dashboard; the footer has responsive bounds and Collapse remains supported.
-- At narrower widths the account area scrolls internally. Mobile deliberately shows a subset of cards at once; it does not claim to fit seven readable cards simultaneously.
+Open **Layout settings** beside the saved-account summary heading. Settings are saved on this browser under `swgoh:accounts-summary-layout:v1`; missing, malformed or unavailable local storage uses the defaults below.
 
-## Ownership
+| Setting | Choices | Default |
+| --- | --- | --- |
+| Layout | Grid, List | Grid |
+| Columns | Auto, 2-6 | Auto |
+| Density | Compact, Comfortable | Compact |
+| Balances | Key balances, All balances | Key balances |
+| Log position | Bottom, Side on wide screens | Bottom |
 
-Only `accounts-dashboard.js`, `accounts-dashboard.css`, `tests/accounts-dashboard.browser.test.js` and this document are intended source changes. Primary integration is a small import/mount patch owned by the primary worker. No main, roster, helper, existing CSS, manifest, remote checkout or publication paths are edited here.
+Auto uses the available account-pane width, up to six readable columns. A requested column count is a maximum: the grid reduces it when the pane is narrower. Compact cards require at least 260px per column, comfortable cards 340px; very narrow screens use one column. List mode uses one account per row and stacks its sections on narrow screens. The columns selector is disabled while List is active, retaining the chosen grid preference.
 
-## QA
+Cards and their resource bodies have natural height and do not scroll internally. The account pane provides one summary scroll surface. No account count is hard-coded; newly linked accounts use the same settings when the native renderer adds them.
 
-The flow under test is: cached seven-account Overview → native Quests/Smart complete tabs → Connection → Inspect account → All alts; full numeric resource values and the same native control nodes/listeners survive each transition. The browser fixture runs the real current `account-roster.js`, `simplifyCompanion`, task renderers and log renderer. Every helper GET is mocked from private local cached status; non-GET requests are blocked before networking.
+Key balances shows credits, crystals, ship building materials and every available energy balance. All balances also shows the remaining currencies in the same card, expanding its height rather than adding a nested scrollbar. Native account status and warnings can wrap fully. Player names remain next to their aliases in the summary, genuine portraits remain unchanged, and Inspect opens the full account.
 
-Run `node --test tests/accounts-dashboard.browser.test.js`. Browser plugin is not available; validation uses installed Playwright with Edge. Private screenshot/geometry output is written to `work/dashboard-qa/` and is not part of the source handoff. The browser test requires `work/post-load-cached-status.json`; skip or supply a suitable local cache on a new checkout. Final results are recorded in the owner handoff after the run.
+The log defaults to the bottom in the all-account summary, preserving the full width for accounts. Side places it on the right only at desktop widths of at least 1500px and heights of at least 850px; smaller windows retain the footer. The existing log Collapse button, filters, cancellation and clear controls keep their native behavior. The log's own scroll surface is independent of the account summary.
 
-### Verified layout decisions
+Drag the divider above Live output to change the bottom log's height. Focus the divider and use Up/Down for 24px steps, Home/End for its current limits, or double-click for Auto. Layout settings also provides a Bottom log height slider, pixel input and Auto height reset. The chosen pixel height is saved separately under `swgoh:accounts-summary-log-height:v1`, preserving the five summary preferences. Collapse keeps its compact 42px state; Expand restores the chosen expanded height.
 
-The header uses a single desktop line for title/status, retaining the full status in its live region. Setup actions stay in Connection; refresh, account scope, privacy and the main navigation remain together. At 980×620 and 1280×720, the account grid uses four columns/two rows with a bounded footer log. At 1920×1080, the account grid uses two columns/four rows with a full-height live-output panel on the right, using the extra width for useful log history. Mobile uses one internally scrolling card column with three resource columns per card.
+The pixel input retains its focused draft through account polling and timer updates. Blur or Enter commits the value against the current window bounds; an empty committed value restores Auto.
 
-All resource rows remain expanded; shorter laptop cards scroll their own contents without moving the desktop dashboard. Task state uses one compact summary line plus its existing full native tooltip. Main balances remain 12px; narrow energy/cap values use 11px so confirmed current/maximum numbers fit their three columns. Portrait notices use the existing queue and icons/amounts; their short float is kept inside the portrait header bounds to avoid clipping by the dashboard's internal scrolling surface, with a static readable reduced-motion state.
+The log fits within the current window and reserves 180px for the account pane on desktop, or 140px on mobile when space allows. A smaller window clamps the displayed height without overwriting the saved preference, so returning to a larger window restores it. Bottom logs resize in Overview, Tasks and Connection; a wide side log continues to use its full pane height. The dashboard divider owns only dashboard geometry; the original standalone log handle and its saved-height key remain unchanged.
 
-### Verification evidence
+## Other views and ownership
 
-`node --test tests/accounts-dashboard.browser.test.js` runs two tests: shortcut target mapping and a real-renderer cached browser fixture. It builds only ignored `work/dashboard-build`, not the primary `dist`; the tested command bounds build threads with `RAYON_NUM_THREADS=2`. The fixture checks 980×620, 1280×720, 1920×1080 and 390×844, document/dialog overflow, all seven desktop card bounds, readable complete numeric balances, three resource columns, native task navigation, account Inspect/scope switching, expanded resources, busy accounts in distinct phases, reversible mount and preserved control handlers. No non-GET requests reach the network. The private cache is optional on another checkout: the browser test skips explicitly if it is absent.
+Overview, Tasks & details and Connection remain explicit views. Task shortcuts still invoke native navigation, and a selected task fills its own bounded workspace. Connection retains the existing sign-in/helper settings. The adapter does not toggle game settings or submit actions. Infinite Dimensions branding remains in the existing headers.
 
-Before/after inspection used the existing screen as the visual reference; this task introduces no new raster artwork. Checked hierarchy, spacing, typography, native icon use, full quantities, task-control preservation, log allocation and responsive behavior. The only new visible navigation copy is Overview / Tasks & details / Connection and the local always-expanded currency presentation. Existing native task labels and action text remain source-owned.
+`renderAltBalances` owns one `.altbalancecardfooter` and one reset timer per card. The dashboard never retains or moves timer nodes, resource rows or account action buttons. Repeated resource updates therefore preserve the renderer's footer lifecycle and the existing account selection handlers.
 
+An active selected-account task is displayed only on its bound account, including when another account remains in the foreground. Its current text and stage come from that account's job row; global progress is never used as another account's task progress. A live selected-account row takes precedence over a stale group-run row for the same account.
 
-Final isolated QA: 2 tests passed, zero page/console errors, zero non-GET requests. The 980×620 baseline had 2,164px dialog scroll height /568px client height; after mount the dialog and document have no outer overflow at all four checked sizes. Two confirmed synthetic shard receipts, scoped to first and last cached accounts, displayed actual native icons with +5 within the correct portrait/card bounds. The QA browser and fixture server were closed after validation; the primary companion was not changed or stopped. Primary still owns the final import/mount and served-app integration check.
+## Validation
 
+The synthetic summary-layout browser regression exercises the real account renderer with 20-40 dynamically added accounts and mocked helper GET responses. It covers saved settings, Grid/List changes, readable responsive column limits, key/all balances, no per-card scrolling, Inspect and account selection. Mutation requests are blocked before networking. Screenshots and temporary browser artifacts belong outside the source checkout.
 
-The primary integration keeps the daily-reset countdown in each card footer while currencies remain expanded in its bounded scroll area. Removed card timer nodes are pruned so repeated confirmed balance renders do not retain old timer elements. Galactic power stays directly below the account name. Single-account task status is projected only onto its owning account; attention details can wrap fully inside the local card scroll area.
+Run `node --test tests/accounts-summary-layout.browser.test.js tests/accounts-dashboard.browser.test.js`. Targeted validation passed three tests with one explicit private-cache skip. Edge/Playwright checked 980x620, 1280x720, 1920x1080, 760x700 and 390x844; the synthetic fixture needs no saved account sessions. It also verifies that early mount, destroy and remount retain the identical Link, Refresh, Refresh all and Close nodes and their existing handlers.
 
-Reset lifecycle correction: `renderAltBalances` owns exactly one `.altbalancecardfooter` per card and replaces its reset node on a changed sample. It also prunes legacy duplicates before the render-key guard. The dashboard never moves, retains or restores timer nodes. Resource bodies remain renderer-owned and keep their available flex height across repeated updates and mount/unmount cycles.
-
-Regression coverage now drives48 changing seven-account status samples, with48x7 resource/footer checks, seeds connected legacy reset duplicates, and destroys/remounts/reopens the dashboard every8samples. Exactlyone timer and footer,3 main resource values, one currency grid and nonzero body height survive every sample. Geometry includes1500x920 in addition to980x620,1280x720,1920x1080 and390x844. Test input is cached/mocked; no game request or job control is performed.
+`tests/accounts-dashboard.browser.test.js` also retains the older private-cache workflow checks for native task navigation, gain notices and repeated timer/footer updates. That fixture requires its private local status cache and explicitly skips when it is absent. Its historical fixed seven-card geometry is not a product requirement; larger summaries scroll in the main account pane.

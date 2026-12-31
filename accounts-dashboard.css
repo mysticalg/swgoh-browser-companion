@@ -59,9 +59,9 @@
 #accountdialog.accounts-dashboard .accountactions>.helperdrawer{margin:0;padding:8px;width:100%}
 #accountdialog.accounts-dashboard .accountactions>.helperdrawer>button{margin:5px}
 #accountdialog.accounts-dashboard .multirunstatus{max-height:none;margin:10px 0}
-#accountdialog.accounts-dashboard #altbalanceoverview{height:100%;margin:0;padding:0;border:0;background:none;display:grid;grid-template-rows:24px minmax(0,1fr);gap:4px}
+#accountdialog.accounts-dashboard #altbalanceoverview{height:auto;min-height:100%;margin:0;padding:0;border:0;background:none;display:block}
 #accountdialog.accounts-dashboard .altbalanceheading{margin:0;font-size:12px}
-#accountdialog.accounts-dashboard #altbalancerows{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:7px;align-items:stretch}
+#accountdialog.accounts-dashboard #altbalancerows{min-height:0;overflow:visible;display:grid;grid-template-columns:repeat(var(--summary-columns,1),minmax(0,1fr));grid-auto-rows:auto;gap:7px;align-items:start}
 #accountdialog.accounts-dashboard .altbalancecard{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 8px;gap:5px;overflow:visible;background:#0d2637;border-color:#2b5064}
 #accountdialog.accounts-dashboard .altbalancecardhead{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:6px;min-height:36px;flex:0 0 auto;align-items:center;padding-top:14px}
 #accountdialog.accounts-dashboard .altportraitwrap{width:36px;height:36px;min-width:36px;flex-basis:36px;align-self:start}
@@ -71,8 +71,8 @@
 #accountdialog.accounts-dashboard .altbalanceactions{margin:0;display:flex;align-items:flex-end;gap:3px;flex-direction:column}
 #accountdialog.accounts-dashboard .altbalanceactions>small{display:none}
 #accountdialog.accounts-dashboard .altinspect{float:none;margin:0;font-size:11px;padding:4px 6px;min-height:25px}
-#accountdialog.accounts-dashboard .altbalancecardbody{display:flex;flex:1;flex-direction:column;gap:2px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#accountdialog.accounts-dashboard .altaccountstate{font-size:11px;line-height:1.25;margin:0;flex:0 0 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+#accountdialog.accounts-dashboard .altbalancecardbody{display:flex;flex:1;flex-direction:column;gap:2px;min-height:0;overflow:visible}
+#accountdialog.accounts-dashboard .altaccountstate{font-size:11px;line-height:1.25;margin:0;flex:0 0 auto;display:block;overflow:visible;overflow-wrap:anywhere}
 #accountdialog.accounts-dashboard :is(.altbalancemoney,.altbalanceextra){grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 5px;margin-top:0;font-size:12px;line-height:1.2}
 #accountdialog.accounts-dashboard #altbalancerows :is(.altbalancemoney,.altbalanceextra)>span,
 #accountdialog.accounts-dashboard #altbalancerows .energybalancebutton>span{display:grid;grid-template-columns:16px minmax(0,1fr);gap:3px;min-width:0;white-space:normal;align-items:center}
@@ -94,6 +94,14 @@
 #accountdialog.accounts-dashboard .energytile{padding:9px;gap:4px}
 #accountdialog.accounts-dashboard .accounts-dashboard-footer{height:clamp(120px,20dvh,190px)}
 #accountdialog.accounts-dashboard .accounts-dashboard-footer:has(#operationdock.collapsed){height:42px}
+#accountdialog.accounts-dashboard .accounts-dashboard-footer{display:flex;flex-direction:column}
+#accountdialog.accounts-dashboard .accounts-dashboard-log-resize{position:relative;flex:0 0 12px;height:12px;cursor:ns-resize;touch-action:none;user-select:none;border-radius:3px;color:#86bdd0}
+#accountdialog.accounts-dashboard .accounts-dashboard-log-resize:before{content:'';position:absolute;left:0;right:0;top:5px;height:1px;background:#355a70}
+#accountdialog.accounts-dashboard .accounts-dashboard-log-resize:after{content:'';position:absolute;left:calc(50% - 22px);top:3px;width:44px;height:5px;border-radius:5px;background:#6fa7bd;box-shadow:0 0 0 4px #0b1c2c}
+#accountdialog.accounts-dashboard .accounts-dashboard-log-resize:is(:hover,:focus-visible):after{background:#a5eaff}
+#accountdialog.accounts-dashboard .accounts-dashboard-log-resize:focus-visible{outline:2px solid #79d4ef;outline-offset:-1px}
+#accountdialog.accounts-dashboard.resizing-log{cursor:ns-resize;user-select:none}
+#accountdialog.accounts-dashboard .accounts-dashboard-footer>.accounts-dashboard-log-resize~#operationdock{flex:1;min-height:0;height:auto}
 #accountdialog.accounts-dashboard #operationdock{position:relative;inset:auto;width:100%;height:100%;min-height:0;max-height:none;box-shadow:none;border:1px solid #315267;border-radius:4px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;font-size:11px}
 #accountdialog.accounts-dashboard #operationresize{display:none}
 #accountdialog.accounts-dashboard .operationbar{height:auto;min-height:30px;flex:0 0 auto;gap:7px;padding:3px 8px}
@@ -175,3 +183,68 @@
 }
 
 #accountdialog.accounts-dashboard .altaccountstate.failed{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+
+/* Summary cards grow with their contents; only the account pane scrolls. */
+#accountdialog.accounts-dashboard.allaccounts[data-dashboard-view=overview] #accountprofile{display:block;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding:8px}
+#accountdialog.accounts-dashboard.allaccounts[data-dashboard-view=overview] #altbalancerows{grid-template-columns:repeat(var(--summary-columns,1),minmax(0,1fr));grid-auto-rows:auto;align-content:start}
+#accountdialog.accounts-dashboard .altbalanceheading{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px;margin-bottom:9px;min-height:28px}
+#accountdialog.accounts-dashboard .altbalanceheading>strong{margin-right:auto}
+#accountdialog.accounts-dashboard .accounts-summary-settings{min-width:0;max-width:100%;flex:0 1 auto;margin-left:auto;font-size:12px}
+#accountdialog.accounts-dashboard .accounts-summary-toggle{cursor:pointer;display:list-item;color:#b7e4f4;line-height:1.5;white-space:normal}
+#accountdialog.accounts-dashboard .accounts-summary-current{display:inline;margin-left:8px;color:#89aebe;font-size:11px;letter-spacing:0}
+#accountdialog.accounts-dashboard .accounts-summary-settings[open]{flex-basis:100%;padding:9px 11px;border:1px solid #31566b;border-radius:5px;background:#0a1d2b}
+#accountdialog.accounts-dashboard .accounts-summary-fields{display:flex;flex-wrap:wrap;align-items:end;gap:9px 16px;margin-top:10px}
+#accountdialog.accounts-dashboard .accounts-summary-field{display:flex;align-items:center;gap:6px;margin:0;color:#a8cbdc;font-size:12px}
+#accountdialog.accounts-dashboard .accounts-summary-field select{box-sizing:border-box;min-width:83px;max-width:190px;padding:5px 8px;border:1px solid #3e687e;border-radius:4px;background:#0b2031;color:#eaf7ff;font:12px/1.25 SWGoHNativeUI,Arial,sans-serif}
+#accountdialog.accounts-dashboard .accounts-summary-field select:disabled{opacity:.55}
+#accountdialog.accounts-dashboard .accounts-summary-hint{flex-basis:100%;color:#8caebe;font-size:11px;line-height:1.4}
+#accountdialog.accounts-dashboard .accounts-summary-logheight{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:#a8cbdc;font-size:12px}
+#accountdialog.accounts-dashboard .accounts-summary-logheight .accounts-summary-field{flex:0 1 360px}
+#accountdialog.accounts-dashboard .accounts-summary-logrange{flex:1;min-width:100px;width:160px;accent-color:#68cde9}
+#accountdialog.accounts-dashboard .accounts-summary-lognumber{box-sizing:border-box;width:72px;min-height:28px;padding:4px 6px;background:#0b2031;border:1px solid #3e687e;border-radius:4px;color:#eaf7ff;font:12px/1.25 SWGoHNativeUI,Arial,sans-serif}
+#accountdialog.accounts-dashboard .accounts-summary-logheight button{min-height:28px;padding:5px 9px;font-size:12px}
+#accountdialog.accounts-dashboard .accounts-summary-logheight-note{color:#8caebe;font-size:11px;line-height:1.4}
+#accountdialog.accounts-dashboard[data-summary-resources=essentials] #altbalancerows .altbalanceextra>span{display:none}
+#accountdialog.accounts-dashboard[data-summary-density=compact] .altbalancecard{padding:7px 8px;gap:4px}
+#accountdialog.accounts-dashboard[data-summary-density=compact] .altbalancecardhead{padding-top:5px;min-height:36px;grid-template-columns:34px minmax(0,1fr) auto}
+#accountdialog.accounts-dashboard[data-summary-density=compact] .altportraitwrap{width:34px;height:34px;min-width:34px}
+#accountdialog.accounts-dashboard[data-summary-density=compact] .altportraitwrap>.accountavatar{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;min-height:34px!important;max-height:34px!important}
+#accountdialog.accounts-dashboard[data-summary-density=compact] .altbalanceidentity .altbalancename{font-size:12px}
+#accountdialog.accounts-dashboard[data-summary-density=compact] .altbalanceidentity .altbalancegp{font-size:10px}
+#accountdialog.accounts-dashboard[data-summary-density=compact] #altbalancerows .balancevalue{font-size:12px}
+#accountdialog.accounts-dashboard[data-summary-density=compact] #altbalancerows :is(.altbalancemoney,.altbalanceextra)>span{grid-template-columns:16px minmax(0,1fr)}
+#accountdialog.accounts-dashboard[data-summary-density=compact] #altbalancerows :is(.altbalancemoney,.altbalanceextra) .gameicon{width:16px;height:16px}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] #altbalancerows{gap:12px}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] .altbalancecard{padding:13px 14px;gap:9px}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] .altbalanceidentity .altbalancename{font-size:15px;line-height:1.3}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] .altbalanceidentity .altbalancegp{font-size:11px}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] :is(.altbalancemoney,.altbalanceextra){gap:7px 10px}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] #altbalancerows .balancevalue{font-size:14px}
+#accountdialog.accounts-dashboard[data-summary-density=comfortable] .altaccountstate{font-size:12px;line-height:1.4}
+#accountdialog.accounts-dashboard[data-summary-layout=list] #altbalancerows .altbalancecard{display:grid;grid-template-columns:minmax(240px,1fr) minmax(300px,2fr) auto;align-items:center;gap:14px}
+#accountdialog.accounts-dashboard[data-summary-layout=list] .altbalancecardhead{padding-top:0}
+#accountdialog.accounts-dashboard[data-summary-layout=list] .altbalancecardbody{gap:5px}
+#accountdialog.accounts-dashboard[data-summary-layout=list] .altbalancecardfooter{align-self:center;min-width:100px}
+#accountdialog.accounts-dashboard.allaccounts[data-dashboard-view=overview][data-summary-log=bottom]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+#accountdialog.accounts-dashboard.allaccounts[data-dashboard-view=overview][data-summary-log=bottom] .accounts-dashboard-content{grid-column:1;grid-row:3}
+#accountdialog.accounts-dashboard.allaccounts[data-dashboard-view=overview][data-summary-log=bottom] .accounts-dashboard-footer{grid-column:1;grid-row:4;height:clamp(110px,17dvh,160px)}
+#accountdialog.accounts-dashboard.allaccounts[data-dashboard-view=overview][data-summary-log=bottom] .accounts-dashboard-footer:has(#operationdock.collapsed){height:42px}
+#accountdialog.accounts-dashboard[data-log-resizable=true] .accounts-dashboard-footer:not(:has(#operationdock.collapsed)){height:var(--accounts-dashboard-log-height,160px)}
+@media(max-width:850px){
+ #accountdialog.accounts-dashboard[data-summary-layout=list] #altbalancerows .altbalancecard{grid-template-columns:minmax(0,1fr);gap:6px}
+ #accountdialog.accounts-dashboard[data-summary-layout=list] .altbalancecardfooter{min-width:0;justify-self:end}
+}
+@media(max-width:650px){
+ #accountdialog.accounts-dashboard .accounts-summary-settings{margin-left:0;flex-basis:100%}
+ #accountdialog.accounts-dashboard .accounts-summary-current{font-size:10px;margin-left:5px}
+ #accountdialog.accounts-dashboard .accounts-summary-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #accountdialog.accounts-dashboard .accounts-summary-field{display:grid;gap:4px;font-size:11px}
+ #accountdialog.accounts-dashboard .accounts-summary-field select{width:100%;max-width:none;min-width:0;font-size:11px}
+ #accountdialog.accounts-dashboard .accounts-summary-hint{grid-column:1/-1;font-size:10px}
+ #accountdialog.accounts-dashboard .accounts-summary-logheight{grid-column:1/-1;gap:6px;font-size:11px}
+ #accountdialog.accounts-dashboard .accounts-summary-logheight .accounts-summary-field{display:flex;flex-basis:100%;align-items:center}
+ #accountdialog.accounts-dashboard .accounts-summary-logheight-note{flex-basis:100%;font-size:10px}
+ #accountdialog.accounts-dashboard .altbalancecardhead{grid-template-columns:34px minmax(0,1fr) auto;align-items:center}
+ #accountdialog.accounts-dashboard .altbalanceactions{position:static;align-self:center}
+ #accountdialog.accounts-dashboard .altaccountstate{padding-right:0}
+}

@@ -1,8 +1,27 @@
 const code=value=>String(value||'').replace(/\D/g,'');
+function accountProgress(row,active){
+ const attention=Boolean(row.error)||/needs attention|unconfirmed|stopped|^failed|cancelled/i.test(row.current||''),done=/^(?:finished|completed)(?:$|\s*[·:])/i.test(row.current||'');
+ const stage=row.operationProgress?.stage||row.stage||row.progress?.stage;
+ const percent=stage&&Number.isFinite(stage.completed)&&Number.isFinite(stage.total)&&stage.total>0?Math.max(0,Math.min(100,stage.completed/stage.total*100)):null;
+ return row.waitingForFreeAttempts?{text:row.current||'Waiting for free Coliseum attempts',state:'waiting',percent:null}:{text:attention?`Needs attention · ${row.error||row.current}`:row.current||'Waiting',state:attention?'attention':done?'complete':active?'running':'idle',percent};
+}
 export function cantinaRunView(status){
  const run=status.multiRun,rows=Array.isArray(run?.accounts)?run.accounts:[],frame=status.operationProgress||{},active=Boolean(status.busy||run?.running),accounts=new Map();
- for(const row of rows){const key=code(row.allyCode);if(key.length!==9)continue;const attention=Boolean(row.error)||/needs attention|unconfirmed|stopped|^failed|cancelled/i.test(row.current||''),done=/^(?:finished|completed)(?:$|\s*[·:])/i.test(row.current||'');const stage=row.operationProgress?.stage||row.stage;const percent=stage&&Number.isFinite(stage.completed)&&Number.isFinite(stage.total)&&stage.total>0?Math.max(0,Math.min(100,stage.completed/stage.total*100)):null;accounts.set(key,row.waitingForFreeAttempts?{text:row.current||'Waiting for free Coliseum attempts',state:'waiting',percent:null}:{text:attention?`Needs attention · ${row.error||row.current}`:row.current||'Waiting',state:attention?'attention':done?'complete':active?'running':'idle',percent});}
- if(!rows.length&&status.profile?.allyCode){const stage=frame.stage,percent=stage&&Number.isFinite(stage.completed)&&Number.isFinite(stage.total)&&stage.total>0?Math.max(0,Math.min(100,stage.completed/stage.total*100)):null;const held=status.accountRuns?.[code(status.profile.allyCode)]?.accounts?.[0],pending=(status.profile.dailies||[]).some(q=>q.id?.startsWith('daily_coliseum_battle_')&&!q.claimed&&q.current<q.target);accounts.set(code(status.profile.allyCode),held?.waitingForFreeAttempts&&pending?{text:held.current,state:'waiting',percent:null}:{text:frame.error?`Needs attention · ${frame.error}`:frame.current||'Working',state:frame.error?'attention':active?'running':'idle',percent});}
+ for(const row of rows){const key=code(row.allyCode);if(key.length!==9)continue;accounts.set(key,accountProgress(row,Boolean(run.running)));}
+ const selected=Object.entries(status.accountRuns||{}).filter(([,owner])=>owner?.running===true);
+ for(const [ownerCode,owner] of selected){
+  const key=code(ownerCode);if(key.length!==9)continue;
+  const ownedRows=Array.isArray(owner.accounts)&&owner.accounts.length?owner.accounts:[{}];
+  for(const row of ownedRows){
+   if(!row||typeof row!=='object'||Array.isArray(row))continue;
+   if(row.allyCode&&code(row.allyCode)!==key)continue;
+   const owned={...row,current:row.current||owner.current,error:row.error||owner.error,operationProgress:row.operationProgress||owner.operationProgress,stage:row.stage||owner.stage};
+   accounts.set(key,{...accountProgress(owned,true),source:'account-run'});
+  }
+ }
+ // The foreground profile is a display selection, not the owner of a saved-
+ // account job. A malformed active owner also blocks this legacy fallback.
+ if(!rows.length&&!selected.length&&status.profile?.allyCode){const stage=frame.stage,percent=stage&&Number.isFinite(stage.completed)&&Number.isFinite(stage.total)&&stage.total>0?Math.max(0,Math.min(100,stage.completed/stage.total*100)):null;const held=status.accountRuns?.[code(status.profile.allyCode)]?.accounts?.[0],pending=(status.profile.dailies||[]).some(q=>q.id?.startsWith('daily_coliseum_battle_')&&!q.claimed&&q.current<q.target);accounts.set(code(status.profile.allyCode),held?.waitingForFreeAttempts&&pending?{text:held.current,state:'waiting',percent:null}:{text:frame.error?`Needs attention · ${frame.error}`:frame.current||'Working',state:frame.error?'attention':active?'running':'idle',percent});}
  const completed=[...accounts.values()].filter(row=>row.state==='complete').length,total=rows.length;
  const denominator=frame.stage&&Number.isFinite(frame.stage.completed)&&Number.isFinite(frame.stage.total)&&frame.stage.total>0?frame.stage:null;
  const percent=total?completed/total*100:denominator?Math.max(0,Math.min(100,denominator.completed/denominator.total*100)):null;
