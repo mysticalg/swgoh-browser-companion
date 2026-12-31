@@ -1,18 +1,20 @@
 import refill_policy
 """Three-star campaign progression, using current server unlocks and an explicit refill budget."""
-import gzip,json,time
+import copy,gzip,hashlib,json,os,threading,time,uuid
 from pathlib import Path
-from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot
+from protocol import decode,first,text,field,RpcError,account_snapshot,finish_snapshot,native_session
 from activities import MISSIONS,mission_key,ENERGY_IDS
 from events import event_squad,entry_limit,legacy_entry
 from farming import refill_quote,balance,energy,mission_energy_bonus as level_energy_bonus
 from rewards import RewardTotals
-from battles import enter_and_report_win
+from battles import enter_and_report_win,win_payload
 from operation_log import emit
 import job_control,energy_refills,receipt_state,inbox,combat_checkpoints
 with gzip.open(Path(__file__).with_name('campaign-entry.json.gz'),'rt',encoding='utf8') as f:ENTRY=json.load(f)
 LEVEL_MISSION_CAMPAIGNS={'C01L','C01D','C01H','C01SP','C01MB'}
 PLAYER_LEVEL_CAP=85
+STARTER_REPLAY_LEVEL=6
+_REPLAY_LOCK=globals().get('_REPLAY_LOCK') or threading.RLock()
 CAMPAIGN_LABELS={'C01L':'Light Side','C01D':'Dark Side','C01H':'Cantina','C01SP':'Fleet','C01MB':'Mod Battles'}
 
 def _capture_enemy_composition(session,mission_id,campaign,squad):
@@ -136,9 +138,9 @@ def stored_progress(session,identifier):
 def priority_run(session,payload,progress):
  """Clear unfinished nodes first; resume the clear queue after each level-up.
 
- Native stars remain the source of truth. Repeated XP runs use only the
- already-three-star SIM selector, never another battle on a cleared node.
- This coordinates existing clear execution; it does not implement combat.
+ Native stars remain the source of truth. SIMs retain priority; starter
+ accounts without tickets may replay a cleared ordinary mission using owned
+ energy. This coordinates the existing client-result transport, not combat.
  """
  if set(payload)-{'crystalLimit','maxBattles','maxSims'}:raise ValueError('Unknown campaign priority option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',1000);sim_limit=payload.get('maxSims',1000)
@@ -166,18 +168,28 @@ def priority_run(session,payload,progress):
   declined.update(r['activity'] for r in cleared.get('results',[]) if r.get('status')=='server-declined' and r.get('activity'))
   if battles>=maximum:reason='Campaign battle limit reached';break
   level=profile.get('level',PLAYER_LEVEL_CAP)
-  if level>=PLAYER_LEVEL_CAP or sims>=sim_limit:break
-  emit(f'Campaign priority · cleared-node SIMs toward level {level+1}, then recheck newly unlocked missions')
-  leveled=absorb('Low-level campaign mission loop',lambda:level_player(session,profile,dict(maxSims=sim_limit-sims,targetLevel=level+1,crystalLimit=max(0,budget-spent)),progress,enrich_result=False))
+  replay_limit=min(20,maximum-battles) if level<STARTER_REPLAY_LEVEL else 0
+  if level>=PLAYER_LEVEL_CAP or sims>=sim_limit and not replay_limit:break
+  emit(f'Campaign priority · cleared-node XP toward level {level+1}, then recheck newly unlocked missions')
+  leveling=dict(maxSims=max(0,sim_limit-sims),targetLevel=level+1,crystalLimit=max(0,budget-spent))
+  if replay_limit:leveling['maxBattles']=replay_limit
+  leveled=absorb('Low-level campaign mission loop',lambda:level_player(session,profile,leveling,progress,enrich_result=False))
   if error:break
   if profile.get('level',level)<=level:reason=leveled.get('reason') or 'No further player-level progress is available';break
  else:reason='Campaign progression pass limit reached'
  return finish_snapshot(session,profile),dict(results=results,passes=passes,remaining=remaining,crystalsSpent=spent,crystalLimit=budget,sims=sims,battlesStarted=battles,running=False,error=error,reason=reason,**totals.snapshot())
 
 def run(session,payload,progress,excluded=None,included=None):
- if set(payload)-{'crystalLimit','maxBattles','nodeId'}:raise ValueError('Unknown campaign option')
+ if set(payload)-{'crystalLimit','maxBattles','nodeId','replayForXp'}:raise ValueError('Unknown campaign option')
  budget=payload.get('crystalLimit',0);maximum=payload.get('maxBattles',100)
  if type(budget)!=int or not 0<=budget<=100000 or type(maximum)!=int or not 1<=maximum<=1000:raise ValueError('Set a valid crystal budget and battle limit')
+ replay=payload.get('replayForXp',False)
+ if type(replay) is not bool:raise ValueError('Choose a valid starter XP replay option')
+ if replay:
+  if budget or maximum>20 or payload.get('nodeId') is not None or excluded is not None or included is not None:
+   raise ValueError('Starter XP replays require a zero crystal budget, 1–20 battles and automatic eligible mission selection')
+  profile=account_snapshot(session)
+  return level_player(session,profile,dict(maxSims=0,maxBattles=maximum,targetLevel=min(STARTER_REPLAY_LEVEL,profile.get('level',STARTER_REPLAY_LEVEL)+1),crystalLimit=0),progress)
  node_id=payload.get('nodeId')
  if node_id is not None:
   if not isinstance(node_id,str) or node_id not in ENTRY or node_id not in MISSIONS:raise ValueError('Choose a known campaign mission')
@@ -320,12 +332,178 @@ def level_mission_options(initial,profile,require_energy=True):
  priority={1:0,5:1,3:2,6:3}
  return sorted(rows,key=lambda row:(-row['mission']['difficulty'],priority[row['energyType']],row['id']))
 
+
+def _replay_path(session):
+ if native_session(session) and getattr(session,'endpoint',None):
+  from runtime_config import data_directory
+  player=text(session._initial,1)
+  if not player:raise ValueError('A confirmed native account is required for starter XP replays')
+  return data_directory()/'campaign-xp-replays'/(hashlib.sha256(player.encode()).hexdigest()+'.json')
+ return None
+
+def _replay_history(session):
+ """One credential-free pending write survives Session and process reloads."""
+ path=_replay_path(session)
+ def unique(pairs):
+  value=dict(pairs)
+  if len(value)!=len(pairs):raise ValueError('Duplicate starter replay history field')
+  return value
+ if path is None:value=copy.deepcopy(getattr(session,'_campaign_xp_history',dict(schema=1,pending=None,paused=None)))
+ else:
+  try:
+   if path.stat().st_size>32768:raise ValueError('Starter replay history is too large')
+   value=json.loads(path.read_text(encoding='utf8'),object_pairs_hook=unique)
+  except FileNotFoundError:value=dict(schema=1,pending=None,paused=None)
+ valid_hash=lambda v:type(v) is str and len(v)==64 and all(c in '0123456789abcdef' for c in v)
+ if (not isinstance(value,dict) or set(value)!={'schema','pending','paused'} or type(value['schema']) is not int or value['schema']!=1
+     or value['paused'] is not None and not valid_hash(value['paused'])):raise ValueError('Starter replay history needs reconciliation; no battle sent')
+ pending=value['pending']
+ if pending is not None:
+  if (not isinstance(pending,dict) or set(pending)!={'id','state','fingerprint','requestHash','mission'}
+      or type(pending['id']) is not str or len(pending['id'])!=32 or any(c not in '0123456789abcdef' for c in pending['id'])
+      or pending['state'] not in ('starting','finishing','acknowledged','uncertain')
+      or not valid_hash(pending['fingerprint']) or not valid_hash(pending['requestHash'])
+      or type(pending['mission']) is not str or not 1<=len(pending['mission'])<=200):
+   raise ValueError('Starter replay history needs reconciliation; no battle sent')
+ return path,value
+
+def _save_replay_history(session,path,value):
+ if path is None:session._campaign_xp_history=copy.deepcopy(value);return
+ path.parent.mkdir(parents=True,exist_ok=True);temporary=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
+ try:
+  with temporary.open('x',encoding='utf8') as stream:
+   json.dump(value,stream,separators=(',',':'));stream.flush();os.fsync(stream.fileno())
+  os.replace(temporary,path)
+ finally:temporary.unlink(missing_ok=True)
+
+def _replay_mark(session,token,state,paused=None):
+ with _REPLAY_LOCK:
+  path,value=_replay_history(session)
+  if not value['pending'] or value['pending']['id']!=token:raise ValueError('Starter XP replay history changed; reconcile before more battles')
+  if state in ('verified','no-progress','rejected'):
+   value.update(pending=None,paused=paused)
+  else:value['pending']['state']=state
+  _save_replay_history(session,path,value)
+
+def _replay_fingerprint(profile,row):
+ return hashlib.sha256(json.dumps([str(profile.get('allyCode') or ''),profile.get('level'),profile.get('xp'),row['id'],hashlib.sha256(row['squad']).hexdigest()],separators=(',',':')).encode()).hexdigest()
+
+def _replay_begin(session,profile,row,request):
+ with _REPLAY_LOCK:
+  path,value=_replay_history(session);fingerprint=_replay_fingerprint(profile,row)
+  if value['pending']:raise ValueError('An earlier starter XP battle is unconfirmed; no repeat sent')
+  if value['paused']==fingerprint:raise ValueError('This unchanged starter XP route did not advance; no repeat sent')
+  token=uuid.uuid4().hex
+  value['pending']=dict(id=token,state='starting',fingerprint=fingerprint,requestHash=hashlib.sha256(request).hexdigest(),mission=row['id'])
+  _save_replay_history(session,path,value);return token
+
+def _owned_replay_squad(initial,squad):
+ """Reject supplied/support/inherited cells even on a cleared ordinary node."""
+ try:
+  inventory=initial.get(5,[])
+  if len(inventory)!=1:return False
+  owned={}
+  for raw in decode(inventory[0]).get(1,[]):
+   unit=decode(raw);identifier=text(unit,1)
+   if not identifier or identifier in owned:return False
+   owned[identifier]=text(unit,2)
+  party=decode(squad);cells=[decode(raw) for raw in party.get(1,[])];seen=set();slots=set()
+  if first(party,4)!=2 or not 1<=len(cells)<=5:return False
+  for cell in cells:
+   identifier=text(cell,1);slot=first(cell,3);role=first(cell,12,1)
+   if (identifier in seen or identifier not in owned or text(cell,2)!=owned[identifier]
+       or type(slot) is not int or not 0<=slot<=4 or slot in slots or role!=(2 if slot==0 else 1)
+       or text(cell,18) or first(cell,19)):return False
+   seen.add(identifier);slots.add(slot)
+  return 0 in slots
+ except (ValueError,TypeError,KeyError):return False
+
+def starter_replay_options(session,profile):
+ """Only already-cleared normal Light Side story nodes, with owned energy."""
+ if not 1<=profile.get('level',STARTER_REPLAY_LEVEL)<STARTER_REPLAY_LEVEL or balance(profile,15)>0:return []
+ rows=[]
+ for row in level_mission_options(session._initial,profile):
+  mission=row['mission'];entry=ENTRY.get(row['id'],{})
+  if (mission['campaign']!='C01L' or mission['difficulty']!=4 or row['energyType']!=1
+      or entry.get('supplied') or entry.get('forcedSquad') or entry.get('combat')!=1):continue
+  entry=legacy_entry(session._initial,entry)
+  rules=list(entry['requirements'])+[dict(categoryId=['alignment_light'],matchType=2)]
+  squad=event_squad(session._initial,dict(requirements=rules,combat=1),2)
+  if squad and _owned_replay_squad(session._initial,squad):rows.append(dict(row,squad=squad))
+ return sorted(rows,key=lambda row:(row['cost'],row['id']))
+
+def starter_replay(session,profile,maximum,target,progress):
+ """Existing client-reported battle transport; every XP gain needs a fresh read.
+
+ A three-star rating never authorizes a second report. Actual saved XP,
+ account identity and the complete energy debit are checked after each battle.
+ No energy purchases are available on this bounded starter path.
+ """
+ results=[];started=0;spent=0;refreshes=0;error=None;reason=None;totals=RewardTotals()
+ try:
+  _,history=_replay_history(session)
+  if history['pending']:raise ValueError('An earlier starter XP battle is unconfirmed; no repeat sent')
+ except (OSError,ValueError,TypeError) as failure:
+  return profile,dict(results=[dict(activity='Starter XP replay',status='unverified',reason=str(failure))],battlesStarted=0,sims=0,crystalsSpent=0,error=str(failure),reconciliationNeeded=True,verificationRefreshes=0)
+ for _ in range(maximum):
+  job_control.checkpoint()
+  if profile.get('level',target)>=min(target,STARTER_REPLAY_LEVEL):break
+  if balance(profile,15)>0:reason='SIM tickets are now available; returning to the SIM planner';break
+  options_now=starter_replay_options(session,profile)
+  if not options_now:reason='No owned-energy cleared starter mission and eligible owned squad are available; no refill purchased';break
+  row=options_now[0];before=copy.deepcopy(profile);request=field(1,row['identifier'])+field(4,row['squad'])+field(7,1);token=None;phase='admission'
+  try:
+   token=_replay_begin(session,profile,row,request)
+   emit(f"Starter XP replay · {row['id']} · {row['cost']} owned energy · no SIM tickets or crystals")
+   phase='entry';started+=1;response=session.rpc('BattleRpc','BattleStart',request);packet=first(response,1,b'')
+   if not packet:raise ValueError('Battle entry returned no native packet')
+   _replay_mark(session,token,'finishing');phase='finish'
+   response=session.rpc('BattleRpc','BattleFinish',win_payload(packet,1,3));totals.receive(response)
+   _replay_mark(session,token,'acknowledged');phase='checkpoint'
+   bonus=level_energy_bonus({2:response.get(1,[])},row['energyType'])
+   profile=combat_checkpoints.fresh_campaign_stars(session,[(row,{})]);refreshes+=1
+   debit=max(0,balance(before,2)-balance(profile,2));spent+=debit
+   elapsed=max(0,profile.get('serverTime',0)-before.get('serverTime',0));rate=next((e.get('regenSeconds',0) for e in before.get('energy',[]) if e['type']==1),0)
+   regeneration=int(elapsed/rate)+1 if rate and rate>0 else 1
+   expected=energy(before,1)+bonus-row['cost'];actual=energy(profile,1)
+   identity=bool(before.get('allyCode')) and str(profile.get('allyCode') or '')==str(before['allyCode'])
+   native_player=decode(first(session._initial,2,b''))
+   if native_session(session) and (str(first(native_player,19))!=str(profile.get('allyCode')) or first(native_player,3)!=profile.get('level') or first(native_player,2)!=profile.get('xp')):
+    raise ValueError('Saved native player values do not match the XP checkpoint')
+   if not identity or debit or stored_progress(session,row['identifier'])!=7 or not expected<=actual<=expected+regeneration:
+    raise ValueError('Starter replay identity, energy, crystals or saved mission did not match')
+   advanced=(type(profile.get('level')) is int and type(profile.get('xp')) is int
+             and profile['level']>=before['level'] and profile['xp']>before['xp'])
+   if not advanced:
+    _replay_mark(session,token,'no-progress',_replay_fingerprint(profile,row));token=None
+    error='The saved player XP did not advance after the starter battle; unchanged replays paused'
+    results.append(dict(activity=row['id'],status='no progress',reason=error,mechanicsEvidence='client-reported campaign result'));break
+   _replay_mark(session,token,'verified');token=None
+   results.append(dict(activity=row['id'],status='level progress',battleCount=1,energy=row['cost'],energyType=1,energyBonus=bonus,levelFrom=before['level'],levelTo=profile['level'],xpFrom=before['xp'],xpTo=profile['xp'],confirmation='fresh saved account state',mechanicsEvidence='client-reported campaign result'))
+   emit(f"Starter XP verified · level {before['level']} → {profile['level']} · XP {before['xp']} → {profile['xp']}",'success')
+   progress(dict(current='Starter XP replay',results=list(results),battlesStarted=started,sims=0,crystalsSpent=spent,running=True,**totals.snapshot()))
+  except job_control.JobCancelled:raise
+  except Exception as failure:
+   refused=isinstance(failure,RpcError) and phase=='entry'
+   if token:
+    if refused:
+     # A definite refusal accepted no entry. Stop this invocation, but a
+     # later relink/resource refresh may legitimately reuse the same party.
+     _replay_mark(session,token,'rejected')
+    else:_replay_mark(session,token,'uncertain')
+   error=(f'Starter XP battle entry was declined (server code {failure.code}); stopped without retrying' if refused else
+          str(failure) if phase=='admission' else f'Starter XP battle could not be confirmed during {phase}; stopped without retrying')
+   results.append(dict(activity=row['id'],status='server-declined' if refused else 'blocked' if phase=='admission' else 'unverified',reason=error,phase=phase,responseCode=getattr(failure,'code',None),mechanicsEvidence='client-reported campaign result'));break
+ if not error and profile.get('level',target)<min(target,STARTER_REPLAY_LEVEL):reason=reason or 'Starter replay battle limit reached before the next level'
+ return profile,dict(results=results,battlesStarted=started,sims=0,crystalsSpent=spent,error=error,reason=reason,reconciliationNeeded=bool(error and any(r.get('status')=='unverified' for r in results)),verificationRefreshes=refreshes,**totals.snapshot())
+
 def level_player(session,profile,payload,progress,enrich_result=True):
  """Advance player XP with native SIMs and verified, explicitly budgeted refills."""
- if set(payload)-{'maxSims','targetLevel','batchSize','crystalLimit'}:raise ValueError('Unknown player-level mission option')
- maximum=payload.get('maxSims',1000);target=payload.get('targetLevel',PLAYER_LEVEL_CAP);batch=payload.get('batchSize',20);budget=payload.get('crystalLimit',0)
- if type(maximum)!=int or not 1<=maximum<=1000 or type(target)!=int or not 1<=target<=PLAYER_LEVEL_CAP or type(batch)!=int or not 1<=batch<=20 or type(budget)!=int or not 0<=budget<=100000:raise ValueError('Set a valid mission SIM limit, player-level target, batch size and crystal limit')
- start_level=profile.get('level');start_xp=profile.get('xp',0);results=[];sims=0;crystals=0;refills=0;totals=RewardTotals();error=None;reason=None;pending=0;expected_items={};pending_kinds=set();refreshes=0
+ if set(payload)-{'maxSims','maxBattles','targetLevel','batchSize','crystalLimit'}:raise ValueError('Unknown player-level mission option')
+ maximum=payload.get('maxSims',1000);replay_limit=payload.get('maxBattles',0);target=payload.get('targetLevel',PLAYER_LEVEL_CAP);batch=payload.get('batchSize',20);budget=payload.get('crystalLimit',0)
+ if (type(maximum)!=int or not 0<=maximum<=1000 or type(replay_limit)!=int or not 0<=replay_limit<=20 or not maximum and not replay_limit
+     or type(target)!=int or not 1<=target<=PLAYER_LEVEL_CAP or type(batch)!=int or not 1<=batch<=20 or type(budget)!=int or not 0<=budget<=100000):raise ValueError('Set a valid mission SIM limit, starter battle limit, player-level target, batch size and crystal limit')
+ start_level=profile.get('level');start_xp=profile.get('xp',0);results=[];sims=0;replay_battles=0;crystals=0;refills=0;totals=RewardTotals();error=None;reason=None;pending=0;expected_items={};pending_kinds=set();refreshes=0;reconciliation_needed=False
  def reconcile():
   nonlocal profile,pending,expected_items,error,crystals,refreshes
   expected=profile;profile=account_snapshot(session);refreshes+=1
@@ -333,14 +511,27 @@ def level_player(session,profile,payload,progress,enrich_result=True):
   if profile.get('level')!=expected.get('level') or profile.get('xp')!=expected.get('xp') or not all(receipt_state.verify_resources(expected,profile,expected_items,session._initial,k) for k in pending_kinds):
    error='Player-level mission state did not match the batch receipts; stopped without retrying'
   pending=0;expected_items={};pending_kinds.clear()
- if type(start_level)!=int or start_level>=target:
-  return profile,dict(results=[dict(activity='Player-level mission loop',status='skipped',reason='Player level target is already met or unavailable')],sims=0,crystalsSpent=0,crystalLimit=budget,refills=0,targetLevel=target,running=False,error=None,**totals.snapshot())
- while profile.get('level',start_level)<target and sims<maximum:
+ if type(start_level)!=int or type(start_xp)!=int or start_level>=target:
+  return profile,dict(results=[dict(activity='Player-level mission loop',status='skipped',reason='Player level target is already met or unavailable')],sims=0,battlesStarted=0,level=start_level,xp=start_xp,crystalsSpent=0,crystalLimit=budget,refills=0,targetLevel=target,running=False,error=None,**totals.snapshot())
+ while profile.get('level',start_level)<target and (sims<maximum or replay_battles<replay_limit):
   job_control.checkpoint();options_now=level_mission_options(session._initial,profile)
   # GRINDTICKET is native currency 15. A low-level account can run out long
   # before energy; never request a larger batch or buy unusable energy.
   tickets=balance(profile,15)
-  if tickets<=0:reason='No SIM tickets remain; no energy refill purchased';break
+  if tickets<=0:
+   if pending:
+    reconcile()
+    if error:break
+   if replay_battles<replay_limit and profile.get('level',STARTER_REPLAY_LEVEL)<STARTER_REPLAY_LEVEL:
+    profile,replay_result=starter_replay(session,profile,replay_limit-replay_battles,target,progress)
+    replay_battles+=replay_result['battlesStarted'];crystals+=replay_result['crystalsSpent'];refreshes+=replay_result['verificationRefreshes']
+    receipts=totals.receipts;totals.restore(replay_result);totals.receipts+=receipts;results.extend(replay_result['results'])
+    error=replay_result.get('error');reason=replay_result.get('reason');reconciliation_needed=replay_result.get('reconciliationNeeded',False)
+    if not error and balance(profile,15)>0 and sims<maximum:continue
+    if not error and profile.get('level',start_level)<target and not reason:reason='Starter XP replays stop at level 6; further progress uses the ordinary campaign planner'
+    break
+   reason='No SIM tickets remain; no energy refill purchased';break
+  if sims>=maximum:reason='Mission SIM limit reached before the player-level target';break
   if not options_now:
    if pending:
     reconcile()
@@ -434,4 +625,4 @@ def level_player(session,profile,payload,progress,enrich_result=True):
   emit('Player-level mission loop paused · '+reason)
  elif not error:
   results.append(dict(activity='Player-level mission loop',status='complete',reason='Player level target reached',level=profile.get('level',target),xp=profile.get('xp',start_xp)))
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,crystalsSpent=crystals,crystalLimit=budget,refills=refills,verificationRefreshes=refreshes,targetLevel=target,running=False,error=error,reason=reason,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,sims=sims,battlesStarted=replay_battles,level=profile.get('level'),xp=profile.get('xp'),crystalsSpent=crystals,crystalLimit=budget,refills=refills,verificationRefreshes=refreshes,targetLevel=target,running=False,error=error,reason=reason,reconciliationNeeded=reconciliation_needed,**totals.snapshot())
