@@ -71,6 +71,8 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
    profile['sessionWarning']='Connected in memory, but Windows could not save the session. Re-linking will be needed after a helper restart.'
   from tutorials import on_connect
   profile=on_connect(session,profile,newly_linked=newly_linked)
+  from daily_reset_sync import on_connect as align_new_account_reset
+  profile=align_new_account_reset(session,profile,newly_linked=newly_linked)
   profile.update(connection=session.connection_source,sessionSaved=session.saved_session,requiresExe=False)
   return session,profile
  raise RuntimeError('No active signed-in game session was found. Finish signing in, then link the account.')

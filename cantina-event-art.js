@@ -8,7 +8,9 @@ const sprites={
 
 export function cantinaEventArtMetadata(texture){
  const row=catalogue.textures[texture];
- return row&&row.width>0&&row.height>0?{...row,kind:row.height>row.width*1.2?'portrait':'square'}:null;
+ const frame=catalogue.frames?.[row?.displayFrame];
+ return row&&row.width>0&&row.height>0&&frame?.width>0&&frame?.height>0
+  ?{...row,frame,kind:'portrait',textureKind:row.height>row.width*1.2?'portrait':'square'}:null;
 }
 
 /** Native atlas crops already recorded by the quest-toast and roster manifests. */
@@ -21,7 +23,10 @@ export function cantinaEventSprite(kind){
 export function cantinaEventArt(texture){
  const row=cantinaEventArtMetadata(texture),file=row?.file,src=file&&files[`./assets/cantina-event-art/${file}`];
  if(!src)return null;
- // Reserve the exact intrinsic ratio before decoding. Modal rerenders and
- // scroll restoration must not leave lazy images with a blank placeholder.
- const image=document.createElement('img');image.src=src;image.alt='';image.loading='eager';image.decoding='async';image.width=row.width;image.height=row.height;image.draggable=false;image.dataset.nativeTexture=texture;image.dataset.artKind=row.kind;return image;
+ // The native EventListItem maps the FULL texture UV onto a 360x504 quad.
+ // Raster dimensions describe packing, not the intended character geometry.
+ const image=document.createElement('img');image.src=src;image.alt='';image.loading='eager';image.decoding='async';image.width=row.frame.width;image.height=row.frame.height;image.draggable=false;
+ image.style.setProperty('--ce-art-aspect',String(row.frame.width/row.frame.height));
+ image.dataset.nativeTexture=texture;image.dataset.artKind=row.kind;image.dataset.nativeFrame=row.displayFrame;
+ image.dataset.textureWidth=String(row.width);image.dataset.textureHeight=String(row.height);return image;
 }

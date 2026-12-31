@@ -1,0 +1,15 @@
+# Shared daily reset time
+
+The account toolbar's **Daily reset time** button opens a preview for all saved accounts. Times are shown in UTC, giving every account the same fixed reset clock across PCs and daylight-saving changes.
+
+Choose a time and select **Preview accounts**. The table distinguishes accounts already at that time, accounts eligible to change, and blocked accounts. **Apply to differing accounts** saves the chosen default and uses the normal saved-account owner to recheck each account before changing it. An already-correct account makes no `TimeZoneChange` request and consumes no time-change allowance, even if it uses another native offset with the same UTC clock.
+
+**Automatically sync future linked accounts** makes genuinely new linked accounts inherit the saved default. Relinking an existing account does not spend another time change. **Save default** changes only Companion's saved preference; it does not change existing game accounts. Turning off automatic sync leaves existing account times unchanged.
+
+The native game also shifts arena payouts and free-energy timings when its time setting changes. Its current quota, cooldown, allowed time zones and shift limit remain authoritative. The official client permits a positive remaining allowance when the quota expiration is omitted or zero; Companion accepts that native first-period state without inventing a renewal count or duration. An expired positive period or zero saved allowance remains blocked for a fresh check. Unsupported clocks and quotas are shown as blocked. Restart the official game after a confirmed change. No time has to be selected or applied merely to open the panel.
+
+Native handling uses signed ZigZag minute offsets in `PlayerRpc.TimeZoneChange`. The backend binds an apply to the exact saved target, rechecks identity and eligibility, persists a pending record before a request, then requires a fresh offset/reset/quota/crystal checkpoint. Uncertain requests are held without automatic resubmission. Settings HTTP requests never make game requests.
+
+The default-zero expiration admission was checked against `TimeSettingsRenderData.Factory.Get` at RVA `0x1b9dc60` and the confirmation button in `TimeSettingsView.SetData` in the installed Windows client (GameAssembly SHA256 `be3cbbec7621fce09027959e369143eaefd30fe4e237dcbc2b1fe0c588168aa6`, metadata SHA256 `9218503a79be217b31f544fc04a100470f6656f67348a9b85f775280c331a2fb`). The empty time-change response does not establish a period duration. Confirmation therefore requires the exact remaining-count decrement and a fresh native clock/offset/reset/wallet; an existing active period must retain its expiration, while an unstarted period can remain zero or receive a future server expiration.
+
+`tests/test_daily_reset_sync.py` verifies native admission, changed-only behavior, quota/cooldown and uncertain-write guards. `tests/daily-reset-sync.browser.test.js` exercises the real panel with synthetic helper responses, including preview-before-apply, skipped matching accounts, future-account preferences, privacy mode and mobile layout. It cannot contact the live helper or game.

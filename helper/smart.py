@@ -204,6 +204,10 @@ def run(session,payload,progress):
    error=None
    emit('Skipped task · '+label)
   stage_index+=1
+  # This callback owns the Session and has completed its native stage. Manual
+  # guild reads may use this planning point; no purchases/admin RPCs are run.
+  import live_controls
+  live_controls.planning_boundary(session,profile)
  def _stage(label,callback,frame):
   nonlocal profile,spent,error
   before=farming.balance(profile,2);result=None;emit(label)

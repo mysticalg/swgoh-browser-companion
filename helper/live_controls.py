@@ -106,29 +106,59 @@ class LiveCommandError(RuntimeError):
   super().__init__('Live command '+diagnostic['commandKind']+' could not be confirmed during '+diagnostic['requestPhase']+'; refresh before continuing')
 
 def public():
- with _lock:return dict(supported=True,commands=copy.deepcopy(_rows[-50:]))
+ with _lock:
+  terminal=[row['id'] for row in _rows if row['status'] not in ('queued','running')][-50:]
+  recent=set(terminal)
+  visible=[row for row in _rows if row['status'] in ('queued','running') or row['id'] in recent]
+  return dict(supported=True,guildCommands=True,commands=copy.deepcopy(visible))
 
 def pending(code):
  with _lock:return any(row['allyCode']==str(code) and row['status']=='queued' for row in _rows)
 
 def enqueue(code,kind,payload=None,request_id=None):
- if kind not in ('refresh','energy.refill'):raise ValueError('Choose refresh or an energy refill')
+ if kind not in ('refresh','energy.refill','guild.view','guild.manage'):raise ValueError('Choose a supported manual account command')
  payload=payload or {}
+ if not isinstance(payload,dict):raise ValueError('Choose valid command options')
+ if kind.startswith('guild.'):
+  import guild_live_commands
+  guild_live_commands.validate(code,kind,payload)
  if kind=='refresh' and payload:raise ValueError('Refresh takes no purchase options')
  if kind=='energy.refill':
   if set(payload)!={'energyType','expectedPrice'} or type(payload.get('energyType')) is not int or payload['energyType'] not in (1,3,5,6,7) or type(payload.get('expectedPrice')) is not int or payload['expectedPrice']<=0:raise ValueError('Choose an energy type and confirmed refill price')
  with _lock:
   for row in _rows:
-   if request_id and row.get('requestId')==request_id and row['allyCode']==code:return copy.deepcopy(row)
-   if row['status'] in ('queued','running') and row['allyCode']==code and row['kind']==kind and row['payload'].get('energyType')==payload.get('energyType'):return copy.deepcopy(row)
+   if request_id and row.get('requestId')==request_id and row['allyCode']==code:
+    if row['kind']!=kind or row['payload']!=payload:raise ValueError('This request identity already belongs to a different command')
+    return copy.deepcopy(row)
+   if row['status'] in ('queued','running') and row['allyCode']==code and row['kind']==kind and (row['payload']==payload if kind.startswith('guild.') else row['payload'].get('energyType')==payload.get('energyType')):return copy.deepcopy(row)
   if kind=='energy.refill' and str(code) in _reconciliation:raise ValueError('Refresh this account before another refill; the previous live command is unconfirmed')
+  if kind in ('energy.refill','guild.manage'):
+   import guild_live_commands
+   if guild_live_commands.uncertain(code):raise ValueError('An earlier guild change is unconfirmed. Refresh guild management before another change or refill.')
   if sum(row['status'] in ('queued','running') for row in _rows)>=64:raise ValueError('The live command queue is full')
-  row=dict(id=uuid.uuid4().hex,requestId=request_id,allyCode=code,kind=kind,payload=dict(payload),status='queued',queuedAt=time.time())
+  row=dict(id=uuid.uuid4().hex,requestId=request_id,allyCode=code,kind=kind,payload=copy.deepcopy(payload),status='queued',queuedAt=time.time())
   _rows.append(row)
   if len(_rows)>100:_rows[:]=[r for r in _rows if r['status'] in ('queued','running')]+[r for r in _rows if r['status'] not in ('queued','running')][-50:]
   return copy.deepcopy(row)
 
-def boundary(session,profile,*,fresh_connection=False):
+def cancel(code,command_id):
+ with _lock:
+  row=next((r for r in _rows if r['allyCode']==code and r['id']==command_id),None)
+  if row is None:raise ValueError('This command was not found for the selected account')
+  if row['status']=='running':raise ValueError('This command is already running; wait for its confirmed result')
+  if row['status']=='queued':row.update(status='cancelled',finishedAt=time.time())
+  return copy.deepcopy(row)
+
+def planning_boundary(session,profile):
+ """Read only at a completed Smart stage; never insert purchases/admin writes."""
+ tracker=getattr(session,'_smart_snapshot',None);failure=getattr(session,'_smart_task_failure_run',None)
+ with _lock:
+  if not any(row['allyCode']==str(profile.get('allyCode')) and row['kind']=='guild.view' and row['status']=='queued' for row in _rows):return profile
+ batch=getattr(session,'_resource_receipt_batch',None)
+ if failure is not None and failure.quarantined or tracker is not None and not tracker.valid or batch and batch.pending:return profile
+ return boundary(session,profile,kinds={'guild.view'},isolate_read_failure=True)
+
+def boundary(session,profile,*,fresh_connection=False,kinds=None,isolate_read_failure=False):
  """Caller has finished reconciling its batch and will replan with the return."""
  code=str(profile.get('allyCode') or '').replace('-','')
  if not pending(code):
@@ -147,13 +177,18 @@ def boundary(session,profile,*,fresh_connection=False):
   if batch and batch.pending:
    profile=batch.finish()
    if batch.error:raise RuntimeError(batch.error)
-  with _lock:commands=[row for row in _rows if row['allyCode']==code and row['status']=='queued']
+  with _lock:commands=[row for row in _rows if row['allyCode']==code and row['status']=='queued' and (kinds is None or row['kind'] in kinds)]
   with operation_progress.account(profile.get('name') or code):
    for command in commands:
     job_control.checkpoint()
-    with _lock:command.update(status='running',startedAt=time.time())
+    # Admin RPCs have no Smart snapshot adapter. They stay queued until the
+    # existing worker exits that scope and drains the run's manual queue.
+    if command['kind']=='guild.manage' and getattr(session,'_smart_snapshot',None) is not None:continue
+    with _lock:
+     if command['status']!='queued':continue
+     command.update(status='running',startedAt=time.time())
     operation_log.emit('Queued live command · '+command['kind'])
-    phase='account-refresh' if command['kind']=='refresh' else 'refill-import';result=None;mutation_possible=False
+    phase='account-refresh' if command['kind']=='refresh' else 'guild-inspection' if command['kind']=='guild.view' else 'guild-change' if command['kind']=='guild.manage' else 'refill-import';result=None;mutation_possible=False
     try:
      if command['kind']=='refresh':
       # A cold connection just performed the exact requested full read.
@@ -166,6 +201,12 @@ def boundary(session,profile,*,fresh_connection=False):
       result=dict(refreshed=True)
       if str(profile.get('allyCode') or '').replace('-','')!=code:raise RuntimeError('Refresh returned a different account')
       with _lock:_reconciliation.pop(code,None)
+     elif command['kind'].startswith('guild.'):
+      import guild_live_commands
+      if command['kind']=='guild.view':_,result=guild_live_commands.view(session,code)
+      else:
+       profile,result=guild_live_commands.change(session,code,command)
+      result=guild_live_commands.public_result(result)
      else:
       from energy_refills import manual_refill
       phase='manual-refill';mutation_possible=True
@@ -180,11 +221,17 @@ def boundary(session,profile,*,fresh_connection=False):
      if result.get('error'):
       cacheable=False;_invalidate_session(session)
     except job_control.JobCancelled:
+     if command['kind']=='guild.manage':
+      import guild_live_commands
+      mutation_possible=guild_live_commands.uncertain(code)
      with _lock:
       command.update(status='cancelled',finishedAt=time.time(),reconciliationRequired=mutation_possible)
       if mutation_possible:_reconciliation[code]=dict(commandId=command['id'],requestPhase=phase,mutationMayHaveOccurred=True)
      raise
     except Exception as failure:
+     if command['kind']=='guild.manage':
+      import guild_live_commands
+      mutation_possible=guild_live_commands.uncertain(code)
      diagnostic=failure_details(failure,phase,mutation_possible)
      token=job_control.current()
      diagnostic.update(commandId=command['id'],commandKind=command['kind'],allyCode=code,runId=token.get('id') if token else None)
@@ -201,8 +248,14 @@ def boundary(session,profile,*,fresh_connection=False):
       if result is not None:command['result']=safe_command_result(result)
       if mutation_possible:_reconciliation[code]=diagnostic
       for queued in _rows:
-       if queued['allyCode']==code and queued['status']=='queued' and queued['kind']=='energy.refill':queued.update(status='blocked',error='Earlier live command needs reconciliation; refill not sent',finishedAt=time.time())
+       if mutation_possible and queued['allyCode']==code and queued['status']=='queued' and queued['kind'] in ('energy.refill','guild.manage'):queued.update(status='blocked',error='Earlier live command needs reconciliation; change not sent',finishedAt=time.time())
      operation_log.emit('Live command '+command['kind']+' | '+phase+' | '+diagnostic['exceptionType']+'; stopped without retrying','warning')
+     if isolate_read_failure and command['kind']=='guild.view':
+      cacheable=False
+      # Auth failure already quarantines the owning Smart run in its existing
+      # RPC guard; keep that guard intact. A failed manual read is not a new
+      # failed Smart stage and must not overwrite its progress/current label.
+      continue
      raise LiveCommandError(diagnostic) from None
   if batch:batch.take(profile,0,{},0)
   if cacheable:remember_session(session,profile)
@@ -268,9 +321,22 @@ def install():
  server=sys.modules.get('__main__')
  if getattr(server,'PORT',None)!=__import__('runtime_config').port() or not hasattr(server,'Handler'):return
  handler=server.Handler
- if handler.__dict__.get('_live_controls_installed'):return
+ previous=handler.__dict__.get('_live_controls_installed')
+ if previous==2:return
  original_get,original_post=handler.do_GET,handler.do_POST
  def do_GET(self):
+  from urllib.parse import urlsplit,parse_qs
+  parsed=urlsplit(self.path)
+  if parsed.path=='/api/guild-management/cache':
+   if not self.allowed() or self.headers.get('Origin') and not trusted(self.headers.get('Origin')):return self.reply({'error':'Trusted local origin required'},403)
+   query=parse_qs(parsed.query);codes=query.get('allyCode',[])
+   if set(query)!={'allyCode'} or len(codes)!=1 or codes[0] not in {str(r['allyCode']) for r in server.saved_accounts()}:return self.reply({'error':'Choose one saved account'},400)
+   try:
+    import guild_live_commands
+    result=guild_live_commands.cached(server.state,server.lock,codes[0])
+    if result is None:return self.reply({'error':'Guild details are not cached yet. A fresh read is queued.'},409)
+    return self.reply(guild_live_commands.public_result(result))
+   except (ValueError,TypeError,KeyError,OSError):return self.reply({'error':'Cached guild details are unavailable. A fresh read is queued.'},409)
   if self.path!='/api/status':return original_get(self)
   reply=self.reply
   def enriched(data,code=200):
@@ -280,18 +346,21 @@ def install():
   try:return original_get(self)
   finally:self.reply=reply
  def do_POST(self):
-  if self.path!='/api/live-controls':return original_post(self)
+  if self.path not in ('/api/live-controls','/api/live-controls/cancel'):return original_post(self)
   if not __import__('runtime_config').automation_allowed():return self.reply({'error':'Private service is read-only until the account handoff is complete.'},423)
   if not self.allowed() or not trusted(self.headers.get('Origin')) or not secrets.compare_digest(self.headers.get('X-Companion-Nonce',''),server.NONCE):return self.reply({'error':'Trusted origin and local nonce required'},403)
   try:
    size=int(self.headers.get('Content-Length','0'))
    if not 0<size<=4096:raise ValueError('Invalid command size')
    body=json.loads(self.rfile.read(size))
+   if self.path=='/api/live-controls/cancel':
+    if not isinstance(body,dict) or set(body)!={'allyCode','commandId'} or not isinstance(body['commandId'],str) or body['allyCode'] not in {str(r['allyCode']) for r in server.saved_accounts()}:raise ValueError('Choose the queued command for one saved account')
+    return self.reply({'command':cancel(body['allyCode'],body['commandId'])})
    if not isinstance(body,dict) or set(body)-{'allyCodes','kind','payload','requestId'}:raise ValueError('Invalid live command')
    codes=body.get('allyCodes');known={row['allyCode'] for row in server.saved_accounts()}
    if not isinstance(codes,list) or not codes or len(codes)>64 or any(not isinstance(code,str) or code not in known for code in codes):raise ValueError('Choose saved accounts for this command')
-   if body.get('kind')=='energy.refill' and len(codes)!=1:raise ValueError('Confirm an energy refill for one account at a time')
-   if not isinstance(body.get('payload',{}),dict) or not isinstance(body.get('requestId',''),str):raise ValueError('Invalid command options')
+   if body.get('kind') in ('energy.refill','guild.view','guild.manage') and len(codes)!=1:raise ValueError('Confirm this command for one account at a time')
+   if not isinstance(body.get('payload',{}),dict) or not isinstance(body.get('requestId',''),str) or len(body.get('requestId',''))>200:raise ValueError('Invalid command options')
    commands=[enqueue(code,body.get('kind'),body.get('payload',{}),body.get('requestId')) for code in dict.fromkeys(codes)]
   except (ValueError,TypeError) as failure:return self.reply({'error':str(failure) or 'Invalid live command'},400)
   with server.lock:
@@ -303,7 +372,10 @@ def install():
       with server.lock:server.state.update(busy=False)
     server.launch_worker(worker)
   return self.reply({'queued':True,'commands':commands},202)
- handler.do_GET,handler.do_POST=do_GET,do_POST;handler._live_controls_installed=True
+ handler.do_GET,handler.do_POST=do_GET,do_POST;handler._live_controls_installed=2
+ # Upgrade the handler closure at idle without wrapping the existing queue
+ # owner's drain twice. Earlier builds already installed that worker wrapper.
+ if previous:return
  launch=server.launch_worker
  def launch_with_queue(target,args=()):
   def work():

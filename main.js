@@ -85,6 +85,8 @@ import './accounts-dashboard.css';
 import './native-ui-fonts.css';
 import {mountAccountChecklist} from './account-checklist.js';
 mountAccountChecklist(mountAccountsDashboard({dialog:document.querySelector('#accountdialog')}));
+import {mountDailyResetSync} from './daily-reset-sync-ui.js';
+mountDailyResetSync({dialog:document.querySelector('#accountdialog')});
 const canvas=$('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 mountCantinaSocial();
 const displayControls=mountCantinaDisplay({host:document.querySelector('.topactions'),onChange:()=>{maxPixelRatio=menuPixelRatio(innerWidth,innerHeight,devicePixelRatio,displayControls.mode);renderer.setPixelRatio(maxPixelRatio);textureFilteringDirty=true;graphicsFrameMean=0;graphicsSamples=0;}});

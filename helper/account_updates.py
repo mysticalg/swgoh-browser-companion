@@ -21,6 +21,7 @@ READ_ONLY_RPC={('AuthRpc','IsSessionActive'),('BattleRpc','GetEvents'),('PlayerR
 READ_ONLY_RPC.add(('ConquestRpc','GetConquestDynamicPreview'))
 READ_ONLY_RPC.update({('GuildRpc','GetGuild'),('GuildRpc','GetGuildInvites'),('AllyListRpc','GetAllyList')})
 READ_ONLY_RPC.add(('GuildRpc','GetGuildRaidStatuses'))
+READ_ONLY_RPC.add(('PlayerRpc','GetBatchNucleusPlayerPreview'))
 
 def read_only_rpc(pair,payload=b''):
  if pair in READ_ONLY_RPC:return True

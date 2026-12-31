@@ -26,12 +26,12 @@
 .cantina-event-dialog .ce-event-body h3{white-space:pre-line}
 @media(max-width:700px){.cantina-event-dialog{width:97vw;padding:14px;max-height:93dvh}.cantina-event-dialog .ce-header{gap:10px}.ce-heading-icon{width:34px;height:34px}.cantina-event-dialog .ce-heading{gap:9px}.cantina-event-dialog .ce-heading h2{font-size:23px}.ce-subtitle{font-size:12px}.cantina-event-dialog .ce-close{padding:8px 11px}.cantina-event-dialog .ce-nav{gap:7px}.cantina-event-dialog .ce-nav button{font-size:13px}.ce-score-table th,.ce-score-table td{padding:11px 12px}.ce-score-table td:first-child{min-width:210px}.ce-player-name strong{font-size:14px}.ce-portrait,.ce-avatar-fallback{width:38px;height:38px;flex-basis:38px}.ce-events{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.ce-event-art{height:140px}.ce-stations{grid-template-columns:1fr}.ce-event-body{padding:15px}.cantina-event-dialog .ce-event-body h3{font-size:20px}.ce-detail-heading{align-items:flex-start}.ce-detail-heading .ce-player-name strong{font-size:20px}}
 
-/* Native image dimensions remain authoritative. Sparse categories keep the
-   same card size instead of expanding two square textures across the window. */
+/* The native UI frame is 360x504 with full texture UVs. Raster packing can be
+   square or tall; map it onto that authored quad rather than its pixel ratio. */
 .cantina-event-dialog .ce-events{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),340px));justify-content:start;align-items:stretch;gap:16px}
 .cantina-event-dialog .ce-event{width:100%;max-width:340px;min-width:0}
 .ce-event-media{display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:10px;height:180px;flex:0 0 180px;padding:12px;overflow:hidden;background:#091e2d;border-bottom:1px solid #315369}
-.ce-event-media .ce-event-art{display:block;justify-self:center;width:auto;height:auto;max-width:100%;max-height:156px;aspect-ratio:auto;object-fit:contain;object-position:center;background:none;mask-image:none}
+.ce-event-media .ce-event-art{display:block;justify-self:center;width:min(100%,calc(156px * var(--ce-art-aspect)));height:auto;max-height:156px;aspect-ratio:var(--ce-art-aspect);object-fit:fill;object-position:center;background:none;mask-image:none}
 .ce-event-media-caption{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;text-align:center;color:#a5ccdc;font-size:12px;line-height:1.35}
 .ce-event-emblem{display:block;width:52px;height:52px;object-fit:contain;flex:none}
 .ce-event-art-fallback{display:block;justify-self:center;width:88px;height:88px;max-width:100%;object-fit:contain}

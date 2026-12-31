@@ -30,6 +30,23 @@ with a fresh guild read. A second guild read confirms the effect, followed by an
 account refresh. Unconfirmed changes stop without retry. These are explicit,
 single-account controls and are never added to Smart Complete.
 
+Guild management can also load during a Smart run. It first displays any held
+guild roster as a dated, read-only cache. The fresh read is queued for the exact
+selected account and runs after a completed Smart stage when that account's
+state and receipts are confirmed. If the account is not currently active, or
+its state needs reconciliation, the read waits for the existing run to finish.
+Changing the selected alt keeps each pending result attached to its owner.
+
+Explicit guild changes queue until the current run finishes. They do not run
+inside Smart's account snapshot scope or interrupt a battle. **Cancel queued
+guild command** cancels only an unstarted command; it does not cancel Smart.
+Current native leader authority, guild identity, target and raid configuration
+are checked again when the command runs. A private sent-once journal records
+the intended change before dispatch. An uncertain result blocks later guild
+changes and refills, persists across reloads, and is never resent automatically.
+A fresh guild read can settle only the stored intention's matching outcome;
+a cached roster or an unrelated account refresh cannot settle it.
+
 **Display and sound** contains graphics modes: High targets 60 FPS at native
 resolution up to a 4K pixel budget; Balanced targets 60 FPS with adaptive 1080p;
 Low power targets 30 FPS with adaptive 720p. These are targets, not performance

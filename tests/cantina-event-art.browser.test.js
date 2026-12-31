@@ -20,9 +20,17 @@ const events=[
   {id:'fixture-draven',title:'Hope at Any Cost\nSpecial Marquee Event',image:'tex.events_generaldraven',location:2,type:1},
   {id:'fixture-missing-art',title:'Fixture event without artwork',image:'tex.missing_fixture_art',location:2,type:1},
 ];
+const logicalEvents=[
+  {id:'fixture-palpatine',title:"Emperor's Demise",image:'tex.events_palpatine'},
+  {id:'fixture-falcon',title:'Flight of the Falcon',image:'tex.events_milleniumfalcon'},
+  {id:'fixture-yoda',title:"Grand Master's Training",image:'tex.events_yoda'},
+  {id:'fixture-jabba',title:'Greetings, Exalted One',image:'tex.events_jabbathehutt'},
+  {id:'fixture-kylo',title:'Heir to the Dark Side',image:'tex.events_kylo_Legend'},
+  {id:'fixture-rey',title:'Heir to the Light Side',image:'tex.events_rey_Legend'},
+].map(event=>({...event,location:2,type:13}));
 
 function dashboardFor(scenario){
-  const definitions=scenario==='two'?events.slice(0,2):scenario==='five'?events.slice(1):
+  const definitions=scenario==='logical'?logicalEvents:scenario==='two'?events.slice(0,2):scenario==='five'?events.slice(1):
     Array.from({length:24},(_,at)=>({...events[at%events.length],
       id:events[at%events.length].id+'-'+at,title:events[at%events.length].title+` · Fixture ${at+1}`}));
   const accounts=[['111222333','fixture-alpha','Fixture Alpha','BOBAFETT'],
@@ -46,7 +54,7 @@ test('native event art stays bounded for two, five and many cards while drill-do
   await fs.mkdir(OUTPUT,{recursive:true});
   const work=await fs.mkdtemp(path.join(OUTPUT,'browser-')),input=path.join(work,'index.html'),outDir=path.join(work,'build');
   await fs.writeFile(input,'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline native event art fixture</title><body><dialog id="events" class="cantina-event-dialog"></dialog><script type="module" src="/entry.js"></script></body></html>');
-  const scenarios=Object.fromEntries(['two','five','many'].map(name=>[name,dashboardFor(name)]));
+  const scenarios=Object.fromEntries(['two','five','many','logical'].map(name=>[name,dashboardFor(name)]));
   await fs.writeFile(path.join(work,'entry.js'),`
     import '/companion/style.css';import '/companion/native-ui-fonts.css';import '/companion/cantina-event-tables.css';
     import {renderCantinaDashboard} from '/companion/cantina-dashboard-view.js';
@@ -89,9 +97,9 @@ test('native event art stays bounded for two, five and many cards while drill-do
     await page.goto('http://127.0.0.1:5185/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.fixtureReady&&document.querySelectorAll('.ce-event').length===2);
     await page.evaluate(()=>document.fonts.ready);
-    for(const scenario of ['two','five','many']){
+    for(const scenario of ['two','five','many','logical']){
       await page.evaluate(name=>fixture.show(name),scenario);
-      const expected=scenario==='two'?2:scenario==='five'?5:24;
+      const expected=scenario==='two'?2:scenario==='five'?5:scenario==='logical'?6:24;
       await page.waitForFunction(count=>document.querySelectorAll('.ce-event').length===count,expected);
       await page.waitForFunction(()=>[...document.querySelectorAll('.ce-event-media img')]
         .every(image=>image.complete&&image.naturalWidth>0));
@@ -111,6 +119,7 @@ test('native event art stays bounded for two, five and many cards while drill-do
               ...box(card),media:box(card.querySelector('.ce-event-media')),heading:box(card.querySelector('h3')),
               action:box(card.querySelector('.ce-event-enter')),
               artwork:[...card.querySelectorAll('.ce-event-media img')].map(image=>({...box(image),
+                nativeArtwork:image.classList.contains('ce-event-art'),nativeFrame:image.dataset.nativeFrame,
                 src:image.currentSrc.startsWith('data:')?'inline-native-icon':image.currentSrc,
                 loading:image.loading,widthAttribute:image.getAttribute('width'),heightAttribute:image.getAttribute('height'),
                 naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,fit:getComputedStyle(image).objectFit})),
@@ -133,7 +142,11 @@ test('native event art stays bounded for two, five and many cards while drill-do
           for(const image of card.artwork){
             assert.ok(image.naturalWidth>0&&image.naturalHeight>0,JSON.stringify(image));
             assert.ok(image.width<=card.media.width+2&&image.height<=card.media.height+2,JSON.stringify({card:card.media,image}));
-            assert.equal(image.fit,'contain',JSON.stringify(image));
+            const nativeArtwork=image.nativeArtwork;
+            if(nativeArtwork){assert.equal(image.widthAttribute,'360');assert.equal(image.heightAttribute,'504');assert.equal(image.nativeFrame,'eventCard');}
+            assert.equal(image.fit,nativeArtwork?'fill':'contain',JSON.stringify(image));
+            if(nativeArtwork)assert.ok(Math.abs(image.width/image.height-360/504)<.002,
+              'The native full-UV event quad must retain its authored 360x504 ratio, independently of texture packing: '+JSON.stringify(image));
           }
           if(scenario==='two'&&viewport.width===2400){
             assert.ok(card.heading.bottom<viewport.height&&card.action.bottom<viewport.height,
@@ -156,7 +169,7 @@ test('native event art stays bounded for two, five and many cards while drill-do
       naturalHeight:image.naturalHeight,loading:image.loading,width:image.getAttribute('width'),height:image.getAttribute('height')}));
     assert.ok(source.src.includes('events_fleetcommander_tarkin'),JSON.stringify(source));
     assert.equal(source.naturalWidth,512);assert.equal(source.naturalHeight,512);
-    assert.equal(source.loading,'eager');assert.equal(source.width,'512');assert.equal(source.height,'512');
+    assert.equal(source.loading,'eager');assert.equal(source.width,'360');assert.equal(source.height,'504');
     const missing=page.locator('.ce-event').filter({has:page.locator('h3',{hasText:'Fixture event without artwork'})});
     assert.equal(await missing.locator('.ce-event-art-fallback').count(),1);
     await tarkinImage.evaluate(image=>{image.src='/forced-event-image-error.webp';});
@@ -195,6 +208,13 @@ test('native event art stays bounded for two, five and many cards while drill-do
     assert.equal(await page.getByRole('checkbox',{name:'Include guild members',exact:true}).isChecked(),false);
     assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
     assert.ok(requests.some(value=>value.includes('events_fleetcommander_tarkin')));
+    // Capture the former CSS only after all normal screenshots and assertions;
+    // a comparison override must never contaminate the validated current UI.
+    await page.evaluate(()=>fixture.show('logical'));
+    await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('.ce-event-media img')].map(image=>image.decode()));});
+    await page.screenshot({path:path.join(work,'logical-native-frame-before-comparison.png')});
+    await page.addStyleTag({content:'.ce-event-media .ce-event-art{width:auto;height:auto;aspect-ratio:auto;object-fit:contain}'});
+    await page.screenshot({path:path.join(work,'logical-before-packed-texture-ratios.png')});
     await fs.writeFile(path.join(work,'report.json'),JSON.stringify({reports,tarkin:source,fallback,requests,errors,unexpected},null,2));
   }catch(error){
     await page?.screenshot({path:path.join(work,'failure.png')}).catch(()=>{});

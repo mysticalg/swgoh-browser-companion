@@ -23,6 +23,7 @@ import smart_episode_finalization as episode_finalization
 import cantina_event_records
 import energy_bonus_projection as energy_bonus
 import smart_reset_periods as reset_periods
+import smart_inventory_entry as inventory_entry
 # The idle feature loader refreshes this owner module; refresh its adapters
 # too so an existing linked Session gets the same implementation as new ones.
 importlib.reload(conquest_updates);importlib.reload(territory_updates);importlib.reload(misc_updates);importlib.reload(energy_bonus);importlib.reload(reset_periods)
@@ -31,6 +32,7 @@ importlib.reload(calendar_updates)
 importlib.reload(daily_finalization)
 importlib.reload(episode_finalization)
 importlib.reload(cantina_event_records)
+importlib.reload(inventory_entry)
 
 # service, method -> inventory delta fields, Player field, allowed reply fields
 REPLIES={
@@ -850,6 +852,7 @@ class LocalSnapshot:
   initial=copy.deepcopy(self.session._initial)
   overflow_mods=dict(self._mod_overflow)
   try:
+   inventory_entry_plan=inventory_entry.prepare(self,pair,payload,response,getattr(self.session,'_last_rpc_updates',[]))
    delta_tags,player_tag,allowed=spec
    if not isinstance(response,dict):raise ValueError('Unsupported action response')
    if has_unknown(response,allowed):raise ValueError('Unsupported action response fields '+str([k for k,v in response.items() if has_unknown({k:v},allowed)]))
@@ -1127,7 +1130,7 @@ class LocalSnapshot:
       shipment[2]=items
      shipments.append(encode(shipment))
     store[10]=shipments;initial[18]=[encode(store)]
-   kinds=dynamic_updates(initial,getattr(self.session,'_last_rpc_updates',[]))
+   kinds=dynamic_updates(initial,inventory_entry_plan['other'] if inventory_entry_plan is not None else getattr(self.session,'_last_rpc_updates',[]))
    if method=='BattleStart' and self.end_only and self.battle_type==11 and 9 in kinds and self.coliseum_cap_aliases:
     # An authoritative alias replaces the predicted record, even when its
     # native key/expiry differs from the key held before this entry.
@@ -1174,6 +1177,11 @@ class LocalSnapshot:
   except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
    self.unavailable(f'{service}.{method}: {failure}');self.stats['fallbacks']+=1;return
   self.crystals_spent+=crystal_debits
+  if inventory_entry_plan is not None:
+   try:inventory_entry.confirm(self,inventory_entry_plan,initial,profile,overflow_mods,crystal_debits)
+   except (ValueError,TypeError,KeyError,IndexError,UnicodeError) as failure:
+    self.unavailable(f'{service}.{method}: {failure}');self.stats['fallbacks']+=1
+   return
   self._mod_overflow=overflow_mods
   self.commit(initial,profile)
   if method=='RedeemGrindTicketsMulti':self.quest_expectation={}

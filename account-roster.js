@@ -346,7 +346,7 @@ function renderLiveQueue(data){
 
  const rows=(data.liveControls?.commands||[]).filter(row=>['queued','running'].includes(row.status));box.hidden=!rows.length;box.replaceChildren();
 
- for(const row of rows){const name=(data.savedAccounts||[]).find(account=>accountCode(account.allyCode)===row.allyCode)?.name||row.allyCode;box.append(el('div',`${name} · ${row.kind==='refresh'?'Refresh account':`${ENERGY[row.payload?.energyType]||'Energy'} refill · ${row.payload?.expectedPrice} crystals`} · ${row.status}`));}
+ for(const row of rows){const name=(data.savedAccounts||[]).find(account=>accountCode(account.allyCode)===row.allyCode)?.name||row.allyCode,label=row.kind==='refresh'?'Refresh account':row.kind==='guild.view'?'Load guild management':row.kind==='guild.manage'?'Guild change · after current run':`${ENERGY[row.payload?.energyType]||'Energy'} refill · ${row.payload?.expectedPrice} crystals`;box.append(el('div',`${name} · ${label} · ${row.status}`));}
 
 }
 

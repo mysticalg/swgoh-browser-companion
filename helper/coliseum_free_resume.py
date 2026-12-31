@@ -7,6 +7,7 @@ from protocol import account_snapshot,native_session
 import coliseum_roster,job_control
 _path=runtime_config.data_directory()/'coliseum-free-resume-v1.json'
 _lock=globals().get('_lock') or threading.RLock()
+_RESET_PREFLIGHT_REASON='No newly available native free attempts were confirmed'
 
 def load():
  if not _path.exists():return {}
@@ -35,13 +36,113 @@ def finished(profile,quest_id):
  return len(rows)==1 and type(rows[0].get('target')) is int and rows[0]['target']==1 and (rows[0].get('claimed') is True or type(rows[0].get('current')) is int and rows[0]['current']>=1)
 
 
+def _cap_context(state):
+ """Bind a reset to the current native free mission, not a missing counter."""
+ tier=state.get('tier');maximum=state.get('maxAttempts')
+ if (type(tier) is not int or tier<1 or type(maximum) is not int or maximum<1
+     or type(state.get('dayIndex')) is not int
+     or any(type(state.get(k)) is not str or not state[k] for k in ('eraId','boss','bossStatusId'))):return None
+ key=f"ERA:COLISEUM:{state['boss']}:4:DIFF{tier:02d}"
+ mission=coliseum_roster.MISSIONS.get(key)
+ if (not mission or mission.get('cost') or mission.get('conditionalCost')
+     or coliseum_roster.CAPS.get(mission.get('cap'),{}).get('maxActions')!=maximum):return None
+ return dict(eraId=state['eraId'],bossStatusId=state['bossStatusId'],missionId=key,capId=mission['cap'],freeMax=maximum,dayIndex=state['dayIndex'])
+
+def _window(era_id,now):
+ if type(era_id) is not str or type(now) not in (int,float) or not math.isfinite(now):return None
+ era=coliseum_roster.ERAS.get(era_id)
+ if not era:return None
+ try:
+  matches=[(i,w) for i,w in enumerate(era['schedule']) if coliseum_roster._seconds(w['startTime'])<=now<coliseum_roster._seconds(w['reviewTime'])]
+  if len(matches)!=1:return None
+  index,window=matches[0];boss=era['bosses'][window['bossIndex']]['identifier']
+  return dict(index=index,dayIndex=window['eraDayIndex'],bossStatusId=coliseum_roster._boss_status_id(boss),boss=boss['campaignNodeId'],start=coliseum_roster._seconds(window['startTime']),end=coliseum_roster._seconds(window['endTime']))
+ except (KeyError,TypeError,ValueError,IndexError):return None
+
+def _context_source(context,now):
+ if (not isinstance(context,dict) or set(context)!={'eraId','bossStatusId','missionId','capId','freeMax','dayIndex'}
+     or any(type(context.get(k)) is not str for k in ('eraId','bossStatusId','missionId','capId'))
+     or type(context.get('freeMax')) is not int or context['freeMax']<1 or type(context.get('dayIndex')) is not int):return None
+ window=_window(context.get('eraId'),now);mission=coliseum_roster.MISSIONS.get(context.get('missionId'))
+ if not window or not mission:return None
+ expected=_cap_context(dict(eraId=context.get('eraId'),boss=window['boss'],bossStatusId=window['bossStatusId'],dayIndex=window['dayIndex'],tier=int(mission['mission'][4:]) if mission.get('mission','').startswith('DIFF') and mission['mission'][4:].isdigit() else None,maxAttempts=coliseum_roster.CAPS.get(mission.get('cap'),{}).get('maxActions')))
+ return window if context==expected else None
+
+def _context_transition(original,current,row,now):
+ old_window=_context_source(original,row.get('scheduledAt'));new_window=_context_source(current,now)
+ if not old_window or not new_window or original['eraId']!=current['eraId']:return False
+ if old_window['index']==new_window['index']:return original==current
+ # The expected native boss rotation is legitimate; unrelated/stale contexts
+ # and skipped windows never authorize an old queued action.
+ return (new_window['index']==old_window['index']+1 and old_window['end']==new_window['start']==row['nextRunAt'])
+
+def _cap_reset_proof(initial,state,reset,now,*,expired):
+ """Require an explicit, unpurchased native cap with the exact queued expiry."""
+ from protocol import decode,first,text
+ context=state if 'missionId' in state else _cap_context(state)
+ if not context or type(reset) not in (int,float) or not math.isfinite(reset):return None
+ mission=coliseum_roster.MISSIONS[context['missionId']]
+ scope=f"PVE:ERA:COLISEUM:NORMAL_DIFF:{mission['node']}"
+ aliases={context['capId'],scope,scope+':'+mission['mission']};matches=[]
+ try:
+  for raw in initial.get(33,[]):
+   cap=decode(raw)
+   if text(cap,1) not in aliases:continue
+   if any(len(v)!=1 for v in cap.values()):return None
+   used,purchases,expires,deadline=first(cap,2),first(cap,3),first(cap,5,1),first(cap,4)
+   if (type(used) is not int or used!=context['freeMax'] or type(purchases) is not int or purchases!=0
+       or type(expires) is not int or expires!=1 or type(deadline) is not int or deadline<=0):return None
+   deadline=coliseum_roster._seconds(deadline)
+   if deadline!=reset or (deadline<=now)!=expired:return None
+   matches.append((text(cap,1),used,purchases,deadline))
+ except (ValueError,TypeError,KeyError):return None
+ if not matches or len({r[0] for r in matches})!=len(matches):return None
+ return dict(context,used=context['freeMax'],purchaseCount=0,resetAt=reset)
+
+def _reset_available(initial,state,profile,row):
+ """An expired known cap can reset before its zero-use replacement exists."""
+ now=profile.get('serverTime');scheduled=row.get('scheduledAt');reset=row.get('nextRunAt');end=row.get('expiresAt')
+ if (any(type(v) not in (int,float) or not math.isfinite(v) for v in (now,scheduled,reset,end))
+     or not 0<scheduled<reset<=now<end or state.get('counterKnown') is not False
+     or state.get('used')!=0 or type(state.get('remaining')) is not int or state['remaining']<1
+     or state.get('reason') is not None):return False
+ current=_cap_context(state);original_context=row.get('nativeResetContext')
+ if original_context is None:
+  # Legacy queues did not retain a boss identity. Reconstruct only from an
+  # explicit old cap still present in this fresh native account snapshot.
+  old_state=coliseum_roster.status(initial,scheduled)
+  if (old_state.get('counterKnown') is not True or old_state.get('remaining')!=0
+      or old_state.get('used')!=old_state.get('maxAttempts') or old_state.get('resetAt')!=reset):return False
+  original_context=_cap_context(old_state)
+ if not current or not _context_transition(original_context,current,row,now):return False
+ proof=_cap_reset_proof(initial,original_context,reset,now,expired=True)
+ if not proof:return False
+ original=row.get('nativeResetProof')
+ if original is not None and (not isinstance(original,dict) or original!=dict(proof,observedAt=scheduled)):return False
+ # Ordinary native admission still checks the current boss, free mission,
+ # cooldown, owned/loaned roster and all current squad requirements.
+ return coliseum_roster.plan(initial,now) is not None
+
+def _reset_context_matches(state,row,now):
+ context=_cap_context(state);original=row.get('nativeResetContext');proof=row.get('nativeResetProof')
+ if original is not None and not _context_transition(original,context,row,now):return False
+ if proof is not None:
+  if not original or proof!=dict(original,used=original['freeMax'],purchaseCount=0,resetAt=row['nextRunAt'],observedAt=row.get('scheduledAt')):return False
+ return True
+
 def candidate(initial,profile):
  q=pending(profile);now=profile.get('serverTime',0);end=profile.get('dailyResetAt',0)
- if not q or profile.get('dailyResetVerified') is not True or not now<end:return None
+ if (not q or profile.get('dailyResetVerified') is not True
+     or any(type(v) not in (int,float) or not math.isfinite(v) for v in (now,end)) or not 0<now<end):return None
  state=coliseum_roster.status(initial,now);reset=state.get('resetAt')
  if state.get('counterKnown') is not True or state.get('remaining')!=0 or state.get('used')!=state.get('maxAttempts') or state.get('maxAttempts',0)<=0:return None
- if type(reset) not in (int,float) or not now<reset<end:return None
- return dict(questId=q['id'],nextRunAt=reset,expiresAt=end,status='queued',scheduledAt=now,phase='coliseum',finishRemainingDailies=True)
+ if type(reset) not in (int,float) or not math.isfinite(reset) or not now<reset<end:return None
+ item=dict(questId=q['id'],nextRunAt=reset,expiresAt=end,status='queued',scheduledAt=now,phase='coliseum',finishRemainingDailies=True)
+ context=_cap_context(state)
+ if context:item['nativeResetContext']=context
+ proof=_cap_reset_proof(initial,state,reset,now,expired=False)
+ if proof:item['nativeResetProof']=dict(proof,observedAt=now)
+ return item
 
 def label(row):return ('Waiting for daily energy' if row.get('phase')=='energy' else 'Waiting for free Coliseum attempts')+' · automatic retry '+datetime.fromtimestamp(row['nextRunAt'],timezone.utc).strftime('%d %b %H:%M UTC')
 
@@ -127,7 +228,11 @@ def run(session,payload,progress):
  with _lock:row=load().get(code)
  def stop(status,reason):
   _update(code,status,reason)
-  return profile,dict(results=[dict(activity='Free Coliseum continuation',status=status,reason=reason)],error=reason if status=='paused' else None,crystalsSpent=0,running=False,automaticDailyContinuationStatus=status)
+  result=dict(results=[dict(activity='Free Coliseum continuation',status=status,reason=reason)],error=reason if status=='paused' else None,crystalsSpent=0,running=False,automaticDailyContinuationStatus=status)
+  if status=='queued':
+   with _lock:current=load().get(code)
+   if current:result.update(coliseumDeferred=public_item(current),automaticFreeColiseumContinuation=True)
+  return profile,result
  if not row or row['status']!='dispatching':return stop(row['status'] if row and row['status'] in ('complete','expired','removed') else 'paused','No dispatched free-reset continuation is active')
  now=profile['serverTime'];q=pending(profile)
  if now>=row['expiresAt']:return stop('expired','The original daily period has ended; no old action was sent')
@@ -143,7 +248,17 @@ def run(session,payload,progress):
   return stop('queued','Waiting for the native free reset')
  if not coliseum_done:
   state=coliseum_roster.status(session._initial,now)
-  if state.get('counterKnown') is not True or state.get('remaining',0)<1:return stop('paused','No newly available native free attempts were confirmed')
+  if not _reset_context_matches(state,row,now):return stop('paused','The queued native Coliseum boss or free mission changed; no action sent')
+  if state.get('counterKnown') is not True or state.get('remaining',0)<1:
+   if not _reset_available(session._initial,state,profile,row):
+    item=candidate(session._initial,profile)
+    if item:
+     # A changed native deadline with no available attempts is waiting;
+     # rereading it does not authorize an attempt or a purchased reset.
+     with _lock:
+      rows=load();rows[code]=item;save(rows)
+     return stop('queued','Waiting for the next confirmed native free reset')
+    return stop('paused',_RESET_PREFLIGHT_REASON)
  # Persisted dispatch remains held through every game request. Failures never auto-replay.
  import smart
  try:
@@ -182,7 +297,12 @@ def _tick(state,lock,now=None):
  with lock:
   if state.get('busy') or (state.get('linkStatus') or {}).get('running') or __import__('maintenance_gate').public().get('requested'):return False
   with _lock:
-   rows=load();due=[c for c,r in rows.items() if r['status']=='queued' and max(r['nextRunAt'],r.get('wakeAt',0))<=now<r['expiresAt']]
+   rows=load()
+   legacy=[c for c,r in rows.items() if r['status']=='paused' and r.get('reason')==_RESET_PREFLIGHT_REASON
+           and r.get('legacyResetPreflightChecked') is not True and 'nativeResetProof' not in r and 'nativeResetContext' not in r
+           and type(r.get('scheduledAt')) in (int,float) and math.isfinite(r['scheduledAt'])
+           and 0<r['scheduledAt']<r['nextRunAt']<=now<r['expiresAt']]
+   due=[c for c,r in rows.items() if r['status']=='queued' and max(r['nextRunAt'],r.get('wakeAt',0))<=now<r['expiresAt']]+legacy
    expired=[c for c,r in rows.items() if r['status']=='queued' and now>=r['expiresAt']]
    for code in expired:rows[code]=dict(rows[code],status='expired')
    if expired:save(rows)
@@ -190,7 +310,9 @@ def _tick(state,lock,now=None):
    import session_store
    accounts=[a for a in session_store.list_accounts() if str(a.get('allyCode')) in due]
    known={str(a['allyCode']) for a in accounts}
-   for code in due:rows[code]=dict(rows[code],status='dispatching' if code in known else 'removed',dispatchedAt=now)
+   for code in due:
+    rows[code]=dict(rows[code],status='dispatching' if code in known else 'removed',dispatchedAt=now)
+    if code in legacy:rows[code]['legacyResetPreflightChecked']=True
    save(rows)
   if not accounts:return False
   state.update(busy=True,error=None,multiRun=dict(path='/api/action/coliseum.resume-daily',accounts=[],running=True))

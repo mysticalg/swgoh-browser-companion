@@ -38,6 +38,8 @@ import character_quest_battles
 importlib.reload(character_quest_battles)
 import tutorials
 importlib.reload(tutorials)
+import daily_reset_sync
+importlib.reload(daily_reset_sync)
 import challenge_bootstrap
 importlib.reload(challenge_bootstrap)
 import moroff_preparation
@@ -119,6 +121,10 @@ import smart_task_failures
 importlib.reload(account_inspection)
 importlib.reload(account_updates)
 account_updates.refresh()
+import live_controls,guild_live_commands
+importlib.reload(guild_live_commands)
+importlib.reload(live_controls)
+live_controls.install()
 # The stable facade pins the old minute worker off, then upgrades the daily
 # worker through the existing idle-only feature reload without a process kill.
 shipment_watcher.enabled=False
@@ -233,6 +239,8 @@ ACTIONS={
  'coliseum.prepare':dict(label='Farm free modules and prepare Moroff for Coliseum',handler=moroff_preparation.run,manual=True),
  'challenges.unlock':dict(label='Clear one free Challenge for daily SIM access',handler=challenge_bootstrap.run,manual=True),
  'tutorials.scan':dict(label='Check tutorial progress',handler=tutorials.scan,singleAccountOnly=True),
+ 'dailyReset.preview':dict(label='Preview a shared UTC daily reset time',handler=daily_reset_sync.preview,manual=True),
+ 'dailyReset.sync':dict(label='Apply the saved UTC reset time only to differing accounts',handler=daily_reset_sync.sync,manual=True),
  'tutorials.complete':dict(label='Complete tutorials',handler=tutorials.run,singleAccountOnly=True),
  'tutorials.configure':dict(label='Set automatic tutorial completion',handler=tutorials.configure,singleAccountOnly=True),
  'tutorials.defaults':dict(label='Tutorial defaults for new accounts',handler=tutorials.configure_defaults,singleAccountOnly=True),
@@ -386,3 +394,7 @@ def execute(id,session,payload,progress):
   message=auth_recovery_message(failure)
   if message:raise RuntimeError(message) from None
   raise
+
+# Other idle-upgraded handlers can replace their old wrapper chains. Install
+# this settings route after the full feature graph so it remains reachable.
+daily_reset_sync.install()
