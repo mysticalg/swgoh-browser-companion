@@ -3,7 +3,7 @@ import copy,json,sys,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
-import tutorials,account_updates,smart_snapshot
+import tutorials,account_updates,smart_snapshot,daily_reset_sync
 from protocol import field,decode,first,text,RpcError
 from snapshot_native_fixture import NativeFixture,NOW
 
@@ -35,6 +35,7 @@ class Tutorials(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
   p=patch.object(tutorials,'STATE_PATH',Path(self.temp.name)/'preferences.json');p.start();self.addCleanup(p.stop)
+  p=patch.object(daily_reset_sync,'STATE_PATH',Path(self.temp.name)/'reset.json');p.start();self.addCleanup(p.stop)
   for name in ('publish','publish_projection'):
    p=patch.object(account_updates,name);p.start();self.addCleanup(p.stop)
   p=patch.object(account_updates,'operation_scope',return_value='tutorial-fixture');p.start();self.addCleanup(p.stop)

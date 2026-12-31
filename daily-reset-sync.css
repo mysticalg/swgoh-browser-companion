@@ -11,6 +11,7 @@
 .daily-reset-form input[type=time]{font:inherit;color:#e6f7fc;background:#102838;border:1px solid #467b94;border-radius:6px;padding:8px;color-scheme:dark}
 .daily-reset-form input[type=checkbox]{width:18px;height:18px;accent-color:#51cdd9}
 .daily-reset-note{border-left:3px solid #cda76d;padding:8px 12px;background:#5c472529;color:#ead3ac}
+.daily-reset-recovery{border-left:3px solid #6db7d4;padding:8px 12px;background:#154b6233;color:#bde7f5}
 .daily-reset-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 .daily-reset-policy{color:#a9d9e7}
 .daily-reset-message{min-height:1.5em;color:#b6f0d5}
@@ -22,4 +23,5 @@
 .daily-reset-table-wrap small{display:block;color:#9db9c8;font-size:12px;margin-top:4px}
 .daily-reset-table-wrap tr[data-state=already-correct] td:last-child,.daily-reset-table-wrap tr[data-state=changed] td:last-child{color:#94e3bd}
 .daily-reset-table-wrap tr[data-state=blocked] td:last-child{color:#e9bc88}
+.daily-reset-table-wrap tr[data-state=awaiting-relink] td:last-child,.daily-reset-table-wrap tr[data-state=verification-required] td:last-child{color:#a9d9ef}
 @media(max-width:650px){.daily-reset-dialog{width:97vw;padding:16px}.daily-reset-dialog h2{font-size:23px}.daily-reset-form{align-items:flex-start;gap:15px}.daily-reset-form>label{align-items:flex-start}.daily-reset-future{max-width:100%}.daily-reset-dialog p{font-size:14px}.daily-reset-actions button{flex:1 1 145px}}

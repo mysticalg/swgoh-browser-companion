@@ -27,7 +27,7 @@ export function createDailyResetClient({fetcher=globalThis.fetch,apiBase=compani
 }
 
 export function resetPreviewRows(job){
- return (job?.accounts||[]).map(account=>({allyCode:String(account.allyCode||''),name:account.name||'Saved account',...account.result}));
+ return (job?.accounts||[]).map(account=>({...account.result,allyCode:String(account.allyCode||''),name:account.name||'Saved account',error:account.result?.error||account.error||null}));
 }
 
 export function mountDailyResetSync({dialog=document.querySelector('#accountdialog'),client=createDailyResetClient(),win=window,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
@@ -40,15 +40,34 @@ export function mountDailyResetSync({dialog=document.querySelector('#accountdial
  const form=node('div',undefined,'daily-reset-form'),label=node('label','Daily reset time (UTC)'),time=doc.createElement('input');time.type='time';time.step='60';time.required=true;time.dataset.persist='false';label.append(time);
  const futureLabel=node('label',undefined,'daily-reset-future'),future=doc.createElement('input');future.type='checkbox';future.checked=true;future.dataset.persist='false';futureLabel.append(future,doc.createTextNode('Automatically sync future linked accounts'));
  form.append(label,futureLabel);
- const note=node('p','Changing this also shifts arena payouts and free-energy times. The game limits how often it can be changed. Restart the official game after a confirmed change.','daily-reset-note');
+ const note=node('p','Changing this also shifts arena payouts and free-energy times. The game limits how often it can be changed. It may sign out accounts after accepting a change. Reopen each affected account in the official game and use Link running game, then Preview to confirm without using another change.','daily-reset-note');
  const controls=node('div',undefined,'daily-reset-actions'),preview=node('button','Preview accounts'),save=node('button','Save default'),apply=node('button','Apply to differing accounts'),disable=node('button','Turn off automatic sync');
  for(const button of [preview,save,apply,disable])button.type='button';controls.append(preview,save,apply,disable);
  const policy=node('p',undefined,'daily-reset-policy'),message=node('p',undefined,'daily-reset-message');message.setAttribute('role','status');message.setAttribute('aria-live','polite');
+ const recovery=node('p',undefined,'daily-reset-recovery');recovery.hidden=true;
  const tableWrap=node('div',undefined,'daily-reset-table-wrap'),table=node('table');table.setAttribute('aria-label','Daily reset account preview');
  const thead=node('thead'),tr=node('tr');for(const name of ['Player','Current (UTC)','Target (UTC)','Changes left','Result'])tr.append(node('th',name));thead.append(tr);const tbody=node('tbody');table.append(thead,tbody);tableWrap.append(table);
- modal.append(head,intro,form,note,controls,policy,message,tableWrap);doc.body.append(modal);
+ modal.append(head,intro,form,note,controls,policy,message,recovery,tableWrap);doc.body.append(modal);
  let snapshot=null,rows=[],previewTarget='',working=false,busy=false,loaded=false,dirty=false,destroyed=false,polling=0;
  const validatedTimes=new Set();
+ const awaitingRelink=row=>row.status==='awaiting-relink',awaitingProof=row=>row.status==='verification-required';
+ function withPending(checked){
+  const pending=resetPreviewRows({accounts:snapshot?.pendingAccounts||[]}),byCode=new Map(pending.map(row=>[row.allyCode,row])),seen=new Set();
+  const combined=checked.map(row=>{
+   seen.add(row.allyCode);const fallback=byCode.get(row.allyCode);if(!fallback)return row;
+   const specific=awaitingRelink(row)||row.status==='blocked'&&row.reconciliationNeeded;
+   const fallbackWins=!specific&&(['change-ready','changed','already-correct'].includes(row.status)||awaitingProof(row)&&awaitingRelink(fallback));
+   const merged=fallbackWins?{...row,...fallback}:{...fallback,...row};
+   return {...merged,reason:fallbackWins?(fallback.reason||row.reason||row.error):(row.reason||row.error||fallback.reason),error:row.error||fallback.error||null};
+  });
+  return [...combined,...pending.filter(row=>!seen.has(row.allyCode))];
+ }
+ function summary(kind){
+  const matching=rows.filter(r=>r.status==='already-correct').length,blocked=rows.filter(r=>!awaitingRelink(r)&&!awaitingProof(r)&&(r.status==='blocked'||r.error)).length,confirmed=rows.filter(r=>r.status==='changed').length;
+  const relink=rows.filter(awaitingRelink).length,verify=rows.filter(awaitingProof).length;
+  const waiting=[...(relink?[`${relink} need relinking`]:[]),...(verify?[`${verify} need verification`]:[])];
+  return kind==='preview'?`Checked ${rows.length} accounts · ${matching} already match${waiting.length?' · '+waiting.join(' · '):''} · ${blocked} blocked. Only ready accounts will change.`:`${confirmed} confirmed · ${matching} already matched and were skipped${waiting.length?' · '+waiting.join(' · '):''} · ${blocked} blocked.`;
+ }
  function attach(){const target=dialog.querySelector('#accountviewcontrols');if(target&&!opener.isConnected)target.append(opener);}
  const observer=new MutationObserver(attach);observer.observe(dialog,{childList:true,subtree:true});attach();
  function draw(){
@@ -59,20 +78,24 @@ export function mountDailyResetSync({dialog=document.querySelector('#accountdial
   time.disabled=working;future.disabled=working;
   preview.textContent=jobActive&&snapshot.job.path===ACTION+'preview'?'Checking accounts…':'Preview accounts';
   apply.textContent=jobActive&&snapshot.job.path===ACTION+'sync'?'Applying changes…':`Apply to differing accounts${ready?' ('+rows.filter(r=>r.status==='change-ready').length+')':''}`;
+  const needsRelink=rows.some(awaitingRelink),needsProof=rows.some(awaitingProof);
+  recovery.hidden=!needsRelink&&!needsProof;
+  recovery.textContent=needsRelink?'Reopen each affected account in the official game, then use Link running game. Preview accounts verifies the saved change without using another time change.':needsProof?'Some saved requests still need verification. Preview accounts checks their saved results without sending another time change.':'';
   tableWrap.hidden=!rows.length;tbody.replaceChildren();
   rows.forEach((row,index)=>{
    const line=node('tr'),who=node('td'),name=privacyEnabled()?'Account '+(index+1):row.name;
    who.append(node('strong',name));if(!privacyEnabled()&&row.allyCode)who.append(node('small',row.allyCode));
-   const status=row.status==='already-correct'?'Already correct · skipped':row.status==='change-ready'?'Ready to change':row.status==='changed'?'Changed and confirmed':row.reason||row.error||row.status||'Not checked';
+   const status=row.status==='already-correct'?'Already correct · skipped':row.status==='change-ready'?'Ready to change':row.status==='changed'?'Changed and confirmed':awaitingRelink(row)?'Needs relinking · '+(row.reason||'Reopen this account in the official game, then Link running game and Preview.'):awaitingProof(row)?'Needs verification · '+(row.reason||'Preview the saved result before making another change.'):row.reason||row.error||row.status||'Not checked';
    line.dataset.state=row.status||'unknown';line.append(who,node('td',row.currentTime||'Not verified'),node('td',row.targetTime||time.value||'—'),node('td',Number.isInteger(row.changesRemaining)?String(row.changesRemaining):'—'),node('td',status));tbody.append(line);
   });
  }
  async function read({hydrate=false}={}){
   snapshot=await client.settings();loaded=true;
   if(hydrate&&!dirty){time.value=snapshot.settings?.targetTime||'';future.checked=snapshot.settings?.applyToNewAccounts!==false;if(snapshot.settings?.enabled&&validResetTime(time.value))validatedTimes.add(time.value);}
+  if(hydrate){rows=withPending(resetPreviewRows(snapshot.job));previewTarget='';}
   draw();return snapshot;
  }
- function changed(){dirty=true;previewTarget='';rows=[];message.textContent='Preview accounts before applying this time. No game settings have changed.';draw();}
+ function changed(){dirty=true;previewTarget='';rows=withPending([]);message.textContent='Preview accounts before applying this time. No game settings have changed.';draw();}
  time.addEventListener('input',changed);future.addEventListener('change',()=>{dirty=true;draw();});
  async function savePolicy(enabled=true){
   if(enabled&&(!validResetTime(time.value)||!validatedTimes.has(time.value)))throw Error('Preview a supported daily reset time before saving it as the default.');
@@ -88,13 +111,12 @@ export function mountDailyResetSync({dialog=document.querySelector('#accountdial
     if(i<2)continue;
     throw Error('Another activity is now showing in the run view. Preview again to read current account times before applying anything else.');
    }
-   const checked=resetPreviewRows(job).filter(r=>r.targetTime===target);
+   const checked=withPending(resetPreviewRows(job).filter(r=>r.targetTime===target||!r.targetTime&&r.error).map(r=>r.targetTime?r:{...r,targetTime:target}));
    if(checked.length){rows=checked;draw();}
    if(job.running)continue;
    rows=checked;previewTarget=kind==='preview'?target:'';
    if(rows.some(r=>['already-correct','change-ready','changed'].includes(r.status)||Number.isInteger(r.targetOffsetMinutes)))validatedTimes.add(target);
-   const matching=rows.filter(r=>r.status==='already-correct').length,blocked=rows.filter(r=>r.status==='blocked'||r.error).length,changedCount=rows.filter(r=>r.status==='changed').length;
-   message.textContent=kind==='preview'?`Checked ${rows.length} accounts · ${matching} already match · ${blocked} blocked. Only ready accounts will change.`:`${changedCount} changed · ${matching} already matched and were skipped · ${blocked} blocked.${job.error?' '+job.error:''}`;
+   message.textContent=summary(kind)+(job.error?' '+job.error:'');
    if(!rows.length)message.textContent=job.error||'No account results were returned. Refresh the preview before trying again.';
    return;
   }
@@ -114,7 +136,7 @@ export function mountDailyResetSync({dialog=document.querySelector('#accountdial
  preview.onclick=()=>run('preview');apply.onclick=()=>run('sync');
  save.onclick=async()=>{if(working)return;working=true;draw();try{await savePolicy();message.textContent='Default saved. Existing accounts have not been changed; use Preview and Apply to update them.';}catch(error){message.textContent=error.message;}finally{working=false;draw();}};
  disable.onclick=async()=>{if(working)return;working=true;draw();try{await savePolicy(false);message.textContent='Automatic sync is off. Existing account times are unchanged.';}catch(error){message.textContent=error.message;}finally{working=false;draw();}};
- opener.onclick=async()=>{if(!modal.open)modal.showModal();message.textContent='Loading saved reset settings…';try{await read({hydrate:true});message.textContent=busy?'A run is active. You can edit and save the default now; preview and account changes wait until it finishes.':'Choose a time, then preview which accounts need an update.';}catch(error){message.textContent=error.message;}};
+ opener.onclick=async()=>{if(!modal.open)modal.showModal();message.textContent='Loading saved reset settings…';try{await read({hydrate:true});message.textContent=busy?'A run is active. You can edit and save the default now; preview and account changes wait until it finishes.':rows.length?summary(snapshot.job?.path===ACTION+'preview'?'preview':'sync'):'Choose a time, then preview which accounts need an update.';}catch(error){message.textContent=error.message;}};
  close.onclick=()=>modal.close();
  const onStatus=event=>{busy=Boolean(event.detail?.status?.busy||event.detail?.status?.maintenance?.requested);if(modal.open)draw();};
  const onPrivacy=()=>{if(modal.open)draw();};

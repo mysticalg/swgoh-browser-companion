@@ -15,7 +15,7 @@ _lock=globals().get('_lock') or threading.RLock()
 _account_locks=globals().get('_account_locks',{})
 CATALOGUE=json.loads(Path(__file__).with_name('daily-reset-config.json').read_text(encoding='utf8'))
 DEFAULTS=dict(enabled=False,targetTime=None,applyToNewAccounts=True)
-PUBLIC_FIELDS=('currentTime','targetTime','status','changesRemaining','changesAllowed','cooldownUntil','quotaResetAt','quotaStatusPresent','quotaExpirationMs','quotaExpirationPresent','reason','currentOffsetMinutes','targetOffsetMinutes','nextResetAt','crystalsSpent','changed','reconciliationNeeded','responseCode','restartGameRequired','timezone','sideEffects')
+PUBLIC_FIELDS=('currentTime','targetTime','status','changesRemaining','changesAllowed','cooldownUntil','quotaResetAt','quotaStatusPresent','quotaExpirationMs','quotaExpirationPresent','reason','currentOffsetMinutes','targetOffsetMinutes','nextResetAt','crystalsSpent','changed','reconciliationNeeded','responseCode','restartGameRequired','verifiedAfterRelink','timezone','sideEffects','error')
 
 def target_minutes(value):
  if not isinstance(value,str) or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',value):raise ValueError('Choose a daily reset time in HH:MM UTC')
@@ -58,13 +58,16 @@ def _load():
   _code(code)
   if not isinstance(row,dict) or set(row)-{'pending','lastConfirmedAt','lastTargetTime'}:raise ValueError('Daily reset history is invalid; existing data preserved')
   pending=row.get('pending')
-  if pending is not None and (not isinstance(pending,dict) or set(pending)!={'allyCode','beforeOffset','targetOffset','targetTime','beforeChanges','quotaResetAt','crystalsBefore','sentAt','clockBase'}):raise ValueError('Daily reset pending proof is invalid; no request was sent')
+  required={'allyCode','beforeOffset','targetOffset','targetTime','beforeChanges','quotaResetAt','crystalsBefore','sentAt','clockBase'}
+  if pending is not None and (not isinstance(pending,dict) or not required<=set(pending) or set(pending)-required-{'acknowledged','awaitingRelink'}):raise ValueError('Daily reset pending proof is invalid; no request was sent')
   if pending:
    if _code(pending['allyCode'])!=code:raise ValueError('Daily reset pending account mismatch')
    target_minutes(pending['targetTime'])
    for key,lo,hi in [('beforeOffset',-1440,1440),('targetOffset',-1440,1440),('beforeChanges',1,100),('crystalsBefore',0,10**12),('clockBase',0,1439)]:_int(pending[key],lo,hi,key)
    if pending['quotaResetAt'] is not None:_seconds(pending['quotaResetAt'],'quota reset')
    _seconds(pending['sentAt'],'request clock')
+   if any(type(pending[key]) is not bool for key in ('acknowledged','awaitingRelink') if key in pending):raise ValueError('Daily reset pending acknowledgement is invalid')
+   if pending.get('awaitingRelink') and pending.get('acknowledged') is not True:raise ValueError('Daily reset relink state has no acknowledged request')
  return data
 
 def _write(data):
@@ -214,15 +217,67 @@ def _options(payload):
  if not isinstance(payload,dict) or set(payload)!={'targetTime'}:raise ValueError('Choose one target daily reset time')
  target_minutes(payload['targetTime']);return payload['targetTime']
 
+def _pending_result(pending,*,auth_inactive=False,accepted=False,response_code=None):
+ """Expose verification state, never the private pre-request wallet/proof."""
+ awaiting=auth_inactive or pending.get('awaitingRelink') is True
+ accepted=accepted or pending.get('acknowledged') is True
+ reason=('The game server accepted the time change. Reopen the official game and use Link running game, then Preview to verify it; no change will be resent.'
+   if accepted and awaiting else 'The earlier time change is unconfirmed. Reopen the official game and use Link running game, then Preview to verify it; no change will be resent.')
+ result=dict(targetTime=pending['targetTime'],currentTime=None,changesRemaining=None,status='awaiting-relink' if awaiting else 'verification-required',
+   reason=reason,restartGameRequired=True,reconciliationNeeded=True,changed=False,crystalsSpent=0,timezone='UTC',running=False,error=None)
+ if response_code is not None:result['responseCode']=response_code
+ return result
+
+def _verify_pending_held(session,profile,code,pending,config=None):
+ """Read-only game verification; the only write is clearing proven local proof."""
+ if config is None:
+  try:config=runtime_config(session)
+  except RpcError as failure:
+   return _pending_result(pending,auth_inactive=failure.code in (4,5),response_code=failure.code)
+  except Exception:return _pending_result(pending)
+ if not _proof(session._initial,profile,pending,config):
+  return dict(_pending_result(pending),status='blocked',reason='The linked account has not confirmed the exact earlier offset, reset, quota and crystal proof; no time change was resent')
+ _record(code,pending=None,lastConfirmedAt=profile['serverTime'],lastTargetTime=pending['targetTime'])
+ verified=quote(session._initial,profile,pending['targetTime'],config)
+ verified.update(_quota(session._initial,_clock(session._initial,profile),config))
+ return dict(verified,status='already-correct',verifiedAfterRelink=True,
+   reason='The earlier time change is verified from fresh linked account data; no time change was resent',running=False,error=None,readOnly=True)
+
+def verify_on_connect(session,profile):
+ """Settle an existing request before any tutorial or new-account mutation."""
+ if getattr(session,'_smart_snapshot',None) is not None:return profile
+ try:code=_code(profile.get('allyCode'))
+ except ValueError:return profile
+ try:
+  pending=_stored(code).get('pending')
+  if not pending:return profile
+  with _lock:owner_lock=_account_locks.setdefault(code,threading.Lock())
+  with owner_lock:
+   pending=_stored(code).get('pending')
+   if not pending:return profile
+   result=_verify_pending_held(session,profile,code,pending)
+  profile['dailyResetAlignment']={key:result[key] for key in PUBLIC_FIELDS if key in result}
+ except (OSError,ValueError,RpcError):
+  profile['dailyResetAlignment']=dict(status='verification-required',reason='The earlier time change could not be verified; Preview after linking the official game',reconciliationNeeded=True,changed=False)
+ return profile
+
 def preview(session,payload,progress):
  target=_options(payload);profile=_fresh(session)
+ code=_code(profile.get('allyCode'))
+ with _lock:owner_lock=_account_locks.setdefault(code,threading.Lock())
+ with owner_lock:
+  pending=_stored(code).get('pending')
+  if pending:
+   verified=_verify_pending_held(session,profile,code,pending)
+   if verified.get('reconciliationNeeded'):return profile,dict(verified,readOnly=True)
+   if target==pending['targetTime']:return profile,verified
+   result=quote(session._initial,profile,target,runtime_config(session))
+   return profile,dict(result,verifiedAfterRelink=True,running=False,error=None,readOnly=True)
  result=quote(session._initial,profile,target)
  if result['status']!='already-correct':
   try:config=runtime_config(session)
   except Exception:config=None
   result=quote(session._initial,profile,target,config)
- code=_code(profile.get('allyCode'))
- if _stored(code).get('pending'):result.update(status='blocked',reason='An earlier time change is unconfirmed; apply can verify it but will not resend it',reconciliationNeeded=True)
  return profile,dict(result,running=False,error=None,readOnly=True)
 
 def sync(session,payload,progress):
@@ -239,9 +294,9 @@ def sync(session,payload,progress):
   except Exception:pass
   result=quote(session._initial,profile,target,config)
   if pending:
-   if config is not None and _proof(session._initial,profile,pending,config):
-    _record(code,pending=None,lastConfirmedAt=profile['serverTime'],lastTargetTime=pending['targetTime'])
-   else:return profile,dict(result,status='blocked',reason='An earlier time change is unconfirmed; no repeat request was sent',reconciliationNeeded=True,running=False,error=None)
+   # An invocation that began with pending proof is verification-only, even
+   # if the saved global target changed while the original request was held.
+   return profile,_verify_pending_held(session,profile,code,pending,config)
   if result['status']!='change-ready':return profile,dict(result,running=False,error=None)
   # Recheck the persisted policy immediately before the irreversible request.
   if settings()!=policy:return profile,dict(result,status='blocked',reason='Daily reset settings changed; preview the new target first',running=False,error=None)
@@ -258,25 +313,39 @@ def sync(session,payload,progress):
    # The request may have reached the server. Keep durable proof, even across
    # cancellation or process restart; the next invocation may only verify it.
    return profile,dict(result,status='blocked',reason='The time change response was not confirmed; no repeat request will be sent',reconciliationNeeded=True,running=False,error=None)
+  pending=dict(pending,acknowledged=True);_record(code,pending=pending)
   try:profile=_fresh(session)
-  except Exception:return profile,dict(result,status='blocked',reason='Refresh could not verify the time change; no repeat request will be sent',reconciliationNeeded=True,running=False,error=None)
+  except RpcError as failure:
+   if failure.code in (4,5):
+    pending=dict(pending,awaitingRelink=True);_record(code,pending=pending)
+    return profile,_pending_result(pending,auth_inactive=True,accepted=True,response_code=failure.code)
+   return profile,_pending_result(pending,response_code=failure.code)
+  except Exception:return profile,_pending_result(pending)
   if not _proof(session._initial,profile,pending,config):return profile,dict(result,status='blocked',reason='Native offset, reset, quota or crystal verification did not match; no repeat request will be sent',reconciliationNeeded=True,running=False,error=None)
   _record(code,pending=None,lastConfirmedAt=profile['serverTime'],lastTargetTime=target)
   after=quote(session._initial,profile,target,config)
   return profile,dict(after,status='changed',changed=True,reason='Daily reset time changed and verified against fresh native account data',restartGameRequired=True,running=False,error=None)
 
 def on_connect(session,profile,newly_linked=False):
- """Only a genuinely newly linked account inherits the explicit saved policy."""
- if newly_linked is not True or getattr(session,'_smart_snapshot',None) is not None:return profile
+ """Existing pending work is verify-only; new accounts inherit explicit policy."""
+ if getattr(session,'_smart_snapshot',None) is not None:return profile
+ alignment=profile.get('dailyResetAlignment') or {}
+ if alignment.get('verifiedAfterRelink') or alignment.get('reconciliationNeeded'):return profile
  try:
+  code=_code(profile.get('allyCode'))
+  if _stored(code).get('pending'):return verify_on_connect(session,profile)
+  if newly_linked is not True:return profile
   policy=settings()
   if not policy['enabled'] or not policy['applyToNewAccounts']:return profile
+  tutorial_context={key:copy.deepcopy(profile[key]) for key in ('tutorialCompletion','tutorials','sessionWarning') if key in profile}
   profile,result=sync(session,{'targetTime':policy['targetTime']},lambda value:None)
+  for key,value in tutorial_context.items():profile.setdefault(key,value)
   profile['dailyResetAlignment']={key:result[key] for key in PUBLIC_FIELDS if key in result}
  except (OSError,ValueError,RpcError):profile['dailyResetAlignment']=dict(status='blocked',reason='Automatic daily reset alignment could not be verified; preview this account before applying')
  return profile
 
 def _public(server):
+ with _lock:stored=_load();policy=dict(stored['settings']);pending={code:row['pending'] for code,row in stored['accounts'].items() if row.get('pending')}
  with server.lock:
   batch=server.state.get('multiRun') or {};path=batch.get('path','')
   job=None
@@ -284,11 +353,21 @@ def _public(server):
    rows=[]
    for row in batch.get('accounts',[]):
     result=row.get('result') or {}
-    rows.append(dict(allyCode=str(row.get('allyCode','')),name=str(row.get('name','')),result={key:copy.deepcopy(result[key]) for key in PUBLIC_FIELDS if key in result}))
+    code=str(row.get('allyCode',''));error=row.get('error');safe={key:copy.deepcopy(result[key]) for key in PUBLIC_FIELDS if key in result}
+    auth_error=isinstance(error,str) and any(part in error.lower() for part in ('saved game session is inactive','no valid saved session','response code 4','response code 5','session expired','session authentication'))
+    legacy_refresh=safe.get('status')=='blocked' and safe.get('reason')=='Refresh could not verify the time change; no repeat request will be sent'
+    if code in pending and (auth_error or not safe.get('status') or legacy_refresh or safe.get('status') in ('awaiting-relink','verification-required')):
+     safe=_pending_result(pending[code],auth_inactive=auth_error or safe.get('status')=='awaiting-relink')
+     if error and not auth_error:safe['error']=str(error)[:400]
+    elif error and not safe.get('error'):
+     safe.update(status=safe.get('status','blocked'),targetTime=safe.get('targetTime',policy['targetTime']),error=str(error)[:400],reason=str(error)[:400])
+    rows.append(dict(allyCode=code,name=str(row.get('name','')),result=safe))
    job=dict(path=path,running=bool(batch.get('running')),error=batch.get('error'),accounts=rows)
   busy=bool(server.state.get('busy'))
  accounts=[dict(allyCode=str(row.get('allyCode','')),name=str(row.get('name',''))) for row in server.saved_accounts()]
- return dict(settings=settings(),accounts=accounts,job=job,busy=busy)
+ names={row['allyCode']:row['name'] for row in accounts}
+ pending_rows=[dict(allyCode=code,name=names.get(code,'Saved account'),result=_pending_result(proof)) for code,proof in sorted(pending.items())]
+ return dict(settings=policy,accounts=accounts,job=job,busy=busy,pendingAccounts=pending_rows)
 
 def install():
  server=sys.modules.get('__main__')

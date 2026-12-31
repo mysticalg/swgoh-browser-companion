@@ -1,5 +1,6 @@
-import sys,unittest
+import sys,unittest,tempfile
 from pathlib import Path
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'helper'))
 from connection import auth_recovery_message,connect_account
 from protocol import RpcError
@@ -15,6 +16,10 @@ class Session:
  def account(self):return {'name':'Test'}
 def no_native():raise AssertionError('Native reader must not be called')
 class ConnectionTest(unittest.TestCase):
+ def setUp(self):
+  import daily_reset_sync
+  folder=tempfile.TemporaryDirectory();self.addCleanup(folder.cleanup)
+  isolated=patch.object(daily_reset_sync,'STATE_PATH',Path(folder.name)/'reset.json');isolated.start();self.addCleanup(isolated.stop)
  def test_selects_requested_alt_without_falling_back_to_another_saved_session(self):
   class MultiStore:
    def __init__(self):self.selected=None

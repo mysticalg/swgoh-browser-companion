@@ -21,6 +21,7 @@ class NativeFixture:
   return value
  def account(self):
   self.calls.append('account')
+  if self.options.get('authAfterAck') and 'TimeZoneChange' in self.calls:raise RpcError(self.options['authAfterAck'])
   if self.options.get('readFails') and 'TimeZoneChange' in self.calls:raise TimeoutError('fixture')
   self._initial=self.initial();return dict(allyCode=str(self.code),serverTime=self.now,name='Fixture')
  def rpc(self,service,method,payload=b''):
@@ -134,6 +135,91 @@ class DailyResetTests(unittest.TestCase):
  def test_crystal_debit_prevents_claiming_success_and_resending(self):
   self.enabled();self.session.options['debit']=1;self.assertTrue(self.sync()['reconciliationNeeded'])
   self.assertTrue(self.sync()['reconciliationNeeded']);self.assertEqual(self.session.calls.count('TimeZoneChange'),1)
+ def awaiting(self,code=4):
+  self.enabled();self.session.options['authAfterAck']=code
+  return self.sync()
+ def renewed(self):
+  session=NativeFixture(self.session.offset);session.changes=self.session.changes;session.expiry=self.session.expiry;session.crystals=self.session.crystals;session.now=NOW+1
+  return session
+ def test_acknowledged_change_followed_by_auth_expiry_requires_relink_without_old_clock(self):
+  for code in (4,5):
+   self.session=NativeFixture();result=self.awaiting(code)
+   self.assertEqual(result['status'],'awaiting-relink');self.assertIn('server accepted',result['reason'])
+   self.assertTrue(result['restartGameRequired']);self.assertTrue(result['reconciliationNeeded']);self.assertFalse(result['changed'])
+   self.assertIsNone(result['currentTime']);self.assertIsNone(result['changesRemaining'])
+   pending=reset._stored(str(self.session.code))['pending'];self.assertTrue(pending['acknowledged']);self.assertTrue(pending['awaitingRelink'])
+   self.assertEqual(self.session.calls.count('TimeZoneChange'),1)
+   reset._record(str(self.session.code),pending=None)
+ def test_read_only_preview_confirms_pending_after_relink_even_when_policy_disabled(self):
+  self.awaiting();renewed=self.renewed();reset.save_settings(dict(enabled=False,targetTime='04:00',applyToNewAccounts=False))
+  _,result=reset.preview(renewed,dict(targetTime='20:00'),lambda value:None)
+  self.assertEqual(result['status'],'already-correct');self.assertTrue(result['verifiedAfterRelink']);self.assertFalse(result['changed'])
+  self.assertEqual(result['changesRemaining'],1);self.assertTrue(result['readOnly']);self.assertNotIn('TimeZoneChange',renewed.calls)
+  self.assertNotIn('pending',reset._stored(str(renewed.code)))
+ def test_relinked_mismatched_quota_stays_pending_and_does_not_resend(self):
+  self.awaiting();renewed=self.renewed();renewed.changes=2
+  _,result=reset.preview(renewed,dict(targetTime='20:00'),lambda value:None)
+  self.assertEqual(result['status'],'blocked');self.assertTrue(result['reconciliationNeeded']);self.assertIn('pending',reset._stored(str(renewed.code)))
+  self.assertNotIn('TimeZoneChange',renewed.calls)
+ def test_existing_account_on_connect_is_verification_only_after_policy_target_changes(self):
+  self.awaiting();renewed=self.renewed();self.enabled('04:00');profile=renewed.account()
+  profile=reset.on_connect(renewed,profile,newly_linked=False)
+  self.assertTrue(profile['dailyResetAlignment']['verifiedAfterRelink']);self.assertNotIn('TimeZoneChange',renewed.calls)
+  self.assertNotIn('pending',reset._stored(str(renewed.code)))
+ def test_sync_with_old_pending_verifies_only_even_if_new_target_differs(self):
+  self.awaiting();renewed=self.renewed();self.enabled('04:00')
+  _,result=reset.sync(renewed,dict(targetTime='04:00'),lambda value:None)
+  self.assertTrue(result['verifiedAfterRelink']);self.assertEqual(result['targetTime'],'20:00');self.assertNotIn('TimeZoneChange',renewed.calls)
+ def test_pending_public_projection_preserves_auth_failure_without_exposing_proof(self):
+  self.awaiting();code=str(self.session.code)
+  # Legacy requests have no durable acknowledgement marker. Do not infer one.
+  pending=reset._stored(code)['pending'];pending.pop('acknowledged');pending.pop('awaitingRelink');reset._record(code,pending=pending)
+  server=types.SimpleNamespace(state={'busy':False,'multiRun':{'path':'/api/action/dailyReset.preview','running':False,'accounts':[
+    {'allyCode':code,'name':'Fixture','error':'The saved game session is inactive; link the running game before continuing'},
+    {'allyCode':'222333444','name':'Other','error':'Account could not be loaded'}]}},lock=threading.RLock(),saved_accounts=lambda:[dict(allyCode=code,name='Fixture')])
+  public=reset._public(server);pending_row=public['pendingAccounts'][0]['result'];auth=public['job']['accounts'][0]['result'];other=public['job']['accounts'][1]['result']
+  self.assertEqual(pending_row['status'],'verification-required');self.assertEqual(auth['status'],'awaiting-relink')
+  self.assertIn('unconfirmed',auth['reason']);self.assertNotIn('accepted',auth['reason']);self.assertIsNone(auth['currentTime']);self.assertIsNone(auth['changesRemaining'])
+  self.assertEqual(other['error'],'Account could not be loaded');self.assertEqual(other['targetTime'],'20:00')
+  serialized=json.dumps(public)
+  for private in ('crystalsBefore','beforeOffset','targetOffset','clockBase','sentAt','acknowledged'):self.assertNotIn(private,serialized)
+ def connect_pending(self,*,native=False,mismatch=False,newly_linked=False):
+  from connection import connect_account
+  self.awaiting();renewed=self.renewed();renewed.active=lambda:True
+  if mismatch:renewed.changes=2
+  self.enabled('04:00');record={'endpoint':'https://sw-live.cgswprod.com/rpc'};order=[]
+  class Store:
+   def list_accounts(self):return [] if newly_linked else [dict(allyCode=str(renewed.code),name='Fixture')]
+   def load(self,code=None):return record
+   def save(self,*args):pass
+  class Reader:
+   def sessions(self):return [record],0
+   def close(self):pass
+  original=reset._proof
+  def proof(*args):order.append('verify');return original(*args)
+  def tutorial(session,profile,**kwargs):order.append('tutorial');return session.account()
+  with patch.object(reset,'_proof',side_effect=proof),patch('tutorials.on_connect',side_effect=tutorial):
+   _,profile=connect_account(force_native=native,saved_only=not native,account_id=None if native else str(renewed.code),store=Store(),session_factory=lambda record:renewed,reader_factory=Reader)
+  return renewed,profile,order
+ def test_saved_connection_verifies_pending_before_tutorial_actions(self):
+  renewed,profile,order=self.connect_pending()
+  self.assertEqual(order,['verify','tutorial']);self.assertTrue(profile['dailyResetAlignment']['verifiedAfterRelink']);self.assertNotIn('TimeZoneChange',renewed.calls)
+ def test_native_relink_keeps_verified_marker_across_tutorial_profile_replacement(self):
+  renewed,profile,order=self.connect_pending(native=True,newly_linked=True)
+  self.assertEqual(order,['verify','tutorial']);self.assertTrue(profile['dailyResetAlignment']['verifiedAfterRelink'])
+  self.assertEqual(profile['dailyResetAlignment']['targetTime'],'20:00');self.assertNotIn('TimeZoneChange',renewed.calls)
+ def test_unmatched_pending_blocks_tutorial_mutations_on_both_connection_paths(self):
+  for native in (False,True):
+   self.session=NativeFixture();reset._record(str(self.session.code),pending=None)
+   renewed,profile,order=self.connect_pending(native=native,mismatch=True)
+   self.assertEqual(order,['verify']);self.assertEqual(profile['dailyResetAlignment']['status'],'blocked')
+   self.assertTrue(profile['dailyResetAlignment']['reconciliationNeeded']);self.assertNotIn('TimeZoneChange',renewed.calls)
+ def test_public_projection_preserves_a_fresh_exact_proof_mismatch(self):
+  self.awaiting();code=str(self.session.code);renewed=self.renewed();renewed.changes=2
+  _,result=reset.preview(renewed,dict(targetTime='20:00'),lambda value:None)
+  server=types.SimpleNamespace(state={'multiRun':{'path':'/api/action/dailyReset.preview','accounts':[dict(allyCode=code,result=result)]}},lock=threading.RLock(),saved_accounts=lambda:[])
+  projected=reset._public(server)['job']['accounts'][0]['result']
+  self.assertEqual(projected['status'],'blocked');self.assertIn('exact earlier',projected['reason'])
  def test_definite_refusal_is_not_uncertain_and_later_run_may_retry(self):
   self.enabled();self.session.options['reject']=True;result=self.sync()
   self.assertFalse(result['reconciliationNeeded']);self.assertEqual(result['responseCode'],5);self.assertNotIn('pending',reset._stored(str(self.session.code)))
@@ -156,6 +242,11 @@ class DailyResetTests(unittest.TestCase):
   profile=self.session.account();reset.on_connect(self.session,profile,newly_linked=True)
   reset.save_settings(dict(enabled=True,targetTime='20:00',applyToNewAccounts=False));reset.on_connect(self.session,profile,newly_linked=True)
   self.assertNotIn('TimeZoneChange',self.session.calls)
+ def test_new_account_alignment_preserves_completed_tutorial_display_metadata(self):
+  self.enabled();profile=self.session.account();profile.update(tutorials={'automatic':True},tutorialCompletion={'requests':1})
+  result=reset.on_connect(self.session,profile,newly_linked=True)
+  self.assertEqual(result['tutorials'],{'automatic':True});self.assertEqual(result['tutorialCompletion'],{'requests':1})
+  self.assertEqual(result['dailyResetAlignment']['status'],'changed')
  def test_current_data_version_qualifies_retained_config_without_data_fetch(self):
   self.assertEqual(reset.runtime_config(self.session),CONFIG)
   self.assertEqual(self.session.calls,['GetMetadata']);reset.runtime_config(self.session)

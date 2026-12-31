@@ -39,8 +39,13 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
      active=False
     if active:
      if not profile.get('name'):raise RuntimeError('The saved session returned no account profile.')
-     from tutorials import on_connect
-     profile=on_connect(session,profile)
+     from daily_reset_sync import verify_on_connect as verify_pending_reset
+     profile=verify_pending_reset(session,profile)
+     reset_alignment=profile.get('dailyResetAlignment')
+     if not (profile.get('dailyResetAlignment') or {}).get('reconciliationNeeded'):
+      from tutorials import on_connect
+      profile=on_connect(session,profile)
+      if reset_alignment:profile['dailyResetAlignment']=reset_alignment
      if selected_id=='legacy':
       try:
        _save_for_profile(store,record,profile);_forget(store,'legacy')
@@ -69,8 +74,13 @@ def connect_account(force_native=False,saved_only=False,account_id=None,store=se
   try:_save_for_profile(store,candidate,profile);session.saved_session=True
   except session_store.StoreError:
    profile['sessionWarning']='Connected in memory, but Windows could not save the session. Re-linking will be needed after a helper restart.'
-  from tutorials import on_connect
-  profile=on_connect(session,profile,newly_linked=newly_linked)
+  from daily_reset_sync import verify_on_connect as verify_pending_reset
+  profile=verify_pending_reset(session,profile)
+  reset_alignment=profile.get('dailyResetAlignment')
+  if not (profile.get('dailyResetAlignment') or {}).get('reconciliationNeeded'):
+   from tutorials import on_connect
+   profile=on_connect(session,profile,newly_linked=newly_linked)
+   if reset_alignment:profile['dailyResetAlignment']=reset_alignment
   from daily_reset_sync import on_connect as align_new_account_reset
   profile=align_new_account_reset(session,profile,newly_linked=newly_linked)
   profile.update(connection=session.connection_source,sessionSaved=session.saved_session,requiresExe=False)
