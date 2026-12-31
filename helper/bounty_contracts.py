@@ -214,7 +214,7 @@ def squad_proof(initial, squad, planned=None):
         if not isinstance(squad, bytes) or not squad:
             return None
         native_squad = decode(squad)
-        if _single(native_squad, 4) not in (1, 2, 3):
+        if _single(native_squad, 4) not in (1, 2, 3, 31):
             return None
         cells = [decode(raw) for raw in native_squad.get(1, [])]
         if not 1 <= len(cells) <= 5:

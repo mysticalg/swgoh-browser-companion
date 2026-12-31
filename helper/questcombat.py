@@ -12,7 +12,7 @@ from battles import win_payload,retreat_payload
 from rewards import RewardTotals
 from operation_log import emit
 from quest_requirements import collected,collection_totals
-import quest_blocker_cache,campaign_enemies,character_quest_battles,combat_checkpoints
+import quest_blocker_cache,campaign_enemies,character_quest_battles,combat_checkpoints,energy_refills
 import quest_counter_evidence,bounty_contracts
 from functools import lru_cache
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
@@ -692,14 +692,14 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   return None
  options=[];refill_quotes={}
  defense_up=condition.get('kind')=='buff-gain' and condition.get('tag')=='featcounter_armor_buff'
- campaigns=('C01L','C01D','C01H','C01MB') if defense_up else ('C01L','C01D','C01H')
+ campaigns=('C01L','C01D','C01H','C01MB') if defense_up or condition.get('kind')=='bounty-contract' else ('C01L','C01D','C01H')
  enemy_nodes=set(condition.get('enemyMissions') or ([condition['enemyMission']] if condition.get('enemyMission') else []))
  for raw in session._initial.get(62,[]):
   state=decode(raw);identifier=first(state,1,b'');key=mission_key(decode(identifier));m=MISSIONS.get(key)
   if first(state,2)!=7 or key not in ENTRY or not m or m['campaign'] not in campaigns or m['conditionalCost'] or m['cap'] or m['cooldown'] or len(m['cost'])!=1:continue
   if m['campaign']=='C01MB':
    import inbox
-   if inbox.mod_drop_node(key,6) and not inbox.farm_capacity(session._initial,profile['serverTime'])[0]:continue
+   if inbox.mod_drop_node(key,6) and not inbox.farm_capacity(session._initial,profile['serverTime'],session)[0]:continue
   if enemy_nodes and key not in enemy_nodes:continue
   if not enemy_nodes and condition.get('battleCampaign') and m['campaign']!=condition['battleCampaign']:continue
   entry=ENTRY[key]
@@ -737,7 +737,7 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
   if condition.get('maximumSquadSize'):rules.append(dict(maximumAllowedUnitQuantity=condition['maximumSquadSize']))
   if condition.get('minimumUnitRarity'):rules.append(dict(minimumUnitRarity=condition['minimumUnitRarity']))
   if m['campaign'] in ('C01L','C01D'):rules.append(dict(categoryId=['alignment_light' if m['campaign']=='C01L' else 'alignment_dark'],matchType=2))
-  options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 1))
+  options.append(dict(identifier=identifier,rules=rules,cost=cost,energyType=kind,id=key,squadType=2 if m['campaign']=='C01L' else 3 if m['campaign']=='C01D' else 31 if m['campaign']=='C01MB' else 1))
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
   squad=event_squad(session._initial,dict(requirements=option['rules'],combat=1),option['squadType'])
   if squad and defense_up and not quest_counter_evidence.defense_up_tags(condition,squad,session._initial):continue
@@ -822,10 +822,11 @@ def blocker_signature(initial,profile,row,status):
     evidence.append((mission,entry.get('campaign'),sorted(entry.get('categories') or []),entry.get('units',[])))
  return quest_blocker_cache.digest(dict(row=row,status=status,units=units,shards=shards,evidence=evidence))
 
+@energy_refills.configured
 def run(session,payload,progress,enrich_result=True):
  marquee_events=None
  import energy_refills
- if set(payload)-{'maxBattles','questId','crystalLimit','characterBase'}:raise ValueError('Unknown quest battle option')
+ if set(payload)-({'maxBattles','questId','crystalLimit','characterBase'}|energy_refills.KEYS):raise ValueError('Unknown quest battle option')
  quest_id=payload.get('questId')
  character_base=payload.get('characterBase')
  if character_base is not None and (not isinstance(character_base,str) or not 1<=len(character_base)<=100 or quest_id is not None):raise ValueError('Choose one valid character quest line')

@@ -7,7 +7,9 @@ roster, saved objective counter, cleared missions and spending limits.
 The supported route uses owned Boba Fett in leader slot 0 with **Dead or Alive
 at rank 5 or higher** and an entirely owned Bounty Hunter squad. The normal
 campaign planner chooses an affordable, already three-star character mission;
-neutral Cantina missions are eligible too. Supplied parties, allies, duplicate
+neutral Cantina and cleared Mod Battle missions are eligible too. Mod Battles
+use their native `Squad.type=31`, exact mission cost, and inventory/mail/private
+overflow capacity checks. Supplied parties, allies, duplicate
 identities and other leaders are rejected. Smart's automatic upgrades can
 prepare this specific leader skill to rank 5 with an affordable complete chain
 of owned materials and credits, within the run's existing upgrade limit. It
@@ -55,3 +57,10 @@ When a quest is inactive, already complete, missing an eligible leader or
 unaffordable with the remaining energy/material/credit limits, Smart leaves
 it uncompleted and reports the relevant blocker. A later Smart run rechecks
 current eligibility and saved progress.
+
+Direct `quests.combat` calls accept the same explicit energy refill settings as
+Smart. Nested calls inherit Smart's current policy when no override is supplied.
+Owned energy is used first. Actual prices, per-energy daily counts, receipts and
+the total crystal allowance are rechecked before any refill. Set both price
+ceilings to 50 for the existing exactly-50 policy; a larger budget does not
+authorize a more expensive refill or a fourth purchase in the same game day.
