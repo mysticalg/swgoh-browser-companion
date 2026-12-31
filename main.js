@@ -83,6 +83,7 @@ mountQuestToasts();
 import {mountAccountsDashboard} from './accounts-dashboard.js';
 import './accounts-dashboard.css';
 import './native-ui-fonts.css';
+import './companion-brand.css';
 import {mountAccountChecklist} from './account-checklist.js';
 mountAccountChecklist(mountAccountsDashboard({dialog:document.querySelector('#accountdialog')}));
 const canvas=$('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});

@@ -8,6 +8,7 @@ SNAPSHOT_POLICY="start-end-v2"
 import activities,events,free_rewards,conquest,farming,shop,guild,war
 import legends
 import upgrades,campaigns,arena,objectives,questcombat
+import bounty_contract_preparation
 import fleet,coliseum,era_arena
 import objective_resources,scavenger,unlocks
 import smart_shipments
@@ -40,7 +41,7 @@ def planned_stages(steps,auto,resources,goal,farm_node):
  n+=5*int('ships' in steps)+int('galacticWar' in steps and 'dailies' not in steps)
  if auto and (goal or 'quests' in steps):n+=1
  if auto and (goal or 'quests' in steps):n+=1+2*resources
- if auto and 'quests' in steps:n+=15
+ if auto and 'quests' in steps:n+=16
  if goal and not resources:n+=4
  if resources and (goal or 'quests' in steps):n+=3
  if resources and 'quests' in steps:n+=3
@@ -570,6 +571,8 @@ def run(session,payload,progress):
  if not error and auto and 'quests' in steps:stage('Owned-material Era level quests',lambda:questera.run(session,{},observe))
  if not error and auto and 'quests' in steps:stage('Owned-material training lessons',lambda:questtraining.run(session,dict(creditLimit=upgrade_allowance()),observe))
  if not error and auto and 'quests' in steps:stage('Owned-shard promotion lessons',lambda:questpromotions.run(session,{},observe))
+ if not error and auto and 'quests' in steps and bounty_contract_preparation.pending(session._initial,profile):
+  stage('Bounty Hunter contract leader preparation',lambda:bounty_contract_preparation.run(session,dict(creditLimit=upgrade_allowance()),observe))
  if not error and auto and not goal and 'quests' in steps and questgear.ready_investment(session._initial,profile,upgrade_allowance()):
   stage('Owned-material gear investments',lambda:questgear.run_investments(session,dict(creditLimit=upgrade_allowance()),observe))
  # Activate eligible ships before checking fleet readiness. Requote after

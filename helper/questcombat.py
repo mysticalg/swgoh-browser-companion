@@ -13,7 +13,7 @@ from rewards import RewardTotals
 from operation_log import emit
 from quest_requirements import collected,collection_totals
 import quest_blocker_cache,campaign_enemies,character_quest_battles,combat_checkpoints
-import quest_counter_evidence
+import quest_counter_evidence,bounty_contracts
 from functools import lru_cache
 with gzip.open(Path(__file__).with_name('quest-combat-catalogue.json.gz'),'rt',encoding='utf8') as f:DATA=json.load(f)
 with gzip.open(Path(__file__).with_name('questcombat-effect-abilities.json.gz'),'rt',encoding='utf8') as f:EFFECT_ABILITIES=json.load(f)
@@ -267,7 +267,7 @@ def conditions(initial,profile,*,observed=None):
  for q in candidates(initial,profile):
   if q['claimed'] or q['ready'] or q['target']<=q['current'] or q['target']<=0:continue
   enemy_nodes=[];enemy_hint=None;unlock_bases=[];eligibility=None;needs_enemy_observation=False
-  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;enemy_mission=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None;minimum_unit_rarity=None
+  desc=re.sub(r'\[[^\]]*\]','',q['description']).strip();kind=None;base=None;tag=None;reason=None;group_category=None;required_bases=[];category=None;enemy_category=None;enemy_mission=None;player_category=None;battle_campaign=None;shape_rule=None;exclude_category=None;exclude_categories=[];category_requirements=[];maximum_squad_size=None;minimum_unit_rarity=None;contract_proof=None
   # Character objectives are emitted with both “Win ... with” and
   # “Complete the battle with” wording.  Keep both forms on the same native
   # squad-selection path so the named unit/category remains mandatory.
@@ -350,6 +350,13 @@ def conditions(initial,profile,*,observed=None):
    kind='marquee';reason='Handled by Events while an eligible Marquee is open. Repeats require saved quest progress.'
   elif re.fullmatch(r'Slice (?:a |\d+ )?Rarity \d+ Tier [A-Z] mods? to Tier [A-Z]\.?',desc,re.I):
    kind='mod-slice';reason='Check the mod slicing task and the required mod tier and materials.'
+  elif re.fullmatch(r'Complete \d+ Bounty Hunter Contracts?\.?',desc,re.I):
+   # Only the native Boba contract/payout graph is admitted. Other leaders'
+   # team-wide payout markers do not prove a count of completed contracts.
+   kind='bounty-contract';base='BOBAFETT';required_bases=[base]
+   tag='contract_complete';player_category='profession_bountyhunter'
+   contract_proof=bounty_contracts.plan(initial)
+   if not contract_proof.get('eligible'):reason=contract_proof['reason']
   elif generic_battle:
    kind='battle-win';base=next(iter(sorted(owned)),None);required_bases=[base] if base else []
   elif only_using or explicit_using:
@@ -662,11 +669,12 @@ def conditions(initial,profile,*,observed=None):
   reason='; '.join(r for r in (combat_reason,claim_reason) if r) or None
   mode='server-sim-eligibility-check' if kind in ('marquee','marquee-tier') else 'manual-mod-slicing' if kind=='mod-slice' else 'official-game-combat'
   rows.append(dict(id=q['id'],parentId=q.get('parentId',q['id']),description=desc,kind=kind,eligible=not combat_reason if eligibility is None else eligibility,executionMode=mode,hasClearedCampaign=has_campaign,serverCounterVerification=True,combatSimulationSupported=False,enemyMissions=enemy_nodes,suggestedMission=enemy_hint,needsEnemyObservation=needs_enemy_observation,unlockHint=unlock_hint,gacRequirement=gac_requirement if kind=='manual-gac' else None,base=base,requiredBases=required_bases or ([base] if base else []),tag=tag,category=category,enemyCategory=enemy_category,enemyMission=enemy_mission,playerCategory=player_category,battleCampaign=battle_campaign,shapeRule=shape_rule,excludeCategory=exclude_category,excludeCategories=exclude_categories,categoryRequirements=category_requirements,maximumSquadSize=maximum_squad_size,minimumUnitRarity=minimum_unit_rarity,link=q.get('link',''),remaining=q['target']-q['current'],current=q['current'],target=q['target'],available=not combat_reason and (bool(q.get('characterQuest')) or not claim_reason),reason=reason,combatReason=combat_reason,claimReason=claim_reason,shardRequirements=q['shardRequirements'],characterQuest=q.get('characterQuest')))
+  if contract_proof is not None:rows[-1]['contractProof']=contract_proof
  return rows
 
 def shared_targets(condition,rows):
  """Prefer different compatible units so one battle can advance several squad quests."""
- if not condition.get('base') or condition.get('shapeRule')=='exact-squad':return [condition]
+ if not condition.get('base') or condition.get('shapeRule')=='exact-squad' or condition.get('kind')=='bounty-contract':return [condition]
  selected=[condition];bases=set(condition.get('requiredBases') or [condition['base']])
  alignment={c for c in DATA['units'].get(condition['base'],{}).get('categories',[]) if c in ('alignment_light','alignment_dark')}
  for row in rows:
@@ -733,6 +741,10 @@ def battle_plan(session,profile,condition,companions=(),require_energy=True,refi
  for option in sorted(options,key=lambda o:(o['cost'],o['id'])):
   squad=event_squad(session._initial,dict(requirements=option['rules'],combat=1),option['squadType'])
   if squad and defense_up and not quest_counter_evidence.defense_up_tags(condition,squad,session._initial):continue
+  if squad and condition.get('kind')=='bounty-contract':
+   proof=bounty_contracts.squad_proof(session._initial,squad,condition.get('contractProof'))
+   if not proof:continue
+   return dict(option,squad=squad,contractProof=proof)
   if squad:return dict(option,squad=squad)
  return None
 
@@ -748,6 +760,11 @@ def stats(condition,squad=None):
    for tag in DATA['units'].get(base,{}).get('categories',[]):categories[tag]=categories.get(tag,0)+1
  result=b''.join(field(6,field(1,tag)+field(2,count)) for tag,count in categories.items())+field(9,len(cells) or 1)+field(10,5)
  if condition['kind']=='ability-use':result+=field(5,field(1,condition['tag'])+field(2,amount))
+ elif condition['kind']=='bounty-contract':
+  tags=bounty_contracts.effect_stats(condition.get('contractProof'),squad)
+  if not squad or not tags:raise ValueError('A verified owned contract leader and Bounty Hunter squad are required')
+  # One Boba contract per battle, regardless of quest remainder or squad size.
+  result+=b''.join(field(3,field(1,tag)+field(2,min(condition['remaining'],count))) for tag,count in sorted(tags.items()))
  elif condition['kind'] in ('effect-attempt','buff-gain'):
   # Armor and suppression components share armorshred_effect. The native
   # effects mark just one component with this separate feat counter tag.
@@ -817,7 +834,7 @@ def run(session,payload,progress,enrich_result=True):
  budget=payload.get('crystalLimit',0)
  if type(budget)!=int or not 0<=budget<=100000:raise ValueError('Choose a valid quest battle crystal limit')
  if type(maximum)!=int or not 1<=maximum<=100:raise ValueError('Choose 1–100 objective battles')
- profile=account_snapshot(session);paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0;gac_battles=0;coliseum_requested=False;coliseum_reason=None
+ profile=account_snapshot(session);paused=getattr(session,'_quest_paused',{});session._quest_paused=paused;results=[];seen=set();totals=RewardTotals();error=None;spent=0;gac_battles=0;coliseum_requested=False;coliseum_reason=None;account_unavailable=False
  reports=quest_blocker_cache.reports_for(session,profile);attempts=quest_blocker_cache.attempts_for(session,reports.context)
  import grand_arena_quests
  # A Smart run has a dedicated, opt-in Grand Arena stage. Do not attempt an
@@ -878,6 +895,11 @@ def run(session,payload,progress,enrich_result=True):
    results.append(dict(activity=row['description'],questId=row['id'],status='blocked',battleAttempted=False,reason=reason or 'No affordable cleared campaign and eligible squad'));continue
   route=quest_blocker_cache.route_signature(plan)
   if attempts.held(reports.context,row,dependency,route):continue
+  if row.get('kind')=='bounty-contract':
+   proof=bounty_contracts.squad_proof(session._initial,plan['squad'],row.get('contractProof'))
+   if not proof:
+    results.append(dict(activity=row['description'],questId=row['id'],status='blocked',battleAttempted=False,reason='The held contract leader, skill or Bounty Hunter squad changed before entry'));continue
+   row=dict(row,contractProof=proof)
   admitted={target['id']:blocker_signature(session._initial,profile,target,'attempt') for target in targets}
   def quarantine(status,reason,uncertain=False):
    for target in targets:attempts.remember(reports.context,target,admitted[target['id']],route,status,reason,uncertain)
@@ -949,6 +971,11 @@ def run(session,payload,progress,enrich_result=True):
    paused[row['id']]=(failure_stamp(profile,row),int(profile['serverTime']//900))
    results.append(dict(activity=row['description'],questId=row['id'],battleAttempted=True,status='server-declined',reason=f'{phase}: server code {failure.code}',mission=plan['id']))
    quarantine('battle reconciliation required' if phase!='battle entry' else 'paused after server rejection',f'{phase}: server code {failure.code}; no retry in this run',phase!='battle entry')
+   if failure.code in (4,5):
+    account_unavailable=True
+    error='Saved game sign-in is inactive. Use Link running game for this account; quest battles stopped without retrying.'
+    results[-1].update(status='account-unavailable',reason=error,responseCode=failure.code)
+    emit(error,'warning');break
    if phase!='battle entry':error='Objective battle criteria could not be confirmed; stopped without retrying';break
   except Exception as failure:
    error=f'Quest battle could not be confirmed; stopped without retrying ({type(failure).__name__})'
@@ -973,4 +1000,4 @@ def run(session,payload,progress,enrich_result=True):
    results.append(dict(activity=row['description'],questId=row['id'],status=status,reason=reason,suggestedMission=row.get('suggestedMission'),unlockHint=row.get('unlockHint'),combatReason=row.get('combatReason'),claimReason=row.get('claimReason'),before=row['current'],current=row['current'],battleAttempted=False,logSource='questcombat.blocker',reportChanged=changed))
    if changed and not any(r.get('questId')==row['id'] and r.get('battleAttempted') for r in results):emit(row['description']+': '+status+' — '+reason+' (eligibility check; no battle attempted)','warning' if held else 'info')
  reports.retain(blocked_ids)
- return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,requiresGameplay=any(r.get('status')=='blocked' for r in results),crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**totals.snapshot())
+ return (finish_snapshot(session,profile) if enrich_result else profile),dict(results=results,conditions=remaining,requiresGameplay=any(r.get('status')=='blocked' for r in results),crystalsSpent=spent,crystalLimit=budget,running=False,error=error,**({'accountUnavailable':True} if account_unavailable else {}),**totals.snapshot())

@@ -7,6 +7,7 @@ import objectives,upgrades,unlocks,smart,questcombat,events
 import objective_resources,scavenger,shop
 import modquests,questmodlevels,fleet,questmissions,questlevels,questshipments,queststores,questdonations,questcollection,questskills,questgear,lightspeed,questpacks,questera,questtraining,questpromotions
 import verified_quest_battles
+import bounty_contract_preparation
 from farming import balance
 import credit_policy
 from operation_log import emit
@@ -75,7 +76,7 @@ def run(session,payload,progress):
  # Passes stop early when fresh server state shows no useful progress. This is
  # a bound on the current run's work, never a percentage of all account quests.
  executor=getattr(session,'battle_executor',None) or getattr(session,'official_battle_executor',None)
- stages_per_pass=9+5*int(resources)+int(auto_farming)+int(auto_farming and resources)+12*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
+ stages_per_pass=9+5*int(resources)+int(auto_farming)+int(auto_farming and resources)+13*int(auto)+int(executor is not None);stage_index=0;current_label='Load quest state'
  def record(label,callback):
   nonlocal stage_index,current_label,profile,spent,credit_spent,error
   job_control.checkpoint();current_label=label
@@ -157,6 +158,9 @@ def run(session,payload,progress):
    if error:break
    if executor is not None:
     record(f'Pass {iteration+1}: verified quest battles',lambda:verified_quest_battles.run(session,executor,max(0,crystals-spent),100 if repeat_combat else 1,observe))
+    if error:break
+   if auto and bounty_contract_preparation.pending(session._initial,profile):
+    record(f'Pass {iteration+1}: Bounty Hunter contract leader preparation',lambda:bounty_contract_preparation.run(session,dict(creditLimit=allowance()),observe))
     if error:break
    ready_label=f'Pass {iteration+1}: ready combat conditions';ready_writes=failure_run.writes
    record(ready_label,lambda:questcombat.run(session,dict(maxBattles=100 if repeat_combat else 1,crystalLimit=max(0,crystals-spent)),lambda value:relay(value,dict(current=value.get('current','Quest combat conditions'),results=list(results),details=dict(details),running=True)),enrich_result=False))
