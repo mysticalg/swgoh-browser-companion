@@ -58,3 +58,8 @@ def install():
         server.Cancelled = Cancelled
         server.state.setdefault('runControl', None)
         server.reload_features = lambda: run(server)
+        # The main Handler class survives an idle feature refresh. Adopt the
+        # output-only transport fix there as well as on a fresh server start.
+        local_http = importlib.import_module('local_http')
+        importlib.reload(local_http)
+        local_http.configure_running_companion()

@@ -373,14 +373,17 @@ def install():
  server=sys.modules.get('__main__')
  if getattr(server,'PORT',None)!=__import__('runtime_config').port() or not hasattr(server,'Handler'):return
  handler=server.Handler
- if (getattr(handler.do_GET,'_daily_reset_sync_handler',False)
-     and getattr(handler.do_POST,'_daily_reset_sync_handler',False)):return
+ from get_route_chain import contains
+ has_get=contains(handler,__name__,'install.<locals>.do_GET')
+ has_post=contains(handler,__name__,'install.<locals>.do_POST',method='do_POST')
+ if has_get and has_post:return
  original_get,original_post=handler.do_GET,handler.do_POST
  def do_GET(self):
   if self.path!='/api/daily-reset/settings':return original_get(self)
   if not self.allowed():return self.reply({'error':'Local access required'},403)
-  try:return self.reply(_public(server))
+  try:value=_public(server)
   except (OSError,ValueError,TypeError):return self.reply({'error':'Daily reset preferences could not be read; existing data preserved'},500)
+  return self.reply(value)
  def do_POST(self):
   if self.path!='/api/daily-reset/settings':return original_post(self)
   from web_origin import trusted
@@ -394,4 +397,7 @@ def install():
   except OSError:return self.reply({'error':'Daily reset settings could not be saved; no game change was sent'},500)
   return self.reply(dict(_public(server),saved=True))
  do_GET._daily_reset_sync_handler=True;do_POST._daily_reset_sync_handler=True
- handler.do_GET,handler.do_POST=do_GET,do_POST;handler._daily_reset_sync_installed=True
+ do_GET.__wrapped__=original_get;do_POST.__wrapped__=original_post
+ if not has_get:handler.do_GET=do_GET
+ if not has_post:handler.do_POST=do_POST
+ handler._daily_reset_sync_installed=True
